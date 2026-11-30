@@ -122,7 +122,7 @@ export function AddRepoDialog() {
 
   useEffect(() => {
     if (!request) return
-    setTab(request.setup ? (request.setup.kind === 'git' ? 'clone' : 'open') : tabForStep(request.step))
+    setTab(request.setup ? (request.setup.kind === 'git' && request.setup.url ? 'clone' : 'open') : tabForStep(request.step))
     setHostId(initialHost(request.hostId))
     setCloneParents({})
     setCreateParents({})
@@ -412,7 +412,7 @@ export function AddRepoDialog() {
                 }}
                 onPick={picker ? () => void browse() : undefined}
                 onSubmit={() => void addFolder()}
-                displayName={displayNameField(openFolderName, canOpen, addFolder)}
+                displayName={setup ? null : displayNameField(openFolderName, canOpen, addFolder)}
                 account={accountField}
               />
             </TabsContent>
@@ -423,7 +423,7 @@ export function AddRepoDialog() {
                 folderProblem={cloneNameIssue ? folderNameText(cloneNameIssue) : null}
                 folderNote={cloneFolder && cloneFolder !== cloneNameInput.trim() ? cloneFolder : null}
                 targetProblem={cloneTargetExists ? t('{path} already exists.', { path: cloneTarget }) : null}
-                displayName={displayNameField(cloneFolder, canClone, clone)}
+                displayName={setup ? null : displayNameField(cloneFolder, canClone, clone)}
                 onFolderNameChange={(v) => {
                   setCloneName(v)
                   changed()

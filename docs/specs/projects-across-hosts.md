@@ -3,7 +3,7 @@ type: Spec
 title: A project lives on hosts; each thread picks its host
 description: A project is one thing set up on one or more hosts; the New thread screen picks the host beside the project every time, a host without the project offers to set it up there (clone its remote or pick a folder), and the project card's menu keeps only project actions, with worktrees left to Zomfy and its agents.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, projects, hosts, sidebar, chat]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-30T03:00:00Z" }
 ---
@@ -94,10 +94,11 @@ project on one host:
 
 - Title: "Set up {project} on {host}". No host row (the host is fixed), no New repository tab, no
   Import or "On another machine".
-- **Clone** (the first tab for a git project): the repository URL prefilled from the project's
-  remote (`https://<host>/<owner>/<repo>.git`, from the main location's remote as the daemon reads
+- **Clone** (the first tab for a git project with a remote; Open folder comes first otherwise):
+  the repository URL prefilled from the project's remote (`https://<host>/<owner>/<repo>.git`, from the main location's remote as the daemon reads
   it), the folder name its repository's name, Clone into the host's default folder (`~/zomfy`),
-  and the account prefilled with the project's own account when the host has it.
+  and the account prefilled with the project's own account when the host has it. No display name
+  field: the project keeps its name.
 - **Open folder**: a folder already on the host (a clone made earlier, a copy of a folder project).
 - Submitting adds or clones on that host and places it in the project; the window does not move to
   it (the New thread screen stays in front, the new location picked).
