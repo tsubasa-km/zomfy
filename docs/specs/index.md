@@ -5,6 +5,7 @@
 * [UI principles - show, don't tell](ui-principles.md) - state and structure are shown with colour, shape, marks, glow and place, not explanatory words; words stay for content, field labels, errors and destructive warnings
 
 * [Docking the tool drawer](drawer-edge-docking.md) - Drag the tool drawer's handle along an edge or dock it to any edge of the pane.
+* [The tool drawer's tabs are tabs](drawer-tabs.md) - the drawer's terminals and browsers use the tab strip's tab, drag between the drawer and panes, reorder in the drawer and drop into a composer as mentions.
 
 # Bots
 
@@ -60,6 +61,6 @@
 * [Codex and ACP agents follow the thread's permission mode, instructions, moves and titles](codex-and-acp-parity.md) - Zomfy's permission modes, its own instructions, chat moves and thread titles reach Codex (ACP and Direct) and other ACP agents as they reach Claude
 * [An imported conversation keeps its own folder](import-keeps-its-folder.md) - an import goes to the workspace that owns the recorded folder and runs in that folder, a subfolder included; only "Import into" places it elsewhere
 * [The thread list is a stack of project cards](threads-under-projects.md) - the left sidebar is a card per project in its own order (and one for no project), each holding its threads pinned first, then most recent; rows keep their turn-taking marks, and a thread that needs the person (an answer or their turn), or a folded card holding one, glows under the composer's rule
-* [Point at the UI instead of describing it - the dev feedback overlay](dev-feedback-overlay.md) - in the Vite dev server only, a floating toggle enters feedback mode to pin elements and draw with a comment each; Send saves screenshot.png, feedback.md and feedback.json to %TEMP%/zomfy-feedback/<timestamp>/ and copies a summary
+* [Point at the UI instead of describing it - the dev feedback overlay](dev-feedback-overlay.md) - in the Vite dev server only, a floating toggle enters feedback mode to pin elements and draw with a comment each; Send saves screenshot.png, feedback.md and feedback.json to %TEMP%/zomfy-feedback/<timestamp>/ and sends a summary to the chat that started the preview (or copies it)
 * [Settings pages scoped to a host and an agent](settings-host-agent-scope.md) - Secrets & environment and Agents › Chat agents pick a host and an agent at the top, remember the pair, and show only that pair's settings
 * [A project lives on hosts; each thread picks its host](projects-across-hosts.md) - a project is one thing set up on one or more hosts; the New thread screen picks the host beside the project every time and offers to set the project up on a host that lacks it; the project card's menu keeps only project actions
