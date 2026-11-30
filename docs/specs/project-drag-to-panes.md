@@ -3,7 +3,7 @@ type: Spec
 title: Drag a project onto a split area to open it there
 description: A project card dragged from the left sidebar onto a pane's edge splits the pane and shows the project's tab set in the new pane (its most recent thread, or the New thread screen with the project picked); dropped on a pane's centre, that pane switches to the project.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, sidebar, panes, drag-and-drop]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-30T06:00:00Z" }
 ---

@@ -3,7 +3,7 @@ type: Spec
 title: Drag a project or a thread into a chat to mention it
 description: A project card or a thread row dropped on a composer becomes an `@project:` or `@thread:` chip; the person's bubble keeps the chip, and the daemon hands the agent the project's folder on the chat's host, or the thread's title, id, last reply and how to read it with read_session.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, composer, desktop, daemon, drag-and-drop]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-30T06:00:00Z" }
 ---
