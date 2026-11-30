@@ -37,7 +37,8 @@ bots ask. The first test path is Zomfy itself, so talking to a bot must work wit
 - Typing `@<handle>` at the start of a prompt in any chat sends that prompt to the bot as a new bot
   chat, with a link back to the chat it came from.
 - Bot chats and the workers they start have `origin: 'bot'`; the normal project lists leave them
-  out unless "Show bot chats" is on.
+  out (the Bots page lists them); one waiting for the person shows there anyway
+  ([threads-under-projects](../threads-under-projects.md)).
 
 ## What the app calls
 
@@ -98,7 +99,7 @@ All new strings are English in the code with Japanese added to `apps/desktop/src
 - Pairing with a `wrangler dev` relay shows "connected" and the host id; Unpair returns to the form.
 - A question from a Discord-started bot chat appears in the inbox; answering it there makes the
   fake Hub receive the answer and `prompt-cleared`.
-- Bot chats are hidden from project lists until "Show bot chats" is on.
+- Bot chats are hidden from project lists unless they wait for the person.
 
 # Built so far
 
@@ -118,8 +119,8 @@ Phase B1 (`apps/desktop`: `stores/bots-store.ts`, `lib/bot-state.ts`, `lib/bot-m
 - `@handle …` at the start of a prompt in any chat's composer calls `chatCreate` with the text and
   `fromSessionId`, clears the composer and opens the new chat; an unknown handle is left as text. The
   New thread page does not take `@handle` yet.
-- The thread list leaves bot chats out unless View options → **Show bot chats** is on; a bot chat
-  waiting for the person shows either way.
+- The thread list leaves bot chats out; a bot chat waiting for the person shows anyway. (The View
+  options toggle that listed them all is gone.)
 - The inbox shows a bot chat's approvals and questions with the bot's avatar and name, and access
   requests with Allow / Decline in Needs you; the status-bar count includes them.
 - Settings → Bots: Relay (Worker URL and setup code, Pair, state, host id, last hello, Unpair,

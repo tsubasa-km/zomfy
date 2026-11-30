@@ -1,8 +1,8 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, selectWorkspace, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
-import { toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
+import { floatingWorkspaceId, openStartTab, selectWorkspace, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
+import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { useSetting } from '@/stores/settings-store'
@@ -11,6 +11,7 @@ import { TurnGroupMark } from '@/components/TurnGroupMark'
 import { projectColor, projectInitials, type ChatCardInfo } from '@/components/sidebar/ChatCard'
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import { useOpenPaneWorkspaces } from '@/components/tab-layout/PaneContext'
+import { NO_PROJECT_SET } from '@/lib/pane-context'
 import '@/components/native-chat/composer-waiting-glow.css'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { ProjectActionsMenuItems } from '@/components/sidebar/ProjectActionsMenu'
@@ -21,9 +22,9 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { foldedTurnPhase } from '@zomfy/protocol'
-import { chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
+import { cardsByActivity, chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, useQuietAfterHours } from '@/lib/turn-phase'
-import { startChat } from '@/lib/chat-worktree'
+import { projectKey } from '@/components/projects/ProjectPicker'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
@@ -43,9 +44,8 @@ export function useChatListCounts(): { total: number; matched: number } {
   // Counted in the selector and handed out as a string, so a chat streaming does not redraw the sidebar.
   const counts = useStore((s) => {
     const floating = floatingWorkspaceId(s)
-    const bots = s.sidebarView.botChats === true
     const listed = s.sessions.filter(
-      (x) => !x.sideOf && !x.parentId && x.origin !== 'workflow' && (bots || x.origin !== 'bot') && x.workspaceId !== floating && !x.archived
+      (x) => !x.sideOf && !x.parentId && x.origin !== 'workflow' && x.origin !== 'bot' && x.workspaceId !== floating && !x.archived
     )
     const needle = query.trim().toLowerCase()
     if (!needle) return `${listed.length} ${listed.length}`
@@ -132,8 +132,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const allSessions = useStore((s) => s.sessions)
   const unread = useStore((s) => s.unread)
   const floating = useStore((s) => floatingWorkspaceId(s))
-  const showWorkflow = useStore((s) => s.sidebarView.workflowChats === true)
-  const showBots = useStore((s) => s.sidebarView.botChats === true)
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
   const terminalWorkspaces = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.workspaceId])).join(' '))
   const query = useSidebarStore((s) => s.filters.query)
@@ -188,11 +186,13 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A workflow run's step chats stay folded under the chat the run was started from. One with no
   // such chat to sit under is left out (the Workflows page has it), unless it waits for the person.
   const parents = new Set(known.map((s) => s.id))
-  const shown = showWorkflow
-    ? known
-    : known.filter((s) => s.origin !== 'workflow' || (s.parentId !== undefined && parents.has(s.parentId)) || s.status === 'needs-you')
-  // Bots' chats live on the Bots page; one waiting for the person still shows here.
-  const listed = showBots ? shown : shown.filter((s) => s.origin !== 'bot' || s.status === 'needs-you')
+  // Bots' chats live on the Bots page; one waiting for the person still shows here. Nothing about
+  // either is set by the person (docs/specs/threads-under-projects.md, "What the list holds").
+  const listed = known.filter(
+    (s) =>
+      (s.origin !== 'workflow' || (s.parentId !== undefined && parents.has(s.parentId)) || s.status === 'needs-you') &&
+      (s.origin !== 'bot' || s.status === 'needs-you')
+  )
   const needle = query.trim().toLowerCase()
   const matches = (s: Session) => {
     if (!needle) return true
@@ -282,17 +282,39 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // Which cards a pane shows (docs/specs/threads-under-projects.md): the focused pane's most.
   const panes = useOpenPaneWorkspaces()
   const entryOfWorkspace = (id: string | null) => {
+    if (id === NO_PROJECT_SET) return NO_PROJECT
     const w = id ? workspaceById.get(id) : undefined
     return w?.projectId ? (entryOfProject.get(`${w.hostId}:${w.projectId}`) ?? null) : null
   }
   const openEntries = new Set([...panes.open].map(entryOfWorkspace).filter((k): k is string => k !== null))
   const focusedEntry = entryOfWorkspace(panes.focused)
+  // Cards stack newest activity first, the no-project card among them (docs/specs/threads-under-projects.md).
+  const cards = cardsByActivity<{ entry: ProjectEntry | null; nodes: ChatNode[] }>([
+    ...entries.map((entry) => ({ entry, nodes: inProject.get(entryKey(entry)) ?? [] })),
+    ...(loose.length > 0 ? [{ entry: null, nodes: loose }] : [])
+  ])
+  const looseCard = (
+    <ProjectCard
+      key={NO_PROJECT}
+      id={NO_PROJECT}
+      label={t('No project')}
+      badge={<span aria-hidden className="block h-4 w-[18px] shrink-0 rounded-[4px] border border-dashed border-muted-foreground/60" />}
+      nodes={loose}
+      glows={loose.some((n) => rowGlows(phase(n.chat), n.status))}
+      shown={focusedEntry === NO_PROJECT ? 'focused' : openEntries.has(NO_PROJECT) ? 'open' : null}
+      collapsed={looseCollapsed}
+    >
+      {!looseCollapsed && <div className="space-y-px">{loose.map(row)}</div>}
+    </ProjectCard>
+  )
 
   return (
     <div data-chat-list="project" className="flex min-h-0 flex-1 flex-col">
       {/* Only the cards scroll; the Archived shelf stays at the sidebar's foot (docs/specs/threads-under-projects.md). */}
       <div className="worktree-sidebar-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-1 pb-3" data-chat-list-scroll>
-        {entries.map(({ primary: project, copies }) => {
+        {cards.map(({ entry }) => {
+          if (!entry) return looseCard
+          const { primary: project, copies } = entry
           const members = [project, ...copies]
           const list = inProject.get(entryKey({ primary: project, copies })) ?? []
           // A search leaves out the projects it found nothing in.
@@ -329,12 +351,16 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                         variant="ghost"
                         aria-label={t('New thread in {project}', { project: label })}
                         data-project-new-chat
-                        onClick={() => void startChat(project)}
+                        onClick={() => {
+                          // The New thread screen, the project picked: the host is chosen there (docs/specs/projects-across-hosts.md).
+                          setStartProject(projectKey(project))
+                          openStartTab(null)
+                        }}
                       >
                         <Plus className="size-3.5" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="right">{project.kind === 'git' ? t('New thread in its own worktree') : t('New thread')}</TooltipContent>
+                    <TooltipContent side="right">{t('New thread in {project}', { project: label })}</TooltipContent>
                   </Tooltip>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -376,18 +402,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
             </ProjectCard>
           )
         })}
-        {loose.length > 0 && (
-          <ProjectCard
-            id={NO_PROJECT}
-            label={t('No project')}
-            badge={<span aria-hidden className="block h-4 w-[18px] shrink-0 rounded-[4px] border border-dashed border-muted-foreground/60" />}
-            nodes={loose}
-            glows={loose.some((n) => rowGlows(phase(n.chat), n.status))}
-            collapsed={looseCollapsed}
-          >
-            {!looseCollapsed && <div className="space-y-px">{loose.map(row)}</div>}
-          </ProjectCard>
-        )}
         {nodes.length === 0 && projects.length === 0 && empty}
       </div>
       {archivedSection && (

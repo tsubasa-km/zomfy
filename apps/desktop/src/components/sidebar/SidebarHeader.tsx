@@ -13,7 +13,6 @@ import {
 import { connectHost } from '@/daemon-connection'
 import { setDashboardOpen, useStore } from '@/session-store'
 import { setBoardOpen, useSidebarStore } from '@/stores/sidebar-store'
-import { ChatListOptionsMenu } from '@/components/sidebar/ChatListOptionsMenu'
 import { openAddProjectDialog } from '@/lib/project-dialogs'
 import { openImport } from '@/stores/import-store'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
@@ -30,8 +29,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
-// Orca's SidebarHeader / sidebar-header-actions / SidebarToolbar: title, then board, filter, options
-// and add. Skills, Automations and the dashboard are SidebarNav rows, as in Orca.
+// Orca's SidebarHeader / sidebar-header-actions / SidebarToolbar: title, then board and add. Skills,
+// Automations and the dashboard are SidebarNav rows, as in Orca.
 
 export function SidebarHeader() {
   return (
@@ -41,7 +40,6 @@ export function SidebarHeader() {
       </span>
       <div className="flex shrink-0 items-center gap-0.5">
         <BoardButton />
-        <ChatListOptionsMenu />
         <AddMenu />
       </div>
     </div>

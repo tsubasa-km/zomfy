@@ -6,7 +6,7 @@ import { closeSettings } from '@/stores/app-overlay-store'
 import { setBoardOpen } from '@/stores/sidebar-store'
 import { setTasks } from '@/stores/tasks-store'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
-import { addTarget, confirmNonGitFolder } from '@/lib/project-dialogs'
+import { addSetup, addTarget, confirmNonGitFolder } from '@/lib/project-dialogs'
 import { placeInProject } from '@/stores/project-catalog-store'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
@@ -18,6 +18,7 @@ import { projectLabel } from '@/components/sidebar/workspace-visibility'
 export async function completeProjectAdd(hostId: HostId, add: () => Promise<Project>): Promise<Project> {
   const known = new Set(allProjects().filter((p) => p.hostId === hostId).map((p) => p.id))
   const target = addTarget()
+  const setup = addSetup()
   const project = await add()
   const alreadyAdded = known.has(project.id)
   const name = projectLabel({ ...project, hostId })
@@ -42,6 +43,11 @@ export async function completeProjectAdd(hostId: HostId, add: () => Promise<Proj
   // The state broadcast may trail the reply; the primary workspace must be known to select it.
   const state = await harnessRequest(HARNESS_METHODS.stateGet, {}, hostId).catch(() => null)
   if (state) setHarnessState(hostId, state)
+  // Set up for a thread about to start: the window stays where it is (docs/specs/projects-across-hosts.md).
+  if (setup) {
+    setup.onAdded({ hostId, projectId: project.id })
+    return project
+  }
   const workspaces = (state ?? getState().hosts[hostId]?.harness)?.workspaces ?? []
   const primary = workspaces.find((w) => w.projectId === project.id && w.isPrimary)
   if (primary) {

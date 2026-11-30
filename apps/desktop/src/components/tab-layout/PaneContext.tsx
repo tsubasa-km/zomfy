@@ -1,35 +1,40 @@
 import { useEffect, useMemo } from 'react'
-import { allWorkspaces, inWindowTabs, useStore } from '@/session-store'
+import { allWorkspaces, inWindowTabs, startTabSetOf, useStore } from '@/session-store'
 import { tabScope, useTabLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { createExternalStore } from '@/stores/external-store'
-import { paneTabSet, resolvePaneContext } from '@/lib/pane-context'
+import { useSidebarStore } from '@/stores/sidebar-store'
+import { contextOfSet, NO_PROJECT_SET, paneTabSet, resolvePaneContext, workspaceSet } from '@/lib/pane-context'
 import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
 
-// The workspace a split pane works in (docs/specs/panes-as-workspaces.md): the one of the tab it
-// has in front, else the last one it had.
+// The set a split pane shows and the workspace it works in (docs/specs/panes-as-workspaces.md): the
+// set of the tab it has in front (a project's workspace, or no project), else the last one it had.
 
-/** The last context of each pane of the window while it is open, by layout scope and group id. */
-const lastContext = new Map<string, string>()
+/** The last set of each pane of the window while it is open, by layout scope and group id. */
+const lastSet = new Map<string, string>()
 
 /**
- * The window's workspaces that can be a pane's context (a project's, not a quick thread's), as a
- * string so a fresh list of the same ones re-renders nothing.
+ * The set each workspace of the window belongs to, by workspace id: its own for a project's, the
+ * no-project set for a quick thread's. Read from a string, so a fresh list of the same ones
+ * re-renders nothing.
  */
-function useContextWorkspaceIds(): Set<string> {
+function useWorkspaceSets(): Map<string, string> {
   const known = useStore((s) =>
     allWorkspaces(s)
-      .filter((w) => w.projectId !== null && !w.scratch && inWindowTabs(w.id, s))
-      .map((w) => w.id)
+      .flatMap((w) => {
+        const set = workspaceSet(w, inWindowTabs(w.id, s))
+        return set ? [`${w.id}=${set}`] : []
+      })
       .join(' ')
   )
-  return useMemo(() => new Set(known.split(' ').filter(Boolean)), [known])
+  return useMemo(() => new Map(known.split(' ').filter(Boolean).map((pair) => pair.split('=') as [string, string])), [known])
 }
 
-/** What a tab gives its pane as context: a browser tab gives none, the New thread tab its place. */
-function tabContext(tab: WorkspaceTab, startWorkspace: string | null): string | null {
+/** The set a tab belongs to: a browser tab none, the New thread tab where it starts, the rest their workspace's. */
+function tabSet(tab: WorkspaceTab, startSet: string | null, sets: Map<string, string>): string | null {
   if (tab.kind === 'browser') return null
-  if (tab.kind === 'start') return startWorkspace
-  return tabWorkspaceId(tab)
+  if (tab.kind === 'start') return startSet
+  const workspace = tabWorkspaceId(tab)
+  return workspace ? (sets.get(workspace) ?? null) : null
 }
 
 /**
@@ -42,56 +47,60 @@ export function usePaneContext(layoutKey: string, groupId: string, tabs: Workspa
 }
 
 /**
- * The pane's context and the tabs it shows: its context's set and the tabs of no workspace
- * (docs/specs/panes-as-workspaces.md). The front tab is always among them.
+ * The pane's set (a workspace id, NO_PROJECT_SET or null), its context (the set's workspace) and the
+ * tabs it shows: its set's and those of no set (docs/specs/panes-as-workspaces.md). The front tab is
+ * always among them.
  */
 export function usePaneSet(
   layoutKey: string,
   groupId: string,
   tabs: WorkspaceTab[],
   activeId: string | null
-): { context: string | null; shown: WorkspaceTab[] } {
+): { set: string | null; context: string | null; shown: WorkspaceTab[] } {
   const scope = tabScope(layoutKey)
   const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)
-  const startWorkspace = useStore((s) => s.startTab.workspaceId)
-  const carries = useContextWorkspaceIds()
+  const startProject = useSidebarStore((s) => s.startProject)
+  const startSet = useStore((s) => startTabSetOf(s, startProject))
+  const sets = useWorkspaceSets()
   const key = `${scope}:${groupId}`
-  const context = useMemo(() => {
+  const carries = useMemo(() => {
+    const known = new Set(sets.values())
+    return (id: string) => id === NO_PROJECT_SET || known.has(id)
+  }, [sets])
+  const set = useMemo(() => {
     if (scope !== WINDOW_TABS) return layoutKey
     const byId = new Map(tabs.map((tab) => [tab.id, tab]))
     const active = activeId ? byId.get(activeId) : undefined
     // Most recently shown first, then the tabs never shown, in strip order.
     const order = [...new Set([...(recent ?? []).slice().reverse(), ...tabs.map((tab) => tab.id)])]
-    const others = order.flatMap((id) => (id === activeId || !byId.has(id) ? [] : [tabContext(byId.get(id)!, startWorkspace)]))
-    return resolvePaneContext(
-      { front: active ? tabContext(active, startWorkspace) : null, last: lastContext.get(key), others },
-      (id) => carries.has(id)
-    )
-  }, [scope, layoutKey, tabs, activeId, recent, startWorkspace, carries, key])
+    const others = order.flatMap((id) => (id === activeId || !byId.has(id) ? [] : [tabSet(byId.get(id)!, startSet, sets)]))
+    return resolvePaneContext({ front: active ? tabSet(active, startSet, sets) : null, last: lastSet.get(key), others }, carries)
+  }, [scope, layoutKey, tabs, activeId, recent, startSet, sets, carries, key])
   useEffect(() => {
-    if (scope === WINDOW_TABS && context) lastContext.set(key, context)
-  }, [scope, key, context])
+    if (scope === WINDOW_TABS && set) lastSet.set(key, set)
+  }, [scope, key, set])
   const shown = useMemo(
-    () => (scope === WINDOW_TABS ? paneTabSet(tabs, (tab) => tabContext(tab, startWorkspace), context, (id) => carries.has(id)) : tabs),
-    [scope, tabs, startWorkspace, context, carries]
+    () => (scope === WINDOW_TABS ? paneTabSet(tabs, (tab) => tabSet(tab, startSet, sets), set, carries) : tabs),
+    [scope, tabs, startSet, sets, set, carries]
   )
-  return useMemo(() => ({ context, shown }), [context, shown])
+  const context = scope === WINDOW_TABS ? contextOfSet(set) : set
+  return useMemo(() => ({ set, context, shown }), [set, context, shown])
 }
 
-/** The workspace each pane of the window shows, by group id, for the sidebar's open-project marks. */
+/** The set each pane of the window shows (a workspace id or NO_PROJECT_SET), by group id, for the sidebar's open-project marks. */
 const paneWorkspaces = createExternalStore<Record<string, string>>({})
 
-/** A pane of the window says which workspace it shows; it forgets it when it goes. */
-export function usePublishPaneWorkspace(layoutKey: string, groupId: string, context: string | null): void {
+/** A pane of the window says which set it shows; it forgets it when it goes. */
+export function usePublishPaneWorkspace(layoutKey: string, groupId: string, set: string | null): void {
   const inWindow = tabScope(layoutKey) === WINDOW_TABS
   useEffect(() => {
     if (!inWindow) return
     paneWorkspaces.update((all) => {
-      if ((all[groupId] ?? null) === context) return all
+      if ((all[groupId] ?? null) === set) return all
       const { [groupId]: _gone, ...rest } = all
-      return context ? { ...rest, [groupId]: context } : rest
+      return set ? { ...rest, [groupId]: set } : rest
     })
-  }, [inWindow, groupId, context])
+  }, [inWindow, groupId, set])
   useEffect(
     () => () => {
       if (inWindow) paneWorkspaces.update(({ [groupId]: _gone, ...rest }) => rest)
@@ -101,8 +110,8 @@ export function usePublishPaneWorkspace(layoutKey: string, groupId: string, cont
 }
 
 /**
- * The workspaces the window's panes show (docs/specs/threads-under-projects.md), as a string so a
- * fresh map of the same ones redraws nothing, and the focused pane's.
+ * The sets the window's panes show (docs/specs/threads-under-projects.md): workspace ids and
+ * NO_PROJECT_SET, as a string so a fresh map of the same ones redraws nothing, and the focused pane's.
  */
 export function useOpenPaneWorkspaces(): { open: Set<string>; focused: string | null } {
   const focusedGroup = useTabLayout((s) => s.layouts[WINDOW_TABS]?.focusedGroupId ?? null)
