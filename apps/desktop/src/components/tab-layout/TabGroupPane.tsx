@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { ensureSessionLoaded } from '@/daemon-connection'
 import { getState, sidebarWorkspaceId, usePaneSidebarWorkspaceId, useStore } from '@/session-store'
@@ -23,6 +23,8 @@ import { focusGroup, moveTabTo, openChatAt, openFilesAt, splitTabTo } from './ta
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
 import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
+import { keptChatIds, mountedTabs } from './keep-mounted-tabs'
+import { TabShownContext } from './tab-shown'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -72,22 +74,34 @@ const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
 })
 
 /**
- * A tab's body in its error boundary: one tab that fails to render keeps to its own pane, and
- * switching tabs remounts the boundary. Hidden, it stays mounted and laid out under the tab in
- * front, out of sight and out of reach of focus and the pointer.
+ * A tab's body in its error boundary: one tab that fails to render keeps to its own pane. Hidden,
+ * it stays mounted under the tab in front with its contents skipped (`content-visibility: hidden`):
+ * not drawn, not laid out, out of reach of focus, assistive tech and find, yet keeping what was laid
+ * out and its scroll position, so coming to the front costs a few milliseconds. `visibility` and
+ * `inert` would each restyle every node of a long transcript on the way back.
  */
 function TabBodyFrame({ tab, hidden }: { tab: WorkspaceTab; hidden?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // Focus does not stay in a body that went out of sight: keys would go to a hidden composer.
+  useLayoutEffect(() => {
+    const active = document.activeElement
+    if (hidden && active instanceof HTMLElement && ref.current?.contains(active)) active.blur()
+  }, [hidden])
   return (
     <div
+      ref={ref}
       data-tab-body={tab.id}
       data-tab-body-hidden={hidden || undefined}
-      inert={hidden || undefined}
-      aria-hidden={hidden || undefined}
-      className={cn('flex min-h-0 min-w-0 flex-1 flex-col', hidden && 'pointer-events-none invisible absolute inset-0')}
+      // Every body takes the same place, hidden or not; a hidden one goes under the rest, so the
+      // pointer reaches only the one in front (its contents are skipped, but its box is there).
+      // Nothing inherited changes on the way back (`pointer-events` would restyle every node below).
+      className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col', hidden && '[z-index:-1] [content-visibility:hidden]')}
     >
-      <ErrorBoundary fallback={(error, reset) => <ViewError error={error} onRetry={reset} />}>
-        <TabBody tab={tab} />
-      </ErrorBoundary>
+      <TabShownContext.Provider value={!hidden}>
+        <ErrorBoundary fallback={(error, reset) => <ViewError error={error} onRetry={reset} />}>
+          <TabBody tab={tab} />
+        </ErrorBoundary>
+      </TabShownContext.Provider>
     </div>
   )
 }
@@ -116,12 +130,15 @@ export const TabGroupPane = memo(function TabGroupPane({
   sidebar: boolean
 }) {
   const active = tabs.find((t) => t.id === activeId) ?? null
-  // The chat shown before the "New thread" tab stays mounted under it, hidden: closing the New
-  // thread tab (or going back to the chat) then shows it at once, where mounting a long chat's
-  // transcript again stalls the window for a moment. Only a chat: other kinds are cheap to mount,
-  // and a browser tab's view is not hidden by its page's styles.
-  const [lastShown, setLastShown] = useState<string | null>(null)
-  if (active && active.kind !== 'start' && active.id !== lastShown) setLastShown(active.id)
+  // The chats shown last stay mounted behind the tab in front, hidden, whichever set they are in:
+  // going back to one (another tab, another set, closing the New thread tab) shows it at once,
+  // where mounting a long chat's transcript again stalls the window for a moment. Only chats:
+  // other kinds are cheap to mount or keep their view elsewhere (terminals), and a browser tab's
+  // view is not hidden by its page's styles.
+  const [kept, setKept] = useState<readonly string[]>([])
+  const nextKept = keptChatIds(kept, active?.id ?? null, tabs)
+  if (nextKept !== kept) setKept(nextKept)
+  const bodies = mountedTabs(tabs, active?.id ?? null, nextKept)
   const activeChatId = active?.kind === 'chat' ? active.id : undefined
   // The pane works in its front tab's workspace, else the last one it had
   // (docs/specs/panes-as-workspaces.md): its "+", pins and sidebar act on it. The drawer is the
@@ -130,7 +147,6 @@ export const TabGroupPane = memo(function TabGroupPane({
   // wait hidden in it.
   const { set, context, shown } = usePaneSet(workspaceId, groupId, tabs, active?.id ?? null)
   usePublishPaneWorkspace(workspaceId, groupId, set)
-  const behind = active?.kind === 'start' ? (shown.find((t) => t.id === lastShown && t.kind === 'chat') ?? null) : null
   const home = workspaceId !== WINDOW_TABS ? workspaceId : active ? tabWorkspaceId(active) : null
   // With no tab and no context, the empty pane still offers the project the sidebar shows.
   const recent = useStore((s) => (context ? null : sidebarWorkspaceId(s)))
@@ -260,13 +276,12 @@ export const TabGroupPane = memo(function TabGroupPane({
           className="relative flex min-h-0 min-w-0 flex-1 flex-col"
           data-drawer-content-edge={drawer ? drawerEdge : undefined}
         >
-          {behind && <TabBodyFrame key={`body:${behind.id}`} tab={behind} hidden />}
-          {active ? (
-            // Its key differs from the drawer's beside it: siblings sharing a key leave a closed tab's
-            // view on screen. The same key keeps a chat mounted as it moves from behind the New
-            // thread tab to the front.
-            <TabBodyFrame key={`body:${active.id}`} tab={active} />
-          ) : context ? (
+          {/* Their keys differ from the drawer's beside them: siblings sharing a key leave a closed
+              tab's view on screen. The same key keeps a chat mounted as it comes to the front. */}
+          {bodies.map((tab) => (
+            <TabBodyFrame key={`body:${tab.id}`} tab={tab} hidden={tab.id !== active?.id} />
+          ))}
+          {active ? null : context ? (
             <EmptyPane workspaceId={context} groupId={groupId} hint={emptyHint} />
           ) : recent ? (
             <EmptyPane workspaceId={recent} groupId={groupId} hint={emptyHint} />
