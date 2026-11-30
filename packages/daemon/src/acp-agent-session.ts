@@ -18,6 +18,7 @@ import {
 } from '@zomfy/protocol'
 import { codexConnection, resolveChatAgent } from './chat-agent-launch-specs.ts'
 import { CODEX_APP_SERVER_CAPABILITIES, CodexAppServer } from './codex-app-server.ts'
+import { readCodexThreadTitle } from './codex-history.ts'
 import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
@@ -71,6 +72,7 @@ interface Running {
   conn: acp.ClientConnection | CodexAppServer
   agentSessionId: string
   capabilities: acp.AgentCapabilities
+  env: NodeJS.ProcessEnv
 }
 
 type SessionSetup = Pick<acp.NewSessionResponse, 'modes' | 'configOptions'> & { models?: unknown }
@@ -121,6 +123,18 @@ export class AcpAgentSession {
   /** Resolves once no turn is running; a turn aborted for a newer prompt ends first (send now). */
   async settled(): Promise<void> {
     while (this.turn) await this.turn
+  }
+
+  /**
+   * The agent's own name for its conversation, when it keeps one Zomfy can read without asking a
+   * model (thread-title-summaries.md): Codex's thread name. Other agents send theirs as updates.
+   */
+  async readTitle(): Promise<string | undefined> {
+    const running = this.running
+    if (!running || this.agent !== 'codex') return undefined
+    return running.conn instanceof CodexAppServer
+      ? running.conn.readTitle()
+      : readCodexThreadTitle(running.agentSessionId, running.env)
   }
 
   /** `blocks` as a function is read once the agent's session is open, just before the prompt goes to it. */
@@ -298,12 +312,13 @@ export class AcpAgentSession {
     const resolved = await resolveChatAgent(this.agent)
     if (resolved.status !== 'ready') return this.fail(resolved.detail)
     const label = chatAgentLabel(this.agent)
+    const env = { ...(await spawnEnvironment()), ...resolved.env, ...(await this.hooks.env?.().catch(() => ({}))) }
     const proc = Bun.spawn(resolved.argv, {
       cwd: this.cwd,
       stdin: 'pipe',
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { ...(await spawnEnvironment()), ...resolved.env, ...(await this.hooks.env?.().catch(() => ({}))) },
+      env,
       windowsHide: true,
       // Its own process group, so stopping it reaches the CLI and MCP servers it starts.
       detached: process.platform !== 'win32'
@@ -339,7 +354,7 @@ export class AcpAgentSession {
         : await this.openSession(conn, capabilities).then(({ agentSessionId, setup }) => ({ agentSessionId, options: optionsFrom(setup) }))
       const { agentSessionId, options } = opened
       await this.hooks.ready?.()
-      const running: Running = { proc, conn, agentSessionId, capabilities }
+      const running: Running = { proc, conn, agentSessionId, capabilities, env }
       if (this.disposed) {
         this.running = running
         this.stopProcess()
@@ -463,7 +478,7 @@ export class AcpAgentSession {
     return { ...params, _meta: { ...params._meta, [MCP_TOOL_APPROVAL_META]: approval } }
   }
 
-  private async onUpdate({ update }: acp.SessionNotification): Promise<void> {
+  private async onUpdate({ sessionId, update }: acp.SessionNotification): Promise<void> {
     if (this.replaying) return
     switch (update.sessionUpdate) {
       case 'config_option_update':
@@ -487,7 +502,8 @@ export class AcpAgentSession {
         // The daemon echoes the prompt itself.
         return
       case 'session_info_update':
-        if (typeof update.title === 'string' && update.title.trim()) this.hooks.onTitle?.(update.title.trim())
+        // Another session's title (a subagent's) is not this thread's.
+        if (sessionId === this.agentSessionId && typeof update.title === 'string' && update.title.trim()) this.hooks.onTitle?.(update.title.trim())
         return
       case 'tool_call':
         if (update.title) this.toolTitles.set(update.toolCallId, update.title)

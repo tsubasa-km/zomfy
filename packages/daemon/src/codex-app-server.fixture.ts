@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline'
 let threadId = ''
 let resume = false
 let turnId = ''
+let threadName = ''
 let pendingStart: number | null = null
 let sequence = 0
 /** What the client sent to open the thread and start the last turn, for the `params` prompt. */
@@ -70,6 +71,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       opened = params
       reply(id, { thread: { id: threadId }, model: 'test-model', reasoningEffort: 'low' })
       break
+    case 'thread/read':
+      reply(id, { thread: { id: params.threadId, name: threadName } })
+      break
     case 'model/list':
       reply(id, { data: [{ model: 'test-model', displayName: 'Test model', defaultReasoningEffort: 'low', supportedReasoningEfforts: [
         { reasoningEffort: 'low' }, { reasoningEffort: 'high' }
@@ -84,6 +88,13 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       if (text === 'params') {
         const { input: _input, ...turn } = started
         finish('completed', JSON.stringify({ opened, turn }))
+        reply(id, { turn: { id: turnId } })
+        break
+      }
+      // A name Codex keeps without announcing it: only thread/read shows it.
+      if (text?.startsWith('name:')) {
+        threadName = text.slice('name:'.length)
+        finish('completed', 'named')
         reply(id, { turn: { id: turnId } })
         break
       }

@@ -129,7 +129,8 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const session = requireSession(p.sessionId);
     const title = typeof p.title === "string" ? p.title.replace(/\s+/g, " ").trim().slice(0, 100) : "";
     if (!title) throw new Error("A chat needs a name");
-    sessions.update(session.id, { title });
+    // The person's name: no automatic title replaces it, even one with the same text.
+    sessions.update(session.id, { title, autoTitle: null, autoTitleSource: null });
     return publicInfo(session);
   });
   handle(HARNESS_METHODS.sessionSetArchived, async (p) => {

@@ -108,12 +108,17 @@ Codex asking to run a harness tool.
 
 ## Titles
 
+The title order for every agent is in [thread-title-summaries](thread-title-summaries.md): the
+person's name, then (with the host's switch on) one summary title for any agent's thread, then
+the agent's own title, then the first prompt.
+
 - A thread still named `New thread` takes its title from the first 40 characters of the next prompt
   the person (or an agent through the harness tools) sends, for every agent. Harness notes, resumed
   turns and woken turns never name it.
-- A title the agent sends (ACP `session_info_update.title`, App Server `thread/name/updated`) replaces
-  the thread's title while that title is still `New thread` or the one Zomfy took from the first
-  prompt. A thread the person renamed keeps its name.
+- A title the agent sends (ACP `session_info_update.title` for the thread's own session, App Server
+  `thread/name/updated`) replaces the thread's title while that title is still `New thread` or one
+  Zomfy gave it (the first prompt's or the agent's; not a summary). A thread the person renamed keeps
+  its name.
 
 # Not in scope
 
