@@ -22,9 +22,10 @@ export function CommandPalette() {
   useCommandRegistryVersion()
   const overrides = useSetting('keybindings')
   const hosts = useStore((s) => s.hosts)
-  // Read only while the palette is open: closed, a chat streaming has nothing here to redraw.
+  // Read only while the palette is open: closed, a chat streaming or another chat brought to the
+  // front has nothing here to redraw.
   const sessions = useStore((s) => (open ? s.sessions : NO_SESSIONS))
-  const activeWorkspaceId = useStore((s) => s.activeWorkspaceId)
+  const activeWorkspaceId = useStore((s) => (open ? s.activeWorkspaceId : null))
   const floating = useStore((s) => floatingWorkspaceId(s))
   const workspaces = allWorkspaces({ hosts }).filter((w) => w.id !== floating)
   const commands = keybindingDefinitions().filter((d) => !d.hideInPalette && hasCommandHandler(d.id))
