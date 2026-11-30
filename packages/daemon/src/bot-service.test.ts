@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -20,6 +20,10 @@ import { AskEveryClient } from './ask-every-client'
 import type { AutomationService, BotAutomationRunner } from './automation-service'
 import { automationRule, checkSourceTrigger, toolAutomationInput } from './bot-automations'
 import { questionAnswer, toPrompt } from './bot-prompts'
+
+// Bot turns run fake agents and wait out the 3 s activity throttle; a loaded Windows runner needs
+// more than bun's 5 s, and bun 1.4 resets the preload's default for each file.
+setDefaultTimeout(30_000)
 
 const cleanups: Array<() => unknown> = []
 afterEach(async () => {
