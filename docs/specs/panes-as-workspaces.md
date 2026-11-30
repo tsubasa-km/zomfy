@@ -1,11 +1,11 @@
 ---
 type: Spec
-title: A split pane is a workspace, and its "+" is a quick pick
-description: Each split pane of the window's tabs has a workspace of its own (or none) that its "+", pins and right sidebar act on, shown as a coloured mark at the start of its tab strip; the "+" opens a filterable quick pick with Terminal, Agent and Panel scopes.
+title: A split pane shows one workspace's tabs at a time, and its "+" is a quick pick
+description: Each split pane of the window's tabs works in the workspace of the tab it has in front and shows only that workspace's tabs (and tabs of no workspace), keeping every other workspace's tabs to bring back; its "+", pins and right sidebar act on it, and the "+" opens a filterable quick pick shaped as a tree of Terminal, Agent and Panel.
 status: stable
 x-zomfy-implementation: done
 tags: [desktop, tabs, panes, sidebar]
-generated: { by: "claude-code/opus-5.5", at: "2026-11-27T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-11-27T12:00:00Z" }
 ---
 
 # Problem
@@ -23,43 +23,37 @@ The `+` menu itself had grown into a long list of nine sections, read top to bot
 # The model
 
 Zomfy is used in one thread at a time: the person stays in one chat, and the window follows them
-from thread to thread. Panes are optional side contexts beside it, as Orca's workspaces are: a
-second pane is "another place I keep open", with its own project.
+from thread to thread. The person does not manage a pane's workspace: **a pane's context follows
+the tab it has in front.** Open a thread of project A in a pane and the pane works in A; open a
+thread of project B there and it works in B.
+
+This supersedes the first version of this spec, where each pane kept an explicit, saved context
+(`TabGroup.context`), set by its first tab, by a picker at the start of its tab strip, or by going
+to a thread from outside the strip, and kept whatever tab was clicked. That context and its picker
+are gone.
 
 ## A pane's workspace (its context)
 
-- Every pane (leaf group) of the main window's tabs has a **context**: a workspace (which brings
-  its project and host), or **none** ("no project", a floating pane). It is kept with the pane in
-  the tab layout (`TabGroup.context` in stores/tab-layout-store.ts: a workspace id, `null` for
-  none, absent while not yet set), so it survives restarts.
+- Every pane (leaf group) of the main window's tabs has a **context**: a project's workspace (which
+  brings its project and host), or **none**. It is worked out from the pane's tabs each time
+  (`resolvePaneContext` in lib/pane-context.ts), not saved.
 - The floating panel's and a pop-out window's panes always have that panel's or window's
-  workspace; they have no context of their own.
+  workspace.
 
-What sets it:
+How it is worked out:
 
-1. **First tab.** A pane whose context is not yet set takes the workspace of the tab it shows,
-   else of its first tab that has one, as soon as there is one, and keeps it. A pane made by a
-   split therefore starts in the workspace of the tab that made it. A pane showing only the New
-   thread tab takes that tab's workspace when it has one. A pane with nothing to take stays
-   unset and acts as **none** until it gets one.
-2. **Explicitly.** The pane's mark (below) opens a picker of every workspace in the window, and
-   `No project`.
-3. **Going somewhere.** Bringing a thread or workspace to the front from outside the tab strip:
-   the left sidebar, the Inbox, search, a notification, Jump to agent (`selectSession`,
-   `previewSession`, `selectWorkspace`) re-points the pane it comes to the front in. So the one
-   pane of a window used one thread at a time always follows the thread the person is in.
-   Starting a chat from the New thread tab re-points the pane the chat takes the tab's place in.
+1. **The front tab's workspace**, when the tab carries one: a chat, a terminal, a file or a panel
+   of a project's workspace (a worktree included); the New thread tab when a place is picked on it.
+2. When the front tab carries none (the New thread tab with no place, a browser tab, a chat or
+   terminal of no project: a quick thread, the floating workspace), the pane **keeps the last
+   context it had**, so its `+` and sidebar still work there. The last context is kept in memory
+   for the pane while the window is open.
+3. With no last context (a pane just restored or made by a split onto such a tab): the workspace of
+   the pane's most recently shown tab that carries one, then of its other tabs.
+4. Else none.
 
-What does not change it:
-
-- Moving or dragging a tab into a pane, dropping a thread or a file on it, splitting a tab out of
-  it: the tab keeps its own content and workspace, and the pane keeps its context.
-- Clicking a tab in the strip, closing tabs, opening tabs from `+` (also a terminal in another
-  folder picked in the New terminal dialog).
-
-When the context workspace is not in the window (its host not back yet, popped out, deleted), the
-pane keeps it saved and acts meanwhile on the workspace rule 1 would pick, without saving that;
-picking another from the mark replaces it.
+A workspace not in the window now (its host not back yet, popped out, deleted) carries no
+context.
 
 ## What the context does
 
@@ -67,82 +61,144 @@ picking another from the mark replaces it.
   context, as a tab of that pane. With context none, only what needs no workspace is offered: new
   chats (the New thread screen without a place) and `New Terminal…` (the dialog on the first
   connected host); the pins needing a workspace hide in that pane.
-- **New chat.** `New {agent} Thread` opens the New thread tab in this pane (moving it here if
-  another pane had it) with the pane's context as where it starts.
-- **Right sidebar.** The pane's sidebar shows its context's workspace, not the front tab's
-  (replacing that rule in [pane-sidebars](pane-sidebars.md)). With context none, the pane has no
-  sidebar and no toggle, as the New thread tab of a quick thread had.
+- **New chat.** `New {agent} Thread` and `New thread` open the New thread tab in this pane (moving
+  it here if another pane had it) prefilled with the pane's context as where it starts.
+- **Right sidebar.** The pane's sidebar shows its context's workspace (replacing that rule in
+  [pane-sidebars](pane-sidebars.md)). With context none, the pane has no sidebar and no toggle.
 - **The drawer** stays the front tab's: it holds that tab's terminals.
 
-## The mark
+Nothing at the start of the tab strip marks the context: the tab in front, and its sidebar, are the
+mark.
 
-At the start of each pane's tab strip, before the tabs, a small square in the project's colour
-with the project's first letter (the same colour for a name every time, as connector avatars
-have). It is the pane's context at a glance; panes in different projects differ in colour.
+## One workspace's tabs at a time
 
-- With the window split, the mark is followed by the project's name (and the branch for a
-  worktree), muted and truncated, so side-by-side panes can be told apart by name too.
-- With one pane, only the mark shows; its tooltip names the workspace.
-- Context none shows a hollow dashed square, no letter.
-- Pressing the mark opens the picker: a filter field, `No project`, then the window's workspaces
-  as `project · branch`, the current one checked. Picking one sets the context.
+A pane holds the tabs of one workspace at a time: its context's **set**. Several threads, terminals
+and files of that workspace sit side by side as tabs (two storefront threads, a storefront
+terminal). To see two workspaces at once, the person splits the pane.
 
-No other words are added to the strip.
+- **The strip shows the set**: the pane's tabs whose workspace is the context, plus its tabs of no
+  workspace (the New thread tab, browser tabs, quick threads and other chats of no project), which
+  belong to the pane and show in every set.
+- **Other sets are kept, not closed.** A pane keeps every tab it holds, in its order, with each
+  workspace's set remembered (`tabOrder` and `recentTabIds` of the pane, as before). The strip hides
+  the tabs of other workspaces.
+- **Going to another workspace replaces the set.** Opening a thread of billing-api in a pane showing
+  storefront (from the sidebar, the Inbox, search, a notification) brings billing-api's tab to the
+  front of that pane, so the pane now shows billing-api's set; storefront's tabs wait hidden.
+  Opening a storefront thread again brings storefront's set back, as it was left. The sidebar's
+  preview tab rule still holds: a thread only looked at replaces the pane's preview tab.
+- **Closing a tab** brings the most recently shown tab of the same set to the front; when the
+  set's last tab closes, the pane falls back to the set of its most recently shown other tab.
+- **Dragging a tab of another workspace into a pane** switches that pane to the dragged tab's
+  workspace (the dropped tab comes to the front, as any drop does). A drop is a deliberate act, so
+  it is honoured rather than refused; the pane's other set stays kept.
+- **Keyboard** tab switching (`Ctrl+Tab`, `Ctrl+1…9`) and the strip's own commands ("Close Other
+  Tabs", "Close Tabs to the Right") act on the set shown. The `+` quick pick's "Switch to tab" finds
+  the tabs of every set; picking a hidden one brings its set back.
+- The floating panel and a pop-out window are one workspace already: nothing is hidden there.
 
 # The "+" quick pick
 
-The `+` opens a quick pick, as VS Code's: one search field at the top and a list below.
+The `+` opens a quick pick: one search field at the top and, below it, a **tree** of what the pane
+can open. This replaces the flat list with Terminal, Agent and Panel scope chips of the first
+version: the tree's top level is those three, so there is nothing to narrow by.
 
-## Scopes
+## The tree, as cascading menus
 
-Right of the field sit three scope chips, icons only with a tooltip: **Terminal** (a terminal
-icon), **Agent** (a bot icon), **Panel** (a panel icon). None pressed is "all". A pressed chip
-narrows the list to its scope; pressing it again returns to all.
+With an empty field the list holds the top level only, as a desktop menu does:
 
-| Scope | Items |
+1. **`New thread`** (a pen-on-page icon, as the left sidebar's), highlighted, so `+` then `Enter`
+   starts a thread. It opens the New thread screen in this pane with the pane's context as where
+   the thread starts, keeping the agent last picked there. It cannot be pinned.
+2. The **pinned** items, in pin order.
+3. **Terminal**, **Agent** and **Panel**, each a row with a chevron at its end.
+
+Hovering a branch row (or `→` on it) opens its children in a **submenu to its side**, to the right,
+or to the left when there is no room on the right. A branch inside a submenu (a host, an agent)
+opens the next one beside it the same way. Moving the pointer diagonally from a branch row into its
+submenu, across other rows, does not close it: the submenu stays while the pointer heads for it
+(a short grace before another row's hover takes over). Hovering a leaf of the same menu closes
+deeper submenus after that grace. `←` or `Escape` closes the deepest open submenu; `Escape` with
+none open closes the quick pick. A click or `Enter` on a leaf runs it.
+
+| Branch | Inside |
 | --- | --- |
-| Terminal | `New Terminal…`, the quick commands (project's, then global), saved SSH logins, `SSH connections…` |
-| Agent | `New {agent} Thread` for each chat agent, the TUI agent CLIs found on the host, `Launch Agent with Prompt…`, the project's workflows (`Run {name}…`), `Refresh Agents` |
-| Panel | `New Browser Tab`, the workspace panels as tabs; with a query also the matching files of the workspace (`Open file`) and the query as a URL or a search (`Open URL`, `Search Google`) |
-| all | everything above; with a query also the matching open tabs (`Switch to tab`) first |
+| **Terminal** | One branch per connected host (none when there is only one host: its shells sit right under Terminal), holding that host's shells, its **default shell first** (the host's `defaultShellId`, else the first detected); then the quick commands (project's, then global), each saved SSH login, `SSH connections…`, and last `Other folder…` (the New terminal dialog, to pick another host, folder or shell). A WSL distro is a host of its own. |
+| **Agent** | One branch per agent the host has (Claude, Codex, OpenCode, GitHub Copilot…), its icon and name; inside, what that agent can start: `New thread` (a chat with it), `In a terminal` (its CLI, when found on the host), `With a prompt…` (the launch dialog, the agent picked). After the agents: the project's workflows (`Run {name}…`) and `Refresh Agents`. |
+| **Panel** | `New Browser Tab`, then the workspace panels as tabs |
 
-Unavailable chat agents stay listed, disabled, with the reason under their name.
+A shell opens a terminal tab on its host in the pane's workspace folder when the pane's workspace
+is on that host, else in that host's default folder (its first project's main checkout, as the
+dialog picks), at once, with no dialog.
 
-## New thread first
+**Each row has its own icon**, so rows are told apart before they are read: each shell its own
+mark (PowerShell 7 and Windows PowerShell as the PowerShell chevron in their two blues, Command
+Prompt a black `C:\`, Git Bash Git's orange diamond, a login shell `$`), a host its machine (a
+monitor for this computer, a penguin mark for a WSL or Linux host, a server for others), SSH logins
+a server, each agent and its entries the agent's own icon as elsewhere in the app. The marks are
+small inline drawings, not a new dependency.
 
-**`New thread`** (a pen-on-page icon, as the left sidebar's) is the first row of the quick pick in
-all and in the Agent scope, above pins and recent items, and is highlighted when the field is
-empty, so `+` then `Enter` starts a thread. It opens the New thread screen in this pane with the
-pane's context as where the thread starts, as `New {agent} Thread` does, keeping the agent last
-picked there. It is not listed in the Terminal and Panel scopes, which start no thread, and it
-cannot be pinned (the strip's own `+` is one press away). With a query it is matched like any
-other item (`new`, `thread`), first among equals.
+An entry that cannot run now (a chat agent whose CLI has no ACP mode, an agent not installed) stays
+in its place, greyed and inert; why is its tooltip, never a sentence on the row. An agent with
+nothing runnable is greyed as a whole.
 
-## Order
+## With a query
 
-- With no query: `New thread`, then pinned items in pin order, then recently used ones (the last five run from the
-  quick pick, most recent first, `zomfy.new-tab-recent.v1` in local storage), then the rest in
-  scope order (Terminal, Agent, Panel). Space separates the three groups; there are no headings.
-- With a query: the items whose name matches (every character in order, case-insensitive), or
-  whose English name does in a translated window (`term` finds `新しいターミナル…`), best
-  first: a name that starts with the query, then one with a word that does, then one that
-  contains it, then a scattered match; pinned and recent items first among equals. The matched
-  characters are drawn in full contrast.
+Typing turns the tree into a flat list of the leaves that match (every character in order,
+case-insensitive, on the name or on its English name in a translated window), best first: a name
+that starts with the query, then one with a word that does, then one that contains it, then a
+scattered match; pinned items first among equals. Each row shows its path before the name in muted
+text (`Agent › Codex ›`), and the matched characters in full contrast. Branches do not match on
+their own; searching `codex` finds the leaves under Codex, whose names carry the agent's name.
+
+The query also offers, as before: the matching open tabs (`Switch to tab`) first; then the matching
+files of the workspace (`Open file`) and the query as a URL or a search (`Open URL`, `Search
+Google`).
 
 ## Keyboard
 
 - The field has focus when the quick pick opens; typing filters.
-- `↑` / `↓` move the highlight (wrapping), `Enter` runs the highlighted item, `Escape` closes.
-- `Tab` moves to the next scope (all → Terminal → Agent → Panel → all), `Shift+Tab` back.
-- A prefix typed as the first character picks a scope and is taken off the query: `$` Terminal,
-  `@` Agent, `#` Panel. `Backspace` in an empty field with a scope returns to all.
-- The highlighted row shows its pin button; `Alt+P` pins or unpins the highlighted item.
+- `↑` / `↓` move the highlight within the menu or submenu the keyboard is in (wrapping); `Enter`
+  runs a leaf, or opens a branch's submenu and moves into it.
+- `→` opens the highlighted branch's submenu and moves into it; `←` closes the submenu the keyboard
+  is in and returns to its branch row; `Escape` does the same, or closes the quick pick at the top.
+- The highlighted leaf shows its pin button; `Alt+P` pins or unpins it.
 
-## Pins
+## Pins: any leaf
 
-Unchanged from [new-tab-menu-and-pins](new-tab-menu-and-pins.md): every item that could be pinned
-there shows the pin button on hover or highlight, a pinned item a filled pin; pins show as buttons
-beside `+`. A pinned item also comes first in the quick pick.
+**Every leaf of the menus can be pinned**, at any depth: a shell (`Terminal › PowerShell 7`,
+`Terminal › <host> › Git Bash`), an agent's entries (`Agent › Codex › New thread`, `Agent › Claude ›
+In a terminal`, `Agent › Codex › With a prompt…`), a panel, the browser, a quick command, an SSH
+login, `SSH connections…`, `Other folder…`, `Refresh Agents`, a workflow. A branch (Terminal,
+Agent, Panel, a host, an agent) cannot, and neither can `New thread` (the strip's `+` is one press
+away). The highlighted or hovered leaf shows the pin button at its right; a pinned one a filled pin
+that unpins on press. This supersedes the list of unpinnable items in
+[new-tab-menu-and-pins](new-tab-menu-and-pins.md).
+
+- A pinned leaf is a button in the tab strip after `+`, in pin order, with the leaf's own icon
+  (the shell's mark, the agent's icon, the panel's icon); the agent entries also show a short
+  label. Its tooltip is the leaf's full name. Pressing it runs that exact leaf for the pane's
+  workspace, with no menu: a pinned PowerShell 7 opens PowerShell 7 in the pane's workspace folder.
+  Right-clicking it offers `Unpin`.
+- Pinned leaves are also listed at the top of the `+` menu, under `New thread`.
+- **Ids that last**: a pin is a stable id kept in `newTabPins`, made of what the leaf is, not where
+  it sits in the menu: `shell:default` (the pane's host's default shell), `shell:<host id>:<shell id>`
+  (that shell on that host; the host id is URI-encoded, as a WSL host's has a colon), `chat:<agent>`,
+  `agent:<agent>`, `prompt:<agent>`, `command:<id>`, `workflow:<id>`, `ssh:<id>`, `ssh-connections`,
+  `terminal-dialog`, `refresh-agents`, `browser`, and the panels' own ids.
+- **A pin whose target is not there now** (its host not connected, the shell gone, an agent the
+  host cannot run, a quick command or workflow of another project) stays pinned and shows as a
+  greyed, inert button with its kind's icon; its tooltip names it and says it is not available now.
+  It is never removed by itself; `Unpin` removes it.
+- **The default pin is the default terminal**, `shell:default`: the default shell of the pane's
+  host (its `defaultShellId`, else the first detected), opened at once in the pane's workspace
+  folder. It replaces the generic Terminal pin, whose menu is gone; a saved `terminal` pin becomes
+  `shell:default` once (`settingsRevision` 2). In the Terminal branch, the pane's host's default
+  shell row is that pin; the other shell rows pin their own host and shell.
+- `` Ctrl+Shift+` `` still opens the default terminal at once.
+
+With a query in the `+` quick pick, a shell lists with its path (`Terminal › WSL › Ubuntu` on a
+host branch, `Terminal › PowerShell 7` on one host).
 
 # What it does not do
 
@@ -150,18 +206,26 @@ beside `+`. A pinned item also comes first in the quick pick.
 - No host-only context (a host without a folder); none means the local host's defaults.
 - The New thread tab stays one for the window; it moves to the pane whose `+` asked for it.
 - No sorting of tabs by context and no warning when a pane holds tabs of other workspaces.
+- No way to set a pane's context by hand: it is the front tab's.
 
 # Acceptance
 
-- Two panes side by side in two projects: each strip starts with a mark in its project's colour
-  and its name; `+` → `New Terminal…` in each defaults to its own project; a new browser tab or
-  panel opens in that pane, for that project; each pane's sidebar shows its own project.
-- Dragging a tab of project B into the project A pane leaves the A mark and sidebar as they were.
-- Picking a thread of project C in the left sidebar while the A pane is focused shows it there and
-  the pane's mark turns to C.
-- With the New thread tab in front, `+` opens the quick pick; `New Claude Thread` and
-  `New Terminal…` work from it.
-- The quick pick: typing filters; each chip narrows to its scope; `Tab` cycles the scopes; `$`,
-  `@`, `#` pick them; `↑`/`↓`/`Enter` run an item; pinned items come first; pins still work.
+- A pane showing a thread of project A: `+` → `New Terminal…` defaults to A, the sidebar shows A.
+  Clicking a tab of project B in the same pane turns both to B.
+- Two panes side by side, each showing a project's thread: each pane's `+` and sidebar act on its
+  own front tab's project.
+- With the New thread tab (no place), a browser tab or a quick thread in front, the pane keeps the
+  context it had: `+` opens the quick pick and `New Claude Thread` opens the New thread screen
+  prefilled with that project.
+- The tab strip has no mark or picker before the tabs.
+- A pane with storefront tabs open: opening a billing-api thread from the sidebar shows only
+  billing-api's tabs (and tabs of no workspace) in that pane; opening a storefront thread again
+  shows storefront's tabs as they were. Two storefront threads sit side by side as tabs.
+- Dragging a billing-api tab into a pane showing storefront switches that pane to billing-api.
+- The quick pick is a cascading menu: `New thread` and the pins first, then Terminal, Agent and
+  Panel, whose submenus open to the side on hover or `→` and stay open while the pointer moves
+  diagonally into them; `←`/`Escape` close them; typing lists the matching leaves with their path
+  in the main list; each shell, host and agent has its own icon; a disabled entry has no sentence
+  under it.
 - `bun run typecheck` and the tests pass; the context resolution, the scope cycling and the
   matching have unit tests.
