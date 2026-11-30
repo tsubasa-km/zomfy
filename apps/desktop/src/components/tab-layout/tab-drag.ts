@@ -13,6 +13,8 @@ export interface DraggedTab {
   tabId: string
   groupId: string
   kind: WorkspaceTab['kind']
+  /** Dragged out of a tool drawer: the tab is in no group of the layout (docs/specs/drawer-tabs.md). */
+  fromDrawer?: boolean
 }
 
 /** Tab activation waits for the click, so ordinary jitter must not start a drag (Orca). */
