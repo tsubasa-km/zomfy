@@ -1,22 +1,31 @@
 // A private copy of the UI in headless Edge, with its own daemon, state and playground repo, so
 // several people (or agents) can test side by side without touching the real app or each other.
-//   bun scripts/preview.ts start <slot 1-9> [--prod] [--seed]   prints ports, then keeps running;
+//   bun scripts/preview.ts start <slot 1-9> [--prod] [--seed] [--report-to <session id>]
+//                                             prints ports, then keeps running;
 //                                             --prod serves a production build (as the app ships)
 //                                             instead of the dev server, for timing startup; --seed
 //                                             first fills its home with projects and threads
-//                                             (scripts/seed-preview.ts)
+//                                             (scripts/seed-preview.ts); the feedback overlay's Send
+//                                             reports to the chat --report-to names, by default the
+//                                             one whose agent runs this ($ZOMFY_SESSION_ID), in the
+//                                             person's own Zomfy (docs/specs/dev-feedback-overlay.md)
 //   bun scripts/preview.ts stop <slot>
 // Drive it with `HARNESS_CDP_PORT=<cdp port> bun scripts/cdp.ts ...`. WSL hosts and Tauri-only
 // actions (native dialogs, "Open in") are unavailable in a preview.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [command, slotArg, ...flags] = process.argv.slice(2);
 const prod = flags.includes("--prod");
 const seeded = flags.includes("--seed");
+const reportFlag = flags.indexOf("--report-to");
+// The chat the overlay's feedback goes to, and the daemon it is on: the person's, read before
+// ZOMFY_HOME points at the preview's own home below.
+const reportTo = (reportFlag === -1 ? undefined : flags[reportFlag + 1]) || process.env.ZOMFY_SESSION_ID || "";
+const realDaemon = join(process.env.ZOMFY_HOME || join(homedir(), ".zomfy"), "daemon.json");
 const slot = Number(slotArg);
 if (!["start", "stop"].includes(command ?? "") || !(slot >= 1 && slot <= 9)) {
   console.error("usage: bun scripts/preview.ts start|stop <slot 1-9> [--prod] [--seed]");
@@ -97,7 +106,13 @@ const connection = await new Promise<string>((resolve, reject) => {
 // Once its daemon is gone (stopped, or killed by a restart of the slot), the runner has nothing to keep.
 daemon.on("exit", () => void stop().then(() => process.exit(0)));
 
-const viteEnv = { ...env, HARNESS_VITE_PORT: String(ports.vite), VITE_HARNESS_DAEMON: connection };
+const viteEnv = {
+  ...env,
+  HARNESS_VITE_PORT: String(ports.vite),
+  VITE_HARNESS_DAEMON: connection,
+  ZOMFY_FEEDBACK_REPORT_TO: reportTo,
+  ZOMFY_FEEDBACK_DAEMON: realDaemon,
+};
 const dist = join(home, "dist");
 if (prod) {
   const built = spawnSync("bun", ["x", "vite", "build", "--outDir", dist, "--emptyOutDir"], {
@@ -154,7 +169,7 @@ const browser = spawn(
 await remember(browser.pid);
 
 console.log(
-  JSON.stringify({ slot, home, url, cdpPort: ports.cdp, daemonPort: ports.daemon, playground: playgroundInfo }),
+  JSON.stringify({ slot, home, url, cdpPort: ports.cdp, daemonPort: ports.daemon, playground: playgroundInfo, feedbackReportsTo: reportTo || null }),
 );
 console.log(`ready: HARNESS_CDP_PORT=${ports.cdp} bun scripts/cdp.ts screenshot`);
 process.on("SIGINT", () => void stop().then(() => process.exit(0)));

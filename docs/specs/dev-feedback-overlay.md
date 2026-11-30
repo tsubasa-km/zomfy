@@ -3,7 +3,7 @@ type: Spec
 title: Point at the UI instead of describing it - the dev feedback overlay
 description: In the Vite dev server only, a floating toggle enters feedback mode, where the person pins elements and draws over the page with a comment each, and Send saves a screenshot with the marks, feedback.md and feedback.json to %TEMP%/zomfy-feedback/<timestamp>/ and sends a short summary with the folder path straight to the chat that started the preview, or copies it when no chat is known.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, dev, agents, feedback]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T00:00:00Z" }
 ---

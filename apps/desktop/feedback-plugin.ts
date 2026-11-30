@@ -16,6 +16,7 @@ import {
   type FeedbackRequest,
   type FeedbackResponse,
 } from "./src/dev/feedback/bundle";
+import { deliverFeedback, feedbackTarget } from "./feedback-delivery";
 
 export function feedbackBaseDir(): string {
   return process.env.ZOMFY_FEEDBACK_DIR ?? join(tmpdir(), "zomfy-feedback");
@@ -69,8 +70,13 @@ export function devFeedback(): Plugin {
         void (async () => {
           try {
             const request = JSON.parse(await readBody(req)) as FeedbackRequest;
-            const response = await writeFeedbackBundle(request, { baseDir: feedbackBaseDir(), viteRoot, repoRoot: resolve(viteRoot, "..", "..") });
-            server.config.logger.info(`feedback saved to ${response.dir}`, { timestamp: true });
+            const saved = await writeFeedbackBundle(request, { baseDir: feedbackBaseDir(), viteRoot, repoRoot: resolve(viteRoot, "..", "..") });
+            server.config.logger.info(`feedback saved to ${saved.dir}`, { timestamp: true });
+            // Into the chat that started the preview when there is one; else the overlay copies it.
+            const log = (line: string) => server.config.logger.info(line, { timestamp: true });
+            const delivery = await deliverFeedback(saved.summary, feedbackTarget(), { log });
+            log(delivery.kind === "clipboard" ? `feedback summary left to the clipboard: ${delivery.reason}` : `feedback ${delivery.kind} to ${delivery.title}`);
+            const response: FeedbackResponse = { ...saved, delivery };
             res.setHeader("content-type", "application/json");
             res.end(JSON.stringify(response));
           } catch (error) {

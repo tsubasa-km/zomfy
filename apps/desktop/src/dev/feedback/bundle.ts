@@ -90,6 +90,11 @@ export interface FeedbackRequest {
 export interface FeedbackResponse {
   dir: string;
   summary: string;
+  /** Where the dev server sent the summary; absent or "clipboard" leaves it to the overlay to copy. */
+  delivery?:
+    | { kind: "sent"; title: string }
+    | { kind: "queued"; title: string }
+    | { kind: "clipboard"; reason: string };
 }
 
 export const FEEDBACK_ENDPOINT = "/__zomfy-feedback";
