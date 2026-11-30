@@ -3,7 +3,7 @@ type: Spec
 title: A split pane shows one workspace's tabs at a time, and its "+" is a quick pick
 description: Each split pane of the window's tabs works in the workspace of the tab it has in front and shows only that workspace's tabs (and tabs of no workspace), keeping every other workspace's tabs to bring back; its "+", pins and right sidebar act on it, and the "+" opens a filterable quick pick shaped as a tree of Terminal, Agent and Panel.
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [desktop, tabs, panes, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T12:00:00Z" }
 ---
@@ -164,18 +164,41 @@ Google`).
   is in and returns to its branch row; `Escape` does the same, or closes the quick pick at the top.
 - The highlighted leaf shows its pin button; `Alt+P` pins or unpins it.
 
-## Pins
+## Pins: any leaf
 
-Unchanged from [new-tab-menu-and-pins](new-tab-menu-and-pins.md): every leaf that could be pinned
-there shows the pin button on hover or highlight, a pinned one a filled pin; pins show as buttons
-beside `+`, and at the tree's top under `New thread`.
+**Every leaf of the menus can be pinned**, at any depth: a shell (`Terminal › PowerShell 7`,
+`Terminal › <host> › Git Bash`), an agent's entries (`Agent › Codex › New thread`, `Agent › Claude ›
+In a terminal`, `Agent › Codex › With a prompt…`), a panel, the browser, a quick command, an SSH
+login, `SSH connections…`, `Other folder…`, `Refresh Agents`, a workflow. A branch (Terminal,
+Agent, Panel, a host, an agent) cannot, and neither can `New thread` (the strip's `+` is one press
+away). The highlighted or hovered leaf shows the pin button at its right; a pinned one a filled pin
+that unpins on press. This supersedes the list of unpinnable items in
+[new-tab-menu-and-pins](new-tab-menu-and-pins.md).
 
-The pinned **Terminal** button opens the Terminal branch as a small menu under it (the same
-cascading menus, `Terminal` itself left out), its first row the default shell on the pane's host,
-highlighted, so a click then `Enter` opens it. Its field filters shells (placeholder `Filter
-shells…`); it does not offer tabs, files or addresses. `` Ctrl+Shift+` `` still opens the default terminal at once, with no
-menu. With a query in the `+` quick pick, a shell lists with its path (`Terminal › WSL › Ubuntu` on
-a host branch, `Terminal › PowerShell` on one host).
+- A pinned leaf is a button in the tab strip after `+`, in pin order, with the leaf's own icon
+  (the shell's mark, the agent's icon, the panel's icon); the agent entries also show a short
+  label. Its tooltip is the leaf's full name. Pressing it runs that exact leaf for the pane's
+  workspace, with no menu: a pinned PowerShell 7 opens PowerShell 7 in the pane's workspace folder.
+  Right-clicking it offers `Unpin`.
+- Pinned leaves are also listed at the top of the `+` menu, under `New thread`.
+- **Ids that last**: a pin is a stable id kept in `newTabPins`, made of what the leaf is, not where
+  it sits in the menu: `shell:default` (the pane's host's default shell), `shell:<host id>:<shell id>`
+  (that shell on that host; the host id is URI-encoded, as a WSL host's has a colon), `chat:<agent>`,
+  `agent:<agent>`, `prompt:<agent>`, `command:<id>`, `workflow:<id>`, `ssh:<id>`, `ssh-connections`,
+  `terminal-dialog`, `refresh-agents`, `browser`, and the panels' own ids.
+- **A pin whose target is not there now** (its host not connected, the shell gone, an agent the
+  host cannot run, a quick command or workflow of another project) stays pinned and shows as a
+  greyed, inert button with its kind's icon; its tooltip names it and says it is not available now.
+  It is never removed by itself; `Unpin` removes it.
+- **The default pin is the default terminal**, `shell:default`: the default shell of the pane's
+  host (its `defaultShellId`, else the first detected), opened at once in the pane's workspace
+  folder. It replaces the generic Terminal pin, whose menu is gone; a saved `terminal` pin becomes
+  `shell:default` once (`settingsRevision` 2). In the Terminal branch, the pane's host's default
+  shell row is that pin; the other shell rows pin their own host and shell.
+- `` Ctrl+Shift+` `` still opens the default terminal at once.
+
+With a query in the `+` quick pick, a shell lists with its path (`Terminal › WSL › Ubuntu` on a
+host branch, `Terminal › PowerShell 7` on one host).
 
 # What it does not do
 

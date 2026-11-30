@@ -40,6 +40,10 @@ The per-shell "New Terminal (PowerShell)" items move into the New terminal dialo
 
 ## Pins
 
+- Since [panes-as-workspaces](panes-as-workspaces.md) ("Pins: any leaf"), every leaf of the `+`
+  menus can be pinned, ids are as listed there, the default pin is `shell:default`, and a pin whose
+  target is not there shows greyed instead of being hidden; the points below are the first
+  version.
 - Hovering (or keyboard-highlighting) an item that can be pinned shows a pin button at its right.
   Pressing it pins the item; a pinned item always shows a filled pin, which turns into "unpin" on
   hover and unpins it. The menu stays open. Items that cannot be pinned: the omnibox,
