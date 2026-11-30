@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { Globe, Server, SquarePen, SquareTerminal, Workflow as WorkflowIcon } from 'lucide-react'
+import { Globe, Server, SquarePen, Workflow as WorkflowIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS, tuiAgentSpec, type ChatAgentId, type Workflow } from '@zomfy/protocol'
 import { createSession, harnessRequest } from '@/daemon-connection'
@@ -20,9 +20,9 @@ import { newThreadStart, setNewThreadAgent } from '@/stores/new-thread-store'
 import { createExternalStore } from '@/stores/external-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { shortcutLabel } from './tab-shortcuts'
-import { newTerminalTab, openBrowserTab, openPanelTab } from './workspace-tab-model'
+import { openBrowserTab, openPanelTab } from './workspace-tab-model'
 import { useWorkspacePanels } from './workspace-panels'
-import { requestNewTerminal, requestWorkflowRun } from './NewTabDialogs'
+import { requestWorkflowRun } from './NewTabDialogs'
 import { t } from '@/i18n/i18n'
 
 // What the "+" menu can add, one hook per kind, shared by the menu and the pinned buttons beside it
@@ -150,27 +150,6 @@ export function useChatItems(workspaceId: string | null): NewTabItem[] {
 }
 
 // ── Terminal, agents, commands ───────────────────────────────────────────
-
-/**
- * The Terminal pin: the default terminal of the pane's workspace at once (as Ctrl+Shift+`), or the
- * New terminal dialog for a pane in no project. Its button opens the Terminal branch as a menu.
- */
-export function useTerminalItems(workspaceId: string | null): NewTabItem[] {
-  return [
-    {
-      pin: 'terminal',
-      id: 'terminal',
-      scope: 'terminal',
-      keywords: 'new terminal shell console',
-      label: workspaceId ? t('New Terminal') : t('New Terminal…'),
-      icon: <SquareTerminal className="size-4" />,
-      run: () =>
-        workspaceId
-          ? void newTerminalTab(workspaceId).catch(failed(t("Couldn't open a terminal")))
-          : requestNewTerminal(workspaceId)
-    }
-  ]
-}
 
 export function useTuiAgentItems(workspaceId: string | null) {
   const detected = useDetectedAgents(useWorkspaceHost(workspaceId))

@@ -2,10 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Bot, ChevronRight, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
 import { LOCAL_HOST, allWorkspaces, openEditorTab, useStore } from '@/session-store'
 import { toast } from 'sonner'
-import { defaultTerminalWorkspace } from '@/lib/new-tab-pins'
+import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
 import { useAllHostSettings } from '@/stores/host-settings-store'
 import { sortedHosts } from '@/components/settings/HostsPane'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { openSshConnectionsDialog } from '@/lib/ssh-connections'
 import { loadDetectedAgents } from '@/lib/detected-agents'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
@@ -26,7 +25,6 @@ import { activateTab, newTerminalTab, openBrowserTab, tabTitle, useWorkspaceTabs
 import { requestNewTerminal } from './NewTabDialogs'
 import {
   toggleNewTabPin,
-  unpinNewTabItem,
   useBrowserItems,
   useChatItems,
   useCommandItems,
@@ -34,7 +32,6 @@ import {
   useNewTabPins,
   usePanelItems,
   useSshItems,
-  useTerminalItems,
   useTuiAgentItems,
   useWorkflowItems,
   type NewTabItem
@@ -104,18 +101,25 @@ function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaul
     for (const host of connected) {
       const folder = host.id === paneHost && workspaceId ? workspaceId : defaultTerminalWorkspace(workspaces, host.id, workspaceId)
       if (!folder || host.shells.length === 0) continue
-      const shells = defaultShellFirst(host.shells, settings[host.id]?.defaultShellId).map((shell) =>
-        leaf({
-          pin: null,
-          id: `shell:${host.id}:${shell.id}`,
-          scope: 'terminal',
-          keywords: `terminal shell ${shell.label} ${host.label}`,
-          icon: <ShellIcon shellId={shell.id} label={shell.label} />,
-          label: shell.label,
-          run: () => void newTerminalTab(folder, shell.id).catch(failedTerminal)
-        })
-      )
-      if (!defaultShell && (host.id === paneHost || !paneHost)) defaultShell = shells[0]!
+      const theDefault: boolean = !defaultShell && (host.id === paneHost || !paneHost)
+      const shells: Node[] = defaultShellFirst(host.shells, settings[host.id]?.defaultShellId).map((shell, at): Node => {
+        // The pane's host's default shell is the default terminal; every other row pins its own host and shell.
+        const pin: string = theDefault && at === 0 ? DEFAULT_SHELL_PIN : shellPin(host.id, shell.id)
+        return leaf(
+          {
+            pin,
+            id: pin,
+            scope: 'terminal',
+            keywords: `terminal shell ${shell.label} ${host.label}`,
+            icon: <ShellIcon shellId={shell.id} label={shell.label} />,
+            label: several ? `${shell.label} · ${host.label}` : shell.label,
+            run: () => void newTerminalTab(folder, shell.id).catch(failedTerminal)
+          },
+          pin,
+          shell.label
+        )
+      })
+      if (theDefault) defaultShell = shells[0]!
       if (several) hostNodes.push({ id: `host:${host.id}`, label: host.label, icon: <HostIcon hostId={host.id} platform={host.harness?.host.platform} />, children: shells })
       else hostNodes.push(...shells)
     }
@@ -123,7 +127,7 @@ function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaul
     if (workspaceId) {
       rest.push(
         leaf({
-          pin: null,
+          pin: 'ssh-connections',
           id: 'ssh-connections',
           scope: 'terminal',
           keywords: 'ssh connections remote',
@@ -135,7 +139,7 @@ function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaul
     }
     rest.push(
       leaf({
-        pin: null,
+        pin: 'terminal-dialog',
         id: 'terminal-dialog',
         scope: 'terminal',
         keywords: 'new terminal other folder host shell dialog',
@@ -148,17 +152,42 @@ function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaul
   }, [connected, settings, workspaces, paneHost, workspaceId, commands, ssh])
 }
 
+/** Every leaf under `nodes`, at any depth. */
+function leavesOf(nodes: readonly Node[]): NewTabItem[] {
+  return nodes.flatMap((node) => (node.children ? leavesOf(node.children as Node[]) : node.entry ? [node.entry] : []))
+}
+
+/** The pinned leaves, in pin order: each pin's item, or null while its target is not there. */
+export function usePinnedLeaves(workspaceId: string | null): { pin: string; item: NewTabItem | null }[] {
+  const pins = useNewTabPins()
+  const branches = useBranches(workspaceId, false)
+  return useMemo(() => {
+    const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
+    return pins.map((pin) => ({ pin, item: byPin.get(pin) ?? null }))
+  }, [pins, branches])
+}
+
 /** The tree the pane's "+" offers: New thread, the pins, then Terminal, Agent and Panel. */
 function useTree(workspaceId: string | null, pins: string[]): Node[] {
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
   const newThread = useNewThreadItem(workspaceId)
+  const branches = useBranches(workspaceId, true)
+  return useMemo(() => {
+    const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
+    const pinned = pins.flatMap((pin) => {
+      const item = byPin.get(pin)
+      return item && !item.disabled ? [leaf(item, `pin:${pin}`)] : []
+    })
+    return [leaf(newThread), ...pinned, ...branches]
+  }, [pins, newThread, branches])
+}
+
+/** Terminal, Agent and Panel, each with what it holds; a branch with nothing is left out. */
+function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Node[] {
+  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
   const chats = useChatItems(workspaceId)
-  const terminal = useTerminalItems(workspaceId)
   const { branch: terminalChildren } = useTerminalBranch(workspaceId)
   const { items: tuiAgents } = useTuiAgentItems(workspaceId)
-  const commands = useCommandItems(workspaceId)
-  const workflows = useWorkflowItems(workspaceId, true)
-  const ssh = useSshItems(workspaceId)
+  const workflows = useWorkflowItems(workspaceId, refreshWorkflows)
   const browser = useBrowserItems(workspaceId)
   const panels = usePanelItems(workspaceId)
   return useMemo(() => {
@@ -178,7 +207,7 @@ function useTree(workspaceId: string | null, pins: string[]): Node[] {
       children.push(
         leaf(
           {
-            pin: null,
+            pin: `prompt:${agent}`,
             id: `prompt:${agent}`,
             scope: 'agent',
             keywords: `${agent} launch agent with prompt`,
@@ -201,7 +230,7 @@ function useTree(workspaceId: string | null, pins: string[]): Node[] {
     if (workspaceId) {
       agentChildren.push(
         leaf({
-          pin: null,
+          pin: 'refresh-agents',
           id: 'refresh-agents',
           scope: 'agent',
           keywords: 'refresh agents detect',
@@ -216,13 +245,8 @@ function useTree(workspaceId: string | null, pins: string[]): Node[] {
       const Icon = SCOPE_ICON[scope]
       return children.length > 0 ? [{ id: `scope:${scope}`, label: scopeName(scope), icon: <Icon className="size-4" />, children }] : []
     }
-    const everything = [...terminal, ...commands, ...ssh, ...chats, ...tuiAgents, ...workflows, ...browser, ...panels]
-    const pinned = pins.flatMap((pin) => {
-      const item = everything.find((i) => i.pin === pin)
-      return item && !item.disabled ? [leaf(item, `pin:${pin}`)] : []
-    })
-    return [leaf(newThread), ...pinned, ...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren)]
-  }, [workspaceId, hostId, pins, newThread, chats, terminal, terminalChildren, tuiAgents, commands, workflows, ssh, browser, panels])
+    return [...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren)]
+  }, [workspaceId, hostId, chats, terminalChildren, tuiAgents, workflows, browser, panels])
 }
 
 const NO_EXTRA: { before: Row[]; after: Row[] } = { before: [], after: [] }
@@ -740,63 +764,6 @@ export function NewTabMenu({ layoutKey, workspaceId, groupId }: { layoutKey: str
         onEscapeKeyDown={keepOpenForSubmenu}
       >
         <QuickPick layoutKey={layoutKey} workspaceId={workspaceId} onClose={() => setOpen(false)} />
-      </PopoverContent>
-    </Popover>
-  )
-}
-
-/**
- * The pinned Terminal button (docs/specs/panes-as-workspaces.md): a click opens the Terminal branch
- * as a small menu, the default shell of the pane's host first and highlighted, so Enter opens it.
- */
-export function TerminalPinMenu({ layoutKey, workspaceId, groupId }: { layoutKey: string; workspaceId: string | null; groupId: string }) {
-  const [open, setOpen] = useState(false)
-  const { branch, defaultShell } = useTerminalBranch(workspaceId)
-  const nodes = useMemo(() => {
-    if (!defaultShell) return branch
-    // The default shell first; under a host branch it is listed there too.
-    const top: Node = { ...defaultShell, id: `default:${defaultShell.id}` }
-    return [top, ...branch.filter((n) => n.id !== defaultShell.id)]
-  }, [branch, defaultShell])
-  return (
-    <Popover
-      modal={false}
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        if (next) focusGroup(layoutKey, groupId)
-      }}
-    >
-      <ContextMenu modal={false}>
-        <ContextMenuTrigger asChild>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              aria-label={t('New Terminal')}
-              title={t('New Terminal')}
-              data-pinned-tab="terminal"
-              className="my-auto ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none [&_svg]:size-3.5"
-            >
-              <SquareTerminal />
-            </button>
-          </PopoverTrigger>
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-          <ContextMenuItem data-unpin-tab="terminal" onSelect={() => unpinNewTabItem('terminal')}>
-            <PinOff className="size-4" />
-            {t('Unpin')}
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
-      <PopoverContent
-        align="start"
-        sideOffset={6}
-        className="w-80 max-w-[calc(100vw-1rem)] gap-0 overflow-visible rounded-[11px] border-border/80 p-0 shadow-[0_16px_36px_rgba(0,0,0,0.24)]"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        onEscapeKeyDown={keepOpenForSubmenu}
-        data-terminal-pin-menu
-      >
-        <QuickPick layoutKey={layoutKey} workspaceId={workspaceId} nodes={nodes} path={[t('Terminal')]} placeholder={t('Filter shells…')} onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

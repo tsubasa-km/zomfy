@@ -737,5 +737,9 @@ export const CHAT: Record<string, string> = {
   'With a prompt…': 'プロンプトを指定…',
   'Launch {agent} with a prompt…': 'プロンプトを指定して {agent} を起動…',
   'Other folder…': '別のフォルダー…',
-  'Filter shells…': 'シェルを絞り込む…'
+  'Filter shells…': 'シェルを絞り込む…',
+
+  // components/tab-layout/PinnedTabButtons.tsx (a pin whose target is not there now)
+  '{name} is not available now': '{name} は今は使えません',
+  'Quick command': 'クイックコマンド'
 }

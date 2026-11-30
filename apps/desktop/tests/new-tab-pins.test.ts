@@ -1,10 +1,26 @@
 import { expect, test } from 'bun:test'
-import { DEFAULT_NEW_TAB_PINS, defaultTerminalWorkspace, parsePin, togglePin, unpin } from '../src/lib/new-tab-pins.ts'
-import { DEFAULT_SETTINGS } from '../src/stores/settings-store.ts'
+import { DEFAULT_NEW_TAB_PINS, defaultTerminalWorkspace, migratePins, parsePin, parseShellPin, shellPin, togglePin, unpin } from '../src/lib/new-tab-pins.ts'
+import { DEFAULT_SETTINGS, migrateSettings } from '../src/stores/settings-store.ts'
 
-test('a window starts with the Terminal pin, so the old Terminal button stays', () => {
-  expect(DEFAULT_NEW_TAB_PINS).toEqual(['terminal'])
-  expect(DEFAULT_SETTINGS.newTabPins).toEqual(['terminal'])
+test('a window starts with the default terminal pinned', () => {
+  expect(DEFAULT_NEW_TAB_PINS).toEqual(['shell:default'])
+  expect(DEFAULT_SETTINGS.newTabPins).toEqual(['shell:default'])
+})
+
+test('a saved Terminal pin becomes the default terminal once, keeping its place', () => {
+  expect(migratePins(['chat:codex', 'terminal', 'browser'])).toEqual(['chat:codex', 'shell:default', 'browser'])
+  expect(migratePins(['terminal', 'shell:default'])).toEqual(['shell:default'])
+  expect(migrateSettings({ settingsRevision: 1, newTabPins: ['terminal', 'browser'] }).newTabPins).toEqual(['shell:default', 'browser'])
+  // Already moved: a pin named `terminal` later is left alone.
+  expect(migrateSettings({ settingsRevision: 2, newTabPins: ['terminal'] }).newTabPins).toEqual(['terminal'])
+})
+
+test('a shell pin names its host and shell, a WSL host with its colon included', () => {
+  const pin = shellPin('wsl:Ubuntu', 'login')
+  expect(pin).toBe('shell:wsl%3AUbuntu:login')
+  expect(parsePin(pin)).toEqual({ kind: 'shell', key: 'wsl%3AUbuntu:login' })
+  expect(parseShellPin(parsePin(pin).key)).toEqual({ hostId: 'wsl:Ubuntu', shellId: 'login' })
+  expect(parseShellPin('default')).toBe('default')
 })
 
 test('pinning adds at the end, in pin order; pinning again unpins', () => {
@@ -17,7 +33,11 @@ test('pinning adds at the end, in pin order; pinning again unpins', () => {
 })
 
 test('a pin id names its kind and key; panel ids stay whole', () => {
-  expect(parsePin('terminal')).toEqual({ kind: 'terminal', key: '' })
+  expect(parsePin('terminal')).toEqual({ kind: 'shell', key: 'default' })
+  expect(parsePin('shell:default')).toEqual({ kind: 'shell', key: 'default' })
+  expect(parsePin('prompt:codex')).toEqual({ kind: 'prompt', key: 'codex' })
+  expect(parsePin('ssh-connections')).toEqual({ kind: 'action', key: 'ssh-connections' })
+  expect(parsePin('refresh-agents')).toEqual({ kind: 'action', key: 'refresh-agents' })
   expect(parsePin('browser')).toEqual({ kind: 'browser', key: '' })
   expect(parsePin('chat:codex')).toEqual({ kind: 'chat', key: 'codex' })
   expect(parsePin('agent:claude')).toEqual({ kind: 'agent', key: 'claude' })
