@@ -1,8 +1,8 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, selectWorkspace, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
-import { toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
+import { floatingWorkspaceId, openStartTab, selectWorkspace, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
+import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { useSetting } from '@/stores/settings-store'
@@ -24,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { foldedTurnPhase } from '@zomfy/protocol'
 import { cardsByActivity, chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, useQuietAfterHours } from '@/lib/turn-phase'
-import { startChat } from '@/lib/chat-worktree'
+import { projectKey } from '@/components/projects/ProjectPicker'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
@@ -351,12 +351,16 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                         variant="ghost"
                         aria-label={t('New thread in {project}', { project: label })}
                         data-project-new-chat
-                        onClick={() => void startChat(project)}
+                        onClick={() => {
+                          // The New thread screen, the project picked: the host is chosen there (docs/specs/projects-across-hosts.md).
+                          setStartProject(projectKey(project))
+                          openStartTab(null)
+                        }}
                       >
                         <Plus className="size-3.5" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="right">{project.kind === 'git' ? t('New thread in its own worktree') : t('New thread')}</TooltipContent>
+                    <TooltipContent side="right">{t('New thread in {project}', { project: label })}</TooltipContent>
                   </Tooltip>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>

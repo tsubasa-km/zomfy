@@ -557,7 +557,6 @@ export const SHELL: Record<string, string> = {
   'Copy Worktree Name': 'ワークツリー名をコピー',
   'Delete Worktree': 'ワークツリーを削除',
   'Remove Workspace': 'ワークスペースを削除',
-  'New Workspace…': '新しいワークスペース…',
   'Project Settings…': 'プロジェクトの設定…',
   'Move to Group': 'グループに移動',
   'New Group…': '新しいグループ…',
@@ -568,15 +567,10 @@ export const SHELL: Record<string, string> = {
   // components/sidebar/ProjectSection.tsx
   'New thread in {project}': '{project} で新しいスレッド',
   'New workspace in {project}': '{project} に新しいワークスペース',
-  'New thread in its own worktree': '専用のワークツリーで新しいスレッド',
   'New workspace…': '新しいワークスペース…',
   'Project actions for {project}': '{project} のプロジェクト操作',
-  'New Thread in Its Own Worktree': '専用のワークツリーで新しいスレッド',
-  'New Thread in the Main Checkout': 'メインのチェックアウトで新しいスレッド',
   'Workflows…': 'ワークフロー…',
-  'Add Workspace on Another Host…': '別のホストにワークスペースを追加…',
   '{project} on {host}': '{host} 上の {project}',
-  'New Workspace There…': 'そこに新しいワークスペース…',
   'Detach from {project}': '{project} から切り離す',
 
   // components/sidebar/ProjectList.tsx
@@ -1377,7 +1371,6 @@ export const SHELL: Record<string, string> = {
   'Hosts that are not connected keep theirs.': '接続していないホストにあるものはそのまま残ります。',
   'Could not remove {n} of the projects': '{n} 件のプロジェクトを外せませんでした',
   // components/sidebar/CleanupMergedDialog.tsx (Clean up workspaces)
-  'Clean Up Workspaces…': 'ワークスペースを整理…',
   'Clean up workspaces': 'ワークスペースを整理',
   'Worktrees of {project}, largest first. Merged means every commit is in {branch} and nothing is uncommitted.':
     '{project} のワークツリーを大きい順に並べています。「マージ済み」は、すべてのコミットが {branch} に入っていて、コミットされていない変更がないものです。',
