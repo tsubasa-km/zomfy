@@ -340,7 +340,7 @@ export function createHarnessAgent(
     offeredTo: () => true,
     route: async (_caller, _tool, args) =>
       normalizeWrapUp(args)
-        ? { result: "Shown to the person as a Next steps card under your reply. End the turn now without repeating your answer (one short line at most)." }
+        ? { result: "Shown to the person as a Next steps card under your reply. Now write your complete answer as the final reply text (not in your thinking, which the person does not see), then end the turn." }
         : { result: "Nothing to show: give personActions, what the person should do next (an empty list when nothing needs them).", isError: true },
   });
 

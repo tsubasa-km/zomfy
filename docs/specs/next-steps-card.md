@@ -57,11 +57,18 @@ below a rule, with no label, so nothing an old card said is lost.
 
 ## When the agent calls wrap_up
 
-- The answer comes first. The hint, the tool's description and its result all say the same order:
-  write the complete answer as the visible reply, not in thinking; then, as the very last step,
-  call `wrap_up`; after it, end the turn without repeating the answer, at most one short line.
-- The card is placed when the turn ends: right under the turn's last reply. A recap the answer ends
-  with is still read when it sits in the turn's final run of replies (no tool call after it).
+- `wrap_up` comes first, the answer last. The hint, the tool's description and its result all say
+  the same order: once the work is done, call `wrap_up` as the last tool call; then write the
+  complete answer as the turn's final reply text, which is what the person reads.
+- Why this order: an agent's work runs as thinking, tool, thinking, tool. Asked to answer and then
+  call a tool, models drafted the answer in the thinking before that last call and, told not to
+  repeat it afterwards, sent only a one-line reply. Thinking reaches Zomfy only as a short summary,
+  so the answer was lost, not just folded. Text after the last tool call is reliably the reply.
+- The card is placed when the turn ends: right under the turn's last reply, so an answer written
+  after `wrap_up` still has the card below it. `wrap_up` is not a tool row, so a recap the answer
+  ends with is read in the turn's final run of replies (no other tool call after it) whichever side
+  of `wrap_up` it is on. An answer written before `wrap_up`, as older chats did, still shows the
+  same way.
 
 # Behaviour
 
@@ -122,3 +129,7 @@ it will do next (`child-reports.ts`), the old summary for older calls.
   under it in the chat's workspace that runs the command. Plain string actions still render as
   before; `normalizeWrapUp` tests cover string actions, object actions, and commands with and
   without a shell.
+- `WRAP_UP_HINT`, the tool's description and its result ask for `wrap_up` first and the full
+  answer after it as the final reply. `apps/desktop` tests cover a turn answered after `wrap_up`:
+  the card sits under that answer, and a recap it ends with becomes the card; an answer before
+  `wrap_up` still places the card under it.
