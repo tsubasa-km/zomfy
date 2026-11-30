@@ -48,5 +48,7 @@ export default defineConfig({
       }
     })
   ],
-  test: { include: ['test/**/*.test.ts'] }
+  // workerd tests drive fake Discord/Slack/GitHub round trips; on a loaded CI runner some take
+  // 6–18 s, past vitest's 5 s default.
+  test: { include: ['test/**/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000 }
 })
