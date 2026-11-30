@@ -3,7 +3,7 @@ type: Spec
 title: The thread list is a stack of project cards
 description: The left sidebar is a stack of cards, one per project in its own order and one for threads of no project, each holding its threads (pinned first, then most recent activity); rows keep their turn-taking marks, a thread that needs the person glows under the same rule as its composer, and a folded card glows when one of its threads does.
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [desktop, sidebar, chat]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T15:00:00Z" }
 ---
@@ -20,7 +20,8 @@ thread waiting for the person was only a small mark among many.
 # What it does
 
 The list is a stack of **project cards**, each holding its threads. There is no grouping or
-ordering by turn-taking state anywhere in the list, and no Group by in View options.
+ordering by turn-taking state anywhere in the list, and no View options menu: what the list holds
+is fixed (below).
 
 From top to bottom:
 
@@ -76,6 +77,18 @@ A **folded card** glows the same way when one of its threads glows, and its colo
 mark of its most pressing thread in the turn order (Needs your answer, Your turn, Working,
 Background work running), the badge itself when every thread is quiet. Unfolded, the card does not
 glow; its rows do.
+
+## What the list holds
+
+There is nothing to set. The list holds every thread of the window's hosts except:
+
+- **Workflow steps** stay folded under the thread the run was started from, like helpers. A step
+  thread with no such thread to sit under is left out (the Workflows page lists it), unless it
+  waits for the person.
+- **Bot chats** live on the Bots page; one waiting for the person shows in its card anyway.
+- The floating panel's threads, which are that panel's.
+
+This replaces the View options menu (Workflow threads, Show bot chats), whose defaults were these.
 
 ## Search, pinning, archive
 

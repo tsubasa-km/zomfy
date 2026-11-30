@@ -1,9 +1,9 @@
 ---
 type: Spec
 title: A split pane shows one workspace's tabs at a time, and its "+" is a quick pick
-description: Each split pane of the window's tabs works in the workspace of the tab it has in front and shows only that workspace's tabs (and tabs of no workspace), keeping every other workspace's tabs to bring back; its "+", pins and right sidebar act on it, and the "+" opens a filterable quick pick shaped as a tree of Terminal, Agent and Panel.
+description: Each split pane of the window's tabs works in the workspace of the tab it has in front and shows only that workspace's tabs, or the set of no project when a thread of no project is in front (browser tabs show in every set), keeping every other set to bring back; its "+", pins and right sidebar act on it, and the "+" opens a filterable quick pick shaped as a tree of Terminal, Agent and Panel.
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [desktop, tabs, panes, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T12:00:00Z" }
 ---
@@ -40,20 +40,34 @@ are gone.
 - The floating panel's and a pop-out window's panes always have that panel's or window's
   workspace.
 
-How it is worked out:
+How it is worked out: each tab belongs to a **set**, and the pane's set is its front tab's.
 
-1. **The front tab's workspace**, when the tab carries one: a chat, a terminal, a file or a panel
-   of a project's workspace (a worktree included); the New thread tab when a place is picked on it.
-2. When the front tab carries none (the New thread tab with no place, a browser tab, a chat or
-   terminal of no project: a quick thread, the floating workspace), the pane **keeps the last
-   context it had**, so its `+` and sidebar still work there. The last context is kept in memory
-   for the pane while the window is open.
-3. With no last context (a pane just restored or made by a split onto such a tab): the workspace of
-   the pane's most recently shown tab that carries one, then of its other tabs.
+- A chat, terminal, file or panel of a project's workspace (a worktree included) belongs to that
+  workspace's set.
+- A chat or terminal of **no project** (a quick thread in its scratch folder, any thread whose
+  workspace has no project) belongs to the **no-project set**.
+- The **New thread tab** belongs to the set of where it starts: the workspace it came from, else
+  the picked project's main checkout on the picked host when that is in the window, else (No
+  project picked) the no-project set.
+- A browser tab, and a tab whose workspace is not in the window now (its host not back yet, popped
+  out, deleted), belong to no set.
+
+Then:
+
+1. **The front tab's set**, when it has one.
+2. When the front tab has none (a browser tab), the pane **keeps the last set it had**, so its `+`
+   and sidebar still work there. The last set is kept in memory for the pane while the window is
+   open.
+3. With no last set (a pane just restored or made by a split onto such a tab): the set of the
+   pane's most recently shown tab that has one, then of its other tabs.
 4. Else none.
 
-A workspace not in the window now (its host not back yet, popped out, deleted) carries no
-context.
+The pane's **context** is its set's workspace; the no-project set and none give context none.
+
+This replaces the first rule of this spec that tabs of no workspace (the New thread tab with no
+place, quick threads) lived in the pane's current set: a New thread of no project in a pane showing
+storefront left storefront's tabs on screen and its sidebar card marked open, though the thread in
+front had nothing to do with storefront.
 
 ## What the context does
 
@@ -76,12 +90,18 @@ A pane holds the tabs of one workspace at a time: its context's **set**. Several
 and files of that workspace sit side by side as tabs (two storefront threads, a storefront
 terminal). To see two workspaces at once, the person splits the pane.
 
-- **The strip shows the set**: the pane's tabs whose workspace is the context, plus its tabs of no
-  workspace (the New thread tab, browser tabs, quick threads and other chats of no project), which
-  belong to the pane and show in every set.
+- **The strip shows the set**: the pane's tabs of its set, plus its tabs of no set (browser tabs),
+  which belong to the pane and show in every set. With the no-project set in front the strip shows
+  the pane's quick threads and other threads of no project, and the New thread tab while No
+  project is picked on it.
 - **Other sets are kept, not closed.** A pane keeps every tab it holds, in its order, with each
   workspace's set remembered (`tabOrder` and `recentTabIds` of the pane, as before). The strip hides
   the tabs of other workspaces.
+- **Going to no project replaces the set too.** Opening a quick thread, or picking No project on
+  the New thread tab, in a pane showing storefront brings the no-project set to the front:
+  storefront's tabs wait hidden, and the sidebar marks the No project card as the one the pane
+  shows. Opening a storefront thread (or picking storefront on the New thread tab) brings
+  storefront's set back.
 - **Going to another workspace replaces the set.** Opening a thread of billing-api in a pane showing
   storefront (from the sidebar, the Inbox, search, a notification) brings billing-api's tab to the
   front of that pane, so the pane now shows billing-api's set; storefront's tabs wait hidden.
@@ -210,13 +230,17 @@ host branch, `Terminal › PowerShell 7` on one host).
 
 # Acceptance
 
+- A pane showing storefront's tabs: opening the New thread tab there with No project picked shows
+  only the no-project set (the New thread tab and quick threads), and the sidebar's No project card
+  carries the open-pane bar, storefront's none; opening a storefront thread brings storefront's tabs
+  back.
 - A pane showing a thread of project A: `+` → `New Terminal…` defaults to A, the sidebar shows A.
   Clicking a tab of project B in the same pane turns both to B.
 - Two panes side by side, each showing a project's thread: each pane's `+` and sidebar act on its
   own front tab's project.
-- With the New thread tab (no place), a browser tab or a quick thread in front, the pane keeps the
-  context it had: `+` opens the quick pick and `New Claude Thread` opens the New thread screen
-  prefilled with that project.
+- With a browser tab in front, the pane keeps the context it had: `+` opens the quick pick and
+  `New Claude Thread` opens the New thread screen prefilled with that project. With a quick thread
+  in front, the pane's context is none.
 - The tab strip has no mark or picker before the tabs.
 - A pane with storefront tabs open: opening a billing-api thread from the sidebar shows only
   billing-api's tabs (and tabs of no workspace) in that pane; opening a storefront thread again
