@@ -1,18 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Globe, Pin, Plus, SquareArrowOutUpRight, SquareTerminal, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bot, ChevronDown, Globe, Pin, Plus, SquareArrowOutUpRight, SquareTerminal } from 'lucide-react'
 import { TerminalTabBody } from '@/components/terminal/TerminalPaneTree'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { BrowserTabView } from './BrowserTabView'
 import {
-  closeWorkspaceTabs,
+  movePanelToDrawer,
   moveToTabStrip,
   newDrawerBrowser,
   newTerminalTab,
   openPanelTab,
-  tabTitle,
+  placeInDrawer,
   useWorkspaceTabs,
   type WorkspaceTab
 } from './workspace-tab-model'
+import { TabItem } from './TabItem'
+import { rowInsertion, setInsertionMark, tabDrag, visibleTabs, type DraggedTab } from './tab-drag'
+import { getPanelTabs } from '@/stores/panel-tab-store'
 import { WorkspacePanelView, useWorkspacePanels } from './workspace-panels'
 import { SurfaceList, type Surface } from './SurfaceList'
 import { allWorkspaces, useStore } from '@/session-store'
@@ -20,7 +23,6 @@ import { setDrawerDepth, setDrawerDock, useDrawerDepth, useDrawerDock } from '@/
 import { drawerAlongEdge, drawerDragTarget, drawerMinDepth, drawerResizeDepth, isDrawerSide, type DrawerDock, type DrawerEdge, type DrawerPoint } from './drawer-docking'
 import { DrawerMemory, modeChangeUnpins } from './drawer-memory'
 import './tool-drawer.css'
-import { useTabLayout } from '@/stores/tab-layout-store'
 import { getSetting, useSetting } from '@/stores/settings-store'
 import { takeDrawerRequest, useDrawerRequest } from '@/stores/drawer-request-store'
 import { cn } from '@/lib/utils'
@@ -43,7 +45,8 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea, [tab
 
 /** The first control in the drawer's surface, or its inner handle when the surface has none. */
 function firstFocusable(drawer: HTMLElement): HTMLElement | null {
-  return drawer.querySelector<HTMLElement>(`.tool-drawer__surface :is(${FOCUSABLE})`) ?? drawer.querySelector<HTMLElement>('.tool-drawer__tab--inner')
+  // Not a tab's close button: closing is not where a keyboard user starts.
+  return drawer.querySelector<HTMLElement>(`.tool-drawer__surface :is(${FOCUSABLE}):not([role="tab"] *)`) ??drawer.querySelector<HTMLElement>('.tool-drawer__tab--inner')
 }
 
 const OPPOSITE_EDGE: Record<DrawerEdge, DrawerEdge> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
@@ -99,7 +102,6 @@ export function ToolDrawer({
   const tools = tabs.flatMap((t): Extract<WorkspaceTab, { kind: 'terminal' | 'browser' }>[] =>
     (t.kind === 'terminal' || t.kind === 'browser') && t.id !== exclude ? [t] : []
   )
-  const meta = useTabLayout((s) => s.meta)
   const openAction = useSetting('drawerOpenAction')
   const openOnClick = openAction === 'click'
   const kept = remembered.recall(tabId)
@@ -112,7 +114,7 @@ export function ToolDrawer({
     remembered.remember(tabId, { pinned: hoverPinned, activeId })
   }, [tabId, hoverPinned, activeId])
   const rootRef = useRef<HTMLDivElement>(null)
-  const drawerRef = useRef<HTMLDivElement>(null)
+  const drawerRef = useRef<HTMLDivElement | null>(null)
   const dock = useDrawerDock()
   const side = isDrawerSide(dock.edge)
   const depth = useDrawerDepth(dock.edge)
@@ -139,7 +141,7 @@ export function ToolDrawer({
   }, [toolIds])
 
   const shown = open || pinned
-  const handleRef = useRef<HTMLButtonElement>(null)
+  const handleRef = useRef<HTMLButtonElement | null>(null)
   // Opened from the keyboard, the drawer takes the focus its now hidden handle had.
   const focusOnOpen = useRef(false)
   useEffect(() => {
@@ -183,6 +185,11 @@ export function ToolDrawer({
       unavailable: GIT_PANELS.has(id) && !git
     }))
   ]
+  // The drawer's tabs in the order shown, read by the tabs when clicked or right-clicked.
+  const groupTabs = useRef<WorkspaceTab[]>(tools)
+  groupTabs.current = tools
+  // An agent typing into one of them shows on the closed handle too (docs/specs/drawer-tabs.md).
+  const agentTyping = tools.some((t) => t.kind === 'terminal' && t.terminal.agentControl?.state === 'driving')
   const terminals = tools.filter((t) => t.kind === 'terminal').length
   const browsers = tools.filter((t) => t.kind === 'browser').length
 
@@ -322,6 +329,94 @@ export function ToolDrawer({
     // Only a new request acts; what the drawer shows when it arrives is read, not watched.
   }, [request, focused, workspaceId])
 
+  // Tabs dragged here (from the strip, or along the drawer's own row) land in the drawer; a closed
+  // drawer opens under a drag that rests on its handle, and closes again when the drag moves on.
+  const [dropHover, setDropHover] = useState(false)
+  const springTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const sprung = useRef(false)
+  useEffect(() => () => clearTimeout(springTimer.current), [])
+  const takes = (drag: DraggedTab) =>
+    drag.workspaceId === workspaceId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
+  /** Where on the drawer's tab row a drop goes; undefined off the row, null over the dragged tab itself. */
+  const rowSlot = (drag: DraggedTab, point: { x: number; y: number }) => {
+    const row = drawerRef.current?.querySelector('[data-drawer-tab-row]')
+    const rect = row?.getBoundingClientRect()
+    if (!row || !rect || point.y < rect.top || point.y > rect.bottom) return undefined
+    return rowInsertion(visibleTabs(row), groupTabs.current.map((t) => t.id), drag.tabId, point)
+  }
+  const land = (drag: DraggedTab, index: number) => {
+    clearTimeout(springTimer.current)
+    springTimer.current = undefined
+    sprung.current = false
+    clearTimeout(timer.current)
+    if (drag.kind === 'panel') {
+      const tab = getPanelTabs().find((p) => p.id === drag.tabId)
+      if (tab) movePanelToDrawer(workspaceId, { kind: 'panel', id: tab.id, createdAt: tab.createdAt, panel: tab })
+      return
+    }
+    placeInDrawer(workspaceId, groupTabs.current.map((t) => t.id), drag.tabId, index)
+    setActiveId(drag.tabId)
+    setOpen(true)
+  }
+  const shellDropRef = tabDrag.useDropTarget({
+    accepts: takes,
+    over: (drag, { point }) => {
+      clearTimeout(timer.current)
+      const slot = rowSlot(drag, point)
+      setInsertionMark(slot?.mark ?? null)
+      setDropHover(slot === undefined)
+    },
+    leave: () => {
+      setInsertionMark(null)
+      setDropHover(false)
+      // Opened by the drag, or shown by hovering: it closes as the drag moves on, as on pointer leave.
+      if (sprung.current || (!openOnClick && !pinned)) {
+        sprung.current = false
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS)
+      }
+    },
+    drop: (drag, { point }) => {
+      const slot = rowSlot(drag, point)
+      // Dropped on itself nothing moves, and the drawer stays as it is.
+      if (slot === null) {
+        sprung.current = false
+        return
+      }
+      land(drag, slot?.index ?? Number.MAX_SAFE_INTEGER)
+    }
+  })
+  const handleDropRef = tabDrag.useDropTarget({
+    accepts: (drag) => !shown && takes(drag),
+    over: () => {
+      if (springTimer.current !== undefined) return
+      springTimer.current = setTimeout(() => {
+        springTimer.current = undefined
+        sprung.current = true
+        setOpen(true)
+      }, OPEN_DELAY_MS)
+    },
+    leave: () => {
+      clearTimeout(springTimer.current)
+      springTimer.current = undefined
+    },
+    drop: (drag) => land(drag, Number.MAX_SAFE_INTEGER)
+  })
+  const shellRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      drawerRef.current = element
+      shellDropRef(element)
+    },
+    [shellDropRef]
+  )
+  const handleRefs = useCallback(
+    (element: HTMLButtonElement | null) => {
+      handleRef.current = element
+      handleDropRef(element)
+    },
+    [handleDropRef]
+  )
+
   const positionStyle = { '--drawer-position': `${dock.position * 100}%`, '--drawer-min-depth': `${drawerMinDepth(dock.edge)}px` } as React.CSSProperties
   const countTitle = `${terminals === 1 ? t('{n} terminal', { n: terminals }) : t('{n} terminals', { n: terminals })} · ${browsers === 1 ? t('{n} browser', { n: browsers }) : t('{n} browsers', { n: browsers })}`
   const innerHandleLabel = openOnClick ? t('Close the tool drawer') : pinned ? t('Unpin') : t('Keep open')
@@ -332,7 +427,7 @@ export function ToolDrawer({
         className={cn('tool-drawer__tab group text-muted-foreground hover:text-foreground', shown ? 'invisible' : 'pointer-events-auto', 'cursor-grab', preview && 'opacity-0')}
         data-drawer-handle
         data-edge={dock.edge}
-        ref={handleRef}
+        ref={handleRefs}
         aria-label={t('Open the tool drawer')}
         aria-expanded={shown}
         title={countTitle}
@@ -349,11 +444,15 @@ export function ToolDrawer({
       >
         <span className="tool-drawer__tab-art">
           <TabShape className={cn(HANDLE_FILL, 'group-hover:fill-[color-mix(in_srgb,var(--foreground)_16%,var(--background))]')} />
-          <ChevronDown className="relative size-4" />
+          {agentTyping ? (
+            <Bot className="relative size-3.5 text-highlight" aria-label={t('An agent is typing here')} data-drawer-agent-typing />
+          ) : (
+            <ChevronDown className="relative size-4" />
+          )}
         </span>
       </button>
       <div
-        ref={drawerRef}
+        ref={shellRef}
         data-drawer={shown ? 'open' : 'closed'}
         data-edge={dock.edge}
         onPointerEnter={openOnClick ? undefined : () => shown && clearTimeout(timer.current)}
@@ -361,42 +460,32 @@ export function ToolDrawer({
         className={cn('tool-drawer__shell', !shown && 'invisible')}
         style={depth === undefined ? undefined : { '--drawer-depth': `${depth}px` } as React.CSSProperties}
       >
-        <div className={cn('tool-drawer__surface flex min-h-0 flex-1 flex-col overflow-hidden border border-border bg-background shadow-lg', shown && 'pointer-events-auto')}>
-          <div className="tool-drawer__toolbar shrink-0 gap-0.5 border-b border-border bg-muted/40 px-1">
-            <div className="tool-drawer__tools">
-              <div className="scrollbar-sleek flex min-w-0 items-center gap-0.5 overflow-x-auto">
+        <div
+          className={cn('tool-drawer__surface flex min-h-0 flex-1 flex-col overflow-hidden border border-border bg-background shadow-lg', shown && 'pointer-events-auto')}
+          data-drop-hover={dropHover || undefined}
+        >
+          {/* The tab strip's own tabs (TabItem), in a row like a pane's strip (docs/specs/drawer-tabs.md). */}
+          <div className="tool-drawer__toolbar shrink-0 border-b border-border bg-card">
+            <div className="tool-drawer__tools" data-drawer-tab-row>
+              <div role="tablist" className="terminal-tab-strip flex h-full min-w-0 flex-[0_1_auto] items-stretch overflow-x-auto overflow-y-hidden">
                 {tools.map((tool) => (
-                  <div
+                  <TabItem
                     key={tool.id}
-                    data-drawer-tool-tab={tool.id}
-                    className={cn(
-                      'group/tool flex max-w-40 shrink-0 items-center rounded-md text-xs',
-                      tool.id === activeTool?.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:bg-accent/50'
-                    )}
-                  >
-                    <button
-                      type="button"
-                      className="flex min-w-0 items-center gap-1 py-1 pl-2"
-                      onClick={() => {
-                        setActiveId(tool.id)
-                        // A clicked terminal takes the keys; one shown by hovering leaves them where they were.
-                        if (tool.kind === 'terminal')
-                          requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(`[data-drawer-tool="${tool.id}"] .xterm-helper-textarea`)?.focus())
-                      }}
-                    >
-                      {tool.kind === 'terminal' ? <SquareTerminal className="size-3" /> : <Globe className="size-3" />}
-                      <span className="truncate">{tabTitle(tool, meta[tool.id])}</span>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={tool.kind === 'terminal' ? t('Close terminal') : t('Close browser')}
-                      title={tool.kind === 'terminal' ? t('Close terminal') : t('Close browser')}
-                      className="mr-0.5 ml-0.5 flex size-4 items-center justify-center rounded-sm opacity-0 group-hover/tool:opacity-100 hover:bg-accent"
-                      onClick={() => closeWorkspaceTabs(workspaceId, [tool])}
-                    >
-                      <X className="size-3" />
-                    </button>
-                  </div>
+                    workspaceId={workspaceId}
+                    groupId={`drawer:${workspaceId}`}
+                    tab={tool}
+                    groupTabs={groupTabs}
+                    active={tool.id === activeTool?.id}
+                    groupActiveId={activeTool?.id ?? null}
+                    hasSplit={false}
+                    inDrawer
+                    onActivate={() => {
+                      setActiveId(tool.id)
+                      // A clicked terminal takes the keys; one shown by hovering leaves them where they were.
+                      if (tool.kind === 'terminal')
+                        requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(`[data-drawer-tool="${tool.id}"] .xterm-helper-textarea`)?.focus())
+                    }}
+                  />
                 ))}
               </div>
               <DropdownMenu>
@@ -405,7 +494,7 @@ export function ToolDrawer({
                     type="button"
                     title={t('New terminal or browser')}
                     data-drawer-new
-                    className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+                    className="my-auto ml-0.5 flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                   >
                     <Plus className="size-3.5" />
                   </button>

@@ -741,5 +741,7 @@ export const CHAT: Record<string, string> = {
 
   // components/tab-layout/PinnedTabButtons.tsx (a pin whose target is not there now)
   '{name} is not available now': '{name} は今は使えません',
-  'Quick command': 'クイックコマンド'
+  'Quick command': 'クイックコマンド',
+  // components/tab-layout/TabContextMenu.tsx (a tool drawer's tab)
+  'Move to Tab Strip': 'タブバーへ移動'
 }

@@ -18,6 +18,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  SquareArrowOutUpRight,
   X
 } from 'lucide-react'
 import {
@@ -41,6 +42,7 @@ import {
   closeWorkspaceTabs,
   duplicateBrowserTab,
   moveToDrawer,
+  moveToTabStrip,
   type WorkspaceTab
 } from './workspace-tab-model'
 import { closeGroup, splitTabTo } from './tab-group-commands'
@@ -85,6 +87,7 @@ export function TabContextMenu({
   tab,
   groupTabs,
   hasSplit,
+  inDrawer = false,
   open,
   point,
   onOpenChange,
@@ -96,6 +99,8 @@ export function TabContextMenu({
   /** The group's tabs in strip order. */
   groupTabs: WorkspaceTab[]
   hasSplit: boolean
+  /** A tool drawer's tab: it moves back to the strip, and the drawer has no splits. */
+  inDrawer?: boolean
   open: boolean
   point: { x: number; y: number }
   onOpenChange: (open: boolean) => void
@@ -137,7 +142,7 @@ export function TabContextMenu({
           onRename()
         }}
       >
-        {groupTabs.length > 1 && (
+        {groupTabs.length > 1 && !inDrawer && (
           <>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="[&>svg:last-child]:size-3.5">
@@ -158,10 +163,17 @@ export function TabContextMenu({
         )}
         {(tab.kind === 'terminal' || tab.kind === 'browser') && (
           <>
-            <DropdownMenuItem data-menu-action="move-to-drawer" onSelect={() => moveToDrawer(workspaceId, tab.id)}>
-              <PanelTopOpen className="size-3.5" />
-              {t('Move to Drawer')}
-            </DropdownMenuItem>
+            {inDrawer ? (
+              <DropdownMenuItem data-menu-action="move-to-tab-strip" onSelect={() => moveToTabStrip(workspaceId, tab.id)}>
+                <SquareArrowOutUpRight className="size-3.5" />
+                {t('Move to Tab Strip')}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem data-menu-action="move-to-drawer" onSelect={() => moveToDrawer(workspaceId, tab.id)}>
+                <PanelTopOpen className="size-3.5" />
+                {t('Move to Drawer')}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
           </>
         )}

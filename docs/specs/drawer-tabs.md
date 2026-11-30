@@ -3,7 +3,7 @@ type: Spec
 title: The tool drawer's tabs are tabs
 description: The tool drawer shows its terminals and browsers with the tab strip's own tab component, and they drag between the drawer and panes, reorder within the drawer, and drop into a composer as mentions, as the strip's tabs do.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [ui, tabs, drawer, agents]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-30T00:00:00Z" }
 ---

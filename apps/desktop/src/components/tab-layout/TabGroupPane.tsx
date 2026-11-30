@@ -19,7 +19,7 @@ import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
 import { usePaneSet, usePublishPaneWorkspace } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
-import { focusGroup, moveTabTo, openChatAt, openFilesAt, splitTabTo } from './tab-group-commands'
+import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, splitTabTo } from './tab-group-commands'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
 import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
@@ -149,10 +149,12 @@ export const TabGroupPane = memo(function TabGroupPane({
   }, [activeChatId])
 
   // Tabs move only within their own workspace, as before; the floating panel is another workspace.
+  // A drawer's tab is in no group, so like a file it splits from every edge (docs/specs/drawer-tabs.md).
+  const asDropped = (drag: DraggedTab): DraggedTab => (drag.fromDrawer ? { ...drag, groupId: '' } : drag)
   const dropRef = tabDrag.useDropTarget({
     accepts: (drag) => tabScope(drag.workspaceId) === tabScope(workspaceId),
     over: (drag, { point, element }) => {
-      const target = resolveTabDropTarget(drag, groupId, element, point)
+      const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
       setZone(target.kind === 'split' ? target.side : target.kind === 'move' ? 'center' : null)
     },
@@ -161,8 +163,9 @@ export const TabGroupPane = memo(function TabGroupPane({
       setZone(null)
     },
     drop: (drag, { point, element }) => {
-      const target = resolveTabDropTarget(drag, groupId, element, point)
-      if (target.kind === 'insert') moveTabTo(workspaceId, drag.tabId, target.groupId, target.index)
+      const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
+      if (drag.fromDrawer) openDrawerTabAt(workspaceId, drag.tabId, target)
+      else if (target.kind === 'insert') moveTabTo(workspaceId, drag.tabId, target.groupId, target.index)
       else if (target.kind === 'split') splitTabTo(workspaceId, drag.tabId, target.groupId, target.side)
       else if (target.kind === 'move') moveTabTo(workspaceId, drag.tabId, target.groupId, Number.MAX_SAFE_INTEGER)
     }
