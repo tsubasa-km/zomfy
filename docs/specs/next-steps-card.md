@@ -3,7 +3,7 @@ type: Spec
 title: The Next steps card
 description: The card a turn ends with, from wrap_up or the reply's recap, holds only what comes next - the person's own next actions, numbered and strong, the agent's question as buttons, and the agent's own next steps small and faint behind its icon, with no headings.
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [chat, desktop, mobile, next-steps, inbox, todos]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-26T00:00:00Z" }
 ---
@@ -35,9 +35,16 @@ What was done and what was checked is not on the card: it belongs in the reply b
 
 | Field | | |
 |---|---|---|
-| `personActions` | required, may be empty | What the person should do next, each an instruction to them, most important first, at most five. Empty when nothing needs them. |
+| `personActions` | required, may be empty | What the person should do next, each `{ text, command? }`: an instruction to them, most important first, at most five. Empty when nothing needs them. |
 | `agentSteps` | optional | What the agent will do next, short, at most three. |
 | `question` | optional | `{ text, options }` with two to four answers, only when the person's first action is a decision. |
+
+An action whose step is "run this" carries the command: `command: { shell, code }`, `shell` one of
+`powershell`, `pwsh`, `bash`, `sh`, `zsh`, `cmd` (PowerShell when left out: the person's machine is
+Windows), `code` the command's text, one or more lines. The text still says what it is for ("Open the
+report"); the command is not repeated in it. The schema asks for objects so every agent (Claude,
+Codex, Gemini) produces the same shape without a union type; a plain string action, as older agents
+and transcripts send, is still read as `{ text }`.
 
 The hint every chat gets (`WRAP_UP_HINT`) and the tool's description ask for exactly this, and say
 the card is not a recap. The hint stays a few sentences: it is in every turn's context.
@@ -65,6 +72,11 @@ below a rule, with no label, so nothing an old card said is lost.
   Zomfy's Inbox, linked back to this chat. A toast confirms "Added to Inbox" with "Open Inbox". An
   action already in the To do list (open or done, matched by text) keeps a green checked-list icon
   in place (tooltip "In Inbox") that opens the Inbox at To do. A failed add shows an error toast.
+- An action with a command shows it under its text as the transcript's code block
+  (`NativeChatCodeBlock`), tagged with its shell: copy, wrap, and **Run** (the
+  same button, with the same rules: only in a chat's transcript, only for a shell the host has).
+  Run starts a terminal under the block in the chat's workspace, on the chat's host, which "Open as
+  tab" turns into an ordinary tab. A command in an unknown shell is still shown and copyable.
 - With nothing for the person and no question: the card steps back to a faint box holding only the
   agent's steps. With nothing at all (no actions, question, steps or old summary) no card is
   drawn.
@@ -95,7 +107,8 @@ below a rule, with no label, so nothing an old card said is lost.
 
 The phone app (`apps/mobile`) shows a `wrap_up` call as a small Next steps block instead of a tool
 line, without headings: the person's actions first, numbered and strong, then the question, then
-the agent's steps small and muted behind an arrow. A call with nothing in it draws nothing. Notifications and the Inbox do not show `wrap_up` content.
+the agent's steps small and muted behind an arrow. An action's command shows under it as a code
+block with a copy button; the phone does not run it. A call with nothing in it draws nothing. Notifications and the Inbox do not show `wrap_up` content.
 
 A chat that launched helpers is told, when one stops, what its wrap_up asks of the person and what
 it will do next (`child-reports.ts`), the old summary for older calls.
@@ -105,3 +118,7 @@ it will do next (`child-reports.ts`), the old summary for older calls.
 - A new-style card with actions and a question, one with only the agent's steps, and an old-style
   card (summary + owner steps) render as above, in light and dark, with no headings.
 - `normalizeWrapUp` accepts both shapes; tests cover the mapping.
+- An action with a PowerShell command shows the command with Run and copy; Run starts a terminal
+  under it in the chat's workspace that runs the command. Plain string actions still render as
+  before; `normalizeWrapUp` tests cover string actions, object actions, and commands with and
+  without a shell.
