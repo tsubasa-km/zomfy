@@ -19,7 +19,8 @@ import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
 import { usePaneSet, usePublishPaneWorkspace } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
-import { focusGroup, moveTabTo, openChatAt, openFilesAt, splitTabTo } from './tab-group-commands'
+import { focusGroup, moveTabTo, openChatAt, openFilesAt, openProjectAt, splitTabTo } from './tab-group-commands'
+import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
 import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
@@ -203,16 +204,22 @@ export const TabGroupPane = memo(function TabGroupPane({
       openFilesAt(workspaceId, drag.workspaceId, drag.files ?? [], target)
     }
   })
-  // A thread dragged from the left sidebar opens as a tab the same way.
+  // A thread dragged from the left sidebar opens as a tab the same way; a project card shows that
+  // project here (docs/specs/project-drag-to-panes.md), in the window's panes only.
   const droppedChat = (item: DragItem) => {
     const session = item.sessionId ? getState().sessions.find((s) => s.id === item.sessionId) : undefined
     return session && !session.sideOf && tabScope(session.workspaceId) === tabScope(workspaceId) ? session : null
   }
+  const droppedProject = (item: DragItem): ProjectOnHost[] | null =>
+    item.kind === 'project' && !item.sessionId && tabScope(workspaceId) === WINDOW_TABS
+      ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
+      : null
   const chatAsTab = (workspace: string): DraggedTab => ({ workspaceId: workspace, tabId: '', groupId: '', kind: 'chat' })
+  const droppedAsTab = (item: DragItem): DraggedTab => chatAsTab(droppedChat(item)?.workspaceId ?? workspaceId)
   const chatDropRef = sidebarDrag.useDropTarget({
-    accepts: (item) => droppedChat(item) !== null,
+    accepts: (item) => droppedChat(item) !== null || droppedProject(item) !== null,
     over: (item, { point, element }) => {
-      const target = resolveTabDropTarget(chatAsTab(droppedChat(item)!.workspaceId), groupId, element, point)
+      const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
       setZone(target.kind === 'split' ? target.side : target.kind === 'move' ? 'center' : null)
     },
@@ -221,9 +228,11 @@ export const TabGroupPane = memo(function TabGroupPane({
       setZone(null)
     },
     drop: (item, { point, element }) => {
+      const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
       const session = droppedChat(item)
-      if (!session) return
-      openChatAt(workspaceId, session.id, resolveTabDropTarget(chatAsTab(session.workspaceId), groupId, element, point))
+      const project = session ? null : droppedProject(item)
+      if (session) openChatAt(workspaceId, session.id, target)
+      else if (project) openProjectAt(workspaceId, project, target)
     }
   })
   const paneRef = useCallback(

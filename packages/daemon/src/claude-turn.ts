@@ -1,3 +1,4 @@
+import { claudeCallCacheTtlMs } from "./prompt-cache-ttl.ts";
 import { mkdir } from "node:fs/promises";
 import * as acp from "@agentclientprotocol/sdk";
 import {
@@ -97,6 +98,8 @@ interface TurnInput {
   onBackgroundTasks?: (tasks: string[]) => void;
   /** A turn run with no effort picked ended at this level: Claude's default for `model` (null: the default model). */
   onDefaultEffort?: (found: { model: string | null; effort: ChatEffort }) => void;
+  /** The TTL a top-level call's cache write had (prompt-cache-ttl.ts), each time it writes one. */
+  onPromptCacheTtl?: (ttlMs: number) => void;
 }
 
 const EFFORT_LEVELS: readonly ChatEffort[] = ["low", "medium", "high", "xhigh", "max"];
@@ -766,6 +769,8 @@ async function forwardMessage(
           (usage.cache_creation_input_tokens ?? 0) +
           (usage.cache_read_input_tokens ?? 0) +
           usage.output_tokens;
+        const ttl = claudeCallCacheTtlMs(usage);
+        if (ttl !== null) input.onPromptCacheTtl?.(ttl);
       }
       for (const block of message.message.content) {
         if (block.type !== "tool_use") continue;

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { foldedTurnPhase, type TurnPhase } from '@zomfy/protocol'
 import type { Session } from '@/session-store'
 import { phaseOf, threadNeedsPerson } from '@/lib/turn-phase'
+import { cacheWarm } from '@/lib/glow-expiry'
 import { t } from '@/i18n/i18n'
 
 // The sidebar's chat list: every chat of every project, under its project, with whose turn it is
@@ -126,8 +127,17 @@ export function mostPressing(nodes: readonly ChatNode[]): ChatNode | null {
  * would, by threadNeedsPerson. `ownPhase` is the thread's own phase, not lifted by the threads under
  * it; `status` is lifted, as a helper's ask shows in its parent's thread.
  */
-export function rowGlows(ownPhase: TurnPhase, status: Session['status']): boolean {
-  return threadNeedsPerson(ownPhase, status === 'needs-you')
+export function rowGlows(ownPhase: TurnPhase, status: Session['status'], warm = true): boolean {
+  return threadNeedsPerson(ownPhase, status === 'needs-you', warm)
+}
+
+/**
+ * Whether the cache behind a row's glow is warm (docs/specs/composer-waiting-glow.md): the asking
+ * chats' when an ask waits in the row (its own or a helper's under it), else the chat's own.
+ */
+export function rowGlowWarm(chat: Session, children: readonly Session[], now: number): boolean {
+  const asking = [chat, ...children].filter((s) => s.status === 'needs-you')
+  return asking.length > 0 ? asking.some((s) => cacheWarm(s, now)) : cacheWarm(chat, now)
 }
 
 /**

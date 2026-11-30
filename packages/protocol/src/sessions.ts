@@ -81,6 +81,12 @@ export interface SessionInfo {
   yourTurnSince?: number | null
   /** When a window last showed the thread to the person (sessionMarkSeen). Absent until then and from older daemons. */
   seenAt?: number | null
+  /**
+   * Until when the agent's prompt cache stays warm (epoch ms): the end of its last model call plus
+   * its cache TTL, set when a turn ends or the agent stops to ask; null while a turn works. The
+   * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent from older daemons.
+   */
+  cacheWarmUntil?: number | null
 }
 
 /** A chat's background work: its Claude process's live tasks and its pending scheduled wake-ups. */
