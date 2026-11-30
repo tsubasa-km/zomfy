@@ -126,8 +126,10 @@ export class CodexAppServer {
       if (!previous) throw error
       throw new Error(`Codex could not resume its thread: ${error instanceof Error ? error.message : String(error)}`)
     })
-    this.threadId = string(fields(opened.thread).id)
+    const thread = fields(opened.thread)
+    this.threadId = string(thread.id)
     if (!this.threadId || (previous && this.threadId !== previous)) throw new Error('Codex App Server returned an invalid thread ID')
+    if (string(thread.name).trim()) this.onTitle(string(thread.name).trim())
     this.model = string(opened.model)
     this.effort = string(opened.reasoningEffort)
     const catalog = await this.rpc.request('model/list', { limit: 100 }).catch((error: unknown): CodexFields => {
@@ -136,6 +138,17 @@ export class CodexAppServer {
     })
     this.models = list(catalog.data).map(fields).filter((model) => !model.hidden && modelId(model))
     return this.threadId
+  }
+
+  async readTitle(): Promise<string | undefined> {
+    const response = await this.rpc.request('thread/read', { threadId: this.threadId, includeTurns: false })
+    const thread = fields(response.thread)
+    if (string(thread.id) !== this.threadId) throw new Error('Codex App Server returned a different thread')
+    return string(thread.name).trim() || undefined
+  }
+
+  get effectiveModel(): string {
+    return this.model
   }
 
   options(): ChatAgentOption[] {

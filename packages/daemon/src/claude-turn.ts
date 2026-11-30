@@ -60,6 +60,8 @@ interface TurnInput {
   onPermissionMode?: (mode: ChatPermissionMode) => void;
   /** The `/` menu Claude reported at the start of the turn. */
   onSlashCommands?: (names: string[], skills?: string[]) => void;
+  /** The CLI's transcript path also covers non-default Claude profiles. */
+  onTranscript?: (path: string) => void;
   /** This host's Claude variables from the Agents settings (an account's CLAUDE_CONFIG_DIR…). */
   env?: Record<string, string>;
   /** MCP servers the daemon provides (the manager tools). */
@@ -522,6 +524,9 @@ async function spawn(input: TurnInput, userMessage: SDKUserMessage): Promise<acp
           {
             hooks: [
               async (hookInput) => {
+                if (hookInput.hook_event_name === "Stop" && hookInput.transcript_path) {
+                  proc.turn?.input.onTranscript?.(hookInput.transcript_path);
+                }
                 const level = turnEffort(hookInput);
                 if (level && !effort) proc.last.onDefaultEffort?.({ model: model ?? null, effort: level });
                 // What the CLI will wake the chat for later (scheduled-wake-ups.md).

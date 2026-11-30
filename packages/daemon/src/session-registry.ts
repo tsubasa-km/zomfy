@@ -47,6 +47,11 @@ export interface SessionRecord extends SessionInfo {
    */
   autoTitle?: string | null
   /**
+   * Where `autoTitle` came from (thread-title-summaries.md), kept apart from its text: an agent's
+   * title equal to the first prompt still stops a summary. Absent on older records: the first prompt.
+   */
+  autoTitleSource?: 'prompt' | 'agent' | 'summary' | null
+  /**
    * Set on records made by daemons that hold every agent to the stored permission mode
    * (codex-and-acp-parity.md). Older Codex and ACP chats ran in the agent's own default.
    */
@@ -321,6 +326,7 @@ export function publicInfo(record: SessionRecord): SessionInfo {
     importedFrom: _importHidden,
     codexThreadConnection: _codexHidden,
     autoTitle: _autoTitleHidden,
+    autoTitleSource: _autoTitleSourceHidden,
     modeForEveryAgent: _modeHidden,
     ...info
   } = record

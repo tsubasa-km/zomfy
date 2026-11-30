@@ -47,6 +47,8 @@ import { explainClaudeFailure, isClaudeSignedOut, signedOutNotice } from "./clau
 import { registerTurnRecoveryHandlers } from "./handlers/turn-recovery-handlers.ts";
 import { AcpAgentSessions } from "./acp-agent-sessions.ts";
 import { chatAgentLaunch, claudeChromeOn } from "./chat-agent-launch-settings.ts";
+import { loadHostSettings } from "./host-settings.ts";
+import { promptTitle, refreshClaudeThreadTitle, summarizeThreadTitle, type ThreadTitleModel } from "./thread-title.ts";
 import { hostingAccounts } from "./hosting-account-service.ts";
 import { noteSlashCommands } from "./claude-catalog.ts";
 import { expandMcpMentionsInPrompt } from "./mcp-mentions.ts";
@@ -616,9 +618,17 @@ export function createHarnessAgent(
     // A thread still named New thread takes its name from what is said to it, whatever its agent;
     // harness notes, resumed and woken turns never name it (codex-and-acp-parity.md).
     const autoTitle =
-      isUntitledChat(session.title) && !resumed && !woken && origin?.kind !== "harness-note" && text.trim()
-        ? text.replace(/\s+/g, " ").trim().slice(0, 40)
-        : null;
+      isUntitledChat(session.title) && !resumed && !woken && origin?.kind !== "harness-note" ? promptTitle(text) : null;
+    // Only a thread the person starts gets a summary or Claude's title (thread-title-summaries.md):
+    // not a bot's, a workflow's, a split helper's or a side chat's.
+    const personStarted = Boolean(
+      autoTitle && client && !origin && !session.parentId && !session.sideOf && !session.origin && !session.botId,
+    );
+    // After the first turn Codex is asked for its own name either way; a summary only with the switch on.
+    const trackCodexTitle = personStarted && session.agent === "codex";
+    const summarize = trackCodexTitle && (await loadHostSettings()).summarizeThreadTitles === true;
+    let titleModel: ThreadTitleModel | undefined;
+    let claudeTranscript: string | undefined;
     sessions.update(session.id, {
       status: "working",
       turnStartedAt: Date.now(),
@@ -627,7 +637,7 @@ export function createHarnessAgent(
       yourTurnSince: null,
       cacheWarmUntil: null,
       // Orca renames a fresh agent tab after its first message; the agent's own title may replace it.
-      ...(autoTitle ? { title: autoTitle, autoTitle } : {}),
+      ...(autoTitle ? { title: autoTitle, autoTitle, autoTitleSource: "prompt" as const } : {}),
     });
     // A split's report this turn takes from the saved context (the person spoke first) is shown too.
     const report = origin?.kind === "harness-note" || woken ? null : reportIn(session.seedContext);
@@ -735,7 +745,7 @@ export function createHarnessAgent(
     const claudeLaunch = await chatAgentLaunch("claude");
     try {
       const stopReason = external
-        ? await external.prompt(promptWithSeed, abort, askPermission)
+        ? await external.prompt(promptWithSeed, abort, askPermission, trackCodexTitle ? (model) => { titleModel = model; } : undefined)
         : await runClaudeTurn({
         acpSessionId: session.id,
         state: session,
@@ -758,6 +768,7 @@ export function createHarnessAgent(
           ...(await secrets().envFor("claude", projectOfSession(session.id)?.id ?? null)),
           ...chatIdEnv(session.id),
         },
+        onTranscript: (path) => { claudeTranscript = path; },
         chrome: claudeChromeOn(claudeLaunch, projectOfSession(session.id)),
         askPermission,
         // A quick chat sees its harness tools up front, so it can move itself into a project.
@@ -813,6 +824,15 @@ export function createHarnessAgent(
         cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env),
       });
       autoResume.turnEnded(session.id, outcome.end);
+      if (!outcome.end && stopReason === "end_turn") {
+        if (titleModel) void summarizeThreadTitle(sessions, session.id, text, titleModel, summarize);
+        const after = sessions.get(session.id);
+        if (!external && after?.claudeSessionId && after.autoTitleSource === "prompt") {
+          void refreshClaudeThreadTitle(sessions, session.id, {
+            id: after.claudeSessionId, cwd: after.cwd, transcriptPath: claudeTranscript, firstTurn: personStarted,
+          });
+        }
+      }
       if (!outcome.end) void continueAfterMove(session.id, ask, client);
       return { stopReason };
     } catch (error) {

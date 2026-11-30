@@ -231,6 +231,23 @@ test('Codex Direct names the thread with the title Codex gives it', async () => 
   expect(sessions.get(id)?.title).toBe('Direct title')
 })
 
+test('Codex Direct asks for the name Codex kept after the first turn, without a summary while the switch is off', async () => {
+  connection = 'app-server'
+  const id = await chat('codex', 'auto')
+  await say(id, 'name:Quiet title')
+  for (let i = 0; i < 50 && sessions.get(id)?.title !== 'Quiet title'; i++) await Bun.sleep(20)
+  expect(sessions.get(id)?.title).toBe('Quiet title')
+})
+
+test('a thread the person renamed during its first turn keeps that name', async () => {
+  connection = 'app-server'
+  const id = await chat('codex', 'auto')
+  await say(id, 'params')
+  await request(HARNESS_METHODS.sessionRename, { sessionId: id, title: 'params' })
+  await say(id, 'title:Codex title')
+  expect(sessions.get(id)?.title).toBe('params')
+})
+
 test('a Codex chat moves to another folder and goes on with the same conversation there', async () => {
   connection = 'acp'
   const id = await chat('codex', 'auto')
