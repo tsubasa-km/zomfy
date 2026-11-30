@@ -427,7 +427,8 @@ export const SHELL: Record<string, string> = {
   'Clone a remote Git repository': 'リモートの Git リポジトリをクローンします',
   'Create new project': '新しいプロジェクトを作成',
   'Start from an empty folder': '空のフォルダーから始めます',
-  'Add a workspace to {project}': '{project} にワークスペースを追加',
+  'Set up {project} on {host}': '{host} に {project} をセットアップ',
+  'Not set up on {host}': '{host} にはセットアップされていません',
   'Other ways to add': 'ほかの追加方法',
   'Adding project…': 'プロジェクトを追加中…',
 

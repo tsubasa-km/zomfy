@@ -10,12 +10,14 @@ import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
+import { locationForPick } from '@/lib/thread-host'
+import { defaultHostId } from '@/lib/default-host'
 import { t } from '@/i18n/i18n'
 
 // Where a thread starts, chosen and created in one place: every project on a connected host, then
 // adding a folder, cloning a repository or creating a project. A project is one row whatever hosts
-// it lives on; the picked one's hosts show beside it to choose from. A project added from here is
-// picked once it appears.
+// it lives on; the host is picked beside it (HostPicker, docs/specs/projects-across-hosts.md). A
+// project added from here is picked once it appears.
 
 export const projectKey = (p: Pick<HostedProject, 'hostId' | 'id'>) => `${p.hostId}:${p.id}`
 
@@ -29,7 +31,7 @@ export function ProjectPicker({
   /** The picked project's key (projectKey), or null for none. */
   value: string | null
   onChange: (key: string | null) => void
-  /** The host new projects are added to unless the dialog picks another. */
+  /** The host chosen: new projects are added to it unless the dialog picks another, and a project picked starts on it when it is there. */
   hostId: HostId
   /** Offers "No project" (a quick chat in a scratch folder). */
   allowNone?: boolean
@@ -45,9 +47,9 @@ export function ProjectPicker({
   const all = listed.flatMap((p) => p.locations)
   const picked = all.find((p) => projectKey(p) === value) ?? null
   const pickedProject = picked ? listed.find((p) => p.locations.includes(picked)) : undefined
-  /** A project keeps the host already picked, else takes the host new projects go to, else its main one. */
+  /** A project keeps the location already picked, else starts on the chosen host, the Default host or its main one. */
   const locationFor = (project: ListedProject) =>
-    project.locations.find((l) => projectKey(l) === value) ?? project.locations.find((l) => l.hostId === hostId) ?? project.locations[0]!
+    project.locations.find((l) => projectKey(l) === value) ?? locationForPick(project.locations, hostId, defaultHostId())!
 
   // A project added through the dialog this picker opened is picked as soon as its host lists it.
   const waiting = useRef<Set<string> | null>(null)
@@ -93,32 +95,9 @@ export function ProjectPicker({
         >
           <Folder className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 truncate">{picked ? projectLabel(picked) : t('No project')}</span>
-          {picked && (pickedProject?.locations.length ?? 0) < 2 ? (
-            <span className="shrink-0 text-[10px] text-muted-foreground/70">{names[picked.hostId] ?? picked.hostId}</span>
-          ) : null}
           <ChevronsUpDown className="size-3 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
-      {picked && pickedProject && pickedProject.locations.length > 1 ? (
-        <span className="inline-flex shrink-0 items-center gap-0.5" role="radiogroup" aria-label={t('Host')} data-project-hosts>
-          {pickedProject.locations.map((l) => (
-            <button
-              key={projectKey(l)}
-              type="button"
-              role="radio"
-              aria-checked={l === picked}
-              onClick={() => onChange(projectKey(l))}
-              className={cn(
-                'h-5 rounded px-1.5 text-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                l === picked ? 'bg-accent text-foreground' : 'text-muted-foreground/70 hover:text-foreground'
-              )}
-              data-project-host={l.hostId}
-            >
-              {names[l.hostId] ?? l.hostId}
-            </button>
-          ))}
-        </span>
-      ) : null}
       <PopoverContent align="start" className="w-80 p-0" data-project-picker-list>
         <Command>
           <CommandInput placeholder={t('Search projects...')} className="h-8 text-xs" />
