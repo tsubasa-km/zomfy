@@ -1,6 +1,7 @@
 import { memo, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
-import { agentStepsOf, personActionsOf, type WrapUpCard } from '@zomfy/protocol'
+import * as Clipboard from 'expo-clipboard'
+import { agentStepsOf, personActionsOf, type WrapUpCard, type WrapUpCommand } from '@zomfy/protocol'
 import { toolSummary, wrapUpCardOf, type TranscriptItem } from '../lib/transcript'
 import { styles as shared } from './components'
 import { t } from './i18n'
@@ -124,9 +125,12 @@ function NextSteps({ card }: { card: WrapUpCard }) {
       {yours.map((step, i) => (
         <View key={i} style={[shared.row, local.top]}>
           <Text style={local.stepNumber}>{i + 1}</Text>
-          <Text style={[shared.text, local.action]} selectable>
-            {step.owner === 'person' ? step.text : `${step.owner}: ${step.text}`}
-          </Text>
+          <View style={local.actionBody}>
+            <Text style={[shared.text, local.action]} selectable>
+              {step.owner === 'person' ? step.text : `${step.owner}: ${step.text}`}
+            </Text>
+            {step.command ? <ActionCommand command={step.command} /> : null}
+          </View>
         </View>
       ))}
       {card.question ? (
@@ -149,11 +153,39 @@ function NextSteps({ card }: { card: WrapUpCard }) {
   )
 }
 
+/** An action's command: shown to copy and run on the computer; the phone does not run it. */
+function ActionCommand({ command }: { command: WrapUpCommand }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <View style={local.command}>
+      <Text style={[local.code, local.commandCode]} selectable>
+        {command.code}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={copied ? t('Copied') : t('Copy command')}
+        hitSlop={8}
+        style={local.copy}
+        onPress={() => {
+          void Clipboard.setStringAsync(command.code).then(() => setCopied(true)).catch(() => undefined)
+        }}
+      >
+        <Text style={[shared.muted, copied && local.copied]}>{copied ? t('Copied') : t('Copy')}</Text>
+      </Pressable>
+    </View>
+  )
+}
+
 const local = StyleSheet.create({
   nextSteps: { gap: 6 },
   top: { alignItems: 'flex-start' },
   stepNumber: { color: colors.muted, fontWeight: '700' },
-  action: { flex: 1, fontWeight: '600' },
+  action: { fontWeight: '600' },
+  actionBody: { flex: 1, gap: 4 },
+  command: { flexDirection: 'row', alignItems: 'flex-start', gap: 4, borderRadius: 6, backgroundColor: colors.background },
+  commandCode: { flex: 1, backgroundColor: 'transparent' },
+  copy: { paddingHorizontal: space.sm, paddingVertical: space.sm },
+  copied: { color: colors.success },
   question: { gap: 2, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 },
   first: { borderTopWidth: 0, paddingTop: 0 },
   quietCard: { backgroundColor: 'transparent' },

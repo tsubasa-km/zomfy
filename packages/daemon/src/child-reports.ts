@@ -74,7 +74,10 @@ const MAX_REPLY = 3000;
 
 /** A wrap_up as one line for the launching chat: what it asks of the person, then what it will do. */
 export function wrapUpLine(card: WrapUpCard): string {
-  const person = personActionsOf(card).map((step) => (step.owner === "person" ? step.text : `${step.owner}: ${step.text}`));
+  const person = personActionsOf(card).map((step) => {
+    const line = step.owner === "person" ? step.text : `${step.owner}: ${step.text}`;
+    return step.command ? `${line} (run in ${step.command.shell}: ${step.command.code})` : line;
+  });
   const agent = agentStepsOf(card).map((step) => step.text);
   const parts = [
     person.length > 0 ? `for the person: ${person.join("; ")}` : card.question ? "" : "nothing for the person",
