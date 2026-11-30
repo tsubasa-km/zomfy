@@ -126,9 +126,10 @@ export const TabGroupPane = memo(function TabGroupPane({
   // The pane works in its front tab's workspace, else the last one it had
   // (docs/specs/panes-as-workspaces.md): its "+", pins and sidebar act on it. The drawer is the
   // tab's: it holds that tab's terminals.
-  // It shows only its context's tabs, and tabs of no workspace; the rest wait hidden in it.
-  const { context, shown } = usePaneSet(workspaceId, groupId, tabs, active?.id ?? null)
-  usePublishPaneWorkspace(workspaceId, groupId, context)
+  // It shows only its set's tabs (a workspace's, or those of no project), and browser tabs; the rest
+  // wait hidden in it.
+  const { set, context, shown } = usePaneSet(workspaceId, groupId, tabs, active?.id ?? null)
+  usePublishPaneWorkspace(workspaceId, groupId, set)
   const behind = active?.kind === 'start' ? (shown.find((t) => t.id === lastShown && t.kind === 'chat') ?? null) : null
   const home = workspaceId !== WINDOW_TABS ? workspaceId : active ? tabWorkspaceId(active) : null
   // With no tab and no context, the empty pane still offers the project the sidebar shows.

@@ -1,6 +1,40 @@
 // The workspace a split pane of the window works in (docs/specs/panes-as-workspaces.md): the one of
 // the tab it has in front. Pure, so tests can run it.
 
+/**
+ * The set of the tabs of no project: quick threads, threads whose workspace has no project, and the
+ * New thread tab with No project picked. Not a workspace id; a pane showing it has context none.
+ */
+export const NO_PROJECT_SET = '~no-project'
+
+/** The pane's context for its set: the set's workspace, none for the no-project set. */
+export const contextOfSet = (set: string | null): string | null => (set === NO_PROJECT_SET ? null : set)
+
+export interface SetWorkspace {
+  id: string
+  projectId: string | null
+  scratch?: boolean
+}
+
+/**
+ * The set a workspace's tabs belong to: its own for a project's workspace, the no-project set for one
+ * of no project (a quick thread's scratch folder); null when it is not in the window.
+ */
+export function workspaceSet(workspace: SetWorkspace | undefined, inWindow: boolean): string | null {
+  if (!workspace || !inWindow) return null
+  return workspace.projectId !== null && !workspace.scratch ? workspace.id : NO_PROJECT_SET
+}
+
+/**
+ * The New thread tab's set: the one of the workspace it came from; else, with a project picked, the
+ * set of that project's main checkout (`pickedSet`, null when it is not in the window); else (No
+ * project) the no-project set.
+ */
+export function startTabSet(cameFromSet: string | null | undefined, picked: boolean, pickedSet: string | null): string | null {
+  if (cameFromSet !== undefined) return cameFromSet
+  return picked ? pickedSet : NO_PROJECT_SET
+}
+
 export interface PaneContextInput {
   /** The workspace of the tab in front; null when that tab carries none. */
   front: string | null | undefined

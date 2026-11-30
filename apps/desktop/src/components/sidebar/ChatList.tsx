@@ -11,6 +11,7 @@ import { TurnGroupMark } from '@/components/TurnGroupMark'
 import { projectColor, projectInitials, type ChatCardInfo } from '@/components/sidebar/ChatCard'
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import { useOpenPaneWorkspaces } from '@/components/tab-layout/PaneContext'
+import { NO_PROJECT_SET } from '@/lib/pane-context'
 import '@/components/native-chat/composer-waiting-glow.css'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { ProjectActionsMenuItems } from '@/components/sidebar/ProjectActionsMenu'
@@ -282,6 +283,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // Which cards a pane shows (docs/specs/threads-under-projects.md): the focused pane's most.
   const panes = useOpenPaneWorkspaces()
   const entryOfWorkspace = (id: string | null) => {
+    if (id === NO_PROJECT_SET) return NO_PROJECT
     const w = id ? workspaceById.get(id) : undefined
     return w?.projectId ? (entryOfProject.get(`${w.hostId}:${w.projectId}`) ?? null) : null
   }
@@ -383,6 +385,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
             badge={<span aria-hidden className="block h-4 w-[18px] shrink-0 rounded-[4px] border border-dashed border-muted-foreground/60" />}
             nodes={loose}
             glows={loose.some((n) => rowGlows(phase(n.chat), n.status))}
+            shown={focusedEntry === NO_PROJECT ? 'focused' : openEntries.has(NO_PROJECT) ? 'open' : null}
             collapsed={looseCollapsed}
           >
             {!looseCollapsed && <div className="space-y-px">{loose.map(row)}</div>}

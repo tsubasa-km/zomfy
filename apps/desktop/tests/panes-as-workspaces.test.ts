@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { nextFrontTab, paneTabSet, resolvePaneContext } from '../src/lib/pane-context.ts'
+import { contextOfSet, nextFrontTab, NO_PROJECT_SET, paneTabSet, resolvePaneContext, startTabSet, workspaceSet } from '../src/lib/pane-context.ts'
 import { defaultShellFirst, matchEntry, matchLabel, pushRecent, searchRows, cascadeKey, cascadeNodes, type CascadeLevel, type PickEntry, type PickNode } from '../src/lib/new-tab-pick.ts'
 
 const carries = (ids: string[]) => (id: string) => ids.includes(id)
@@ -138,4 +138,32 @@ test("a host's shells list its default first: the one its settings name, else th
   expect(defaultShellFirst(shells, null).map((s) => s.id)).toEqual(['pwsh', 'cmd', 'wsl:Ubuntu'])
   expect(defaultShellFirst(shells, 'gone').map((s) => s.id)).toEqual(['pwsh', 'cmd', 'wsl:Ubuntu'])
   expect(defaultShellFirst([], 'pwsh')).toEqual([])
+})
+
+test('a thread of no project and the New thread tab with No project belong to the no-project set', () => {
+  expect(workspaceSet({ id: 'a', projectId: 'p' }, true)).toBe('a')
+  expect(workspaceSet({ id: 'q', projectId: null, scratch: true }, true)).toBe(NO_PROJECT_SET)
+  expect(workspaceSet({ id: 's', projectId: 'p', scratch: true }, true)).toBe(NO_PROJECT_SET)
+  expect(workspaceSet({ id: 'a', projectId: 'p' }, false)).toBeNull()
+  expect(workspaceSet(undefined, true)).toBeNull()
+  // The New thread tab: where it came from, else the picked project's checkout, else no project.
+  expect(startTabSet('a', true, null)).toBe('a')
+  expect(startTabSet(undefined, true, 'main')).toBe('main')
+  expect(startTabSet(undefined, false, null)).toBe(NO_PROJECT_SET)
+  expect(contextOfSet(NO_PROJECT_SET)).toBeNull()
+  expect(contextOfSet('a')).toBe('a')
+})
+
+test('a pane showing storefront switches to the no-project set when a no-project tab comes to the front', () => {
+  const known = (id: string) => id === NO_PROJECT_SET || id === 'store'
+  expect(resolvePaneContext({ front: NO_PROJECT_SET, last: 'store', others: ['store'] }, known)).toBe(NO_PROJECT_SET)
+  const tabs = [
+    { id: 's1', set: 'store' },
+    { id: 'start', set: NO_PROJECT_SET },
+    { id: 'quick', set: NO_PROJECT_SET },
+    { id: 'web', set: null }
+  ]
+  const shown = (set: string) => paneTabSet(tabs, (t) => t.set, set, known).map((t) => t.id)
+  expect(shown(NO_PROJECT_SET)).toEqual(['start', 'quick', 'web'])
+  expect(shown('store')).toEqual(['s1', 'web'])
 })

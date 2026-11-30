@@ -60,6 +60,7 @@ import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
 import { marksUnread } from '@/lib/child-threads'
 import { getSetting } from '@/stores/settings-store'
+import { startTabSet, workspaceSet } from '@/lib/pane-context'
 
 export type { SessionStatus }
 
@@ -518,13 +519,28 @@ function workspaceOfKnownTab(tabId: string, s: StoreState = state): string | nul
   )
 }
 
-// A pane's set is a project's workspace; quick threads, the floating workspace and the New thread
-// tab with no place belong to every set (docs/specs/panes-as-workspaces.md).
-setTabSetResolver((tabId) => {
-  const id = tabId === START_TAB ? state.startTab.workspaceId : workspaceOfKnownTab(tabId)
-  const w = id ? allWorkspaces(state).find((x) => x.id === id) : undefined
-  return w && w.projectId !== null && !w.scratch ? w.id : null
-})
+/** The pane set (docs/specs/panes-as-workspaces.md) the tabs of workspace `id` belong to. */
+function setOfWorkspace(id: string | null, s: StoreState): string | null {
+  const w = id ? allWorkspaces(s).find((x) => x.id === id) : undefined
+  return workspaceSet(w, w ? inWindowTabs(w.id, s) : false)
+}
+
+/**
+ * The New thread tab's set: the workspace it came from, else the picked project's main checkout,
+ * else the no-project set. `startProject` is the sidebar store's pick (a project key).
+ */
+export function startTabSetOf(s: StoreState, startProject: string | null): string | null {
+  if (s.startTab.workspaceId) return startTabSet(setOfWorkspace(s.startTab.workspaceId, s), true, null)
+  const project = startProject ? allProjects(s.hosts).find((p) => `${p.hostId}:${p.id}` === startProject) : undefined
+  const primary = project ? allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary) : undefined
+  return startTabSet(undefined, project !== undefined, primary ? setOfWorkspace(primary.id, s) : null)
+}
+
+// A pane's set is a project's workspace, or the set of no project; browser tabs belong to every set
+// (docs/specs/panes-as-workspaces.md).
+setTabSetResolver((tabId) =>
+  tabId === START_TAB ? startTabSetOf(state, getSidebarState().startProject) : setOfWorkspace(workspaceOfKnownTab(tabId), state)
+)
 
 /**
  * Brings a workspace to the front. In the main window that means one of its tabs: the one it last
