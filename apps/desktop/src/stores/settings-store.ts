@@ -1,5 +1,6 @@
 import type { ChatPermissionMode } from '@zomfy/protocol'
 import { createExternalStore } from './external-store'
+import { migratePins } from '../lib/new-tab-pins'
 
 // UI preferences for this window, persisted in localStorage. Defaults follow Orca's
 // (shared/default-global-settings.ts). Settings a daemon acts on live in host-settings-store.
@@ -114,10 +115,13 @@ export interface AppSettings {
   newTabPins: string[]
   /** Hours a seen thread stays Your turn after its last activity before it goes Quiet; 0 never (docs/specs/turn-taking-states.md). */
   chatQuietAfterHours: number
+  /** The host and agent the host × agent settings pages show; empty falls back (docs/specs/settings-host-agent-scope.md). */
+  settingsHost: string
+  settingsAgent: string
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 1
+export const SETTINGS_REVISION = 2
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -179,8 +183,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   settingsRevision: SETTINGS_REVISION,
   relayFeatures: ['phone'],
   chatWaitingGlow: 'rainbow',
-  newTabPins: ['terminal'],
-  chatQuietAfterHours: 24
+  newTabPins: ['shell:default'],
+  chatQuietAfterHours: 24,
+  settingsHost: '',
+  settingsAgent: ''
 }
 
 export type SettingKey = keyof AppSettings
@@ -203,13 +209,18 @@ export function isAllowedSettingValue(key: string, value: unknown): boolean {
 
 /**
  * Every key is saved, so a new default reaches a saved window only through a move here. Revision 1:
- * thinking starts expanded, where "expand when the reply is short" was the default before.
+ * thinking starts expanded, where "expand when the reply is short" was the default before. Revision 2:
+ * the Terminal pin became the default terminal.
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
   if (revision >= SETTINGS_REVISION) return saved
   const moved: Record<string, unknown> = { ...saved, settingsRevision: SETTINGS_REVISION }
   if (revision < 1 && moved.chatThinkingDisplay === 'short-reply') moved.chatThinkingDisplay = 'expanded'
+  // Revision 2: the generic Terminal pin became the default terminal (docs/specs/panes-as-workspaces.md).
+  if (revision < 2 && Array.isArray(moved.newTabPins)) {
+    moved.newTabPins = migratePins(moved.newTabPins.filter((p): p is string => typeof p === 'string'))
+  }
   return moved
 }
 

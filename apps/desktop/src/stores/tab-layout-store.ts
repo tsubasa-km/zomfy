@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { nextFrontTab } from '@/lib/pane-context'
 
 // Orca's tab-group model (shared/tab-types.ts, store/slices/tabs): a split tree whose leaves are tab
 // groups, each group its own tab order, active tab and MRU stack. The main window keeps one such
@@ -11,6 +12,16 @@ export const WINDOW_TABS = 'window'
 let scopeOf: (workspaceId: string) => string = (id) => id
 
 /** session-store says which workspaces share the window's layout; it cannot be imported from here. */
+/**
+ * The workspace whose set a tab belongs to in a pane (docs/specs/panes-as-workspaces.md), null for
+ * a tab of no workspace; session-store knows the tabs and sets it.
+ */
+let tabSetOf: (tabId: string) => string | null = () => null
+
+export function setTabSetResolver(resolve: (tabId: string) => string | null): void {
+  tabSetOf = resolve
+}
+
 export function setTabScopeResolver(resolve: (workspaceId: string) => string): void {
   scopeOf = resolve
 }
@@ -41,11 +52,6 @@ export interface TabGroup {
   activeTabId: string | null
   /** Oldest → most recent; closing the active tab returns to the previous one. */
   recentTabIds: string[]
-  /**
-   * The workspace the pane works in (docs/specs/panes-as-workspaces.md): what its "+", pins and
-   * sidebar act on. null is no project; absent, it is not set yet and follows its tabs.
-   */
-  context?: string | null
 }
 
 export interface WorkspaceLayout {
@@ -220,7 +226,9 @@ function withoutTabs(group: TabGroup, ids: Set<string>): TabGroup {
   let activeTabId = group.activeTabId
   if (activeTabId === null || ids.has(activeTabId)) {
     const index = activeTabId ? group.tabOrder.indexOf(activeTabId) : -1
-    activeTabId = recentTabIds.at(-1) ?? tabOrder[Math.min(Math.max(index, 0), tabOrder.length - 1)] ?? null
+    // The pane stays on the closed tab's set while it has a tab left there.
+    const closedSet = activeTabId ? tabSetOf(activeTabId) : null
+    activeTabId = nextFrontTab(closedSet, recentTabIds, tabSetOf) ?? tabOrder[Math.min(Math.max(index, 0), tabOrder.length - 1)] ?? null
   }
   return { ...group, tabOrder, recentTabIds, activeTabId }
 }
@@ -340,14 +348,6 @@ export function activateInGroup(workspaceId: string, groupId: string, tabId: str
   const group = layout.groups[groupId]
   if (!group) return
   setLayout(workspaceId, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: touch(group, tabId) } })
-}
-
-/** Sets the workspace a pane works in (docs/specs/panes-as-workspaces.md); null for no project. */
-export function setGroupContext(workspaceId: string, groupId: string, context: string | null): void {
-  const layout = layoutFor(workspaceId)
-  const group = layout.groups[groupId]
-  if (!group || group.context === context) return
-  setLayout(workspaceId, { ...layout, groups: { ...layout.groups, [groupId]: { ...group, context } } })
 }
 
 export function focusGroup(workspaceId: string, groupId: string): void {

@@ -1,8 +1,31 @@
 // The "+" menu's pinned items (docs/specs/new-tab-menu-and-pins.md): ids kept in order in the
 // `newTabPins` setting, and where a new terminal opens by default. Pure, so tests can run it.
 
-/** Pins a window starts with: the Terminal button the strip always had. */
-export const DEFAULT_NEW_TAB_PINS = ['terminal']
+/** The pane's host's default shell (docs/specs/panes-as-workspaces.md, "Pins: any leaf"). */
+export const DEFAULT_SHELL_PIN = 'shell:default'
+
+/** Pins a window starts with: the default terminal. */
+export const DEFAULT_NEW_TAB_PINS = [DEFAULT_SHELL_PIN]
+
+/** A shell on a host, as a pin that lasts across restarts (the host id may hold a colon: `wsl:Ubuntu`). */
+export function shellPin(hostId: string, shellId: string): string {
+  return `shell:${encodeURIComponent(hostId)}:${shellId}`
+}
+
+/** The host and shell a `shell:` pin's key names, or 'default' for the pane's host's default shell. */
+export function parseShellPin(key: string): { hostId: string; shellId: string } | 'default' {
+  if (key === 'default') return 'default'
+  const at = key.indexOf(':')
+  return at === -1 ? 'default' : { hostId: decodeURIComponent(key.slice(0, at)), shellId: key.slice(at + 1) }
+}
+
+/** The pins saved before every leaf could be pinned: the generic `terminal` became the default terminal. */
+export function migratePins(pins: readonly string[]): string[] {
+  return [...new Set(pins.map((p) => (p === 'terminal' ? DEFAULT_SHELL_PIN : p)))]
+}
+
+/** Leaves that are actions of their branch, pinned by their own id. */
+const ACTION_PINS = new Set(['ssh-connections', 'terminal-dialog', 'refresh-agents'])
 
 /** Pins `id` at the end, or unpins it when already pinned. */
 export function togglePin(pins: readonly string[], id: string): string[] {
@@ -13,17 +36,21 @@ export function unpin(pins: readonly string[], id: string): string[] {
   return pins.filter((p) => p !== id)
 }
 
-export type PinKind = 'terminal' | 'browser' | 'chat' | 'agent' | 'command' | 'workflow' | 'ssh' | 'panel'
+export type PinKind = 'shell' | 'browser' | 'chat' | 'agent' | 'prompt' | 'command' | 'workflow' | 'ssh' | 'action' | 'panel'
 
 /** What kind of item a pin id names, and the part after its prefix (the agent, command, … id). */
 export function parsePin(id: string): { kind: PinKind; key: string } {
-  if (id === 'terminal' || id === 'browser') return { kind: id, key: '' }
+  if (id === 'terminal') return { kind: 'shell', key: 'default' }
+  if (id === 'browser') return { kind: 'browser', key: '' }
+  if (ACTION_PINS.has(id)) return { kind: 'action', key: id }
   const at = id.indexOf(':')
   const prefix = at === -1 ? '' : id.slice(0, at)
   const key = at === -1 ? id : id.slice(at + 1)
   switch (prefix) {
+    case 'shell':
     case 'chat':
     case 'agent':
+    case 'prompt':
     case 'command':
     case 'workflow':
     case 'ssh':
