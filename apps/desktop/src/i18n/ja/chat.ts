@@ -16,7 +16,8 @@ export const CHAT: Record<string, string> = {
   "Couldn't pick this chat back up": 'このチャットを再開できませんでした',
   "Couldn't change automatic resume": '自動再開の設定を変更できませんでした',
 
-  'Summarize thread titles': 'スレッド名を要約で付ける',
+  'Thread titles': 'スレッド名',
+  'Summarize thread titles · {host}': 'スレッド名を要約で付ける · {host}',
   "Couldn't save the setting": '設定を保存できませんでした',
 
   // chat-rename-archive.ts

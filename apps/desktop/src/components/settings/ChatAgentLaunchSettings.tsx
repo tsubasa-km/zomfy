@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
 import { ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo, type ChatAgentLaunchPatch } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
@@ -13,7 +12,6 @@ import { cn } from '@/lib/utils'
 import { useSaveState } from '@/lib/use-save-state'
 import { SettingsRow, SettingsSwitchRow, TextField } from './settings-form-controls'
 import { SearchableSetting } from './SettingsSection'
-import { updateHostSettings, useHostSettings } from '@/stores/host-settings-store'
 import { t } from '@/i18n/i18n'
 
 // Orca's HostAgentLaunchSettings and HostAgentEnvironmentEditor: a chat agent's launch command and
@@ -39,7 +37,6 @@ async function setLaunch(host: HostEntry, agent: ChatAgentId, patch: ChatAgentLa
  */
 export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agent: ChatAgentInfo }) {
   const state = useChatAgents(host.id)
-  const settings = useHostSettings(host.id)
   const [error, setError] = useState<string | null>(null)
   const [savingConnection, setSavingConnection] = useState(false)
   const [savingChrome, setSavingChrome] = useState(false)
@@ -114,17 +111,6 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
               </SelectContent>
             </Select>
           )}
-        />
-      ) : null}
-      {agent.id === 'codex' ? (
-        <SettingsSwitchRow
-          label={t('Summarize thread titles')}
-          keywords={['Codex', 'title', 'summary', 'thread', 'first message']}
-          checked={settings?.summarizeThreadTitles === true}
-          disabled={!settings}
-          onChange={(summarizeThreadTitles) => {
-            void updateHostSettings(host.id, { summarizeThreadTitles }).catch(() => toast.error(t("Couldn't save the setting")))
-          }}
         />
       ) : null}
       {agent.claudeChrome !== undefined ? (

@@ -76,7 +76,7 @@ export function SettingsSegmentedControl<T extends string | number>({
 }: {
   value: T
   onChange: (value: T) => void
-  options: readonly { value: T; label: ReactNode }[]
+  options: readonly { value: T; label: ReactNode; disabled?: boolean }[]
   ariaLabel?: string
   size?: 'sm' | 'md'
 }) {
@@ -90,11 +90,13 @@ export function SettingsSegmentedControl<T extends string | number>({
             type="button"
             role="radio"
             aria-checked={active}
+            disabled={option.disabled}
             onClick={() => onChange(option.value)}
             className={cn(
               'rounded-sm text-center outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50',
               size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-sm',
-              active ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:text-foreground'
+              active ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
+              'disabled:pointer-events-none disabled:opacity-40'
             )}
           >
             {option.label}

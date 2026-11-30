@@ -11,9 +11,14 @@ export interface HostSettings {
   claudeExecutablePath: string | null
   /** Automatic worktree cleanup; absent is DEFAULT_WORKTREE_CLEANUP_POLICY. Newer daemons only. */
   worktreeCleanup?: WorktreeCleanupPolicy
-  /** Whether the first user message can receive a model-generated thread title. Absent is off. */
+  /** Whether a thread the person starts gets one summary title, for every agent. Absent is off. */
   summarizeThreadTitles?: boolean
+  /** Who writes the summary titles; absent picks Claude Haiku when `claude` is found, else Codex. */
+  threadTitleSummarizer?: ThreadTitleSummarizer
 }
+
+/** The one-shot CLI that writes every summary title on a host (thread-title-summaries.md). */
+export type ThreadTitleSummarizer = 'claude' | 'codex'
 
 export const DEFAULT_HOST_SETTINGS: HostSettings = {
   defaultShellId: null,

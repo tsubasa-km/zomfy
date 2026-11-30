@@ -3,7 +3,7 @@
 * [Documentation-driven development](documentation-driven-development.md) - how specs, decisions and research are written and kept true
 * [One right sidebar per split pane](pane-sidebars.md) - each split pane has its own right sidebar, opened from its own tab strip
 * [UI principles - show, don't tell](ui-principles.md) - state and structure are shown with colour, shape, marks, glow and place, not explanatory words; words stay for content, field labels, errors and destructive warnings
-* [Summarize the first message into a thread title](thread-title-summaries.md) - One title order for every agent (the person's name, the agent's own title, an opt-in summary for unnamed Codex threads, the first prompt), with the switch on the host × agent Agents page.
+* [Summarize the first message into a thread title](thread-title-summaries.md) - One title rule for every agent (the person's name, then, with the host's switch on, one summary title in the conversation's language from a single summarizer, else the agent's own title, then the first prompt), set per host under Settings › Agents.
 
 * [Docking the tool drawer](drawer-edge-docking.md) - Drag the tool drawer's handle along an edge or dock it to any edge of the pane.
 * [The tool drawer's tabs are tabs](drawer-tabs.md) - the drawer's terminals and browsers use the tab strip's tab, drag between the drawer and panes, reorder in the drawer and drop into a composer as mentions.

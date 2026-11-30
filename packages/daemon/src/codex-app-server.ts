@@ -147,10 +147,6 @@ export class CodexAppServer {
     return string(thread.name).trim() || undefined
   }
 
-  get effectiveModel(): string {
-    return this.model
-  }
-
   options(): ChatAgentOption[] {
     const modelOptions = this.models.map((model) => ({
       value: modelId(model),
