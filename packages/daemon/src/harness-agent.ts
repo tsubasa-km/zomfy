@@ -379,6 +379,7 @@ export function createHarnessAgent(
     async (record) => ({
       ...(await hostingAccounts().projectEnv(projectOfSession(record.id))),
       ...(record.agent ? await secrets().envFor(record.agent, projectOfSession(record.id)?.id ?? null) : {}),
+      ...chatIdEnv(record.id),
     }),
     (record) => agentInstructions(record.id),
   );
@@ -755,6 +756,7 @@ export function createHarnessAgent(
           ...(await hostingAccounts().projectEnv(projectOfSession(session.id))),
           // The secrets that apply to this chat, as plain variables (docs/specs/agent-secrets.md).
           ...(await secrets().envFor("claude", projectOfSession(session.id)?.id ?? null)),
+          ...chatIdEnv(session.id),
         },
         chrome: claudeChromeOn(claudeLaunch, projectOfSession(session.id)),
         askPermission,
@@ -1114,6 +1116,14 @@ export function createHarnessAgent(
  * A step's stdio MCP servers in ACP's shape. On Windows anything but a program (npx is npx.cmd) only
  * starts through cmd; `PATH` is the host's full one, which the daemon's own may lack.
  */
+/**
+ * The chat's own id, for what its agent runs: a preview it starts reports the person's UI feedback
+ * back to this chat (docs/specs/dev-feedback-overlay.md).
+ */
+export function chatIdEnv(sessionId: string): Record<string, string> {
+  return { ZOMFY_SESSION_ID: sessionId };
+}
+
 function acpStdioServers(servers: StepOptions["mcpServers"], PATH: string): acp.McpServer[] {
   return Object.entries(servers ?? {}).flatMap(([name, server]): acp.McpServer[] => {
     if (!("command" in server) || (server.type && server.type !== "stdio")) return [];

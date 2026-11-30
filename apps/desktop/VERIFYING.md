@@ -47,7 +47,9 @@ In the dev server (`bun run dev`, a debug build or a preview, never a production
 button sits at the middle of the window's right edge. Click it (or press Ctrl+Shift+., which also
 works with a dialog or menu open; the overlay leaves those open), then click elements to pin them
 (each gets a number and a comment box), or pick the pen, arrow or rectangle and draw; Send saves a
-bundle and copies a short summary with its path, to paste into the chat with the agent.
+bundle and sends a short summary with its path into the chat whose agent started the preview, in the
+person's own Zomfy (`ZOMFY_SESSION_ID`, or `--report-to <session id>`), once that chat is idle; with
+no chat to report to, it copies the summary to paste.
 
 Bundles go to `%TEMP%/zomfy-feedback/<timestamp>/` (the OS temp dir elsewhere, or
 `ZOMFY_FEEDBACK_DIR`): `screenshot-<n>.png` for each screen that was marked (taken as its marks

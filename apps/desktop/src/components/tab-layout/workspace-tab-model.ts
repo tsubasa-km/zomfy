@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { keepUnchangedTabs } from './keep-unchanged-tabs'
+import { compareDrawerTabs, drawerOrderAfterDrop } from './drawer-order'
 import type { TerminalInfo } from '@zomfy/protocol'
 import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
@@ -155,7 +156,10 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
       ...panelTabs.filter((t) => here(t.workspaceId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
     ]
     if (workspaceId === WINDOW_TABS && startOpen && where === 'strip') tabs.push({ kind: 'start', id: START_TAB, createdAt: 0 })
-    return tabs.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer')).sort((a, b) => a.createdAt - b.createdAt)
+    const placed = tabs.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
+    // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
+    if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
+    return placed.sort((a, b) => a.createdAt - b.createdAt)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` and `poppedOut` change what inWindowTabs answers
   }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startOpen, floating, poppedOut, known])
   const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
@@ -381,8 +385,26 @@ export function newDrawerBrowser(workspaceId: string): string {
 
 /** A drawer terminal or browser becomes a tab of the strip, in front. */
 export function moveToTabStrip(workspaceId: string, tabId: string): void {
-  setTabMeta(tabId, { drawer: undefined })
+  setTabMeta(tabId, { drawer: undefined, drawerRank: undefined })
   selectTab(workspaceId, tabId)
+}
+
+/**
+ * Puts a terminal or browser at `index` among a drawer's tabs, `order` being their ids as the drawer
+ * shows them; one from the strip moves into the drawer, which then shows it (docs/specs/drawer-tabs.md).
+ */
+export function placeInDrawer(workspaceId: string, order: string[], tabId: string, index: number): void {
+  drawerOrderAfterDrop(order, tabId, index).forEach((id, drawerRank) => setTabMeta(id, id === tabId ? { drawer: true, drawerRank } : { drawerRank }))
+  if (!order.includes(tabId)) {
+    selectLayoutTab(removeTabsFromLayout(workspaceId, [tabId]), workspaceId)
+    requestDrawer(workspaceId, tabId, 'show')
+  }
+}
+
+/** A strip's panel tab dropped on a drawer: the tab closes and the drawer shows the panel. */
+export function movePanelToDrawer(workspaceId: string, tab: Extract<WorkspaceTab, { kind: 'panel' }>): void {
+  if (!closeWorkspaceTabs(workspaceId, [tab])) return
+  requestDrawer(workspaceId, tab.panel.panel, 'show')
 }
 
 /** A strip terminal or browser goes into the pull-down drawer, which then shows it. */

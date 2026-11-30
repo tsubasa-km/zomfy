@@ -5,6 +5,7 @@ import {
   layoutFor,
   moveTab,
   placeTab,
+  setTabMeta,
   showChat,
   splitWithTab,
   type SplitSide
@@ -67,6 +68,14 @@ export function openProjectAt(layoutWorkspaceId: string, members: ProjectOnHost[
     openStartTab(null)
     return START_TAB
   }, [START_TAB])
+}
+
+/** A drawer's tab dragged onto a pane leaves the drawer for the place the drop says. */
+export function openDrawerTabAt(layoutWorkspaceId: string, tabId: string, target: TabDropTarget): void {
+  placeTabsAt(layoutWorkspaceId, target, (id) => {
+    setTabMeta(id, { drawer: undefined, drawerRank: undefined })
+    return id
+  }, [tabId])
 }
 
 /** Puts the tabs `open` gives for `items` where a drop on a pane says, the first one splitting. */

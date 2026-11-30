@@ -250,6 +250,39 @@
   background: var(--popover);
 }
 
+/* Where the summary went: an arrow (sent), a clock (waits for the chat), a clipboard (to paste). */
+.zf-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 24rem;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--highlight) 45%, transparent);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--foreground);
+  background: var(--popover);
+}
+
+.zf-toast svg {
+  flex: none;
+  color: var(--highlight);
+}
+
+.zf-toast[data-delivery="queued"] {
+  border-color: var(--border);
+}
+
+.zf-toast[data-delivery="queued"] svg {
+  color: var(--muted-foreground);
+}
+
+.zf-toast-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @keyframes zf-pulse {
   50% {
     opacity: 0.4;

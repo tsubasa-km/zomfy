@@ -68,6 +68,8 @@ export interface TabMeta {
   shellId?: string
   /** A terminal or browser kept in the pull-down drawer rather than the tab strip. */
   drawer?: boolean
+  /** Its place among the drawer's tabs, lowest first; tabs without one follow in the order they were made. */
+  drawerRank?: number
 }
 
 export type ReopenSpec =

@@ -744,5 +744,7 @@ export const CHAT: Record<string, string> = {
   'Quick command': 'クイックコマンド',
   // lib/chat-attachments.ts (a project or thread chip, docs/specs/thread-and-project-mentions.md)
   'That project is not set up on this host.': 'そのプロジェクトはこのホストにセットアップされていません。',
-  'That thread is gone.': 'そのスレッドはもうありません。'
+  'That thread is gone.': 'そのスレッドはもうありません。',
+  // components/tab-layout/TabContextMenu.tsx (a tool drawer's tab)
+  'Move to Tab Strip': 'タブバーへ移動'
 }
