@@ -65,6 +65,7 @@ import { noteChatSeen } from '@/chat-seen'
 import { backgroundSummary, backgroundTasksLabel, phaseOf, useQuietAfterHours, wakeTime } from '@/lib/turn-phase'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-chat/waiting-glow-target'
+import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 
 // Layout and classes follow Orca's native chat (NativeChatMessageList, NativeChatResolvedView,
@@ -230,7 +231,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   // Whose turn it is decides the one place that glows (docs/specs/composer-waiting-glow.md).
   const quietAfter = useQuietAfterHours()
   const phase = phaseOf(session, Date.now(), quietAfter)
-  const glow = waitingGlowTarget(phase, Boolean(pendingPermission), model.rows)
+  // The glow lasts while the asking agent's prompt cache is warm: the helper's for its ask, else this thread's.
+  const glowNow = useNowAtExpiry([session.cacheWarmUntil, helper?.cacheWarmUntil])
+  const warm = cacheWarm(helperPermission && !ownPermission && helper ? helper : session, glowNow)
+  const glow = waitingGlowTarget(phase, Boolean(pendingPermission), model.rows, warm)
   const railItems = useMemo(
     (): RailItem[] =>
       model.rows.flatMap((row, index) =>
