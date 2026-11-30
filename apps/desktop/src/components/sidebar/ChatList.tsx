@@ -27,6 +27,7 @@ import { phaseOf, turnPhaseDot, turnPhaseLabel, useQuietAfterHours } from '@/lib
 import { projectKey } from '@/components/projects/ProjectPicker'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
+import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { t } from '@/i18n/i18n'
 
@@ -335,6 +336,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               label={label}
               title={project.path}
               badge={<ProjectBadge name={label} />}
+              drag={{ kind: 'project', id: project.id, hostId: project.hostId, projectId: project.id, copies: copies.map((c) => ({ hostId: c.hostId, projectId: c.id })) }}
               nodes={list}
               shown={entryKey({ primary: project, copies }) === focusedEntry ? 'focused' : openEntries.has(entryKey({ primary: project, copies })) ? 'open' : null}
               glows={list.some(nodeGlows)}
@@ -462,8 +464,11 @@ function ProjectCard({
   collapsed,
   extra,
   actions,
+  drag,
   children
 }: {
+  /** What dragging the header carries: a project, onto a pane or a composer (docs/specs/project-drag-to-panes.md). */
+  drag?: DragItem
   id: string
   label: string
   title?: string
@@ -500,6 +505,7 @@ function ProjectCard({
         className="flex h-8 min-w-0 cursor-pointer items-center gap-1.5 pl-1 select-none"
         title={title}
         data-project-header
+        onPointerDown={drag ? (e) => beginSidebarDrag(e, drag, label, badge) : undefined}
         onClick={() => toggleProjectCollapsed(id)}
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return

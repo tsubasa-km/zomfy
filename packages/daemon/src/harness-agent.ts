@@ -94,6 +94,7 @@ import { projectToolRefusal, projectToolsOffNote } from "./project-agent-tools.t
 import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
 import { promptCacheTtlMs } from "./prompt-cache-ttl.ts";
+import { expandThreadMentionsInPrompt, lastReply, mentionsSidebar, type MentionLookup } from "./thread-mentions.ts";
 import { ConnectionClients } from "./connection-clients.ts";
 import { AskEveryClient } from "./ask-every-client.ts";
 import { DeviceStore } from "./device-store.ts";
@@ -130,6 +131,15 @@ export function createHarnessAgent(
   const pendingTurns = new Map<string, AbortController>();
   // The TTL each Claude chat's last cache write had (prompt-cache-ttl.ts); the glow ends with it.
   const measuredCacheTtls = new Map<string, number>();
+  /** What a project or thread chip names on this host (thread-mentions.ts). */
+  const mentionLookup = async (): Promise<MentionLookup> => {
+    const { projects } = await workspaces.snapshot();
+    return {
+      projectPath: (name) =>
+        (projects.find((p) => (p.displayName ?? p.name) === name) ?? projects.find((p) => p.name === name))?.path ?? null,
+      threadLastReply: async (id) => (sessions.get(id) ? lastReply(await sessions.transcript(id)) : null),
+    };
+  };
   /** Until when the chat's prompt cache stays warm, counted from now (docs/specs/composer-waiting-glow.md). */
   const cacheWarmUntil = (session: SessionRecord, env: Record<string, string | undefined> = process.env): number =>
     Date.now() + promptCacheTtlMs(session.agent, measuredCacheTtls.get(session.id), { ...process.env, ...env });
@@ -675,12 +685,15 @@ export function createHarnessAgent(
     // So does the conversation so far, for an agent that just took the chat over.
     // Read when the prompt goes to the agent: one whose conversation would not reopen is handed it only then.
     let handoff: string | null | undefined;
+    // Chips dropped from the sidebar name a project or another thread; the agent reads where and which
+    // (docs/specs/thread-and-project-mentions.md). The transcript keeps them as typed.
+    const mentioned = woken || !mentionsSidebar(params.prompt) ? params.prompt : await expandThreadMentionsInPrompt(params.prompt, await mentionLookup());
     const promptWithSeed = (): acp.ContentBlock[] => {
       // Not sent: the seed waits for the next prompt the agent reads.
       if (woken) return params.prompt;
       handoff = session.handoffContext;
       // `@mcp:` chips reach the agent as an instruction; the transcript keeps them as typed.
-      const typed = expandMcpMentionsInPrompt(params.prompt, external ? "other" : "claude");
+      const typed = expandMcpMentionsInPrompt(mentioned, external ? "other" : "claude");
       // A running split's note goes with every turn while its parts run; it is never stored.
       const seed = [handoff, session.seedContext, splits.turnNote(session.id), freedNote].filter((part) => !!part).join("\n\n");
       if (!seed) return typed;

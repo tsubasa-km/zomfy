@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from 'react'
 import type { HostId } from '@/session-store'
 import { DragChip } from '@/components/PointerDragLayer'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
+import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
 import { setDropTarget, type DropTarget } from '@/stores/sidebar-store'
 
 // Pointer drag and drop for the sidebar and board (Orca's worktree-sidebar-drag /
@@ -14,9 +15,18 @@ export interface DragItem {
   projectId: string | null
   /** The chat whose row is dragged; dropped on the main area, that chat opens. */
   sessionId?: string
+  /** A dragged project's copies on other hosts (docs/specs/project-drag-to-panes.md). */
+  copies?: { hostId: HostId; projectId: string }[]
 }
 
-export const sidebarDrag = createPointerDragChannel<DragItem>()
+// A composer takes a project card or a thread row as a mention (docs/specs/thread-and-project-mentions.md);
+// inside a pane it is the innermost target, so it wins over the pane's split zones.
+export const sidebarDrag = createPointerDragChannel<DragItem>([
+  {
+    selector: CHAT_COMPOSER_DROP_SELECTOR,
+    target: chatComposerDropTarget<DragItem>('harness:sidebar-drop', (item) => [item])
+  }
+])
 
 export function beginSidebarDrag(event: React.PointerEvent<HTMLElement>, item: DragItem, label: string, icon?: ReactNode): void {
   sidebarDrag.begin(event, {

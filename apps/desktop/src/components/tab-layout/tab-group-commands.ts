@@ -9,7 +9,9 @@ import {
   splitWithTab,
   type SplitSide
 } from '@/stores/tab-layout-store'
-import { getState, openEditorTab } from '@/session-store'
+import { allWorkspaces, getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
+import { setStartProject } from '@/stores/sidebar-store'
+import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
 import { closeWorkspaceTabs, syncWorkspaceFocus, type WorkspaceTab } from './workspace-tab-model'
 import type { TabDropTarget } from './tab-drag'
 
@@ -48,6 +50,23 @@ export function openChatAt(layoutWorkspaceId: string, sessionId: string, target:
     showChat(id)
     return id
   }, [sessionId])
+}
+
+/**
+ * A project card dragged from the left sidebar onto a pane (docs/specs/project-drag-to-panes.md):
+ * its most recent thread opens there as a dragged thread would, or, with none, the New thread
+ * screen with the project picked.
+ */
+export function openProjectAt(layoutWorkspaceId: string, members: ProjectOnHost[], target: TabDropTarget): void {
+  const chat = latestProjectThread(getState().sessions, allWorkspaces(), members)
+  if (chat) return openChatAt(layoutWorkspaceId, chat.id, target)
+  const [first] = members
+  if (!first) return
+  placeTabsAt(layoutWorkspaceId, target, () => {
+    setStartProject(`${first.hostId}:${first.projectId}`)
+    openStartTab(null)
+    return START_TAB
+  }, [START_TAB])
 }
 
 /** Puts the tabs `open` gives for `items` where a drop on a pane says, the first one splitting. */
