@@ -2,7 +2,7 @@
 // page, each with a comment, then send one bundle the dev server saves for agents. Loaded only by
 // the dev server (see install.tsx), never in a production build.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Check, MessageSquarePlus, MousePointer2, MoveUpRight, Pencil, Send, Square, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Check, ClipboardCheck, Clock, MessageSquarePlus, MousePointer2, MoveUpRight, Pencil, Send, Square, Trash2, X } from "lucide-react";
 import { getStroke } from "perfect-freehand";
 import { domToPng } from "modern-screenshot";
 import { getElementContext, getElementSelector, isElementGrabbable, type ReactGrabElementContext } from "react-grab/primitives";
@@ -24,6 +24,8 @@ import { cropImage, onScreen, sameView, viewPrint, withPointerEvents, type ViewP
 
 type Tool = "select" | "stroke" | "arrow" | "rect";
 type SendState = { phase: "idle" | "sending" | "sent" } | { phase: "failed"; error: string };
+/** Where the last summary went: a chat's title with how, or the clipboard. */
+type Delivered = { kind: "sent" | "queued"; title: string } | { kind: "clipboard" };
 
 interface ElementMark {
   n: number;
@@ -307,6 +309,9 @@ export function FeedbackOverlay({ host }: { host: HTMLElement }) {
   const [hover, setHover] = useState<{ box: FeedbackBox; name: string | null } | null>(null);
   const [draft, setDraft] = useState<Point[] | null>(null);
   const [send, setSend] = useState<SendState>({ phase: "idle" });
+  const [delivered, setDelivered] = useState<Delivered | null>(null);
+  const deliveredTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(deliveredTimer.current), []);
   const [, setLayout] = useState(0);
   const counter = useRef(0);
   /** The view on screen now, whose drawings are shown; null on a screen no mark was made on. */
@@ -476,7 +481,13 @@ export function FeedbackOverlay({ host }: { host: HTMLElement }) {
       });
       const body = (await response.json()) as FeedbackResponse & { error?: string };
       if (!response.ok) throw new Error(body.error ?? `The dev server answered ${response.status}.`);
-      await copyText(body.summary).catch(() => {});
+      // Sent (or waiting) to the chat that started the preview; with none, it is the clipboard's to paste.
+      const delivery = body.delivery;
+      const sent = delivery && delivery.kind !== "clipboard" ? delivery : null;
+      if (!sent) await copyText(body.summary).catch(() => {});
+      clearTimeout(deliveredTimer.current);
+      setDelivered(sent ?? { kind: "clipboard" });
+      deliveredTimer.current = setTimeout(() => setDelivered(null), 4000);
       console.info(`[feedback] saved to ${body.dir}\n${body.summary}`);
       (window as unknown as { __zomfyFeedback?: FeedbackResponse }).__zomfyFeedback = body;
       clear();
@@ -630,6 +641,12 @@ export function FeedbackOverlay({ host }: { host: HTMLElement }) {
             </>
           )}
         </div>
+        {delivered && send.phase !== "failed" && (
+          <span role="status" className="zf-toast" data-delivery={delivered.kind}>
+            {delivered.kind === "sent" ? <ArrowUpRight size={14} /> : delivered.kind === "queued" ? <Clock size={14} /> : <ClipboardCheck size={14} />}
+            {delivered.kind !== "clipboard" && <span className="zf-toast-title">{delivered.title}</span>}
+          </span>
+        )}
         {active && send.phase === "failed" && (
           <span role="alert" className="zf-error" title={send.error}>
             {send.error}

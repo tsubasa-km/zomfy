@@ -93,6 +93,8 @@ import { presetMcpServers } from "./connector-presets.ts";
 import { projectToolRefusal, projectToolsOffNote } from "./project-agent-tools.ts";
 import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
+import { promptCacheTtlMs } from "./prompt-cache-ttl.ts";
+import { expandThreadMentionsInPrompt, lastReply, mentionsSidebar, type MentionLookup } from "./thread-mentions.ts";
 import { ConnectionClients } from "./connection-clients.ts";
 import { AskEveryClient } from "./ask-every-client.ts";
 import { DeviceStore } from "./device-store.ts";
@@ -127,6 +129,20 @@ export function createHarnessAgent(
   /** Maps a request's `ctx.client` to its window's connection client (see connection-clients.ts). */
   const connectionClients = new ConnectionClients();
   const pendingTurns = new Map<string, AbortController>();
+  // The TTL each Claude chat's last cache write had (prompt-cache-ttl.ts); the glow ends with it.
+  const measuredCacheTtls = new Map<string, number>();
+  /** What a project or thread chip names on this host (thread-mentions.ts). */
+  const mentionLookup = async (): Promise<MentionLookup> => {
+    const { projects } = await workspaces.snapshot();
+    return {
+      projectPath: (name) =>
+        (projects.find((p) => (p.displayName ?? p.name) === name) ?? projects.find((p) => p.name === name))?.path ?? null,
+      threadLastReply: async (id) => (sessions.get(id) ? lastReply(await sessions.transcript(id)) : null),
+    };
+  };
+  /** Until when the chat's prompt cache stays warm, counted from now (docs/specs/composer-waiting-glow.md). */
+  const cacheWarmUntil = (session: SessionRecord, env: Record<string, string | undefined> = process.env): number =>
+    Date.now() + promptCacheTtlMs(session.agent, measuredCacheTtls.get(session.id), { ...process.env, ...env });
   const managerRouting = new ManagerRouting();
   /** Tools the daemon serves itself (a workflow step's spawn_agents); the rest go to a window. */
   const localTools = new Map<ManagerToolName, { route: ManagerRoute; offeredTo: (sessionId: string) => boolean }>();
@@ -363,6 +379,7 @@ export function createHarnessAgent(
     async (record) => ({
       ...(await hostingAccounts().projectEnv(projectOfSession(record.id))),
       ...(record.agent ? await secrets().envFor(record.agent, projectOfSession(record.id)?.id ?? null) : {}),
+      ...chatIdEnv(record.id),
     }),
     (record) => agentInstructions(record.id),
   );
@@ -608,6 +625,7 @@ export function createHarnessAgent(
       promptSuggestion: null,
       // Whatever started it, the turn is the agent's until it ends.
       yourTurnSince: null,
+      cacheWarmUntil: null,
       // Orca renames a fresh agent tab after its first message; the agent's own title may replace it.
       ...(autoTitle ? { title: autoTitle, autoTitle } : {}),
     });
@@ -642,7 +660,7 @@ export function createHarnessAgent(
       // Answered before the chat is marked as waiting: no window flags it or notifies the person.
       const allowed = autoApproved({ ...request, sessionId: session.id }) ?? (external ? externalAllowed(session, request) : null);
       if (allowed) return allowed;
-      sessions.update(session.id, { status: "needs-you" });
+      sessions.update(session.id, { status: "needs-you", cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
       try {
         return await ask({ ...request, sessionId: session.id });
       } finally {
@@ -668,12 +686,15 @@ export function createHarnessAgent(
     // So does the conversation so far, for an agent that just took the chat over.
     // Read when the prompt goes to the agent: one whose conversation would not reopen is handed it only then.
     let handoff: string | null | undefined;
+    // Chips dropped from the sidebar name a project or another thread; the agent reads where and which
+    // (docs/specs/thread-and-project-mentions.md). The transcript keeps them as typed.
+    const mentioned = woken || !mentionsSidebar(params.prompt) ? params.prompt : await expandThreadMentionsInPrompt(params.prompt, await mentionLookup());
     const promptWithSeed = (): acp.ContentBlock[] => {
       // Not sent: the seed waits for the next prompt the agent reads.
       if (woken) return params.prompt;
       handoff = session.handoffContext;
       // `@mcp:` chips reach the agent as an instruction; the transcript keeps them as typed.
-      const typed = expandMcpMentionsInPrompt(params.prompt, external ? "other" : "claude");
+      const typed = expandMcpMentionsInPrompt(mentioned, external ? "other" : "claude");
       // A running split's note goes with every turn while its parts run; it is never stored.
       const seed = [handoff, session.seedContext, splits.turnNote(session.id), freedNote].filter((part) => !!part).join("\n\n");
       if (!seed) return typed;
@@ -703,7 +724,7 @@ export function createHarnessAgent(
         title: "Stopped",
         _meta: { [TURN_RECOVERY_META.turnEnd]: stopped },
       }).catch(() => undefined);
-      sessions.update(session.id, { status: "idle", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now() });
+      sessions.update(session.id, { status: "idle", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
       autoResume.turnEnded(session.id, stopped);
       return { stopReason: "cancelled" };
     };
@@ -735,6 +756,7 @@ export function createHarnessAgent(
           ...(await hostingAccounts().projectEnv(projectOfSession(session.id))),
           // The secrets that apply to this chat, as plain variables (docs/specs/agent-secrets.md).
           ...(await secrets().envFor("claude", projectOfSession(session.id)?.id ?? null)),
+          ...chatIdEnv(session.id),
         },
         chrome: claudeChromeOn(claudeLaunch, projectOfSession(session.id)),
         askPermission,
@@ -775,6 +797,7 @@ export function createHarnessAgent(
           liveWakeUps.delete(session.id);
           heldWakeUps.hold(session.id, wakeUps, "its Claude process ended");
         },
+        onPromptCacheTtl: (ttl) => measuredCacheTtls.set(session.id, ttl),
         onDefaultEffort: (defaultEffort) => {
           const known = sessions.get(session.id)?.defaultEffort;
           if (known?.model !== defaultEffort.model || known.effort !== defaultEffort.effort) sessions.update(session.id, { defaultEffort });
@@ -787,6 +810,7 @@ export function createHarnessAgent(
         turnStartedAt: null,
         claudeSessionId: session.claudeSessionId,
         yourTurnSince: Date.now(),
+        cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env),
       });
       autoResume.turnEnded(session.id, outcome.end);
       if (!outcome.end) void continueAfterMove(session.id, ask, client);
@@ -811,7 +835,7 @@ export function createHarnessAgent(
         title,
         _meta: { [TURN_RECOVERY_META.turnEnd]: failed },
       }).catch(() => undefined);
-      sessions.update(session.id, { status: "error", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now() });
+      sessions.update(session.id, { status: "error", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
       autoResume.turnEnded(session.id, failed);
       throw error;
     } finally {
@@ -1092,6 +1116,14 @@ export function createHarnessAgent(
  * A step's stdio MCP servers in ACP's shape. On Windows anything but a program (npx is npx.cmd) only
  * starts through cmd; `PATH` is the host's full one, which the daemon's own may lack.
  */
+/**
+ * The chat's own id, for what its agent runs: a preview it starts reports the person's UI feedback
+ * back to this chat (docs/specs/dev-feedback-overlay.md).
+ */
+export function chatIdEnv(sessionId: string): Record<string, string> {
+  return { ZOMFY_SESSION_ID: sessionId };
+}
+
 function acpStdioServers(servers: StepOptions["mcpServers"], PATH: string): acp.McpServer[] {
   return Object.entries(servers ?? {}).flatMap(([name, server]): acp.McpServer[] => {
     if (!("command" in server) || (server.type && server.type !== "stdio")) return [];

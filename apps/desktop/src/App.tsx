@@ -68,6 +68,22 @@ installTerminalCommands()
 installWorkflowsCommands()
 installProjectGridPreview()
 
+/**
+ * A chat brought to the front (from the palette, a notification, a link) leaves the pages beside
+ * the sidebar. Its own component: every chat switch changes what it watches, and the whole window
+ * would render again with it.
+ */
+function LeavePagesForFrontChat({ open }: { open: boolean }) {
+  const front = useStore((s) => (s.activeWorkspaceId ? `${s.activeWorkspaceId}:${s.activeSessionByWorkspace[s.activeWorkspaceId] ?? ''}` : ''))
+  const frontBefore = useRef(front)
+  useEffect(() => {
+    if (frontBefore.current === front) return
+    frontBefore.current = front
+    if (open) closePagesBesideSidebar()
+  }, [front, open])
+  return null
+}
+
 export default function App() {
   const dashboardOpen = useStore((s) => s.dashboardOpen)
   const settingsOpen = useAppOverlays((s) => s.settings.open)
@@ -91,15 +107,6 @@ export default function App() {
     bots: botsOpen
   })
 
-  // A chat brought to the front (from the palette, a notification, a link) leaves the pages beside the sidebar.
-  const front = useStore((s) => (s.activeWorkspaceId ? `${s.activeWorkspaceId}:${s.activeSessionByWorkspace[s.activeWorkspaceId] ?? ''}` : ''))
-  const frontBefore = useRef(front)
-  useEffect(() => {
-    if (frontBefore.current === front) return
-    frontBefore.current = front
-    if (automationsOpen || projectsOpen || botsOpen) closePagesBesideSidebar()
-  }, [front, automationsOpen, projectsOpen, botsOpen])
-
   useEffect(() => {
     // index.html shows a themed boot screen until the shell mounts.
     document.getElementById('boot')?.remove()
@@ -116,6 +123,7 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
+      <LeavePagesForFrontChat open={automationsOpen || projectsOpen || botsOpen} />
       <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
         {OWN_TITLE_BAR && <TitleBar />}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">

@@ -30,7 +30,8 @@ import type { MarkdownEditorHandle } from '@/components/markdown-editor/Markdown
 import { loadChatMemo, setChatMemoOpen, useChatMemo } from '@/stores/chat-memo-store'
 import { NativeChatMemoButton, NativeChatMemoPanel } from './NativeChatMemoPanel'
 import { NativeChatAttachMenu } from './NativeChatAttachMenu'
-import { attachChat, attachTerminal, mentionFile } from '@/lib/chat-attachments'
+import { attachChat, attachTerminal, mentionFile, mentionProject, mentionThread } from '@/lib/chat-attachments'
+import type { DragItem } from '@/components/sidebar/sidebar-drag'
 import { NativeChatWorkflowPicker, type WorkflowHome } from './NativeChatWorkflowPicker'
 import { toast } from 'sonner'
 import { HARNESS_METHODS, agentPermissionModes, permissionOptionIds } from '@zomfy/protocol'
@@ -209,11 +210,20 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
       if (!(event instanceof CustomEvent) || typeof event.detail?.path !== 'string') return
       if (event.detail.workspaceId === session.workspaceId) mentionFile(session, event.detail.path)
     }
+    // A project card or a thread row from the left sidebar (docs/specs/thread-and-project-mentions.md).
+    const onSidebarDrop = (event: Event) => {
+      if (!(event instanceof CustomEvent) || typeof event.detail?.id !== 'string') return
+      const item: DragItem = event.detail
+      if (item.sessionId) mentionThread(session, item.sessionId)
+      else if (item.kind === 'project') mentionProject(session, [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])])
+    }
     box.addEventListener('harness:tab-drop', onTabDrop)
     box.addEventListener('harness:file-drop', onFileDrop)
+    box.addEventListener('harness:sidebar-drop', onSidebarDrop)
     return () => {
       box.removeEventListener('harness:tab-drop', onTabDrop)
       box.removeEventListener('harness:file-drop', onFileDrop)
+      box.removeEventListener('harness:sidebar-drop', onSidebarDrop)
     }
   }, [session])
 

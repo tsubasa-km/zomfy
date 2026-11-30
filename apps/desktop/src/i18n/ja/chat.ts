@@ -741,5 +741,10 @@ export const CHAT: Record<string, string> = {
 
   // components/tab-layout/PinnedTabButtons.tsx (a pin whose target is not there now)
   '{name} is not available now': '{name} は今は使えません',
-  'Quick command': 'クイックコマンド'
+  'Quick command': 'クイックコマンド',
+  // lib/chat-attachments.ts (a project or thread chip, docs/specs/thread-and-project-mentions.md)
+  'That project is not set up on this host.': 'そのプロジェクトはこのホストにセットアップされていません。',
+  'That thread is gone.': 'そのスレッドはもうありません。',
+  // components/tab-layout/TabContextMenu.tsx (a tool drawer's tab)
+  'Move to Tab Strip': 'タブバーへ移動'
 }

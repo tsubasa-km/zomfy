@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Point at the UI instead of describing it - the dev feedback overlay
-description: In the Vite dev server only, a floating toggle enters feedback mode, where the person pins elements and draws over the page with a comment each, and Send saves a screenshot with the marks, feedback.md and feedback.json to %TEMP%/zomfy-feedback/<timestamp>/ and copies a short summary with the folder path.
+description: In the Vite dev server only, a floating toggle enters feedback mode, where the person pins elements and draws over the page with a comment each, and Send saves a screenshot with the marks, feedback.md and feedback.json to %TEMP%/zomfy-feedback/<timestamp>/ and sends a short summary with the folder path straight to the chat that started the preview, or copies it when no chat is known.
 status: stable
 x-zomfy-implementation: done
 tags: [desktop, dev, agents, feedback]
@@ -113,19 +113,45 @@ The overlay posts it to the dev server, which writes it to
 `<os temp>/zomfy-feedback/<timestamp>/` and answers with the folder. `feedback.md` lists the
 screenshots with the marks each holds, and gives every mark its shot (and crop), noting the marks
 also on the overview. Source paths are written relative to the repository root
-(`apps/desktop/src/...`). The overlay copies a short Markdown summary to the clipboard (folder path,
-then one line per mark: number, component, `file:line`, comment) to paste into the chat with the
-lead agent.
+(`apps/desktop/src/...`). The summary is short Markdown: the folder path, then one line per mark
+(number, component, `file:line`, comment).
 
-Confirmation is visual: the Send button turns into a green check for a moment and the marks clear.
-A failed send keeps the marks, turns the button red and shows the error message beside the toolbar.
+## Delivery to the chat that asked
+
+The summary goes where the person would have pasted it: into the chat whose agent started the
+preview, in the person's own Zomfy (the daemon of `~/.zomfy`, not the preview's), as a prompt that
+wakes the agent.
+
+- **Who to report to.** Each agent the daemon starts (Claude, Codex, ACP) gets its chat's id as
+  `ZOMFY_SESSION_ID` in its environment, so commands it runs see it. `scripts/preview.ts start`
+  reads it (or `--report-to <session id>`, which wins) and the real daemon's connection file
+  (`$ZOMFY_HOME/daemon.json`, default `~/.zomfy/daemon.json`, read before the preview points
+  `ZOMFY_HOME` at its own home), and passes both to the dev server as `ZOMFY_FEEDBACK_REPORT_TO` and
+  `ZOMFY_FEEDBACK_DAEMON`. `bun run dev` started by an agent finds them in its own environment
+  (`ZOMFY_SESSION_ID`, the default `daemon.json`).
+- **How.** After writing the bundle, the dev server connects to that daemon's WebSocket with the
+  token from the file (read at each send, so a restarted daemon is found), lists the sessions, and
+  sends the summary with `session/prompt`. It does not wait for the turn: once the daemon echoes the
+  prompt, or after a few seconds, it disconnects. It never answers approvals; the person's windows
+  do.
+- **A busy chat.** A prompt sent while a turn runs would stop that turn, so the summary waits: while
+  the chat is working or waits on the person, the dev server checks again every few seconds (a short
+  connection each time, so it never holds an approval) and sends it once the chat is idle, for up to
+  30 minutes. Then it gives up and logs that; the bundle stays on disk.
+- **No target.** With no session id or no connection file, the session unknown to that daemon, or the
+  daemon unreachable, the summary goes to the clipboard as before, to paste.
+- **What the person sees.** Confirmation is visual: the Send button turns into a green check for a
+  moment and the marks clear. Beside the toolbar a small toast holds the target chat's title with an
+  arrow icon when it was sent, a clock icon when it waits for the chat to finish, or a clipboard
+  icon when it was copied instead. A failed send keeps the marks, turns the button red and shows the
+  error message beside the toolbar.
 
 ## Production
 
 None of it reaches a production build: the overlay is a dynamic import behind
 `import.meta.env.DEV` in `main.tsx`, the endpoint is a Vite plugin with `apply: "serve"`, and the
 overlay is styled by its own plain CSS file imported with it (`src/dev/` is excluded from Tailwind's
-sources, so no utility class of it reaches the app's CSS). The check is that `bun run build` output contains none of the overlay's identifiers (`zomfy-feedback`,
+sources, so no utility class of it reaches the app's CSS). The delivery lives in the same plugin, in Node, so no browser code of it exists. The check is that `bun run build` output contains none of the overlay's identifiers (`zomfy-feedback`,
 `react-grab`, `modern-screenshot`, `perfect-freehand`, its `zf-` classes).
 
 # Libraries
@@ -158,7 +184,7 @@ the app's tokens so it follows light and dark.
 # Not in scope
 
 - Production builds and the installed app.
-- Sending the bundle straight into a chat; the person pastes the summary.
+- Choosing the target chat in the overlay; it is the chat that started the preview.
 - Editing or moving a mark after it is made (remove it and make it again).
 - Pop-out windows other than the one the overlay runs in; each window has its own overlay.
 
@@ -167,6 +193,12 @@ the app's tokens so it follows light and dark.
 - In a preview, two pins and an arrow, each with a comment, then Send, write a folder under
   `%TEMP%/zomfy-feedback/` whose `screenshot.png` shows the two pins and the arrow, and whose
   `feedback.md` names each pinned element's component and `apps/desktop/src/...:line`.
-- The summary on the clipboard holds the folder path and the three comments.
+- The summary on the clipboard holds the folder path and the three comments, when the preview has no
+  chat to report to.
+- Against a fake daemon (a test), Send with a target prompts that session with the summary at once
+  when it is idle, and only after it turns idle when it is working; an unknown session or an
+  unreachable daemon falls back to the clipboard.
+- In the person's Zomfy, a preview started from a throwaway chat delivers the summary into that chat
+  as a prompt.
 - The overlay looks right in light and dark.
 - `bun run build` in `apps/desktop` produces a `dist` with no trace of the overlay.

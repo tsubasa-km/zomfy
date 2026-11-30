@@ -22,11 +22,13 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { foldedTurnPhase } from '@zomfy/protocol'
-import { cardsByActivity, chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
+import { cardsByActivity, chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, useQuietAfterHours } from '@/lib/turn-phase'
 import { projectKey } from '@/components/projects/ProjectPicker'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
+import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
+import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { t } from '@/i18n/i18n'
 
 // The sidebar as a stack of project cards, each with its chats inside, pinned first, then most
@@ -148,6 +150,8 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const now = useCoarseNow()
   const quietAfter = useQuietAfterHours()
   const phase = (s: Session) => phaseOf(s, now, quietAfter)
+  // A row's glow stops when its agent's prompt cache goes cold (docs/specs/composer-waiting-glow.md).
+  const glowNow = useNowAtExpiry(allSessions.map((s) => s.cacheWarmUntil))
 
   const ordered = sortedHosts(hosts)
   const names = shortHostNames(ordered)
@@ -201,6 +205,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   }
   // A search lists the chats it found at the top; one it found under another shows beneath that one, quieter.
   const tree = chatTree(listed, phase)
+  const nodeGlows = (n: ChatNode) => rowGlows(phase(n.chat), n.status, rowGlowWarm(n.chat, n.children, glowNow))
   const nodes: (ChatNode & { hits?: Session[] })[] = needle ? searchTree(tree, matches) : tree
 
   const row = (node: ChatNode & { hits?: Session[] }) => {
@@ -219,7 +224,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
           drag={dragOf(chat)}
           card={cardOf(chat)}
           phase={node.phase}
-          glow={rowGlows(phase(chat), node.status)}
+          glow={rowGlows(phase(chat), node.status, rowGlowWarm(chat, children, glowNow))}
           fold={children.length > 0 ? { count: children.length, expanded: open, phase: childPhase } : undefined}
         />
         {under.map((child) => (
@@ -230,7 +235,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
             drag={dragOf(child)}
             card={cardOf(child)}
             phase={phase(child)}
-            glow={rowGlows(phase(child), child.status)}
+            glow={rowGlows(phase(child), child.status, cacheWarm(child, glowNow))}
             child
             muted={Boolean(needle)}
           />
@@ -300,7 +305,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
       label={t('No project')}
       badge={<span aria-hidden className="block h-4 w-[18px] shrink-0 rounded-[4px] border border-dashed border-muted-foreground/60" />}
       nodes={loose}
-      glows={loose.some((n) => rowGlows(phase(n.chat), n.status))}
+      glows={loose.some(nodeGlows)}
       shown={focusedEntry === NO_PROJECT ? 'focused' : openEntries.has(NO_PROJECT) ? 'open' : null}
       collapsed={looseCollapsed}
     >
@@ -331,9 +336,10 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               label={label}
               title={project.path}
               badge={<ProjectBadge name={label} />}
+              drag={{ kind: 'project', id: project.id, hostId: project.hostId, projectId: project.id, copies: copies.map((c) => ({ hostId: c.hostId, projectId: c.id })) }}
               nodes={list}
               shown={entryKey({ primary: project, copies }) === focusedEntry ? 'focused' : openEntries.has(entryKey({ primary: project, copies })) ? 'open' : null}
-              glows={list.some((n) => rowGlows(phase(n.chat), n.status))}
+              glows={list.some(nodeGlows)}
               collapsed={collapsed}
               extra={
                 hostBadge && (
@@ -458,8 +464,11 @@ function ProjectCard({
   collapsed,
   extra,
   actions,
+  drag,
   children
 }: {
+  /** What dragging the header carries: a project, onto a pane or a composer (docs/specs/project-drag-to-panes.md). */
+  drag?: DragItem
   id: string
   label: string
   title?: string
@@ -496,6 +505,7 @@ function ProjectCard({
         className="flex h-8 min-w-0 cursor-pointer items-center gap-1.5 pl-1 select-none"
         title={title}
         data-project-header
+        onPointerDown={drag ? (e) => beginSidebarDrag(e, drag, label, badge) : undefined}
         onClick={() => toggleProjectCollapsed(id)}
         onKeyDown={(e) => {
           if (e.key !== 'Enter' && e.key !== ' ') return

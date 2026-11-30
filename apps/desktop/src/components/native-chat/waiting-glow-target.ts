@@ -20,10 +20,16 @@ export function openNextStepsQuestion(rows: readonly TranscriptRowModel[]): Next
 
 /**
  * Where the glow goes, when the thread needs the person (threadNeedsPerson, the sidebar's rule too):
- * a card that waits wins, then on Your turn the Next steps question, else the composer.
+ * a card that waits wins, then on Your turn the Next steps question, else the composer. Nothing
+ * glows once the agent's prompt cache has gone cold (`warm` false).
  */
-export function waitingGlowTarget(phase: TurnPhase, cardWaiting: boolean, rows: readonly TranscriptRowModel[]): WaitingGlowTarget {
-  if (!threadNeedsPerson(phase, cardWaiting)) return null
+export function waitingGlowTarget(
+  phase: TurnPhase,
+  cardWaiting: boolean,
+  rows: readonly TranscriptRowModel[],
+  warm = true
+): WaitingGlowTarget {
+  if (!threadNeedsPerson(phase, cardWaiting, warm)) return null
   if (cardWaiting) return { at: 'card' }
   const row = openNextStepsQuestion(rows)
   return row ? { at: 'next-steps', row } : { at: 'composer' }

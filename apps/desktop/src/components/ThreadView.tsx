@@ -65,14 +65,15 @@ import { noteChatSeen } from '@/chat-seen'
 import { backgroundSummary, backgroundTasksLabel, phaseOf, useQuietAfterHours, wakeTime } from '@/lib/turn-phase'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-chat/waiting-glow-target'
+import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { useTabShown } from '@/components/tab-layout/tab-shown'
+import { stickAfterScroll } from '@/components/native-chat/stick-to-bottom'
 
 // Layout and classes follow Orca's native chat (NativeChatMessageList, NativeChatResolvedView,
 // NativeChatComposer, NativeChatWorkingStatus).
 const TRANSCRIPT_OUTER_CLASS = 'px-3 pt-10 pb-10 sm:px-4'
 const TRANSCRIPT_COLUMN_CLASS = 'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-5 px-[5px]'
-/** Within this of the bottom the transcript follows new output (Orca's autoscroll). */
-const STICK_DISTANCE_PX = 80
 const isMac = navigator.userAgent.includes('Mac')
 
 type PendingPermission = Extract<ThreadItem, { kind: 'permission' }>
@@ -93,8 +94,14 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const columnRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<MarkdownEditorHandle>(null)
   // Whether the transcript follows new output. Every time a chat is shown it starts at its latest
-  // message; no scroll position is kept for it.
+  // message (opened, its tab or set brought to the front, restored); no scroll position is kept
+  // for it. Then it follows what grows below until the person scrolls up.
   const stick = useRef(true)
+  const lastTop = useRef(0)
+  // A pane keeps recent chats mounted behind the tab in front: such a chat is not being read.
+  const shown = useTabShown()
+  const shownRef = useRef(shown)
+  shownRef.current = shown
   const [atBottom, setAtBottom] = useState(true)
   const [menuTarget, setMenuTarget] = useState<{ selection: string; markdown: string; message: string | null }>({
     selection: '',
@@ -169,38 +176,36 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   // A side chat's own replies hand off to the main chat instead.
   const askSide = session.sideOf ? undefined : (markdown: string) => void askInSideChat(session, markdown).catch(() => undefined)
 
-  // Showing a session is reading it: it leaves the dashboard's Done lane.
-  useEffect(() => markSeen(session.id), [session.id, session.status])
+  // Showing a session is reading it: it leaves the dashboard's Done lane. A chat kept mounted
+  // behind another tab is not shown, so a turn that ends there leaves it unread.
+  useEffect(() => {
+    if (shown) markSeen(session.id)
+  }, [shown, session.id, session.status])
   // And its host hears so, for the Quiet state (docs/specs/turn-taking-states.md).
-  useEffect(() => noteChatSeen(session), [session.id, session.yourTurnSince]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Shown, a chat starts at its latest message.
+  useEffect(() => {
+    if (shown) noteChatSeen(session)
+  }, [shown, session.id, session.yourTurnSince]) // eslint-disable-line react-hooks/exhaustive-deps
+  const toLatest = (scroller: HTMLElement) => {
+    scroller.scrollTop = scroller.scrollHeight
+    lastTop.current = scroller.scrollTop
+  }
+  // Shown (opened, or brought back to the front while it waited mounted behind another tab), a
+  // chat starts at its latest message, before the frame is painted.
   useLayoutEffect(() => {
     const scroller = scrollRef.current
+    if (!shown) return
     stick.current = true
     setAtBottom(true)
-    if (scroller) scroller.scrollTop = scroller.scrollHeight
-  }, [session.id])
-  // Shown again while still mounted (it waited hidden behind another tab): back to the latest too.
-  useEffect(() => {
-    const scroller = scrollRef.current
-    const frame = rootRef.current?.closest('[data-tab-body]')
-    if (!scroller || !frame) return
-    const showLatest = () => {
-      if (frame.hasAttribute('data-tab-body-hidden')) return
-      stick.current = true
-      setAtBottom(true)
-      scroller.scrollTop = scroller.scrollHeight
-    }
-    const observer = new MutationObserver(showLatest)
-    observer.observe(frame, { attributes: true, attributeFilter: ['data-tab-body-hidden'] })
-    return () => observer.disconnect()
-  }, [])
+    if (scroller) toLatest(scroller)
+  }, [session.id, shown])
+  // Out of sight, it is not followed: being shown takes it to the latest anyway, and measuring a
+  // hidden transcript would lay it out for nothing.
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    if (scroller && stick.current) scroller.scrollTop = scroller.scrollHeight
+    if (scroller && stick.current && shownRef.current) toLatest(scroller)
   }, [session.items, session.turnStartedAt])
-  // Rows that grow after they render (code, images, a transcript that has just loaded) keep a
-  // transcript followed to the bottom there.
+  // Rows that grow after they render (code, images, a transcript that has just loaded, the
+  // composer growing below) keep a transcript followed to the bottom there.
   const empty = session.loaded && session.items.length === 0 && !running
   useEffect(() => {
     const scroller = scrollRef.current
@@ -213,7 +218,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
         setAtBottom(true)
       }
       height = scroller.clientHeight
-      if (stick.current) scroller.scrollTop = scroller.scrollHeight
+      if (stick.current && shownRef.current) toLatest(scroller)
     }
     const observer = new ResizeObserver(follow)
     observer.observe(scroller)
@@ -230,7 +235,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   // Whose turn it is decides the one place that glows (docs/specs/composer-waiting-glow.md).
   const quietAfter = useQuietAfterHours()
   const phase = phaseOf(session, Date.now(), quietAfter)
-  const glow = waitingGlowTarget(phase, Boolean(pendingPermission), model.rows)
+  // The glow lasts while the asking agent's prompt cache is warm: the helper's for its ask, else this thread's.
+  const glowNow = useNowAtExpiry([session.cacheWarmUntil, helper?.cacheWarmUntil])
+  const warm = cacheWarm(helperPermission && !ownPermission && helper ? helper : session, glowNow)
+  const glow = waitingGlowTarget(phase, Boolean(pendingPermission), model.rows, warm)
   const railItems = useMemo(
     (): RailItem[] =>
       model.rows.flatMap((row, index) =>
@@ -274,11 +282,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
               data-native-chat-scroll
               onScroll={(event) => {
                 const el = event.currentTarget
-                // A hidden transcript (another tab in front) has no height; its scroll events say nothing.
-                if (el.clientHeight === 0) return
-                const near = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_DISTANCE_PX
-                stick.current = near
-                setAtBottom(near)
+                if (!shownRef.current) return
+                stick.current = stickAfterScroll(stick.current, lastTop.current, el)
+                lastTop.current = el.scrollTop
+                setAtBottom(stick.current)
               }}
               onContextMenu={(event) => {
                 const row = event.target instanceof Element ? event.target.closest('[data-native-chat-message-text]') : null
