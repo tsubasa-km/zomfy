@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-11-30
+* **Update**: [Summarize the first message into a thread title](specs/thread-title-summaries.md), done: summary titles for every agent under one rule, from one summarizer per host (Claude Haiku or Codex, chosen under Settings › Agents › Thread titles), in the language of the first message; a summary replaces the first-prompt and agent titles and no agent title replaces it. The Codex-only summary path and the switch on Codex's agent page are gone.
 * **Creation**: [Summarize the first message into a thread title](specs/thread-title-summaries.md), done: one title order for every agent (the person's name, then the agent's own title, then an opt-in summary for Codex threads the backend leaves unnamed, then the first prompt), with the switch under Settings › Agents for Codex on the picked host. [Codex and ACP parity](specs/codex-and-acp-parity.md) points to it for titles.
 
 ## 2026-11-27

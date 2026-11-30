@@ -31,10 +31,11 @@ a lone block with a large empty area under it.
 
 - **Secrets & environment** ([agent-secrets](agent-secrets.md)): the pair's secrets.
 - **Agents › Chat agents**: the picked agent's launch settings on the picked host, open (its state,
-  install link, Codex connection and Codex's Summarize thread titles
-  ([thread-title-summaries](thread-title-summaries.md)), Claude in Chrome, command, environment),
+  install link, Codex connection, Claude in Chrome, command, environment),
   and the host's Reload.
-  Default agent, Default permissions and the Claude Code command rows above stay as they are.
+  Default agent, Default permissions, the Claude Code command rows and Thread titles
+  ([thread-title-summaries](thread-title-summaries.md), one row per host, the same for every
+  agent) stay outside the pickers.
 
 # Acceptance
 
