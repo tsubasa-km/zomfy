@@ -35,9 +35,16 @@ What was done and what was checked is not on the card: it belongs in the reply b
 
 | Field | | |
 |---|---|---|
-| `personActions` | required, may be empty | What the person should do next, each an instruction to them, most important first, at most five. Empty when nothing needs them. |
+| `personActions` | required, may be empty | What the person should do next, each `{ text, command? }`: an instruction to them, most important first, at most five. Empty when nothing needs them. |
 | `agentSteps` | optional | What the agent will do next, short, at most three. |
 | `question` | optional | `{ text, options }` with two to four answers, only when the person's first action is a decision. |
+
+An action whose step is "run this" carries the command: `command: { shell, code }`, `shell` one of
+`powershell`, `pwsh`, `bash`, `sh`, `zsh`, `cmd` (PowerShell when left out: the person's machine is
+Windows), `code` the command's text, one or more lines. The text still says what it is for ("Open the
+report"); the command is not repeated in it. The schema asks for objects so every agent (Claude,
+Codex, Gemini) produces the same shape without a union type; a plain string action, as older agents
+and transcripts send, is still read as `{ text }`.
 
 The hint every chat gets (`WRAP_UP_HINT`) and the tool's description ask for exactly this, and say
 the card is not a recap. The hint stays a few sentences: it is in every turn's context.
@@ -50,11 +57,18 @@ below a rule, with no label, so nothing an old card said is lost.
 
 ## When the agent calls wrap_up
 
-- The answer comes first. The hint, the tool's description and its result all say the same order:
-  write the complete answer as the visible reply, not in thinking; then, as the very last step,
-  call `wrap_up`; after it, end the turn without repeating the answer, at most one short line.
-- The card is placed when the turn ends: right under the turn's last reply. A recap the answer ends
-  with is still read when it sits in the turn's final run of replies (no tool call after it).
+- `wrap_up` comes first, the answer last. The hint, the tool's description and its result all say
+  the same order: once the work is done, call `wrap_up` as the last tool call; then write the
+  complete answer as the turn's final reply text, which is what the person reads.
+- Why this order: an agent's work runs as thinking, tool, thinking, tool. Asked to answer and then
+  call a tool, models drafted the answer in the thinking before that last call and, told not to
+  repeat it afterwards, sent only a one-line reply. Thinking reaches Zomfy only as a short summary,
+  so the answer was lost, not just folded. Text after the last tool call is reliably the reply.
+- The card is placed when the turn ends: right under the turn's last reply, so an answer written
+  after `wrap_up` still has the card below it. `wrap_up` is not a tool row, so a recap the answer
+  ends with is read in the turn's final run of replies (no other tool call after it) whichever side
+  of `wrap_up` it is on. An answer written before `wrap_up`, as older chats did, still shows the
+  same way.
 
 # Behaviour
 
@@ -65,6 +79,11 @@ below a rule, with no label, so nothing an old card said is lost.
   Zomfy's Inbox, linked back to this chat. A toast confirms "Added to Inbox" with "Open Inbox". An
   action already in the To do list (open or done, matched by text) keeps a green checked-list icon
   in place (tooltip "In Inbox") that opens the Inbox at To do. A failed add shows an error toast.
+- An action with a command shows it under its text as the transcript's code block
+  (`NativeChatCodeBlock`), tagged with its shell: copy, wrap, and **Run** (the
+  same button, with the same rules: only in a chat's transcript, only for a shell the host has).
+  Run starts a terminal under the block in the chat's workspace, on the chat's host, which "Open as
+  tab" turns into an ordinary tab. A command in an unknown shell is still shown and copyable.
 - With nothing for the person and no question: the card steps back to a faint box holding only the
   agent's steps. With nothing at all (no actions, question, steps or old summary) no card is
   drawn.
@@ -95,7 +114,8 @@ below a rule, with no label, so nothing an old card said is lost.
 
 The phone app (`apps/mobile`) shows a `wrap_up` call as a small Next steps block instead of a tool
 line, without headings: the person's actions first, numbered and strong, then the question, then
-the agent's steps small and muted behind an arrow. A call with nothing in it draws nothing. Notifications and the Inbox do not show `wrap_up` content.
+the agent's steps small and muted behind an arrow. An action's command shows under it as a code
+block with a copy button; the phone does not run it. A call with nothing in it draws nothing. Notifications and the Inbox do not show `wrap_up` content.
 
 A chat that launched helpers is told, when one stops, what its wrap_up asks of the person and what
 it will do next (`child-reports.ts`), the old summary for older calls.
@@ -105,3 +125,11 @@ it will do next (`child-reports.ts`), the old summary for older calls.
 - A new-style card with actions and a question, one with only the agent's steps, and an old-style
   card (summary + owner steps) render as above, in light and dark, with no headings.
 - `normalizeWrapUp` accepts both shapes; tests cover the mapping.
+- An action with a PowerShell command shows the command with Run and copy; Run starts a terminal
+  under it in the chat's workspace that runs the command. Plain string actions still render as
+  before; `normalizeWrapUp` tests cover string actions, object actions, and commands with and
+  without a shell.
+- `WRAP_UP_HINT`, the tool's description and its result ask for `wrap_up` first and the full
+  answer after it as the final reply. `apps/desktop` tests cover a turn answered after `wrap_up`:
+  the card sits under that answer, and a recap it ends with becomes the card; an answer before
+  `wrap_up` still places the card under it.

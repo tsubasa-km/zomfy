@@ -40,7 +40,9 @@ export const TabItem = memo(function TabItem({
   active,
   groupActiveId,
   hasSplit,
-  groupFocused = true
+  groupFocused = true,
+  inDrawer = false,
+  onActivate
 }: {
   workspaceId: string
   groupId: string
@@ -53,6 +55,10 @@ export const TabItem = memo(function TabItem({
   hasSplit: boolean
   /** Whether its pane is the one being worked in; only that pane's active tab is marked in colour. */
   groupFocused?: boolean
+  /** A tool drawer's tab: in no group of the layout, shown by the drawer (docs/specs/drawer-tabs.md). */
+  inDrawer?: boolean
+  /** Shows the tab where it is, in place of activating it in its group. */
+  onActivate?: () => void
 }) {
   // A tab acts in its own workspace, which among the window's tabs is not always its pane's.
   const workspaceId = tabWorkspaceId(tab) ?? paneWorkspaceId
@@ -117,7 +123,7 @@ ${place}` : title}
         onPointerDown={(e) => {
           if (renaming !== null) return
           tabDrag.begin(e, {
-            payload: () => ({ workspaceId, tabId: tab.id, groupId, kind: tab.kind }),
+            payload: () => ({ workspaceId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
             preview: <DragChip fill icon={dot ? <AgentStateDot state={dot} size="sm" /> : <TabKindIcon tab={tab} />} label={title} />,
             previewMatchesSource: true,
             activationDistance: TAB_DRAG_ACTIVATION_DISTANCE_PX,
@@ -132,7 +138,8 @@ ${place}` : title}
             return
           }
           tabSelection.reset(groupId, tab.id)
-          activateTab(workspaceId, groupId, tab.id)
+          if (onActivate) onActivate()
+          else activateTab(workspaceId, groupId, tab.id)
         }}
         onDoubleClick={() => {
           // A preview tab's double click keeps it, as an editor's does; any other one renames.
@@ -268,11 +275,13 @@ ${place}` : title}
           tab={tab}
           groupTabs={groupTabs.current}
           hasSplit={hasSplit}
+          inDrawer={inDrawer}
           open={menu.open}
           point={menu}
           onOpenChange={(open) => setMenu((m) => m && { ...m, open })}
           onRename={() => {
-            activateTab(workspaceId, groupId, tab.id)
+            if (onActivate) onActivate()
+            else activateTab(workspaceId, groupId, tab.id)
             setRenaming(title)
           }}
         />

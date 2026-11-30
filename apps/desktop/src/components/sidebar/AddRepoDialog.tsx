@@ -29,6 +29,7 @@ import { AddRepoHostRow } from '@/components/sidebar/AddRepoHostRow'
 import { ClonePanel, CreatePanel, DisplayNameField, OpenFolderPanel, fieldLabel, submitOnEnter, type PublishDraft } from '@/components/sidebar/AddRepoPanels'
 import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
 // One "Add a project" dialog (docs/specs/add-project-dialog.md): the host as a row of pills shown
@@ -121,12 +122,12 @@ export function AddRepoDialog() {
 
   useEffect(() => {
     if (!request) return
-    setTab(tabForStep(request.step))
+    setTab(request.setup ? (request.setup.kind === 'git' && request.setup.url ? 'clone' : 'open') : tabForStep(request.step))
     setHostId(initialHost(request.hostId))
     setCloneParents({})
     setCreateParents({})
     setPath('')
-    setUrl('')
+    setUrl(request.setup?.url ?? '')
     setName('')
     setCloneName(null)
     setDisplayName('')
@@ -172,8 +173,10 @@ export function AddRepoDialog() {
   const cloneTargetExists = cloneTargetCheck?.exists === true
   const remote: HostingRemoteInfo | null = tab === 'open' ? (inspection?.remote ?? null) : tab === 'clone' ? (urlRemote ?? null) : null
   const remoteKey = remote ? `${remote.provider}|${remote.host}` : ''
-  // Another host or provider has other accounts: the choice starts over at the active one.
-  useEffect(() => setAccount(null), [remoteKey, hostId])
+  // Another host or provider has other accounts: the choice starts over at the active one (the
+  // project's own when setting a project up on another host).
+  const setupAccount = request?.setup?.account ?? null
+  useEffect(() => setAccount(setupAccount), [remoteKey, hostId, setupAccount])
 
   const { accounts } = useHostAccounts(hostId, open)
   const publishable = githubAccounts(accounts)
@@ -337,6 +340,9 @@ export function AddRepoDialog() {
   const folderName = projectFolderName(name.trim() || 'project-name')
   const createTarget = createParent.trim() ? joinHostPath(createParent, folderName) : ''
   const linkTo = request?.linkTo?.name
+  // Setting a project up on a host for a thread (docs/specs/projects-across-hosts.md): that host only, no new repository.
+  const setup = request?.setup ?? null
+  const tabs: AddTab[] = setup ? (setup.kind === 'git' ? ['clone', 'open'] : ['open']) : ['open', 'clone', 'create']
   // Provider guessed from the URL until the host answers, so the field does not jump in late.
   const guessed = tab === 'clone' && urlRemote === undefined && url.trim() ? guessProvider(url) : null
 
@@ -357,10 +363,12 @@ export function AddRepoDialog() {
           data-add-repo-dialog={tab}
         >
           <DialogHeader>
-            <DialogTitle>{linkTo ? t('Add a workspace to {project}', { project: linkTo }) : t('Add a project')}</DialogTitle>
+            <DialogTitle>
+              {setup && linkTo ? t('Set up {project} on {host}', { project: linkTo, host: hostLabel }) : t('Add a project')}
+            </DialogTitle>
           </DialogHeader>
 
-          {showHostRow(pills) && (
+          {showHostRow(pills) && !setup && (
             <AddRepoHostRow
               pills={pills}
               hostId={hostId}
@@ -381,20 +389,16 @@ export function AddRepoDialog() {
             }}
             className="min-h-0 gap-4 overflow-y-auto px-0.5"
           >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="open" disabled={busy} data-add-repo-tab="open">
-                <FolderOpen />
-                {t('Open folder')}
-              </TabsTrigger>
-              <TabsTrigger value="clone" disabled={busy} data-add-repo-tab="clone">
-                <Globe />
-                {t('Clone')}
-              </TabsTrigger>
-              <TabsTrigger value="create" disabled={busy} data-add-repo-tab="create">
-                <Plus />
-                {t('New repository')}
-              </TabsTrigger>
-            </TabsList>
+            {tabs.length > 1 && (
+              <TabsList className={cn('grid w-full', tabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+                {tabs.map((id) => (
+                  <TabsTrigger key={id} value={id} disabled={busy} data-add-repo-tab={id}>
+                    {id === 'open' ? <FolderOpen /> : id === 'clone' ? <Globe /> : <Plus />}
+                    {id === 'open' ? t('Open folder') : id === 'clone' ? t('Clone') : t('New repository')}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            )}
             <TabsContent value="open">
               <OpenFolderPanel
                 path={path}
@@ -408,7 +412,7 @@ export function AddRepoDialog() {
                 }}
                 onPick={picker ? () => void browse() : undefined}
                 onSubmit={() => void addFolder()}
-                displayName={displayNameField(openFolderName, canOpen, addFolder)}
+                displayName={setup ? null : displayNameField(openFolderName, canOpen, addFolder)}
                 account={accountField}
               />
             </TabsContent>
@@ -419,7 +423,7 @@ export function AddRepoDialog() {
                 folderProblem={cloneNameIssue ? folderNameText(cloneNameIssue) : null}
                 folderNote={cloneFolder && cloneFolder !== cloneNameInput.trim() ? cloneFolder : null}
                 targetProblem={cloneTargetExists ? t('{path} already exists.', { path: cloneTarget }) : null}
-                displayName={displayNameField(cloneFolder, canClone, clone)}
+                displayName={setup ? null : displayNameField(cloneFolder, canClone, clone)}
                 onFolderNameChange={(v) => {
                   setCloneName(v)
                   changed()
@@ -491,7 +495,7 @@ export function AddRepoDialog() {
           )}
 
           <DialogFooter className="items-center gap-2 sm:justify-between">
-            <div className="flex items-center gap-3">
+            <div className={cn('flex items-center gap-3', setup && 'invisible')}>
               <button
                 type="button"
                 className="text-xs text-muted-foreground transition-colors hover:text-foreground"

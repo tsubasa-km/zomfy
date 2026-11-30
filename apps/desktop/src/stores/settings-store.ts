@@ -1,5 +1,6 @@
 import type { ChatPermissionMode } from '@zomfy/protocol'
 import { createExternalStore } from './external-store'
+import { migratePins } from '../lib/new-tab-pins'
 
 // UI preferences for this window, persisted in localStorage. Defaults follow Orca's
 // (shared/default-global-settings.ts). Settings a daemon acts on live in host-settings-store.
@@ -21,6 +22,7 @@ export type ChatWaitingGlow = 'rainbow' | 'pulse' | 'outline' | 'off'
 
 /** Orca's floatingTerminalTriggerLocation: where the floating workspace toggle lives. */
 export type FloatingWorkspaceTriggerLocation = 'floating-button' | 'status-bar'
+export type DrawerOpenAction = 'hover' | 'click'
 
 export interface AppSettings {
   theme: ThemePreference
@@ -72,8 +74,7 @@ export interface AppSettings {
   /** Orca's floatingTerminalEnabled. */
   floatingWorkspaceEnabled: boolean
   floatingWorkspaceTriggerLocation: FloatingWorkspaceTriggerLocation
-  /** Opening the floating workspace with no tabs starts a terminal in it. */
-  floatingWorkspaceOpenTerminal: boolean
+  drawerOpenAction: DrawerOpenAction
   /** Agent new chats start with (Orca's defaultTuiAgent); 'claude' unless onboarding or settings pick another. */
   defaultChatAgent: string
   /** The permission mode new Claude chats start in. */
@@ -114,10 +115,13 @@ export interface AppSettings {
   newTabPins: string[]
   /** Hours a seen thread stays Your turn after its last activity before it goes Quiet; 0 never (docs/specs/turn-taking-states.md). */
   chatQuietAfterHours: number
+  /** The host and agent the host × agent settings pages show; empty falls back (docs/specs/settings-host-agent-scope.md). */
+  settingsHost: string
+  settingsAgent: string
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 1
+export const SETTINGS_REVISION = 2
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -159,7 +163,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // In the status bar, at the window's edge: a button floating over the page covered composers'
   // send buttons and panel rows wherever it was left.
   floatingWorkspaceTriggerLocation: 'status-bar',
-  floatingWorkspaceOpenTerminal: true,
+  drawerOpenAction: 'hover',
   defaultChatAgent: 'claude',
   defaultPermissionMode: 'auto',
   defaultHost: 'auto',
@@ -179,8 +183,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   settingsRevision: SETTINGS_REVISION,
   relayFeatures: ['phone'],
   chatWaitingGlow: 'rainbow',
-  newTabPins: ['terminal'],
-  chatQuietAfterHours: 24
+  newTabPins: ['shell:default'],
+  chatQuietAfterHours: 24,
+  settingsHost: '',
+  settingsAgent: ''
 }
 
 export type SettingKey = keyof AppSettings
@@ -188,14 +194,33 @@ export type SettingKey = keyof AppSettings
 export const STORAGE_KEY = 'zomfy.settings.v1'
 
 /**
+ * Settings that hold one of a fixed set of strings, with the values allowed for each. A saved value
+ * outside its set falls back to the default; a string-union setting opts in by listing its values here.
+ */
+const SETTING_CHOICES: ReadonlyMap<string, readonly unknown[]> = new Map<SettingKey, readonly unknown[]>([
+  ['drawerOpenAction', ['hover', 'click'] satisfies DrawerOpenAction[]]
+])
+
+/** Whether `value` may be kept for `key`: always, unless the key lists its allowed values. */
+export function isAllowedSettingValue(key: string, value: unknown): boolean {
+  const choices = SETTING_CHOICES.get(key)
+  return !choices || choices.includes(value)
+}
+
+/**
  * Every key is saved, so a new default reaches a saved window only through a move here. Revision 1:
- * thinking starts expanded, where "expand when the reply is short" was the default before.
+ * thinking starts expanded, where "expand when the reply is short" was the default before. Revision 2:
+ * the Terminal pin became the default terminal.
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
   if (revision >= SETTINGS_REVISION) return saved
   const moved: Record<string, unknown> = { ...saved, settingsRevision: SETTINGS_REVISION }
   if (revision < 1 && moved.chatThinkingDisplay === 'short-reply') moved.chatThinkingDisplay = 'expanded'
+  // Revision 2: the generic Terminal pin became the default terminal (docs/specs/panes-as-workspaces.md).
+  if (revision < 2 && Array.isArray(moved.newTabPins)) {
+    moved.newTabPins = migratePins(moved.newTabPins.filter((p): p is string => typeof p === 'string'))
+  }
   return moved
 }
 
@@ -208,6 +233,7 @@ function readSaved(): AppSettings {
     // Drop keys whose type no longer matches, so a stale value cannot break a reader.
     const merged: Record<string, unknown> = { ...DEFAULT_SETTINGS }
     for (const [key, value] of Object.entries(saved)) {
+      if (!isAllowedSettingValue(key, value)) continue
       const fallback = (DEFAULT_SETTINGS as unknown as Record<string, unknown>)[key]
       if (fallback !== undefined && typeof value === typeof fallback && Array.isArray(value) === Array.isArray(fallback)) {
         merged[key] = value

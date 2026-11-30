@@ -16,6 +16,9 @@ or the OS temp dir) and a playground repository, so it never reads or writes the
 `~/.zomfy`, `~/zomfy` or another preview. Ports: daemon `7900+slot`, Vite `1430+slot`, DevTools
 (CDP) `9300+slot`. Pick a slot nobody else is using; several agents can run side by side.
 
+To try things by hand with realistic data, `bun scripts/preview.ts start <slot> --seed` first fills the preview's own home with four projects and a quick-thread group in mixed turn-taking states;
+then `bun scripts/seed-preview.ts <slot> --live` shows the seeded "needs your answer" and "working" threads (only a live agent can be those) until the page reloads.
+
 Not in a preview: WSL hosts and what only the Tauri shell does (native file dialogs, "Open in",
 the window frame). Never use `tauri dev` to check a change; it shares the real app's state.
 
@@ -37,6 +40,24 @@ bun scripts/cdp.ts logs [ms]             # reload and print console output and e
 The full list is at the top of `scripts/cdp.ts`. In `eval`, the app's stores can be imported through
 the module URLs Vite serves (`performance.getEntriesByType('resource')` lists them), which lets you
 put the UI into a state that is hard to reach by clicking (a waiting chat, a long transcript).
+
+## Pointing at the UI: the feedback overlay
+
+In the dev server (`bun run dev`, a debug build or a preview, never a production build) a round
+button sits at the middle of the window's right edge. Click it (or press Ctrl+Shift+., which also
+works with a dialog or menu open; the overlay leaves those open), then click elements to pin them
+(each gets a number and a comment box), or pick the pen, arrow or rectangle and draw; Send saves a
+bundle and sends a short summary with its path into the chat whose agent started the preview, in the
+person's own Zomfy (`ZOMFY_SESSION_ID`, or `--report-to <session id>`), once that chat is idle; with
+no chat to report to, it copies the summary to paste.
+
+Bundles go to `%TEMP%/zomfy-feedback/<timestamp>/` (the OS temp dir elsewhere, or
+`ZOMFY_FEEDBACK_DIR`): `screenshot-<n>.png` for each screen that was marked (taken as its marks
+were made, with them drawn), `screenshot.png` as it was at send time, `element-<n>.png` cropped
+around each pinned element, `feedback.md` (each mark's comment, shot, selector, component and
+`apps/desktop/src/...:line`, the page's state) and `feedback.json`. An agent given the path reads
+`feedback.md` and looks at the screenshots it names. The spec
+is [docs/specs/dev-feedback-overlay.md](../../docs/specs/dev-feedback-overlay.md).
 
 ## What to check
 

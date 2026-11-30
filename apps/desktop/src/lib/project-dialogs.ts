@@ -1,3 +1,4 @@
+import type { HostingAccountRef } from '@zomfy/protocol'
 import { allProjects, findWorkspace, getState, type HostId } from '@/session-store'
 import { createExternalStore } from '@/stores/external-store'
 import { openNewWorkspace } from '@/stores/tasks-store'
@@ -12,8 +13,23 @@ export interface AddProjectRequest {
   step: AddProjectStep
   /** Adds the folder to this project as a workspace on another host, instead of as a project of its own. */
   linkTo?: { hostId: HostId; projectId: string; name: string }
+  /**
+   * Sets the `linkTo` project up on the request's host (docs/specs/projects-across-hosts.md): the
+   * host is fixed, only Clone (prefilled) and Open folder are offered, the window stays where it is,
+   * and `onAdded` hears the new location.
+   */
+  setup?: ProjectSetup
   /** Reopening with the same options still resets the dialog. */
   nonce: number
+}
+
+export interface ProjectSetup {
+  kind: 'git' | 'folder'
+  /** The remote to clone, from the project's main location; empty when it has none. */
+  url: string
+  /** The project's own GitHub or GitLab account, offered first. */
+  account?: HostingAccountRef
+  onAdded: (location: { hostId: HostId; projectId: string }) => void
 }
 
 export interface NonGitFolderRequest {
@@ -31,11 +47,12 @@ export const useAddProjectRequest = () => addProjectRequests.use((r) => r)
 export const useNonGitFolderRequest = () => nonGitFolderRequests.use((r) => r)
 
 export function openAddProjectDialog(
-  opts: { hostId?: HostId; step?: AddProjectStep; linkTo?: AddProjectRequest['linkTo'] } = {}
+  opts: { hostId?: HostId; step?: AddProjectStep; linkTo?: AddProjectRequest['linkTo']; setup?: ProjectSetup } = {}
 ): void {
   addProjectRequests.set({
     ...(opts.hostId ? { hostId: opts.hostId } : {}),
     ...(opts.linkTo ? { linkTo: opts.linkTo } : {}),
+    ...(opts.setup ? { setup: opts.setup } : {}),
     step: opts.step ?? 'start',
     nonce: ++nonce
   })
@@ -44,6 +61,11 @@ export function openAddProjectDialog(
 /** The project the open Add dialog files its folder under, if any (read when the add completes). */
 export function addTarget(): AddProjectRequest['linkTo'] | null {
   return addProjectRequests.get()?.linkTo ?? null
+}
+
+/** The setup the open Add dialog runs, if any (read when the add completes). */
+export function addSetup(): ProjectSetup | null {
+  return addProjectRequests.get()?.setup ?? null
 }
 
 export function closeAddProjectDialog(): void {

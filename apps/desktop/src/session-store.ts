@@ -30,6 +30,7 @@ import {
   setPreviewTab,
   setTabMeta,
   setTabScopeResolver,
+  setTabSetResolver,
   showChat,
   tabScope,
   WINDOW_TABS
@@ -59,6 +60,7 @@ import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
 import { marksUnread } from '@/lib/child-threads'
 import { getSetting } from '@/stores/settings-store'
+import { startTabSet, workspaceSet } from '@/lib/pane-context'
 
 export type { SessionStatus }
 
@@ -155,15 +157,6 @@ export interface EditorTab {
   compare?: { base: string; head: string; label: string }
 }
 
-/** How the sidebar's chat list looks. */
-export interface SidebarView {
-  /** How the chat list is cut: by state (the default), or a folder per project. */
-  chatGroupBy?: 'state' | 'project'
-  /** List the chats workflow runs made for their steps even when no chat started the run. */
-  workflowChats?: boolean
-  /** List bots' chats too (docs/specs/bots/desktop.md); the Bots page has them either way. */
-  botChats?: boolean
-}
 
 /** `plugin:<publisher.id>/<panelId>` names an enabled plugin's panel. */
 export type RightSidebarTab =
@@ -186,7 +179,6 @@ export interface StoreState {
   floating: { open: boolean; maximized: boolean }
   editorTabs: EditorTab[]
   rightSidebar: { open: boolean; tab: RightSidebarTab }
-  sidebarView: SidebarView
   /** WSL distros and SSH hosts to reconnect on startup. */
   rememberedHosts: HostId[]
   /** Sessions whose latest turn ended (or asked for approval) since the user last looked. */
@@ -225,7 +217,6 @@ type SavedLayout = Pick<
   | 'editorTabs'
   | 'rightSidebar'
   | 'rememberedHosts'
-  | 'sidebarView'
   | 'paneTree'
   | 'startTab'
 >
@@ -282,7 +273,6 @@ let state: StoreState = {
   floating: saved.floating ?? { open: false, maximized: false },
   editorTabs: saved.editorTabs ?? [],
   rightSidebar: saved.rightSidebar ?? { open: true, tab: 'explorer' },
-  sidebarView: saved.sidebarView ?? {},
   rememberedHosts: saved.rememberedHosts ?? [],
   unread: {},
   dashboardOpen: false,
@@ -362,7 +352,6 @@ function publish(next: StoreState): void {
       editorTabs: next.editorTabs,
       rightSidebar: next.rightSidebar,
       rememberedHosts: next.rememberedHosts,
-      sidebarView: next.sidebarView,
       paneTree: next.paneTree,
       startTab: next.startTab
     }
@@ -519,6 +508,29 @@ function workspaceOfKnownTab(tabId: string, s: StoreState = state): string | nul
   )
 }
 
+/** The pane set (docs/specs/panes-as-workspaces.md) the tabs of workspace `id` belong to. */
+function setOfWorkspace(id: string | null, s: StoreState): string | null {
+  const w = id ? allWorkspaces(s).find((x) => x.id === id) : undefined
+  return workspaceSet(w, w ? inWindowTabs(w.id, s) : false)
+}
+
+/**
+ * The New thread tab's set: the workspace it came from, else the picked project's main checkout,
+ * else the no-project set. `startProject` is the sidebar store's pick (a project key).
+ */
+export function startTabSetOf(s: StoreState, startProject: string | null): string | null {
+  if (s.startTab.workspaceId) return startTabSet(setOfWorkspace(s.startTab.workspaceId, s), true, null)
+  const project = startProject ? allProjects(s.hosts).find((p) => `${p.hostId}:${p.id}` === startProject) : undefined
+  const primary = project ? allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary) : undefined
+  return startTabSet(undefined, project !== undefined, primary ? setOfWorkspace(primary.id, s) : null)
+}
+
+// A pane's set is a project's workspace, or the set of no project; browser tabs belong to every set
+// (docs/specs/panes-as-workspaces.md).
+setTabSetResolver((tabId) =>
+  tabId === START_TAB ? startTabSetOf(state, getSidebarState().startProject) : setOfWorkspace(workspaceOfKnownTab(tabId), state)
+)
+
 /**
  * Brings a workspace to the front. In the main window that means one of its tabs: the one it last
  * had in front, else any it has open, else its latest chat; a workspace with nothing to show gets
@@ -531,11 +543,15 @@ export function selectWorkspace(workspaceId: string): void {
   const open = Object.values(layout.groups).flatMap((g) => g.tabOrder)
   const last = state.activeSessionByWorkspace[workspaceId]
   const tab = last && open.includes(last) ? last : open.find((id) => workspaceOfKnownTab(id) === workspaceId)
-  if (tab) return set(withTabFocus(state, workspaceId, tab))
+  if (tab) {
+    return set(withTabFocus(state, workspaceId, tab))
+  }
   // A chat of its own first; a workspace another chat made may hold only that chat's child.
   const live = state.sessions.filter((s) => s.workspaceId === workspaceId && !s.sideOf && !s.archived)
   const chat = live.findLast((s) => !s.parentId) ?? live.findLast((s) => s.origin !== 'workflow')
-  if (chat) return focusTab(workspaceId, chat.id)
+  if (chat) {
+    return focusTab(workspaceId, chat.id)
+  }
   openStartTab(workspaceId)
 }
 
@@ -858,7 +874,9 @@ export function selectSession(sessionId: string): void {
     if (main) focusTab(main.workspaceId, main.id)
     else selectWorkspace(session.workspaceId)
     setRightSidebar({ open: true, tab: 'side-chat' })
-  } else if (session) focusTab(session.workspaceId, sessionId)
+  } else if (session) {
+    focusTab(session.workspaceId, sessionId)
+  }
   if (state.dashboardOpen) set({ ...state, dashboardOpen: false })
 }
 
@@ -1106,10 +1124,6 @@ export function markSeen(sessionId: string): void {
 
 export function setDashboardOpen(open: boolean): void {
   set({ ...state, dashboardOpen: open })
-}
-
-export function setSidebarView(change: Partial<SidebarView>): void {
-  set({ ...state, sidebarView: { ...state.sidebarView, ...change } })
 }
 
 export function setFloating(change: Partial<StoreState['floating']>): void {

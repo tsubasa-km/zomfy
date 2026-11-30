@@ -13,6 +13,8 @@ export interface DraggedTab {
   tabId: string
   groupId: string
   kind: WorkspaceTab['kind']
+  /** Dragged out of a tool drawer: the tab is in no group of the layout (docs/specs/drawer-tabs.md). */
+  fromDrawer?: boolean
 }
 
 /** Tab activation waits for the click, so ordinary jitter must not start a drag (Orca). */
@@ -87,12 +89,42 @@ export function isSplitDropNoOp(
   return sourceTabCount === 1 && siblingOnSide(root, targetGroupId, side) === sourceGroupId
 }
 
-function visibleTabs(strip: Element): HTMLElement[] {
+/** The tabs of a row (an element holding a `[role="tablist"]`) that are scrolled into view. */
+export function visibleTabs(strip: Element): HTMLElement[] {
   const list = strip.querySelector('[role="tablist"]')?.getBoundingClientRect()
   return [...strip.querySelectorAll<HTMLElement>('[data-tab-id]')].filter((tab) => {
     const rect = tab.getBoundingClientRect()
     return !list || (rect.right > list.left && rect.left < list.right)
   })
+}
+
+/**
+ * Where in a row of tabs (`tabs`, shown in `order`) a tab dropped at `point` goes: beside the tab
+ * nearest the pointer. Null over the dragged tab itself, where the drop changes nothing.
+ */
+export function rowInsertion(
+  tabs: HTMLElement[],
+  order: string[],
+  draggedId: string,
+  point: DragPoint
+): { index: number; mark: InsertionMark | null } | null {
+  if (tabs.length === 0) return { index: order.length, mark: null }
+  // Orca's closest-centre collision: the tab nearest the pointer along the strip.
+  const distance = (tab: HTMLElement) => {
+    const rect = tab.getBoundingClientRect()
+    return point.x < rect.left ? rect.left - point.x : point.x > rect.right ? point.x - rect.right : 0
+  }
+  const hovered = tabs.reduce((best, tab) => (distance(tab) < distance(best) ? tab : best))
+  const hoveredId = hovered.dataset.tabId ?? ''
+  if (hoveredId === draggedId) return null
+  const rect = hovered.getBoundingClientRect()
+  const after = point.x >= rect.left + rect.width / 2
+  const at = order.indexOf(hoveredId)
+  const index = at === -1 ? order.length : at + (after ? 1 : 0)
+  // Orca's resolveTabIndicatorEdges: "after this tab" is drawn as "before the next one".
+  const next = after ? tabs[tabs.indexOf(hovered) + 1]?.dataset.tabId : undefined
+  const mark: InsertionMark = next ? { tabId: next, side: 'before' } : { tabId: hoveredId, side: after ? 'after' : 'before' }
+  return { index, mark }
 }
 
 /**
@@ -110,24 +142,8 @@ export function resolveTabDropTarget(drag: DraggedTab, groupId: string, pane: HT
 
   // The strip is for reordering only; splits open from the body's edges (Orca).
   if (!overSidebar && point.y < strip.getBoundingClientRect().bottom) {
-    const tabs = visibleTabs(strip)
-    if (tabs.length === 0) return { kind: 'insert', groupId, index: order.length, mark: null }
-    // Orca's closest-centre collision: the tab nearest the pointer along the strip.
-    const distance = (tab: HTMLElement) => {
-      const rect = tab.getBoundingClientRect()
-      return point.x < rect.left ? rect.left - point.x : point.x > rect.right ? point.x - rect.right : 0
-    }
-    const hovered = tabs.reduce((best, tab) => (distance(tab) < distance(best) ? tab : best))
-    const hoveredId = hovered.dataset.tabId ?? ''
-    if (hoveredId === drag.tabId) return { kind: 'none' }
-    const rect = hovered.getBoundingClientRect()
-    const after = point.x >= rect.left + rect.width / 2
-    const at = order.indexOf(hoveredId)
-    const index = at === -1 ? order.length : at + (after ? 1 : 0)
-    // Orca's resolveTabIndicatorEdges: "after this tab" is drawn as "before the next one".
-    const next = after ? tabs[tabs.indexOf(hovered) + 1]?.dataset.tabId : undefined
-    const mark: InsertionMark = next ? { tabId: next, side: 'before' } : { tabId: hoveredId, side: after ? 'after' : 'before' }
-    return { kind: 'insert', groupId, index, mark }
+    const slot = rowInsertion(visibleTabs(strip), order, drag.tabId, point)
+    return slot ? { kind: 'insert', groupId, ...slot } : { kind: 'none' }
   }
 
   const sourceCount = layout.groups[drag.groupId]?.tabOrder.length ?? 0

@@ -390,7 +390,6 @@ export const SHELL: Record<string, string> = {
   'Workspace options': 'ワークスペースのオプション',
   Show: '表示',
   'Archived threads': 'アーカイブ済みのスレッド',
-  'Group by': 'グループ化',
   Project: 'プロジェクト',
   Status: 'ステータス',
   'Sort by': '並べ替え',
@@ -428,7 +427,8 @@ export const SHELL: Record<string, string> = {
   'Clone a remote Git repository': 'リモートの Git リポジトリをクローンします',
   'Create new project': '新しいプロジェクトを作成',
   'Start from an empty folder': '空のフォルダーから始めます',
-  'Add a workspace to {project}': '{project} にワークスペースを追加',
+  'Set up {project} on {host}': '{host} に {project} をセットアップ',
+  'Not set up on {host}': '{host} にはセットアップされていません',
   'Other ways to add': 'ほかの追加方法',
   'Adding project…': 'プロジェクトを追加中…',
 
@@ -440,7 +440,6 @@ export const SHELL: Record<string, string> = {
   'No status': 'ステータスなし',
   Clear: 'クリア',
   'Edit filters ({n} active)': 'フィルターを編集（{n} 件適用中）',
-  'Filter workspaces': 'ワークスペースを絞り込む',
   'Edit filters': 'フィルターを編集',
   'Hide default branch': 'デフォルト ブランチを隠す',
   Hosts: 'ホスト',
@@ -559,7 +558,6 @@ export const SHELL: Record<string, string> = {
   'Copy Worktree Name': 'ワークツリー名をコピー',
   'Delete Worktree': 'ワークツリーを削除',
   'Remove Workspace': 'ワークスペースを削除',
-  'New Workspace…': '新しいワークスペース…',
   'Project Settings…': 'プロジェクトの設定…',
   'Move to Group': 'グループに移動',
   'New Group…': '新しいグループ…',
@@ -570,20 +568,14 @@ export const SHELL: Record<string, string> = {
   // components/sidebar/ProjectSection.tsx
   'New thread in {project}': '{project} で新しいスレッド',
   'New workspace in {project}': '{project} に新しいワークスペース',
-  'New thread in its own worktree': '専用のワークツリーで新しいスレッド',
   'New workspace…': '新しいワークスペース…',
   'Project actions for {project}': '{project} のプロジェクト操作',
-  'New Thread in Its Own Worktree': '専用のワークツリーで新しいスレッド',
-  'New Thread in the Main Checkout': 'メインのチェックアウトで新しいスレッド',
   'Workflows…': 'ワークフロー…',
-  'Add Workspace on Another Host…': '別のホストにワークスペースを追加…',
   '{project} on {host}': '{host} 上の {project}',
-  'New Workspace There…': 'そこに新しいワークスペース…',
   'Detach from {project}': '{project} から切り離す',
 
   // components/sidebar/ProjectList.tsx
   offline: 'オフライン',
-  'Quick threads': 'クイックスレッド',
   'No projects yet. Use + to add one, or start a thread with New thread.': 'まだプロジェクトがありません。+ で追加するか、「新しいスレッド」でスレッドを始めましょう。',
 
   // components/sidebar/NewWorkspaceDialog.tsx
@@ -1269,9 +1261,7 @@ export const SHELL: Record<string, string> = {
   'for {age}': '{age}',
   'started {date}': '{date} に開始',
   'Search threads': 'スレッドを検索',
-  'View options': '表示オプション',
   List: '一覧',
-  State: '状態',
   'Every thread in one list, the ones that need you first.': 'すべてのスレッドを 1 つの一覧に並べ、対応が必要なものを先頭に出します。',
   'Projects with their workspaces as cards.': 'プロジェクトごとに、ワークスペースをカードで表示します。',
   'Projects and workspaces': 'プロジェクトとワークスペース',
@@ -1283,25 +1273,26 @@ export const SHELL: Record<string, string> = {
   'No project': 'プロジェクトなし',
   'Drag out of the window to open this workspace in a window of its own': 'ウィンドウの外へドラッグすると、このワークスペースを別ウィンドウで開きます',
 
-  // components/sidebar/ChatCard.tsx, ChatListOptionsMenu.tsx, tab-layout/EmptyPane.tsx
+  // components/sidebar/ChatCard.tsx, tab-layout/EmptyPane.tsx
   'In a worktree of its own': '専用のワークツリーで作業中',
   '{n} terminal running': 'ターミナル {n} 個が実行中',
   '{n} terminals running': 'ターミナル {n} 個が実行中',
   worktree: 'ワークツリー',
-  'Workflow threads': 'ワークフローのスレッド',
-  'Show bot chats': 'ボットのチャットを表示',
-  'Threads with your bots. The Bots page lists them either way; one waiting for you shows here anyway.':
-    'ボットとのスレッドです。ボットのページには常に表示され、あなたの対応待ちのものはここにも表示されます。',
-  'Threads a workflow run made for its steps. They stay folded under the thread the run was started from either way.': 'ワークフローが各ステップ用に作ったスレッドです。どちらの設定でも、実行元のスレッドの下には折りたたんで残ります。',
   'New thread': '新しいスレッド',
   'Open a surface': '開くものを選ぶ',
   Files: 'ファイル',
   Diff: '差分',
   'Pull request': 'プルリクエスト',
 
+  // components/settings/AppearancePane.tsx (tool drawer)
+  'Tool drawer': '引き出し',
+  'Open on hover (default)': 'ホバーで開く（デフォルト）',
+  'Open on click': 'クリックで開く',
+
   // components/tab-layout/ToolDrawer.tsx (resize)
-  'Resize the drawer': '引き出しの高さを変更',
+  'Resize tool drawer': '引き出しのサイズを変更',
   'Drag to change the height · double-click to reset': 'ドラッグで高さを変更 · ダブルクリックで元に戻す',
+  'Drag to change the width · double-click to reset': 'ドラッグで幅を変更 · ダブルクリックで元に戻す',
 
   // components/editor/EditorStatus.tsx, EditorStatusSegments.tsx
   'Ln {line}, Col {column}': '行 {line}、列 {column}',
@@ -1381,7 +1372,6 @@ export const SHELL: Record<string, string> = {
   'Hosts that are not connected keep theirs.': '接続していないホストにあるものはそのまま残ります。',
   'Could not remove {n} of the projects': '{n} 件のプロジェクトを外せませんでした',
   // components/sidebar/CleanupMergedDialog.tsx (Clean up workspaces)
-  'Clean Up Workspaces…': 'ワークスペースを整理…',
   'Clean up workspaces': 'ワークスペースを整理',
   'Worktrees of {project}, largest first. Merged means every commit is in {branch} and nothing is uncommitted.':
     '{project} のワークツリーを大きい順に並べています。「マージ済み」は、すべてのコミットが {branch} に入っていて、コミットされていない変更がないものです。',

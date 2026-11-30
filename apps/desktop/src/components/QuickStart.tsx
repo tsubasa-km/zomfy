@@ -27,7 +27,11 @@ import { sortedHosts } from '@/components/settings/HostsPane'
 import { defaultHostId } from '@/lib/default-host'
 import { NewThreadComposer } from '@/components/native-chat/NewThreadComposer'
 import { ProjectPicker, projectKey } from '@/components/projects/ProjectPicker'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { HostPicker } from '@/components/projects/HostPicker'
+import { listedProjects, type ListedProject } from '@/lib/catalog-projects'
+import { useProjectCatalog } from '@/stores/project-catalog-store'
+import { openAddProjectDialog } from '@/lib/project-dialogs'
+import { cloneUrlOf, pickHost } from '@/lib/thread-host'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,10 +48,42 @@ import { t } from '@/i18n/i18n'
 // (NewThreadComposer); under it, as under T3 Code's new thread, sits where the thread starts.
 
 
+/** The host last chosen here, kept while the window is open (docs/specs/projects-across-hosts.md). */
+let lastChosenHost: HostId | null = null
+
+/**
+ * Opens the setup dialog for `project` on `hostId`: its remote prefilled from its main location, and
+ * its own account. `onAdded` hears the new location.
+ */
+async function setUpOn(project: ListedProject, hostId: HostId, onAdded: (key: string) => void): Promise<void> {
+  const main = project.locations[0]!
+  let url = ''
+  if (main.kind === 'git') {
+    const inspection = await harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: main.path }, main.hostId).catch(() => null)
+    url = cloneUrlOf(inspection?.remote)
+  }
+  openAddProjectDialog({
+    hostId,
+    step: main.kind === 'git' ? 'clone' : 'start',
+    linkTo: { hostId: main.hostId, projectId: main.id, name: projectLabel(main) },
+    setup: {
+      kind: main.kind,
+      url,
+      ...(main.hostingAccount ? { account: main.hostingAccount } : {}),
+      onAdded: (location) => onAdded(projectKey({ hostId: location.hostId, id: location.projectId }))
+    }
+  })
+}
+
 export function QuickStart() {
   const hosts = useStore((s) => s.hosts)
   const connected = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
-  const [hostId, setHostId] = useState<HostId | null>(null)
+  const catalog = useProjectCatalog()
+  const [hostId, setChosenHost] = useState<HostId | null>(lastChosenHost)
+  const setHostId = (id: HostId) => {
+    lastChosenHost = id
+    setChosenHost(id)
+  }
   const [busy, setBusy] = useState(false)
   const afterSend = useSetting('chatAfterSend')
   useSetting('defaultHost')
@@ -71,6 +107,27 @@ export function QuickStart() {
   const startElsewhere = () => {
     setStartProject(workspaceProject ? projectKey(workspaceProject) : null)
     setStartWorkspace(null)
+  }
+  // The project picked (or the workspace's), as one entry whatever hosts it is on, for the host chip.
+  const listed = useMemo(() => listedProjects(connected, catalog), [connected, catalog])
+  const shownProject = workspace ? workspaceProject : project
+  const entry = shownProject ? (listed.find((e) => e.locations.some((l) => l.hostId === shownProject.hostId && l.id === shownProject.id)) ?? null) : null
+  const shownHost = workspace?.hostId ?? project?.hostId ?? target
+  const pickProject = (key: string | null) => {
+    const location = key ? projects.find((p) => projectKey(p) === key) : undefined
+    if (location) setHostId(location.hostId)
+    setStartProject(key)
+  }
+  // A host the project is not on sets it up there first; the host chip follows the pick once done.
+  const pickThreadHost = (id: HostId) => {
+    const pick = pickHost(entry?.locations ?? null, id)
+    if (workspace) {
+      setStartWorkspace(null)
+      setStartProject(workspaceProject ? projectKey(workspaceProject) : null)
+    }
+    if (pick.kind === 'host') setHostId(id)
+    else if (pick.kind === 'ready') pickProject(projectKey(pick.location))
+    else if (entry) void setUpOn(entry, id, pickProject)
   }
   // A git project's thread gets a worktree of its own; until it exists, the main checkout stands in for its files and commands.
   const projectFolder = useStore((s) =>
@@ -202,22 +259,14 @@ export function QuickStart() {
               </span>
             ) : (
               // Choosing and creating a project are one control: its list ends with add, clone and create.
-              <ProjectPicker value={project ? projectKey(project) : null} onChange={setStartProject} hostId={target} />
+              <ProjectPicker value={project ? projectKey(project) : null} onChange={pickProject} hostId={shownHost} />
             )}
-            {!workspace && !project && connected.length > 1 && (
-              <Select value={target} onValueChange={setHostId}>
-                <SelectTrigger size="sm" className="h-7 w-auto border-0 text-xs shadow-none" aria-label={t('Host')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {connected.map((h) => (
-                    <SelectItem key={h.id} value={h.id}>
-                      {h.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            <HostPicker
+              hosts={connected}
+              value={shownHost}
+              setUpOn={entry ? new Set(entry.locations.map((l) => l.hostId)) : null}
+              onChange={pickThreadHost}
+            />
           </div>
         </div>
       </div>

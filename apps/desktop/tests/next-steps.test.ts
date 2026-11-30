@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { agentStepsOf, normalizeWrapUp, personActionsOf } from '@zomfy/protocol'
-import { parseRecap } from '../src/components/native-chat/next-steps.ts'
+import { agentStepsOf, normalizeWrapUp, personActionsOf, wrapUpCommand } from '@zomfy/protocol'
+import { commandFence, parseRecap } from '../src/components/native-chat/next-steps.ts'
 import { buildTranscript } from '../src/components/native-chat/native-chat-transcript-model.ts'
 import type { ThreadItem } from '../src/session-store.ts'
 
@@ -92,6 +92,35 @@ describe('normalizeWrapUp', () => {
     expect(agentStepsOf(card!)).toEqual([{ owner: 'agent', text: 'Run the preview' }])
   })
 
+  test('person actions as objects carry their command; strings stay plain', () => {
+    const card = normalizeWrapUp({
+      personActions: [
+        'Review the PR',
+        { text: 'Open the report', command: { shell: 'PowerShell', code: '\r\nStart-Process "$env:TEMP\\r\\index.html"\r\n\r\n' } },
+        { text: 'Release', command: { shell: 'bash', code: 'bun run release' } },
+        { text: 'No code', command: { shell: 'bash', code: '  ' } },
+        { text: '  ' }
+      ]
+    })!
+    expect(personActionsOf(card)).toEqual([
+      { owner: 'person', text: 'Review the PR' },
+      { owner: 'person', text: 'Open the report', command: { shell: 'powershell', code: 'Start-Process "$env:TEMP\\r\\index.html"' } },
+      { owner: 'person', text: 'Release', command: { shell: 'bash', code: 'bun run release' } },
+      { owner: 'person', text: 'No code' }
+    ])
+  })
+
+  test('a command without a shell is PowerShell, and one without text is named by its first line', () => {
+    expect(wrapUpCommand({ code: 'Get-Date' })).toEqual({ shell: 'powershell', code: 'Get-Date' })
+    expect(wrapUpCommand('Get-Date')).toEqual({ shell: 'powershell', code: 'Get-Date' })
+    expect(wrapUpCommand({ shell: 'rm -rf /; x', code: 'ls' })).toEqual({ shell: 'powershell', code: 'ls' })
+    expect(wrapUpCommand({ shell: 'cmd' })).toBeUndefined()
+    expect(wrapUpCommand(null)).toBeUndefined()
+    expect(personActionsOf(normalizeWrapUp({ personActions: [{ command: { code: '  cd app\n  bun test' } }] })!)).toEqual([
+      { owner: 'person', text: 'cd app', command: { shell: 'powershell', code: '  cd app\n  bun test' } }
+    ])
+  })
+
   test('an empty personActions is a card saying nothing needs the person', () => {
     expect(normalizeWrapUp({ personActions: [] })).toEqual({ summary: '', steps: [] })
   })
@@ -169,6 +198,45 @@ describe('buildTranscript next steps', () => {
     expect(row.followUp).toBe('Next')
   })
 
+  describe('wrap_up first, the answer after it', () => {
+    const read = (id: string): ThreadItem => ({ kind: 'tool', id, title: 'Read', toolKind: 'read', status: 'completed', input: {}, output: '', toolName: 'Read' })
+    const thought = (text: string): ThreadItem => ({ kind: 'thought', text })
+    const ANSWER = 'The cause is in the daemon.\n\n```powershell\nbun test\n```'
+
+    test('after work, the card sits under the answer written after wrap_up', () => {
+      const items = [user('go'), read('r1'), thought('Done looking.'), wrapUp(card), agent(ANSWER)]
+      const { rows } = buildTranscript(items, false, '')
+      expect(rows.map((r) => r.kind)).toEqual(['user', 'tools', 'thought', 'agent', 'next-steps'])
+      expect(rows[3]).toMatchObject({ kind: 'agent', text: ANSWER })
+      expect(rows[4]).toMatchObject({ kind: 'next-steps', card })
+    })
+
+    test('a recap the answer ends with is found past wrap_up and folds into the card', () => {
+      const { rows } = buildTranscript([user('go'), read('r1'), wrapUp(card), agent(RECAP), user('Next')], false, '')
+      expect(rows.map((r) => r.kind)).toEqual(['user', 'tools', 'next-steps', 'user'])
+      const row = rows[2]
+      if (row?.kind !== 'next-steps') throw new Error('no card')
+      expect(row.card).toEqual(card)
+      expect(row.recap?.text).toBe(RECAP)
+      expect(row.followUp).toBe('Next')
+    })
+
+    test('an answer streamed in parts after wrap_up keeps the card under its last part', () => {
+      const { rows } = buildTranscript([user('go'), read('r1'), wrapUp(card), agent('Part one.'), agent('Part two.')], false, '')
+      expect(rows.map((r) => r.kind)).toEqual(['user', 'tools', 'agent', 'agent', 'next-steps'])
+    })
+
+    test('a tool called after wrap_up hides a recap before it, and the card goes under the last reply', () => {
+      const { rows } = buildTranscript([user('go'), wrapUp(card), agent(RECAP), read('r2'), agent('Checked again.')], false, '')
+      expect(rows.map((r) => r.kind)).toEqual(['user', 'agent', 'tools', 'agent', 'next-steps'])
+    })
+
+    test('the card waits while the answer after wrap_up streams', () => {
+      const { rows } = buildTranscript([user('go'), read('r1'), wrapUp(card), agent('The cause')], true, '')
+      expect(rows.map((r) => r.kind)).toEqual(['user', 'tools', 'agent'])
+    })
+  })
+
   test('a recap before the turn’s last tool call is not the turn’s recap', () => {
     const tool: ThreadItem = { kind: 'tool', id: 't', title: 'Read', toolKind: 'read', status: 'completed', input: {}, output: '', toolName: 'Read' }
     const { rows } = buildTranscript([user('go'), agent(RECAP), tool, agent('More.')], false, '')
@@ -178,5 +246,12 @@ describe('buildTranscript next steps', () => {
   test('a reply without a recap stays as it was', () => {
     const { rows } = buildTranscript([user('go'), agent('Just an answer.')], false, '')
     expect(rows.map((r) => r.kind)).toEqual(['user', 'agent'])
+  })
+})
+
+describe('commandFence', () => {
+  test('fences a command in its shell, longer than any backticks inside it', () => {
+    expect(commandFence({ shell: 'powershell', code: 'Get-Date' })).toBe('```powershell\nGet-Date\n```')
+    expect(commandFence({ shell: 'bash', code: 'echo ````x````' })).toBe('`````bash\necho ````x````\n`````')
   })
 })

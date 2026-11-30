@@ -2,13 +2,14 @@ import React from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeSanitize from 'rehype-sanitize'
-import { File, MessageSquare, Plug, SquareTerminal } from 'lucide-react'
+import { File, Folder, MessageSquare, MessagesSquare, Plug, SquareTerminal } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { MENTION_TITLE, parseChatMentions, type ChatMention } from '@/lib/chat-mentions'
 import { openChatMention } from '@/lib/chat-attachments'
 import { NativeChatCodeBlock } from './NativeChatCodeBlock'
 import { NativeChatPathCode, NativeChatPathImages, imagePathsIn } from './NativeChatPathCode'
 import { looksLikeFilePath } from '@/lib/link-targets'
+import { linkScope } from '@/lib/link-targets'
 import { NativeChatMarkdownRowKeyContext } from './native-chat-disclosure-store'
 import { t } from '@/i18n/i18n'
 import './native-chat-markdown.css'
@@ -82,7 +83,7 @@ const DOCUMENT_COMPONENTS: Components = {
 
 /** Prefixes the inline code a mention becomes (JSON after it); private use, so never typed. */
 const MENTION_MARK = '\uE000'
-const MENTION_ICONS = { file: File, terminal: SquareTerminal, chat: MessageSquare, mcp: Plug } as const
+const MENTION_ICONS = { file: File, terminal: SquareTerminal, chat: MessageSquare, mcp: Plug, project: Folder, thread: MessagesSquare } as const
 
 function decodeMention(code: string): ChatMention {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: written by remarkChatMentions below.
@@ -98,8 +99,8 @@ function MentionChip({ mention }: { mention: ChatMention }) {
       className="chat-mention-chip"
       title={t('{kind}: click to open', { kind: MENTION_TITLE[mention.kind] })}
       onClick={(event) => {
-        const workspaceId = event.currentTarget.closest<HTMLElement>('[data-link-workspace-id]')?.dataset.linkWorkspaceId ?? null
-        openChatMention(mention, workspaceId)
+        const { workspaceId, folder } = linkScope(event.currentTarget)
+        openChatMention(mention, workspaceId, folder)
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { AlarmClock, Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
-import { markSeen, openEditorTab, useStore, type Session, type ThreadItem } from '@/session-store'
+import { allWorkspaces, markSeen, openEditorTab, useStore, type Session, type ThreadItem } from '@/session-store'
+import { chatFolderBelow } from '@/lib/link-targets'
 import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { runCommandInline } from '@/lib/terminal-command-run'
@@ -60,26 +61,20 @@ import { ContinueInTerminalContextMenuItem } from '@/components/native-chat/Nati
 import '@/components/native-chat/native-chat-appearance.css'
 import { BotChatHeader } from '@/components/bots/BotChatHeader'
 import { t } from '@/i18n/i18n'
-import { getTabLayoutState } from '@/stores/tab-layout-store'
 import { noteChatSeen } from '@/chat-seen'
 import { backgroundSummary, backgroundTasksLabel, phaseOf, useQuietAfterHours, wakeTime } from '@/lib/turn-phase'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-chat/waiting-glow-target'
+import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { useTabShown } from '@/components/tab-layout/tab-shown'
+import { stickAfterScroll } from '@/components/native-chat/stick-to-bottom'
 
 // Layout and classes follow Orca's native chat (NativeChatMessageList, NativeChatResolvedView,
 // NativeChatComposer, NativeChatWorkingStatus).
 const TRANSCRIPT_OUTER_CLASS = 'px-3 pt-10 pb-10 sm:px-4'
 const TRANSCRIPT_COLUMN_CLASS = 'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-5 px-[5px]'
-/** Within this of the bottom the transcript follows new output (Orca's autoscroll). */
-const STICK_DISTANCE_PX = 80
 const isMac = navigator.userAgent.includes('Mac')
-
-/**
- * Where each chat was left, kept while its tab stays open: switching back to a tab finds the
- * transcript where it was, while a chat opened afresh starts at its latest message.
- */
-const leftAt = new Map<string, { top: number; stick: boolean }>()
 
 type PendingPermission = Extract<ThreadItem, { kind: 'permission' }>
 
@@ -98,8 +93,16 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const scrollRef = useRef<HTMLDivElement>(null)
   const columnRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<MarkdownEditorHandle>(null)
-  const stick = useRef(leftAt.get(session.id)?.stick ?? true)
-  const [atBottom, setAtBottom] = useState(stick.current)
+  // Whether the transcript follows new output. Every time a chat is shown it starts at its latest
+  // message (opened, its tab or set brought to the front, restored); no scroll position is kept
+  // for it. Then it follows what grows below until the person scrolls up.
+  const stick = useRef(true)
+  const lastTop = useRef(0)
+  // A pane keeps recent chats mounted behind the tab in front: such a chat is not being read.
+  const shown = useTabShown()
+  const shownRef = useRef(shown)
+  shownRef.current = shown
+  const [atBottom, setAtBottom] = useState(true)
   const [menuTarget, setMenuTarget] = useState<{ selection: string; markdown: string; message: string | null }>({
     selection: '',
     markdown: '',
@@ -157,6 +160,8 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const showLimitBanner = !running && (turnEnd?.reason === 'usage-limit' || Boolean(session.autoResume))
   const find = useNativeChatFind(columnRef, session.items)
   const shells = useStore((s) => s.hosts[session.hostId]?.shells)
+  // A chat imported from a subfolder runs there: its relative paths start from it.
+  const folder = useStore((s) => chatFolderBelow(session.cwd, allWorkspaces(s).find((w) => w.id === session.workspaceId)?.path))
   const commandRunner = useMemo(
     () => ({
       shells: shells ?? [],
@@ -171,34 +176,49 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   // A side chat's own replies hand off to the main chat instead.
   const askSide = session.sideOf ? undefined : (markdown: string) => void askInSideChat(session, markdown).catch(() => undefined)
 
-  // Showing a session is reading it: it leaves the dashboard's Done lane.
-  useEffect(() => markSeen(session.id), [session.id, session.status])
+  // Showing a session is reading it: it leaves the dashboard's Done lane. A chat kept mounted
+  // behind another tab is not shown, so a turn that ends there leaves it unread.
+  useEffect(() => {
+    if (shown) markSeen(session.id)
+  }, [shown, session.id, session.status])
   // And its host hears so, for the Quiet state (docs/specs/turn-taking-states.md).
-  useEffect(() => noteChatSeen(session), [session.id, session.yourTurnSince]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Shown again, a chat goes back where it was left; shown for the first time, to its latest message.
+  useEffect(() => {
+    if (shown) noteChatSeen(session)
+  }, [shown, session.id, session.yourTurnSince]) // eslint-disable-line react-hooks/exhaustive-deps
+  const toLatest = (scroller: HTMLElement) => {
+    scroller.scrollTop = scroller.scrollHeight
+    lastTop.current = scroller.scrollTop
+  }
+  // Shown (opened, or brought back to the front while it waited mounted behind another tab), a
+  // chat starts at its latest message, before the frame is painted.
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    const kept = leftAt.get(session.id)
-    stick.current = kept?.stick ?? true
-    setAtBottom(stick.current)
-    if (scroller) scroller.scrollTop = stick.current ? scroller.scrollHeight : (kept?.top ?? 0)
-    return () => {
-      // Its tab closed: opened again later, it starts at the bottom.
-      if (!getTabLayoutState().open[session.id]) leftAt.delete(session.id)
-    }
-  }, [session.id])
+    if (!shown) return
+    stick.current = true
+    setAtBottom(true)
+    if (scroller) toLatest(scroller)
+  }, [session.id, shown])
+  // Out of sight, it is not followed: being shown takes it to the latest anyway, and measuring a
+  // hidden transcript would lay it out for nothing.
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    if (scroller && stick.current) scroller.scrollTop = scroller.scrollHeight
+    if (scroller && stick.current && shownRef.current) toLatest(scroller)
   }, [session.items, session.turnStartedAt])
-  // Rows that grow after they render (code, images, a transcript that has just loaded) keep a
-  // transcript followed to the bottom there.
+  // Rows that grow after they render (code, images, a transcript that has just loaded, the
+  // composer growing below) keep a transcript followed to the bottom there.
   const empty = session.loaded && session.items.length === 0 && !running
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
+    let height = scroller.clientHeight
     const follow = () => {
-      if (stick.current) scroller.scrollTop = scroller.scrollHeight
+      // A transcript that had no height was out of sight: shown again, it starts at its latest message.
+      if (height === 0 && scroller.clientHeight > 0) {
+        stick.current = true
+        setAtBottom(true)
+      }
+      height = scroller.clientHeight
+      if (stick.current && shownRef.current) toLatest(scroller)
     }
     const observer = new ResizeObserver(follow)
     observer.observe(scroller)
@@ -215,7 +235,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   // Whose turn it is decides the one place that glows (docs/specs/composer-waiting-glow.md).
   const quietAfter = useQuietAfterHours()
   const phase = phaseOf(session, Date.now(), quietAfter)
-  const glow = waitingGlowTarget(phase, Boolean(pendingPermission), model.rows)
+  // The glow lasts while the asking agent's prompt cache is warm: the helper's for its ask, else this thread's.
+  const glowNow = useNowAtExpiry([session.cacheWarmUntil, helper?.cacheWarmUntil])
+  const warm = cacheWarm(helperPermission && !ownPermission && helper ? helper : session, glowNow)
+  const glow = waitingGlowTarget(phase, Boolean(pendingPermission), model.rows, warm)
   const railItems = useMemo(
     (): RailItem[] =>
       model.rows.flatMap((row, index) =>
@@ -240,6 +263,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
       data-native-chat-root
       data-chat-session-id={session.id}
       data-link-workspace-id={session.workspaceId}
+      data-link-folder={folder ?? undefined}
       className="native-chat-appearance flex min-h-0 min-w-0 flex-1 flex-col bg-chat-canvas text-chat-foreground"
       onKeyDown={(event) => {
         if ((isMac ? event.metaKey : event.ctrlKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'f') {
@@ -258,10 +282,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
               data-native-chat-scroll
               onScroll={(event) => {
                 const el = event.currentTarget
-                const near = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_DISTANCE_PX
-                stick.current = near
-                setAtBottom(near)
-                leftAt.set(session.id, { top: el.scrollTop, stick: near })
+                if (!shownRef.current) return
+                stick.current = stickAfterScroll(stick.current, lastTop.current, el)
+                lastTop.current = el.scrollTop
+                setAtBottom(stick.current)
               }}
               onContextMenu={(event) => {
                 const row = event.target instanceof Element ? event.target.closest('[data-native-chat-message-text]') : null
@@ -271,7 +295,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
                   message: row?.getAttribute('data-native-chat-message-text') ?? null
                 })
               }}
-              className="scrollbar-sleek relative h-full overflow-y-auto pt-(--tab-top-inset) outline-none [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]"
+              className="scrollbar-sleek relative h-full overflow-y-auto pt-(--tab-top-inset) pr-(--tab-right-inset) pl-(--tab-left-inset) outline-none [overflow-anchor:none] [scrollbar-gutter:stable_both-edges]"
             >
               {empty ? (
                 session.role === 'manager' ? (

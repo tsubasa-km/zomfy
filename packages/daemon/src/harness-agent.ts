@@ -9,6 +9,8 @@ import {
   SESSION_REPLAY_META,
   PROMPT_ORIGIN_META,
   QUESTION_OPTION_IDS,
+  MCP_TOOL_APPROVAL_META,
+  type McpToolApproval,
   PROMPT_NOT_SENT_REPLY_META,
   promptNotSent,
   TURN_RECOVERY_META,
@@ -46,7 +48,7 @@ import { registerTurnRecoveryHandlers } from "./handlers/turn-recovery-handlers.
 import { AcpAgentSessions } from "./acp-agent-sessions.ts";
 import { chatAgentLaunch, claudeChromeOn } from "./chat-agent-launch-settings.ts";
 import { loadHostSettings } from "./host-settings.ts";
-import { refreshClaudeThreadTitle, summarizeThreadTitle, type ThreadTitleModel } from "./thread-title.ts";
+import { promptTitle, refreshClaudeThreadTitle, summarizeThreadTitle, type ThreadTitleModel } from "./thread-title.ts";
 import { hostingAccounts } from "./hosting-account-service.ts";
 import { noteSlashCommands } from "./claude-catalog.ts";
 import { expandMcpMentionsInPrompt } from "./mcp-mentions.ts";
@@ -54,13 +56,16 @@ import { liveClaudeQueries } from "./live-claude-queries.ts";
 import { BackgroundTaskMarks } from "./background-task-marks.ts";
 import { HeldWakeUps } from "./held-wake-ups.ts";
 import { PROCESS_GONE_META, stopsOpenToolCalls, stoppedToolCallUpdates } from "./stopped-tool-calls.ts";
-import type { SessionRegistry } from "./session-registry.ts";
+import type { SessionRecord, SessionRegistry } from "./session-registry.ts";
 import { SessionMover } from "./session-move.ts";
 import type { TerminalManager } from "./terminal-manager.ts";
 import type { StepToolUse, HandlerContext } from "./handlers/handler-context.ts";
 import { registerAutomationHandlers } from "./handlers/automation-handlers.ts";
 import { registerBotHandlers } from "./handlers/bot-handlers.ts";
 import { registerChatAgentHandlers } from "./handlers/chat-agent-handlers.ts";
+import { registerSecretHandlers } from "./handlers/secret-handlers.ts";
+import { secrets } from "./secret-service.ts";
+import { secretRedactor } from "./secret-redaction.ts";
 import { registerFileHandlers } from "./handlers/file-handlers.ts";
 import { registerLspHandlers } from "./handlers/lsp-handlers.ts";
 import { registerGitHandlers } from "./handlers/git-handlers.ts";
@@ -90,6 +95,8 @@ import { presetMcpServers } from "./connector-presets.ts";
 import { projectToolRefusal, projectToolsOffNote } from "./project-agent-tools.ts";
 import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
+import { promptCacheTtlMs } from "./prompt-cache-ttl.ts";
+import { expandThreadMentionsInPrompt, lastReply, mentionsSidebar, type MentionLookup } from "./thread-mentions.ts";
 import { ConnectionClients } from "./connection-clients.ts";
 import { AskEveryClient } from "./ask-every-client.ts";
 import { DeviceStore } from "./device-store.ts";
@@ -124,6 +131,20 @@ export function createHarnessAgent(
   /** Maps a request's `ctx.client` to its window's connection client (see connection-clients.ts). */
   const connectionClients = new ConnectionClients();
   const pendingTurns = new Map<string, AbortController>();
+  // The TTL each Claude chat's last cache write had (prompt-cache-ttl.ts); the glow ends with it.
+  const measuredCacheTtls = new Map<string, number>();
+  /** What a project or thread chip names on this host (thread-mentions.ts). */
+  const mentionLookup = async (): Promise<MentionLookup> => {
+    const { projects } = await workspaces.snapshot();
+    return {
+      projectPath: (name) =>
+        (projects.find((p) => (p.displayName ?? p.name) === name) ?? projects.find((p) => p.name === name))?.path ?? null,
+      threadLastReply: async (id) => (sessions.get(id) ? lastReply(await sessions.transcript(id)) : null),
+    };
+  };
+  /** Until when the chat's prompt cache stays warm, counted from now (docs/specs/composer-waiting-glow.md). */
+  const cacheWarmUntil = (session: SessionRecord, env: Record<string, string | undefined> = process.env): number =>
+    Date.now() + promptCacheTtlMs(session.agent, measuredCacheTtls.get(session.id), { ...process.env, ...env });
   const managerRouting = new ManagerRouting();
   /** Tools the daemon serves itself (a workflow step's spawn_agents); the rest go to a window. */
   const localTools = new Map<ManagerToolName, { route: ManagerRoute; offeredTo: (sessionId: string) => boolean }>();
@@ -337,13 +358,15 @@ export function createHarnessAgent(
     offeredTo: () => true,
     route: async (_caller, _tool, args) =>
       normalizeWrapUp(args)
-        ? { result: "Shown to the person as a Next steps card under your reply. End the turn now without repeating your answer (one short line at most)." }
+        ? { result: "Shown to the person as a Next steps card under your reply. Now write your complete answer as the final reply text (not in your thinking, which the person does not see), then end the turn." }
         : { result: "Nothing to show: give personActions, what the person should do next (an empty list when nothing needs them).", isError: true },
   });
 
   /** Recorded for replay, then sent to every client so a reconnected window sees live turns. */
   const updateListeners = new Set<(sessionId: string, update: acp.SessionUpdate) => void>();
-  async function emit(sessionId: string, update: acp.SessionUpdate): Promise<void> {
+  async function emit(sessionId: string, raw: acp.SessionUpdate): Promise<void> {
+    // Saved secrets' values never reach a transcript or a client (docs/specs/agent-secrets.md).
+    const update = secretRedactor.deep(raw);
     // A turn or process that stopped leaves its open calls stopped, not running (stopped-tool-calls.md).
     if (stopsOpenToolCalls(update)) {
       for (const stopped of stoppedToolCallUpdates(await sessions.transcript(sessionId))) await emit(sessionId, stopped);
@@ -352,8 +375,18 @@ export function createHarnessAgent(
     const seq = await sessions.record(sessionId, update);
     broadcast(acp.methods.client.session.update, { sessionId, update, _meta: { [SESSION_REPLAY_META.seq]: seq } });
   }
-  const acpAgents = new AcpAgentSessions(sessions, emit, (record) => hostingAccounts().projectEnv(projectOfSession(record.id)));
-  const mover = new SessionMover({ workspaces, sessions, pendingTurns, emit });
+  const acpAgents = new AcpAgentSessions(
+    sessions,
+    emit,
+    async (record) => ({
+      ...(await hostingAccounts().projectEnv(projectOfSession(record.id))),
+      ...(record.agent ? await secrets().envFor(record.agent, projectOfSession(record.id)?.id ?? null) : {}),
+      ...chatIdEnv(record.id),
+    }),
+    (record) => agentInstructions(record.id),
+  );
+  // A Codex or ACP chat's process stops when it moves; its next turn reopens the conversation there.
+  const mover = new SessionMover({ workspaces, sessions, pendingTurns, emit, releaseAgent: (sessionId) => acpAgents.release(sessionId) });
   /** Workflow step turns: their tool policy and result shape, picked up when the turn starts. */
   const stepTurns = new Map<
     string,
@@ -436,6 +469,53 @@ export function createHarnessAgent(
   }
 
   type Ask =(request: acp.RequestPermissionRequest) => Promise<acp.RequestPermissionResponse>;
+
+  /** The worktree rules, split hint, tools-off note and Next steps hint a chat's agent works by. */
+  function worktreeInstructions(sessionId: string): string | null {
+    const session = sessions.get(sessionId);
+    if (!session) return null;
+    const quickChat = workspaces.isScratch(session.workspaceId);
+    return (
+      [
+        // A helper's own instructions say what it may touch; the sibling-worktree rules are for chats.
+        quickChat || splits.isHelper(session.id) ? null : claims.prompt(session.workspaceId),
+        // Fixed for the chat's life, so it never breaks the prompt cache; a running split's state goes in the turn's own text.
+        splits.offered(session.id) && !projectToolRefusal(projectOfSession(session.id), "split_work") ? splitWorkHint(SPLIT_TOOL) : null,
+        // Changes only when the person changes the project's settings.
+        quickChat || splits.isHelper(session.id) ? null : projectToolsOffNote(projectOfSession(session.id)),
+        // A chat's turns end with the person; a helper's and a step's end with whoever started them.
+        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : WRAP_UP_HINT,
+      ]
+        .filter((p): p is string => !!p)
+        .join("\n\n") || null
+    );
+  }
+
+  /** What Claude's system prompt adds for the chat; other agents get the same (codex-and-acp-parity.md). */
+  function agentInstructions(sessionId: string): string | null {
+    const session = sessions.get(sessionId);
+    if (!session) return null;
+    if (session.role === "manager") return MANAGER_SYSTEM_PROMPT;
+    if (workspaces.isScratch(session.workspaceId)) return QUICK_CHAT_SYSTEM_PROMPT;
+    return worktreeInstructions(sessionId);
+  }
+
+  /**
+   * What the daemon answers itself for a Codex or ACP agent, on top of the agent's own mode: every
+   * approval in bypassPermissions, and the harness's own tools Claude runs without asking.
+   */
+  function externalAllowed(session: SessionRecord, request: acp.RequestPermissionRequest): acp.RequestPermissionResponse | null {
+    if (request.options.some((option) => option.optionId === QUESTION_OPTION_IDS.answer)) return null;
+    const allow = request.options.find((o) => o.kind === "allow_once") ?? request.options.find((o) => o.kind === "allow_always");
+    if (!allow) return null;
+    const allowed = { outcome: { outcome: "selected" as const, optionId: allow.optionId } };
+    if (sessions.get(session.id)?.options.permissionMode === "bypassPermissions") return allowed;
+    const mcp = request._meta?.[MCP_TOOL_APPROVAL_META] as McpToolApproval | undefined;
+    if (!mcp || mcp.server !== MANAGER_MCP_SERVER_NAME) return null;
+    const managerBot = ctx.services.managerBotChat?.(session.id) === true;
+    const names = autoAllowedManagerTools(managerBot ? "manager" : session.role, MANAGER_MCP_SERVER_NAME);
+    return names.includes(`mcp__${MANAGER_MCP_SERVER_NAME}__${mcp.tool}`) ? allowed : null;
+  }
 
   const ASK_WAIT_MS = 5 * 60_000;
   const BOT_ASK_WAIT_MS = 24 * 60 * 60_000;
@@ -535,16 +615,17 @@ export function createHarnessAgent(
     const external = acpAgents.for(session);
     // Send now: the interrupted turn ends (and its last updates land) before this prompt shows.
     await external?.settled();
-    // A chat that changed agent before its first message has that notice in its transcript, and nothing said.
-    const firstTurn = external
-      ? isUntitledChat(session.title) &&
-        !(await sessions.transcript(session.id)).some((u) => u.sessionUpdate === "user_message_chunk")
-      : session.claudeSessionId === null && isUntitledChat(session.title);
-    const initialTitle = firstTurn && !session.manuallyNamed && text ? text.replace(/\s+/g, " ").slice(0, 40) : null;
-    const canTrackTitle = initialTitle && text.trim() && client && !origin && !resumed && !woken
-      && !session.parentId && !session.sideOf && !session.origin && !session.botId && !session.importedFrom
-      && (external || !(await sessions.transcript(session.id)).some((u) => u.sessionUpdate === "user_message_chunk"));
-    const trackCodexTitle = Boolean(canTrackTitle && session.agent === "codex");
+    // A thread still named New thread takes its name from what is said to it, whatever its agent;
+    // harness notes, resumed and woken turns never name it (codex-and-acp-parity.md).
+    const autoTitle =
+      isUntitledChat(session.title) && !resumed && !woken && origin?.kind !== "harness-note" ? promptTitle(text) : null;
+    // Only a thread the person starts gets a summary or Claude's title (thread-title-summaries.md):
+    // not a bot's, a workflow's, a split helper's or a side chat's.
+    const personStarted = Boolean(
+      autoTitle && client && !origin && !session.parentId && !session.sideOf && !session.origin && !session.botId,
+    );
+    // After the first turn Codex is asked for its own name either way; a summary only with the switch on.
+    const trackCodexTitle = personStarted && session.agent === "codex";
     const summarize = trackCodexTitle && (await loadHostSettings()).summarizeThreadTitles === true;
     let titleModel: ThreadTitleModel | undefined;
     let claudeTranscript: string | undefined;
@@ -554,13 +635,9 @@ export function createHarnessAgent(
       promptSuggestion: null,
       // Whatever started it, the turn is the agent's until it ends.
       yourTurnSince: null,
-      // Orca renames a fresh agent tab after its first message.
-      ...(initialTitle && !session.manuallyNamed && isUntitledChat(session.title) && !session.automaticTitle ? {
-        title: initialTitle,
-        ...(canTrackTitle && !abort.signal.aborted
-          ? { automaticTitle: { agent: session.agent ?? "claude", source: "first-message" } }
-          : {}),
-      } : {}),
+      cacheWarmUntil: null,
+      // Orca renames a fresh agent tab after its first message; the agent's own title may replace it.
+      ...(autoTitle ? { title: autoTitle, autoTitle, autoTitleSource: "prompt" as const } : {}),
     });
     // A split's report this turn takes from the saved context (the person spoke first) is shown too.
     const report = origin?.kind === "harness-note" || woken ? null : reportIn(session.seedContext);
@@ -591,9 +668,9 @@ export function createHarnessAgent(
 
     const askPermission = async (request: acp.RequestPermissionRequest) => {
       // Answered before the chat is marked as waiting: no window flags it or notifies the person.
-      const allowed = autoApproved({ ...request, sessionId: session.id });
+      const allowed = autoApproved({ ...request, sessionId: session.id }) ?? (external ? externalAllowed(session, request) : null);
       if (allowed) return allowed;
-      sessions.update(session.id, { status: "needs-you" });
+      sessions.update(session.id, { status: "needs-you", cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
       try {
         return await ask({ ...request, sessionId: session.id });
       } finally {
@@ -619,12 +696,15 @@ export function createHarnessAgent(
     // So does the conversation so far, for an agent that just took the chat over.
     // Read when the prompt goes to the agent: one whose conversation would not reopen is handed it only then.
     let handoff: string | null | undefined;
+    // Chips dropped from the sidebar name a project or another thread; the agent reads where and which
+    // (docs/specs/thread-and-project-mentions.md). The transcript keeps them as typed.
+    const mentioned = woken || !mentionsSidebar(params.prompt) ? params.prompt : await expandThreadMentionsInPrompt(params.prompt, await mentionLookup());
     const promptWithSeed = (): acp.ContentBlock[] => {
       // Not sent: the seed waits for the next prompt the agent reads.
       if (woken) return params.prompt;
       handoff = session.handoffContext;
       // `@mcp:` chips reach the agent as an instruction; the transcript keeps them as typed.
-      const typed = expandMcpMentionsInPrompt(params.prompt, external ? "other" : "claude");
+      const typed = expandMcpMentionsInPrompt(mentioned, external ? "other" : "claude");
       // A running split's note goes with every turn while its parts run; it is never stored.
       const seed = [handoff, session.seedContext, splits.turnNote(session.id), freedNote].filter((part) => !!part).join("\n\n");
       if (!seed) return typed;
@@ -654,29 +734,16 @@ export function createHarnessAgent(
         title: "Stopped",
         _meta: { [TURN_RECOVERY_META.turnEnd]: stopped },
       }).catch(() => undefined);
-      sessions.update(session.id, { status: "idle", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now() });
+      sessions.update(session.id, { status: "idle", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
       autoResume.turnEnded(session.id, stopped);
       return { stopReason: "cancelled" };
     };
 
     const quickChat = workspaces.isScratch(session.workspaceId);
     const managerBot = ctx.services.managerBotChat?.(session.id) === true;
-    const worktreePrompt =
-      [
-        // A helper's own instructions say what it may touch; the sibling-worktree rules are for chats.
-        quickChat || splits.isHelper(session.id) ? null : claims.prompt(session.workspaceId),
-        // Fixed for the chat's life, so it never breaks the prompt cache; a running split's state goes in the turn's own text.
-        splits.offered(session.id) && !projectToolRefusal(projectOfSession(session.id), "split_work") ? splitWorkHint(SPLIT_TOOL) : null,
-        // Changes only when the person changes the project's settings.
-        quickChat || splits.isHelper(session.id) ? null : projectToolsOffNote(projectOfSession(session.id)),
-        // A chat's turns end with the person; a helper's and a step's end with whoever started them.
-        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : WRAP_UP_HINT,
-      ]
-        .filter((p): p is string => !!p)
-        .join("\n\n") || null;
+    const worktreePrompt = worktreeInstructions(session.id);
     const claudeLaunch = await chatAgentLaunch("claude");
     try {
-      const claudeEnv = external ? {} : { ...claudeLaunch.env, ...(await hostingAccounts().projectEnv(projectOfSession(session.id))) };
       const stopReason = external
         ? await external.prompt(promptWithSeed, abort, askPermission, trackCodexTitle ? (model) => { titleModel = model; } : undefined)
         : await runClaudeTurn({
@@ -694,7 +761,13 @@ export function createHarnessAgent(
           sessions.update(session.id, { options: { ...session.options, permissionMode } }),
         onSlashCommands: (names, skills) => noteSlashCommands(session.cwd, names, skills),
         // The project's GitHub/GitLab account, over the host's agent variables (docs/specs/project-hosting-accounts.md).
-        env: claudeEnv,
+        env: {
+          ...claudeLaunch.env,
+          ...(await hostingAccounts().projectEnv(projectOfSession(session.id))),
+          // The secrets that apply to this chat, as plain variables (docs/specs/agent-secrets.md).
+          ...(await secrets().envFor("claude", projectOfSession(session.id)?.id ?? null)),
+          ...chatIdEnv(session.id),
+        },
         onTranscript: (path) => { claudeTranscript = path; },
         chrome: claudeChromeOn(claudeLaunch, projectOfSession(session.id)),
         askPermission,
@@ -735,6 +808,7 @@ export function createHarnessAgent(
           liveWakeUps.delete(session.id);
           heldWakeUps.hold(session.id, wakeUps, "its Claude process ended");
         },
+        onPromptCacheTtl: (ttl) => measuredCacheTtls.set(session.id, ttl),
         onDefaultEffort: (defaultEffort) => {
           const known = sessions.get(session.id)?.defaultEffort;
           if (known?.model !== defaultEffort.model || known.effort !== defaultEffort.effort) sessions.update(session.id, { defaultEffort });
@@ -747,13 +821,15 @@ export function createHarnessAgent(
         turnStartedAt: null,
         claudeSessionId: session.claudeSessionId,
         yourTurnSince: Date.now(),
+        cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env),
       });
       autoResume.turnEnded(session.id, outcome.end);
       if (!outcome.end && stopReason === "end_turn") {
         if (titleModel) void summarizeThreadTitle(sessions, session.id, text, titleModel, summarize);
-        if (!external && session.claudeSessionId && session.automaticTitle?.source === "first-message") {
+        const after = sessions.get(session.id);
+        if (!external && after?.claudeSessionId && after.autoTitleSource === "prompt") {
           void refreshClaudeThreadTitle(sessions, session.id, {
-            id: session.claudeSessionId, cwd: session.cwd, transcriptPath: claudeTranscript, firstTurn: Boolean(canTrackTitle),
+            id: after.claudeSessionId, cwd: after.cwd, transcriptPath: claudeTranscript, firstTurn: personStarted,
           });
         }
       }
@@ -779,7 +855,7 @@ export function createHarnessAgent(
         title,
         _meta: { [TURN_RECOVERY_META.turnEnd]: failed },
       }).catch(() => undefined);
-      sessions.update(session.id, { status: "error", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now() });
+      sessions.update(session.id, { status: "error", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
       autoResume.turnEnded(session.id, failed);
       throw error;
     } finally {
@@ -1016,6 +1092,7 @@ export function createHarnessAgent(
     registerSettingsHandlers,
     registerQuickOpenHandlers,
     registerChatAgentHandlers,
+    registerSecretHandlers,
     registerTodoHandlers,
     registerSideChatHandlers,
     registerAutomationHandlers,
@@ -1059,6 +1136,14 @@ export function createHarnessAgent(
  * A step's stdio MCP servers in ACP's shape. On Windows anything but a program (npx is npx.cmd) only
  * starts through cmd; `PATH` is the host's full one, which the daemon's own may lack.
  */
+/**
+ * The chat's own id, for what its agent runs: a preview it starts reports the person's UI feedback
+ * back to this chat (docs/specs/dev-feedback-overlay.md).
+ */
+export function chatIdEnv(sessionId: string): Record<string, string> {
+  return { ZOMFY_SESSION_ID: sessionId };
+}
+
 function acpStdioServers(servers: StepOptions["mcpServers"], PATH: string): acp.McpServer[] {
   return Object.entries(servers ?? {}).flatMap(([name, server]): acp.McpServer[] => {
     if (!("command" in server) || (server.type && server.type !== "stdio")) return [];

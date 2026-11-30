@@ -1,3 +1,4 @@
+import { claudeCallCacheTtlMs } from "./prompt-cache-ttl.ts";
 import { mkdir } from "node:fs/promises";
 import * as acp from "@agentclientprotocol/sdk";
 import {
@@ -32,6 +33,7 @@ import { PROCESS_GONE_META } from "./stopped-tool-calls.ts";
 import { QUESTION_OPTIONS, QUESTION_TOOL, questionResult } from "./ask-user-question.ts";
 import { pathGuardHooks, type PathGuard } from "./step-path-guard.ts";
 import { nextCronTime } from "./cron-next.ts";
+import { spawnEnvironment } from "./user-environment.ts";
 
 export interface ClaudeSessionState {
   cwd: string;
@@ -98,6 +100,8 @@ interface TurnInput {
   onBackgroundTasks?: (tasks: string[]) => void;
   /** A turn run with no effort picked ended at this level: Claude's default for `model` (null: the default model). */
   onDefaultEffort?: (found: { model: string | null; effort: ChatEffort }) => void;
+  /** The TTL a top-level call's cache write had (prompt-cache-ttl.ts), each time it writes one. */
+  onPromptCacheTtl?: (ttlMs: number) => void;
 }
 
 const EFFORT_LEVELS: readonly ChatEffort[] = ["low", "medium", "high", "xhigh", "max"];
@@ -501,7 +505,7 @@ async function spawn(input: TurnInput, userMessage: SDKUserMessage): Promise<acp
       permissionMode,
       promptSuggestions: true,
       // Headless runs on current models drop the task tools the TUI keeps; the chat draws their list.
-      env: { ...process.env, ...input.env, CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" },
+      env: { ...(await spawnEnvironment()), ...input.env, CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" },
       ...(permissionMode === "bypassPermissions" ? { allowDangerouslySkipPermissions: true } : {}),
       ...(mcpServers && Object.keys(mcpServers).length > 0 ? { mcpServers } : {}),
       ...(allowedTools.length ? { allowedTools } : {}),
@@ -770,6 +774,8 @@ async function forwardMessage(
           (usage.cache_creation_input_tokens ?? 0) +
           (usage.cache_read_input_tokens ?? 0) +
           usage.output_tokens;
+        const ttl = claudeCallCacheTtlMs(usage);
+        if (ttl !== null) input.onPromptCacheTtl?.(ttl);
       }
       for (const block of message.message.content) {
         if (block.type !== "tool_use") continue;

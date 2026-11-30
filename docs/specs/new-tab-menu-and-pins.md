@@ -20,6 +20,8 @@ the strip's one-click buttons should be the ones the person uses.
 
 ## The "+" menu
 
+> Since [panes-as-workspaces](panes-as-workspaces.md) the menu is a quick pick with scopes, and "the workspace of the pane's tab" is the pane's context. Pins and the dialogs below are unchanged. Its first row is `New thread` ([New thread first](panes-as-workspaces.md#new-thread-first)).
+
 The menu belongs to the workspace of the pane's tab, as before (its "home"). From the top:
 
 | Section | Items |
@@ -38,6 +40,10 @@ The per-shell "New Terminal (PowerShell)" items move into the New terminal dialo
 
 ## Pins
 
+- Since [panes-as-workspaces](panes-as-workspaces.md) ("Pins: any leaf"), every leaf of the `+`
+  menus can be pinned, ids are as listed there, the default pin is `shell:default`, and a pin whose
+  target is not there shows greyed instead of being hidden; the points below are the first
+  version.
 - Hovering (or keyboard-highlighting) an item that can be pinned shows a pin button at its right.
   Pressing it pins the item; a pinned item always shows a filled pin, which turns into "unpin" on
   hover and unpins it. The menu stays open. Items that cannot be pinned: the omnibox,

@@ -1,4 +1,4 @@
-import { normalizeWrapUp, wrapUpOwner, type WrapUpCard, type WrapUpStep } from '@zomfy/protocol'
+import { normalizeWrapUp, wrapUpOwner, type WrapUpCard, type WrapUpCommand, type WrapUpStep } from '@zomfy/protocol'
 
 // The Next steps card's two sources: an agent's wrap_up call, and, for replies made without it,
 // the recap agents end a turn with ("### ネクストステップ" + a numbered list tagged 〔owner〕).
@@ -97,4 +97,11 @@ function stepOf(raw: string): WrapUpStep {
   if (!tagged) return { owner: 'agent', text: raw.trim() }
   const owner = (tagged[1] ?? tagged[2] ?? tagged[3] ?? '').trim()
   return { owner: owner ? wrapUpOwner(owner) : 'agent', text: (tagged[4] ?? '').trim() }
+}
+
+/** A command as a Markdown fence in its shell, fenced longer than any backtick run inside it. */
+export function commandFence(command: WrapUpCommand): string {
+  const longest = Math.max(2, ...(command.code.match(/`+/g) ?? []).map((run) => run.length))
+  const fence = '`'.repeat(longest + 1)
+  return `${fence}${command.shell}\n${command.code}\n${fence}`
 }

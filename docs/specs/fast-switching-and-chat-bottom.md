@@ -1,0 +1,64 @@
+---
+type: Spec
+title: Switching tabs and sets is instant, and a chat always opens at its latest message
+description: A pane keeps its recently shown chats mounted behind the tab in front, skipped by content-visibility, so switching tabs or a pane's set shows them in one frame; a chat shown in any way starts at its bottom and follows what grows there until the person scrolls up.
+status: stable
+x-zomfy-implementation: done
+tags: [desktop, tabs, panes, chat, performance]
+generated: { by: "claude-code/opus-5.5", at: "2026-11-30T12:00:00Z" }
+---
+
+# Problem
+
+Switching a pane between two projects' sets ([panes-as-workspaces](panes-as-workspaces.md)) or
+between two chat tabs of one set unmounted the chat in front and mounted the other one: its
+transcript's markdown was parsed and rendered again, its composer's CodeMirror built again, and
+the whole transcript styled and laid out again. With 60-turn transcripts in a production build
+every switch was one 400–650 ms long task (430–700 ms to the next frame). Every switch also
+rendered the whole window again, because `App` watched the chat in front.
+
+A chat was meant to open at its latest message, but some paths left it short of the bottom: a
+scroll event that arrived after more output had grown under it read as the person scrolling up,
+and let go of the bottom.
+
+# What it does
+
+## Kept chats
+
+- Each pane keeps up to five chats mounted (`KEPT_CHATS_PER_PANE`), the one in front included,
+  most recently shown first, whichever set they belong to; a sixth shown drops the least recent.
+  A closed tab drops out. Terminals keep their xterm elsewhere already; other kinds mount as before.
+- Every tab body takes the same place (`absolute inset-0`); a hidden one has
+  `content-visibility: hidden` and `z-index: -1`. Its contents are not drawn, laid out, focused,
+  found or read by assistive tech, but keep their layout and scroll position. `visibility` or
+  `inert` would restyle every node of the transcript when it comes back (~60–75 ms each).
+- The bodies are rendered in a fixed order (by tab id), so none moves in the DOM when another
+  comes to the front.
+- Focus does not stay in a body that goes hidden.
+- A kept chat that is not in front is not being read: it is not marked seen and its host is not
+  told it was seen until it comes to the front (`TabShownContext`).
+
+## A chat starts at its latest message
+
+- Whenever a chat becomes shown (opened, its tab or set brought back, restored after a restart)
+  it scrolls to its bottom before the frame is painted, and follows from there.
+- While it follows, new items, the turn starting, and anything that grows later (code blocks,
+  images, a transcript that has just loaded) keep it at the bottom.
+- It stops following only when the person moves up away from the bottom
+  (`stickAfterScroll`: within 80 px of the bottom follows; a scroll that moved up lets go; any
+  other scroll keeps what it had). It follows again when they come back near the bottom.
+- A hidden chat is not followed (being shown takes it to the bottom anyway).
+
+## Fewer renders per switch
+
+- The window no longer renders again when the chat in front changes: the watch that leaves the
+  pages beside the sidebar is its own component. The command palette reads the workspace in
+  front only while it is open.
+
+# Acceptance
+
+- Production preview, four 60-turn chats in two sets of one pane: switching sets and tabs shows
+  no long task and the next frame comes within about 60 ms; no chat or CodeMirror mounts.
+- After every switch, reload, and late growth the chat in front is 0 px from its bottom; scrolled
+  up, late growth leaves it where it is.
+- `tests/switching-and-scroll.test.ts` covers which chats are kept and when a transcript follows.

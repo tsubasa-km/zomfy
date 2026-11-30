@@ -2,10 +2,23 @@ import { HARNESS_METHODS, type ChatAttachmentKind } from '@zomfy/protocol'
 import { ensureSessionLoaded, harnessRequest } from '@/daemon-connection'
 import { requestComposerFocus } from '@/chat-actions'
 import { patchChatSession } from '@/stores/chat-store'
-import { getState, openEditorTab, selectTab, selectTerminal, type Session, type ThreadItem } from '@/session-store'
-import { mentionText, type ChatMention } from '@/lib/chat-mentions'
+import {
+  allProjects,
+  allWorkspaces,
+  getState,
+  openEditorTab,
+  selectTab,
+  selectTerminal,
+  selectWorkspace,
+  type HostId,
+  type Session,
+  type ThreadItem
+} from '@/session-store'
+import { mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
+import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { terminalScreenText } from '@/lib/terminal-screen-text'
 import { flashWhenShown } from '@/lib/flash-element'
+import { fromChatFolder } from '@/lib/link-targets'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { toast } from 'sonner'
 import { t } from '@/i18n/i18n'
@@ -21,6 +34,25 @@ export function insertMention(chatId: string, mention: string): void {
 /** `@path` of a file in the chat's workspace, read by the agent like any @ mention. */
 export function mentionFile(chat: Session, path: string): void {
   insertMention(chat.id, mentionText(path))
+}
+
+/**
+ * `@project:` for a project card dropped on the composer (docs/specs/thread-and-project-mentions.md):
+ * the name its copy on the chat's host goes by there, so the daemon finds its folder.
+ */
+export function mentionProject(chat: Session, members: { hostId: HostId; projectId: string }[]): void {
+  const projects = allProjects()
+  const found = members.map((m) => projects.find((p) => p.hostId === m.hostId && p.id === m.projectId))
+  const here = found.find((p) => p?.hostId === chat.hostId)
+  const name = here ? (here.displayName ?? here.name) : found[0] ? projectLabel(found[0]) : null
+  if (name) insertMention(chat.id, projectMentionText(name))
+}
+
+/** `@thread:` for a thread row dropped on the composer; a thread is not mentioned in itself. */
+export function mentionThread(chat: Session, sessionId: string): void {
+  const thread = getState().sessions.find((s) => s.id === sessionId)
+  if (!thread || thread.id === chat.id) return
+  insertMention(chat.id, threadMentionText(thread.title, thread.id))
 }
 
 async function saveAttachment(chat: Session, kind: ChatAttachmentKind, sourceId: string, title: string, text: string) {
@@ -60,7 +92,7 @@ function transcriptText(session: Session): string {
 }
 
 /** Shows what a mention names (the file, the chat, or the terminal) and briefly outlines it there. */
-export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'sourceId'>, workspaceId: string | null): void {
+export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'sourceId'>, workspaceId: string | null, folder: string | null = null): void {
   const state = getState()
   const id = CSS.escape(mention.sourceId ?? '')
   if (mention.kind === 'mcp') {
@@ -68,21 +100,33 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
     if (workspaceId) requestDrawer(workspaceId, 'panel:agent', 'show')
     return
   }
-  if (mention.kind === 'file') {
-    if (!workspaceId) return
-    openEditorTab({ workspaceId, kind: 'file', path: mention.path, staged: false })
-    const tab = getState().editorTabs.find((t) => t.workspaceId === workspaceId && t.kind === 'file' && t.path === mention.path)
-    if (tab) flashWhenShown(`[data-editor-tab="${CSS.escape(tab.id)}"]`)
+  if (mention.kind === 'project') {
+    // The project's main checkout, as a click on its card shows it: on the chat's host first.
+    const chat = state.sessions.find((s) => s.workspaceId === workspaceId)
+    const named = allProjects(state.hosts).filter((p) => (p.displayName ?? p.name) === mention.path || projectLabel(p) === mention.path)
+    const project = named.find((p) => p.hostId === chat?.hostId) ?? named[0]
+    const primary = project && allWorkspaces(state).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)
+    if (primary) selectWorkspace(primary.id)
+    else toast.info(t('That project is not set up on this host.'))
     return
   }
-  if (mention.kind === 'chat') {
+  if (mention.kind === 'thread' || mention.kind === 'chat') {
     const session = state.sessions.find((s) => s.id === mention.sourceId)
     if (!session) {
-      toast.info(t('That thread is closed. The message still carries its snapshot.'))
+      toast.info(mention.kind === 'thread' ? t('That thread is gone.') : t('That thread is closed. The message still carries its snapshot.'))
       return
     }
     selectTab(session.workspaceId, session.id)
     flashWhenShown(`[data-chat-session-id="${id}"]`)
+    return
+  }
+  if (mention.kind === 'file') {
+    if (!workspaceId) return
+    // Mentions are written as the chat's agent reads them, from the chat's own folder.
+    const path = fromChatFolder(mention.path, folder)
+    openEditorTab({ workspaceId, kind: 'file', path, staged: false })
+    const tab = getState().editorTabs.find((t) => t.workspaceId === workspaceId && t.kind === 'file' && t.path === path)
+    if (tab) flashWhenShown(`[data-editor-tab="${CSS.escape(tab.id)}"]`)
     return
   }
   const terminal = state.terminals.find((t) => t.id === mention.sourceId)
