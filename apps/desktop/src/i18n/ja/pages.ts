@@ -1182,7 +1182,7 @@ export const PAGES: Record<string, string> = {
   'Terminal snapshot': 'ターミナルのスナップショット',
   'Thread transcript snapshot': 'スレッド記録のスナップショット',
 
-  // lib/chat-worktree.ts
+  // components/QuickStart.tsx (was lib/chat-worktree.ts)
   'The project has no folder to start a thread in.': 'このプロジェクトにはスレッドを始めるフォルダーがありません。',
   "Couldn't start a chat": 'チャットを開始できませんでした',
 

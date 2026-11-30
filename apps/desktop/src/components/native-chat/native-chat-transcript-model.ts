@@ -232,8 +232,9 @@ class TranscriptBuilder {
     const diff = turnDiff(this.turnEdits, this.cwd)
     if (diff) rows.push({ kind: 'turn-diff', diff })
     const last = rows.findLastIndex((row, index) => index >= this.turnStart && row.kind === 'agent')
-    // The answer, recap and all, comes before wrap_up; a short line may follow it. The recap is
-    // looked for in the turn's final run of replies (no tool in between), newest first.
+    // The answer, recap and all, follows wrap_up (older chats wrote it before, then a short line);
+    // wrap_up is no row, so the recap is looked for in the turn's final run of replies (no tool in
+    // between), newest first, on either side of the call.
     const recapAt = this.recapIndex(last)
     const at = recapAt >= 0 ? recapAt : last
     const reply = at >= 0 ? rows[at] : undefined

@@ -162,6 +162,25 @@ export function projectGroups(
   }
 }
 
+/** The latest activity among a card's threads and the threads under them; 0 with none. */
+export function cardActivity(nodes: readonly ChatNode[]): number {
+  let latest = 0
+  for (const node of nodes) {
+    for (const chat of [node.chat, ...node.children]) latest = Math.max(latest, activityOf(chat))
+  }
+  return latest
+}
+
+/**
+ * The cards in the order the sidebar stacks them (docs/specs/threads-under-projects.md): newest
+ * activity first, the no-project card among them like any other; cards with no thread after, in the
+ * order given. Pinned threads do not lift their card.
+ */
+export function cardsByActivity<T extends { nodes: readonly ChatNode[] }>(cards: readonly T[]): T[] {
+  const latest = new Map(cards.map((card) => [card, card.nodes.length > 0 ? cardActivity(card.nodes) : -1]))
+  return [...cards].sort((a, b) => latest.get(b)! - latest.get(a)!)
+}
+
 export function chatSectionLabel(id: ChatSectionId): string {
   switch (id) {
     case 'pinned':

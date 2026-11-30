@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { resumesAtLatest } from '@/lib/chat-scroll-resume'
 import { AlarmClock, Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
 import { allWorkspaces, markSeen, openEditorTab, useStore, type Session, type ThreadItem } from '@/session-store'
 import { chatFolderBelow } from '@/lib/link-targets'
@@ -62,7 +61,6 @@ import { ContinueInTerminalContextMenuItem } from '@/components/native-chat/Nati
 import '@/components/native-chat/native-chat-appearance.css'
 import { BotChatHeader } from '@/components/bots/BotChatHeader'
 import { t } from '@/i18n/i18n'
-import { getTabLayoutState } from '@/stores/tab-layout-store'
 import { noteChatSeen } from '@/chat-seen'
 import { backgroundSummary, backgroundTasksLabel, phaseOf, useQuietAfterHours, wakeTime } from '@/lib/turn-phase'
 import { AgentStateDot } from '@/components/AgentStateDot'
@@ -76,13 +74,6 @@ const TRANSCRIPT_COLUMN_CLASS = 'mx-auto flex w-full max-w-(--chat-content-max-w
 /** Within this of the bottom the transcript follows new output (Orca's autoscroll). */
 const STICK_DISTANCE_PX = 80
 const isMac = navigator.userAgent.includes('Mac')
-
-/**
- * Where each chat was left, kept while its tab stays open: switching back to a tab finds the
- * transcript where it was, while a chat opened afresh starts at its latest message.
- */
-/** Where each chat was left, and how many items it had then (new ones since send it to the latest). */
-const leftAt = new Map<string, { top: number; stick: boolean; items: number }>()
 
 type PendingPermission = Extract<ThreadItem, { kind: 'permission' }>
 
@@ -101,8 +92,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const scrollRef = useRef<HTMLDivElement>(null)
   const columnRef = useRef<HTMLDivElement>(null)
   const composerRef = useRef<MarkdownEditorHandle>(null)
-  const stick = useRef(resumesAtLatest(leftAt.get(session.id), session.items.length))
-  const [atBottom, setAtBottom] = useState(stick.current)
+  // Whether the transcript follows new output. Every time a chat is shown it starts at its latest
+  // message; no scroll position is kept for it.
+  const stick = useRef(true)
+  const [atBottom, setAtBottom] = useState(true)
   const [menuTarget, setMenuTarget] = useState<{ selection: string; markdown: string; message: string | null }>({
     selection: '',
     markdown: '',
@@ -180,18 +173,28 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   useEffect(() => markSeen(session.id), [session.id, session.status])
   // And its host hears so, for the Quiet state (docs/specs/turn-taking-states.md).
   useEffect(() => noteChatSeen(session), [session.id, session.yourTurnSince]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Shown again, a chat goes back where it was left; shown for the first time, to its latest message.
+  // Shown, a chat starts at its latest message.
   useLayoutEffect(() => {
     const scroller = scrollRef.current
-    const kept = leftAt.get(session.id)
-    stick.current = resumesAtLatest(kept, session.items.length)
-    setAtBottom(stick.current)
-    if (scroller) scroller.scrollTop = stick.current ? scroller.scrollHeight : (kept?.top ?? 0)
-    return () => {
-      // Its tab closed: opened again later, it starts at the bottom.
-      if (!getTabLayoutState().open[session.id]) leftAt.delete(session.id)
-    }
+    stick.current = true
+    setAtBottom(true)
+    if (scroller) scroller.scrollTop = scroller.scrollHeight
   }, [session.id])
+  // Shown again while still mounted (it waited hidden behind another tab): back to the latest too.
+  useEffect(() => {
+    const scroller = scrollRef.current
+    const frame = rootRef.current?.closest('[data-tab-body]')
+    if (!scroller || !frame) return
+    const showLatest = () => {
+      if (frame.hasAttribute('data-tab-body-hidden')) return
+      stick.current = true
+      setAtBottom(true)
+      scroller.scrollTop = scroller.scrollHeight
+    }
+    const observer = new MutationObserver(showLatest)
+    observer.observe(frame, { attributes: true, attributeFilter: ['data-tab-body-hidden'] })
+    return () => observer.disconnect()
+  }, [])
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     if (scroller && stick.current) scroller.scrollTop = scroller.scrollHeight
@@ -202,7 +205,14 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
+    let height = scroller.clientHeight
     const follow = () => {
+      // A transcript that had no height was out of sight: shown again, it starts at its latest message.
+      if (height === 0 && scroller.clientHeight > 0) {
+        stick.current = true
+        setAtBottom(true)
+      }
+      height = scroller.clientHeight
       if (stick.current) scroller.scrollTop = scroller.scrollHeight
     }
     const observer = new ResizeObserver(follow)
@@ -269,7 +279,6 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
                 const near = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_DISTANCE_PX
                 stick.current = near
                 setAtBottom(near)
-                leftAt.set(session.id, { top: el.scrollTop, stick: near, items: session.items.length })
               }}
               onContextMenu={(event) => {
                 const row = event.target instanceof Element ? event.target.closest('[data-native-chat-message-text]') : null

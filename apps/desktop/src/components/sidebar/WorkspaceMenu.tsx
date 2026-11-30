@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import {
   AppWindow,
@@ -12,9 +13,7 @@ import {
   Pencil,
   Pin,
   PinOff,
-  Plus,
   Settings2,
-  Sparkles,
   SquareTerminal,
   Trash2,
   Unlink
@@ -241,41 +240,30 @@ export function WorkspaceMenuItems({
   )
 }
 
+/**
+ * A project's own actions (docs/specs/projects-across-hosts.md): no worktree operations, which are
+ * Zomfy's and its agents'. `extra` sits after Project Settings.
+ */
 export function ProjectMenuItems({
   hostId,
   path,
-  onNewWorkspace,
   onSettings,
-  onCleanUp,
-  worktreesSize,
-  onRemove
+  onRemove,
+  extra
 }: {
   hostId: HostId
   path: string
-  onNewWorkspace: () => void
   onSettings: () => void
-  onCleanUp?: () => void
-  /** The project's worktrees on disk, shown beside Clean Up. */
-  worktreesSize?: string
   onRemove: () => void
+  extra?: ReactNode
 }) {
   return (
     <>
-      <DropdownMenuItem onSelect={onNewWorkspace}>
-        <Plus className="size-3.5" />
-        {t('New Workspace…')}
-      </DropdownMenuItem>
       <DropdownMenuItem data-project-action="settings" onSelect={onSettings}>
         <Settings2 className="size-3.5" />
         {t('Project Settings…')}
       </DropdownMenuItem>
-      {onCleanUp && (
-        <DropdownMenuItem data-project-action="cleanup" onSelect={onCleanUp}>
-          <Sparkles className="size-3.5" />
-          {t('Clean Up Workspaces…')}
-          {worktreesSize && <span className="ml-auto pl-3 text-xs text-muted-foreground" data-project-worktrees-size>{worktreesSize}</span>}
-        </DropdownMenuItem>
-      )}
+      {extra}
       <DropdownMenuSeparator />
       <OpenInSubmenu hostId={hostId} path={path} />
       <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(path)}>
