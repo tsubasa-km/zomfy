@@ -11,6 +11,7 @@ import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from './NativeChatSelectionQuote'
 import type { NextStepsRow } from './native-chat-transcript-model'
 import { useWaitingGlow } from './composer-waiting-glow'
 import { NextStepsGlowContext } from './waiting-glow-target'
+import { commandFence } from './next-steps'
 import { t } from '@/i18n/i18n'
 
 /** What the card does with a press; absent where the chat cannot take a prompt. */
@@ -103,6 +104,12 @@ function PersonAction({ step, index, rowKey, actions }: { step: WrapUpStep; inde
       {step.owner !== 'person' ? <OwnerChip owner={step.owner} /> : null}
       <div className="min-w-0 flex-1 font-medium text-chat-foreground-strong select-text [&_p]:my-0">
         <NativeChatMarkdown rowKey={`${rowKey}:step:${index}`} content={step.text} className="text-sm" />
+        {step.command ? (
+          // The transcript's own code block: copy, wrap, and Run in the chat's workspace (with its terminal under it).
+          <div data-next-step-command={step.command.shell} className="font-normal [&_[data-native-chat-code-block]]:my-1.5">
+            <NativeChatMarkdown rowKey={`${rowKey}:step:${index}:command`} content={commandFence(step.command)} className="text-sm" />
+          </div>
+        ) : null}
       </div>
       {actions.onAddTodo ? (
         <button

@@ -294,6 +294,11 @@ describe("wrapUpLine", () => {
     expect(wrapUpLine(card)).toBe("for the person: Update the app. asks: Ship? (Yes / No). it will next: Run the preview");
   });
 
+  test("names an action's command and its shell", () => {
+    const card = normalizeWrapUp({ personActions: [{ text: "Release", command: { code: "bun run release" } }] })!;
+    expect(wrapUpLine(card)).toBe("for the person: Release (run in powershell: bun run release)");
+  });
+
   test("says when nothing needs the person, and keeps an older call's summary", () => {
     expect(wrapUpLine(normalizeWrapUp({ personActions: [] })!)).toBe("nothing for the person");
     expect(wrapUpLine(normalizeWrapUp({ summary: "Did it.", steps: [{ owner: "田中さん", text: "Review" }] })!)).toBe(

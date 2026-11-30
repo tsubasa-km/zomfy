@@ -486,15 +486,29 @@ export const MANAGER_TOOLS = [
   {
     name: 'wrap_up',
     description:
-      "Call once, as the very last step of a turn in which you worked, after you have written your complete answer as reply text, not in your thinking. It shows the person a Next steps card under your reply that holds only what comes next, not a recap (what you did and checked belongs in your answer). Lead with personActions: what the person should do next, each a short instruction to them (\"Update the app to 0.2.60\", \"Decide whether to ship on Friday\", \"Try the export in Settings → Data\"), most important first; leave it empty when nothing needs them, and the card says so. agentSteps, optional, is what you will do next, shown quieter. Add a question with 2-4 short answers only when the person's first action is a decision; pressing an answer sends it to you as their next prompt. It returns at once; then end the turn without repeating your answer (one short line at most).",
+      "Call once, as the very last step of a turn in which you worked, after you have written your complete answer as reply text, not in your thinking. It shows the person a Next steps card under your reply that holds only what comes next, not a recap (what you did and checked belongs in your answer). Lead with personActions: what the person should do next, each { text } a short instruction to them (\"Update the app to 0.2.60\", \"Decide whether to ship on Friday\", \"Try the export in Settings → Data\"), most important first; leave it empty when nothing needs them, and the card says so. When an action is to run a command, give it a command { shell, code } (PowerShell unless the command is for another shell): the card shows it with a Run button. agentSteps, optional, is what you will do next, shown quieter. Add a question with 2-4 short answers only when the person's first action is a decision; pressing an answer sends it to you as their next prompt. It returns at once; then end the turn without repeating your answer (one short line at most).",
     inputSchema: {
       type: 'object',
       properties: {
         personActions: {
           type: 'array',
-          items: { type: 'string' },
-          description:
-            "What the person should do next, most important first, at most five: each one line, an instruction to them (\"Review the PR\", \"Ask 田中さん to approve the budget\"). Empty when nothing needs them."
+          items: {
+            type: 'object',
+            properties: {
+              text: str('One line, an instruction to the person ("Review the PR", "Ask 田中さん to approve the budget", "Open the report").'),
+              command: {
+                type: 'object',
+                description: 'When the action is to run a command: the command, which the person can run with one click. Do not repeat it in text.',
+                properties: {
+                  shell: { type: 'string', enum: ['powershell', 'pwsh', 'bash', 'sh', 'zsh', 'cmd'], description: 'The shell it runs in; powershell when left out (the person is on Windows).' },
+                  code: str('The command, one or more lines, without a prompt.')
+                },
+                required: ['code']
+              }
+            },
+            required: ['text']
+          },
+          description: 'What the person should do next, most important first, at most five. Empty when nothing needs them.'
         },
         agentSteps: {
           type: 'array',
