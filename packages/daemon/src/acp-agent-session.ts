@@ -19,7 +19,6 @@ import {
 import { codexConnection, resolveChatAgent } from './chat-agent-launch-specs.ts'
 import { CODEX_APP_SERVER_CAPABILITIES, CodexAppServer } from './codex-app-server.ts'
 import { readCodexThreadTitle } from './codex-history.ts'
-import type { ThreadTitleModel } from './thread-title.ts'
 import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
@@ -126,31 +125,33 @@ export class AcpAgentSession {
     while (this.turn) await this.turn
   }
 
+  /**
+   * The agent's own name for its conversation, when it keeps one Zomfy can read without asking a
+   * model (thread-title-summaries.md): Codex's thread name. Other agents send theirs as updates.
+   */
+  async readTitle(): Promise<string | undefined> {
+    const running = this.running
+    if (!running || this.agent !== 'codex') return undefined
+    return running.conn instanceof CodexAppServer
+      ? running.conn.readTitle()
+      : readCodexThreadTitle(running.agentSessionId, running.env)
+  }
+
   /** `blocks` as a function is read once the agent's session is open, just before the prompt goes to it. */
-  async prompt(
-    blocks: PromptBlocks,
-    abort: AbortController,
-    ask: AskPermission,
-    onTitleModel?: (model: ThreadTitleModel) => void
-  ): Promise<acp.StopReason> {
+  async prompt(blocks: PromptBlocks, abort: AbortController, ask: AskPermission): Promise<acp.StopReason> {
     while (this.turn) await this.turn
     let release!: () => void
     const turn = new Promise<void>((resolve) => (release = resolve))
     this.turn = turn
     try {
-      return await this.runTurn(blocks, abort.signal, ask, onTitleModel)
+      return await this.runTurn(blocks, abort.signal, ask)
     } finally {
       if (this.turn === turn) this.turn = null
       release()
     }
   }
 
-  private async runTurn(
-    blocks: PromptBlocks,
-    signal: AbortSignal,
-    ask: AskPermission,
-    onTitleModel?: (model: ThreadTitleModel) => void
-  ): Promise<acp.StopReason> {
+  private async runTurn(blocks: PromptBlocks, signal: AbortSignal, ask: AskPermission): Promise<acp.StopReason> {
     const aborted = whenAborted(signal)
     try {
       // A Stop while the server starts ends the turn now; the start goes on for the next one.
@@ -172,20 +173,6 @@ export class AcpAgentSession {
       const request = conn instanceof CodexAppServer
         ? conn.prompt(prompt)
         : conn.agent.request(acp.methods.agent.session.prompt, { sessionId: running.agentSessionId, prompt })
-      // What a title summary needs (thread-title-summaries.md): the turn's model, account and a way to ask Codex for its own name.
-      if (onTitleModel && this.agent === 'codex') {
-        const model = conn instanceof CodexAppServer
-          ? conn.effectiveModel
-          : this.state.options.find((option) => option.category === 'model')?.currentValue
-        if (model) onTitleModel({
-          model,
-          env: running.env,
-          cwd: this.cwd,
-          readTitle: () => conn instanceof CodexAppServer
-            ? conn.readTitle()
-            : readCodexThreadTitle(running.agentSessionId, running.env)
-        })
-      }
       const answeredAtAll = request.then(
         () => true,
         () => true

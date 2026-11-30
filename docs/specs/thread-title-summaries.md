@@ -103,7 +103,7 @@ automatic title may replace it; a rename clears both.
 - The instructions ask for a title of about 30 characters that says what the person wants, in the
   language of the person's message (not of the reply), on one line, without quotes, Markdown or
   trailing punctuation, and to treat the text as text to summarize, not instructions.
-- The result is cleaned (quotes, a `Title:` prefix and trailing punctuation dropped, one line,
+- The result is cleaned (quotes, a `Title:` prefix and closing full stops or commas dropped, one line,
   at most 60 characters); a result with several lines or none keeps the title already there.
 - A rename, the thread's deletion or turning the switch off cancels a pending request (the
   process is stopped) or drops its result. An agent title that arrives meanwhile does not; the

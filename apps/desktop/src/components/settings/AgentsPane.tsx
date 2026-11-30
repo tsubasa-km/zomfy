@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { SettingsRow, SettingsSubsectionHeader, TextField } from './settings-form-controls'
 import { sortedHosts } from './HostsPane'
 import { ChatAgentLaunchSettings } from './ChatAgentLaunchSettings'
+import { ThreadTitleRow } from './ThreadTitleSettings'
 import { HostAgentPicker, useHostAgentPick } from './HostAgentPicker'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -152,6 +153,14 @@ export function AgentsPane() {
         <div className="divide-y divide-border/40">
           {sortedHosts(hosts).map((host) => (
             <ClaudeCommandRow key={host.id} host={host} />
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
+        <SettingsSubsectionHeader title={t('Thread titles')} />
+        <div className="divide-y divide-border/40">
+          {sortedHosts(hosts).map((host) => (
+            <ThreadTitleRow key={host.id} host={host} />
           ))}
         </div>
       </div>

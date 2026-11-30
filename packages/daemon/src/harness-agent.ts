@@ -47,8 +47,7 @@ import { explainClaudeFailure, isClaudeSignedOut, signedOutNotice } from "./clau
 import { registerTurnRecoveryHandlers } from "./handlers/turn-recovery-handlers.ts";
 import { AcpAgentSessions } from "./acp-agent-sessions.ts";
 import { chatAgentLaunch, claudeChromeOn } from "./chat-agent-launch-settings.ts";
-import { loadHostSettings } from "./host-settings.ts";
-import { promptTitle, refreshClaudeThreadTitle, summarizeThreadTitle, type ThreadTitleModel } from "./thread-title.ts";
+import { adoptAgentTitle, promptTitle, refreshClaudeThreadTitle, summarizeThreadTitle } from "./thread-title.ts";
 import { hostingAccounts } from "./hosting-account-service.ts";
 import { noteSlashCommands } from "./claude-catalog.ts";
 import { expandMcpMentionsInPrompt } from "./mcp-mentions.ts";
@@ -619,15 +618,11 @@ export function createHarnessAgent(
     // harness notes, resumed and woken turns never name it (codex-and-acp-parity.md).
     const autoTitle =
       isUntitledChat(session.title) && !resumed && !woken && origin?.kind !== "harness-note" ? promptTitle(text) : null;
-    // Only a thread the person starts gets a summary or Claude's title (thread-title-summaries.md):
-    // not a bot's, a workflow's, a split helper's or a side chat's.
+    // Only a thread the person starts gets title work (thread-title-summaries.md), whatever its
+    // agent: not a bot's, a workflow's, a split helper's or a side chat's.
     const personStarted = Boolean(
       autoTitle && client && !origin && !session.parentId && !session.sideOf && !session.origin && !session.botId,
     );
-    // After the first turn Codex is asked for its own name either way; a summary only with the switch on.
-    const trackCodexTitle = personStarted && session.agent === "codex";
-    const summarize = trackCodexTitle && (await loadHostSettings()).summarizeThreadTitles === true;
-    let titleModel: ThreadTitleModel | undefined;
     let claudeTranscript: string | undefined;
     sessions.update(session.id, {
       status: "working",
@@ -745,7 +740,7 @@ export function createHarnessAgent(
     const claudeLaunch = await chatAgentLaunch("claude");
     try {
       const stopReason = external
-        ? await external.prompt(promptWithSeed, abort, askPermission, trackCodexTitle ? (model) => { titleModel = model; } : undefined)
+        ? await external.prompt(promptWithSeed, abort, askPermission)
         : await runClaudeTurn({
         acpSessionId: session.id,
         state: session,
@@ -825,7 +820,14 @@ export function createHarnessAgent(
       });
       autoResume.turnEnded(session.id, outcome.end);
       if (!outcome.end && stopReason === "end_turn") {
-        if (titleModel) void summarizeThreadTitle(sessions, session.id, text, titleModel, summarize);
+        if (personStarted) {
+          // The agent's own name, where it keeps one to read; then, with the host's switch on, one summary.
+          if (external) void external.readTitle().then((name) => { if (name) adoptAgentTitle(sessions, session.id, name); }, () => undefined);
+          void summarizeThreadTitle(sessions, session.id, {
+            message: text,
+            reply: async () => lastReply(await sessions.transcript(session.id)) ?? "",
+          });
+        }
         const after = sessions.get(session.id);
         if (!external && after?.claudeSessionId && after.autoTitleSource === "prompt") {
           void refreshClaudeThreadTitle(sessions, session.id, {
