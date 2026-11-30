@@ -157,13 +157,6 @@ export interface EditorTab {
   compare?: { base: string; head: string; label: string }
 }
 
-/** How the sidebar's chat list looks. */
-export interface SidebarView {
-  /** List the chats workflow runs made for their steps even when no chat started the run. */
-  workflowChats?: boolean
-  /** List bots' chats too (docs/specs/bots/desktop.md); the Bots page has them either way. */
-  botChats?: boolean
-}
 
 /** `plugin:<publisher.id>/<panelId>` names an enabled plugin's panel. */
 export type RightSidebarTab =
@@ -186,7 +179,6 @@ export interface StoreState {
   floating: { open: boolean; maximized: boolean }
   editorTabs: EditorTab[]
   rightSidebar: { open: boolean; tab: RightSidebarTab }
-  sidebarView: SidebarView
   /** WSL distros and SSH hosts to reconnect on startup. */
   rememberedHosts: HostId[]
   /** Sessions whose latest turn ended (or asked for approval) since the user last looked. */
@@ -225,7 +217,6 @@ type SavedLayout = Pick<
   | 'editorTabs'
   | 'rightSidebar'
   | 'rememberedHosts'
-  | 'sidebarView'
   | 'paneTree'
   | 'startTab'
 >
@@ -282,7 +273,6 @@ let state: StoreState = {
   floating: saved.floating ?? { open: false, maximized: false },
   editorTabs: saved.editorTabs ?? [],
   rightSidebar: saved.rightSidebar ?? { open: true, tab: 'explorer' },
-  sidebarView: saved.sidebarView ?? {},
   rememberedHosts: saved.rememberedHosts ?? [],
   unread: {},
   dashboardOpen: false,
@@ -362,7 +352,6 @@ function publish(next: StoreState): void {
       editorTabs: next.editorTabs,
       rightSidebar: next.rightSidebar,
       rememberedHosts: next.rememberedHosts,
-      sidebarView: next.sidebarView,
       paneTree: next.paneTree,
       startTab: next.startTab
     }
@@ -1135,10 +1124,6 @@ export function markSeen(sessionId: string): void {
 
 export function setDashboardOpen(open: boolean): void {
   set({ ...state, dashboardOpen: open })
-}
-
-export function setSidebarView(change: Partial<SidebarView>): void {
-  set({ ...state, sidebarView: { ...state.sidebarView, ...change } })
 }
 
 export function setFloating(change: Partial<StoreState['floating']>): void {

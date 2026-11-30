@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import type { TurnPhase } from '@zomfy/protocol'
 import type { Session } from '../src/session-store.ts'
 import { turnPhase } from '@zomfy/protocol'
-import { chatTree, mostPressing, projectGroups, rowGlows, type ChatNode } from '../src/lib/chat-list.ts'
+import { cardsByActivity, chatTree, mostPressing, projectGroups, rowGlows, type ChatNode } from '../src/lib/chat-list.ts'
 
 // docs/specs/threads-under-projects.md
 
@@ -77,4 +77,19 @@ test('a folded card shows the question over Your turn, also when the waiting thr
     expect(mostPressing(nodes)?.chat.id).toBe('asking')
   }
   expect(mostPressing(chatTree([yours, failed], (s) => turnPhase(s, now)))?.chat.id).toBe('failed')
+})
+
+test('cards stack newest activity first, the no-project card among them; empty cards keep their order at the end', () => {
+  const card = (key: string, nodes: ChatNode[]) => ({ key, nodes })
+  const cards = [
+    card('A', [node('a1', 'A', 'quiet', 3)]),
+    card('empty1', []),
+    card('B', [node('b1', 'B', 'quiet', 7), node('b2', 'B', 'quiet', 1)]),
+    card('none', [node('q', null, 'quiet', 5)]),
+    card('empty2', [])
+  ]
+  expect(cardsByActivity(cards).map((c) => c.key)).toEqual(['B', 'none', 'A', 'empty1', 'empty2'])
+  // A thread under another thread counts for its card.
+  const helper = { ...node('c1', 'C', 'quiet', 1), children: [node('h', 'C', 'quiet', 9).chat] }
+  expect(cardsByActivity([card('B', cards[2]!.nodes), card('C', [helper])]).map((c) => c.key)).toEqual(['C', 'B'])
 })

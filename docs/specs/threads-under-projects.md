@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: The thread list is a stack of project cards
-description: The left sidebar is a stack of cards, one per project in its own order and one for threads of no project, each holding its threads (pinned first, then most recent activity); rows keep their turn-taking marks, a thread that needs the person glows under the same rule as its composer, and a folded card glows when one of its threads does.
+description: The left sidebar is a stack of cards, one per project and one for threads of no project, newest activity first, each holding its threads (pinned first, then most recent activity); rows keep their turn-taking marks, a thread that needs the person glows under the same rule as its composer, and a folded card glows when one of its threads does.
 status: stable
 x-zomfy-implementation: in-progress
 tags: [desktop, sidebar, chat]
@@ -25,11 +25,14 @@ is fixed (below).
 
 From top to bottom:
 
-1. One card per **project**, in the project order the sidebar already keeps (the person's drag
-   order, `projectOrder`, else the hosts' order). The order does not change with activity, so each
-   project stays where the person last saw it.
-2. A **No project** card for quick threads and other threads of no project, after the projects,
-   shown only when it has threads.
+1. One card per **project**, and a **No project** card for quick threads and other threads of no
+   project (shown only when it has threads), stacked **newest first**: by the latest activity (a
+   turn started or ended, else the thread made) among the card's threads and the threads under
+   them. The No project card sorts among the projects the same way. Cards with no thread come
+   after, in the project order the sidebar keeps (the person's drag order, `projectOrder`, else the
+   hosts' order). Pinning a thread keeps it first inside its card; it does not lift the card.
+   This replaces the first rule that cards kept a fixed order: the project being worked on now is
+   the one the person looks for.
 3. **Archived**, its own shelf (not a card), **fixed at the foot of the sidebar**, outside the
    scrolling list: only the cards scroll, and the shelf stays in place however long or short the
    list above is. Unfolded, the shelf scrolls on its own within at most 40% of the sidebar.
@@ -99,13 +102,14 @@ This replaces the View options menu (Workflow threads, Show bot chats), whose de
 
 # What it does not do
 
-- No sorting of projects by activity, and no moving of a card when a thread in it changes state.
+- No moving of a card when a thread in it only changes state (a turn ending moves it, as activity).
 - No groups or order by state inside a card.
 
 # Acceptance
 
 - With threads in several projects, each project is a card holding its threads, pinned first, then
-  newest activity first, each with its turn mark; quick threads sit in their own card below.
+  newest activity first, each with its turn mark; quick threads sit in their own card. The card
+  with the newest activity is on top, the No project card included.
 - A thread with a waiting question, and a Your turn thread, glow in the pattern Settings picks
   (none with Off), each keeping its own mark; a failed or quiet thread does not glow.
 - Folding a card that holds a waiting thread makes the card glow, with the question bubble on its

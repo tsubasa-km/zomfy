@@ -1266,7 +1266,6 @@ export const SHELL: Record<string, string> = {
   'for {age}': '{age}',
   'started {date}': '{date} に開始',
   'Search threads': 'スレッドを検索',
-  'View options': '表示オプション',
   List: '一覧',
   'Every thread in one list, the ones that need you first.': 'すべてのスレッドを 1 つの一覧に並べ、対応が必要なものを先頭に出します。',
   'Projects with their workspaces as cards.': 'プロジェクトごとに、ワークスペースをカードで表示します。',
@@ -1279,16 +1278,11 @@ export const SHELL: Record<string, string> = {
   'No project': 'プロジェクトなし',
   'Drag out of the window to open this workspace in a window of its own': 'ウィンドウの外へドラッグすると、このワークスペースを別ウィンドウで開きます',
 
-  // components/sidebar/ChatCard.tsx, ChatListOptionsMenu.tsx, tab-layout/EmptyPane.tsx
+  // components/sidebar/ChatCard.tsx, tab-layout/EmptyPane.tsx
   'In a worktree of its own': '専用のワークツリーで作業中',
   '{n} terminal running': 'ターミナル {n} 個が実行中',
   '{n} terminals running': 'ターミナル {n} 個が実行中',
   worktree: 'ワークツリー',
-  'Workflow threads': 'ワークフローのスレッド',
-  'Show bot chats': 'ボットのチャットを表示',
-  'Threads with your bots. The Bots page lists them either way; one waiting for you shows here anyway.':
-    'ボットとのスレッドです。ボットのページには常に表示され、あなたの対応待ちのものはここにも表示されます。',
-  'Threads a workflow run made for its steps. They stay folded under the thread the run was started from either way.': 'ワークフローが各ステップ用に作ったスレッドです。どちらの設定でも、実行元のスレッドの下には折りたたんで残ります。',
   'New thread': '新しいスレッド',
   'Open a surface': '開くものを選ぶ',
   Files: 'ファイル',
