@@ -178,6 +178,8 @@ export interface Workflow {
   dataLinks?: WorkflowDataLink[]
   /** How its steps' agents get permission; unset is 'auto'. */
   permissionMode?: WorkflowPermissionMode
+  /** What a run does when a step's agent hits its usage limit; unset follows the host's default (workflow-usage-limits.md). */
+  onUsageLimit?: WorkflowUsageLimitPolicy
   updatedAt: number
 }
 
@@ -192,6 +194,30 @@ export const WORKFLOW_PERMISSION_MODES: readonly WorkflowPermissionMode[] = ['au
 export function workflowPermissionMode(workflow: Pick<Workflow, 'permissionMode'>): WorkflowPermissionMode {
   const mode = workflow.permissionMode
   return mode && WORKFLOW_PERMISSION_MODES.includes(mode) ? mode : 'auto'
+}
+
+/**
+ * What a run does when a step's agent hits its provider's usage or rate limit: wait for the reset and
+ * resume, run the step on a fallback agent, stop and tell the person, or skip the step.
+ */
+export type WorkflowUsageLimitAction = 'wait' | 'switch' | 'stop' | 'skip'
+export const WORKFLOW_USAGE_LIMIT_ACTIONS: readonly WorkflowUsageLimitAction[] = ['wait', 'switch', 'stop', 'skip']
+
+export interface WorkflowUsageLimitPolicy {
+  action: WorkflowUsageLimitAction
+  /** 'switch': the agent (and model) the step runs on instead. */
+  fallback?: { agent: ChatAgentId; model?: string }
+}
+
+/** The policy a run follows: the workflow's, else the host's default, else wait. */
+export function workflowUsageLimitPolicy(
+  workflow: Pick<Workflow, 'onUsageLimit'>,
+  hostDefault?: WorkflowUsageLimitPolicy | null
+): WorkflowUsageLimitPolicy {
+  for (const policy of [workflow.onUsageLimit, hostDefault]) {
+    if (policy && WORKFLOW_USAGE_LIMIT_ACTIONS.includes(policy.action)) return policy
+  }
+  return { action: 'wait' }
 }
 
 /** Whether a run's steps' permission asks are answered "allow" rather than waiting on the person. */
@@ -345,6 +371,25 @@ export interface WorkflowRunStep {
   skillsUsed?: string[]
   mcpUsed?: string[]
   agentsUsed?: string[]
+  /** Its agent hit a usage limit and the step was cut short. */
+  limit?: { agent: ChatAgentId; resetsAt: number | null }
+  /** It ran on the fallback agent because `from` hit its usage limit. */
+  fallback?: { from: ChatAgentId; to: ChatAgentId }
+}
+
+/** A run paused on a step whose agent hit its usage limit, until the engine resumes it. */
+export interface WorkflowRunUsageLimit {
+  nodeId: string
+  /** The agent that hit the limit. */
+  agent: ChatAgentId
+  /** The limit's reset as the provider reported it (epoch ms); null when it did not say. */
+  resetsAt: number | null
+  /** When the engine resumes the step (epoch ms). */
+  resumeAt: number
+  /** Resumes that hit the limit again. */
+  attempt: number
+  /** The chats the limit cut short; a one-chat step carries on in its chat. */
+  sessionIds: string[]
 }
 
 export interface WorkflowRun {
@@ -403,6 +448,8 @@ export interface WorkflowRun {
   without?: WorkflowContextRemoval
   /** Taken along a "continue" arrow: the chat the next step goes on in. */
   handover?: { nodeId: string; sessionIds: string[] } | null
+  /** Set while the run (still `running`) waits for a step's usage limit to reset. */
+  usageLimit?: WorkflowRunUsageLimit | null
   createdAt: number
   endedAt: number | null
 }

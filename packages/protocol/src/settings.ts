@@ -1,4 +1,5 @@
 import type { WorktreeCleanupPolicy } from './workspaces'
+import type { WorkflowUsageLimitPolicy } from './workflows'
 
 /**
  * Settings the daemon must know, kept per host under the harness home. UI preferences live in
@@ -15,6 +16,8 @@ export interface HostSettings {
   summarizeThreadTitles?: boolean
   /** Who writes the summary titles; absent picks Claude Haiku when `claude` is found, else Codex. */
   threadTitleSummarizer?: ThreadTitleSummarizer
+  /** What a workflow run does when a step's agent hits its usage limit, for workflows that do not say; absent is wait. */
+  workflowUsageLimit?: WorkflowUsageLimitPolicy
 }
 
 /** The one-shot CLI that writes every summary title on a host (thread-title-summaries.md). */
