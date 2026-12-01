@@ -12,6 +12,8 @@ import {
   WORKFLOW_META,
   WORKFLOW_NOTIFICATIONS,
   workflowOutcomes,
+  workflowUsageLimitPolicy,
+  chatAgentLabel,
   type ManagerCallResult,
   type Workflow,
   type ChatAgentId,
@@ -28,6 +30,8 @@ import {
   type WorkflowStepUsage,
   type WorkflowToolPolicy,
   type Workspace,
+  type WorkflowRunUsageLimit,
+  type WorkflowUsageLimitPolicy,
 } from "@zomfy/protocol";
 import type { StepOptions } from "./claude-turn.ts";
 import type { HandlerContext, StepToolUse } from "./handlers/handler-context.ts";
@@ -44,6 +48,7 @@ import { sanitizeWorkspaceName } from "./worktree-naming.ts";
 import { log } from "./log.ts";
 import { killTree, trackChild } from "./process-tree.ts";
 import { git, GitError } from "./git-cli.ts";
+import { MAX_AUTO_RESUME_ATTEMPTS, nextAutoResume } from "./turn-auto-resume.ts";
 
 // Runs a workflow graph: the engine, not a model, picks each next step. Agent steps are chat
 // sessions whose turn must end in a structured {outcome, summary}; the edge labelled with that
@@ -82,6 +87,43 @@ interface StepResult extends Verdict {
 type TurnResult = Verdict & { index: number };
 
 class RunStopped extends Error {}
+
+/** A step's agent hit its usage limit (workflow-usage-limits.md): the run's policy decides what follows. */
+class UsageLimitHit extends Error {
+  constructor(
+    readonly agent: ChatAgentId,
+    readonly resetsAt: number | null,
+    readonly sessionIds: string[],
+    /** What the agent said before the limit cut it short. */
+    readonly said: string,
+  ) {
+    super(`${chatAgentLabel(agent)} hit its usage limit`);
+  }
+}
+
+/** The hit in a step's failure, including one of a parallel step's sessions. */
+function limitHit(error: unknown): UsageLimitHit | null {
+  if (error instanceof UsageLimitHit) return error;
+  if (error instanceof AggregateError) return error.errors.find((e): e is UsageLimitHit => e instanceof UsageLimitHit) ?? null;
+  return null;
+}
+
+/** How a step session runs this time: picked up after its limit reset, or on the fallback agent. */
+interface StepMode {
+  /** The chats the limit cut short, carried on in. */
+  resume?: string[];
+  /** Taking over from an agent that hit its limit. */
+  takeover?: { from: ChatAgentId; said: string };
+}
+
+export interface WorkflowEngineOptions {
+  /** The host's default usage-limit policy, for workflows that set none. */
+  hostDefault?: () => Promise<WorkflowUsageLimitPolicy | undefined>;
+  /** Slack after a limit's reset before the step resumes. */
+  resetGraceMs?: number;
+  /** A wait already due when the daemon starts is resumed this long after, so windows can connect. */
+  startupDelayMs?: number;
+}
 
 /** A run being driven: Stop aborts its sessions' turns and kills its check commands. */
 interface LiveRun {
@@ -128,12 +170,15 @@ export class WorkflowEngine {
   private readonly spawners = new Map<string, Spawner>();
   /** Waiting for a run to end, by run id. */
   private readonly endings = new Map<string, ((run: WorkflowRun) => void)[]>();
+  /** Runs paused on a usage limit: their resume, by run id. */
+  private readonly limitTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(
     private readonly deps: Deps,
     private readonly runs: WorkflowRunStore,
     private readonly workflows: WorkflowStore,
     private readonly agents: WorkflowAgentStore,
+    private readonly options: WorkflowEngineOptions = {},
   ) {
     deps.serveTool("spawn_agents", (caller, _tool, args) => this.spawnAgents(caller, args), (id) => this.spawners.has(id));
   }
@@ -146,6 +191,11 @@ export class WorkflowEngine {
     for (const run of await this.runs.all()) {
       this.adoptChats(run);
       if (run.status !== "running") continue;
+      // Waiting on a usage limit is a schedule, which a new daemon keeps.
+      if (run.usageLimit) {
+        this.armLimit(run.id, run.usageLimit, this.options.startupDelayMs ?? 10_000);
+        continue;
+      }
       run.status = "stopped";
       run.endedAt = Date.now();
       if (!run.experimentId) run.interrupted = true;
@@ -178,6 +228,11 @@ export class WorkflowEngine {
     const resolved = resolveWorkflowAgents(saved, profiles);
     // Taken away after the agents are filled in, so a step's agent cannot bring it back.
     const workflow = options.without === "skills" ? withoutSkills(resolved) : resolved;
+    // The host's default is kept with the run, as it was when the run started.
+    if (!workflow.onUsageLimit) {
+      const fallback = await this.options.hostDefault?.().catch(() => undefined);
+      if (fallback) workflow.onUsageLimit = fallback;
+    }
     const start = workflow.nodes.find((n) => n.kind === "start");
     if (!start) throw new Error("The workflow has no Start step");
     const first = workflow.edges.find((e) => e.from === start.id && e.outcome === "next");
@@ -287,6 +342,7 @@ export class WorkflowEngine {
     run.status = "running";
     run.endedAt = null;
     run.waiting = null;
+    run.usageLimit = null;
     delete run.endReason;
     delete run.interrupted;
     await this.save(run);
@@ -391,11 +447,13 @@ export class WorkflowEngine {
           await this.wait(run, question, "human", undefined, this.lastHeldBack(run));
           return;
         }
-        const step = this.beginStep(run, node, node.label);
+        let step = this.beginStep(run, node, node.label);
         await this.save(run);
         let result: StepResult;
         try {
-          result = await this.execute(run, node, live);
+          const ran = await this.runStep(run, node, step, live);
+          if (!ran) return;
+          ({ result, step } = ran);
         } catch (error) {
           if (error instanceof RunStopped || live.stopped) return;
           this.endStep(step, null, "", error instanceof Error ? error.message : String(error));
@@ -443,18 +501,18 @@ export class WorkflowEngine {
     }
   }
 
-  private async execute(run: WorkflowRun, node: WorkflowNode, live: LiveRun): Promise<StepResult> {
+  private async execute(run: WorkflowRun, node: WorkflowNode, live: LiveRun, mode: StepMode = {}): Promise<StepResult> {
     if (node.kind === "check" || (node.kind === "custom" && node.config.runner === "command")) {
       return this.runCommand(run, node, live);
     }
     const outcomes = workflowOutcomes(node);
     const count = Math.max(1, Math.min(8, node.config.parallel?.count ?? 1));
     // Along a "continue" arrow the step goes on in the chat the step before it ran in.
-    const carried = await this.carried(run, node, count);
+    const carried = mode.resume || mode.takeover ? null : await this.carried(run, node, count);
     run.handover = null;
     const current = run.steps.at(-1);
     if (carried && current) current.continued = true;
-    const prompt = this.prompt(run, node, outcomes, !!carried);
+    const prompt = limitPreface(mode) + this.prompt(run, node, outcomes, !!carried);
     const maxAgents = node.config.runBy === "lead" ? 0 : Math.max(0, Math.min(16, node.config.maxAgents ?? 0));
     const step = stepOptions(node.config.tools, outcomes, maxAgents > 0);
     const guards = this.guardsFor(run, node);
@@ -471,6 +529,7 @@ export class WorkflowEngine {
         const result = await this.deps.runStepTurn(sessionId, prompt, step, origin);
         this.tally(run, result);
         if (live.stopped) throw new RunStopped();
+        if (result.limit) throw this.hit(sessionId, result.limit.resetsAt, result.text);
         // Another message in that chat (the person writing to it mid-step) cuts the turn short.
         if (result.stopReason === "cancelled") throw new Error("The step's turn was cut short by another message in its chat");
         let parsed = parseVerdict(result.structured, outcomes) ?? parseVerdict(verdictInText(result.text), outcomes);
@@ -479,6 +538,7 @@ export class WorkflowEngine {
           const again = await this.deps.runStepTurn(sessionId, verdictReminder(outcomes), step, origin);
           this.tally(run, again);
           if (live.stopped) throw new RunStopped();
+          if (again.limit) throw this.hit(sessionId, again.limit.resetsAt, result.text);
           parsed = parseVerdict(verdictInText(again.text), outcomes);
         }
         return { ...(parsed ?? { outcome: fallbackOutcome(outcomes), summary: result.text }), index };
@@ -501,11 +561,13 @@ export class WorkflowEngine {
     }
 
     const join = node.config.parallel?.join ?? "all";
-    const workspaces = carried ? [carried.workspace] : await this.stepWorkspaces(run, node, count);
+    const resumed = mode.resume ? await this.resumedChats(mode.resume) : null;
+    const workspaces = resumed ? resumed.map((r) => r.workspace) : carried ? [carried.workspace] : await this.stepWorkspaces(run, node, count);
     const keep = node.kind === "agent" ? (node.config.session ?? "keep") === "keep" : false;
-    const kept = carried ? [carried.sessionId] : keep ? (run.sessionsByNode[node.id] ?? []) : [];
+    const kept = resumed ? resumed.map((r) => r.sessionId) : carried ? [carried.sessionId] : keep ? (run.sessionsByNode[node.id] ?? []) : [];
     const sessionIds = workspaces.map((ws, i) => {
       const existing = kept[i] && this.deps.sessions.get(kept[i]!);
+      if (existing && resumed) return existing.id;
       if (existing && existing.workspaceId === ws.id && (existing.agent ?? "claude") === (stepAgent(node) ?? "claude")) return existing.id;
       const record = this.deps.sessions.create({
         workspaceId: ws.id,
@@ -549,9 +611,140 @@ export class WorkflowEngine {
     }
     try {
       return await this.runSessions(run, node, sessionIds, workspaces, turn, count, join, helpers);
+    } catch (error) {
+      // The step's own chats are what a resume carries on in, whichever of them hit the limit.
+      const hit = limitHit(error);
+      throw hit ? new UsageLimitHit(hit.agent, hit.resetsAt, sessionIds, hit.said) : error;
     } finally {
       for (const id of sessionIds) this.spawners.delete(id);
     }
+  }
+
+  // ── Usage limits (workflow-usage-limits.md) ─────────────────────────────
+
+  /**
+   * Runs a step, and decides what a usage limit hit on the way means: the step's result (skipped, or
+   * done on the fallback agent), or null when the run now waits for the reset or has stopped.
+   */
+  private async runStep(run: WorkflowRun, node: WorkflowNode, step: WorkflowRunStep, live: LiveRun): Promise<{ result: StepResult; step: WorkflowRunStep } | null> {
+    // A run picked up after its limit reset carries on in the chats it was cut short in.
+    const waited = run.usageLimit?.nodeId === node.id ? run.usageLimit : null;
+    run.usageLimit = null;
+    try {
+      // A chat that went on on the fallback agent carries on there.
+      const on = waited && waited.agent !== (stepAgent(node) ?? "claude") ? withAgent(node, waited.agent) : node;
+      return { result: await this.execute(run, on, live, waited ? { resume: waited.sessionIds } : {}), step };
+    } catch (error) {
+      const hit = limitHit(error);
+      if (!hit || live.stopped) throw error;
+      const policy = workflowUsageLimitPolicy(run.workflow);
+      this.markLimited(step, hit);
+      if (!waited) {
+        const fallback = policy.action === "switch" ? this.fallbackFor(node, hit, policy) : null;
+        if (fallback) {
+          // The step goes on at once on the other agent, in a visit of its own.
+          this.endStep(step, null, hit.said, `${chatAgentLabel(hit.agent)} hit its usage limit`);
+          const next = this.beginStep(run, node, node.label);
+          next.fallback = { from: hit.agent, to: fallback.config.agent ?? "claude" };
+          await this.save(run);
+          this.tellRequester(run, `Workflow "${run.workflow.name}" (run ${run.id}): "${node.label}" hit ${chatAgentLabel(hit.agent)}'s usage limit and goes on with ${chatAgentLabel(next.fallback.to)}.`);
+          try {
+            return { result: await this.execute(run, fallback, live, { takeover: { from: hit.agent, said: hit.said } }), step: next };
+          } catch (again) {
+            const second = limitHit(again);
+            if (!second || live.stopped) throw again;
+            // The fallback is out too: wait for the first reset of the two.
+            this.markLimited(next, second);
+            const resetsAt = [hit.resetsAt, second.resetsAt].filter((t): t is number => t !== null).sort((a, b) => a - b)[0] ?? null;
+            await this.waitForLimit(run, node, next, new UsageLimitHit(second.agent, resetsAt, second.sessionIds, second.said), 0);
+            return null;
+          }
+        }
+        if (policy.action === "skip" && run.workflow.edges.some((e) => e.from === node.id && e.outcome === "next")) {
+          step.sessionIds = hit.sessionIds;
+          const summary = `Skipped: ${chatAgentLabel(hit.agent)} hit its usage limit.${hit.said.trim() ? `\n\nWhat it said before:\n${hit.said.trim().slice(-1500)}` : ""}`;
+          return { result: { outcome: "next", summary, sessionIds: hit.sessionIds, ownSessionIds: hit.sessionIds }, step };
+        }
+      }
+      const attempt = waited ? waited.attempt + 1 : 0;
+      if (policy.action === "stop" || attempt >= MAX_AUTO_RESUME_ATTEMPTS) {
+        step.sessionIds = hit.sessionIds;
+        this.endStep(step, null, hit.said, `${chatAgentLabel(hit.agent)} hit its usage limit`);
+        const why = `"${node.label}" hit ${chatAgentLabel(hit.agent)}'s usage limit${hit.resetsAt ? ` (resets ${new Date(hit.resetsAt).toLocaleString()})` : ""}`;
+        if (!run.experimentId) run.interrupted = true;
+        await this.finish(run, "stopped", why);
+        return null;
+      }
+      await this.waitForLimit(run, node, step, hit, attempt);
+      return null;
+    }
+  }
+
+  private markLimited(step: WorkflowRunStep, hit: UsageLimitHit): void {
+    step.limit = { agent: hit.agent, resetsAt: hit.resetsAt };
+  }
+
+  /** The step as it runs on the fallback agent, or null when it cannot switch (and so waits). */
+  private fallbackFor(node: WorkflowNode, hit: UsageLimitHit, policy: WorkflowUsageLimitPolicy): WorkflowNode | null {
+    const to = policy.fallback?.agent;
+    if (!to || to === hit.agent || node.config.runBy === "lead") return null;
+    return withAgent(node, to, policy.fallback?.model);
+  }
+
+  /** The run stays on the step, running, until the limit resets; the schedule is saved with it. */
+  private async waitForLimit(run: WorkflowRun, node: WorkflowNode, step: WorkflowRunStep, hit: UsageLimitHit, attempt: number): Promise<void> {
+    step.sessionIds = [...new Set([...step.sessionIds, ...hit.sessionIds])];
+    this.endStep(step, null, hit.said, `${chatAgentLabel(hit.agent)} hit its usage limit`);
+    const next = nextAutoResume(hit.resetsAt, attempt, Date.now());
+    const resumeAt = next.resetKnown && hit.resetsAt !== null ? hit.resetsAt + (this.options.resetGraceMs ?? 60_000) : next.fireAt;
+    const state: WorkflowRunUsageLimit = { nodeId: node.id, agent: hit.agent, resetsAt: hit.resetsAt, resumeAt, attempt, sessionIds: hit.sessionIds };
+    run.usageLimit = state;
+    run.currentNodeId = node.id;
+    await this.save(run);
+    this.armLimit(run.id, state, 0);
+    this.tellRequester(
+      run,
+      `Workflow "${run.workflow.name}" (run ${run.id}): "${node.label}" hit ${chatAgentLabel(hit.agent)}'s usage limit; the run resumes it at ${new Date(resumeAt).toLocaleString()}.`,
+    );
+  }
+
+  private armLimit(runId: string, state: WorkflowRunUsageLimit, minDelay: number): void {
+    this.clearLimit(runId);
+    const delay = Math.max(minDelay, state.resumeAt - Date.now());
+    // setTimeout's ceiling; a weekly limit can reset further out, so long waits are chained.
+    const max = 2 ** 31 - 1;
+    const timer = delay > max ? setTimeout(() => this.armLimit(runId, state, 0), max) : setTimeout(() => void this.resumeAfterLimit(runId), delay);
+    this.limitTimers.set(runId, timer);
+  }
+
+  private clearLimit(runId: string): void {
+    clearTimeout(this.limitTimers.get(runId));
+    this.limitTimers.delete(runId);
+  }
+
+  private async resumeAfterLimit(runId: string): Promise<void> {
+    this.limitTimers.delete(runId);
+    const run = await this.runs.get(runId);
+    if (!run || run.status !== "running" || !run.usageLimit || this.live.has(runId)) return;
+    this.tellRequester(run, `Workflow "${run.workflow.name}" (run ${run.id}): the usage limit should have reset; "${this.node(run, run.usageLimit.nodeId).label}" goes on.`);
+    void this.drive(run);
+  }
+
+  /** Throws for a step turn that ended on its agent's usage limit. */
+  private hit(sessionId: string, resetsAt: number | null, said: string): UsageLimitHit {
+    const agent = this.deps.sessions.get(sessionId)?.agent ?? "claude";
+    return new UsageLimitHit(agent, resetsAt, [sessionId], said);
+  }
+
+  /** The chats a resume carries on in, with their folders; null when one is gone (the step then starts afresh). */
+  private async resumedChats(ids: string[]): Promise<{ sessionId: string; workspace: Workspace }[] | null> {
+    const { workspaces } = await this.deps.workspaces.snapshot();
+    const found = ids.map((id) => {
+      const session = this.deps.sessions.get(id);
+      const workspace = session && workspaces.find((w) => w.id === session.workspaceId);
+      return session && workspace ? { sessionId: id, workspace } : null;
+    });
+    return found.length > 0 && found.every((f) => f !== null) ? (found as { sessionId: string; workspace: Workspace }[]) : null;
   }
 
   /** A limited outcome past the step's limit, or the same failure twice in a row. */
@@ -659,7 +852,11 @@ export class WorkflowEngine {
       const { index: _, ...verdict } = winner;
       return { ...verdict, sessionIds: [...sessionIds, ...helpers], ownSessionIds: sessionIds };
     }
-    const results = await Promise.all(sessionIds.map((id, i) => turn(id, i)));
+    // One session's limit is the step's: the others are stopped, as they share the account.
+    const results = await Promise.all(sessionIds.map((id, i) => turn(id, i))).catch((error: unknown) => {
+      if (limitHit(error)) for (const id of sessionIds) this.deps.pendingTurns.get(id)?.abort();
+      throw error;
+    });
     const summary =
       results.length === 1
         ? results[0]!.summary
@@ -1086,6 +1283,8 @@ export class WorkflowEngine {
   private async finish(run: WorkflowRun, status: "done" | "failed" | "stopped", why?: string): Promise<WorkflowRun> {
     run.status = status;
     run.waiting = null;
+    run.usageLimit = null;
+    this.clearLimit(run.id);
     run.endedAt = Date.now();
     // A failure partway (not an End that says "failed") is an interruption the windows offer to resume.
     if (status === "failed" && !run.experimentId && runResumable(run)) run.interrupted = true;
@@ -1155,6 +1354,29 @@ export class WorkflowEngine {
 }
 
 const withheld = (label: string) => `(withheld: "${label}" worked with local-only data, which this step may not see)`;
+
+/** The step run by another agent (its own model, or the one given), as a fallback runs it. */
+function withAgent(node: WorkflowNode, agent: ChatAgentId, model?: string): WorkflowNode {
+  const { agent: _, model: __, profileId: ___, ...config } = node.config;
+  return { ...node, config: { ...config, ...(agent !== "claude" ? { agent } : {}), ...(model?.trim() ? { model: model.trim() } : {}) } };
+}
+
+/** What a step session is told first when it goes on after a usage limit. */
+function limitPreface(mode: StepMode): string {
+  if (mode.resume) {
+    return "Your usage limit has reset. This step was cut short by it: carry on where you left off (what you already did is in this conversation and the folder), and finish the step as asked below.\n\n";
+  }
+  if (mode.takeover) {
+    const said = mode.takeover.said.trim();
+    return [
+      `You are taking over this step from ${chatAgentLabel(mode.takeover.from)}, which hit its usage limit partway. Its changes so far are already in the folder; check them and finish the step.`,
+      ...(said ? ["What it said last:", said.slice(-1500)] : []),
+      "",
+      "",
+    ].join("\n");
+  }
+  return "";
+}
 
 /** The structured result every session step must give. */
 function verdictSchema(outcomes: WorkflowOutcome[]): Record<string, unknown> {

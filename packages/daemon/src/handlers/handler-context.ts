@@ -89,6 +89,8 @@ export interface HandlerContext {
     usage?: WorkflowStepUsage;
     context?: WorkflowStepContext;
     tools: StepToolUse;
+    /** The turn ended on the agent's usage limit; `resetsAt` (epoch ms) when the provider said. */
+    limit?: { resetsAt: number | null };
   }>;
   /** Moves a chat to another workspace, or when its running turn ends. */
   moveSession(params: MoveSessionParams): Promise<MoveSessionResult>;

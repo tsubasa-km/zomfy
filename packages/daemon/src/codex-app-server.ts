@@ -288,10 +288,15 @@ export class CodexAppServer {
     if (method === 'turn/completed') {
       if (nativeTurn.status === 'interrupted') turn.finished.resolve({ stopReason: 'cancelled', usage: turn.usage })
       else if (nativeTurn.status === 'completed') turn.finished.resolve({ stopReason: 'end_turn', usage: turn.usage })
-      else turn.finished.reject(new Error(string(fields(nativeTurn.error).message) || turn.error || 'Codex did not complete the turn'))
+      else {
+        // The error notification may be the one that names the usage limit.
+        const native = codexErrorText(nativeTurn.error)
+        const text = turn.error && /usage limit/i.test(turn.error) ? turn.error : native || turn.error
+        turn.finished.reject(new Error(text || 'Codex did not complete the turn'))
+      }
       return
     }
-    if (method === 'error' && params.willRetry !== true) turn.error = string(fields(params.error).message)
+    if (method === 'error' && params.willRetry !== true) turn.error = codexErrorText(params.error)
     if (method === 'thread/tokenUsage/updated') {
       const usage = fields(fields(params.tokenUsage).last)
       if (typeof usage.inputTokens === 'number' && typeof usage.outputTokens === 'number') {
@@ -360,4 +365,17 @@ function mcpConfig(servers: acp.McpServer[]): { config: CodexFields; skipped: st
     return []
   }))
   return { config, skipped }
+}
+
+/**
+ * A Codex turn error's message; one whose `codexErrorInfo` says the usage limit was exceeded says so in
+ * words, so the turn's failure reads as a usage limit (usage-limit.ts) whatever the message is.
+ */
+export function codexErrorText(error: unknown): string {
+  const body = fields(error)
+  const message = string(body.message)
+  const info = body.codexErrorInfo
+  const limited = info === 'usageLimitExceeded' || 'usageLimitExceeded' in fields(info)
+  if (!limited || /usage limit/i.test(message)) return message
+  return message ? `Usage limit reached: ${message}` : 'Usage limit reached'
 }

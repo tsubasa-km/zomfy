@@ -6,13 +6,16 @@ import { WorkflowAgentStore } from "../workflow-agent-store.ts";
 import { WorkflowExperiments } from "../workflow-experiments.ts";
 import { suggestWorkflowChanges } from "../workflow-suggestions.ts";
 import type { HandlerContext } from "./handler-context.ts";
+import { loadHostSettings } from "../host-settings.ts";
 
 const workflows = new WorkflowStore();
 const agents = new WorkflowAgentStore();
 
 export function registerWorkflowHandlers(ctx: HandlerContext): void {
   const { handle } = ctx;
-  const engine = new WorkflowEngine(ctx, new WorkflowRunStore(), workflows, agents);
+  const engine = new WorkflowEngine(ctx, new WorkflowRunStore(), workflows, agents, {
+    hostDefault: async () => (await loadHostSettings()).workflowUsageLimit,
+  });
   void engine.recover();
   const experiments = new WorkflowExperiments(ctx, engine);
   void experiments.recover();

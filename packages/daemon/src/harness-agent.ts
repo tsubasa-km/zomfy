@@ -43,6 +43,7 @@ import { hostPath } from "./tui-agent-detection.ts";
 import { TurnAutoResume } from "./turn-auto-resume.ts";
 import { recoveryPrompt } from "./turn-recovery.ts";
 import { detectUsageLimit } from "./usage-limit.ts";
+import { FakeUsageLimit } from "./fake-usage-limit.ts";
 import { explainClaudeFailure, isClaudeSignedOut, signedOutNotice } from "./claude-executable.ts";
 import { registerTurnRecoveryHandlers } from "./handlers/turn-recovery-handlers.ts";
 import { AcpAgentSessions } from "./acp-agent-sessions.ts";
@@ -110,6 +111,15 @@ import { toolCallCommand, toolCallPaths } from "./conversation-messages.ts";
 
 const SPLIT_TOOL = `mcp__${MANAGER_MCP_SERVER_NAME}__split_work`;
 
+/** A failed turn's error as text, with the details an ACP error keeps in `data` (where an agent may name a usage limit). */
+function failureText(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof error === "object" && error && "message" in error ? String(error.message) : String(error);
+  const data = typeof error === "object" && error && "data" in error ? error.data : undefined;
+  if (data === undefined || data === null) return message;
+  const detail = typeof data === "string" ? data : JSON.stringify(data);
+  return detail && !message.includes(detail) ? `${message}: ${detail}` : message;
+}
+
 /** How a turn ended short, from the notice it left (a usage limit, an error), if it did. */
 function turnEndOf(updates: acp.SessionUpdate[]): TurnEndMeta | null {
   for (const update of [...updates].reverse()) {
@@ -130,6 +140,7 @@ export function createHarnessAgent(
   /** Maps a request's `ctx.client` to its window's connection client (see connection-clients.ts). */
   const connectionClients = new ConnectionClients();
   const pendingTurns = new Map<string, AbortController>();
+  const fakeUsageLimit = new FakeUsageLimit();
   // The TTL each Claude chat's last cache write had (prompt-cache-ttl.ts); the glow ends with it.
   const measuredCacheTtls = new Map<string, number>();
   /** What a project or thread chip names on this host (thread-mentions.ts). */
@@ -842,8 +853,9 @@ export function createHarnessAgent(
       log(`turn failed: ${error instanceof Error ? error.stack : String(error)}`);
       await keepUnansweredHandoff();
       // The failure stays in the transcript, not just this reply, and can offer Retry or Resume.
-      const raw = error instanceof Error ? error.message : String(error);
-      const limit = external ? undefined : detectUsageLimit({ text: raw });
+      const raw = failureText(error);
+      // Every agent's limit is one: Codex and other ACP agents say so in their error (workflow-usage-limits.md).
+      const limit = detectUsageLimit({ text: raw });
       const signedOut = !external && !limit && isClaudeSignedOut(raw);
       const title = signedOut ? signedOutNotice(raw) : ((external ? null : explainClaudeFailure(raw)) ?? raw);
       const failed: TurnEndMeta = limit
@@ -870,6 +882,26 @@ export function createHarnessAgent(
       if (finishing.has(session.id)) void finishAfterTurn(session.id);
       void mover.followAfterTurn(session.id).catch((error) => log(`${session.id} could not follow its project: ${String(error)}`));
     }
+  }
+
+  /** A step turn ZOMFY_FAKE_USAGE_LIMIT ends as a usage limit without calling the agent (fake-usage-limit.ts). */
+  async function fakeLimitedStepTurn(sessionId: string, text: string, origin: PromptOrigin | undefined, resetsAt: number) {
+    const limited: TurnEndMeta = { reason: "usage-limit", resetsAt };
+    await emit(sessionId, {
+      sessionUpdate: "user_message_chunk",
+      messageId: crypto.randomUUID(),
+      content: { type: "text", text },
+      ...(origin ? { _meta: { [PROMPT_ORIGIN_META]: origin } } : {}),
+    }).catch(() => undefined);
+    await emit(sessionId, {
+      sessionUpdate: "notice",
+      severity: "error",
+      title: `Usage limit reached (ZOMFY_FAKE_USAGE_LIMIT) · resets ${new Date(resetsAt).toLocaleTimeString()}`,
+      _meta: { [TURN_RECOVERY_META.turnEnd]: limited },
+    }).catch(() => undefined);
+    sessions.update(sessionId, { status: "error", yourTurnSince: Date.now() });
+    const tools: StepToolUse = { reads: [], edits: [], commands: [], skills: [], mcp: [], agents: [] };
+    return { stopReason: "end_turn" as const, text: "", structured: undefined, tools, limit: { resetsAt } };
   }
 
   /** A background task finished after the chat's turn: the chat takes the turn its process started. */
@@ -1038,16 +1070,27 @@ export function createHarnessAgent(
     splitBusy: (sessionId) => splits.busy(sessionId),
     async runStepTurn(sessionId, text, step, origin) {
       let result: { text: string; structured: unknown; usage?: WorkflowStepUsage; context?: WorkflowStepContext } = { text: "", structured: undefined };
-      stepTurns.set(sessionId, { step, onResult: (r) => (result = r) });
       // Other agents have no result hook: their reply is what they said this turn.
       const record = sessions.get(sessionId);
       const external = !!record?.agent && record.agent !== "claude";
+      const faked = fakeUsageLimit.take(record?.agent ?? "claude");
+      if (faked) return fakeLimitedStepTurn(sessionId, text, origin, faked.resetsAt);
+      stepTurns.set(sessionId, { step, onResult: (r) => (result = r) });
       // The step's MCP servers (a browser, say) reach other agents too, as servers of their session.
       if (external) acpAgents.setStepServers(sessionId, acpStdioServers(step.mcpServers, await hostPath()));
       const before = (await sessions.transcript(sessionId)).length;
       try {
-        const { stopReason } = await prompt({ sessionId, prompt: [{ type: "text", text }] }, askAnyClient, null, undefined, origin);
+        let stopReason: acp.StopReason;
+        try {
+          ({ stopReason } = await prompt({ sessionId, prompt: [{ type: "text", text }] }, askAnyClient, null, undefined, origin));
+        } catch (error) {
+          // A turn cut short by a usage limit is the workflow's to handle (workflow-usage-limits.md), not a failure.
+          const ended = turnEndOf((await sessions.transcript(sessionId)).slice(before));
+          if (ended?.reason !== "usage-limit") throw error;
+          stopReason = "end_turn";
+        }
         const turn = (await sessions.transcript(sessionId)).slice(before);
+        const ended = turnEndOf(turn);
         if (external) {
           const used = record ? acpAgents.for(record)?.lastUsage : null;
           result = {
@@ -1056,7 +1099,12 @@ export function createHarnessAgent(
             ...(used ? { usage: used } : {}),
           };
         }
-        return { stopReason, ...result, tools: stepToolUse(turn) };
+        return {
+          stopReason,
+          ...result,
+          tools: stepToolUse(turn),
+          ...(ended?.reason === "usage-limit" ? { limit: { resetsAt: ended.resetsAt }, text: result.text || agentText(turn) } : {}),
+        };
       } finally {
         stepTurns.delete(sessionId);
       }
