@@ -9,6 +9,7 @@ import { SettingsRow, SettingsSubsectionHeader, TextField } from './settings-for
 import { sortedHosts } from './HostsPane'
 import { ChatAgentLaunchSettings } from './ChatAgentLaunchSettings'
 import { ThreadTitleRow } from './ThreadTitleSettings'
+import { WorkflowUsageLimitRow } from './WorkflowUsageLimitSettings'
 import { HostAgentPicker, useHostAgentPick } from './HostAgentPicker'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -161,6 +162,14 @@ export function AgentsPane() {
         <div className="divide-y divide-border/40">
           {sortedHosts(hosts).map((host) => (
             <ThreadTitleRow key={host.id} host={host} />
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
+        <SettingsSubsectionHeader title={t('Workflows')} />
+        <div className="divide-y divide-border/40">
+          {sortedHosts(hosts).map((host) => (
+            <WorkflowUsageLimitRow key={host.id} host={host} />
           ))}
         </div>
       </div>

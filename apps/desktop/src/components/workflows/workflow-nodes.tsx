@@ -1,11 +1,12 @@
 import { memo } from 'react'
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
-import { Bot, CircleCheckBig, Flag, HardDrive, Lock, Play, Puzzle, ShieldCheck, SquareTerminal, RefreshCw, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Bot, CircleCheckBig, Hourglass, Flag, HardDrive, Lock, Play, Puzzle, ShieldCheck, SquareTerminal, RefreshCw, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { chatAgentLabel, type WorkflowNode, type WorkflowNodeKind } from '@zomfy/protocol'
 import { cn } from '@/lib/utils'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { CycleNode, PHASE_CLASSES, PHASE_LETTERS, phaseOf } from './workflow-cycles'
 import { DataNode } from './workflow-data-canvas'
+import { resumeTime } from './workflow-usage-limit'
 import { t } from '@/i18n/i18n'
 
 // One card per step: its kind's icon and colour, the label, and the line that matters for that kind
@@ -15,8 +16,10 @@ import { t } from '@/i18n/i18n'
 
 /** How a run went through the step, in a run's view. */
 export interface StepRunState {
-  /** The run is on this step: working on it, or waiting for the person here. */
-  now: 'running' | 'waiting' | null
+  /** The run is on this step: working on it, waiting for the person here, or paused on a usage limit. */
+  now: 'running' | 'waiting' | 'paused' | null
+  /** 'paused': when the run resumes the step. */
+  resumeAt?: number
   visits: number
   lastOutcome: string | null
   failed: boolean
@@ -117,6 +120,7 @@ function StepNode({ data, selected, type }: NodeProps<WorkflowCanvasNode>) {
           issue === 'error' && !selected && 'border-destructive/60',
           run?.now === 'running' && 'border-primary ring-4 ring-primary/25 motion-safe:animate-pulse',
           run?.now === 'waiting' && 'border-agent-question ring-4 ring-agent-question/25',
+          run?.now === 'paused' && 'border-status-warning ring-4 ring-status-warning/20',
           run && !run.now && run.visits === 0 && 'opacity-50',
           run?.failed && 'border-destructive'
         )}
@@ -201,7 +205,9 @@ function StepNode({ data, selected, type }: NodeProps<WorkflowCanvasNode>) {
               ? t('Working…')
               : run.now === 'waiting'
                 ? t('Waiting for you')
-                : `${run.visits}× · ${run.lastOutcome ?? (run.failed ? t('failed') : '—')}`}
+                : run.now === 'paused' && run.resumeAt
+                  ? <span className="inline-flex items-center gap-1 text-status-warning tabular-nums"><Hourglass className="size-3" />{resumeTime(run.resumeAt)}</span>
+                  : `${run.visits}× · ${run.lastOutcome ?? (run.failed ? t('failed') : '—')}`}
           </div>
         )}
         {type !== 'end' && <Handle id="out" type="source" position={Position.Right} className="!size-2.5 !border-border !bg-background" />}

@@ -1392,5 +1392,19 @@ export const PAGES: Record<string, string> = {
 
   // components/settings/SecretsPane.tsx (docs/specs/settings-host-agent-scope.md)
   '{agent} only': '{agent} のみ',
-  'Every agent': 'すべてのエージェント'
+  'Every agent': 'すべてのエージェント',
+  // components/workflows/workflow-usage-limit.tsx and Settings › Agents (docs/specs/workflow-usage-limits.md)
+  'On usage limit': '使用上限に達したら',
+  'On usage limit · {host}': '使用上限に達したら · {host}',
+  'Host default': 'ホストの既定',
+  'Wait and resume': 'リセットを待って再開',
+  'Switch agent': 'エージェントを切り替え',
+  'Stop the run': '実行を止める',
+  'Skip the step': 'ステップを飛ばす',
+  'Fallback agent': '切り替え先のエージェント',
+  'Fallback model': '切り替え先のモデル',
+  '{agent} usage limit · resumes {time}': '{agent} の使用上限 · {time} に再開',
+  '{from} hit its usage limit; {to} took over': '{from} が使用上限に達し、{to} が引き継ぎました',
+  '{agent} hit its usage limit': '{agent} が使用上限に達しました',
+  'Workflow stopped at a usage limit · {name}': '使用上限でワークフローが止まりました · {name}'
 }

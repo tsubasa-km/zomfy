@@ -22,6 +22,7 @@ import { WORKFLOW_EDGE_TYPES } from './workflow-route-edge'
 import { LoopViewPanel, loopDecor, useLoopView } from './workflow-loop-view'
 import { outcomeLabel } from './workflow-model'
 import { RUN_STATUS_CLASSES as STATUS_CLASSES, RUN_STATUS_LABELS as STATUS_LABELS } from './workflow-run-status'
+import { RunLimitMark, StepLimitMark } from './workflow-usage-limit'
 import { t } from '@/i18n/i18n'
 
 // A run of a workflow: the graph as it was when the run started, with where the run is now, how
@@ -58,7 +59,15 @@ function stepStates(run: WorkflowRun, asking: Set<string>): Map<string, StepRunS
     // An End is reached, not run: it has no step of its own.
     const reached = node.kind === 'end' && here && (run.status === 'done' || run.status === 'failed')
     states.set(node.id, {
-      now: (here && run.status === 'waiting') || needsYou ? 'waiting' : here && run.status === 'running' && open ? 'running' : null,
+      now:
+        here && run.status === 'running' && run.usageLimit
+          ? 'paused'
+          : (here && run.status === 'waiting') || needsYou
+            ? 'waiting'
+            : here && run.status === 'running' && open
+              ? 'running'
+              : null,
+      ...(here && run.status === 'running' && run.usageLimit ? { resumeAt: run.usageLimit.resumeAt } : {}),
       visits: reached ? 1 : done.length,
       lastOutcome: reached ? t('Reached') : last?.outcome ? outcomeLabel(last.outcome) : null,
       failed: !!last?.error
@@ -214,7 +223,7 @@ function RunPanel({ run, focusNode, onBack }: { run: HostedWorkflowRun; focusNod
             {t('Editor')}
           </Button>
           <span className={cn('ml-auto rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium', STATUS_CLASSES[run.status])} data-run-status={run.status}>
-            {STATUS_LABELS[run.status]}
+            {run.status === 'running' && run.usageLimit ? <RunLimitMark run={run} className="text-[11px]" /> : STATUS_LABELS[run.status]}
           </span>
           {live && (
             <Button variant="outline" size="sm" className="h-7" disabled={busy} onClick={() => void act(HARNESS_METHODS.workflowRunStop)}>
@@ -281,6 +290,7 @@ function RunPanel({ run, focusNode, onBack }: { run: HostedWorkflowRun; focusNod
         {steps.map((step) => (
           <div key={step.id} className="space-y-1 rounded-md border border-border p-2" data-run-step={step.nodeId}>
             <div className="flex items-center gap-2 text-xs">
+              <StepLimitMark step={step} />
               <span className="min-w-0 flex-1 truncate font-medium">{step.label}</span>
               {step.outcome && <span className="rounded bg-accent px-1 text-[10px] text-accent-foreground">{outcomeLabel(step.outcome)}</span>}
               {step.endedAt === null && !step.error && asking.has(step.id) && (

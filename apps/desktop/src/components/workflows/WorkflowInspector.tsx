@@ -29,6 +29,7 @@ import { WorkflowStepAgentField } from './WorkflowStepAgentField'
 import { WorkflowStepProfileField } from './WorkflowStepProfileField'
 import { WorkflowDataLinkPanel, WorkflowDataPanel } from './WorkflowDataInspector'
 import type { HostId } from '@/session-store'
+import { UsageLimitPolicyField } from './workflow-usage-limit'
 import { t } from '@/i18n/i18n'
 
 // The side panel: the selected step's or edge's settings, else the workflow's own name and its issues.
@@ -181,7 +182,7 @@ export function WorkflowInspector({
   multi: number
   onCycle: (id: string, patch: { label?: string; maxRounds?: number }) => void
   issues: WorkflowIssue[]
-  onWorkflow: (patch: Partial<Pick<Workflow, 'name' | 'description' | 'skipLoopConfirm' | 'permissionMode'>>) => void
+  onWorkflow: (patch: Partial<Pick<Workflow, 'name' | 'description' | 'skipLoopConfirm' | 'permissionMode' | 'onUsageLimit'>>) => void
   onNode: (id: string, patch: Partial<Omit<WorkflowNode, 'config'>> & { config?: Partial<WorkflowNodeConfig> }) => void
   onEdge: (id: string, patch: Partial<Pick<WorkflowEdge, 'outcome' | 'session'>>) => void
   onDelete: () => void
@@ -545,6 +546,9 @@ export function WorkflowInspector({
           />
         </Field>
       </div>
+      <Field label={t('On usage limit')}>
+        <UsageLimitPolicyField hostId={hostId} value={workflow.onUsageLimit} onChange={(onUsageLimit) => onWorkflow({ onUsageLimit })} allowDefault />
+      </Field>
       {unbounded.length > 0 && (
         <div className="space-y-2" data-workflow-unbounded>
           <p className="text-xs text-muted-foreground">{t('No round limit: {names}.', { names: unbounded.map((c) => c.label).join(', ') })}</p>

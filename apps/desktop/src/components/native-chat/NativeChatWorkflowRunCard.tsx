@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { outcomeLabel } from '@/components/workflows/workflow-model'
 import { WorkflowRunMerge } from '@/components/workflows/WorkflowRunMerge'
+import { RunLimitMark, StepLimitMark } from '@/components/workflows/workflow-usage-limit'
 import { t } from '@/i18n/i18n'
 
 // A workflow run started from this chat, live: where it is, each step's outcome, and the person's
@@ -70,7 +71,11 @@ export function NativeChatWorkflowRunCard({
       <div className="flex items-center gap-2">
         <WorkflowIcon className="size-4 shrink-0 text-chat-foreground-faint" />
         <span className="min-w-0 flex-1 truncate font-medium">{run.workflow.name}</span>
-        <span className={cn('text-xs font-medium', STATUS[run.status].tone)}>{STATUS[run.status].label}</span>
+        {run.status === 'running' && run.usageLimit ? (
+          <RunLimitMark run={run} />
+        ) : (
+          <span className={cn('text-xs font-medium', STATUS[run.status].tone)}>{STATUS[run.status].label}</span>
+        )}
       </div>
       <p className="line-clamp-2 text-xs text-chat-foreground-faint">{run.task}</p>
       <ol className="flex flex-wrap items-center gap-1 text-[11px]">
@@ -84,12 +89,19 @@ export function NativeChatWorkflowRunCard({
             )}
             title={step.summary || undefined}
           >
-            {step.label}
+            <StepLimitMark step={step} /> {step.label}
             {step.outcome ? ` · ${outcomeLabel(step.outcome)}` : step.endedAt === null ? ' · …' : ''}
           </li>
         ))}
         {live && current && !run.steps.some((s) => s.endedAt === null) && run.status === 'running' && (
-          <li className="rounded border border-primary px-1.5 py-0.5 text-primary">{current.label} · …</li>
+          <li
+            className={cn(
+              'rounded border px-1.5 py-0.5',
+              run.usageLimit ? 'border-status-warning/60 text-status-warning' : 'border-primary text-primary'
+            )}
+          >
+            {current.label} · {run.usageLimit ? <RunLimitMark run={run} className="text-[11px]" /> : '…'}
+          </li>
         )}
       </ol>
       <WorkflowRunMerge run={run} />

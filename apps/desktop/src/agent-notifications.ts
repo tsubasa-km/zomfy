@@ -54,3 +54,11 @@ export function notifyAutoResumed(sessionId: string): void {
     if (granted) sendNotification({ title: t('Usage limit reset: resumed · {workspace}', { workspace }), body: session.title })
   })
 }
+
+/** A workflow run stopped because a step's agent hit its usage limit (docs/specs/workflow-usage-limits.md). */
+export function notifyWorkflowUsageLimitStop(workflowName: string, reason: string): void {
+  if (!getSettings().notificationsEnabled) return
+  void ensurePermission().then((granted) => {
+    if (granted) sendNotification({ title: t('Workflow stopped at a usage limit · {name}', { name: workflowName }), body: reason })
+  })
+}

@@ -4,6 +4,7 @@ import { harnessRequest } from '@/daemon-connection'
 import type { HostId } from '@/session-store'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
+import { notifyWorkflowUsageLimitStop } from '@/agent-notifications'
 import { t } from '@/i18n/i18n'
 
 // A workflow run that was interrupted (a step failed, the app or its daemon closed under it) is
@@ -47,6 +48,8 @@ export async function resumeWorkflowRun(hostId: HostId, runId: string): Promise<
 function offer(hostId: HostId, run: WorkflowRun): void {
   if (WINDOW_ROLE !== 'main' || shown.has(run.id) || dismissed().has(run.id)) return
   shown.add(run.id)
+  // A usage limit stops a run while nobody watches it: the desktop says so too.
+  if (run.steps.at(-1)?.limit) notifyWorkflowUsageLimitStop(run.workflow.name, run.endReason ?? '')
   const id = `run-interrupted-${run.id}`
   toast.warning(t('Workflow "{name}" was interrupted', { name: run.workflow.name }), {
     id,
