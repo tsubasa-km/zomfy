@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-02
+* **Creation**: [Copy external files into the Explorer](specs/explorer-file-drop.md), done. The sidebar and tool drawer accept native file drops for local and WSL workspaces, outline the destination, and refresh the folder after copying. Existing files keep their contents when names collide.
+
 ## 2026-11-27
 * **Creation**: [Secrets agents can use but not see](specs/agent-secrets.md), done: Settings › Secrets & environment keeps API keys in the OS credential store (`zomfy-secrets`); a tunnel secret gives the agent a `zomfy-secret://NAME` placeholder and a base URL into a loopback tunnel that puts the value on requests to the bound upstream and redacts it on the way back; an environment secret is passed in plain, marked as weaker; values are redacted from session updates, `terminal_read` and the daemon log.
 * **Creation**: [New terminals and agents get the current user environment](specs/live-environment.md), done: the daemon re-reads HKLM/HKCU Environment (Windows) or a login-shell snapshot (macOS, Linux) for each new terminal, agent, hook and language server, and Reload environment forces it and looks for agent CLIs again.

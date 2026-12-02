@@ -61,7 +61,7 @@ fn local_shell_argv(shell: Option<&str>) -> Result<Vec<&'static str>, String> {
 }
 
 /// A WSL path as Windows sees it.
-fn wsl_unc(distro: &str, path: &str) -> String {
+pub(crate) fn wsl_unc(distro: &str, path: &str) -> String {
     format!(r"\\wsl.localhost\{distro}{}", path.replace('/', r"\"))
 }
 

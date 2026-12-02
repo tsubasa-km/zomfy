@@ -4,6 +4,7 @@ use tauri::window::Color;
 use tauri::Manager;
 
 mod daemon_process;
+mod explorer_drop;
 mod local_daemon;
 mod open_in;
 mod ssh_config;
@@ -56,6 +57,21 @@ async fn disconnect_ssh_host(target: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || ssh_daemon::disconnect(&target))
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn copy_dropped_files(
+    webview: tauri::Webview,
+    drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
+    host: String,
+    root: String,
+    dir: String,
+    paths: Vec<std::path::PathBuf>,
+) -> Result<explorer_drop::CopyResult, String> {
+    let sources = drops.take(webview.label(), &paths)?;
+    tauri::async_runtime::spawn_blocking(move || explorer_drop::copy_files(&host, &root, &dir, &sources))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// The bytes of an image file dropped on a chat from the OS (the webview gets only its path).
@@ -170,6 +186,12 @@ pub fn run() {
                 .with_denylist(&["dashboard"])
                 .build(),
         )
+        .manage(explorer_drop::ExplorerDrops::default())
+        .on_webview_event(|webview, event| {
+            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
+                webview.state::<explorer_drop::ExplorerDrops>().record(webview.label(), paths);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             ensure_local_daemon,
             wsl_distros,
@@ -179,6 +201,7 @@ pub fn run() {
             disconnect_ssh_host,
             open_workspace_in,
             read_dropped_image,
+            copy_dropped_files,
             set_tray_attention,
             set_minimize_to_tray,
             window_ready
