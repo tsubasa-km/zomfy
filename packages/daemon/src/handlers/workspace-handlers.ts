@@ -1,22 +1,25 @@
 import { HARNESS_METHODS, type WorkspaceSummary } from "@zomfy/protocol";
 import { readOrcaProjects } from "../orca-import.ts";
-import { effectiveHook, projectHookInfo, runArchiveHook, writeHookRunner } from "../project-hooks.ts";
+import { effectiveHook, layoutAwareHooks, layoutHookTargets, projectHookInfo, repoHook, writeHookRunner } from "../project-hooks.ts";
+import { worktreeBaseOf } from "../workspace-manager.ts";
 import { cloneRepository, createRepository, expandHome, projectCreationDefaults } from "../repo-bootstrap.ts";
 import { hostingAccounts } from "../hosting-account-service.ts";
 import { cloneAuth, giveAccount, inspectFolder, publishToGitHub } from "../project-accounts.ts";
 import { inspectWorkspace, workspaceSummary } from "../workspace-git-summary.ts";
 import { log } from "../log.ts";
 import { join } from "node:path";
-import { HARNESS_HOME, WORKSPACE_ROOT } from "../harness-home.ts";
+import { HARNESS_HOME } from "../harness-home.ts";
 import { loadHostSettings } from "../host-settings.ts";
 import { WorkspaceSizes } from "../workspace-sizes.ts";
-import { projectWorktreeRoot, WorktreeCleanup } from "../worktree-cleanup.ts";
+import { WorktreeCleanup } from "../worktree-cleanup.ts";
+import { sanitizeWorkspaceName } from "../worktree-naming.ts";
 import { folderAfterMove } from "../folder-paths.ts";
 import { existsSync } from "node:fs";
 import type { HandlerContext } from "./handler-context.ts";
 
 export function registerWorkspaceHandlers(ctx: HandlerContext): void {
   const { handle, workspaces, sessions, terminals, followFolder, splitBusy } = ctx;
+  const { runArchiveHook } = layoutAwareHooks((path) => workspaces.workspaceAt(path));
   const sizes = new WorkspaceSizes(join(HARNESS_HOME, "worktree-sizes.json"));
   const cleanup = new WorktreeCleanup({
     workspaces,
@@ -35,7 +38,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     splitBusy,
     runArchiveHook,
     hostPolicy: async () => (await loadHostSettings()).worktreeCleanup,
-    worktreeRoot: (project) => projectWorktreeRoot(project, WORKSPACE_ROOT),
+    worktreeRoot: (project) => join(worktreeBaseOf(project), sanitizeWorkspaceName(project.name)),
     statePath: join(HARNESS_HOME, "worktree-cleanup.json"),
   });
   // Tests make many agents; the policy runs only in a real daemon.
@@ -43,7 +46,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
 
   handle(HARNESS_METHODS.stateGet, () => workspaces.snapshot());
   handle(HARNESS_METHODS.projectAdd, async (p) => {
-    const project = await workspaces.addProject(expandHome(p.path), { requireGit: p.requireGit === true, displayName: p.displayName });
+    const project = await workspaces.addProject(expandHome(p.path), { requireGit: p.requireGit === true, displayName: p.displayName, repos: p.repos });
     return giveAccount(workspaces, hostingAccounts(), project, p.hostingAccount);
   });
   handle(HARNESS_METHODS.projectInspectFolder, (p) => inspectFolder(expandHome(p.path)));
@@ -59,7 +62,30 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
   handle(HARNESS_METHODS.workspaceCreate, async (p) => {
     const workspace = await workspaces.createWorkspace(p);
     const { project } = workspaces.requireWorkspace(workspace.id);
-    if (project.kind !== "git" || p.runSetup === false) return workspace;
+    if (p.runSetup === false) return workspace;
+    // A thread's folder of repositories: each worktree repository's setup in a terminal of its own (docs/specs/multi-repo-projects.md).
+    if (workspace.layout) {
+      let first: string | undefined;
+      for (const { folder, repo } of layoutHookTargets(project, workspace)) {
+        try {
+          const script = await repoHook(project, repo.path, "setup", folder);
+          if (!script) continue;
+          const launch = await writeHookRunner(project, folder, "setup", script, repo);
+          const terminal = await terminals.create({
+            workspaceId: workspace.id,
+            cwd: folder,
+            cols: 120,
+            rows: 30,
+            program: { argv: launch.argv, title: repo.path === "." ? "Setup" : `Setup · ${repo.path}`, env: launch.env },
+          });
+          first ??= terminal.id;
+        } catch (error) {
+          log(`setup for ${folder} did not start: ${String(error)}`);
+        }
+      }
+      return first ? { ...workspace, setupTerminalId: first } : workspace;
+    }
+    if (project.kind !== "git") return workspace;
     // Orca runs the setup script in a terminal of the new worktree, where the user can watch it.
     try {
       const script = await effectiveHook(project, "setup", workspace.path);
@@ -86,7 +112,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     const scratch = (await workspaces.snapshot()).workspaces.some((w) => w.id === p.workspaceId && w.scratch);
     if (!scratch) {
       const { workspace, project } = workspaces.requireWorkspace(p.workspaceId);
-      if (project.kind === "git" && !workspace.isPrimary) await runArchiveHook(project, workspace.path);
+      if ((project.kind === "git" || workspace.layout) && !workspace.isPrimary) await runArchiveHook(project, workspace.path);
     }
     // Its terminals hold the folder open on Windows; they go first.
     terminals.closeWorkspace(p.workspaceId);

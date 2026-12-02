@@ -9,6 +9,9 @@ import { WorkspaceManager } from "./workspace-manager.ts";
 import { findNestedRepos, layoutPrompt, layoutRootOf, makeLink, normalizeRepoPath, planLayout, unlinkLinksUnder } from "./repo-layout.ts";
 import { removeTree } from "./safe-remove.ts";
 import { finishWorktree } from "./worktree-finish.ts";
+import { layoutAwareHooks } from "./project-hooks.ts";
+import { WorktreeClaims } from "./worktree-claims.ts";
+import { guardedUse } from "./step-path-guard.ts";
 
 // docs/specs/multi-repo-projects.md, with temp repositories only: never the person's own repos,
 // ~/.zomfy or ~/zomfy. The layout is the real case's: an outer repository ignoring two nested ones.
@@ -306,5 +309,38 @@ describe("projects from before", () => {
     const back = await manager.updateProject(project.id, { repos: null });
     expect(back.repos).toBeUndefined();
     expect(back.startRepo).toBeUndefined();
+  });
+});
+
+describe("hooks and guards in a thread's folder", () => {
+  test("each worktree repository runs its own setup there; links run nothing", async () => {
+    const { manager, project } = await managerWith(outer, {
+      repos: [{ path: "lambda-migration", kind: "git", setup: "echo lambda> setup-ran.txt" }, { path: "cloudbizsystem", kind: "git", setup: "echo legacy> setup-ran.txt" }],
+      startRepo: "lambda-migration",
+    });
+    const workspace = await manager.createWorkspace({ projectId: project.id, name: "setup", branchName: "t/setup" });
+    const hooks = layoutAwareHooks((path) => manager.workspaceAt(path));
+    expect(await hooks.hasSetup(project, workspace.path)).toBe(true);
+    expect(await hooks.runSetupHook(project, workspace.path)).toBeNull();
+    expect((await readFile(join(workspace.path, "setup-ran.txt"), "utf8")).trim()).toBe("lambda");
+    expect(existsSync(join(legacy, "setup-ran.txt"))).toBe(false);
+    await manager.removeWorkspace({ workspaceId: workspace.id, force: true, deleteBranch: true });
+    expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
+  });
+
+  test("writing through a link is refused; the own worktree is not", async () => {
+    const { manager, project } = await managerWith(outer, {
+      repos: [{ path: "lambda-migration", kind: "git" }, { path: "cloudbizsystem", kind: "git" }],
+      startRepo: "lambda-migration",
+    });
+    const workspace = await manager.createWorkspace({ projectId: project.id, name: "guard", branchName: "t/guard" });
+    const claims = new WorktreeClaims({ projectWorkspaces: () => manager.projectWorkspaces(), chatsIn: () => [] });
+    const guards = claims.guards("s", workspace.id);
+    const edit = (path: string) => guardedUse(guards, "Write", { file_path: path }, workspace.path);
+    expect(edit("../cloudbizsystem/legacy.txt")).toContain("read-only link");
+    expect(edit(join(legacy, "legacy.txt"))).not.toBeNull();
+    expect(edit("app.txt")).toBeNull();
+    expect(claims.prompt(workspace.id)).toContain("mirrors their layout");
+    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
   });
 });

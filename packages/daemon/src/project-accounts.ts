@@ -1,4 +1,5 @@
 import { stat } from 'node:fs/promises'
+import { findNestedRepos } from './repo-layout.ts'
 import { basename } from 'node:path'
 import type { FolderInspection, HostingAccountRef, Project, PublishRepoParams } from '@zomfy/protocol'
 import { isGitRepository } from './git-cli.ts'
@@ -17,7 +18,8 @@ import type { WorkspaceManager } from './workspace-manager.ts'
 export async function inspectFolder(path: string): Promise<FolderInspection> {
   const exists = await stat(path).then((s) => s.isDirectory(), () => false)
   if (!exists) return { path, exists: false, kind: null, remote: null, hasRemote: false }
-  if (!(await isGitRepository(path))) return { path, exists: true, kind: 'folder', remote: null, hasRemote: false }
+  const nestedRepos = await findNestedRepos(path).catch(() => [] as string[])
+  if (!(await isGitRepository(path))) return { path, exists: true, kind: 'folder', remote: null, hasRemote: false, nestedRepos }
   // A folder just given a remote must not read as the remote-less one an earlier look cached.
   const { availability, remote } = await resolveHostingRemote(path, true)
   return {
@@ -25,7 +27,8 @@ export async function inspectFolder(path: string): Promise<FolderInspection> {
     exists: true,
     kind: 'git',
     remote: remote ? { provider: remote.provider, host: remote.host, repo: remote.path } : null,
-    hasRemote: availability.state !== 'no-remote' && availability.state !== 'not-git'
+    hasRemote: availability.state !== 'no-remote' && availability.state !== 'not-git',
+    nestedRepos
   }
 }
 

@@ -124,6 +124,11 @@ export class WorkspaceManager {
     return branch || (await this.baseRefOf(project))
   }
 
+  /** The workspace whose folder is `path`, as stored. */
+  workspaceAt(path: string): Workspace | undefined {
+    return this.state.workspaces.find((w) => samePath(w.path, path))
+  }
+
   isScratch(workspaceId: string | null): boolean {
     return this.state.workspaces.some((w) => w.id === workspaceId && w.scratch)
   }

@@ -149,7 +149,8 @@ export class WorkspaceSizes {
   }
 
   private async measure(workspace: Workspace): Promise<WorkspaceSize> {
-    const tree = await measureTree(workspace.path)
+    // A thread's folder of repositories counts as a whole; links are not followed (docs/specs/multi-repo-projects.md).
+    const tree = await measureTree(workspace.layout?.root ?? workspace.path)
     const size = { workspaceId: workspace.id, path: workspace.path, total: tree.total, dependencies: tree.dependencies, build: tree.build, measuredAt: this.now() }
     this.sizes.set(workspace.id, size)
     this.roots.set(workspace.id, { dependencyRoots: tree.dependencyRoots, buildRoots: tree.buildRoots })
