@@ -147,7 +147,6 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
         keywords: ['lsp', 'language server', 'completion', 'diagnostics', 'linter', 'typescript', 'python', 'pyright', 'ruff', 'rust-analyzer', 'gopls', 'clangd', 'eslint']
       },
       { title: t('Send message with'), keywords: ['chat', 'composer', 'enter', 'ctrl', 'cmd', 'send', 'newline'] },
-      { title: t('After sending'), keywords: ['chat', 'send', 'new chat', 'close tab', 'background', 'after sending'] },
       { title: t('Experimental: thread memos'), keywords: ['chat', 'memo', 'notes', 'markdown', 'experimental'] }
     ]
   },

@@ -306,7 +306,6 @@ export const SHELL: Record<string, string> = {
   'Delete {n}': '{n} 件を削除',
 
   // components/sidebar/ProjectChatList.tsx
-  'No threads yet': 'まだスレッドはありません',
 
   // components/sidebar/SidebarSearch.tsx
   'Search workspaces': 'フォルダーを検索',

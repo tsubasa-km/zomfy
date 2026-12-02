@@ -61,6 +61,9 @@ project's tabs.
   Activity mark (Background work running), nothing on a Quiet row, which stays one grey line. No
   state is named in words; the name is the mark's tooltip.
 - Rows do not repeat their project's name; a worktree's branch stays on its row.
+- A worktree no thread works in keeps a row of its own, so it can still be opened and cleaned up:
+  a branch mark and the branch's name, no sentence. A project with no thread is its card's header
+  alone, with nothing under it.
 
 ### Hosts are the threads', not the cards'
 
@@ -74,8 +77,6 @@ before its corner mark, the same machine icon as the New thread screen's host ch
 this computer, penguin for WSL or Linux, server for others), its tooltip the host's name. A card
 on one host shows no host mark. The hover card beside a row still names its host when it is not
 the default host.
-- A worktree no thread works in keeps its "no threads yet" row, and a project with no thread one
-  quiet line.
 
 ## The thread that needs the person glows
 
