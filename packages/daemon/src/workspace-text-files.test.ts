@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { chmod, mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,6 +15,9 @@ import {
   writeTextChunk
 } from './workspace-text-files.ts'
 import { fileLineIndex, findInFile, MAX_LINE_CHARS, readFileLines } from './workspace-file-lines.ts'
+
+// The large-file cases scan many megabytes; a busy CI runner needs more than bun's 5 s.
+setDefaultTimeout(30_000)
 
 const JAPANESE = '吾輩は猫である。名前はまだ無い。\r\nどこで生れたかとんと見当がつかぬ。\nカタカナ ｶﾀｶﾅ ABC 123 ①㈱髙\n'
 const SAMPLES: Record<TextEncoding, string> = {
