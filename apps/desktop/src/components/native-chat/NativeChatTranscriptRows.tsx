@@ -1,9 +1,10 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { NativeChatTranscriptRow, type TranscriptRowActions } from './NativeChatTranscriptRow'
 import type { TranscriptRowModel } from './native-chat-transcript-model'
+import { BLOCK_ROWS, firstShownBlock } from './transcript-blocks'
 
-/** Rows per block. A streamed chunk renders the last block's rows; the other blocks are skipped whole. */
-const BLOCK_ROWS = 25
+/** How long a transcript's width stays put before its skipped blocks are laid out at it again. */
+const RESIZE_SETTLE_MS = 250
 
 type RowsProps = {
   rows: TranscriptRowModel[]
@@ -18,10 +19,30 @@ type RowsProps = {
  * The transcript's rows in fixed blocks by index. A long chat has hundreds of rows, and a
  * streamed chunk changes only the last few: one element per block, rather than per row, is made
  * on each chunk, and a block whose rows are all the same objects as before is not rendered.
+ *
+ * A chat opens at its latest message, so it mounts with its last blocks only; the older ones are
+ * added above them one block at a time while the window is idle (docs/specs/fast-switching-and-chat-bottom.md,
+ * "Long chats mount from their end"). Mounting a 400-turn chat at once held the window for seconds.
  */
 export function NativeChatTranscriptRows(props: RowsProps) {
+  const count = props.rows.length
+  // Counted from the first rows it has: a chat often mounts before its transcript has loaded.
+  const [from, setFrom] = useState<number | null>(() => (count > 0 ? firstShownBlock(count) : null))
+  if (from === null && count > 0) setFrom(firstShownBlock(count))
+  useEffect(() => {
+    if (from === null || from === 0) return
+    const more = () => setFrom((start) => Math.max(0, (start ?? 0) - BLOCK_ROWS))
+    if (typeof requestIdleCallback === 'function') {
+      const id = requestIdleCallback(more, { timeout: 1000 })
+      return () => cancelIdleCallback(id)
+    }
+    const id = setTimeout(more, 16)
+    return () => clearTimeout(id)
+  }, [from])
   const blocks: React.ReactNode[] = []
-  for (let start = 0; start < props.rows.length; start += BLOCK_ROWS) blocks.push(<TranscriptBlock key={start} start={start} {...props} />)
+  for (let start = Math.min(from ?? count, firstShownBlock(count)); start < count; start += BLOCK_ROWS) {
+    blocks.push(<TranscriptBlock key={start} start={start} {...props} />)
+  }
   return blocks
 }
 
@@ -93,18 +114,27 @@ function SkippableBlock({ children }: { children: React.ReactNode }) {
       })
     }
     let width: number | null = null
+    let settle: ReturnType<typeof setTimeout> | undefined
     // A new width rewraps the text, so a skipped block's kept height would be wrong: it is laid
-    // out again (for a frame) before it may be skipped again.
+    // out again (for a frame) before it may be skipped again. While the width keeps changing (a
+    // pane's seam being dragged) that waits until it settles: laying out every block of every
+    // chat on each step of the drag held the window for seconds.
     const observer = new ResizeObserver(([entry]) => {
       const next = Math.round(entry?.contentRect.width ?? 0)
       if (next === width) return
-      if (width !== null) element.style.contentVisibility = 'visible'
+      const first = width === null
       width = next
-      skipLater()
+      clearTimeout(settle)
+      if (first) return skipLater()
+      settle = setTimeout(() => {
+        element.style.contentVisibility = 'visible'
+        skipLater()
+      }, RESIZE_SETTLE_MS)
     })
     observer.observe(element)
     return () => {
       observer.disconnect()
+      clearTimeout(settle)
       cancelAnimationFrame(frame)
     }
   }, [])
