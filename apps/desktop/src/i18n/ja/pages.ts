@@ -679,13 +679,6 @@ export const PAGES: Record<string, string> = {
   Light: 'ライト',
   '{zoomIn} / {zoomOut} from anywhere in the app.': 'アプリ内のどこからでも {zoomIn} / {zoomOut} で変更できます。',
   'Colors and typography for terminal tabs on every host.': 'すべてのホストのターミナルタブの配色と文字の設定です。',
-  // components/settings/InputEditingPane.tsx (after sending)
-  'After sending': '送信したあと',
-  "The chat's tab closes and New Chat opens, ready for the next task. The chat keeps running in the sidebar; the notice after sending opens it.":
-    'チャットのタブを閉じて「新しいチャット」画面に戻り、すぐ次の依頼を書けます。チャットはサイドバーで動き続け、送信後に出る通知から開けます。',
-  'The thread stays open, so you can watch the reply.': 'スレッドを開いたままにして、返答を見られます。',
-  'Stay in the thread': 'スレッドのまま',
-  'Go to New Thread': '新しいスレッドへ',
   // components/settings/InputEditingPane.tsx (thinking)
   'Show thinking': '思考の表示',
   'Thinking starts open when the reply after it is short and the thinking is long, since it likely holds the answer.':
@@ -697,6 +690,9 @@ export const PAGES: Record<string, string> = {
   'Always expanded': '常に開く',
   // lib/chat-after-send.ts
   'Message sent. The thread keeps running in the sidebar.': '送信しました。スレッドはサイドバーで動き続けます。',
+  // components/native-chat (Shift on the send button)
+  'Send and open a new thread': '送信して新しいスレッドを開く',
+  'Send and open a new thread ({key})': '送信して新しいスレッドを開く ({key})',
   // components/settings/TerminalPane.tsx (right-click)
   'Right-click': '右クリック',
   'Copies the selection, or pastes when nothing is selected, as in Windows Terminal. Shift+right-click, Shift+F10 or the … button at the top right of a terminal opens the menu.':
