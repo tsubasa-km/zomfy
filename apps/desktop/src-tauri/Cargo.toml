@@ -1,6 +1,6 @@
 [package]
 name = "zomfy-desktop"
-version = "0.2.68"
+version = "0.2.69"
 description = "Zomfy desktop"
 authors = []
 edition = "2024"
