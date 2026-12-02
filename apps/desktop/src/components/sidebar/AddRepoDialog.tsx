@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { NestedRepoChips } from '@/components/sidebar/ProjectRepos'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { open as openFolderPicker } from '@tauri-apps/plugin-dialog'
 import { FolderOpen, Globe, Loader2, Plus } from 'lucide-react'
@@ -109,6 +110,8 @@ export function AddRepoDialog() {
   const [cloneParents, setCloneParents] = useState<Record<HostId, string>>({})
   const [createParents, setCreateParents] = useState<Record<HostId, string>>({})
   const [path, setPath] = useState('')
+  /** Nested repositories picked to join the project (docs/specs/multi-repo-projects.md). */
+  const [pickedRepos, setPickedRepos] = useState<string[]>([])
   const [url, setUrl] = useState('')
   const [name, setName] = useState('')
   // null: the clone's folder follows the URL's repository name.
@@ -127,6 +130,7 @@ export function AddRepoDialog() {
     setCloneParents({})
     setCreateParents({})
     setPath('')
+    setPickedRepos([])
     setUrl(request.setup?.url ?? '')
     setName('')
     setCloneName(null)
@@ -270,7 +274,8 @@ export function AddRepoDialog() {
   const addFolder = () =>
     run(async () => {
       const where = path.trim()
-      const named = openDisplayName ? { displayName: openDisplayName } : {}
+      const included = pickedRepos.filter((r) => inspection?.nestedRepos?.includes(r))
+      const named = { ...(openDisplayName ? { displayName: openDisplayName } : {}), ...(included.length ? { repos: included } : {}) }
       // A daemon without inspectFolder, or Enter before it answered: the flow that asks before adding a non-Git folder.
       if (inspection == null) return addPickedProject(hostId, where, named)
       if (inspection?.kind === 'folder') return addFolderProject(hostId, where, named)
@@ -413,6 +418,13 @@ export function AddRepoDialog() {
                 onPick={picker ? () => void browse() : undefined}
                 onSubmit={() => void addFolder()}
                 displayName={setup ? null : displayNameField(openFolderName, canOpen, addFolder)}
+                nested={
+                  <NestedRepoChips
+                    found={inspection?.nestedRepos ?? []}
+                    picked={pickedRepos}
+                    onToggle={(repo) => setPickedRepos((list) => (list.includes(repo) ? list.filter((r) => r !== repo) : [...list, repo]))}
+                  />
+                }
                 account={accountField}
               />
             </TabsContent>

@@ -1,6 +1,7 @@
 import type { Project, Workspace } from "@zomfy/protocol";
 import { realpathSync } from "node:fs";
 import type { PathGuard } from "./step-path-guard.ts";
+import { layoutPrompt, repoMain } from "./repo-layout.ts";
 
 // One chat, one worktree: a chat sees its project's other worktrees but changes only its own. To
 // change another, it asks that worktree's chat (send_prompt), or claims it while every chat there is
@@ -43,7 +44,20 @@ export class WorktreeClaims {
         })),
       );
     const holder = workspaceId ? this.claims.get(workspaceId) : undefined;
-    const own = this.deps.projectWorkspaces().find((w) => w.workspace.id === workspaceId)?.workspace;
+    const found = this.deps.projectWorkspaces().find((w) => w.workspace.id === workspaceId);
+    const own = found?.workspace;
+    // docs/specs/multi-repo-projects.md: links in the thread's own folder are read-only, and so are the
+    // main checkouts they reach. A checkout holds the thread's worktrees, so it cannot be fenced by
+    // path; the agent's instructions say it is read-only.
+    if (own?.layout && found) {
+      for (const repo of own.layout.repos.filter((r) => r.mode === "link")) {
+        const reason = `Zomfy: ${repo.folder} is a read-only link to the main checkout of ${repo.path}; changing it would change the main checkout. Call claim_worktree with repo "${repo.path}" to get a worktree of it on your branch.`;
+        others.push({ path: repo.folder, name: repo.path, allow: "read", reason });
+      }
+      for (const repo of own.layout.repos.filter((r) => r.mode === "link")) {
+        others.push({ path: repoMain(found.project, repo.path), name: repo.path, allow: "read", reason: `Zomfy: ${repoMain(found.project, repo.path)} is the main checkout of ${repo.path}; read it, but change only your own worktree.` });
+      }
+    }
     // Another chat holds this worktree for now: wait for it rather than edit underneath it.
     if (!holder || holder === sessionId || !own) return others;
     const reason = "Zomfy: another chat has claimed this worktree for its current turn; wait for it to finish before changing files.";
@@ -52,6 +66,13 @@ export class WorktreeClaims {
 
   /** What the chat should know about the worktrees around it, or null outside a multi-worktree project. */
   prompt(workspaceId: string | null): string | null {
+    const found = this.deps.projectWorkspaces().find((w) => w.workspace.id === workspaceId);
+    const layout = found ? layoutPrompt(found.project, found.workspace) : null;
+    const rest = this.siblingPrompt(workspaceId);
+    return [layout, rest].filter((p): p is string => !!p).join("\n\n") || null;
+  }
+
+  private siblingPrompt(workspaceId: string | null): string | null {
     const siblings = this.siblings(workspaceId).filter((w) => this.deps.listed?.(w.workspace.id) !== false);
     if (siblings.length === 0) return null;
     const own = this.deps.projectWorkspaces().find((w) => w.workspace.id === workspaceId)?.workspace;

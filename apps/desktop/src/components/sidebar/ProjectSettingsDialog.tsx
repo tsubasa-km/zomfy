@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { isTauri } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
-import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo } from '@zomfy/protocol'
+import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectRepo } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
@@ -10,6 +10,7 @@ import { catalogEntryOf, renameProject } from '@/stores/project-catalog-store'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { BundledSkillsSettings } from '@/components/sidebar/BundledSkillsSettings'
 import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
+import { ProjectReposField } from '@/components/sidebar/ProjectRepos'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -44,6 +45,10 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [branches, setBranches] = useState<BranchList | null>(null)
   const [hooks, setHooks] = useState<ProjectHookInfo | null>(null)
   const [account, setAccount] = useState<HostingAccountRef | null>(null)
+  const [repos, setRepos] = useState<ProjectRepo[]>([])
+  const [startRepo, setStartRepo] = useState('.')
+  /** Nested git repositories under the project's folder (docs/specs/multi-repo-projects.md). */
+  const [foundRepos, setFoundRepos] = useState<string[]>([])
   /** undefined while asking the daemon; null without a GitHub or GitLab remote. */
   const [remote, setRemote] = useState<HostingRemoteInfo | null | undefined>(undefined)
   const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.workspaces.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
@@ -51,7 +56,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
 
   // What the project has saved, as the form holds it: Save is offered only when the form differs.
   const saved = formOf(project)
-  const form: ProjectForm = { folder, displayName, baseRef, worktreeRoot, setup, archive, finishWith, agentWorkflows, agentSplitWork, mergeTarget, cleanupMode, claudeChrome, account }
+  const form: ProjectForm = { folder, displayName, baseRef, worktreeRoot, setup, archive, finishWith, agentWorkflows, agentSplitWork, mergeTarget, cleanupMode, claudeChrome, account, repos, startRepo }
   const { dirty, saving, save: submit } = useSaveState(saved, form, save)
 
   useEffect(() => {
@@ -72,7 +77,16 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setBranches(null)
     setHooks(null)
     setAccount(saved.account)
+    setRepos(saved.repos)
+    setStartRepo(saved.startRepo)
+    setFoundRepos([])
     setRemote(undefined)
+    if (project) {
+      void harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: project.path }, project.hostId).then(
+        (inspection) => setFoundRepos(inspection.nestedRepos ?? []),
+        () => undefined
+      )
+    }
     if (project?.kind === 'git') {
       // docs/specs/project-hosting-accounts.md; an older daemon has no accounts, and the field stays away.
       void harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path: project.path }, project.hostId).then(setRemote, () => setRemote(undefined))
@@ -121,6 +135,9 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
             ...(shared ? {} : { displayName: ownName ? '' : displayName }),
             agentWorkflows,
             claudeChrome: claudeChrome === 'host' ? null : claudeChrome === 'on',
+            ...(sameRepos(repos, saved.repos) && startRepo === saved.startRepo
+              ? {}
+              : { repos: repos.map((r) => ({ path: r.path, kind: r.kind, ...(r.setup?.trim() ? { setup: r.setup.trim() } : {}) })), startRepo: startRepo === '.' ? null : startRepo }),
             ...(project.kind === 'git'
               ? {
                   defaultBaseRef: baseRef,
@@ -174,6 +191,20 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                 </Button>
               )}
             </div>
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label className={fieldLabel}>{t('Repositories')}</Label>
+            <ProjectReposField
+              projectName={project ? projectLabel(project) : ''}
+              ownKind={project?.kind ?? 'git'}
+              repos={repos}
+              startRepo={startRepo}
+              found={foundRepos}
+              onChange={(next, start) => {
+                setRepos(next)
+                setStartRepo(start)
+              }}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="project-display-name" className={fieldLabel}>
@@ -391,6 +422,12 @@ type ProjectForm = {
   cleanupMode: 'host' | 'on' | 'off'
   claudeChrome: 'host' | 'on' | 'off'
   account: HostingAccountRef | null
+  repos: ProjectRepo[]
+  startRepo: string
+}
+
+function sameRepos(a: ProjectRepo[], b: ProjectRepo[]): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
 }
 
 /** The form's fields as the project has them saved. */
@@ -408,7 +445,9 @@ function formOf(project: HostedProject | null): ProjectForm {
     mergeTarget: project?.mergeTarget ?? '',
     cleanupMode: project?.cleanup?.deleteMerged === undefined ? 'host' : project.cleanup.deleteMerged ? 'on' : 'off',
     claudeChrome: project?.claudeChrome === undefined ? 'host' : project.claudeChrome ? 'on' : 'off',
-    account: project?.hostingAccount ?? null
+    account: project?.hostingAccount ?? null,
+    repos: project?.repos ?? [],
+    startRepo: project?.startRepo ?? '.'
   }
 }
 

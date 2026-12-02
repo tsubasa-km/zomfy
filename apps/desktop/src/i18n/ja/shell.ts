@@ -1495,4 +1495,13 @@ export const SHELL: Record<string, string> = {
   'Scheduled wake-up': '予約した再開',
   'Quiet after': '「静か」に移すまで',
   Never: '移さない',
+  Repositories: 'リポジトリ',
+  'Include in the project': 'プロジェクトに含める',
+  'Included in the project': 'プロジェクトに含めています',
+  'New threads start here': '新しいスレッドはここで始まります',
+  'Start new threads here': '新しいスレッドをここで始める',
+  'Setup command': 'セットアップコマンド',
+  'Setup command for {repo}': '{repo} のセットアップコマンド',
+  'Remove {repo}': '{repo} を外す',
+  'Repository path, relative to the project folder': 'プロジェクトのフォルダーから見たリポジトリのパス',
 }

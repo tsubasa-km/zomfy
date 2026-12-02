@@ -140,6 +140,8 @@ export const MANAGER_TOOLS = [
         projectId: str('Project (from list_workspaces).'),
         name: str('Workspace name; also names the branch.'),
         baseRef: str("Ref to branch from; defaults to the project's base."),
+        startIn: str('In a project with repositories (list_workspaces shows them): the repository the agent starts in.'),
+        repos: { type: 'array', items: { type: 'string' }, description: 'In a project with repositories: more repositories to check out on the branch from the start; the rest are read-only links.' },
         agent: str('Agent id; defaults to claude.'),
         prompt: str('First prompt for the agent.')
       },
@@ -253,11 +255,13 @@ export const MANAGER_TOOLS = [
   {
     name: 'claim_worktree',
     description:
-      "Lets you change another worktree of your project until your turn ends. Every chat working there must be idle; while you hold it they may only read. Prefer asking that worktree's chat with send_prompt when the change is theirs to make.",
+      "Lets you change another worktree of your project until your turn ends. Every chat working there must be idle; while you hold it they may only read. Prefer asking that worktree's chat with send_prompt when the change is theirs to make. With repo instead: turns a read-only repository of your own worktree into a worktree on your branch, for the rest of the thread.",
     inputSchema: {
       type: 'object',
-      properties: { workspaceId: str('The other worktree, as your instructions or list_workspaces give it.') },
-      required: ['workspaceId']
+      properties: {
+        workspaceId: str('The other worktree, as your instructions or list_workspaces give it.'),
+        repo: str("In a project with repositories: a repository of your own worktree that is a read-only link or checkout, to change from now on on your branch (give it instead of workspaceId).")
+      }
     },
     readOnly: false,
     selfOnly: true

@@ -32,7 +32,7 @@ import { releaseFinishedTurn, runClaudeTurn, type StepOptions } from "./claude-t
 import { WorktreeClaims } from "./worktree-claims.ts";
 import { finishWorktree } from "./worktree-finish.ts";
 import { hostingContext } from "./handlers/hosting-handlers.ts";
-import { effectiveHook, runArchiveHook, runSetupHook } from "./project-hooks.ts";
+import { layoutAwareHooks, layoutHookTargets, runRepoSetup } from "./project-hooks.ts";
 import { restoreFreedWorkspace } from "./worktree-cleanup.ts";
 import { HELPER_RESULT_SCHEMA, helperResult, reportIn, splitWorkHint } from "./split-work.ts";
 import { SplitStore } from "./split-store.ts";
@@ -161,6 +161,8 @@ export function createHarnessAgent(
   /** Chats whose permission asks are answered "allow" for the person (a workflow's steps). */
   const autoApprove = new Set<string>();
   // Made before anything that uses it; what it is given is only called once turns and tools run.
+  // A thread's folder of repositories runs each worktree repository's own hooks (docs/specs/multi-repo-projects.md).
+  const { runSetupHook, runArchiveHook, hasSetup } = layoutAwareHooks((path) => workspaces.workspaceAt(path));
   const splits = new SplitCoordinator({
     sessions,
     workspaces,
@@ -303,8 +305,23 @@ export function createHarnessAgent(
     route: async (caller, _tool, args) => {
       const session = sessions.get(caller);
       const workspaceId = typeof args.workspaceId === "string" ? args.workspaceId : "";
+      const repo = typeof args.repo === "string" ? args.repo.trim() : "";
       if (!session) return { result: "Unknown chat.", isError: true };
       if (splits.isHelper(caller)) return { result: "A split_work helper changes only its own worktree.", isError: true };
+      // docs/specs/multi-repo-projects.md: a repository of this thread's own folder becomes a worktree on its branch.
+      if (repo && (!workspaceId || workspaceId === session.workspaceId)) {
+        if (!session.workspaceId) return { result: "This chat has no worktree of its own.", isError: true };
+        try {
+          const { workspace, project, repo: claimed } = await workspaces.claimRepo(session.workspaceId, repo);
+          const target = layoutHookTargets(project, workspace).find((t) => t.repo.path === claimed.path);
+          const failed = target ? await runRepoSetup(project, target.folder, target.repo) : null;
+          return {
+            result: `${claimed.folder} is now a git worktree of ${claimed.path} on branch ${claimed.branch}; change it there. finish_worktree brings it home with the rest.${failed ? ` Its setup failed: ${failed}` : ""}`,
+          };
+        } catch (error) {
+          return { result: error instanceof Error ? error.message : String(error), isError: true };
+        }
+      }
       try {
         return { result: claims.claim(caller, session.workspaceId, workspaceId) };
       } catch (error) {
@@ -681,7 +698,7 @@ export function createHarnessAgent(
           workspaces,
           session.workspaceId,
           runSetupHook,
-          async (project, path) => !!(await effectiveHook(project, "setup", path)),
+          hasSetup,
           (title) => emit(session.id, { sessionUpdate: "notice", severity: "info", title }).catch(() => undefined),
         ).catch((error) => {
           log(`putting back ${session.workspaceId} failed: ${String(error)}`);
