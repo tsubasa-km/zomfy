@@ -1,11 +1,14 @@
 // A private copy of the UI in headless Edge, with its own daemon, state and playground repo, so
 // several people (or agents) can test side by side without touching the real app or each other.
-//   bun scripts/preview.ts start <slot 1-9> [--prod] [--seed] [--report-to <session id>]
+//   bun scripts/preview.ts start <slot 1-9> [--prod] [--profile] [--seed [--heavy]] [--report-to <session id>]
 //                                             prints ports, then keeps running;
 //                                             --prod serves a production build (as the app ships)
-//                                             instead of the dev server, for timing startup; --seed
+//                                             instead of the dev server, for timing startup; --profile
+//                                             a production build with React's profiling build, unminified,
+//                                             and the stores on window.__zomfyPerf (scripts/perf-panes.ts); --seed
 //                                             first fills its home with projects and threads
-//                                             (scripts/seed-preview.ts); the feedback overlay's Send
+//                                             (scripts/seed-preview.ts; --heavy: as many as a long-used
+//                                             app, with long transcripts); the feedback overlay's Send
 //                                             reports to the chat --report-to names, by default the
 //                                             one whose agent runs this ($ZOMFY_SESSION_ID), in the
 //                                             person's own Zomfy (docs/specs/dev-feedback-overlay.md)
@@ -19,7 +22,8 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const [command, slotArg, ...flags] = process.argv.slice(2);
-const prod = flags.includes("--prod");
+const profile = flags.includes("--profile");
+const prod = profile || flags.includes("--prod");
 const seeded = flags.includes("--seed");
 const reportFlag = flags.indexOf("--report-to");
 // The chat the overlay's feedback goes to, and the daemon it is on: the person's, read before
@@ -28,7 +32,7 @@ const reportTo = (reportFlag === -1 ? undefined : flags[reportFlag + 1]) || proc
 const realDaemon = join(process.env.ZOMFY_HOME || join(homedir(), ".zomfy"), "daemon.json");
 const slot = Number(slotArg);
 if (!["start", "stop"].includes(command ?? "") || !(slot >= 1 && slot <= 9)) {
-  console.error("usage: bun scripts/preview.ts start|stop <slot 1-9> [--prod] [--seed]");
+  console.error("usage: bun scripts/preview.ts start|stop <slot 1-9> [--prod] [--profile] [--seed [--heavy]]");
   process.exit(2);
 }
 
@@ -68,7 +72,7 @@ const legacyHome = join(tmpdir(), `acp-harness-preview-${slot}`); // legacy
 if (!existsSync(home) && existsSync(legacyHome)) await cp(legacyHome, home, { recursive: true, verbatimSymlinks: true });
 await mkdir(home, { recursive: true });
 if (seeded) {
-  const seeding = spawnSync("bun", ["scripts/seed-preview.ts", String(slot)], { cwd: desktopDir, stdio: ["ignore", "ignore", "inherit"], windowsHide: true });
+  const seeding = spawnSync("bun", ["scripts/seed-preview.ts", String(slot), ...(flags.includes("--heavy") ? ["--heavy"] : [])], { cwd: desktopDir, stdio: ["ignore", "ignore", "inherit"], windowsHide: true });
   if (seeding.status !== 0) throw new Error("seeding failed");
 }
 const env = {
@@ -112,6 +116,7 @@ const viteEnv = {
   VITE_HARNESS_DAEMON: connection,
   ZOMFY_FEEDBACK_REPORT_TO: reportTo,
   ZOMFY_FEEDBACK_DAEMON: realDaemon,
+  ...(profile ? { ZOMFY_PROFILE_BUILD: "1", VITE_ZOMFY_PERF: "1" } : {}),
 };
 const dist = join(home, "dist");
 if (prod) {
