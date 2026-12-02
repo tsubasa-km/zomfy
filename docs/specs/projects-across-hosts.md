@@ -32,10 +32,29 @@ host meant "Add workspace on another host…" in that menu.
   catalog** (`packages/protocol/src/project-catalog.ts`), kept by this computer's daemon. Its
   **locations** are the host projects that hold it, at most one per host in practice; the first is
   its main location (its name, its workflows, where its lead agent runs). The sidebar shows one card
-  per catalog project; the project picker one row.
+  per catalog project, whatever hosts it is on, and no host on the card; the project picker one row.
 - A project is **set up on a host** when one of its locations is on that host: the repository
   cloned there, or a folder added there, and placed in the project
   (`projectCatalogPlace`).
+
+## When two host projects are the same project
+
+Two host projects are one project when they are locations of one catalog entry; nothing else in
+the window (the sidebar's cards, the project picker, the New thread screen) groups them. What puts
+them in one entry:
+
+- **Set up from the project**: the setup dialog places what it adds or clones into the project.
+- **The same remote**: a git host project that the catalog holds on its own, whose GitHub or
+  GitLab remote (`hostingRemoteOf` on its folder: provider, host and repository path, compared
+  without case) is the remote of a project on another host, joins that project, so a repository
+  cloned on two hosts by hand is one card. The window reads each git host project's remote once
+  per run (`stores/project-catalog-store.ts`), and matches in the hosts' order: the host listed
+  first keeps the main location.
+- It joins **once**: this computer remembers each location it has looked at
+  (`localStorage`, `zomfy.catalogRemoteMatched`), so **Detach from {project}** stays detached.
+  A host project never joins a project that already has a location on its own host, and a folder
+  project or one with no GitHub or GitLab remote joins only by hand.
+- A name alone (two folders both called `app`) never makes them one.
 
 ## What "a thread runs on host H in project P" means
 
