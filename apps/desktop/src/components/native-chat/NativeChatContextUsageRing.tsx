@@ -115,7 +115,7 @@ function ContextCardCompact({ session }: { session: Session }) {
       onMouseDown={(event) => event.preventDefault()}
       onClick={compact.compact}
       data-context-compact={compact.state}
-      className="flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+      className="flex h-6 shrink-0 items-center gap-1 rounded-md whitespace-nowrap border border-border px-2 text-[11px] text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
     >
       {compact.busy ? <Loader2 className="size-3 animate-spin" /> : <Shrink className="size-3" />}
       {compact.label}
@@ -183,14 +183,14 @@ export function NativeChatContextUsageRing({ usage, chat, session }: { usage: Co
           side="top"
           align="end"
           sideOffset={8}
-          className="w-72 select-none"
+          className="w-80 select-none"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
           <div className="p-4">
-            <div className="flex items-center gap-3 text-sm">
-              <span className="font-medium text-foreground">{t('Context')}</span>
-              <span className="mr-auto text-muted-foreground tabular-nums">
+            <div className="flex items-center gap-2 text-sm">
+              <span className="shrink-0 font-medium whitespace-nowrap text-foreground">{t('Context')}</span>
+              <span className="mr-auto shrink-0 text-xs text-muted-foreground tabular-nums">
                 {used}/{window}
               </span>
               {session ? <ContextCardCompact session={session} /> : null}
