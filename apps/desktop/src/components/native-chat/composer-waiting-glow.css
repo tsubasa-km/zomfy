@@ -1,13 +1,10 @@
 /* docs/specs/composer-waiting-glow.md: the composer's border while its chat waits for the person.
    Every rule hangs on [data-waiting-glow], set only while waiting, so an idle composer animates
-   nothing. The glow recolors the 1px border and adds at most a box-shadow: nothing moves. A tab
-   or file dragged over the box (data-tab-drop-hover) shows the drop ring instead. */
-
-@property --composer-glow-angle {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: 0deg;
-}
+   nothing. The glow is a ring drawn over the element's 1px border by its ::before, plus at most a
+   shadow: nothing moves. What moves is the ring's filter or opacity only, which the compositor
+   animates by itself: a glowing element is not restyled or repainted frame by frame, however
+   many glow at once (sidebar rows, cards, composers). A tab or file dragged over the box
+   (data-tab-drop-hover) shows the drop ring instead. */
 
 [data-waiting-glow] {
   --composer-glow-surface: var(--chat-composer-surface);
@@ -15,31 +12,60 @@
   --composer-glow-base-shadow: 0 2px 10px rgb(0 0 0 / 0.04);
 }
 
-/* Softened toward the resting border so the ring reads as a hint, not a banner. */
+/* The ring's box: exactly the element's border box. A paint-contained box (the composer) would
+   clip it at its padding box, so the containment gives way while it glows. */
+[data-waiting-glow='rainbow']:not([data-tab-drop-hover]),
+[data-waiting-glow='pulse']:not([data-tab-drop-hover]) {
+  position: relative;
+  contain: none;
+}
+
+[data-waiting-glow='rainbow']:not([data-tab-drop-hover])::before,
+[data-waiting-glow='pulse']:not([data-tab-drop-hover])::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Softened toward the resting border so the ring reads as a hint, not a banner. The colours run
+   around the ring by turning their hue: as the gradient is a hue wheel, that is the gradient
+   turning, at the compositor's cost instead of a restyle per frame. */
 [data-waiting-glow='rainbow']:not([data-tab-drop-hover]) {
   --composer-glow-mix: 78%;
   border-color: transparent;
-  background:
-    linear-gradient(var(--composer-glow-surface), var(--composer-glow-surface)) padding-box,
-    conic-gradient(
-        from var(--composer-glow-angle),
-        color-mix(in oklab, #f87171 var(--composer-glow-mix), var(--chat-composer-border)),
-        color-mix(in oklab, #fbbf24 var(--composer-glow-mix), var(--chat-composer-border)),
-        color-mix(in oklab, #4ade80 var(--composer-glow-mix), var(--chat-composer-border)),
-        color-mix(in oklab, #38bdf8 var(--composer-glow-mix), var(--chat-composer-border)),
-        color-mix(in oklab, #a78bfa var(--composer-glow-mix), var(--chat-composer-border)),
-        color-mix(in oklab, #f472b6 var(--composer-glow-mix), var(--chat-composer-border)),
-        color-mix(in oklab, #f87171 var(--composer-glow-mix), var(--chat-composer-border))
-      )
-      border-box;
+}
+
+[data-waiting-glow='rainbow']:not([data-tab-drop-hover])::before {
+  padding: 1px;
+  background: conic-gradient(
+    color-mix(in oklab, #f87171 var(--composer-glow-mix), var(--chat-composer-border)),
+    color-mix(in oklab, #fbbf24 var(--composer-glow-mix), var(--chat-composer-border)),
+    color-mix(in oklab, #4ade80 var(--composer-glow-mix), var(--chat-composer-border)),
+    color-mix(in oklab, #38bdf8 var(--composer-glow-mix), var(--chat-composer-border)),
+    color-mix(in oklab, #a78bfa var(--composer-glow-mix), var(--chat-composer-border)),
+    color-mix(in oklab, #f472b6 var(--composer-glow-mix), var(--chat-composer-border)),
+    color-mix(in oklab, #f87171 var(--composer-glow-mix), var(--chat-composer-border))
+  );
+  /* Only the 1px ring: the padding box is cut out. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
   animation: composer-glow-turn 6s linear infinite;
 }
 
+/* The border holds the accent's resting colour; the ring and its halo breathe over it. */
 [data-waiting-glow='pulse']:not([data-tab-drop-hover]) {
-  border-color: color-mix(in oklab, var(--highlight) 60%, var(--chat-composer-border));
-  box-shadow:
-    0 0 0 2px color-mix(in oklab, var(--highlight) 12%, transparent),
-    var(--composer-glow-base-shadow);
+  border-color: color-mix(in oklab, var(--highlight) 30%, var(--chat-composer-border));
+}
+
+[data-waiting-glow='pulse']:not([data-tab-drop-hover])::before {
+  border: 1px solid var(--highlight);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--highlight) 22%, transparent);
+  opacity: 0.5;
   animation: composer-glow-pulse 2.4s ease-in-out infinite;
 }
 
@@ -52,29 +78,32 @@
 
 @keyframes composer-glow-turn {
   to {
-    --composer-glow-angle: 360deg;
+    filter: hue-rotate(360deg);
   }
 }
 
 @keyframes composer-glow-pulse {
   0%,
   100% {
-    border-color: color-mix(in oklab, var(--highlight) 30%, var(--chat-composer-border));
-    box-shadow:
-      0 0 0 0 color-mix(in oklab, var(--highlight) 0%, transparent),
-      var(--composer-glow-base-shadow);
+    opacity: 0;
   }
   50% {
-    border-color: var(--highlight);
-    box-shadow:
-      0 0 0 3px color-mix(in oklab, var(--highlight) 22%, transparent),
-      var(--composer-glow-base-shadow);
+    opacity: 1;
   }
+}
+
+/* A window out of sight (minimised, another desktop) runs no glow at all (composer-waiting-glow.ts). */
+[data-window-hidden] [data-waiting-glow]::before {
+  animation-play-state: paused;
 }
 
 /* Rainbow stands still and the pulse holds its middle. */
 @media (prefers-reduced-motion: reduce) {
   [data-waiting-glow] {
+    animation: none;
+  }
+
+  [data-waiting-glow]::before {
     animation: none;
   }
 }

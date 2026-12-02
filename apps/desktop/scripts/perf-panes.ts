@@ -115,14 +115,24 @@ async function waitFor(test: string, ms: number): Promise<void> {
 
 // ---- Layout: four panes, long chats of several projects, terminals and file tabs ----
 const P = "window.__zomfyPerf";
-const setup = await evaluate(`(async () => {
+const keepLayout = args.includes("--keep-layout");
+const setup = keepLayout
+  ? await evaluate(`(() => {
+      const L = ${P}.layout.layoutFor(${P}.layout.WINDOW_TABS)
+      const of = (id) => Object.values(L.groups).find((g) => g.tabOrder.includes(id))?.id
+      return { groups: ['seed-storefront-0', 'seed-docs-site-0', 'seed-mobile-app-0', 'seed-search-service-0'].map(of), nodes: document.getElementsByTagName('*').length }
+    })()`)
+  : await evaluate(`(async () => {
   const { store, layout, groups, daemon } = ${P}
+  // The guided tour's card would sit over the panes a drag drops on.
+  ${P}.settings.setSetting('tourDone', true)
   const W = layout.WINDOW_TABS
   const s = store.getState()
   const ws = (key) => 'seed-workspace-' + key
   const chat = (key, i) => 'seed-' + key + '-' + i
   // Start clean: every chat tab closed, one pane.
   for (const id of Object.keys(layout.getTabLayoutState().open)) layout.hideChats([id])
+  for (const g of layout.leafGroupIds(layout.layoutFor(W).root).slice(1)) layout.closeGroupLayout(W, g)
   const firstGroup = () => layout.layoutFor(W).focusedGroupId
   const open = (id, group) => groups.openChatAt(W, id, { kind: 'move', groupId: group })
   const g1 = firstGroup()
@@ -156,6 +166,7 @@ const setup = await evaluate(`(async () => {
   const L = layout.layoutFor(W)
   for (const g of Object.values(L.groups)) for (const id of g.tabOrder) if (store.getState().sessions.some((x) => x.id === id)) {
     groups.focusGroup(W, g.id); ${P}.model.activateTab(W, g.id, id)
+    await daemon.ensureSessionLoaded(id)
     await store.whenState((x) => x.sessions.find((y) => y.id === id)?.loaded === true, 20000)
     await new Promise((r) => setTimeout(r, 300))
   }
@@ -166,8 +177,17 @@ const setup = await evaluate(`(async () => {
   return { groups: [g1, g2, g3, g4], items, nodes: document.getElementsByTagName('*').length }
 })()`);
 console.log("layout", setup);
-await Bun.sleep(4000);
+// Long transcripts add their older rows and colour their code in slices for a while after they
+// mount; measuring waits until React has been quiet for five seconds (three minutes at most).
+for (let waited = 0, last = -1; waited < 180_000; waited += 5000) {
+  const commits: number = await evaluate("window.__perfReact.commits");
+  if (commits === last) break;
+  last = commits;
+  await Bun.sleep(5000);
+}
 const [g1, g2, g3, g4] = setup.groups as string[];
+// A guided tour already open goes away with Escape.
+for (const type of ["keyDown", "keyUp"]) await cdp.send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
 if (setupOnly) {
   await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   cdp.close();
@@ -316,6 +336,7 @@ await operation("close pane", [
 
 // Drag a tab to another pane with the mouse, and back.
 async function dragTab(fromGroup: string, tabId: string, toGroup: string): Promise<Sample> {
+  await evaluate(`document.querySelector('[data-tab-pane="${fromGroup}"] [data-tab-id="${tabId}"]').scrollIntoView({ block: 'nearest', inline: 'nearest' })`);
   const from = await centerOf(`[data-tab-pane="${fromGroup}"] [data-tab-id="${tabId}"]`);
   const to = await centerOf(`[data-tab-group-body-id="${toGroup}"]`);
   await evaluate(`(window.__perfLong = [], window.__perfReact.commits = 0, window.__perfReact.renderMs = 0)`);
@@ -344,18 +365,20 @@ async function dragTab(fromGroup: string, tabId: string, toGroup: string): Promi
   };
 }
 if (hasTabIds && wanted("drag")) {
+  // A chat of pane 1 that is not in front, as one picked up from its strip would be.
+  const dragged: string = await evaluate(`document.querySelector('[data-tab-pane="${g1}"] [data-tab-kind="chat"]:not([data-tab-selected])').dataset.tabId`);
   const samples: Sample[] = [];
   for (let i = 0; i < ROUNDS; i++) {
-    samples.push(await dragTab(g1, chat("storefront", 1), g2));
+    samples.push(await dragTab(g1, dragged, g2));
     await Bun.sleep(800);
-    await dragTab(g2, chat("storefront", 1), g1);
+    await dragTab(g2, dragged, g1);
     await Bun.sleep(800);
   }
   await evaluate(`(window.__perfReact.census = true, window.__perfReact.rendered = {}, window.__perfReact.mounted = {})`);
-  await dragTab(g1, chat("storefront", 1), g2);
+  await dragTab(g1, dragged, g2);
   const c = await evaluate(`({ rendered: window.__perfReact.rendered, mounted: window.__perfReact.mounted })`);
   await evaluate(`(window.__perfReact.census = false)`);
-  await dragTab(g2, chat("storefront", 1), g1);
+  await dragTab(g2, dragged, g1);
   await Bun.sleep(800);
   results["drag tab to another pane"] = { median: summarize(samples), rendered: top(c.rendered), mounted: top(c.mounted) };
   console.log(`\n## drag tab to another pane\n${JSON.stringify(results["drag tab to another pane"].median)}\nrendered: ${top(c.rendered)}\nmounted: ${top(c.mounted)}`);
@@ -366,7 +389,7 @@ if (wanted("resize")) {
   const handle = await evaluate(`(() => { const h = [...document.querySelectorAll('[data-split-handle="horizontal"]')].sort((a, b) => b.parentElement.getBoundingClientRect().height - a.parentElement.getBoundingClientRect().height)[0]; h.setAttribute('data-perf-handle', ''); const r = h.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`);
   const samples: (Sample & { worstFrameMs: number })[] = [];
   for (let i = 0; i < ROUNDS; i++) {
-    await evaluate(`(window.__perfLong = [], window.__perfReact.commits = 0, window.__perfReact.renderMs = 0, window.__perfFrames = [], (function loop(t) { window.__perfFrames.push(t); if (!window.__perfStop) requestAnimationFrame(loop) })(performance.now()), window.__perfStop = false)`);
+    await evaluate(`(window.__perfLong = [], window.__perfReact.commits = 0, window.__perfReact.renderMs = 0, window.__perfFrames = [], window.__perfStop = false, (function loop(t) { window.__perfFrames.push(t); if (!window.__perfStop) requestAnimationFrame(loop) })(performance.now()))`);
     const before = await metrics();
     await mouse("mousePressed", handle.x, handle.y);
     for (let step = 1; step <= 40; step++) {

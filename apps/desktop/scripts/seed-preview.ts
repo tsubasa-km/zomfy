@@ -147,12 +147,12 @@ function isAlive(pid: number): boolean {
 }
 
 async function gitRepo(path: string, name: string): Promise<void> {
-  if (existsSync(join(path, ".git"))) return;
   await mkdir(join(path, "src"), { recursive: true });
+  // A long file for file tabs, in a repository seeded before it existed too.
+  await writeFile(join(path, "src", "routes.ts"), Array.from({ length: 1500 }, (_, i) => `export const route${i} = { path: "/${name}/${i}", load: () => import("./pages/page${i % 40}") }\n`).join(""));
+  if (existsSync(join(path, ".git"))) return;
   await writeFile(join(path, "README.md"), `# ${name}\n\nA seeded project for trying Zomfy in a preview.\n`);
   await writeFile(join(path, "src", "index.ts"), `export const name = ${JSON.stringify(name)}\n`);
-  // A long file for file tabs.
-  await writeFile(join(path, "src", "routes.ts"), Array.from({ length: 1500 }, (_, i) => `export const route${i} = { path: "/${name}/${i}", load: () => import("./pages/page${i % 40}") }\n`).join(""));
   const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=zomfy", "-c", "user.email=zomfy@localhost", ...args], { cwd: path, stdio: "ignore", windowsHide: true });
   git("init", "-q", "-b", "main");
   git("add", "-A");

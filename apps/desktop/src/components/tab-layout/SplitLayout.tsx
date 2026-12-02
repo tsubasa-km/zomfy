@@ -1,68 +1,62 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { setSplitRatio, type LayoutNode } from '@/stores/tab-layout-store'
+import { ratioAt, rectStyle, splitRects, toPx, withRatio, type SeamSlot } from './split-rects'
 
-// Orca's TabGroupSplitNodeTree: recursive flex splits with a draggable seam between the halves.
+// Orca's TabGroupSplitNodeTree, drawn flat: every pane is a sibling in one container, placed where
+// the split tree says (split-rects.ts), in a fixed order (by group id). A split or a closed pane
+// changes only where the panes sit; no pane moves in the DOM or mounts again, so the chats it keeps
+// (keep-mounted-tabs.ts) stay as they are, scroll positions included.
 
-const MIN_RATIO = 0.15
-const MAX_RATIO = 0.85
-
-function ResizeHandle({
-  direction,
-  onRatioChange
+function Seam({
+  seam,
+  onDrag,
+  onDone
 }: {
-  direction: 'horizontal' | 'vertical'
-  onRatioChange: (ratio: number) => void
+  seam: SeamSlot
+  onDrag: (seam: SeamSlot, event: PointerEvent, area: DOMRect) => void
+  onDone: (seam: SeamSlot) => void
 }) {
-  const isHorizontal = direction === 'horizontal'
+  const isHorizontal = seam.direction === 'horizontal'
   const [dragging, setDragging] = useState(false)
   const cleanupRef = useRef<(() => void) | null>(null)
 
   useEffect(() => () => cleanupRef.current?.(), [])
 
-  const onPointerDown = useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      event.preventDefault()
-      if (cleanupRef.current) return
-      const handle = event.currentTarget
-      const container = handle.parentElement
-      const firstPane = handle.previousElementSibling
-      const secondPane = handle.nextElementSibling
-      if (!container || !(firstPane instanceof HTMLElement) || !(secondPane instanceof HTMLElement)) return
-      setDragging(true)
-      handle.setPointerCapture(event.pointerId)
-      const rect = container.getBoundingClientRect()
-      let dragged: number | null = null
-
-      // Style writes during the drag; the store hears only the final ratio (Orca STA-3328).
-      const onMove = (move: PointerEvent) => {
-        if (move.pointerId !== event.pointerId) return
-        const raw = isHorizontal ? (move.clientX - rect.left) / rect.width : (move.clientY - rect.top) / rect.height
-        dragged = Math.min(MAX_RATIO, Math.max(MIN_RATIO, raw))
-        firstPane.style.flex = `${dragged} 1 0%`
-        secondPane.style.flex = `${1 - dragged} 1 0%`
-      }
-      const cleanup = () => {
-        handle.removeEventListener('pointermove', onMove)
-        handle.removeEventListener('pointerup', cleanup)
-        handle.removeEventListener('pointercancel', cleanup)
-        handle.removeEventListener('lostpointercapture', cleanup)
-        cleanupRef.current = null
-        setDragging(false)
-        if (dragged !== null) onRatioChange(dragged)
-      }
-      handle.addEventListener('pointermove', onMove)
-      handle.addEventListener('pointerup', cleanup)
-      handle.addEventListener('pointercancel', cleanup)
-      handle.addEventListener('lostpointercapture', cleanup)
-      cleanupRef.current = cleanup
-    },
-    [isHorizontal, onRatioChange]
-  )
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    if (cleanupRef.current) return
+    const handle = event.currentTarget
+    const container = handle.parentElement
+    if (!container) return
+    setDragging(true)
+    handle.setPointerCapture(event.pointerId)
+    // Read once: the container does not move while the seam is dragged.
+    const area = container.getBoundingClientRect()
+    const onMove = (move: PointerEvent) => {
+      if (move.pointerId === event.pointerId) onDrag(seam, move, area)
+    }
+    const cleanup = () => {
+      handle.removeEventListener('pointermove', onMove)
+      handle.removeEventListener('pointerup', cleanup)
+      handle.removeEventListener('pointercancel', cleanup)
+      handle.removeEventListener('lostpointercapture', cleanup)
+      cleanupRef.current = null
+      setDragging(false)
+      onDone(seam)
+    }
+    handle.addEventListener('pointermove', onMove)
+    handle.addEventListener('pointerup', cleanup)
+    handle.addEventListener('pointercancel', cleanup)
+    handle.addEventListener('lostpointercapture', cleanup)
+    cleanupRef.current = cleanup
+  }
 
   return (
     <div
-      data-split-handle={direction}
-      className={`tab-group-split-resize-handle ${isHorizontal ? 'is-vertical' : 'is-horizontal'}${dragging ? ' is-dragging' : ''}`}
+      data-split-handle={seam.direction}
+      data-split-path={seam.path}
+      className={`tab-group-split-resize-handle absolute z-10 ${isHorizontal ? 'is-vertical' : 'is-horizontal'}${dragging ? ' is-dragging' : ''}`}
+      style={rectStyle(seam.rect)}
       onPointerDown={onPointerDown}
     />
   )
@@ -71,29 +65,64 @@ function ResizeHandle({
 export function SplitLayout({
   workspaceId,
   node,
-  path = '',
   renderLeaf
 }: {
   workspaceId: string
   node: LayoutNode
-  path?: string
   renderLeaf: (groupId: string) => React.ReactNode
 }) {
-  if (node.type === 'leaf') return <>{renderLeaf(node.groupId)}</>
-  const ratio = node.ratio ?? 0.5
-  const child = (side: 'first' | 'second') => (path ? `${path}.${side}` : side)
+  const containerRef = useRef<HTMLDivElement>(null)
+  // The tree as dragged so far: style writes during the drag, the store hears only the final ratio (Orca STA-3328).
+  const dragged = useRef<{ root: LayoutNode; path: string; ratio: number } | null>(null)
+  const { panes, seams } = splitRects(node)
+  const order = [...panes].sort((a, b) => (a.groupId < b.groupId ? -1 : a.groupId > b.groupId ? 1 : 0))
+
+  const place = useCallback((root: LayoutNode) => {
+    const container = containerRef.current
+    if (!container) return
+    const next = splitRects(root)
+    const panes = new Map(next.panes.map((pane) => [pane.groupId, pane.rect]))
+    const seams = new Map(next.seams.map((seam) => [seam.path, seam.rect]))
+    // The container's own children only: a selector query would walk every node of every pane.
+    for (const el of container.children) {
+      if (!(el instanceof HTMLElement)) continue
+      const rect = el.dataset.paneSlot !== undefined ? panes.get(el.dataset.paneSlot) : el.dataset.splitPath !== undefined ? seams.get(el.dataset.splitPath) : undefined
+      if (rect) Object.assign(el.style, rectStyle(rect))
+    }
+  }, [])
+
+  const onDrag = useCallback(
+    (seam: SeamSlot, event: PointerEvent, area: DOMRect) => {
+      const across = seam.direction === 'horizontal'
+      const size = across ? area.width : area.height
+      const start = toPx(across ? seam.area.left : seam.area.top, size) + (across ? area.left : area.top)
+      const span = toPx(across ? seam.area.width : seam.area.height, size)
+      const ratio = ratioAt(across ? event.clientX : event.clientY, start, span)
+      const root = withRatio(dragged.current?.root ?? node, seam.path, ratio)
+      dragged.current = { root, path: seam.path, ratio }
+      place(root)
+    },
+    [node, place]
+  )
+  const onDone = useCallback(
+    (seam: SeamSlot) => {
+      const done = dragged.current
+      dragged.current = null
+      if (done && done.path === seam.path) setSplitRatio(workspaceId, seam.path, done.ratio)
+    },
+    [workspaceId]
+  )
+
   return (
-    <div
-      className="flex min-h-0 min-w-0 flex-1 overflow-hidden"
-      style={{ flexDirection: node.direction === 'horizontal' ? 'row' : 'column' }}
-    >
-      <div className="flex min-h-0 min-w-0 overflow-hidden" style={{ flex: `${ratio} 1 0%` }}>
-        <SplitLayout workspaceId={workspaceId} node={node.first} path={child('first')} renderLeaf={renderLeaf} />
-      </div>
-      <ResizeHandle direction={node.direction} onRatioChange={(next) => setSplitRatio(workspaceId, path, next)} />
-      <div className="flex min-h-0 min-w-0 overflow-hidden" style={{ flex: `${1 - ratio} 1 0%` }}>
-        <SplitLayout workspaceId={workspaceId} node={node.second} path={child('second')} renderLeaf={renderLeaf} />
-      </div>
+    <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+      {order.map((pane) => (
+        <div key={pane.groupId} data-pane-slot={pane.groupId} className="absolute flex min-h-0 min-w-0 overflow-hidden" style={rectStyle(pane.rect)}>
+          {renderLeaf(pane.groupId)}
+        </div>
+      ))}
+      {seams.map((seam) => (
+        <Seam key={`seam:${seam.path}`} seam={seam} onDrag={onDrag} onDone={onDone} />
+      ))}
     </div>
   )
 }
