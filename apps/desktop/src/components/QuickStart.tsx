@@ -85,7 +85,6 @@ export function QuickStart() {
     setChosenHost(id)
   }
   const [busy, setBusy] = useState(false)
-  const afterSend = useSetting('chatAfterSend')
   useSetting('defaultHost')
   const defaultHost = defaultHostId()
   const target = hostId && connected.some((h) => h.id === hostId) ? hostId : defaultHost
@@ -134,13 +133,13 @@ export function QuickStart() {
     project ? (allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)?.id ?? null) : null
   )
 
-  async function start(text: string, images: ChatImage[], choice: NewThreadStart) {
+  async function start(text: string, images: ChatImage[], choice: NewThreadStart, again: boolean) {
     if (busy) return
     setBusy(true)
     // The words leave the box at once; a start that fails gives them back.
     patchChatSession(NEW_THREAD_DRAFT, { draft: '', draftImages: [] })
-    // The chat takes this tab's place unless the person stays here for the next one.
-    const stay = afterSend === 'new-chat'
+    // The thread takes this tab's place, unless sent with Shift: New thread stays for the next one.
+    const stay = again
     const slot = groupOfTab(layoutFor(WINDOW_TABS), START_TAB)
     const index = slot?.tabOrder.indexOf(START_TAB) ?? -1
     try {
@@ -193,7 +192,7 @@ export function QuickStart() {
           hostId={workspace?.hostId ?? project?.hostId ?? target}
           workspaceId={workspace?.id ?? projectFolder}
           busy={busy}
-          onStart={(text, images, choice) => void start(text, images, choice)}
+          onStart={(text, images, choice, again) => void start(text, images, choice, again)}
         />
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1" data-quick-start-strip>
           <div className="flex min-w-0 items-center gap-1">

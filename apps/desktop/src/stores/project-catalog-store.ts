@@ -2,6 +2,7 @@ import { HARNESS_METHODS, locationKey, type CatalogProject, type ProjectLocation
 import { harnessRequest } from '@/daemon-connection'
 import { getState, LOCAL_HOST, subscribeStore, type HostId } from '@/session-store'
 import { setProjectNameLookup } from '@/components/sidebar/workspace-visibility'
+import { remoteJoins, remoteKey } from '@/lib/catalog-remote-match'
 import { createExternalStore } from './external-store'
 
 // The project catalog (protocol project-catalog.ts), kept on this computer's daemon: which host
@@ -111,11 +112,78 @@ async function syncHost(hostId: HostId, force = false): Promise<void> {
   reported.set(hostId, key)
   try {
     setProjectCatalog(await harnessRequest(HARNESS_METHODS.projectCatalogSync, { hostId, projectIds }, LOCAL_HOST))
+    void joinByRemote()
   } catch (error) {
     // This computer's daemon is not up yet or refused it: the next change to the host retries.
     reported.delete(hostId)
     console.warn(`Could not report ${hostId}'s projects to the catalog`, error)
   }
+}
+
+/** Each git host project's remote as `remoteKey`, null when it has none on GitHub or GitLab; read once a run. */
+const remotes = new Map<string, string | null>()
+const readingRemotes = new Set<string>()
+/** Locations already looked at for a shared remote, so a detach stays (docs/specs/projects-across-hosts.md). */
+const REMOTE_SEEN_KEY = 'zomfy.catalogRemoteMatched'
+let joining = false
+/** A pass asked for while one ran: run again after it, for what it could not see. */
+let joinAgain = false
+
+function remoteSeen(): Set<string> {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(REMOTE_SEEN_KEY) ?? '[]')
+    return new Set(Array.isArray(raw) ? raw.filter((k): k is string => typeof k === 'string') : [])
+  } catch {
+    return new Set()
+  }
+}
+
+async function readRemote(location: ProjectLocation, path: string): Promise<void> {
+  const key = locationKey(location)
+  readingRemotes.add(key)
+  try {
+    const remote = await harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path }, location.hostId as HostId)
+    remotes.set(key, remote ? remoteKey(remote) : null)
+  } catch {
+    // An older daemon or a host that went away: asked again on the next change.
+  } finally {
+    readingRemotes.delete(key)
+  }
+}
+
+/** Puts a repository cloned on several hosts by hand into one project, once per location. */
+async function joinByRemote(): Promise<void> {
+  const { hosts } = getState()
+  if (hosts[LOCAL_HOST]?.connection.kind !== 'connected') return
+  const connected = Object.values(hosts)
+    .filter((h) => h.connection.kind === 'connected' && h.harness)
+    .sort((a, b) => (a.id === LOCAL_HOST ? -1 : b.id === LOCAL_HOST ? 1 : a.label.localeCompare(b.label)))
+  const gitProjects = connected.flatMap((h) =>
+    (h.harness?.projects ?? []).filter((p) => p.kind === 'git').map((p) => ({ location: { hostId: h.id, projectId: p.id }, path: p.path }))
+  )
+  const unread = gitProjects.filter(({ location }) => !remotes.has(locationKey(location)) && !readingRemotes.has(locationKey(location)))
+  if (unread.length > 0) await Promise.all(unread.map(({ location, path }) => readRemote(location, path)))
+  if (joining) {
+    joinAgain = true
+    return
+  }
+  joining = true
+  joinAgain = false
+  try {
+    // Only what the catalog has heard of can be placed, and is marked looked at.
+    const listed = new Set(store.get().flatMap((e) => e.locations.map(locationKey)))
+    const order = gitProjects.map((p) => p.location).filter((l) => listed.has(locationKey(l)) && remotes.has(locationKey(l)))
+    const known = new Map([...remotes].filter((pair): pair is [string, string] => pair[1] !== null))
+    const seen = remoteSeen()
+    for (const join of remoteJoins(store.get(), order, known, seen)) await placeInProject(join.to, join.location)
+    for (const location of order) seen.add(locationKey(location))
+    localStorage.setItem(REMOTE_SEEN_KEY, JSON.stringify([...seen]))
+  } catch (error) {
+    console.warn('Could not put projects that share a remote together', error)
+  } finally {
+    joining = false
+  }
+  if (joinAgain) void joinByRemote()
 }
 
 let seenHosts: unknown = null

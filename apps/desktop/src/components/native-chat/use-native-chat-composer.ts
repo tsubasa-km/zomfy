@@ -5,7 +5,7 @@ import type { MarkdownEditorHandle } from '@/components/markdown-editor/Markdown
 import { appendToDraft, loadMentionFiles } from '@/chat-actions'
 import { imageTypeOf, readDroppedImage } from '@/lib/chat-file-drop'
 import { hostDropPath, registerComposerDropTarget } from '@/lib/terminal-file-drop'
-import { isSubmitShortcut } from '@/lib/terminal-shortcuts'
+import { sendChordOf } from '@/lib/chat-send-chord'
 import type { ChatImage, HostId } from '@/session-store'
 import { toChatFolder } from '@/lib/link-targets'
 import { patchChatSession, useChatSession, useChatStore } from '@/stores/chat-store'
@@ -62,7 +62,8 @@ export interface ComposerSource {
   suggestion: string | null
   /** The prompts sent here so far, oldest first, read when ArrowUp asks for one. */
   history: () => readonly string[]
-  onSubmit: () => void
+  /** `newThread`: sent with Shift, so New thread opens after (docs/specs/send-and-new-thread.md). */
+  onSubmit: (newThread: boolean) => void
 }
 
 export type NativeChatComposerState = ReturnType<typeof useNativeChatComposer>
@@ -151,13 +152,6 @@ export function useNativeChatComposer({
     editorRef.current?.replaceRange(caret, caret, before === '' || /\s$/.test(before) ? text : ` ${text}`)
   }
 
-  /** The chosen Enter sends; with Enter chosen, Cmd/Ctrl+Enter sends too. */
-  function isSendKey(e: KeyboardEvent): boolean {
-    if (e.key !== 'Enter' || e.shiftKey || e.altKey) return false
-    if (isSubmitShortcut(e)) return true
-    return sendKey === 'enter' && !e.ctrlKey && !e.metaKey
-  }
-
   /** An arrow key walking the prompts sent here (native-chat-prompt-recall.ts); a composer holding an image is not empty. */
   function recall(e: KeyboardEvent): boolean {
     if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || draftImages.length > 0) return false
@@ -196,8 +190,10 @@ export function useNativeChatComposer({
       return true
     }
     if (recall(e)) return true
-    if (isSendKey(e)) {
-      onSubmit()
+    // The chosen Enter sends; Cmd/Ctrl+Enter always does; with Shift too, New thread opens after.
+    const chord = sendChordOf(e, sendKey)
+    if (chord) {
+      onSubmit(chord === 'send-new-thread')
       return true
     }
     return false

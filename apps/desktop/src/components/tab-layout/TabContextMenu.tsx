@@ -252,7 +252,7 @@ export function TabContextMenu({
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => closeGroup(workspaceId, groupId, groupTabs)}>
               <X className="size-3.5" />
-              {t('Close split pane')}
+              {t('Close workspace')}
             </DropdownMenuItem>
           </>
         )}

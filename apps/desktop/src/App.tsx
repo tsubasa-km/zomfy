@@ -123,12 +123,12 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <LeavePagesForFrontChat open={automationsOpen || projectsOpen || botsOpen} />
+      <LeavePagesForFrontChat open={automationsOpen || projectsOpen || botsOpen || skillsOpen} />
       <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
         {OWN_TITLE_BAR && <TitleBar />}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <Sidebar />
-          {/* Projects and Automations cover the main area only, so the sidebar stays beside them. */}
+          {/* Every page a sidebar row opens covers the main area only, so the sidebar stays beside it (docs/specs/sidebar-pages.md). */}
           <div className="relative flex min-w-0 flex-1">
             {/* isolate: the panes' own layers (a split's focus outline, drop hints) stay under the pages laid over the main area. */}
             <main className="isolate flex min-w-0 flex-1">
@@ -165,16 +165,16 @@ export default function App() {
                 <BotsPage />
               </div>
             )}
+            {skillsOpen && (
+              <div className="absolute inset-0 z-20 flex">
+                <SkillsPage />
+              </div>
+            )}
           </div>
           {/* Orca's settings replace the app view. */}
           {settingsOpen && (
             <div className="absolute inset-0 z-30 flex">
               <SettingsPage />
-            </div>
-          )}
-          {skillsOpen && (
-            <div className="absolute inset-0 z-30 flex">
-              <SkillsPage />
             </div>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { EditorSelection, type EditorState, type StateCommand } from '@codemirror/state'
+import { ChangeSet, EditorSelection, type EditorState, type StateCommand, type Transaction } from '@codemirror/state'
 import { EditorView, type KeyBinding } from '@codemirror/view'
 import { syntaxTree } from '@codemirror/language'
 import { insertNewlineAndIndent } from '@codemirror/commands'
@@ -7,7 +7,36 @@ import { deleteMarkupBackward, insertNewlineContinueMarkupCommand } from '@codem
 // Obsidian's editing helpers on top of lang-markdown's list/quote continuation.
 
 // Enter on an empty item ends the list, as in Obsidian, instead of loosening it.
-const continueMarkup = insertNewlineContinueMarkupCommand({ nonTightLists: false })
+const langContinueMarkup = insertNewlineContinueMarkupCommand({ nonTightLists: false })
+// What lang-markdown puts before the new marker in a loose list: a line break, a blank (or quoted) line.
+const LOOSE_GAP = /^(\r?\n)[ \t>]*\r?\n/
+
+/**
+ * lang-markdown's continuation, minus the blank line it adds in a loose list (one whose first two
+ * items stand apart): `- [ ] item` + Enter is always `- [ ] ` on the very next line, as in Obsidian,
+ * and the list never grows looser with each item.
+ */
+const continueMarkup: StateCommand = ({ state, dispatch }) => {
+  let made: Transaction | null = null
+  if (!langContinueMarkup({ state, dispatch: (tr) => (made = tr) })) return false
+  const tr = made as Transaction | null
+  if (!tr) return true
+  const parts: { from: number; to: number; insert: string }[] = []
+  let tightened = false
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+    const text = inserted.toString()
+    const gap = LOOSE_GAP.exec(text)
+    tightened ||= gap !== null
+    parts.push({ from, to, insert: gap ? gap[1]! + text.slice(gap[0].length) : text })
+  })
+  if (!tightened) {
+    dispatch(tr)
+    return true
+  }
+  const changes = ChangeSet.of(parts, state.doc.length)
+  dispatch(state.update({ changes, selection: state.selection.map(changes, 1), scrollIntoView: true, userEvent: 'input' }))
+  return true
+}
 const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])(\s+)/
 const PAIRS: Record<string, string> = { '(': ')', '[': ']', '"': '"', '`': '`' }
 const CLOSERS = new Set([')', ']'])
@@ -130,8 +159,11 @@ const deletePair: StateCommand = ({ state, dispatch }) => {
   return true
 }
 
+/** Enter: continues a list or quote (a task item with an unchecked box), ends it on an empty item. */
+export const markdownEnter: StateCommand = (target) => continueMarkup(target) || insertNewlineAndIndent(target)
+
 export const markdownEditingKeymap: readonly KeyBinding[] = [
-  { key: 'Enter', run: (view) => continueMarkup(view) || insertNewlineAndIndent(view) },
+  { key: 'Enter', run: markdownEnter },
   // Obsidian's soft break: a new line inside the item, without a new marker.
   { key: 'Shift-Enter', run: insertNewlineAndIndent },
   { key: 'Backspace', run: (view) => deletePair(view) || deleteMarkupBackward(view) },

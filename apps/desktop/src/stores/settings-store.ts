@@ -14,7 +14,6 @@ export type TerminalRightClick = 'menu' | 'copy-paste'
 /** Which Enter sends a chat message; the other one inserts a newline. */
 export type ChatSendKey = 'mod-enter' | 'enter'
 /** Where the main view goes once a chat message is sent: it stays on the chat, or goes back to New Chat. */
-export type ChatAfterSend = 'stay' | 'new-chat'
 /** How an agent's thinking rows start: closed, open when the reply after them is short, or open. */
 export type ChatThinkingDisplay = 'collapsed' | 'short-reply' | 'expanded'
 /** How the composer's border shows that the chat waits for the person (docs/specs/composer-waiting-glow.md). */
@@ -99,8 +98,6 @@ export interface AppSettings {
   dictationLanguage: string
   /** Cmd/Ctrl+Enter by default, so Enter and Shift+Enter both write newlines in the markdown composer. */
   chatSendKey: ChatSendKey
-  /** 'new-chat' closes the chat's tab after sending (the chat keeps running) and shows New Chat. */
-  chatAfterSend: ChatAfterSend
   /** Experimental: a markdown memo per chat, kept by the session's host. */
   chatMemosEnabled: boolean
   /** docs/specs/visible-thinking.md */
@@ -121,7 +118,7 @@ export interface AppSettings {
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 2
+export const SETTINGS_REVISION = 3
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -177,7 +174,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   dictationApiKey: '',
   dictationLanguage: '',
   chatSendKey: 'mod-enter',
-  chatAfterSend: 'stay',
   chatMemosEnabled: true,
   chatThinkingDisplay: 'expanded',
   settingsRevision: SETTINGS_REVISION,
@@ -210,7 +206,8 @@ export function isAllowedSettingValue(key: string, value: unknown): boolean {
 /**
  * Every key is saved, so a new default reaches a saved window only through a move here. Revision 1:
  * thinking starts expanded, where "expand when the reply is short" was the default before. Revision 2:
- * the Terminal pin became the default terminal.
+ * the Terminal pin became the default terminal. Revision 3: the "After sending" choice left for Shift
+ * on the send button (docs/specs/send-and-new-thread.md).
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
@@ -221,6 +218,8 @@ export function migrateSettings(saved: Record<string, unknown>): Record<string, 
   if (revision < 2 && Array.isArray(moved.newTabPins)) {
     moved.newTabPins = migratePins(moved.newTabPins.filter((p): p is string => typeof p === 'string'))
   }
+  // Revision 3: sending with Shift opens New thread; there is no standing choice to keep.
+  if (revision < 3) delete moved.chatAfterSend
   return moved
 }
 
