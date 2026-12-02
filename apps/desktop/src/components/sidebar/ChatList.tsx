@@ -1,5 +1,5 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
+import { ChevronRight, GitBranch, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
 import { floatingWorkspaceId, openStartTab, selectWorkspace, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
@@ -384,7 +384,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               {!collapsed && (
                 <div className="space-y-px">
                   {list.map(row)}
-                  {/* A worktree no chat works in still needs a way in, and a way to be seen and cleaned up. */}
+                  {/* A worktree no chat works in still needs a way in, and a way to be seen and cleaned up: its branch, nothing more. */}
                   {!needle &&
                     workspaces
                       .filter((w) => members.some((m) => m.hostId === w.hostId && m.id === w.projectId) && !w.isPrimary && !busy.has(w.id))
@@ -393,16 +393,14 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                           key={w.id}
                           type="button"
                           data-empty-workspace={w.id}
+                          title={w.path}
                           onClick={() => selectWorkspace(w.id)}
                           className="flex w-full min-w-0 items-center gap-1.5 rounded-md py-1 pr-1.5 pl-5 text-left text-[12px] text-muted-foreground/70 hover:bg-worktree-sidebar-accent/60 hover:text-foreground"
                         >
-                          <span className="min-w-0 flex-1 truncate italic">{t('No threads yet')}</span>
-                          <span className="max-w-32 shrink-0 truncate font-mono text-[10px]">{w.branch ?? workspaceLabel(w)}</span>
+                          <GitBranch className="size-3 shrink-0 opacity-70" aria-hidden />
+                          <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{w.branch ?? workspaceLabel(w)}</span>
                         </button>
                       ))}
-                  {list.length === 0 && !workspaces.some((w) => members.some((m) => m.hostId === w.hostId && m.id === w.projectId) && !w.isPrimary && !busy.has(w.id)) && (
-                    <p className="py-0.5 pl-5 text-[12px] text-muted-foreground/70 italic">{t('No threads yet')}</p>
-                  )}
                 </div>
               )}
             </ProjectCard>
