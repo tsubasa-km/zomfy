@@ -36,7 +36,8 @@ import { t } from '@/i18n/i18n'
 // as one flat list of visible rows so keyboard navigation walks the same order the eye does.
 
 type DirState = FileEntry[] | 'loading' | { error: string }
-type CopyResult = { copied: number; errors: string[] }
+type CopyError = { key: string; name?: string; reason?: string }
+type CopyResult = { copied: number; errors: CopyError[] }
 type CopyStart = { status: 'complete'; result: CopyResult } | { status: 'conflict'; id: number; names: string[] }
 type Row =
   | { kind: 'entry'; entry: FileEntry; depth: number }
@@ -352,8 +353,9 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
     const { dir } = dropDirAt(hit)
     const job: { cancel?: () => void } = {}
     copyJob.current = job
+    setError(null)
     setCopying(true)
-    void run(async () => {
+    void (async () => {
       try {
         const started = await invoke<CopyStart>('copy_dropped_files', {
           host: hostId,
@@ -382,14 +384,16 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
           expand([dir])
           refreshGit()
         }
-        if (result.errors.length > 0) throw new Error(result.errors.join('\n'))
+        if (result.errors.length > 0) setError(result.errors.map(copyErrorMessage).join('\n'))
+      } catch (e) {
+        if (copyJob.current === job) setError(copyErrorMessage(e))
       } finally {
         if (copyJob.current === job) {
           copyJob.current = null
           setCopying(false)
         }
       }
-    })
+    })()
   })
 
   useEffect(() => {
@@ -673,4 +677,12 @@ function ToolbarButton({
 
 function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
+}
+
+function copyErrorMessage(e: unknown): string {
+  if (e && typeof e === 'object' && 'key' in e && typeof e.key === 'string') {
+    const { key, name, reason } = e as CopyError
+    return t(key, { name, reason: reason === undefined ? undefined : t(reason) })
+  }
+  return t('Could not copy dropped files: {reason}', { reason: t(message(e)) })
 }

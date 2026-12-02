@@ -67,14 +67,14 @@ async fn copy_dropped_files(
     root: String,
     dir: String,
     paths: Vec<std::path::PathBuf>,
-) -> Result<explorer_drop::CopyStart, String> {
+) -> Result<explorer_drop::CopyStart, explorer_drop::CopyError> {
     let sources = drops.take(window.label(), &paths)?;
     tauri::async_runtime::spawn_blocking(move || {
         let plan = explorer_drop::CopyPlan::prepare(&host, &root, dir, sources)?;
         window.state::<explorer_drop::ExplorerDrops>().start_copy(window.label(), plan)
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| explorer_drop::CopyError::new("Could not copy dropped files: {reason}").with_reason(e))?
 }
 
 #[tauri::command]
@@ -83,15 +83,15 @@ async fn resolve_dropped_copy(
     drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
     id: u32,
     overwrite: bool,
-) -> Result<Option<explorer_drop::CopyResult>, String> {
+) -> Result<Option<explorer_drop::CopyResult>, explorer_drop::CopyError> {
     let plan = drops.take_copy(window.label(), id);
     if !overwrite {
         return Ok(None);
     }
-    let plan = plan.ok_or("The file drop is no longer available. Drop the files again.")?;
+    let plan = plan.ok_or_else(explorer_drop::CopyError::unavailable)?;
     tauri::async_runtime::spawn_blocking(move || plan.copy().map(Some))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| explorer_drop::CopyError::new("Could not copy dropped files: {reason}").with_reason(e))?
 }
 
 /// The bytes of an image file dropped on a chat from the OS (the webview gets only its path).

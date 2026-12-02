@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-02
+* **Update**: [Copy external files into the Explorer](specs/explorer-file-drop.md) localizes the drop hint, overwrite confirmation, and app-owned copy errors.
 * **Update**: [Copy external files into the Explorer](specs/explorer-file-drop.md) asks before replacing same-name files. Overwrite copies the batch, and Cancel Copy or Escape leaves it unapplied.
 * **Creation**: [Copy external files into the Explorer](specs/explorer-file-drop.md), done. The sidebar and tool drawer accept native file drops for local and WSL workspaces, outline the destination, and refresh the folder after copying. Existing files keep their contents when names collide.
 

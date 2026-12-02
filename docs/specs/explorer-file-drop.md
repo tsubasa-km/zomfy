@@ -12,7 +12,7 @@ sources:
   - id: wsl-share
     resource: https://learn.microsoft.com/en-us/windows/wsl/filesystems
     title: Working across Windows and Linux file systems
-generated: { by: "codex/gpt-6", at: "2026-12-02T01:33:42Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-02T05:22:47Z" }
 ---
 
 The Explorer in the [right sidebar](pane-sidebars.md) and [tool drawer](drawer-edge-docking.md)
@@ -32,6 +32,8 @@ in Windows-hosted WSL workspaces.
   a failed copy leaves the previous file intact.
 - The target folder opens after a successful copy, and the Explorer refreshes its listing and Git
   decorations. Any failures appear in the Explorer.
+- The destination hint, overwrite dialog, and app-owned copy errors follow the window's language.
+  File and folder names and operating-system error details are shown as received.
 - The desktop shell handles the native file paths from Tauri and uses the distro's Windows share
   for WSL destinations.[^tauri-drop][^wsl-share]
 
@@ -49,6 +51,8 @@ hosts are outside its scope. Zomfy's existing in-app drag gestures keep their cu
   and that **Overwrite** updates the matching files and copies the new file. Check both Explorer
   surfaces, including the default focus on **Cancel Copy**.
 - Drop Windows files into a WSL workspace. Check added and overwritten file contents in that distro.
+- In Japanese, check that the destination hint, single- and multi-file overwrite dialog, and a
+  copy error read in Japanese. Switch to English and check the default wording.
 - Drag off the tree or cancel and confirm the outline clears. Check that the in-app file move and
   native drops into terminals and chat composers still route to their original targets.
 

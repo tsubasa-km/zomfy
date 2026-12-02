@@ -24,6 +24,39 @@ struct DropState {
     next_id: u32,
 }
 
+#[derive(Debug, serde::Serialize)]
+pub struct CopyError {
+    key: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reason: Option<String>,
+}
+
+impl CopyError {
+    pub fn new(key: &'static str) -> Self {
+        Self {
+            key,
+            name: None,
+            reason: None,
+        }
+    }
+
+    pub fn unavailable() -> Self {
+        Self::new("The file drop is no longer available. Drop the files again.")
+    }
+
+    fn with_name(mut self, name: impl ToString) -> Self {
+        self.name = Some(name.to_string());
+        self
+    }
+
+    pub fn with_reason(mut self, reason: impl ToString) -> Self {
+        self.reason = Some(reason.to_string());
+        self
+    }
+}
+
 impl ExplorerDrops {
     pub fn record(&self, window: &str, paths: &[PathBuf]) {
         self.0.lock().unwrap().native = Some(NativeDrop {
@@ -33,7 +66,7 @@ impl ExplorerDrops {
         });
     }
 
-    pub fn take(&self, window: &str, paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+    pub fn take(&self, window: &str, paths: &[PathBuf]) -> Result<Vec<PathBuf>, CopyError> {
         let mut state = self.0.lock().unwrap();
         let pending = &mut state.native;
         if pending.as_ref().is_none_or(|drop| {
@@ -41,12 +74,12 @@ impl ExplorerDrops {
                 || drop.paths != paths
                 || drop.received.elapsed() > Duration::from_secs(10)
         }) {
-            return Err("The file drop is no longer available. Drop the files again.".into());
+            return Err(CopyError::unavailable());
         }
         Ok(pending.take().unwrap().paths)
     }
 
-    pub fn start_copy(&self, window: &str, plan: CopyPlan) -> Result<CopyStart, String> {
+    pub fn start_copy(&self, window: &str, plan: CopyPlan) -> Result<CopyStart, CopyError> {
         let names = plan.conflict_names();
         if names.is_empty() {
             return Ok(CopyStart::Complete {
@@ -91,10 +124,10 @@ pub enum CopyStart {
 #[derive(serde::Serialize)]
 pub struct CopyResult {
     copied: usize,
-    errors: Vec<String>,
+    errors: Vec<CopyError>,
 }
 
-fn workspace_root(host: &str, path: &str) -> Result<PathBuf, String> {
+fn workspace_root(host: &str, path: &str) -> Result<PathBuf, CopyError> {
     if host == "local" && Path::new(path).is_absolute() {
         return Ok(PathBuf::from(path));
     }
@@ -108,25 +141,32 @@ fn workspace_root(host: &str, path: &str) -> Result<PathBuf, String> {
         {
             return Ok(PathBuf::from(crate::open_in::wsl_unc(distro, path)));
         }
-        return Err("Could not open the WSL workspace from Windows".into());
+        return Err(CopyError::new(
+            "Could not open the WSL workspace from Windows",
+        ));
     }
-    Err("This workspace cannot receive files from this computer".into())
+    Err(CopyError::new(
+        "This workspace cannot receive files from this computer",
+    ))
 }
 
-fn destination(root: &Path, dir: &str) -> Result<PathBuf, String> {
+fn destination(root: &Path, dir: &str) -> Result<PathBuf, CopyError> {
     let relative = Path::new(dir);
     if relative
         .components()
         .any(|part| !matches!(part, Component::Normal(_)))
         || (cfg!(windows) && dir.contains(['\\', ':']))
     {
-        return Err("Invalid destination folder".into());
+        return Err(CopyError::new("Invalid destination folder"));
     }
-    let folder_error = |e| format!("Could not open the destination folder: {e}");
+    let folder_error =
+        |e| CopyError::new("Could not open the destination folder: {reason}").with_reason(e);
     let root = root.canonicalize().map_err(folder_error)?;
     let dest = root.join(relative).canonicalize().map_err(folder_error)?;
     if !dest.starts_with(&root) || !dest.is_dir() {
-        return Err("The destination must be a folder inside the workspace".into());
+        return Err(CopyError::new(
+            "The destination must be a folder inside the workspace",
+        ));
     }
     Ok(dest)
 }
@@ -137,29 +177,33 @@ struct PlannedFile {
     existing: Option<PathBuf>,
 }
 
-fn plan_file(source: PathBuf, dest: &Path) -> Result<PlannedFile, String> {
+fn plan_file(source: PathBuf, dest: &Path) -> Result<PlannedFile, CopyError> {
     let name = source
         .file_name()
-        .ok_or_else(|| format!("{} is not a file", source.display()))?
+        .ok_or_else(|| CopyError::new("{name} is not a file").with_name(source.display()))?
         .to_owned();
-    let error = |e| format!("Could not copy {}: {e}", name.to_string_lossy());
+    let error = |e| {
+        CopyError::new("Could not copy {name}: {reason}")
+            .with_name(name.to_string_lossy())
+            .with_reason(e)
+    };
     if !source.is_absolute() || !fs::metadata(&source).map_err(error)?.is_file() {
-        return Err(format!("{} is not a file", name.to_string_lossy()));
+        return Err(CopyError::new("{name} is not a file").with_name(name.to_string_lossy()));
     }
     if cfg!(windows) && name.to_string_lossy().contains(':') {
-        return Err(format!(
-            "{} is not a valid destination file name",
-            name.to_string_lossy()
-        ));
+        return Err(
+            CopyError::new("{name} is not a valid destination file name")
+                .with_name(name.to_string_lossy()),
+        );
     }
     let target = dest.join(&name);
     let existing = match fs::symlink_metadata(&target) {
         Ok(info) if info.is_file() => Some(target.canonicalize().map_err(error)?),
         Ok(_) => {
-            return Err(format!(
-                "{} already exists and is not a regular file",
-                name.to_string_lossy()
-            ));
+            return Err(
+                CopyError::new("{name} already exists and is not a regular file")
+                    .with_name(name.to_string_lossy()),
+            );
         }
         Err(e) if e.kind() == ErrorKind::NotFound => None,
         Err(e) => return Err(error(e)),
@@ -209,11 +253,17 @@ fn replace_file(input: &mut File, destination: &Path, expected: &Path) -> io::Re
 }
 
 impl PlannedFile {
-    fn copy(&self, dest: &Path) -> Result<(), String> {
-        let error = |e| format!("Could not copy {}: {e}", self.name.to_string_lossy());
+    fn copy(&self, dest: &Path) -> Result<(), CopyError> {
+        let error = |e| {
+            CopyError::new("Could not copy {name}: {reason}")
+                .with_name(self.name.to_string_lossy())
+                .with_reason(e)
+        };
         let mut input = File::open(&self.source).map_err(error)?;
         if !input.metadata().map_err(error)?.is_file() {
-            return Err(format!("{} is not a file", self.name.to_string_lossy()));
+            return Err(
+                CopyError::new("{name} is not a file").with_name(self.name.to_string_lossy())
+            );
         }
         let target = dest.join(&self.name);
         match &self.existing {
@@ -229,7 +279,7 @@ pub struct CopyPlan {
     dir: String,
     destination: PathBuf,
     files: Vec<PlannedFile>,
-    errors: Vec<String>,
+    errors: Vec<CopyError>,
 }
 
 impl CopyPlan {
@@ -238,7 +288,7 @@ impl CopyPlan {
         root: &str,
         dir: String,
         paths: Vec<PathBuf>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, CopyError> {
         let root = workspace_root(host, root)?;
         let dest = destination(&root, &dir)?;
         let mut files = Vec::new();
@@ -254,10 +304,10 @@ impl CopyPlan {
                     if targets.insert(target) {
                         files.push(file);
                     } else {
-                        errors.push(format!(
-                            "More than one dropped file is named {}",
-                            file.name.to_string_lossy()
-                        ));
+                        errors.push(
+                            CopyError::new("More than one dropped file is named {name}")
+                                .with_name(file.name.to_string_lossy()),
+                        );
                     }
                 }
                 Err(error) => errors.push(error),
@@ -280,10 +330,12 @@ impl CopyPlan {
             .collect()
     }
 
-    pub fn copy(self) -> Result<CopyResult, String> {
+    pub fn copy(self) -> Result<CopyResult, CopyError> {
         let dest = destination(&self.root, &self.dir)?;
         if dest != self.destination {
-            return Err("The destination folder changed. Drop the files again.".into());
+            return Err(CopyError::new(
+                "The destination folder changed. Drop the files again.",
+            ));
         }
         let mut result = CopyResult {
             copied: 0,
@@ -403,6 +455,21 @@ mod tests {
         let copied = plan.copy().unwrap();
         assert_eq!(copied.copied, 0);
         assert_eq!(copied.errors.len(), 4);
+        assert_eq!(
+            serde_json::to_value(&copied.errors[0]).unwrap(),
+            serde_json::json!({
+                "key": "{name} already exists and is not a regular file",
+                "name": "folder.txt"
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(&copied.errors[3]).unwrap(),
+            serde_json::json!({
+                "key": "Could not copy {name}: {reason}",
+                "name": "changed.txt",
+                "reason": "The destination file changed during the copy"
+            })
+        );
         assert_eq!(fs::read(root.join("replace.txt")).unwrap(), b"original");
         assert_eq!(
             fs::read(root.join("arriving.txt")).unwrap(),
