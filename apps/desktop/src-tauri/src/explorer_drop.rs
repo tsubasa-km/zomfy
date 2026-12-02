@@ -8,12 +8,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 struct NativeDrop {
-    webview: String,
+    window: String,
     paths: Vec<PathBuf>,
     received: Instant,
 }
 
-/// A renderer can only copy the paths the OS just dropped on its own webview.
+/// A renderer can only copy the paths the OS just dropped on its own window.
 #[derive(Default)]
 pub struct ExplorerDrops(Mutex<DropState>);
 
@@ -25,19 +25,19 @@ struct DropState {
 }
 
 impl ExplorerDrops {
-    pub fn record(&self, webview: &str, paths: &[PathBuf]) {
+    pub fn record(&self, window: &str, paths: &[PathBuf]) {
         self.0.lock().unwrap().native = Some(NativeDrop {
-            webview: webview.to_owned(),
+            window: window.to_owned(),
             paths: paths.to_vec(),
             received: Instant::now(),
         });
     }
 
-    pub fn take(&self, webview: &str, paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+    pub fn take(&self, window: &str, paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
         let mut state = self.0.lock().unwrap();
         let pending = &mut state.native;
         if pending.as_ref().is_none_or(|drop| {
-            drop.webview != webview
+            drop.window != window
                 || drop.paths != paths
                 || drop.received.elapsed() > Duration::from_secs(10)
         }) {
@@ -46,7 +46,7 @@ impl ExplorerDrops {
         Ok(pending.take().unwrap().paths)
     }
 
-    pub fn start_copy(&self, webview: &str, plan: CopyPlan) -> Result<CopyStart, String> {
+    pub fn start_copy(&self, window: &str, plan: CopyPlan) -> Result<CopyStart, String> {
         let names = plan.conflict_names();
         if names.is_empty() {
             return Ok(CopyStart::Complete {
@@ -56,28 +56,28 @@ impl ExplorerDrops {
         let mut state = self.0.lock().unwrap();
         state.next_id += 1;
         let id = state.next_id;
-        state.pending.insert(id, (webview.to_owned(), plan));
+        state.pending.insert(id, (window.to_owned(), plan));
         Ok(CopyStart::Conflict { id, names })
     }
 
-    pub fn take_copy(&self, webview: &str, id: u32) -> Option<CopyPlan> {
+    pub fn take_copy(&self, window: &str, id: u32) -> Option<CopyPlan> {
         let mut state = self.0.lock().unwrap();
-        if state.pending.get(&id)?.0 != webview {
+        if state.pending.get(&id)?.0 != window {
             return None;
         }
         state.pending.remove(&id).map(|(_, plan)| plan)
     }
 
-    pub fn discard_webview(&self, webview: &str) {
+    pub fn discard_window(&self, window: &str) {
         let mut state = self.0.lock().unwrap();
         if state
             .native
             .as_ref()
-            .is_some_and(|drop| drop.webview == webview)
+            .is_some_and(|drop| drop.window == window)
         {
             state.native = None;
         }
-        state.pending.retain(|_, (label, _)| label != webview);
+        state.pending.retain(|_, (label, _)| label != window);
     }
 }
 
@@ -414,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn a_native_drop_is_consumed_by_its_own_webview_only() {
+    fn a_native_drop_is_consumed_by_its_own_window_only() {
         let drops = ExplorerDrops::default();
         let paths = [PathBuf::from("dropped.txt")];
         drops.record("main", &paths);

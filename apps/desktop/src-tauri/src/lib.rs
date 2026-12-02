@@ -61,17 +61,17 @@ async fn disconnect_ssh_host(target: String) -> Result<(), String> {
 
 #[tauri::command]
 async fn copy_dropped_files(
-    webview: tauri::Webview,
+    window: tauri::Window,
     drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
     host: String,
     root: String,
     dir: String,
     paths: Vec<std::path::PathBuf>,
 ) -> Result<explorer_drop::CopyStart, String> {
-    let sources = drops.take(webview.label(), &paths)?;
+    let sources = drops.take(window.label(), &paths)?;
     tauri::async_runtime::spawn_blocking(move || {
         let plan = explorer_drop::CopyPlan::prepare(&host, &root, dir, sources)?;
-        webview.state::<explorer_drop::ExplorerDrops>().start_copy(webview.label(), plan)
+        window.state::<explorer_drop::ExplorerDrops>().start_copy(window.label(), plan)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -79,12 +79,12 @@ async fn copy_dropped_files(
 
 #[tauri::command]
 async fn resolve_dropped_copy(
-    webview: tauri::Webview,
+    window: tauri::Window,
     drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
     id: u32,
     overwrite: bool,
 ) -> Result<Option<explorer_drop::CopyResult>, String> {
-    let plan = drops.take_copy(webview.label(), id);
+    let plan = drops.take_copy(window.label(), id);
     if !overwrite {
         return Ok(None);
     }
@@ -207,11 +207,6 @@ pub fn run() {
                 .build(),
         )
         .manage(explorer_drop::ExplorerDrops::default())
-        .on_webview_event(|webview, event| {
-            if let tauri::WebviewEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) = event {
-                webview.state::<explorer_drop::ExplorerDrops>().record(webview.label(), paths);
-            }
-        })
         .invoke_handler(tauri::generate_handler![
             ensure_local_daemon,
             wsl_distros,
@@ -246,8 +241,12 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            // Tauri dispatches drops for a WebviewWindow as window events.
+            tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
+                window.state::<explorer_drop::ExplorerDrops>().record(window.label(), paths);
+            }
             tauri::WindowEvent::Destroyed => {
-                window.state::<explorer_drop::ExplorerDrops>().discard_webview(window.label());
+                window.state::<explorer_drop::ExplorerDrops>().discard_window(window.label());
             }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 if tray::hide_on_close(window) {
