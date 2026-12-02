@@ -19,9 +19,9 @@ take the person away from a thread they meant to watch, or keep them where they 
 
 The choice is made at the moment of sending, with Shift.
 
-- **Button.** While Shift is held, the composer's round send button changes shape and mark: the
+- **Button.** While Shift is held, the composer's round send button changes mark and colour, and stays round: the
   up-arrow in a circle becomes the New thread mark (the same pencil-in-a-square as the sidebar's
-  New thread row) in a rounded square, and its colour turns from the accent to sky blue. Its tooltip
+  New thread row), and its colour turns from the accent to sky blue. Its tooltip
   says "Send and open a new thread" with the chord (Ctrl+Shift+↵, ⇧⌘↵ on a Mac), and its accessible
   name says the same. A click with Shift sends, then opens New thread; a click without Shift only sends. Shift
   let go, or the window losing focus, turns it back.

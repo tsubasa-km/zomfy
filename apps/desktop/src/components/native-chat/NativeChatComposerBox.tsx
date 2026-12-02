@@ -79,9 +79,9 @@ export function NativeChatComposerAction({
             variant={stop ? 'secondary' : 'default'}
             size="icon"
             className={cn(
-              'size-8 rounded-full transition-[border-radius,background-color]',
+              'size-8 rounded-full transition-colors',
               // Its own colour while Shift is held, so "send, then a new thread" never passes for a plain send.
-              leaving ? 'rounded-[9px] bg-sky-600 text-white hover:bg-sky-600/90 dark:bg-sky-500 dark:hover:bg-sky-500/90' : !stop && 'bg-highlight text-white hover:bg-highlight/90'
+              leaving ? 'bg-sky-600 text-white hover:bg-sky-600/90 dark:bg-sky-500 dark:hover:bg-sky-500/90' : !stop && 'bg-highlight text-white hover:bg-highlight/90'
             )}
           >
             <Icon className={cn(stop ? 'size-3.5 fill-current' : 'size-4', kind === 'resume' && 'fill-current', kind === 'busy' && 'animate-spin')} />
