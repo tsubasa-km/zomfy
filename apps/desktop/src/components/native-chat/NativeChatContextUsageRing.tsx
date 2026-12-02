@@ -8,7 +8,9 @@ import { useUsageLimits } from '@/stores/usage-limits-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { ProviderLimits } from '@/components/right-sidebar/session-panel/UsageLimitsSection'
 import { signInToClaude } from '@/chat-actions'
-import { PanelRight } from 'lucide-react'
+import { Loader2, PanelRight, Shrink } from 'lucide-react'
+import type { Session } from '@/session-store'
+import { useCompact } from './use-compact'
 import { t } from '@/i18n/i18n'
 
 // Ported from Orca's NativeChatContextUsageRing and native-chat-context-usage-summary.
@@ -102,8 +104,27 @@ function ContextCardUsageLimits({ chat, onOpenPanel }: { chat: ContextRingChat; 
   )
 }
 
-/** Composer ring for context-window usage; hover, click, or Enter shows the breakdown and the account's limits. */
-export function NativeChatContextUsageRing({ usage, chat }: { usage: ContextUsage; chat?: ContextRingChat }) {
+/** Compacts the conversation from the context card: the Session panel's Compact, at hand where the window fills up. */
+function ContextCardCompact({ session }: { session: Session }) {
+  const compact = useCompact(session)
+  return (
+    <button
+      type="button"
+      disabled={compact.disabled}
+      title={compact.title}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={compact.compact}
+      data-context-compact={compact.state}
+      className="flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
+    >
+      {compact.busy ? <Loader2 className="size-3 animate-spin" /> : <Shrink className="size-3" />}
+      {compact.label}
+    </button>
+  )
+}
+
+/** Composer ring for context-window usage; hover, click, or Enter shows the breakdown, Compact and the account's limits. */
+export function NativeChatContextUsageRing({ usage, chat, session }: { usage: ContextUsage; chat?: ContextRingChat; session?: Session }) {
   const percentage = usage.size > 0 ? Math.round((usage.used / usage.size) * 100) : 0
   const filled = Math.min(Math.max(percentage, 0), 100)
   const critical = percentage >= CRITICAL_PERCENTAGE
@@ -167,11 +188,12 @@ export function NativeChatContextUsageRing({ usage, chat }: { usage: ContextUsag
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
           <div className="p-4">
-            <div className="flex items-baseline justify-between gap-3 text-sm">
+            <div className="flex items-center gap-3 text-sm">
               <span className="font-medium text-foreground">{t('Context')}</span>
-              <span className="text-muted-foreground tabular-nums">
+              <span className="mr-auto text-muted-foreground tabular-nums">
                 {used}/{window}
               </span>
+              {session ? <ContextCardCompact session={session} /> : null}
             </div>
             <Progress value={filled} aria-label={label} className="mt-2 h-1.5 bg-highlight/20" indicatorClassName={critical ? 'bg-destructive' : 'bg-highlight'} />
             {rows.length > 0 ? (
