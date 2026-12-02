@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { FileIcon, FolderIcon } from '@/components/FileIcon'
 import { Ellipsis, FilePlus, FolderPlus, ListCollapse, Loader2, RefreshCw, X } from 'lucide-react'
 import { HARNESS_METHODS, type FileEntry, type GitChange } from '@zomfy/protocol'
@@ -18,10 +19,13 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { DragChip } from '@/components/PointerDragLayer'
 import { filePathDrag } from '@/lib/file-path-drag'
+import { registerExplorerDropTarget } from '@/lib/native-file-drop'
+import { cn } from '@/lib/utils'
 import { OpenTerminalItem, openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
 import { FileExplorerRow, type FileExplorerRowActions } from './FileExplorerRow'
 import { InlineInputRow, type InlineInput } from './file-explorer-inline-input'
 import { PermanentDeleteDialog } from './file-explorer-delete-dialog'
+import { OverwriteDropDialog, type DropConflict } from './file-explorer-overwrite-dialog'
 import { canOpenFileExternally, openFileWithDefaultApp } from '@/lib/open-file-externally'
 import { absolutePath, ancestorsOf, baseName, copyText, isWithin, joinPath, parentDir, revealInFileManager } from './explorer-paths'
 import { useExplorerKeys } from './use-explorer-keys'
@@ -32,6 +36,9 @@ import { t } from '@/i18n/i18n'
 // as one flat list of visible rows so keyboard navigation walks the same order the eye does.
 
 type DirState = FileEntry[] | 'loading' | { error: string }
+type CopyError = { key: string; name?: string; reason?: string }
+type CopyResult = { copied: number; errors: CopyError[] }
+type CopyStart = { status: 'complete'; result: CopyResult } | { status: 'conflict'; id: number; names: string[] }
 type Row =
   | { kind: 'entry'; entry: FileEntry; depth: number }
   | { kind: 'input'; input: InlineInput }
@@ -49,13 +56,19 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   const [pendingDelete, setPendingDelete] = useState<{ paths: string[]; reason: string } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dropDir, setDropDir] = useState<string | null>(null)
+  const [externalDropDir, setExternalDropDir] = useState<string | null>(null)
+  const [copying, setCopying] = useState(false)
+  const [copyConflict, setCopyConflict] = useState<DropConflict | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const { status, refresh: refreshGit } = useGitStatus(workspaceId)
+  const explorerRef = useRef<HTMLDivElement>(null)
+  const copyJob = useRef<{ cancel?: () => void } | null>(null)
   const treeRef = useRef<HTMLDivElement>(null)
   const revealRef = useRef<string | null>(null)
   const dragExpand = useRef<{ dir: string; timer: ReturnType<typeof setTimeout> } | null>(null)
   const workspacePath = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.path ?? '')
   const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? null)
+  const acceptsExternalFiles = Boolean(workspacePath && (hostId === 'local' || hostId?.startsWith('wsl:')))
   const activeFile = useStore((s) => {
     const tab = s.editorTabs.find((t) => t.id === s.activeSessionByWorkspace[workspaceId])
     return tab?.workspaceId === workspaceId && tab.kind === 'file' ? tab.path : null
@@ -335,6 +348,71 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
     return { dir: isDir ? path : parentDir(path), hoverDir: isDir ? path : null }
   }
 
+  const copyDroppedFiles = useEffectEvent((hit: Element, paths: string[]) => {
+    if (copyJob.current) return
+    const { dir } = dropDirAt(hit)
+    const job: { cancel?: () => void } = {}
+    copyJob.current = job
+    setError(null)
+    setCopying(true)
+    void (async () => {
+      try {
+        const started = await invoke<CopyStart>('copy_dropped_files', {
+          host: hostId,
+          root: workspacePath,
+          dir,
+          paths
+        })
+        let result: CopyResult | null
+        if (started.status === 'conflict') {
+          const overwrite = copyJob.current === job && await new Promise<boolean>((decide) => {
+            job.cancel = () => decide(false)
+            setCopying(false)
+            setCopyConflict({ folder: dir || rootName, names: started.names, decide })
+          })
+          if (copyJob.current === job) {
+            setCopyConflict(null)
+            setCopying(overwrite)
+          }
+          result = await invoke<CopyResult | null>('resolve_dropped_copy', { id: started.id, overwrite })
+        } else {
+          result = started.result
+        }
+        if (!result || copyJob.current !== job) return
+        if (result.copied > 0) {
+          await load(dir)
+          expand([dir])
+          refreshGit()
+        }
+        if (result.errors.length > 0) setError(result.errors.map(copyErrorMessage).join('\n'))
+      } catch (e) {
+        if (copyJob.current === job) setError(copyErrorMessage(e))
+      } finally {
+        if (copyJob.current === job) {
+          copyJob.current = null
+          setCopying(false)
+        }
+      }
+    })()
+  })
+
+  useEffect(() => {
+    const explorer = explorerRef.current
+    if (!explorer || !acceptsExternalFiles) return
+    const unregister = registerExplorerDropTarget(explorer, {
+      over: (hit) => { if (!copyJob.current) setExternalDropDir(dropDirAt(hit).dir) },
+      leave: () => setExternalDropDir(null),
+      drop: (hit, paths) => copyDroppedFiles(hit, paths)
+    })
+    return () => {
+      copyJob.current?.cancel?.()
+      copyJob.current = null
+      setCopyConflict(null)
+      setCopying(false)
+      unregister()
+    }
+  }, [acceptsExternalFiles])
+
   function movePaths(dragged: string[], dir: string) {
     const paths = dragged.filter((p) => parentDir(p) !== dir && !isWithin(dir, p))
     if (paths.length === 0) return
@@ -407,8 +485,14 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   }
 
   const rootState = children['']
+  const dropLabel = externalDropDir === null ? undefined : t('Copy files to {folder}', { folder: baseName(externalDropDir) || rootName })
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      ref={explorerRef}
+      data-file-explorer-drop=""
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <span className="sr-only" role="status">{dropLabel}</span>
       <div className="flex h-8 min-h-8 shrink-0 items-center gap-2 border-b border-border px-2">
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground" title={rootName}>
           {rootName}
@@ -423,7 +507,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
             void reloadOpen().finally(() => setRefreshing(false))
           }}
         >
-          {refreshing ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+          {refreshing || copying ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
         </ToolbarButton>
         <DropdownMenu>
           <Tooltip>
@@ -466,7 +550,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       </div>
       {error && (
         <div role="alert" className="flex items-start gap-1 border-b border-border px-3 py-1.5 text-xs break-words text-destructive">
-          <span className="min-w-0 flex-1">{error}</span>
+          <span className="min-w-0 flex-1 whitespace-pre-line">{error}</span>
           <button type="button" aria-label={t('Dismiss')} className="shrink-0 text-muted-foreground hover:text-foreground" onClick={() => setError(null)}>
             <X className="size-3" />
           </button>
@@ -478,8 +562,10 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
             ref={setTree}
             role="tree"
             aria-multiselectable
+            aria-busy={copying}
             data-file-explorer-tree=""
-            className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-1 pt-1 pb-2"
+            title={externalDropDir === '' ? dropLabel : undefined}
+            className={cn('scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-1 pt-1 pb-2', externalDropDir === '' && 'inset-ring-2 inset-ring-ring')}
             onKeyDown={onTreeKeyDown}
           >
             {rootState === 'loading' || rootState === undefined ? (
@@ -512,6 +598,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
                   loadError={loadError}
                   isSelected={selected.has(entry.path)}
                   isDropTarget={dropDir !== null && dropDir !== '' && isWithin(entry.path, dropDir)}
+                  externalDropLabel={entry.kind === 'dir' && externalDropDir === entry.path ? dropLabel : undefined}
                   statusLetter={status.letter}
                   statusColor={status.color}
                   dotOnly={status.dot}
@@ -540,6 +627,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
+      <OverwriteDropDialog conflict={copyConflict} />
       <PermanentDeleteDialog
         pending={pendingDelete}
         onClose={() => setPendingDelete(null)}
@@ -589,4 +677,12 @@ function ToolbarButton({
 
 function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
+}
+
+function copyErrorMessage(e: unknown): string {
+  if (e && typeof e === 'object' && 'key' in e && typeof e.key === 'string') {
+    const { key, name, reason } = e as CopyError
+    return t(key, { name, reason: reason === undefined ? undefined : t(reason) })
+  }
+  return t('Could not copy dropped files: {reason}', { reason: t(message(e)) })
 }

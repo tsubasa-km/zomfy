@@ -45,6 +45,7 @@ export function FileExplorerRow({
   loadError,
   isSelected,
   isDropTarget,
+  externalDropLabel,
   statusLetter,
   statusColor,
   dotOnly,
@@ -62,6 +63,7 @@ export function FileExplorerRow({
   loadError: string | null
   isSelected: boolean
   isDropTarget: boolean
+  externalDropLabel?: string
   statusLetter: string | null
   statusColor: string | null
   /** Folders show a dot for changes beneath them instead of a letter. */
@@ -88,10 +90,12 @@ export function FileExplorerRow({
           data-path={entry.path}
           data-entry-kind={entry.kind}
           data-selected={isSelected ? 'true' : undefined}
+          title={externalDropLabel}
           className={cn(
             'flex w-full items-center gap-1 rounded-sm px-2 py-1 text-left text-xs transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring',
             isSelected ? 'bg-accent text-accent-foreground' : 'hover:bg-accent hover:text-foreground',
-            isDropTarget && !isSelected && 'bg-accent/60'
+            isDropTarget && !isSelected && 'bg-accent/60',
+            externalDropLabel && 'inset-ring-2 inset-ring-ring'
           )}
           style={{ paddingLeft: `${depth * 16 + 8}px` }}
           onClick={onClick}
