@@ -4,6 +4,7 @@ use tauri::window::Color;
 use tauri::Manager;
 
 mod daemon_process;
+mod explorer_drop;
 mod local_daemon;
 mod open_in;
 mod ssh_config;
@@ -56,6 +57,41 @@ async fn disconnect_ssh_host(target: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || ssh_daemon::disconnect(&target))
         .await
         .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn copy_dropped_files(
+    window: tauri::Window,
+    drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
+    host: String,
+    root: String,
+    dir: String,
+    paths: Vec<std::path::PathBuf>,
+) -> Result<explorer_drop::CopyStart, explorer_drop::CopyError> {
+    let sources = drops.take(window.label(), &paths)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let plan = explorer_drop::CopyPlan::prepare(&host, &root, dir, sources)?;
+        window.state::<explorer_drop::ExplorerDrops>().start_copy(window.label(), plan)
+    })
+    .await
+    .map_err(|e| explorer_drop::CopyError::new("Could not copy dropped files: {reason}").with_reason(e))?
+}
+
+#[tauri::command]
+async fn resolve_dropped_copy(
+    window: tauri::Window,
+    drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
+    id: u32,
+    overwrite: bool,
+) -> Result<Option<explorer_drop::CopyResult>, explorer_drop::CopyError> {
+    let plan = drops.take_copy(window.label(), id);
+    if !overwrite {
+        return Ok(None);
+    }
+    let plan = plan.ok_or_else(explorer_drop::CopyError::unavailable)?;
+    tauri::async_runtime::spawn_blocking(move || plan.copy().map(Some))
+        .await
+        .map_err(|e| explorer_drop::CopyError::new("Could not copy dropped files: {reason}").with_reason(e))?
 }
 
 /// The bytes of an image file dropped on a chat from the OS (the webview gets only its path).
@@ -170,6 +206,7 @@ pub fn run() {
                 .with_denylist(&["dashboard"])
                 .build(),
         )
+        .manage(explorer_drop::ExplorerDrops::default())
         .invoke_handler(tauri::generate_handler![
             ensure_local_daemon,
             wsl_distros,
@@ -179,6 +216,8 @@ pub fn run() {
             disconnect_ssh_host,
             open_workspace_in,
             read_dropped_image,
+            copy_dropped_files,
+            resolve_dropped_copy,
             set_tray_attention,
             set_minimize_to_tray,
             window_ready
@@ -202,6 +241,13 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            // Tauri dispatches drops for a WebviewWindow as window events.
+            tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
+                window.state::<explorer_drop::ExplorerDrops>().record(window.label(), paths);
+            }
+            tauri::WindowEvent::Destroyed => {
+                window.state::<explorer_drop::ExplorerDrops>().discard_window(window.label());
+            }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 if tray::hide_on_close(window) {
                     api.prevent_close();
