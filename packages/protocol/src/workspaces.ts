@@ -64,14 +64,17 @@ export interface ProjectRepo {
 }
 
 /** How a repository appears in a thread's worktree folder. */
-export type WorkspaceRepoMode = 'worktree' | 'checkout' | 'link'
+export type WorkspaceRepoMode = 'worktree' | 'checkout' | 'link' | 'folder'
 
 export interface WorkspaceRepo {
   /** As in `ProjectRepo.path`; "." for the project's own folder. */
   path: string
   /** Its place inside the thread's folder. */
   folder: string
-  /** worktree: on a branch the thread changes; checkout: detached and read-only; link: the main checkout, read-only. */
+  /**
+   * worktree: on a branch the thread changes; checkout: detached and read-only; link: the main
+   * checkout, read-only; folder: a plain folder holding other repositories (a non-git one).
+   */
   mode: WorkspaceRepoMode
   branch: string | null
 }
