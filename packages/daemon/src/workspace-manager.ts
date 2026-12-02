@@ -24,11 +24,19 @@ import { copyWorktreeIncludesSafely } from './worktree-include.ts'
 import { removeTree } from './safe-remove.ts'
 import { unlinkSkillLinks } from './bundled-skills.ts'
 import { sameFolder } from './folder-paths.ts'
+import { claimRepo, createLayout, hasRepos, normalizeRepoPath, OWN, removeLayout, repoMain, startRepoOf, validateRepos } from './repo-layout.ts'
 
 const STATE_PATH = join(HARNESS_HOME, 'state.json')
 const FLOATING_FALLBACK = join(HARNESS_HOME, 'floating-workspace')
 const SCRATCH_ROOT = join(HARNESS_HOME, 'scratch')
 export const FLOATING_WORKSPACE_ID = 'floating'
+/** Where a project with repositories keeps its threads' folders: short, as each repository nests a level deeper (docs/specs/multi-repo-projects.md). */
+export const LAYOUT_WORKTREE_ROOT = join(HARNESS_HOME, 'worktrees')
+
+/** The folder a project's worktrees go under: its own setting, else the default for its kind. */
+export function worktreeBaseOf(project: Project): string {
+  return project.worktreeRoot || (hasRepos(project) ? LAYOUT_WORKTREE_ROOT : WORKSPACE_ROOT)
+}
 
 interface PersistedState {
   projects: Project[]
@@ -126,7 +134,7 @@ export class WorkspaceManager {
   }
 
   /** `displayName` names a project this adds; one already added keeps its own. */
-  async addProject(path: string, options: { requireGit?: boolean; displayName?: string } = {}): Promise<Project> {
+  async addProject(path: string, options: { requireGit?: boolean; displayName?: string; repos?: string[] } = {}): Promise<Project> {
     // realpath expands Windows 8.3 short names (SUZUKI~1), which would otherwise add the folder twice.
     const absolute = await realpath(resolve(path)).catch(() => resolve(path))
     const isDirectory = await stat(absolute).then((s) => s.isDirectory(), () => false)
@@ -149,6 +157,10 @@ export class WorkspaceManager {
     }
     const displayName = options.displayName?.trim()
     if (displayName && displayName !== project.name) project.displayName = displayName
+    if (options.repos?.length) {
+      const repos = await validateRepos(project, options.repos.map((path) => ({ path })))
+      if (repos.length > 0) project.repos = repos
+    }
     this.state.projects.push(project)
     // The project's own checkout is always a workspace, like Orca's main worktree.
     this.state.workspaces.push({
@@ -269,6 +281,21 @@ export class WorkspaceManager {
         project.hostingAccount = { provider: account.provider, host: account.host.trim().toLowerCase(), login: account.login.trim() }
       } else delete project.hostingAccount
     }
+    // docs/specs/multi-repo-projects.md: checked and normalised; none is a one-repository project again.
+    if ('repos' in patch) {
+      const repos = await validateRepos(project, patch.repos ?? [])
+      if (repos.length > 0) project.repos = repos
+      else delete project.repos
+    }
+    if ('startRepo' in patch || 'repos' in patch) {
+      const start = 'startRepo' in patch ? patch.startRepo : project.startRepo
+      const path = start ? normalizeRepoPath(start) : OWN
+      if (path !== OWN && !project.repos?.some((r) => r.path === path)) {
+        if ('startRepo' in patch) throw new Error(`${start} is not one of the project's repositories`)
+        delete project.startRepo
+      } else if (path === OWN) delete project.startRepo
+      else project.startRepo = path
+    }
     if ('hooks' in patch) {
       const setup = patch.hooks?.setup?.trim()
       const archive = patch.hooks?.archive?.trim()
@@ -336,13 +363,15 @@ export class WorkspaceManager {
       ...(params.comment?.trim() ? { comment: params.comment.trim() } : {})
     }
 
+    if (hasRepos(project)) return this.createLayoutWorkspace(project, params, parent, extra)
+
     if (project.kind === 'folder') {
       // Orca's folder workspaces share the folder; nothing is created on disk.
       const name = params.name.trim() || sanitizeWorkspaceName(params.name)
       return this.addWorkspace({ projectId: project.id, name, path: project.path, branch: null, ...extra })
     }
 
-    const projectRoot = join(project.worktreeRoot || WORKSPACE_ROOT, sanitizeWorkspaceName(project.name))
+    const projectRoot = join(worktreeBaseOf(project), sanitizeWorkspaceName(project.name))
     await mkdir(projectRoot, { recursive: true })
     const add = (args: string[]) => git(project.path, ['-c', 'core.longpaths=true', 'worktree', 'add', ...args])
 
@@ -380,6 +409,58 @@ export class WorkspaceManager {
     return this.worktreeAdded(project, await this.addWorkspace({ projectId: project.id, name, path, branch, ...extra }))
   }
 
+  /** A thread's folder mirroring a project's repositories (docs/specs/multi-repo-projects.md). */
+  private async createLayoutWorkspace(
+    project: Project,
+    params: CreateWorkspaceParams,
+    parent: Workspace | undefined,
+    extra: Partial<Workspace>
+  ): Promise<Workspace> {
+    if (params.existingBranch) throw new Error('A project with repositories starts each thread on a new branch; existing branches are not offered yet')
+    const parentStart = parent?.layout?.repos.find((r) => sameFolder(r.folder, parent.path))?.path
+    const startIn = normalizeRepoPath(params.startIn || parentStart || startRepoOf(project))
+    const main = repoMain(project, startIn)
+    const projectRoot = join(worktreeBaseOf(project), sanitizeWorkspaceName(project.name))
+    await mkdir(projectRoot, { recursive: true })
+    const override = params.branchName?.trim()
+    if (override && (await branchExists(main, override))) {
+      throw new Error(`Branch ${override} already exists; start from it as an existing branch instead`)
+    }
+    // Short: each repository nests a level deeper, and Windows paths stop at 260 characters.
+    const slug = sanitizeWorkspaceName(sanitizeWorkspaceName(params.name.trim() || override?.split('/').at(-1) || '').slice(0, 24))
+    const prefix = branchPrefixFromUserName(await gitUserName(main))
+    const name = await firstFreeCandidate(slug, async (candidate) => {
+      if (existsSync(join(projectRoot, candidate))) return false
+      if (override) return true
+      return !(await branchExists(main, prefix ? `${prefix}/${candidate}` : candidate))
+    })
+    const branch = override || (prefix ? `${prefix}/${name}` : name)
+    const defaultBase = async (checkout: string) => (sameFolder(checkout, project.path) ? this.baseRefOf(project) : defaultBaseRef(checkout))
+    const base = params.baseRef || (parentStart === startIn ? parent?.branch : undefined) || (await defaultBase(main))
+    const layout = await createLayout(project, {
+      root: join(projectRoot, name),
+      branch,
+      startIn,
+      changes: params.repos,
+      startBase: base,
+      defaultBase
+    })
+    const start = layout.repos.find((r) => r.path === startIn)!
+    const workspace = await this.addWorkspace({ projectId: project.id, name, path: start.folder, branch: start.branch, layout, ...extra })
+    return this.worktreeAdded(project, workspace)
+  }
+
+  /** Turns a linked or checked-out repository of a thread's folder into a worktree on its branch. */
+  async claimRepo(workspaceId: string, repoPath: string): Promise<{ workspace: Workspace; project: Project; repo: NonNullable<Workspace['layout']>['repos'][number] }> {
+    const { workspace, project } = this.requireWorkspace(workspaceId)
+    const { layout, repo } = await claimRepo(project, workspace, repoPath, async (checkout) =>
+      sameFolder(checkout, project.path) ? this.baseRefOf(project) : defaultBaseRef(checkout)
+    )
+    workspace.layout = layout
+    await this.save()
+    return { workspace, project, repo }
+  }
+
   private async worktreeAdded(project: Project, workspace: Workspace): Promise<Workspace> {
     for (const listener of this.worktreeListeners) {
       await listener(workspace, project).catch((error) => log(`after creating ${workspace.path}: ${String(error)}`))
@@ -404,8 +485,12 @@ export class WorkspaceManager {
     }
     const project = this.requireProject(workspace.projectId!)
 
-    const sharedFolder = project.kind === 'folder'
-    if (!sharedFolder) {
+    const sharedFolder = project.kind === 'folder' && !workspace.layout
+    if (workspace.layout) {
+      // Links go as links first; nothing is deleted through one (docs/specs/multi-repo-projects.md).
+      for (const repo of workspace.layout.repos) if (repo.mode === 'worktree' || repo.mode === 'checkout') await unlinkSkillLinks(repo.folder)
+      await removeLayout(project, workspace.layout, { force: params.force, deleteBranch: params.deleteBranch })
+    } else if (!sharedFolder) {
       // A link to a bundled skill goes as a link first, so no removal can reach the shared copy.
       await unlinkSkillLinks(workspace.path)
       // core.longpaths: a worktree with deep node_modules (an Expo app) has paths past Windows' 260
