@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { ArrowUp, ListPlus, Loader2, Play, Square, X, type LucideIcon } from 'lucide-react'
+import { ArrowUp, ListPlus, Loader2, Play, SquarePen, Square, X, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { SUBMIT_SHORTCUT_LABEL } from '@/lib/terminal-shortcuts'
+import { useShiftHeld } from '@/lib/chat-send-chord'
 import { MarkdownEditor, type MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
 import { chatImageSrc, openChatLightbox } from './ChatLightbox'
 import { NativeChatAutocompleteMenu } from './NativeChatAutocompleteMenus'
@@ -20,6 +21,8 @@ import { t } from '@/i18n/i18n'
 
 /** How a hint names the key that sends, for each choice of `chatSendKey`. */
 export const SEND_LABEL = { 'mod-enter': SUBMIT_SHORTCUT_LABEL, enter: '↵' } as const
+/** The chord that sends and then opens New thread, whichever key sends. */
+export const SEND_NEW_THREAD_LABEL = SUBMIT_SHORTCUT_LABEL.replace('↵', 'Shift+↵').replace('⌘Shift+', '⇧⌘')
 // What a press in the composer box keeps for itself instead of moving the caret.
 const COMPOSER_CONTROLS = 'button, a, input, select, textarea, label, [role="button"], [role="menuitem"], [role="option"], .cm-content, [data-native-chat-attachment]'
 
@@ -31,21 +34,29 @@ const ACTION_ICON: Record<'send' | 'queue' | 'resume' | 'stop' | 'busy', LucideI
   busy: Loader2
 }
 
-/** The round button at the footer's right end; `hint` is its tooltip (the label when absent). */
+/**
+ * The round button at the footer's right end; `hint` is its tooltip (the label when absent). With
+ * `newThread` (a send or queue that can be followed by New thread), holding Shift turns its arrow
+ * into the New thread mark and a click sends, then opens New thread (docs/specs/send-and-new-thread.md).
+ */
 export function NativeChatComposerAction({
   kind,
   label,
   hint,
   disabled,
+  newThread,
   onClick
 }: {
   kind: keyof typeof ACTION_ICON
   label: string
   hint?: string
   disabled?: boolean
-  onClick: () => void
+  newThread?: { label: string; hint: string }
+  onClick: (newThread: boolean) => void
 }) {
-  const Icon = ACTION_ICON[kind]
+  const shift = useShiftHeld(newThread !== undefined)
+  const leaving = shift && newThread !== undefined
+  const Icon = leaving ? SquarePen : ACTION_ICON[kind]
   const stop = kind === 'stop'
   return (
     // A disabled button gets no pointer events, so the hint hangs on a wrapper.
@@ -56,24 +67,29 @@ export function NativeChatComposerAction({
             type="button"
             data-native-chat-critical-action={stop ? 'stop' : undefined}
             data-native-chat-action={kind}
-            aria-label={label}
+            data-send-new-thread={leaving ? '' : undefined}
+            aria-label={leaving ? newThread.label : label}
             onMouseDown={(event) => event.preventDefault()}
             onClick={(event) => {
               // A double-click lands after the first send started; it must not stop the new turn.
               if (event.detail > 1) return
-              onClick()
+              onClick(newThread !== undefined && event.shiftKey)
             }}
             disabled={disabled || kind === 'busy'}
             variant={stop ? 'secondary' : 'default'}
             size="icon"
-            className={cn('size-8 rounded-full', !stop && 'bg-highlight text-white hover:bg-highlight/90')}
+            className={cn(
+              'size-8 rounded-full transition-colors',
+              // Its own colour while Shift is held, so "send, then a new thread" never passes for a plain send.
+              leaving ? 'bg-sky-600 text-white hover:bg-sky-600/90 dark:bg-sky-500 dark:hover:bg-sky-500/90' : !stop && 'bg-highlight text-white hover:bg-highlight/90'
+            )}
           >
             <Icon className={cn(stop ? 'size-3.5 fill-current' : 'size-4', kind === 'resume' && 'fill-current', kind === 'busy' && 'animate-spin')} />
           </Button>
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4} data-native-chat-send-hint>
-        {hint ?? label}
+        {leaving ? newThread.hint : (hint ?? label)}
       </TooltipContent>
     </Tooltip>
   )

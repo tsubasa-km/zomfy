@@ -18,3 +18,10 @@ export function waitingGlowAttribute(waiting: boolean, pattern: ChatWaitingGlow)
 export function useWaitingGlow(on: boolean): Exclude<ChatWaitingGlow, 'off'> | undefined {
   return waitingGlowAttribute(on, useSetting('chatWaitingGlow'))
 }
+
+// A window out of sight runs no glow: the root says so and the stylesheet pauses every ring.
+if (typeof document !== 'undefined') {
+  const follow = () => document.documentElement.toggleAttribute('data-window-hidden', document.visibilityState === 'hidden')
+  document.addEventListener('visibilitychange', follow)
+  follow()
+}

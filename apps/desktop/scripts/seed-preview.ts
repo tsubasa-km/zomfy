@@ -4,12 +4,17 @@
 //   bun scripts/seed-preview.ts <slot 1-9> --live   with it running: shows the seeded "needs your
 //                                                   answer" and "working" threads, which only a live
 //                                                   agent can be, until the page reloads
+//   --heavy                                         as much as a long-used app holds: ten projects,
+//                                                   about eighty threads, several with 300+ turns of
+//                                                   code blocks, tool output and images, for
+//                                                   measuring speed (scripts/perf-panes.ts)
 // Running it again replaces what it seeded before (ids and folders start with "seed-").
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { deflateSync } from "node:zlib";
 
 const [slotArg, ...flags] = process.argv.slice(2);
 const slot = Number(slotArg);
@@ -30,6 +35,8 @@ interface ThreadSeed {
   agoHours: number;
   prompt: string;
   reply: string;
+  /** Turns before the last one, generated (--heavy): prompts, thinking, tool calls with output, code blocks, images. */
+  history?: number;
 }
 interface ProjectSeed {
   key: string;
@@ -86,6 +93,34 @@ const QUICK: ThreadSeed[] = [
 
 const idOf = (key: string, index: number) => `seed-${key}-${index}`;
 
+const heavy = flags.includes("--heavy");
+/** The generated screenshot, made once. */
+let png: string | undefined;
+if (heavy) addHeavyLoad();
+
+/** Six more projects and enough threads for about eighty, with long histories in several. */
+function addHeavyLoad(): void {
+  const names = ["search-service", "design-system", "data-pipeline", "infra", "admin-portal", "cli-tools"];
+  const topics = ["Flaky test in", "Speed up", "Refactor", "Add metrics to", "Fix memory leak in", "Document", "Migrate", "Review error handling in"];
+  const areas = ["the indexer", "the auth flow", "the build", "the cache layer", "the settings page", "the export job", "the API client", "the router"];
+  for (const name of names) PROJECTS.push({ key: name, name, threads: [] });
+  const states: State[] = ["your-turn", "quiet", "quiet", "quiet", "your-turn", "quiet", "quiet", "archived"];
+  let n = 0;
+  for (const project of PROJECTS) {
+    while (project.threads.length < 8) {
+      const title = `${topics[n % topics.length]} ${areas[(n * 3) % areas.length]}`;
+      project.threads.push({ title, state: states[n % states.length]!, agoHours: 1 + n * 3, prompt: `${title}.`, reply: `Done: ${title.toLowerCase()} is in, with tests.` });
+      n++;
+    }
+  }
+  // Every thread has some history; in each of the first five projects the first two have hundreds of turns.
+  PROJECTS.forEach((project, p) =>
+    project.threads.forEach((thread, i) => {
+      thread.history = p < 5 && i < 2 ? 300 + ((p * 37 + i * 53) % 120) : 8 + ((p * 7 + i * 11) % 40);
+    }),
+  );
+}
+
 if (flags.includes("--live")) {
   await live();
   process.exit(0);
@@ -112,8 +147,10 @@ function isAlive(pid: number): boolean {
 }
 
 async function gitRepo(path: string, name: string): Promise<void> {
-  if (existsSync(join(path, ".git"))) return;
   await mkdir(join(path, "src"), { recursive: true });
+  // A long file for file tabs, in a repository seeded before it existed too.
+  await writeFile(join(path, "src", "routes.ts"), Array.from({ length: 1500 }, (_, i) => `export const route${i} = { path: "/${name}/${i}", load: () => import("./pages/page${i % 40}") }\n`).join(""));
+  if (existsSync(join(path, ".git"))) return;
   await writeFile(join(path, "README.md"), `# ${name}\n\nA seeded project for trying Zomfy in a preview.\n`);
   await writeFile(join(path, "src", "index.ts"), `export const name = ${JSON.stringify(name)}\n`);
   const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=zomfy", "-c", "user.email=zomfy@localhost", ...args], { cwd: path, stdio: "ignore", windowsHide: true });
@@ -155,6 +192,7 @@ async function seed(): Promise<void> {
   for (const [i, s] of sessions.entries()) {
     const thread = [...PROJECTS.flatMap((p) => p.threads), ...QUICK][i]!;
     const lines = [
+      ...historyOf(s.id, thread.history ?? 0),
       { sessionUpdate: "user_message_chunk", messageId: `${s.id}-u0`, content: { type: "text", text: thread.prompt } },
       { sessionUpdate: "agent_message_chunk", messageId: `${s.id}-a0`, content: { type: "text", text: thread.reply } },
     ];
@@ -162,8 +200,80 @@ async function seed(): Promise<void> {
   }
   await writeFile(statePath, JSON.stringify(state, null, 2));
   await writeFile(indexPath, JSON.stringify([...kept, ...sessions], null, 2));
-  console.log(`seeded preview ${slot}: ${PROJECTS.length} projects, ${sessions.length} threads in ${home}`);
+  console.log(`seeded preview ${slot}: ${PROJECTS.length} projects, ${sessions.length} threads${heavy ? " (heavy)" : ""} in ${home}`);
   console.log(`after starting it, run \`bun scripts/seed-preview.ts ${slot} --live\` for the needs-answer and working threads`);
+}
+
+/** Generated earlier turns: a prompt (now and then with a screenshot), thinking, a tool call and its output, and a reply with a code block. */
+function historyOf(id: string, turns: number): object[] {
+  const lines: object[] = [];
+  for (let t = 0; t < turns; t++) {
+    const file = `src/${["cart", "checkout", "router", "cache", "client", "worker"][t % 6]}.ts`;
+    const ask = ["tighten the types", "add a test for the empty case", "remove the duplicated branch", "explain the retry logic", "speed up the hot loop"][t % 5];
+    lines.push({ sessionUpdate: "user_message_chunk", messageId: `${id}-h${t}u`, content: { type: "text", text: `Step ${t + 1}: look at \`${file}\` and ${ask}.` } });
+    if (t % 25 === 3) lines.push({ sessionUpdate: "user_message_chunk", messageId: `${id}-h${t}u`, content: { type: "image", mimeType: "image/png", data: screenshotPng() } });
+    lines.push({ sessionUpdate: "agent_thought_chunk", messageId: `${id}-h${t}t`, content: { type: "text", text: `I should read ${file} first, then check where it is called from and whether a test covers it.` } });
+    const call = `${id}-h${t}c`;
+    const bash = t % 2 === 1;
+    const test = file.replace(".ts", ".test.ts");
+    lines.push({
+      sessionUpdate: "tool_call",
+      toolCallId: call,
+      title: bash ? `bun test ${test}` : `Read ${file}`,
+      kind: bash ? "execute" : "read",
+      status: "in_progress",
+      rawInput: bash ? { command: `bun test ${test}` } : { file_path: file },
+    });
+    const output = bash
+      ? Array.from({ length: 30 }, (_, i) => `(pass) ${test} > case ${i + 1} [${(i * 0.37).toFixed(2)}ms]`).join("\n") + "\n\n 30 pass\n 0 fail"
+      : Array.from({ length: 40 }, (_, i) => `${i + 1}\texport function step${i}(input: Item[]): number { return input.reduce((sum, x) => sum + x.price * ${i + 1}, 0) }`).join("\n");
+    lines.push({ sessionUpdate: "tool_call_update", toolCallId: call, status: "completed", content: [{ type: "content", content: { type: "text", text: output } }] });
+    const reply = [
+      `Here is what I changed in \`${file}\` for step ${t + 1}:`,
+      "",
+      "- Narrowed `Item` so `price` is always a number",
+      "- Moved the guard to the top of the loop",
+      "- Added a test for the empty list",
+      "",
+      "```ts",
+      ...Array.from({ length: 6 }, (_, i) => `export function total${i}(items: readonly Item[]): number {\n  if (items.length === 0) return 0\n  return items.reduce((sum, item) => sum + item.price * ${i + 1}, 0)\n}`),
+      "```",
+      "",
+      t % 4 === 0 ? "| Case | Before | After |\n|---|---|---|\n| empty | throws | 0 |\n| one item | 12.99 | 12.99 |\n| many | 1023.5 | 1023.5 |" : "All tests pass.",
+    ].join("\n");
+    lines.push({ sessionUpdate: "agent_message_chunk", messageId: `${id}-h${t}a`, content: { type: "text", text: reply } });
+  }
+  return lines;
+}
+
+/** A 480x300 gradient PNG, as a pasted screenshot would be. */
+function screenshotPng(): string {
+  if (png) return png;
+  const width = 480;
+  const height = 300;
+  const raw = Buffer.alloc((width * 3 + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const row = y * (width * 3 + 1);
+    for (let x = 0; x < width; x++) {
+      raw[row + 1 + x * 3] = (x * 255) / width;
+      raw[row + 2 + x * 3] = (y * 255) / height;
+      raw[row + 3 + x * 3] = 160;
+    }
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(Bun.hash.crc32(body) >>> 0);
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", header), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]).toString("base64");
+  return png;
 }
 
 function record(id: string, workspaceId: string, cwd: string, thread: ThreadSeed): Record<string, unknown> {

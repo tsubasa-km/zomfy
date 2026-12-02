@@ -55,10 +55,46 @@ and let go of the bottom.
   pages beside the sidebar is its own component. The command palette reads the workspace in
   front only while it is open.
 
+## Panes stay where they are
+
+A split tree used to be drawn as nested boxes, so splitting a pane put it inside a new box and
+closing one lifted its neighbour out of one: React mounted that pane again, with every chat it
+kept. With a long-used app's data (300-turn chats, five kept per pane) one split took over a
+minute of blocked window.
+
+- Every pane of a tab layout is a sibling in one container, placed absolutely where the split tree
+  says (`split-rects.ts`: a share of the area plus the 6 px seams), in a fixed order (by group id).
+  Splitting, closing a pane or moving its seam changes only where the panes sit; no pane moves in
+  the DOM or mounts again, so what it keeps stays, scroll positions included.
+- A seam being dragged writes the panes' positions directly; the store hears the ratio once, on
+  release.
+
+## Long chats mount from their end
+
+A chat that mounts (opened, moved to another pane, a kept chat dropped and shown again) renders
+its last three blocks of 25 rows first, where it opens; the older blocks are added above them one
+at a time while the window is idle (`requestIdleCallback`), until the whole transcript is there.
+Scrolled up meanwhile, the view holds still as blocks arrive above it (scroll anchoring). Find and
+the message rail reach the older rows once they have arrived, a few seconds for a 400-turn chat.
+
+## Measuring
+
+`bun scripts/preview.ts start <slot> --profile --seed --heavy` runs a production build with
+React's profiling build on a seed as large as a long-used app (ten projects, 82 threads, ten of
+them 300–420 turns of code blocks, tool output and images); `bun scripts/perf-panes.ts <slot>` lays
+out four panes with long chats of several projects, terminals and file tabs, and reports each
+pane and tab operation (time to the next frame, long tasks, React commits, style recalcs and
+layouts, what rendered or mounted) and the window at rest. `bun scripts/perf-trace.ts` says what
+made the browser restyle during one action.
+
 # Acceptance
 
 - Production preview, four 60-turn chats in two sets of one pane: switching sets and tabs shows
   no long task and the next frame comes within about 60 ms; no chat or CodeMirror mounts.
 - After every switch, reload, and late growth the chat in front is 0 px from its bottom; scrolled
   up, late growth leaves it where it is.
+- Heavy seed, four panes: a split or a closed pane mounts no transcript row but those of a chat
+  that moves to the new pane, and those only its last blocks in the operation itself; at rest the window
+  does no style recalc frame by frame.
+- `tests/split-rects.test.ts` covers where panes and seams go.
 - `tests/switching-and-scroll.test.ts` covers which chats are kept and when a transcript follows.

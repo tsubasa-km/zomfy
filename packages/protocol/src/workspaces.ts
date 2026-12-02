@@ -45,6 +45,46 @@ export interface Project {
   claudeChrome?: boolean
   /** The GitHub or GitLab account Zomfy, agents and git use for the project's remote; unset is the CLI's active one. Newer daemons only. */
   hostingAccount?: HostingAccountRef
+  /**
+   * More repositories or folders of the project, beside its own folder (docs/specs/multi-repo-projects.md).
+   * Unset or empty: a one-repository project, as before. Newer daemons only.
+   */
+  repos?: ProjectRepo[]
+  /** The repository new threads start in, as a `ProjectRepo.path`; unset is the project's own folder ("."). */
+  startRepo?: string
+}
+
+/** One more repository or folder of a project. */
+export interface ProjectRepo {
+  /** Relative to the project's folder, with "/" separators; may climb ("../legacy"). Never ".". */
+  path: string
+  kind: ProjectKind
+  /** Its setup command, run in its worktree after its own zomfy.yaml or orca.yaml script. */
+  setup?: string
+}
+
+/** How a repository appears in a thread's worktree folder. */
+export type WorkspaceRepoMode = 'worktree' | 'checkout' | 'link' | 'folder'
+
+export interface WorkspaceRepo {
+  /** As in `ProjectRepo.path`; "." for the project's own folder. */
+  path: string
+  /** Its place inside the thread's folder. */
+  folder: string
+  /**
+   * worktree: on a branch the thread changes; checkout: detached and read-only; link: the main
+   * checkout, read-only; folder: a plain folder holding other repositories (a non-git one).
+   */
+  mode: WorkspaceRepoMode
+  branch: string | null
+}
+
+/** A thread's worktree in a project with repositories: one folder mirroring the layout. */
+export interface WorkspaceLayout {
+  /** The thread's folder, standing for the deepest folder that holds every repository. */
+  root: string
+  /** Outermost first. */
+  repos: WorkspaceRepo[]
 }
 
 /** When the daemon deletes or frees worktrees by itself (spec worktree-skills-and-storage B5). */
@@ -77,7 +117,7 @@ export interface ProjectGroup {
 
 /** null (or '') clears a field; JSON drops undefined, so it cannot. */
 export type ProjectPatch = {
-  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount']?: Project[K] | null
+  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo']?: Project[K] | null
 }
 
 export interface Workspace {
@@ -106,6 +146,8 @@ export interface Workspace {
   scratch?: boolean
   /** When Free space last deleted its dependencies and build output; cleared once its next turn put them back. */
   spaceFreedAt?: number
+  /** In a project with repositories: the layout of this thread's folder; `path` is its start repository's place. Newer daemons only. */
+  layout?: WorkspaceLayout
 }
 
 /** Orca's default workspace board statuses. */
@@ -153,6 +195,10 @@ export interface CreateWorkspaceParams {
   comment?: string
   /** Run the project's setup script in a terminal; defaults to true. */
   runSetup?: boolean
+  /** In a project with repositories: the repository the thread starts in; defaults to the project's start repository. */
+  startIn?: string
+  /** In a project with repositories: more repositories checked out as worktrees from the start (the rest are linked). */
+  repos?: string[]
 }
 
 export interface CreateWorkspaceResult extends Workspace {
@@ -299,6 +345,8 @@ export interface FolderInspection {
   remote: HostingRemoteInfo | null
   /** Whether it has any remote at all. */
   hasRemote: boolean
+  /** Git repositories nested in it (relative paths, "/" separators), which may join the project as repositories. Newer daemons only. */
+  nestedRepos?: string[]
 }
 
 /** Publishing a new repository to GitHub as it is created. */
@@ -350,7 +398,7 @@ export interface WorkspaceRequests {
    */
   /** `displayName` is set on a project this adds, not on one already added; older daemons ignore it. */
   [WORKSPACE_METHODS.projectAdd]: {
-    params: { path: string; requireGit?: boolean; hostingAccount?: HostingAccountRef; displayName?: string }
+    params: { path: string; requireGit?: boolean; hostingAccount?: HostingAccountRef; displayName?: string; repos?: string[] }
     result: Project
   }
   [WORKSPACE_METHODS.projectRemove]: { params: { projectId: string }; result: Record<string, never> }

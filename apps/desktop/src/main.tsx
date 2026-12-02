@@ -13,6 +13,8 @@ installLinkRouting();
 followLanguageChanges(STORAGE_KEY);
 // The feedback overlay is a dev server tool; production builds drop this branch and its import.
 if (import.meta.env.DEV) void import("./dev/feedback/install");
+// A profiling build (scripts/preview.ts --profile) lets a measurement drive the stores.
+if (import.meta.env.VITE_ZOMFY_PERF) void import("./dev/perf-hook").then((m) => m.installPerfHook());
 
 // Pop-outs (the dashboard, a workspace) load only their own root, so the app shell's startup work does not run twice.
 const Root =

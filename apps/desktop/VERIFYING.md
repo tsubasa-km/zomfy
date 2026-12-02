@@ -68,5 +68,8 @@ is [docs/specs/dev-feedback-overlay.md](../../docs/specs/dev-feedback-overlay.md
   `bun scripts/record-startup.ts record <out-dir>` and `compare <before> <after>`; the steps are in
   [docs/specs/calm-startup.md](../../docs/specs/calm-startup.md).
 - For speed, measure rather than guess: a `PerformanceObserver` for `longtask` entries in `eval`,
-  timed before and after the change.
+  timed before and after the change. For panes and tabs under a long-used app's load:
+  `bun scripts/preview.ts start <slot> --profile --seed --heavy`, then `bun scripts/perf-panes.ts
+  <slot> [out.json]` (and `bun scripts/perf-trace.ts <slot> "<js>"` for what restyled). The heavy
+  seed takes a few GB in the browser: run one such preview at a time.
 - Say in your report what you looked at and what you could not (for example a second host).

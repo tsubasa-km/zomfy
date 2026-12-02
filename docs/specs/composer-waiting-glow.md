@@ -64,8 +64,13 @@ A new key needs no `settingsRevision` move: a saved window without it reads the 
 
 The glowing element carries `data-waiting-glow` only while it glows and the pattern is not Off;
 every rule and animation hangs on that attribute, so nothing else runs an animation or paints
-differently. The glow recolors the element's existing 1px border (a gradient in the border box under
-the surface in the padding box) and adds at most a `box-shadow`, so nothing moves. Each element sets
+differently. The glow is a ring its `::before` draws over the element's existing 1px border (the
+padding box masked out), with at most a shadow, so nothing moves. The motion is the ring's
+`filter: hue-rotate()` (Rainbow: the gradient is a hue wheel, so turning its hue reads as the
+gradient turning) or `opacity` (Accent pulse), which the compositor runs by itself: however many
+elements glow (sidebar rows, cards, composers), none is restyled or repainted frame by frame.
+Animating the gradient's angle (`@property`) restyled every glowing element on every frame. While
+the window is out of sight (`visibilityState` hidden) every ring stands still. Each element sets
 `--composer-glow-surface` to its own background (the composer's surface, a card's `--card`, the
 transcript canvas for the Next steps question). A tab or file dragged over the composer shows the
 drop ring instead of the glow.

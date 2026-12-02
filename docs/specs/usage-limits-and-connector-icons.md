@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Usage limits by the context ring, and connector icons
-description: The chat's context-usage card also shows the account's usage limits, and the Session panel's Connectors list shows each MCP server's icon.
+description: The chat's context-usage card also shows the account's usage limits and a Compact button, and the Session panel's Connectors list shows each MCP server's icon.
 status: stable
 x-zomfy-implementation: done
 tags: [session-panel, chat, mcp, usage-limits]
@@ -27,6 +27,16 @@ each connector's logo, which makes a long list quick to scan.
   in the panel.
 - A link at the bottom, *Open the Session panel*, opens the right sidebar's Session panel for the
   chat's workspace and closes the card.
+
+## Compact from the context card
+
+- The card's top row, beside the context numbers, holds a small **Compact** button (the shrink
+  icon and the word): the Session panel's Compact, at hand in the composer where the window fills
+  up. It sends Claude's `/compact` as a turn (`components/native-chat/use-compact.ts`, shared with
+  the panel's button), reads "Compacting…" with a spinner while that turn runs and "Compacted"
+  for a few seconds after.
+- It is disabled, its reason in its tooltip, while the agent is working, before the conversation
+  has a message, and for an agent Zomfy cannot compact (any but Claude: "Claude only").
 
 # Connector icons
 
@@ -81,6 +91,8 @@ nothing about the service; that is why those are known by name.
 
 - With the card open, the 5-hour and weekly windows (and Codex's, when signed in) appear under the
   context numbers with reset times; *Open the Session panel* opens it.
+- The card's Compact sends `/compact` in a Claude chat that has a message and is not working; it
+  is disabled while a turn runs and in a Codex or other agent's chat.
 - In Connectors, Gmail, Google Calendar, Notion and the like show their service's icon; a stdio
   server shows the terminal icon; a server whose icon cannot be fetched shows its letter.
 - Opening the panel again or re-reading the list makes no new favicon requests.

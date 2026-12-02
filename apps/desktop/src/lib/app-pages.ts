@@ -32,9 +32,10 @@ export function closePages(open: Record<AppPage, boolean>, keep?: AppPage): bool
   return true
 }
 
-/** Projects, Automations and Bots sit beside the sidebar; opening a chat from it leaves them for the chat. */
+/** Projects, Skills, Automations and Bots sit over the main area; opening a chat from the sidebar leaves them for the chat. */
 export function closePagesBesideSidebar(): void {
   setAutomationsPageOpen(false)
+  setSkillsPageOpen(false)
   setProjectsPageOpen(false)
   setBotsPageOpen(false)
 }

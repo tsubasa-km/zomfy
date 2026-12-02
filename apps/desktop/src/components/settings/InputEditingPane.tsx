@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, setSetting, useSetting, type ChatAfterSend, type ChatSendKey, type ChatThinkingDisplay, type ChatWaitingGlow } from '@/stores/settings-store'
+import { DEFAULT_SETTINGS, setSetting, useSetting, type ChatSendKey, type ChatThinkingDisplay, type ChatWaitingGlow } from '@/stores/settings-store'
 import { isMac } from '@/lib/terminal-shortcuts'
 import { useStore } from '@/session-store'
 import { sortedHosts } from './HostsPane'
@@ -21,7 +21,6 @@ export function InputEditingPane() {
   const minimap = useSetting('editorMinimap')
   const sendKey = useSetting('chatSendKey')
   const memos = useSetting('chatMemosEnabled')
-  const afterSend = useSetting('chatAfterSend')
   const thinking = useSetting('chatThinkingDisplay')
   const waitingGlow = useSetting('chatWaitingGlow')
   const quietAfter = useSetting('chatQuietAfterHours')
@@ -44,26 +43,6 @@ export function InputEditingPane() {
                 options={[
                   { value: 'mod-enter', label: isMac ? '⌘ Enter' : 'Ctrl+Enter' },
                   { value: 'enter', label: 'Enter' }
-                ]}
-              />
-            }
-          />
-          <SettingsRow
-            label={t('After sending')}
-            description={
-              afterSend === 'new-chat'
-                ? t("The thread's tab closes and New Thread opens, ready for the next task. The thread keeps running in the sidebar; the notice after sending opens it.")
-                : t('The thread stays open, so you can watch the reply.')
-            }
-            keywords={['chat', 'send', 'new chat', 'close tab', 'background', 'after sending']}
-            control={
-              <SettingsSegmentedControl<ChatAfterSend>
-                ariaLabel={t('After sending')}
-                value={afterSend}
-                onChange={(value) => setSetting('chatAfterSend', value)}
-                options={[
-                  { value: 'stay', label: t('Stay in the thread') },
-                  { value: 'new-chat', label: t('Go to New Thread') }
                 ]}
               />
             }

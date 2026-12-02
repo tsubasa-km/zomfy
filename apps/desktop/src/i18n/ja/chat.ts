@@ -1,7 +1,7 @@
 // Japanese for the chat area, keyed by the English text as the code writes it.
 export const CHAT: Record<string, string> = {
   // agent-notifications.ts
-  workspace: 'ワークスペース',
+  workspace: 'フォルダー',
   'Claude needs you · {workspace}': 'Claude が対応を待っています · {workspace}',
   'Question from {from}': '{from} からの質問',
   'Instructions for "{step}" from the workflow "{workflow}"': 'ワークフロー「{workflow}」のステップ「{step}」への指示',
@@ -132,7 +132,7 @@ export const CHAT: Record<string, string> = {
   // components/native-chat/NativeChatAttachMenu.tsx
   Attach: '添付',
   'Image…': '画像…',
-  'File in this workspace…': 'このワークスペースのファイル…',
+  'File in this workspace…': 'このフォルダーのファイル…',
   Thread: 'スレッド',
   'No other threads': '他のスレッドはありません',
   Terminal: 'ターミナル',
@@ -163,7 +163,7 @@ export const CHAT: Record<string, string> = {
   'Show larger': '大きく表示',
   'Show smaller': '小さく表示',
   'Show this image': 'この画像を表示',
-  'Only images in the workspace, or on this computer, can be shown here.': 'ここで表示できるのは、ワークスペース内か、この PC 上の画像だけです。',
+  'Only images in the workspace, or on this computer, can be shown here.': 'ここで表示できるのは、フォルダー内か、この PC 上の画像だけです。',
   'Could not show {path}: {error}': '{path} を表示できませんでした: {error}',
   'Open this file': 'このファイルを開く',
   'Remove image': '画像を削除',
@@ -398,7 +398,7 @@ export const CHAT: Record<string, string> = {
   Retried: '再試行しました',
   'Resumed after the usage limit': '使用量の上限の後に再開しました',
   'Resumed automatically after the usage limit reset': '使用量の上限のリセット後に自動で再開しました',
-  'Continued in the new workspace': '新しいワークスペースで続行しました',
+  'Continued in the new workspace': '新しいワークツリーで続行しました',
   '{d}d {h}h': '{d}日 {h}時間',
   '{h}h {m}m': '{h}時間 {m}分',
   'Resuming automatically in {time}': '{time} 後に自動で再開します',
@@ -520,8 +520,8 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/TabStrip.tsx
   'Scroll tabs left': 'タブを左へスクロール',
   'Scroll tabs right': 'タブを右へスクロール',
-  'Pane Actions': 'ペインの操作',
-  'Close split pane': '分割ペインを閉じる',
+  'Workspace Actions': 'ワークスペースの操作',
+  'Close workspace': 'ワークスペースを閉じる',
 
   // components/tab-layout/ToolDrawer.tsx
   Explorer: 'エクスプローラー',
@@ -571,14 +571,14 @@ export const CHAT: Record<string, string> = {
   'Starts the agent in a new terminal tab with this as its first prompt.': '新しいターミナルタブでエージェントを起動し、これを最初のプロンプトとして渡します。',
   'Choose agent': 'エージェントを選択',
   Prompt: 'プロンプト',
-  'Ask the agent to investigate this workspace': 'このワークスペースの調査をエージェントに依頼',
+  'Ask the agent to investigate this workspace': 'このフォルダーの調査をエージェントに依頼',
   Cancel: 'キャンセル',
   Launch: '起動',
 
   // components/terminal/AgentLaunchMenuItems.tsx
   Agents: 'エージェント',
   'Looking for agents…': 'エージェントを探しています…',
-  'Can’t reach this workspace’s host to list its agents': 'このワークスペースのホストに接続できず、エージェントを一覧表示できません',
+  'Can’t reach this workspace’s host to list its agents': 'このフォルダーのホストに接続できず、エージェントを一覧表示できません',
   'No agents detected': 'エージェントが見つかりません',
   'Launch {agent} in a new terminal': '新しいターミナルで {agent} を起動',
   'Launch Agent with Prompt…': 'プロンプトを指定してエージェントを起動…',
@@ -607,7 +607,7 @@ export const CHAT: Record<string, string> = {
   // components/terminal/QuickCommandsButton.tsx
   'Add quick command': 'クイックコマンドを追加',
   'Save a quick command for this project': 'このプロジェクト用のクイックコマンドを保存',
-  'Save a quick command for this workspace': 'このワークスペース用のクイックコマンドを保存',
+  'Save a quick command for this workspace': 'このフォルダー用のクイックコマンドを保存',
   'Quick command actions': 'クイックコマンドの操作',
   'Edit {label}': '{label} を編集',
   'Remove {label}': '{label} を削除',

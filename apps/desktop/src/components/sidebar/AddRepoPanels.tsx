@@ -141,8 +141,11 @@ export function OpenFolderPanel({
   onPick,
   onSubmit,
   displayName,
-  account
+  account,
+  nested
 }: {
+  /** Nested git repositories found in the folder, to include as the project's repositories. */
+  nested?: ReactNode
   path: string
   status: FolderStatus | null
   hostLabel: string
@@ -187,6 +190,7 @@ export function OpenFolderPanel({
             </>
           ) : null}
         </p>
+        {nested}
       </div>
       {displayName}
       {account}

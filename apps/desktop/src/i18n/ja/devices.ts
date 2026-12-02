@@ -35,7 +35,7 @@ export const DEVICES: Record<string, string> = {
   'Read chats': 'チャットの閲覧',
   'Prompt, stop and approve': '送信・停止・承認',
   Terminals: 'ターミナル',
-  Workspaces: 'ワークスペース',
+  Workspaces: 'フォルダー',
   Bots: 'ボット',
   'Zomfy Relay': 'Zomfy Relay',
   'Connected now through {route}': '{route} で接続中',

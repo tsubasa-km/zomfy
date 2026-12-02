@@ -70,13 +70,13 @@ export const TOUR_STEPS: TourStep[] = [
   {
     chapter: t('Layout'),
     title: t('Side by side'),
-    body: t('Drag a thread or a project from the sidebar onto any edge of a pane to open its workspace beside it, or onto its middle to take its place. Drag a pane by its name bar to move it, or out of the window to give it a window of its own; drag the dividers to resize.'),
+    body: t('Drag a thread or a project from the sidebar onto any edge of a workspace to open it in a new workspace beside it, or onto its middle to take its place. Drag a workspace by its name bar to move it, or out of the window to give it a window of its own; drag the dividers to resize.'),
     target: '[data-workspace-main]'
   },
   {
     chapter: t('Layout'),
     title: t('The tool drawer'),
-    body: t('The small tab at the edge of the pane holds the workspace’s terminals, browsers and panels: files, search, source control, checks, ports, the side chat and the agent’s details.'),
+    body: t('The small tab at the edge of the workspace holds its folder’s terminals, browsers and panels: files, search, source control, checks, ports, the side chat and the agent’s details.'),
     target: '[data-drawer-handle]',
     optional: true,
     action: {

@@ -129,7 +129,7 @@ export function WorkspaceTabs({
               isFocused={groupId === layout.focusedGroupId}
               hasSplit={hasSplit}
               trailing={groupId === trailingGroup ? trailing : undefined}
-              emptyHint={hasSplit ? t('Empty pane') : emptyHint}
+              emptyHint={hasSplit ? t('Empty workspace') : emptyHint}
               sidebar={sidebars}
             />
           )

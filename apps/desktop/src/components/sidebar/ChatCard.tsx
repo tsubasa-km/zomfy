@@ -4,6 +4,7 @@ import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type WorkspaceSummary } from '@z
 import type { Session } from '@/session-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
+import { HostIcon } from '@/components/terminal/ShellIcon'
 import { ReviewBadge } from '@/components/sidebar/WorkspaceCardBadges'
 import { sessionAgent } from '@/lib/chat-agents'
 import { activityOf, compactAge, elapsed, useCoarseNow } from '@/lib/chat-list'
@@ -34,6 +35,8 @@ export interface ChatCardInfo {
   path?: string
   /** The host's short name, when the chat is not on the default host. */
   host?: string
+  /** The host's mark on the row, in a card whose project spans several hosts. */
+  hostMark?: { id: string; name: string; platform?: string }
   pinned: boolean
   unread: boolean
   summary?: WorkspaceSummary
@@ -221,6 +224,11 @@ export function ChatCardBody({
         {title}
         {pin}
         {trailing}
+        {card.hostMark && (
+          <span className="flex shrink-0 text-muted-foreground/70" title={card.hostMark.name} data-chat-host={card.hostMark.id}>
+            <HostIcon hostId={card.hostMark.id} platform={card.hostMark.platform} className="size-3" />
+          </span>
+        )}
         {corner}
       </div>
     )

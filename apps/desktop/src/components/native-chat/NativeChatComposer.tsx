@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { leaveChatForNewChat, returnsToNewChat } from '@/lib/chat-after-send'
+import { canLeaveForNewThread, leaveChatForNewChat } from '@/lib/chat-after-send'
 import type { Session } from '@/session-store'
 import { useChatSession, useChatStore } from '@/stores/chat-store'
 import {
@@ -21,7 +21,7 @@ import { NativeChatContextUsageRing } from './NativeChatContextUsageRing'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatAgentModePicker, NativeChatAgentModelChoices, agentOptionSlots, choiceName } from './NativeChatAgentOptionPickers'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
-import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL } from './NativeChatComposerBox'
+import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL, SEND_NEW_THREAD_LABEL } from './NativeChatComposerBox'
 import { useNativeChatComposer } from './use-native-chat-composer'
 import { sentPrompts } from './native-chat-prompt-recall'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
@@ -141,7 +141,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   })
   const { draft, draftImages, sendKey, suggestion } = composer
 
-  function submit() {
+  function submit(newThread = false) {
     if (!offline && !workflow && !draft.trim() && draftImages.length === 0 && queue[0]) {
       // The send key again on an empty composer sends the queued message now (the queue's ▶):
       // pressed twice, a follow-up typed while a turn runs goes at once instead of waiting.
@@ -188,7 +188,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     submitPrompt(session.id, draft.trim(), draftImages)
     composer.clear()
-    if (returnsToNewChat(session.workspaceId, Boolean(session.sideOf))) leaveChatForNewChat(session.id)
+    if (newThread && canLeaveForNewThread(session.workspaceId, Boolean(session.sideOf))) leaveChatForNewChat(session.id)
   }
 
   // Tabs and explorer files dragged onto the composer become mentions (lib/chat-composer-drop.ts).
@@ -247,6 +247,9 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const claudeLabels = !external && options ? sessionOptionLabels(options, models, session.defaultEffort) : null
   const reconnecting = t('Reconnecting to {host}…', { host: hostLabel(session.hostId) })
   const key = SEND_LABEL[sendKey]
+  // Shift turns the send (or queue) into "send, then New thread" where the thread can be left.
+  const leavable = !workflow && canLeaveForNewThread(session.workspaceId, Boolean(session.sideOf))
+  const sendNewThread = leavable ? { label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) } : undefined
 
   return (
     <div className="shrink-0 bg-chat-canvas select-none">
@@ -390,7 +393,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     onSelect={(permissionMode) => void setSessionOptions(session.id, { permissionMode })}
                   />
                 ) : null}
-                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: session.hostId, sessionId: session.id, workspaceId: session.workspaceId }} /> : null}
+                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: session.hostId, sessionId: session.id, workspaceId: session.workspaceId }} session={session} /> : null}
                 <NativeChatDictationButton
                   onTranscript={(text) => {
                     // Appends to the draft as it is when the transcript lands, not when recording began.
@@ -413,7 +416,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     workflow ? (
                       <NativeChatComposerAction kind="send" label={t('Send')} hint={t('Send ({key})', { key })} onClick={submit} />
                     ) : (
-                      <NativeChatComposerAction kind="queue" label={t('Queue message')} hint={t('Queue message ({key})', { key })} onClick={submit} />
+                      <NativeChatComposerAction kind="queue" label={t('Queue message')} hint={t('Queue message ({key})', { key })} newThread={sendNewThread} onClick={submit} />
                     )
                   ) : null}
                 </>
@@ -431,6 +434,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                   label={t('Send')}
                   hint={offline ? reconnecting : t('Send ({key})', { key })}
                   disabled={offline || !canSend}
+                  newThread={offline ? undefined : sendNewThread}
                   onClick={submit}
                 />
               )

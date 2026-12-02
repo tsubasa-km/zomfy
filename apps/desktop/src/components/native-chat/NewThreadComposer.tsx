@@ -9,7 +9,7 @@ import { useChatStore } from '@/stores/chat-store'
 import { NEW_THREAD_DRAFT, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
 import { NativeChatAttachMenu } from './NativeChatAttachMenu'
-import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL } from './NativeChatComposerBox'
+import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL, SEND_NEW_THREAD_LABEL } from './NativeChatComposerBox'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatPermissionModePicker } from './NativeChatPermissionModePicker'
 import { NativeChatSessionOptionChoices, sessionOptionLabels } from './NativeChatSessionOptionPicker'
@@ -42,7 +42,8 @@ export function NewThreadComposer({
   workspaceId: string | null
   /** The thread is being created. */
   busy: boolean
-  onStart: (text: string, images: ChatImage[], start: NewThreadStart) => void
+  /** `again`: started with Shift, so New thread stays for the next one (docs/specs/send-and-new-thread.md). */
+  onStart: (text: string, images: ChatImage[], start: NewThreadStart, again: boolean) => void
 }) {
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const remembered = useNewThreadStart()
@@ -86,7 +87,7 @@ export function NewThreadComposer({
   const { draft, draftImages, sendKey } = composer
   const canSend = draft.trim().length > 0 || draftImages.length > 0
 
-  function submit() {
+  function submit(again = false) {
     if (busy || !canSend) return
     // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
     const mention = parseBotMention(draft, getBots().bots ?? [])
@@ -99,7 +100,7 @@ export function NewThreadComposer({
       })
       return
     }
-    onStart(draft.trim(), draftImages, { agent, options })
+    onStart(draft.trim(), draftImages, { agent, options }, again)
   }
 
   // The tab opens ready to type, and is again once a thread has started from it.
@@ -184,6 +185,7 @@ export function NewThreadComposer({
             kind="send"
             label={t('Start thread ({key})', { key: SEND_LABEL[sendKey] })}
             disabled={!canSend}
+            newThread={{ label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) }}
             onClick={submit}
           />
         )

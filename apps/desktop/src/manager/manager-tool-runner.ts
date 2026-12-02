@@ -288,6 +288,8 @@ function listWorkspaces(hostId?: string): unknown {
       path: w.path,
       branch: w.branch,
       isPrimary: w.isPrimary,
+      // A thread's folder of repositories: each one's place, and whether it is a worktree, checkout or read-only link.
+      ...(w.layout ? { layout: { root: w.layout.root, repos: w.layout.repos.map((r) => ({ repo: r.path, folder: r.folder, mode: r.mode, branch: r.branch })) } } : {}),
       sessions: sessions.length,
       status: hostConnected(w.hostId) ? workspaceStatus(sessions) : 'unverifiable'
     }
@@ -301,6 +303,7 @@ function listWorkspaces(hostId?: string): unknown {
         name: projectLabel(p),
         kind: p.kind,
         path: p.path,
+        ...(p.repos?.length ? { repos: ['.', ...p.repos.map((r) => r.path)], startRepo: p.startRepo ?? '.' } : {}),
         // The same project on other hosts (Add Workspace on Another Host); its workspaces are this project's too.
         linkedWith: catalogEntryOf({ hostId: p.hostId, projectId: p.id })
           .locations.filter((m) => m.hostId !== p.hostId || m.projectId !== p.id),
@@ -429,13 +432,15 @@ async function startWorkspace(args: Record<string, unknown>, parentId: string): 
   const projectId = reqString(args, 'projectId')
   const project = allProjects().find((p) => p.id === projectId)
   if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
-  if (project.kind !== 'git') {
+  if (project.kind !== 'git' && !project.repos?.length) {
     throw new ToolError('This is a folder project, which has no worktrees; use create_session in its primary workspace.')
   }
   const baseRef = optString(args, 'baseRef')
+  const startIn = optString(args, 'startIn')
+  const repos = Array.isArray(args.repos) ? args.repos.filter((r): r is string => typeof r === 'string' && !!r.trim()) : []
   const workspace = await harnessRequest(
     HARNESS_METHODS.workspaceCreate,
-    { projectId, name: reqString(args, 'name'), ...(baseRef ? { baseRef } : {}) },
+    { projectId, name: reqString(args, 'name'), ...(baseRef ? { baseRef } : {}), ...(startIn ? { startIn } : {}), ...(repos.length ? { repos } : {}) },
     project.hostId
   )
   const started = await startSessionOn(project.hostId, workspace.id, optString(args, 'agent'), optString(args, 'prompt'), parentId)

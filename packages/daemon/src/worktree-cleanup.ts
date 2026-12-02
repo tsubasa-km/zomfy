@@ -20,6 +20,7 @@ import { inspectWorkspace, workspaceSummary } from './workspace-git-summary.ts'
 import type { WorkspaceManager } from './workspace-manager.ts'
 import { measureTree, type WorkspaceSizes } from './workspace-sizes.ts'
 import { sanitizeWorkspaceName } from './worktree-naming.ts'
+import { inspectLayout, unlinkLinksUnder } from './repo-layout.ts'
 
 // Cleaning up worktrees (spec worktree-skills-and-storage B4–B6): the dialog's list, Free space,
 // leftover folders, and the policy the daemon runs by itself. Nothing with uncommitted, untracked or
@@ -103,10 +104,9 @@ export class WorktreeCleanup {
     const sizes = new Map((await this.deps.sizes.get(own)).map((s) => [s.workspaceId, s]))
     const candidates: CleanupCandidate[] = []
     for (const workspace of own) {
-      const [summary, inspection] = await Promise.all([
-        workspaceSummary(workspace, base, target).catch(() => null),
-        inspectWorkspace(workspace, target).catch(() => null)
-      ])
+      const [summary, inspection] = workspace.layout
+        ? await inspectLayout(project, workspace.layout).then((i) => [i, i] as const, () => [null, null] as const)
+        : await Promise.all([workspaceSummary(workspace, base, target).catch(() => null), inspectWorkspace(workspace, target).catch(() => null)])
       candidates.push({
         workspaceId: workspace.id,
         merged: summary?.merged ?? false,
@@ -150,6 +150,8 @@ export class WorktreeCleanup {
     // Only a folder the list offered: never anything a caller names.
     const offered = (await this.leftovers(project, false)).some((l) => samePath(l.path, path))
     if (!offered) throw new Error(`${path} is not a leftover folder of ${project.name}`)
+    // A thread's folder of repositories left behind holds links into main checkouts: they go as links first.
+    await unlinkLinksUnder(path)
     await removeTree(path)
   }
 
@@ -173,7 +175,9 @@ export class WorktreeCleanup {
       for (const workspace of this.worktreesOf(project.id)) {
         known.add(workspace.id)
         if (!existsSync(workspace.path)) continue
-        const summary = await workspaceSummary(workspace, base, target).catch(() => null)
+        const summary = workspace.layout
+          ? await inspectLayout(project, workspace.layout).catch(() => null)
+          : await workspaceSummary(workspace, base, target).catch(() => null)
         if (summary?.merged) state.mergedSince[workspace.id] ??= this.now()
         else delete state.mergedSince[workspace.id]
         if (policy.keepPinned && workspace.pinned) continue
@@ -208,7 +212,7 @@ export class WorktreeCleanup {
 
   /** Checks again right before deleting: anything uncommitted, untracked or unpushed keeps it. */
   private async deleteMerged(project: Project, workspace: Workspace, primary: Workspace, target: string): Promise<boolean> {
-    const inspection = await inspectWorkspace(workspace, target)
+    const inspection = workspace.layout ? await inspectLayout(project, workspace.layout) : await inspectWorkspace(workspace, target)
     if (inspection.modifiedFiles || inspection.untrackedFiles || inspection.unpushedCommits !== 0) return false
     const before = (await this.deps.sizes.get([workspace])).at(0)?.total.ownBytes ?? 0
     const label = workspace.branch ?? workspace.name
@@ -263,7 +267,7 @@ export class WorktreeCleanup {
     for (const name of names) {
       const path = join(root, name)
       if (!(await stat(path).then((s) => s.isDirectory(), () => false))) continue
-      if (snapshot.workspaces.some((w) => samePath(w.path, path)) || worktrees.some((w) => samePath(w, path))) continue
+      if (snapshot.workspaces.some((w) => samePath(w.path, path) || (w.layout && samePath(w.layout.root, path))) || worktrees.some((w) => samePath(w, path))) continue
       // A folder with a .git of its own is a checkout somebody may still use: never offered.
       if (existsSync(join(path, '.git'))) continue
       out.push({ path, size: measure ? (await measureTree(path).catch(() => null))?.total ?? null : null })
