@@ -9,6 +9,8 @@ import { t } from '@/i18n/i18n'
 export type RailItem = { id: string; text: string }
 
 const ROOMY_TICKS = 12
+/** Past this many the ticks close up further; past what the column holds, it scrolls. */
+const CROWDED_TICKS = 40
 
 /** How far a navigation key moves through the messages; null for any other key. */
 function railKeyStep(key: string, index: number, count: number): number | null {
@@ -59,6 +61,16 @@ function MessageRail({ items, scrollRef }: RailProps) {
   itemsRef.current = items
   const itemsKey = items.map((item) => item.id).join('\n')
 
+  // A column too long for the transcript's height scrolls, keeping the reader's message in view.
+  useEffect(() => {
+    const rail = railRef.current
+    const index = itemsRef.current.findIndex((item) => item.id === activeId)
+    const tick = index >= 0 ? rail?.querySelectorAll<HTMLElement>('button')[index] : undefined
+    if (!rail || !tick || rail.scrollHeight <= rail.clientHeight) return
+    const top = tick.offsetTop - rail.clientHeight / 2 + tick.offsetHeight / 2
+    rail.scrollTop = Math.max(0, Math.min(top, rail.scrollHeight - rail.clientHeight))
+  }, [activeId, itemsKey])
+
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
@@ -90,56 +102,59 @@ function MessageRail({ items, scrollRef }: RailProps) {
   const tabId = activeId ?? items[0]?.id
 
   return (
-    <div
-      ref={railRef}
-      role="toolbar"
-      data-native-chat-rail
-      aria-label={t('Your messages')}
-      aria-orientation="vertical"
-      onKeyDown={(event) => {
-        const next = railKeyStep(event.key, items.findIndex((item) => item.id === tabId), items.length)
-        if (next === null) return
-        event.preventDefault()
-        const item = items[next]
-        if (!item) return
-        jump(item.id)
-        railRef.current?.querySelectorAll('button')[next]?.focus()
-      }}
-      onWheel={(event) => {
-        // The rail overlays the transcript without being inside it; pass the wheel through.
-        if (scrollRef.current && !event.ctrlKey) scrollRef.current.scrollTop += event.deltaY
-      }}
-      className="absolute top-1/2 right-2.5 z-10 flex w-6 -translate-y-1/2 flex-col"
-    >
-      {items.map((item) => (
-        <Tooltip key={item.id}>
-          <TooltipTrigger asChild>
-            <button
-              type="button"
-              tabIndex={item.id === tabId ? 0 : -1}
-              aria-label={item.text || t('Message')}
-              aria-current={item.id === activeId ? 'true' : undefined}
-              onClick={() => jump(item.id)}
-              // Padding, not a gap, so the pointer never falls between two ticks.
-              className={cn(
-                'flex w-full shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                items.length > ROOMY_TICKS ? 'py-0.5' : 'py-1'
-              )}
-            >
-              <span
-                aria-hidden
+    // The column sits centred in the transcript's height and never past it.
+    <div className="pointer-events-none absolute inset-y-3 right-2.5 z-10 flex w-6 flex-col justify-center">
+      <div
+        ref={railRef}
+        role="toolbar"
+        data-native-chat-rail
+        aria-label={t('Your messages')}
+        aria-orientation="vertical"
+        onKeyDown={(event) => {
+          const next = railKeyStep(event.key, items.findIndex((item) => item.id === tabId), items.length)
+          if (next === null) return
+          event.preventDefault()
+          const item = items[next]
+          if (!item) return
+          jump(item.id)
+          railRef.current?.querySelectorAll('button')[next]?.focus()
+        }}
+        onWheel={(event) => {
+          // The rail overlays the transcript without being inside it; pass the wheel through.
+          if (scrollRef.current && !event.ctrlKey) scrollRef.current.scrollTop += event.deltaY
+        }}
+        className="pointer-events-auto relative flex max-h-full w-6 scrollbar-none flex-col overflow-y-auto"
+      >
+        {items.map((item) => (
+          <Tooltip key={item.id}>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                tabIndex={item.id === tabId ? 0 : -1}
+                aria-label={item.text || t('Message')}
+                aria-current={item.id === activeId ? 'true' : undefined}
+                onClick={() => jump(item.id)}
+                // Padding, not a gap, so the pointer never falls between two ticks.
                 className={cn(
-                  'h-[3px] rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
-                  item.id === activeId ? 'w-5 bg-highlight' : 'w-3 bg-muted-foreground/40'
+                  'flex w-full shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none',
+                  items.length > CROWDED_TICKS ? 'py-px' : items.length > ROOMY_TICKS ? 'py-0.5' : 'py-1'
                 )}
-              />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="left" sideOffset={8} className="max-w-72">
-            <p className="line-clamp-2 text-xs leading-snug">{item.text || t('Message')}</p>
-          </TooltipContent>
-        </Tooltip>
-      ))}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'h-[3px] rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
+                    item.id === activeId ? 'w-5 bg-highlight' : 'w-3 bg-muted-foreground/40'
+                  )}
+                />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="left" sideOffset={8} className="max-w-72">
+              <p className="line-clamp-2 text-xs leading-snug">{item.text || t('Message')}</p>
+            </TooltipContent>
+          </Tooltip>
+        ))}
+      </div>
     </div>
   )
 }

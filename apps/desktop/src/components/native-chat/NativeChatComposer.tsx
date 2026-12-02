@@ -390,7 +390,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     onSelect={(permissionMode) => void setSessionOptions(session.id, { permissionMode })}
                   />
                 ) : null}
-                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: session.hostId, sessionId: session.id, workspaceId: session.workspaceId }} /> : null}
+                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: session.hostId, sessionId: session.id, workspaceId: session.workspaceId }} session={session} /> : null}
                 <NativeChatDictationButton
                   onTranscript={(text) => {
                     // Appends to the draft as it is when the transcript lands, not when recording began.

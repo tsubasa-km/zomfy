@@ -165,7 +165,9 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     terminalCount.set(workspaceId, (terminalCount.get(workspaceId) ?? 0) + 1)
   }
 
-  const cardOf = (session: Session): ChatCardInfo => {
+  // A row names its host with a mark only in a card whose project (or threads) span hosts
+  // (docs/specs/threads-under-projects.md, "Hosts are the threads', not the cards'").
+  const cardOf = (session: Session, hostMark = false): ChatCardInfo => {
     const w = workspaceById.get(session.workspaceId)
     const project = projectOf(w)
     return {
@@ -179,6 +181,9 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
       path: w?.path,
       terminals: terminalCount.get(session.workspaceId) ?? 0,
       host: session.hostId !== defaultHost ? (names[session.hostId] ?? session.hostId) : undefined,
+      hostMark: hostMark
+        ? { id: session.hostId, name: names[session.hostId] ?? session.hostId, platform: hosts[session.hostId]?.harness?.host.platform }
+        : undefined,
       pinned: pinned.includes(session.id),
       unread: Boolean(unread[session.id]),
       summary: summaries[session.workspaceId]
@@ -208,7 +213,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const nodeGlows = (n: ChatNode) => rowGlows(phase(n.chat), n.status, rowGlowWarm(n.chat, n.children, glowNow))
   const nodes: (ChatNode & { hits?: Session[] })[] = needle ? searchTree(tree, matches) : tree
 
-  const row = (node: ChatNode & { hits?: Session[] }) => {
+  const row = (node: ChatNode & { hits?: Session[] }, hostMark = false) => {
     const { chat, children } = node
     const open = expanded.includes(chat.id)
     const under = open ? children : (node.hits ?? [])
@@ -222,7 +227,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
           session={chat}
           showActive
           drag={dragOf(chat)}
-          card={cardOf(chat)}
+          card={cardOf(chat, hostMark)}
           phase={node.phase}
           glow={rowGlows(phase(chat), node.status, rowGlowWarm(chat, children, glowNow))}
           fold={children.length > 0 ? { count: children.length, expanded: open, phase: childPhase } : undefined}
@@ -233,7 +238,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
             session={child}
             showActive
             drag={dragOf(child)}
-            card={cardOf(child)}
+            card={cardOf(child, hostMark)}
             phase={phase(child)}
             glow={rowGlows(phase(child), child.status, cacheWarm(child, glowNow))}
             child
@@ -249,7 +254,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     return (
       <section key={id} className="mb-1.5" data-chat-section={id}>
         <SectionHeader id={id} label={chatSectionLabel(id)} mark={id} count={list.length} collapsed={collapsed} trailing={trailing} />
-        {!collapsed && <div className="space-y-px pr-1">{list.map(row)}</div>}
+        {!collapsed && <div className="space-y-px pr-1">{list.map((n) => row(n))}</div>}
       </section>
     )
   }
@@ -298,6 +303,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     ...entries.map((entry) => ({ entry, nodes: inProject.get(entryKey(entry)) ?? [] })),
     ...(loose.length > 0 ? [{ entry: null, nodes: loose }] : [])
   ])
+  const looseHosts = new Set(loose.flatMap((n) => [n.chat, ...n.children]).map((s) => s.hostId)).size > 1
   const looseCard = (
     <ProjectCard
       key={NO_PROJECT}
@@ -309,7 +315,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
       shown={focusedEntry === NO_PROJECT ? 'focused' : openEntries.has(NO_PROJECT) ? 'open' : null}
       collapsed={looseCollapsed}
     >
-      {!looseCollapsed && <div className="space-y-px">{loose.map(row)}</div>}
+      {!looseCollapsed && <div className="space-y-px">{loose.map((n) => row(n, looseHosts))}</div>}
     </ProjectCard>
   )
 
@@ -326,9 +332,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
           if (needle && list.length === 0) return null
           const collapsed = collapsedProjects.includes(project.id) && !needle
           const label = projectLabel(project)
-          const hostBadge = [project.hostId !== defaultHost ? names[project.hostId] : null, ...copies.map((c) => `+${names[c.hostId] ?? c.hostId}`)]
-            .filter(Boolean)
-            .join(' ')
+          const spansHosts = new Set(members.map((m) => m.hostId)).size > 1
           return (
             <ProjectCard
               key={entryKey({ primary: project, copies })}
@@ -341,13 +345,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               shown={entryKey({ primary: project, copies }) === focusedEntry ? 'focused' : openEntries.has(entryKey({ primary: project, copies })) ? 'open' : null}
               glows={list.some(nodeGlows)}
               collapsed={collapsed}
-              extra={
-                hostBadge && (
-                  <span className="shrink-0 rounded border border-worktree-sidebar-border px-1 text-[10px] leading-4 text-muted-foreground">
-                    {hostBadge}
-                  </span>
-                )
-              }
               actions={
                 <>
                   <Tooltip>
@@ -383,7 +380,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
             >
               {!collapsed && (
                 <div className="space-y-px">
-                  {list.map(row)}
+                  {list.map((n) => row(n, spansHosts))}
                   {/* A worktree no chat works in still needs a way in, and a way to be seen and cleaned up. */}
                   {!needle &&
                     workspaces

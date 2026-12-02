@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
 import { Loader2, Shrink } from 'lucide-react'
 import { chatAgentLabel, MANAGER_MCP_SERVER_NAME } from '@zomfy/protocol'
 import type { Session } from '@/session-store'
 import type { ContextUsage } from '@/stores/chat-store'
-import { isWorking, submitPrompt } from '@/chat-actions'
+import { canCompact, useCompact } from '@/components/native-chat/use-compact'
 import { formatContextTokenCount } from '@/components/native-chat/NativeChatContextUsageRing'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -50,7 +49,7 @@ function share(tokens: number, size: number): string {
 
 export function ContextSection({ session, usage, used }: { session: Session; usage: ContextUsage | null; used: ChatUse }) {
   const agent = session.agent ?? 'claude'
-  const compact = agent === 'claude' ? <CompactButton session={session} /> : null
+  const compact = canCompact(session) ? <CompactButton session={session} /> : null
   if (!usage) {
     return (
       <Section title={t('Context')} aside={compact}>
@@ -195,46 +194,21 @@ function LoadedItems({ usage, used }: { usage: ContextUsage; used: ChatUse }) {
   )
 }
 
-type CompactState = 'idle' | 'sent' | 'running' | 'done'
-
 /** Sends /compact; says it is compacting while the turn runs and that it is done after. */
 function CompactButton({ session }: { session: Session }) {
-  const [state, setState] = useState<CompactState>('idle')
-  const working = isWorking(session)
-  const previous = useRef(working)
-  useEffect(() => {
-    if (state === 'sent' && working) setState('running')
-    else if ((state === 'running' || state === 'sent') && !working && previous.current) setState('done')
-    previous.current = working
-  }, [working, state])
-  useEffect(() => {
-    if (state !== 'done') return
-    const timer = setTimeout(() => setState('idle'), 6000)
-    return () => clearTimeout(timer)
-  }, [state])
-  const busy = state === 'sent' || state === 'running'
-  const empty = !session.items.some((item) => item.kind === 'user')
+  const compact = useCompact(session)
   return (
     <Button
       variant="outline"
       size="sm"
       className="h-6 gap-1 px-2 text-[11px]"
-      disabled={working || busy || empty}
-      title={
-        empty
-          ? t('There is no conversation to compact yet.')
-          : working && !busy
-            ? t('Wait for the turn to end.')
-            : t('Summarise the conversation so far to free context (/compact).')
-      }
-      onClick={() => {
-        setState('sent')
-        submitPrompt(session.id, '/compact', [])
-      }}
-      data-session-compact={state}
+      disabled={compact.disabled}
+      title={compact.title}
+      onClick={compact.compact}
+      data-session-compact={compact.state}
     >
-      {busy ? <Loader2 className="size-3 animate-spin" /> : <Shrink className="size-3" />}
-      {busy ? t('Compacting…') : state === 'done' ? t('Compacted') : t('Compact')}
+      {compact.busy ? <Loader2 className="size-3 animate-spin" /> : <Shrink className="size-3" />}
+      {compact.label}
     </Button>
   )
 }

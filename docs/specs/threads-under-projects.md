@@ -61,6 +61,19 @@ project's tabs.
   Activity mark (Background work running), nothing on a Quiet row, which stays one grey line. No
   state is named in words; the name is the mark's tooltip.
 - Rows do not repeat their project's name; a worktree's branch stays on its row.
+
+### Hosts are the threads', not the cards'
+
+A card is a project, not a project on a machine: a project set up on several hosts is **one card**
+(one catalog project, [projects-across-hosts](projects-across-hosts.md) says when two host
+projects are one), holding the threads of every host. The card shows no host name or badge.
+
+Where a thread runs is the thread's: when the card's project is on more than one host (for No
+project, when its threads run on more than one host), each row carries a small mark of its host
+before its corner mark, the same machine icon as the New thread screen's host chip (monitor for
+this computer, penguin for WSL or Linux, server for others), its tooltip the host's name. A card
+on one host shows no host mark. The hover card beside a row still names its host when it is not
+the default host.
 - A worktree no thread works in keeps its "no threads yet" row, and a project with no thread one
   quiet line.
 
@@ -114,6 +127,9 @@ This replaces the View options menu (Workflow threads, Show bot chats), whose de
   (none with Off), each keeping its own mark; a failed or quiet thread does not glow.
 - Folding a card that holds a waiting thread makes the card glow, with the question bubble on its
   badge; a card whose most pressing thread is the person's turn glows with the green dot.
+- A repository cloned by hand on this computer and in WSL is one card with no host badge; its
+  rows carry the monitor or penguin mark. Detaching one copy makes it its own card again, and it
+  stays so after a restart. A project on one host has no host marks.
 - Search narrows the cards to those with a match; pinning puts a thread at the top of its card;
   archiving moves it to Archived.
 - `bun run typecheck` and the tests pass; the card grouping, its ordering and the glow rule have
