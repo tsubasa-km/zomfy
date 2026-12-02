@@ -1,7 +1,10 @@
+use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 struct NativeDrop {
@@ -12,11 +15,18 @@ struct NativeDrop {
 
 /// A renderer can only copy the paths the OS just dropped on its own webview.
 #[derive(Default)]
-pub struct ExplorerDrops(Mutex<Option<NativeDrop>>);
+pub struct ExplorerDrops(Mutex<DropState>);
+
+#[derive(Default)]
+struct DropState {
+    native: Option<NativeDrop>,
+    pending: HashMap<u32, (String, CopyPlan)>,
+    next_id: u32,
+}
 
 impl ExplorerDrops {
     pub fn record(&self, webview: &str, paths: &[PathBuf]) {
-        *self.0.lock().unwrap() = Some(NativeDrop {
+        self.0.lock().unwrap().native = Some(NativeDrop {
             webview: webview.to_owned(),
             paths: paths.to_vec(),
             received: Instant::now(),
@@ -24,7 +34,8 @@ impl ExplorerDrops {
     }
 
     pub fn take(&self, webview: &str, paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
-        let mut pending = self.0.lock().unwrap();
+        let mut state = self.0.lock().unwrap();
+        let pending = &mut state.native;
         if pending.as_ref().is_none_or(|drop| {
             drop.webview != webview
                 || drop.paths != paths
@@ -34,6 +45,47 @@ impl ExplorerDrops {
         }
         Ok(pending.take().unwrap().paths)
     }
+
+    pub fn start_copy(&self, webview: &str, plan: CopyPlan) -> Result<CopyStart, String> {
+        let names = plan.conflict_names();
+        if names.is_empty() {
+            return Ok(CopyStart::Complete {
+                result: plan.copy()?,
+            });
+        }
+        let mut state = self.0.lock().unwrap();
+        state.next_id += 1;
+        let id = state.next_id;
+        state.pending.insert(id, (webview.to_owned(), plan));
+        Ok(CopyStart::Conflict { id, names })
+    }
+
+    pub fn take_copy(&self, webview: &str, id: u32) -> Option<CopyPlan> {
+        let mut state = self.0.lock().unwrap();
+        if state.pending.get(&id)?.0 != webview {
+            return None;
+        }
+        state.pending.remove(&id).map(|(_, plan)| plan)
+    }
+
+    pub fn discard_webview(&self, webview: &str) {
+        let mut state = self.0.lock().unwrap();
+        if state
+            .native
+            .as_ref()
+            .is_some_and(|drop| drop.webview == webview)
+        {
+            state.native = None;
+        }
+        state.pending.retain(|_, (label, _)| label != webview);
+    }
+}
+
+#[derive(serde::Serialize)]
+#[serde(tag = "status", rename_all = "camelCase")]
+pub enum CopyStart {
+    Complete { result: CopyResult },
+    Conflict { id: u32, names: Vec<String> },
 }
 
 #[derive(serde::Serialize)]
@@ -79,12 +131,19 @@ fn destination(root: &Path, dir: &str) -> Result<PathBuf, String> {
     Ok(dest)
 }
 
-fn copy_file(source: &Path, dest: &Path) -> Result<(), String> {
+struct PlannedFile {
+    source: PathBuf,
+    name: OsString,
+    existing: Option<PathBuf>,
+}
+
+fn plan_file(source: PathBuf, dest: &Path) -> Result<PlannedFile, String> {
     let name = source
         .file_name()
-        .ok_or_else(|| format!("{} is not a file", source.display()))?;
+        .ok_or_else(|| format!("{} is not a file", source.display()))?
+        .to_owned();
     let error = |e| format!("Could not copy {}: {e}", name.to_string_lossy());
-    if !source.is_absolute() || !fs::metadata(source).map_err(error)?.is_file() {
+    if !source.is_absolute() || !fs::metadata(&source).map_err(error)?.is_file() {
         return Err(format!("{} is not a file", name.to_string_lossy()));
     }
     if cfg!(windows) && name.to_string_lossy().contains(':') {
@@ -93,87 +152,265 @@ fn copy_file(source: &Path, dest: &Path) -> Result<(), String> {
             name.to_string_lossy()
         ));
     }
-    let mut input = File::open(source).map_err(error)?;
-    let target = dest.join(name);
-    let mut output = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&target)
-        .map_err(|e| {
-            if e.kind() == ErrorKind::AlreadyExists {
-                format!("{} already exists", name.to_string_lossy())
-            } else {
-                error(e)
-            }
-        })?;
-    let result = io::copy(&mut input, &mut output);
-    drop(output);
-    if let Err(e) = result {
-        let _ = fs::remove_file(&target);
-        return Err(error(e));
-    }
-    Ok(())
+    let target = dest.join(&name);
+    let existing = match fs::symlink_metadata(&target) {
+        Ok(info) if info.is_file() => Some(target.canonicalize().map_err(error)?),
+        Ok(_) => {
+            return Err(format!(
+                "{} already exists and is not a regular file",
+                name.to_string_lossy()
+            ));
+        }
+        Err(e) if e.kind() == ErrorKind::NotFound => None,
+        Err(e) => return Err(error(e)),
+    };
+    Ok(PlannedFile {
+        source,
+        name,
+        existing,
+    })
 }
 
-pub fn copy_files(
-    host: &str,
-    root: &str,
-    dir: &str,
-    paths: &[PathBuf],
-) -> Result<CopyResult, String> {
-    let dest = destination(&workspace_root(host, root)?, dir)?;
-    let mut result = CopyResult {
-        copied: 0,
-        errors: Vec::new(),
-    };
-    for source in paths {
-        match copy_file(source, &dest) {
-            Ok(()) => result.copied += 1,
-            Err(error) => result.errors.push(error),
-        }
+fn write_new_file(input: &mut File, path: &Path) -> io::Result<()> {
+    let mut output = OpenOptions::new().write(true).create_new(true).open(path)?;
+    let result = io::copy(input, &mut output);
+    drop(output);
+    if result.is_err() {
+        let _ = fs::remove_file(path);
     }
-    Ok(result)
+    result.map(|_| ())
+}
+
+static TEMP_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+fn replace_file(input: &mut File, destination: &Path, expected: &Path) -> io::Result<()> {
+    let temporary = destination.with_file_name(format!(
+        ".zomfy-copy-{}-{}.tmp",
+        std::process::id(),
+        TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+    ));
+    write_new_file(input, &temporary)?;
+    let replace = || {
+        let current = fs::symlink_metadata(destination)?;
+        if !current.is_file() || destination.canonicalize()? != expected {
+            return Err(io::Error::other(
+                "The destination file changed during the copy",
+            ));
+        }
+        #[cfg(unix)]
+        fs::set_permissions(&temporary, current.permissions())?;
+        fs::rename(&temporary, destination)
+    };
+    let result = replace();
+    if result.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    result
+}
+
+impl PlannedFile {
+    fn copy(&self, dest: &Path) -> Result<(), String> {
+        let error = |e| format!("Could not copy {}: {e}", self.name.to_string_lossy());
+        let mut input = File::open(&self.source).map_err(error)?;
+        if !input.metadata().map_err(error)?.is_file() {
+            return Err(format!("{} is not a file", self.name.to_string_lossy()));
+        }
+        let target = dest.join(&self.name);
+        match &self.existing {
+            Some(expected) => replace_file(&mut input, &target, expected),
+            None => write_new_file(&mut input, &target),
+        }
+        .map_err(error)
+    }
+}
+
+pub struct CopyPlan {
+    root: PathBuf,
+    dir: String,
+    destination: PathBuf,
+    files: Vec<PlannedFile>,
+    errors: Vec<String>,
+}
+
+impl CopyPlan {
+    pub fn prepare(
+        host: &str,
+        root: &str,
+        dir: String,
+        paths: Vec<PathBuf>,
+    ) -> Result<Self, String> {
+        let root = workspace_root(host, root)?;
+        let dest = destination(&root, &dir)?;
+        let mut files = Vec::new();
+        let mut errors = Vec::new();
+        let mut targets = HashSet::new();
+        for source in paths {
+            match plan_file(source, &dest) {
+                Ok(file) => {
+                    let target = file
+                        .existing
+                        .clone()
+                        .unwrap_or_else(|| dest.join(&file.name));
+                    if targets.insert(target) {
+                        files.push(file);
+                    } else {
+                        errors.push(format!(
+                            "More than one dropped file is named {}",
+                            file.name.to_string_lossy()
+                        ));
+                    }
+                }
+                Err(error) => errors.push(error),
+            }
+        }
+        Ok(Self {
+            root,
+            dir,
+            destination: dest,
+            files,
+            errors,
+        })
+    }
+
+    fn conflict_names(&self) -> Vec<String> {
+        self.files
+            .iter()
+            .filter(|file| file.existing.is_some())
+            .map(|file| file.name.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    pub fn copy(self) -> Result<CopyResult, String> {
+        let dest = destination(&self.root, &self.dir)?;
+        if dest != self.destination {
+            return Err("The destination folder changed. Drop the files again.".into());
+        }
+        let mut result = CopyResult {
+            copied: 0,
+            errors: self.errors,
+        };
+        for file in self.files {
+            match file.copy(&dest) {
+                Ok(()) => result.copied += 1,
+                Err(error) => result.errors.push(error),
+            }
+        }
+        Ok(result)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn copies_binary_files_without_replacing_existing_entries() {
-        let scratch =
-            std::env::temp_dir().join(format!("zomfy-explorer-drop-{}", std::process::id()));
-        fs::create_dir(&scratch).unwrap();
-        struct Cleanup(PathBuf);
-        impl Drop for Cleanup {
-            fn drop(&mut self) {
-                let _ = fs::remove_dir_all(&self.0);
-            }
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new() -> Self {
+            let directory = std::env::temp_dir().join(format!(
+                "zomfy-explorer-drop-{}-{}",
+                std::process::id(),
+                TEMP_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&directory).unwrap();
+            Self(directory)
         }
-        let _cleanup = Cleanup(scratch.clone());
-        let root = scratch.join("workspace");
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_conflicting_batch_waits_for_cancel_or_overwrite() {
+        let scratch = Scratch::new();
+        let root = scratch.0.join("workspace");
         let target = root.join("nested folder");
         fs::create_dir_all(&target).unwrap();
-        let original = scratch.join("same.txt");
-        let binary = scratch.join("資料.bin");
+        let original = scratch.0.join("same.txt");
+        let binary = scratch.0.join("café.bin");
         fs::write(&original, b"source").unwrap();
         fs::write(target.join("same.txt"), b"existing").unwrap();
         fs::write(&binary, [0, 1, 255]).unwrap();
 
-        let copied = copy_files(
-            "local",
-            root.to_str().unwrap(),
-            "nested folder",
-            &[original.clone(), binary.clone()],
-        )
-        .unwrap();
-        assert_eq!(copied.copied, 1);
-        assert_eq!(copied.errors, ["same.txt already exists"]);
+        let drops = ExplorerDrops::default();
+        let begin = || {
+            let plan = CopyPlan::prepare(
+                "local",
+                root.to_str().unwrap(),
+                "nested folder".into(),
+                vec![binary.clone(), original.clone()],
+            )
+            .unwrap();
+            let CopyStart::Conflict { id, names } = drops.start_copy("main", plan).unwrap() else {
+                panic!("The batch should wait for confirmation")
+            };
+            assert_eq!(names, ["same.txt"]);
+            id
+        };
+        let check_unchanged = || {
+            assert_eq!(fs::read(target.join("same.txt")).unwrap(), b"existing");
+            assert!(!target.join("café.bin").exists());
+        };
+        let id = begin();
+        check_unchanged();
+        assert!(drops.take_copy("another-window", id).is_none());
+        assert!(drops.take_copy("main", id).is_some());
+        assert!(drops.take_copy("main", id).is_none());
+        check_unchanged();
+
+        let copied = drops.take_copy("main", begin()).unwrap().copy().unwrap();
+        assert_eq!(copied.copied, 2);
+        assert!(copied.errors.is_empty());
         assert_eq!(fs::read(&original).unwrap(), b"source");
         assert_eq!(fs::read(&binary).unwrap(), [0, 1, 255]);
-        assert_eq!(fs::read(target.join("same.txt")).unwrap(), b"existing");
-        assert_eq!(fs::read(target.join("資料.bin")).unwrap(), [0, 1, 255]);
+        assert_eq!(fs::read(target.join("same.txt")).unwrap(), b"source");
+        assert_eq!(fs::read(target.join("café.bin")).unwrap(), [0, 1, 255]);
         assert!(destination(&root, "../").is_err());
+    }
+
+    #[test]
+    fn a_late_collision_and_a_failed_replacement_keep_existing_files() {
+        let scratch = Scratch::new();
+        let root = scratch.0.join("workspace");
+        fs::create_dir(&root).unwrap();
+        let replaced = scratch.0.join("replace.txt");
+        let arriving = scratch.0.join("arriving.txt");
+        let directory = scratch.0.join("folder.txt");
+        let changed = scratch.0.join("changed.txt");
+        for source in [&replaced, &arriving, &directory, &changed] {
+            fs::write(source, b"source").unwrap();
+        }
+        fs::write(root.join("replace.txt"), b"original").unwrap();
+        let changing_target = root.join("changed.txt");
+        fs::write(&changing_target, b"original").unwrap();
+        fs::create_dir(root.join("folder.txt")).unwrap();
+        let plan = CopyPlan::prepare(
+            "local",
+            root.to_str().unwrap(),
+            String::new(),
+            vec![replaced.clone(), arriving, directory, changed],
+        )
+        .unwrap();
+        assert_eq!(plan.conflict_names(), ["replace.txt", "changed.txt"]);
+        fs::remove_file(replaced).unwrap();
+        fs::write(root.join("arriving.txt"), b"arrived later").unwrap();
+        fs::remove_file(&changing_target).unwrap();
+        fs::create_dir(&changing_target).unwrap();
+
+        let copied = plan.copy().unwrap();
+        assert_eq!(copied.copied, 0);
+        assert_eq!(copied.errors.len(), 4);
+        assert_eq!(fs::read(root.join("replace.txt")).unwrap(), b"original");
+        assert_eq!(
+            fs::read(root.join("arriving.txt")).unwrap(),
+            b"arrived later"
+        );
+        assert!(root.join("folder.txt").is_dir());
+        assert!(changing_target.is_dir());
+        assert_eq!(fs::read_dir(root).unwrap().count(), 4);
     }
 
     #[test]

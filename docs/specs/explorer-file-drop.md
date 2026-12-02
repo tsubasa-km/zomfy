@@ -12,7 +12,7 @@ sources:
   - id: wsl-share
     resource: https://learn.microsoft.com/en-us/windows/wsl/filesystems
     title: Working across Windows and Linux file systems
-generated: { by: "codex/gpt-6", at: "2026-12-02T01:11:33Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-02T01:33:42Z" }
 ---
 
 The Explorer in the [right sidebar](pane-sidebars.md) and [tool drawer](drawer-edge-docking.md)
@@ -23,8 +23,13 @@ in Windows-hosted WSL workspaces.
 
 - Dropping on a folder row copies into that folder. Dropping on a file row copies into its parent.
   The header and empty areas copy into the workspace root. An outline marks the destination.
-- Each file keeps its name and bytes. A same-name destination is kept and the Explorer reports the
-  conflict. Other files in the batch still copy. Source files stay in place.
+- Each file keeps its name and bytes, and source files stay in place. When the destination already
+  has a file with the same name, the Explorer lists the affected names before copying any of the
+  batch. **Overwrite** replaces those files and copies the rest of the batch. **Cancel Copy** and
+  Escape dismiss the dialog and leave the batch unapplied.
+- Only the conflicting files shown in the dialog can be replaced. Matching directories and links
+  are reported as errors. Each replacement writes the new contents before publishing the file, so
+  a failed copy leaves the previous file intact.
 - The target folder opens after a successful copy, and the Explorer refreshes its listing and Git
   decorations. Any failures appear in the Explorer.
 - The desktop shell handles the native file paths from Tauri and uses the distro's Windows share
@@ -38,8 +43,12 @@ hosts are outside its scope. Zomfy's existing in-app drag gestures keep their cu
 ## Acceptance
 
 - Drop files onto the sidebar and drawer in a local workspace. Check the root and nested folders,
-  an empty Explorer, a multi-file drop with a binary file, and a batch with one duplicate name.
-- Drop Windows files into a WSL workspace. Check the destination and file contents in that distro.
+  an empty Explorer, and a multi-file drop with a binary file.
+- Drop a batch containing a new file and one or more files with matching names. Verify that nothing
+  is written before the choice, that **Cancel Copy** and Escape leave the entire batch unapplied,
+  and that **Overwrite** updates the matching files and copies the new file. Check both Explorer
+  surfaces, including the default focus on **Cancel Copy**.
+- Drop Windows files into a WSL workspace. Check added and overwritten file contents in that distro.
 - Drag off the tree or cancel and confirm the outline clears. Check that the in-app file move and
   native drops into terminals and chat composers still route to their original targets.
 

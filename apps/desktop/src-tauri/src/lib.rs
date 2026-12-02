@@ -67,9 +67,29 @@ async fn copy_dropped_files(
     root: String,
     dir: String,
     paths: Vec<std::path::PathBuf>,
-) -> Result<explorer_drop::CopyResult, String> {
+) -> Result<explorer_drop::CopyStart, String> {
     let sources = drops.take(webview.label(), &paths)?;
-    tauri::async_runtime::spawn_blocking(move || explorer_drop::copy_files(&host, &root, &dir, &sources))
+    tauri::async_runtime::spawn_blocking(move || {
+        let plan = explorer_drop::CopyPlan::prepare(&host, &root, dir, sources)?;
+        webview.state::<explorer_drop::ExplorerDrops>().start_copy(webview.label(), plan)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn resolve_dropped_copy(
+    webview: tauri::Webview,
+    drops: tauri::State<'_, explorer_drop::ExplorerDrops>,
+    id: u32,
+    overwrite: bool,
+) -> Result<Option<explorer_drop::CopyResult>, String> {
+    let plan = drops.take_copy(webview.label(), id);
+    if !overwrite {
+        return Ok(None);
+    }
+    let plan = plan.ok_or("The file drop is no longer available. Drop the files again.")?;
+    tauri::async_runtime::spawn_blocking(move || plan.copy().map(Some))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -202,6 +222,7 @@ pub fn run() {
             open_workspace_in,
             read_dropped_image,
             copy_dropped_files,
+            resolve_dropped_copy,
             set_tray_attention,
             set_minimize_to_tray,
             window_ready
@@ -225,6 +246,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            tauri::WindowEvent::Destroyed => {
+                window.state::<explorer_drop::ExplorerDrops>().discard_webview(window.label());
+            }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 if tray::hide_on_close(window) {
                     api.prevent_close();

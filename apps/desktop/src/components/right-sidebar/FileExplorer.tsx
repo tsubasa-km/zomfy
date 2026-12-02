@@ -25,6 +25,7 @@ import { OpenTerminalItem, openWorkspaceIn } from '@/components/sidebar/Workspac
 import { FileExplorerRow, type FileExplorerRowActions } from './FileExplorerRow'
 import { InlineInputRow, type InlineInput } from './file-explorer-inline-input'
 import { PermanentDeleteDialog } from './file-explorer-delete-dialog'
+import { OverwriteDropDialog, type DropConflict } from './file-explorer-overwrite-dialog'
 import { canOpenFileExternally, openFileWithDefaultApp } from '@/lib/open-file-externally'
 import { absolutePath, ancestorsOf, baseName, copyText, isWithin, joinPath, parentDir, revealInFileManager } from './explorer-paths'
 import { useExplorerKeys } from './use-explorer-keys'
@@ -35,6 +36,8 @@ import { t } from '@/i18n/i18n'
 // as one flat list of visible rows so keyboard navigation walks the same order the eye does.
 
 type DirState = FileEntry[] | 'loading' | { error: string }
+type CopyResult = { copied: number; errors: string[] }
+type CopyStart = { status: 'complete'; result: CopyResult } | { status: 'conflict'; id: number; names: string[] }
 type Row =
   | { kind: 'entry'; entry: FileEntry; depth: number }
   | { kind: 'input'; input: InlineInput }
@@ -53,10 +56,12 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   const [error, setError] = useState<string | null>(null)
   const [dropDir, setDropDir] = useState<string | null>(null)
   const [externalDropDir, setExternalDropDir] = useState<string | null>(null)
-  const [pendingCopies, setPendingCopies] = useState(0)
+  const [copying, setCopying] = useState(false)
+  const [copyConflict, setCopyConflict] = useState<DropConflict | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const { status, refresh: refreshGit } = useGitStatus(workspaceId)
   const explorerRef = useRef<HTMLDivElement>(null)
+  const copyJob = useRef<{ cancel?: () => void } | null>(null)
   const treeRef = useRef<HTMLDivElement>(null)
   const revealRef = useRef<string | null>(null)
   const dragExpand = useRef<{ dir: string; timer: ReturnType<typeof setTimeout> } | null>(null)
@@ -343,16 +348,35 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   }
 
   const copyDroppedFiles = useEffectEvent((hit: Element, paths: string[]) => {
+    if (copyJob.current) return
     const { dir } = dropDirAt(hit)
-    setPendingCopies((n) => n + 1)
+    const job: { cancel?: () => void } = {}
+    copyJob.current = job
+    setCopying(true)
     void run(async () => {
       try {
-        const result = await invoke<{ copied: number; errors: string[] }>('copy_dropped_files', {
+        const started = await invoke<CopyStart>('copy_dropped_files', {
           host: hostId,
           root: workspacePath,
           dir,
           paths
         })
+        let result: CopyResult | null
+        if (started.status === 'conflict') {
+          const overwrite = copyJob.current === job && await new Promise<boolean>((decide) => {
+            job.cancel = () => decide(false)
+            setCopying(false)
+            setCopyConflict({ folder: dir || rootName, names: started.names, decide })
+          })
+          if (copyJob.current === job) {
+            setCopyConflict(null)
+            setCopying(overwrite)
+          }
+          result = await invoke<CopyResult | null>('resolve_dropped_copy', { id: started.id, overwrite })
+        } else {
+          result = started.result
+        }
+        if (!result || copyJob.current !== job) return
         if (result.copied > 0) {
           await load(dir)
           expand([dir])
@@ -360,7 +384,10 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
         }
         if (result.errors.length > 0) throw new Error(result.errors.join('\n'))
       } finally {
-        setPendingCopies((n) => n - 1)
+        if (copyJob.current === job) {
+          copyJob.current = null
+          setCopying(false)
+        }
       }
     })
   })
@@ -368,11 +395,18 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   useEffect(() => {
     const explorer = explorerRef.current
     if (!explorer || !acceptsExternalFiles) return
-    return registerExplorerDropTarget(explorer, {
-      over: (hit) => setExternalDropDir(dropDirAt(hit).dir),
+    const unregister = registerExplorerDropTarget(explorer, {
+      over: (hit) => { if (!copyJob.current) setExternalDropDir(dropDirAt(hit).dir) },
       leave: () => setExternalDropDir(null),
       drop: (hit, paths) => copyDroppedFiles(hit, paths)
     })
+    return () => {
+      copyJob.current?.cancel?.()
+      copyJob.current = null
+      setCopyConflict(null)
+      setCopying(false)
+      unregister()
+    }
   }, [acceptsExternalFiles])
 
   function movePaths(dragged: string[], dir: string) {
@@ -469,7 +503,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
             void reloadOpen().finally(() => setRefreshing(false))
           }}
         >
-          {refreshing || pendingCopies > 0 ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
+          {refreshing || copying ? <Loader2 className="size-3 animate-spin" /> : <RefreshCw className="size-3" />}
         </ToolbarButton>
         <DropdownMenu>
           <Tooltip>
@@ -524,7 +558,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
             ref={setTree}
             role="tree"
             aria-multiselectable
-            aria-busy={pendingCopies > 0}
+            aria-busy={copying}
             data-file-explorer-tree=""
             title={externalDropDir === '' ? dropLabel : undefined}
             className={cn('scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-1 pt-1 pb-2', externalDropDir === '' && 'inset-ring-2 inset-ring-ring')}
@@ -589,6 +623,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
+      <OverwriteDropDialog conflict={copyConflict} />
       <PermanentDeleteDialog
         pending={pendingDelete}
         onClose={() => setPendingDelete(null)}
