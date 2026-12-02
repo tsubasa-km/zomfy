@@ -116,7 +116,7 @@ function WorkspacePicker({ index, current }: { index: number; current: string | 
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-h-80 overflow-y-auto">
-        <DropdownMenuLabel>{t('Show in this pane')}</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('Show in this workspace')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {list.map((w) => (
           <DropdownMenuItem key={w.id} onSelect={() => setPane(index, w.id)}>
@@ -136,7 +136,7 @@ function PreviewPane({ index, workspaceId }: { index: number; workspaceId: strin
         <header className="flex h-9 shrink-0 items-center border-b border-border px-1.5">
           <WorkspacePicker index={index} current={null} />
         </header>
-        <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">{t('Empty pane')}</div>
+        <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">{t('Empty workspace')}</div>
       </section>
     )
   }
