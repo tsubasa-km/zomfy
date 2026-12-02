@@ -3,7 +3,7 @@ type: Spec
 title: Projects that hold several repositories, and worktrees that keep their layout
 description: A project can list more repositories or folders beside its own, at paths relative to it; a thread's worktree is one folder that mirrors that layout, with real git worktrees for the repositories the thread changes and read-only links to the main checkouts for the rest, setup per repository, and finish and cleanup per repository that never delete through a link.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [projects, worktrees, daemon, desktop, harness-tools]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-02T00:00:00Z" }
 ---
@@ -70,10 +70,13 @@ The **layout root** is the deepest folder holding the project's folder and every
   - **worktree**: `git worktree add -b <branch> <place> <base>`, for the repositories the thread
     changes. Every one gets the same branch name (`<user>/<name>`), each in its own repository.
   - **checkout**: `git worktree add --detach`, for a repository the thread does not change but that
-    holds one it does (a link cannot hold a worktree). Read-only until claimed.
+    holds one it does (a link cannot hold a worktree). Read-only until claimed: the agent is told so,
+    but it is not fenced by path, since the thread's own worktree lies inside it.
   - **link**: a link to the repository's main checkout (a directory junction on Windows, which
     needs no administrator; a symlink elsewhere), for everything else and for plain folders.
-    Read-only: writing through it would change the main checkout.
+    Read-only: writing through it would change the main checkout. Claude chats are refused file
+    writes through a link or into the main checkouts it reaches (the path guards of
+    `worktree-claims.ts`); other agents are only told, as with other chats' worktrees.
   - A folder on the way that is no repository (the layout root when the project is
     `lambda-migration` with `../cloudbizsystem`) is a plain folder.
 - Which repositories are worktrees: the one the thread starts in, plus any the creator names
@@ -87,6 +90,7 @@ The **layout root** is the deepest folder holding the project's folder and every
   and branch.
 - Base: the start repository branches from the composer's base (or a parent's branch, as today);
   the others from their own default base.
+- Starting from an existing branch is not offered in a project with repositories yet; it says so.
 
 ## Claiming a repository later
 
