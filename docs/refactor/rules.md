@@ -164,8 +164,10 @@ for the last two points.
   store; a writer named like a reader would pass. Name writers as writers.
 - **R6's to-be rule assumes the request function lives in `apps/desktop/src/daemon/request.ts`.**
   Rename the path in `.dependency-cruiser.cjs` if the reference implementation picks another file.
-- **R10 skips translation tables** (`apps/desktop/src/i18n/`), which grow with every feature by design,
-  and tests, fixtures and `.d.ts` files.
+- **R10 leaves translation tables out** (`apps/desktop/src/i18n/`) through the `exemptPaths` entry in
+  `size-exceptions.json`, which names the person's [decision](../decisions/refactor-rule-baselines.md):
+  until they are split per feature under `features/`, then they come back under R10. Tests, fixtures and
+  `.d.ts` files are not source and are not counted.
 - **Hidden dependencies are found by shape.** `R1-no-injected-callbacks` sees a function-typed parameter
   (a function type, a union with one, or a local alias or interface of callbacks) stored in a
   module-level `let`. A callback type imported from another file, a slot that is an object property, or
