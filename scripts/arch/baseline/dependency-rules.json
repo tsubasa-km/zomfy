@@ -115,6 +115,52 @@
     "severity": "warn",
     "entries": []
   },
+  "R1-no-dynamic-import": {
+    "severity": "warn",
+    "entries": [
+      "apps/desktop/src/components/FileIcon.tsx: import(virtual:file-icon-rules)",
+      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx: import(@/components/EditorTabViews)",
+      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx: import(@/components/FileEditorView)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/components/tab-layout/pane-split-commands)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/components/tab-layout/tab-group-commands)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/components/tab-layout/workspace-tab-model)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/daemon-connection)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/session-store)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/stores/settings-store)",
+      "apps/desktop/src/dev/perf-hook.ts: import(@/stores/tab-layout-store)",
+      "apps/desktop/src/lib/native-file-drop.ts: import(@tauri-apps/api/webview)",
+      "apps/desktop/src/lib/syntax-highlighting/oniguruma.ts: import(vscode-oniguruma)",
+      "apps/desktop/src/lib/syntax-highlighting/syntax-highlighter.ts: import(shiki/langs)",
+      "apps/desktop/src/lib/syntax-highlighting/syntax-highlighter.ts: import(shiki/themes/dark-plus.mjs)",
+      "apps/desktop/src/lib/syntax-highlighting/syntax-highlighter.ts: import(shiki/themes/light-plus.mjs)",
+      "apps/desktop/src/lib/syntax-highlighting/textmate-core.ts: import(shiki/core)",
+      "apps/desktop/src/lib/syntax-highlighting/textmate-core.ts: import(shiki/textmate)",
+      "apps/desktop/src/lib/ui-zoom.ts: import(@tauri-apps/api/webview)",
+      "apps/desktop/src/main.tsx: import(./App)",
+      "apps/desktop/src/main.tsx: import(./components/DashboardWindow)",
+      "apps/desktop/src/main.tsx: import(./components/WorkspaceWindow)",
+      "apps/desktop/src/main.tsx: import(./dev/feedback/install)",
+      "apps/desktop/src/main.tsx: import(./dev/perf-hook)"
+    ]
+  },
+  "R1-no-injected-callbacks": {
+    "severity": "warn",
+    "entries": [
+      "apps/desktop/src/components/sidebar/workspace-visibility.ts: setProjectNameLookup",
+      "apps/desktop/src/lib/lsp/lsp-documents.ts: setWorkspaceEditApplier",
+      "apps/desktop/src/lib/lsp/lsp-events.ts: onLspEvent",
+      "apps/desktop/src/session-store.ts: handleSessionPicks",
+      "apps/desktop/src/session-store.ts: onPoppedOutSelect",
+      "apps/desktop/src/stores/tab-layout-store.ts: setTabScopeResolver",
+      "apps/desktop/src/stores/tab-layout-store.ts: setTabSetResolver",
+      "apps/desktop/src/stores/workflows-store.ts: setWorkflowsLeaveGuard",
+      "packages/daemon/src/log.ts: setLogFilter"
+    ]
+  },
+  "arch-exception-names-accepted-decision": {
+    "severity": "error",
+    "entries": []
+  },
   "R6-harnessRequest-only-in-feature-api": {
     "severity": "warn",
     "entries": [
@@ -228,6 +274,10 @@
       "apps/desktop/src/stores/workflow-experiments-store.ts",
       "apps/desktop/src/stores/workflow-runs-store.ts"
     ]
+  },
+  "R3-adapters-keep-sdk-types-inside": {
+    "severity": "warn",
+    "entries": []
   },
   "R7-no-export-star-in-index": {
     "severity": "warn",

@@ -10,3 +10,4 @@
 * [Refactor: how the dependency rules are enforced](refactor-enforcement.md) - rules in CI as warnings with a baseline, dependency-cruiser or our own checker
 * [Refactor: what to restructure first](refactor-order.md) - desktop state first, then the daemon API, the daemon root and ports, the protocol and renames
 * [Refactor: stricter architecture rules](refactor-rule-tightening.md) - baselines only go down, cross-store reads only in selectors, no export *, no SDK types out of adapters, exceptions only through accepted decisions
+* [Refactor: first baselines of the hidden-dependency rules, and translation tables outside R10](refactor-rule-baselines.md) - the person approved 23 dynamic imports and 9 run-time callbacks as first baselines; SDK type leaks fixed; i18n exempt from R10 until split per feature

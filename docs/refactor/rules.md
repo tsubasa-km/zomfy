@@ -42,13 +42,13 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | # | Rule (name in the output) | Checks | Baseline |
 |---|---|---|---|
 | R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **23** (desktop 21, daemon 1, protocol 1) |
-| R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`) |
-| R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`) |
+| R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
+| R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
 | — | `arch-exception-names-accepted-decision` (error) | an `// arch-exception:` comment naming a missing or not accepted decision | 0 |
 | R2 | `R2-protocol-imports-nothing`
  | `packages/protocol` importing `apps/`, `scripts/` or another package | 0 |
 | R3 | `R3-claude-sdk-only-in-adapter` | `@anthropic-ai/claude-agent-sdk` imported outside `daemon/src/adapters/claude/`; today's adapter files allowed: `claude-*.ts` (catalog, control, executable, history, turn, …) and `live-claude-queries.ts` | **7** (`ask-user-question`, `commit-message-generator`, `handlers/chat-status-handlers`, `step-path-guard`, `thread-title`, `usage-limits`, `workflow-suggestions`) |
-| R3 | `R3-adapters-keep-sdk-types-inside` | an adapter (`adapters/`, today's adapter files) re-exporting the SDK, exporting a name imported from it, or exporting a type or interface built from its types | **2** (`claude-control.ts` `ControlLaunch`, `claude-turn.ts` `StepOptions`) |
+| R3 | `R3-adapters-keep-sdk-types-inside` | an adapter (`adapters/`, today's adapter files) re-exporting the SDK, exporting a name imported from it, or exporting a type or interface built from its types | 0 (the two leaks, `ControlLaunch` and `StepOptions`, were fixed first: [decision](../decisions/refactor-rule-baselines.md)) |
 | R3 | `R3-codex-app-server-only-in-adapter`
  | the Codex app-server client (`codex-app-server-rpc.ts`, `-events.ts`; to-be `adapters/codex/` internals) used outside `codex-app-server*.ts` / `adapters/codex/` | 0 |
 | R4 | `R4-contexts-not-into-app-or-transport` | `daemon/src/contexts/*` importing `app/` or `transport/` | 0 (no `contexts/` yet) |
@@ -101,7 +101,7 @@ Update the table above when a count changes.
 
 **Raising a baseline needs the person's approval**, and only for a rule: the agent stops and asks, and
 if the person agrees, the approval is recorded in `scripts/arch/baseline/approvals.json` as one entry
-naming the rule, exactly what it allows (`keys` to add, `initial` for a new rule's first baseline,
+naming the rule, exactly what it allows (`keys` to add, `initial` with a `count` for a new rule's first baseline,
 `removed` to delete a rule, `severity` to drop to `warn`), an accepted decision and the reason. A
 decision is accepted when its file in `docs/decisions/` has `type: Decision`, `status: stable` and a
 "# Decision" section starting with `Accepted <YYYY-MM-DD>`. The size baseline is never raised; a file
