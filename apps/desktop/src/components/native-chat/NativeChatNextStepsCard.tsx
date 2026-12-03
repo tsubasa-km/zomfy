@@ -60,7 +60,7 @@ export function NativeChatNextStepsCard({ row, rowKey, actions }: { row: NextSte
       {recap?.parsed.body ? (
         <div className="group relative max-w-full text-sm leading-relaxed text-chat-foreground select-text">
           <div {...NATIVE_CHAT_QUOTE_SOURCE_PROPS}>
-            <NativeChatMarkdown rowKey={`${rowKey}:body`} content={recap.parsed.body} className="text-sm" />
+            <NativeChatMarkdown rowKey={`${rowKey}:body`} content={recap.parsed.body} className="text-sm" mentions="agent" />
           </div>
           <div data-native-chat-find-skip className={cn('mt-1 flex w-fit items-center gap-1 select-none', REVEAL)}>
             <NativeChatCopyButton text={recap.text} />
@@ -103,7 +103,7 @@ function PersonAction({ step, index, rowKey, actions }: { step: WrapUpStep; inde
       <span className="mt-px w-4 shrink-0 text-right text-sm font-semibold text-chat-foreground-faint tabular-nums">{index + 1}</span>
       {step.owner !== 'person' ? <OwnerChip owner={step.owner} /> : null}
       <div className="min-w-0 flex-1 font-medium text-chat-foreground-strong select-text [&_p]:my-0">
-        <NativeChatMarkdown rowKey={`${rowKey}:step:${index}`} content={step.text} className="text-sm" />
+        <NativeChatMarkdown rowKey={`${rowKey}:step:${index}`} content={step.text} className="text-sm" mentions="agent" />
         {step.command ? (
           // The transcript's own code block: copy, wrap, and Run in the chat's workspace (with its terminal under it).
           <div data-next-step-command={step.command.shell} className="font-normal [&_[data-native-chat-code-block]]:my-1.5">
@@ -169,7 +169,7 @@ function AgentSteps({
         {steps.map((step, index) => (
           <li key={`${index}:${step.text}`} className="group/line flex min-w-0 items-start gap-1.5" data-next-step-owner="agent">
             <div className="min-w-0 flex-1 leading-relaxed select-text [&_p]:my-0">
-              <NativeChatMarkdown rowKey={`${rowKey}:agent:${index}`} content={step.text} className="text-xs" />
+              <NativeChatMarkdown rowKey={`${rowKey}:agent:${index}`} content={step.text} className="text-xs" mentions="agent" />
             </div>
             {ask ? <AskButton step={step} row={row} actions={actions} /> : null}
           </li>

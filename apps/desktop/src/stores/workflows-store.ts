@@ -9,6 +9,8 @@ export interface WorkflowsPageTarget {
   projectName: string
   /** Opens straight on this run's view. */
   runId?: string
+  /** Opens on this workflow (a workflow mention, docs/specs/workflows-in-chat.md). */
+  workflowId?: string
 }
 
 const store = createExternalStore<WorkflowsPageTarget | null>(null)

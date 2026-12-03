@@ -1,8 +1,8 @@
 import {
   HARNESS_METHODS,
   isChatAgentId,
-  localOnlySteps,
   QUESTION_OPTION_IDS,
+  runResumable,
   type ManagedSessionStatus,
   type ManagerCallParams,
   type ManagerCallResult,
@@ -33,6 +33,7 @@ import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { validateWorkflow } from '@/components/workflows/workflow-model'
 import { copyOfWorkflow, workflowFromSpec } from './workflow-tools'
+import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMentionOf, workflowMentionOf } from './workflow-run-views'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 
@@ -41,7 +42,6 @@ import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 // host out of contact reads as `unverifiable`, never as finished or dead.
 
 /** Turns a manager started here, so wait_for_session waits for that turn rather than a stale idle. */
-const WITHHELD = '(withheld: it holds local-only data, which may not leave for the cloud)'
 const managerTurns = new Map<string, Promise<boolean>>()
 
 class ToolError extends Error {}
@@ -97,7 +97,15 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
     case 'run_workflow':
       return runWorkflow(callerSessionId, reqString(args, 'workflowId'), reqString(args, 'task'))
     case 'get_workflow_run':
-      return getWorkflowRun(callerSessionId, reqString(args, 'runId'))
+      return getWorkflowRun(callerSessionId, reqString(args, 'runId'), args.full === true)
+    case 'list_workflow_runs':
+      return listWorkflowRuns(callerSessionId, args)
+    case 'answer_workflow_run':
+      return actOnRun(callerSessionId, reqString(args, 'runId'), 'answer', reqString(args, 'text'))
+    case 'stop_workflow_run':
+      return actOnRun(callerSessionId, reqString(args, 'runId'), 'stop')
+    case 'resume_workflow_run':
+      return actOnRun(callerSessionId, reqString(args, 'runId'), 'resume')
   }
 }
 
@@ -166,6 +174,7 @@ async function listWorkflows(callerSessionId: string, otherProjectId?: string, i
   return {
     workflows: workflows.map((w) => ({
       workflowId: w.id,
+      mention: workflowMentionOf(w),
       name: w.name,
       description: w.description ?? '',
       steps: w.nodes.filter((n) => n.kind !== 'start').map((n) => `${n.label} (${n.kind})`),
@@ -174,7 +183,14 @@ async function listWorkflows(callerSessionId: string, otherProjectId?: string, i
     recentRuns: runs
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 10)
-      .map((r) => ({ runId: r.id, workflow: r.workflow.name, status: r.status, task: r.task.slice(0, 200) }))
+      .map((r) => ({
+        runId: r.id,
+        mention: runMentionOf(r),
+        workflow: r.workflow.name,
+        status: r.status,
+        currentStep: r.workflow.nodes.find((n) => n.id === r.currentNodeId)?.label ?? null,
+        task: r.task.slice(0, 200)
+      }))
   }
 }
 
@@ -231,28 +247,50 @@ async function runWorkflow(callerSessionId: string, workflowId: string, task: st
     hostId
   )
   upsertWorkflowRun(hostId, run)
-  return { runId: run.id, workflow: run.workflow.name, status: run.status, workspace: run.workspaceId }
+  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, workspace: run.workspaceId }
 }
 
-async function getWorkflowRun(callerSessionId: string, runId: string): Promise<unknown> {
+/** A run of the caller's project, fresh from its host. */
+async function projectRun(callerSessionId: string, runId: string) {
   const { hostId, projectId } = workflowProject(callerSessionId)
   const run = (await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId }, hostId)).find((r) => r.id === runId)
-  if (!run) throw new ToolError(`No run ${runId} in this project; list_workflows shows recent runs.`)
-  const current = run.workflow.nodes.find((n) => n.id === run.currentNodeId)
-  const held = localOnlySteps(run.workflow)
-  return {
-    runId: run.id,
-    workflow: run.workflow.name,
-    status: run.status,
-    currentStep: current?.label ?? null,
-    waitingFor: run.waiting?.secret ? WITHHELD : (run.waiting?.question ?? null),
-    steps: run.steps.map((s) => ({
-      step: s.label,
-      outcome: s.outcome,
-      summary: held.has(s.nodeId) ? WITHHELD : s.summary.slice(0, 1500),
-      error: held.has(s.nodeId) && s.error ? WITHHELD : (s.error ?? null)
-    }))
+  if (!run) throw new ToolError(`No run ${runId} in this project; list_workflow_runs shows its runs.`)
+  return { hostId, run }
+}
+
+async function getWorkflowRun(callerSessionId: string, runId: string, full: boolean): Promise<unknown> {
+  const { run } = await projectRun(callerSessionId, runId)
+  const workspacePath = allWorkspaces().find((w) => w.id === run.workspaceId)?.path ?? null
+  return runDetail(run, { full, workspacePath })
+}
+
+async function listWorkflowRuns(callerSessionId: string, args: Record<string, unknown>): Promise<unknown> {
+  const { hostId, projectId } = workflowProject(callerSessionId)
+  const status = args.status === undefined ? undefined : args.status
+  if (status !== undefined && !isRunStatusFilter(status)) throw new ToolError('status is one of live, running, waiting, done, failed, stopped.')
+  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId }, hostId)
+  for (const run of runs) upsertWorkflowRun(hostId, run)
+  const picked = pickRuns(runs, { status, workflowId: optString(args, 'workflowId'), limit: typeof args.limit === 'number' ? args.limit : 20 })
+  return { runs: picked.map((r) => runListEntry(r, callerSessionId)), total: runs.length }
+}
+
+/** Answers, stops or resumes a run of the caller's project, as the run's card does. */
+async function actOnRun(callerSessionId: string, runId: string, action: 'answer' | 'stop' | 'resume', text = ''): Promise<unknown> {
+  const { hostId, run } = await projectRun(callerSessionId, runId)
+  const mention = runMentionOf(run)
+  let next
+  if (action === 'answer') {
+    if (run.status !== 'waiting') throw new ToolError(`${mention} is ${run.status}, not waiting for an answer.`)
+    next = await harnessRequest(HARNESS_METHODS.workflowRunAnswer, { runId, text }, hostId)
+  } else if (action === 'stop') {
+    if (run.status !== 'running' && run.status !== 'waiting') throw new ToolError(`${mention} is already ${run.status}.`)
+    next = await harnessRequest(HARNESS_METHODS.workflowRunStop, { runId }, hostId)
+  } else {
+    if (!runResumable(run)) throw new ToolError(`${mention} cannot be resumed: it is ${run.status}${run.status === 'done' ? '' : ' at its start or end'}.`)
+    next = await harnessRequest(HARNESS_METHODS.workflowRunResume, { runId }, hostId)
   }
+  upsertWorkflowRun(hostId, next)
+  return { runId, mention, status: next.status, currentStep: next.workflow.nodes.find((n) => n.id === next.currentNodeId)?.label ?? null }
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────

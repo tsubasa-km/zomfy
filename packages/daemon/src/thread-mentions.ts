@@ -1,12 +1,18 @@
 import type * as acp from "@agentclientprotocol/sdk";
 
 // `@project:<name>` and `@thread:<title>#<id>` in a prompt are chips the person dropped from the
-// sidebar (docs/specs/thread-and-project-mentions.md). The transcript keeps them as typed, so the
+// sidebar (docs/specs/thread-and-project-mentions.md); `@workflow:` and `@run:` come from the `@`
+// menu (docs/specs/workflows-in-chat.md). The transcript keeps them as typed, so the
 // person's bubble shows the chips; the agent is handed plain words, and a line per mention saying
 // where the project is on this host, or which thread it is and how to read it.
 
 const PROJECT_MENTION = /(?<=^|\s)@project:([^\s@`#]+)/g;
 const THREAD_MENTION = /(?<=^|\s)@thread:([^\s@`#]+)#([\w-]+)/g;
+/** `@workflow:<name>#<id>` and `@run:<workflow name>#<id>` (docs/specs/workflows-in-chat.md). */
+const WORKFLOW_MENTION = /(?<=^|\s)@workflow:([^\s@`#]+)#([\w-]+)/g;
+const RUN_MENTION = /(?<=^|\s)@run:([^\s@`#]+)#([\w-]+)/g;
+/** The longest excerpt of what a mentioned run waits for. */
+export const RUN_QUESTION_CHARS = 300;
 
 /** The longest excerpt of a thread's last reply handed to the agent. */
 export const THREAD_EXCERPT_CHARS = 300;
@@ -17,6 +23,8 @@ export interface MentionLookup {
   projectPath(name: string): string | null;
   /** The thread's last reply, when the thread is on this host. */
   threadLastReply(sessionId: string): Promise<string | null>;
+  /** A workflow run on this host: its state, the step it is on and what it waits for; null when unknown here. */
+  run?(runId: string): Promise<{ status: string; step: string | null; waitingFor: string | null } | null>;
 }
 
 function decoded(encoded: string): string | null {
@@ -28,11 +36,16 @@ function decoded(encoded: string): string | null {
   }
 }
 
+/** The text on one line, cut to `max` characters, or null when it says nothing. */
+function clip(text: string | null | undefined, max: number): string | null {
+  const flat = text?.replace(/\s+/g, " ").trim();
+  if (!flat) return null;
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
 /** The reply cut to THREAD_EXCERPT_CHARS on one line, or null when it says nothing. */
 export function threadExcerpt(reply: string | null): string | null {
-  const flat = reply?.replace(/\s+/g, " ").trim();
-  if (!flat) return null;
-  return flat.length > THREAD_EXCERPT_CHARS ? `${flat.slice(0, THREAD_EXCERPT_CHARS - 1)}…` : flat;
+  return clip(reply, THREAD_EXCERPT_CHARS);
 }
 
 /** The text with each mention spelled out, and one line per distinct mention after it. */
@@ -63,7 +76,35 @@ export async function expandThreadMentions(text: string, lookup: MentionLookup):
     }
     return `\`${title}\` (thread)`;
   });
+  spelled = spelled.replace(WORKFLOW_MENTION, (whole, encoded: string, id: string) => {
+    const name = decoded(encoded);
+    if (!name) return whole;
+    if (!seen.has(`workflow:${id}`)) {
+      seen.add(`workflow:${id}`);
+      lines.push(`Workflow \`${name}\` is workflow \`${id}\` of this project; list_workflows with includeGraph shows its steps, run_workflow starts it.`);
+    }
+    return `\`${name}\` (workflow)`;
+  });
+  const runs: { name: string; id: string }[] = [];
+  spelled = spelled.replace(RUN_MENTION, (whole, encoded: string, id: string) => {
+    const name = decoded(encoded);
+    if (!name) return whole;
+    if (!seen.has(`run:${id}`)) {
+      seen.add(`run:${id}`);
+      runs.push({ name, id });
+      lines.push(`\0run:${id}`);
+    }
+    return `\`${name}\` (workflow run)`;
+  });
   if (lines.length === 0) return text;
+  for (const { name, id } of runs) {
+    const run = await lookup.run?.(id).catch(() => null);
+    const question = run?.waitingFor ? clip(run.waitingFor, RUN_QUESTION_CHARS) : null;
+    const line = run
+      ? `Run \`${id}\` of workflow \`${name}\`: ${run.status}${run.step ? `, on step \`${run.step}\`` : ""}${question ? `, waiting for: "${question}"` : ""}; read it with the harness get_workflow_run tool.`
+      : `Run \`${id}\` of workflow \`${name}\`; read it with the harness get_workflow_run tool.`;
+    lines[lines.indexOf(`\0run:${id}`)] = line;
+  }
   for (const { title, id } of threads) {
     const excerpt = threadExcerpt(await lookup.threadLastReply(id).catch(() => null));
     const line =
@@ -76,7 +117,7 @@ export async function expandThreadMentions(text: string, lookup: MentionLookup):
 
 /** Whether the prompt holds a project or thread chip, so the lookup is made only then. */
 export function mentionsSidebar(prompt: acp.ContentBlock[]): boolean {
-  return prompt.some((b) => b.type === "text" && /(^|\s)@(project|thread):/.test(b.text));
+  return prompt.some((b) => b.type === "text" && /(^|\s)@(project|thread|workflow|run):/.test(b.text));
 }
 
 /** A prompt's text blocks with their mentions expanded; other blocks as they were. */

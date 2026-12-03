@@ -6,6 +6,7 @@ import type {
   MoveSessionParams,
   MoveSessionResult,
   TurnResumeKind,
+  WorkflowRun,
   WorkflowStepContext,
   WorkflowStepUsage,
 } from "@zomfy/protocol";
@@ -62,6 +63,8 @@ export interface HandlerContext {
     automations?: AutomationService;
     /** Whether a chat belongs to a manager bot, which gets the Manager chat's tools (docs/specs/bots/master-bot.md). */
     managerBotChat?: (sessionId: string) => boolean;
+    /** A workflow run on this host, for a chat's `@run:` mention (docs/specs/workflows-in-chat.md). */
+    workflowRun?: (runId: string) => Promise<WorkflowRun | null>;
   };
   /** Hears each update `emit` records, before it is sent; returns how to stop. */
   onSessionUpdate(listener: (sessionId: string, update: acp.SessionUpdate) => void): () => void;

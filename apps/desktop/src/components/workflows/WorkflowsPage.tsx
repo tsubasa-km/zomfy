@@ -135,7 +135,7 @@ export function WorkflowsPage({ target }: { target: WorkflowsPageTarget }) {
         setSaved(list)
         history.current.reset()
         // A project without workflows starts from the review loop, unsaved, as a starting point.
-        setDraft(list[0] ?? reviewLoopTemplate(target.projectId))
+        setDraft(list.find((w) => w.id === target.workflowId) ?? list[0] ?? reviewLoopTemplate(target.projectId))
         setDirty(list.length === 0)
       })
       .catch((error: unknown) => {
@@ -147,6 +147,26 @@ export function WorkflowsPage({ target }: { target: WorkflowsPageTarget }) {
       live = false
     }
   }, [target.hostId, target.projectId])
+
+  // A mention clicked while the page is open: show its run, or its workflow (docs/specs/workflows-in-chat.md).
+  const shownTarget = useRef(target)
+  useEffect(() => {
+    if (shownTarget.current === target) return
+    shownTarget.current = target
+    if (target.runId) {
+      setViewExperimentId(null)
+      setViewRunId(target.runId)
+      return
+    }
+    const wanted = target.workflowId ? saved?.find((w) => w.id === target.workflowId) : undefined
+    if (wanted && wanted.id !== draft?.id && (!dirty || window.confirm(t('Discard the unsaved changes to this workflow?')))) {
+      history.current.reset()
+      setViewExperimentId(null)
+      setViewRunId(null)
+      setDraft(wanted)
+      setDirty(false)
+    }
+  }, [target, saved, draft?.id, dirty])
 
   const confirmDiscard = () => !dirty || window.confirm(t('Discard the unsaved changes to this workflow?'))
   // Another sidebar page opening closes this one; it asks first about unsaved changes.

@@ -23,7 +23,7 @@ export function NativeChatPromptOrigin({ origin, text, rowKey }: { origin: Promp
           <MessageCircleQuestion className="size-3.5 shrink-0" />
           <span className="truncate">{t('Question from {from}', { from: senderLabel(origin.from) })}</span>
         </div>
-        <NativeChatMarkdown rowKey={rowKey} content={origin.question} className="text-sm" />
+        <NativeChatMarkdown rowKey={rowKey} content={origin.question} className="text-sm" mentions="agent" />
       </div>
     )
   }
@@ -39,7 +39,7 @@ export function NativeChatPromptOrigin({ origin, text, rowKey }: { origin: Promp
           <GitMerge className="size-3.5 shrink-0" />
           <span className="truncate">{t(origin.title)}</span>
         </div>
-        <NativeChatMarkdown rowKey={rowKey} content={text} className="text-sm" />
+        <NativeChatMarkdown rowKey={rowKey} content={text} className="text-sm" mentions="agent" />
       </div>
     )
   }
