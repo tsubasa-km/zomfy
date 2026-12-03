@@ -4,6 +4,7 @@ import { Window, getCurrentWindow } from '@tauri-apps/api/window'
 import { AppWindow, Undo2 } from 'lucide-react'
 import { connectAllHosts } from '@/daemon-connection'
 import { getState, selectSession, selectWorkspace, useStore } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { DragChip, PointerDragLayer } from '@/components/PointerDragLayer'
 import { usePaneTitle } from '@/components/WorkspaceColumns'
@@ -60,7 +61,7 @@ export default function WorkspaceWindow() {
   }, [workspaceId, known])
 
   // The chat this window was opened for comes to the front once its host has listed it.
-  const sessionKnown = useStore((s) => WINDOW_SESSION_ID !== null && s.sessions.some((x) => x.id === WINDOW_SESSION_ID))
+  const sessionKnown = useThreads((threads) => WINDOW_SESSION_ID !== null && threads.some((x) => x.id === WINDOW_SESSION_ID))
   useEffect(() => {
     if (known && sessionKnown && WINDOW_SESSION_ID) selectSession(WINDOW_SESSION_ID)
   }, [known, sessionKnown])

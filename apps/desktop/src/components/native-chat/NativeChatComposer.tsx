@@ -43,6 +43,7 @@ import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/session-store'
+import { getTranscript } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
 import { getBots, startBotChat } from '@/stores/bots-store'
@@ -126,7 +127,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     // Claude's guess at the next prompt shows in the empty composer.
     suggestion: working ? null : (session.promptSuggestion ?? null),
     // Read when asked: the composer does not render with each streamed chunk of the transcript.
-    history: () => sentPrompts(getState().sessions.find((s) => s.id === session.id)?.items ?? []),
+    history: () => sentPrompts(getTranscript(session.id)),
     onSubmit: submit
   })
   const { draft, draftImages, sendKey, suggestion } = composer

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allWorkspaces, useStore, type HostId } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import type { ZomfySources } from './composer-menu-items'
 import { useMentionWorkflows } from './use-mention-workflows'
 
@@ -28,7 +29,7 @@ export function useZomfyMentions({
   workflowHome: { hostId: HostId; projectId: string | null } | null
 }): ZomfySources {
   const { workflows, runs } = useMentionWorkflows(workflowHome, active)
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const hosts = useStore((s) => s.hosts)
   const [branches, setBranches] = useState<string[]>(() => (workspaceId ? (branchesByWorkspace.get(workspaceId) ?? []) : []))
 

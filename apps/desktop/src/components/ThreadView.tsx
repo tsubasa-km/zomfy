@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
 import { allWorkspaces, markSeen, openEditorTab, useStore, type Session, type ThreadItem } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
@@ -229,7 +230,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const ownPermission = session.items.findLast(isPendingPermission)
   // A helper working for this thread (split_work's parts, a workflow's steps) asks here, so the
   // person answers in the thread they talk to instead of opening the helper's chat.
-  const helper = useStore((s) => (ownPermission ? undefined : helperAsking(s.sessions, session.id)))
+  const helper = useThreads((threads) => (ownPermission ? undefined : helperAsking(threads, session.id)))
   const helperPermission = helper?.items.find(isPendingPermission)
   const pendingPermission = ownPermission ?? helperPermission
   // Whose turn it is decides the one place that glows (docs/specs/composer-waiting-glow.md).

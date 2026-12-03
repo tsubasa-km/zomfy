@@ -10,6 +10,7 @@ import {
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allWorkspaces, getState, selectSession, useStore } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import {
   allAutomations,
   automationRuns,
@@ -356,7 +357,7 @@ function AutomationDetail({
 }
 
 function RunRow({ run, workspace }: { run: HostedAutomationRun; workspace: string }) {
-  const sessionOpen = useStore((s) => (run.sessionId ? s.sessions.some((x) => x.id === run.sessionId) : false))
+  const sessionOpen = useThreads((threads) => (run.sessionId ? threads.some((x) => x.id === run.sessionId) : false))
   return (
     <tr className="border-t border-border" data-automation-run={run.id}>
       <td className="px-3 py-2 tabular-nums">#{run.runNumber}</td>

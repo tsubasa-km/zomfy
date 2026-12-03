@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore, type Session } from '@/session-store'
+import { type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { isWorking, submitPrompt } from '@/chat-actions'
 import { t } from '@/i18n/i18n'
 
@@ -31,7 +32,7 @@ export function useCompact(session: Session) {
   const busy = state === 'sent' || state === 'running'
   const supported = canCompact(session)
   // From the store, not `session`: the composer passes one that is not rendered again for new messages.
-  const empty = !useStore((s) => s.sessions.find((x) => x.id === session.id)?.items.some((item) => item.kind === 'user') ?? false)
+  const empty = !useThreads((threads) => threads.find((x) => x.id === session.id)?.items.some((item) => item.kind === 'user') ?? false)
   const title = !supported
     ? t('Claude only')
     : empty

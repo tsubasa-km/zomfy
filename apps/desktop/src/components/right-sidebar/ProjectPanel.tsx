@@ -3,6 +3,7 @@ import { FolderGit2, Folder, Settings2 } from 'lucide-react'
 import { HARNESS_METHODS, type ProjectHookInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allWorkspaces, useStore, type HostedProject } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { catalogEntryOf, useProjectCatalog } from '@/stores/project-catalog-store'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
 import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
@@ -42,7 +43,7 @@ function scriptSummary(script: string | undefined): string | null {
 export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
   // allWorkspaces and allProjects build new objects on every call: pick from the hosts, which only change with state.
   const hosts = useStore((s) => s.hosts)
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const catalog = useProjectCatalog()
   const workspace = useMemo(() => allWorkspaces({ hosts }).find((w) => w.id === workspaceId) ?? null, [hosts, workspaceId])
   const project: HostedProject | null = useMemo(

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { AlarmClock, ExternalLink, Repeat } from 'lucide-react'
 import { chatAgentLabel, workflowScorecard } from '@zomfy/protocol'
 import { allProjects, allWorkspaces, useStore, type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { useChatSession } from '@/stores/chat-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -24,7 +25,7 @@ import { t } from '@/i18n/i18n'
 
 /** The chat in front in this workspace; the last one shown while a terminal or file is in front. */
 function useFrontChat(workspaceId: string): Session | null {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const activeId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
   const last = useRef<string | null>(null)
   const inWorkspace = sessions.filter((s) => s.workspaceId === workspaceId)

@@ -20,6 +20,7 @@ import {
   type Session,
   type StoreState
 } from '@/session-store'
+import { getThreads, useThreadsWith } from '@/features/threads'
 import {
   addBrowserTab,
   browserTabTitle,
@@ -102,8 +103,9 @@ export function useWorkspacePlace(workspaceId: string | null): string {
 /** The same, from the tab's id alone. */
 export function workspaceOfTab(tabId: string): string | null {
   const s = getState()
+  const threads = getThreads()
   return (
-    s.sessions.find((x) => x.id === tabId)?.workspaceId ??
+    threads.find((x) => x.id === tabId)?.workspaceId ??
     s.terminals.find((x) => x.id === tabId)?.workspaceId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
@@ -121,7 +123,7 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
   const inScope = (id: string, s: StoreState) => (workspaceId === WINDOW_TABS ? inWindowTabs(id, s) : id === workspaceId)
-  const sessions = useStableList((s) => s.sessions.filter((x) => !x.sideOf && inScope(x.workspaceId, s)))
+  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(x.workspaceId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.workspaceId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
   const browserTabs = useBrowserTabs()
@@ -169,10 +171,10 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
 }
 
 /** A list from the store that keeps its identity while its items do, so an unrelated change re-renders nothing. */
-function useStableList<T>(select: (s: StoreState) => T[]): T[] {
+function useStableList<T>(select: (s: StoreState, threads: Session[]) => T[]): T[] {
   const last = useRef<T[]>([])
-  return useStore((s) => {
-    const list = select(s)
+  return useThreadsWith((threads, s) => {
+    const list = select(s, threads)
     const before = last.current
     if (list.length === before.length && list.every((item, i) => item === before[i])) return before
     last.current = list
@@ -339,7 +341,7 @@ export async function reopenClosedTab(scopeId: string): Promise<void> {
     if (!opened) return
     id = opened.id
   } else if (spec.kind === 'chat') {
-    if (!getState().sessions.some((s) => s.id === spec.sessionId)) return
+    if (!getThreads().some((s) => s.id === spec.sessionId)) return
     showChat(spec.sessionId)
     id = spec.sessionId
   } else if (spec.kind === 'panel') {
