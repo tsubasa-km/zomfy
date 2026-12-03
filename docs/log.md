@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-03
+* **Creation**: [Refactoring Zomfy as a whole](research/refactoring-approach.md), draft: measured hotspots and central modules, the human techniques for mapping and restructuring a codebase, the evidence on coding agents and refactoring, and the phased process (baseline, map, design with ADRs, rules first, Mikado plan, small steps, lock in) the `structured-refactor` skill carries.
+
 ## 2026-12-02
 * **Update**: [Copy external files into the Explorer](specs/explorer-file-drop.md) localizes the drop hint, overwrite confirmation, and app-owned copy errors.
 * **Update**: [Copy external files into the Explorer](specs/explorer-file-drop.md) asks before replacing same-name files. Overwrite copies the batch, and Cancel Copy or Escape leaves it unapplied.
