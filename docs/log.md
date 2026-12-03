@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-03
+* **Creation**: [As-is maps](refactor/as-is/), draft: [measurements](refactor/as-is/measurements.md), [C4 context and containers](refactor/as-is/c4-context-container.md), [daemon components](refactor/as-is/daemon-components.md), [event catalogue](refactor/as-is/event-catalogue.md) and [glossary candidates](refactor/as-is/glossary-candidates.md) for the daemon, protocol, relay and phone app, generated with the new `scripts/arch/` measuring scripts.
 * **Creation**: [Refactoring Zomfy as a whole](research/refactoring-approach.md), draft: measured hotspots and central modules, the human techniques for mapping and restructuring a codebase, the evidence on coding agents and refactoring, and the phased process (baseline, map, design with ADRs, rules first, Mikado plan, small steps, lock in) the `structured-refactor` skill carries.
 
 ## 2026-12-02
