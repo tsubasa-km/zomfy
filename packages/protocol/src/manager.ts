@@ -351,7 +351,7 @@ export const MANAGER_TOOLS = [
   {
     name: 'list_workflows',
     description:
-      "This project's saved workflows (graphs of agent steps the harness runs) and their recent runs. With projectId, another project's workflows instead (to copy one with copy_workflow). With includeGraph, each workflow's steps and edges in the form save_workflow takes.",
+      "This project's saved workflows (graphs of agent steps the harness runs, each with the `mention` that names it in your reply) and their recent runs. With projectId, another project's workflows instead (to copy one with copy_workflow). With includeGraph, each workflow's steps and edges in the form save_workflow takes.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -426,9 +426,62 @@ export const MANAGER_TOOLS = [
   },
   {
     name: 'get_workflow_run',
-    description: 'A workflow run: status, the step it is on, each step with its outcome and summary, and what it waits for.',
-    inputSchema: { type: 'object', properties: { runId: str('From run_workflow or list_workflows.') }, required: ['runId'] },
+    description:
+      "A workflow run: status, its whole task, the step it is on, each step with its times, sessions, outcome and summary, what it waits for, why it ended and whether it can be resumed. Its `mention` is how to name it in your reply. Use this, never the harness's own files.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        runId: str('From run_workflow, list_workflows or list_workflow_runs.'),
+        full: { type: 'boolean', description: 'Whole step summaries instead of their first 1500 characters.' }
+      },
+      required: ['runId']
+    },
     readOnly: true
+  },
+  {
+    name: 'list_workflow_runs',
+    description:
+      "This project's workflow runs, newest first, each with its status, the step it is on and since when, what it waits for, its last finished step's outcome and output, why it ended, and whether it can be resumed. Its `mention` is how to name it in your reply. Use it to see how runs are going, never the harness's own files.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        status: {
+          type: 'string',
+          enum: ['live', 'running', 'waiting', 'done', 'failed', 'stopped'],
+          description: 'Only runs in this state; live is running or waiting.'
+        },
+        workflowId: str('Only runs of this workflow.'),
+        limit: { type: 'number', description: 'At most this many; default 20, up to 50.' }
+      }
+    },
+    readOnly: true
+  },
+  {
+    name: 'answer_workflow_run',
+    description:
+      "Answers what a waiting workflow run asks: a human step's question, a question a step passed on, or a loop that hit its round limit (a note for the next round, or \"stop\" to end it). Answer only what the person told you to answer or what is this chat's to decide; otherwise ask the person, naming the run by its mention.",
+    inputSchema: {
+      type: 'object',
+      properties: { runId: str('A run whose status is waiting.'), text: str('The answer.') },
+      required: ['runId', 'text']
+    },
+    readOnly: false,
+    managerAllowed: true
+  },
+  {
+    name: 'stop_workflow_run',
+    description: 'Stops a running or waiting workflow run; its step sessions stop and it can be resumed later.',
+    inputSchema: { type: 'object', properties: { runId: str('The run to stop.') }, required: ['runId'] },
+    readOnly: false,
+    managerAllowed: true
+  },
+  {
+    name: 'resume_workflow_run',
+    description:
+      'Picks a stopped or failed workflow run up again at the step it ended on, in its own workspace with its work so far (resumable in get_workflow_run). Prefer it over starting a new run for the same task.',
+    inputSchema: { type: 'object', properties: { runId: str('A resumable run.') }, required: ['runId'] },
+    readOnly: false,
+    managerAllowed: true
   },
   {
     name: 'terminal_list',
