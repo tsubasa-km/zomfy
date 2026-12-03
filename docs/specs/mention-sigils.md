@@ -3,7 +3,7 @@ type: Spec
 title: Mentions split by sigil, the same whatever agent runs the chat
 description: "`/` commands, `$` skills and connectors, `@` files and folders, `#` Zomfy things (threads, projects, workflows, runs, worktrees, branches); every pick is a typed chip stored as one canonical link, `[label](zomfy://<kind>/<ref>)`, which the daemon translates per agent at send time and agents write in replies."
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, composer, mentions, daemon, codex, acp]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T12:00:00Z" }
 ---
