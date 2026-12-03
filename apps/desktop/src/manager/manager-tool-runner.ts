@@ -26,6 +26,7 @@ import {
   type Session,
   type ThreadItem
 } from '@/session-store'
+import { getThread, getThreads } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
 import { projectOfSession } from '@/lib/session-project'
@@ -147,7 +148,7 @@ async function requesterOf(session: Session): Promise<Session | null> {
   if (!project) return null
   const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.id }, session.hostId).catch(() => [])
   const run = runs.find((r) => (r.status === 'running' || r.status === 'waiting') && r.steps.some((s) => s.sessionIds.includes(session.id)))
-  const origin = run?.originSessionId ? getState().sessions.find((s) => s.id === run.originSessionId) : undefined
+  const origin = run?.originSessionId ? getThread(run.originSessionId) : undefined
   return origin && origin.id !== session.id && (origin.agent ?? 'claude') === 'claude' && !origin.localOnly ? origin : null
 }
 
@@ -315,11 +316,11 @@ function listHosts(): unknown {
 }
 
 function listWorkspaces(hostId?: string): unknown {
-  const state = getState()
+  const threads = getThreads()
   const workspaces = allWorkspaces().filter((w) => !hostId || w.hostId === hostId)
   const floating = floatingWorkspaceId()
   const describe = (w: (typeof workspaces)[number]) => {
-    const sessions = state.sessions.filter((s) => s.workspaceId === w.id)
+    const sessions = threads.filter((s) => s.workspaceId === w.id)
     return {
       workspaceId: w.id,
       name: w.displayName ?? w.name,
@@ -376,14 +377,13 @@ function listSessions(args: Record<string, unknown>, callerSessionId: string): u
   const hostId = optString(args, 'hostId')
   const workspaceId = optString(args, 'workspaceId')
   const status = optString(args, 'status')
-  return getState()
-    .sessions.filter((s) => (!hostId || s.hostId === hostId) && (!workspaceId || s.workspaceId === workspaceId))
+  return getThreads().filter((s) => (!hostId || s.hostId === hostId) && (!workspaceId || s.workspaceId === workspaceId))
     .filter((s) => !status || statusOf(s) === status)
     .map((s) => sessionSummary(s, callerSessionId))
 }
 
 function requireSession(sessionId: string): Session {
-  const session = getState().sessions.find((s) => s.id === sessionId)
+  const session = getThread(sessionId)
   if (!session) throw new ToolError(`Unknown session ${sessionId}; use list_sessions for ids.`)
   return session
 }
@@ -428,8 +428,7 @@ function pendingApprovalsOf(session: Session): Extract<ThreadItem, { kind: 'perm
 }
 
 function listApprovals(sessionId?: string): unknown {
-  return getState()
-    .sessions.filter((s) => !sessionId || s.id === sessionId)
+  return getThreads().filter((s) => !sessionId || s.id === sessionId)
     .flatMap((s) =>
       pendingApprovalsOf(s).map((p) => ({
         requestId: p.requestId,
@@ -546,7 +545,7 @@ async function startSessionOn(hostId: HostId, workspaceId: string, agent?: strin
 
 /** A session settles when it stops working (or, for a turn started here, when that turn ends). */
 function settledStatus(sessionId: string): ManagedSessionStatus | 'gone' | null {
-  const session = getState().sessions.find((s) => s.id === sessionId)
+  const session = getThread(sessionId)
   if (!session) return 'gone'
   const status = statusOf(session)
   if (status === 'unverifiable' || status === 'needs-you') return status
@@ -566,10 +565,10 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
   const report = await Promise.all(
     sessionIds.map(async (id) => {
       const status = settledStatus(id)
-      const session = getState().sessions.find((s) => s.id === id)
+      const session = getThread(id)
       if (!session) return { sessionId: id, status: 'gone' }
       if (status !== 'unverifiable') await ensureSessionLoaded(id).catch(() => undefined)
-      const current = getState().sessions.find((s) => s.id === id) ?? session
+      const current = getThread(id) ?? session
       const lastReply = current.items.findLast((i) => i.kind === 'agent')
       const approvals = pendingApprovalsOf(current)
       return {
@@ -586,7 +585,7 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
 }
 
 function answerApproval(requestId: string, optionId: string): unknown {
-  for (const session of getState().sessions) {
+  for (const session of getThreads()) {
     const pending = pendingApprovalsOf(session).find((p) => p.requestId === requestId)
     if (!pending) continue
     if (questionsToAnswer(pending).length > 0 && optionId !== QUESTION_OPTION_IDS.skip) {
@@ -602,14 +601,14 @@ function answerApproval(requestId: string, optionId: string): unknown {
 }
 
 async function forward(text: string, sessionId: string | undefined, workspaceId: string | undefined, callerSessionId: string): Promise<unknown> {
-  const state = getState()
-  const target = sessionId ? state.sessions.find((s) => s.id === sessionId) : undefined
+  const threads = getThreads()
+  const target = sessionId ? threads.find((s) => s.id === sessionId) : undefined
   const workspace = allWorkspaces().find((w) => w.id === (workspaceId ?? target?.workspaceId))
   const hostId = target?.hostId ?? workspace?.hostId
   const link: TodoLink | undefined = hostId
     ? { hostId, ...(workspace ? { workspaceId: workspace.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined
-  const caller = state.sessions.find((s) => s.id === callerSessionId)
+  const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')
   return { forwarded: true, todoId: item.id }
 }

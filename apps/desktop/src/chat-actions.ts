@@ -5,13 +5,13 @@ import { keepTab } from '@/stores/tab-layout-store'
 import { cancelTurn, continueChatInTerminal, ensureSessionLoaded, harnessRequest, openClaudeSignIn, reloadSessionTranscript, sendPrompt } from '@/daemon-connection'
 import {
   addSession,
-  getState,
   onSessionTransition,
   selectSession,
   updateSession,
   type ChatImage,
   type Session
 } from '@/session-store'
+import { getThread, getThreads } from '@/features/threads'
 import {
   chatSession,
   getChatState,
@@ -25,7 +25,7 @@ import { getSetting } from '@/stores/settings-store'
 import { t } from '@/i18n/i18n'
 
 function session(sessionId: string): Session | undefined {
-  return getState().sessions.find((s) => s.id === sessionId)
+  return getThread(sessionId)
 }
 
 export function isWorking(s: Pick<Session, 'status'>): boolean {
@@ -239,7 +239,7 @@ export async function loadMentionFiles(workspaceId: string): Promise<void> {
 /** Opens a harness session the daemon just made (fork, resumed conversation) as the active tab. */
 function openSession(info: SessionInfo, hostId: string): void {
   if (info.workspaceId === null) return
-  if (!getState().sessions.some((s) => s.id === info.id)) {
+  if (!getThreads().some((s) => s.id === info.id)) {
     addSession({ ...info, hostId, workspaceId: info.workspaceId, items: [], loaded: false })
   }
   selectSession(info.id)
@@ -327,7 +327,7 @@ export async function importThread(
     { ...(workspaceId ? { workspaceId } : {}), agent, conversationId, ...(agent === 'claude' ? { claudeSessionId: conversationId } : {}) },
     hostId
   )
-  if (info.workspaceId !== null && !getState().sessions.some((s) => s.id === info.id)) {
+  if (info.workspaceId !== null && !getThreads().some((s) => s.id === info.id)) {
     addSession({ ...info, hostId, workspaceId: info.workspaceId, items: [], loaded: false }, false)
   }
   return info.id

@@ -14,6 +14,7 @@ import {
   type Session,
   type ThreadItem
 } from '@/session-store'
+import { getThread, getThreads } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { terminalScreenText } from '@/lib/terminal-screen-text'
@@ -52,7 +53,7 @@ export function mentionProject(chat: Session, members: { hostId: HostId; project
 
 /** `@thread:` for a thread row dropped on the composer; a thread is not mentioned in itself. */
 export function mentionThread(chat: Session, sessionId: string): void {
-  const thread = getState().sessions.find((s) => s.id === sessionId)
+  const thread = getThread(sessionId)
   if (!thread || thread.id === chat.id) return
   insertMention(chat.id, threadMentionText(thread.title, thread.id))
 }
@@ -77,7 +78,7 @@ export async function attachTerminal(chat: Session, terminalId: string): Promise
 export async function attachChat(chat: Session, sourceId: string): Promise<void> {
   if (sourceId === chat.id) return
   await ensureSessionLoaded(sourceId)
-  const source = getState().sessions.find((s) => s.id === sourceId)
+  const source = getThread(sourceId)
   if (!source) return
   await saveAttachment(chat, 'chat', sourceId, source.title, transcriptText(source))
 }
@@ -96,6 +97,7 @@ function transcriptText(session: Session): string {
 /** Shows what a mention names (the file, the chat, or the terminal) and briefly outlines it there. */
 export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'sourceId'>, workspaceId: string | null, folder: string | null = null): void {
   const state = getState()
+  const threads = getThreads()
   const id = CSS.escape(mention.sourceId ?? '')
   if (mention.kind === 'mcp') {
     // The chat's servers and their state are in its Session panel.
@@ -123,7 +125,7 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
   }
   if (mention.kind === 'project') {
     // The project's main checkout, as a click on its card shows it: on the chat's host first.
-    const chat = state.sessions.find((s) => s.workspaceId === workspaceId)
+    const chat = threads.find((s) => s.workspaceId === workspaceId)
     const named = allProjects(state.hosts).filter((p) => (p.displayName ?? p.name) === mention.path || projectLabel(p) === mention.path)
     const project = named.find((p) => p.hostId === chat?.hostId) ?? named[0]
     const primary = project && allWorkspaces(state).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)
@@ -132,7 +134,7 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
     return
   }
   if (mention.kind === 'thread' || mention.kind === 'chat') {
-    const session = state.sessions.find((s) => s.id === mention.sourceId)
+    const session = threads.find((s) => s.id === mention.sourceId)
     if (!session) {
       toast.info(mention.kind === 'thread' ? t('That thread is gone.') : t('That thread is closed. The message still carries its snapshot.'))
       return
@@ -167,7 +169,7 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
     return
   }
   // A Run's terminal: bring its chat forward, then its code block into view (the outline waits for the scroll).
-  const chat = state.sessions.find((s) => s.id === terminal.inline?.sessionId)
+  const chat = threads.find((s) => s.id === terminal.inline?.sessionId)
   if (chat) selectTab(chat.workspaceId, chat.id)
   let scrolled = false
   flashWhenShown(`[data-native-chat-inline-terminal="${id}"]`, {

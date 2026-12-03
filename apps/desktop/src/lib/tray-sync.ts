@@ -1,7 +1,8 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { isPermissionGranted, sendNotification } from '@tauri-apps/plugin-notification'
-import { getState, onSessionTransition } from '@/session-store'
+import { onSessionTransition } from '@/session-store'
+import { getThreads } from '@/features/threads'
 import { getSetting, onSettingsChange } from '@/stores/settings-store'
 import { runCommand } from '@/keybindings/keybinding-registry'
 import { t } from '@/i18n/i18n'
@@ -15,7 +16,7 @@ const NOTICE_KEY = 'zomfy.trayMinimizeNoticeShown'
 export function installTraySync(): void {
   if (!isTauri()) return
   let attention = false
-  const waiting = () => getState().sessions.filter((s) => s.status === 'needs-you').length
+  const waiting = () => getThreads().filter((s) => s.status === 'needs-you').length
   const push = () => void invoke('set_tray_attention', { attention, waiting: waiting() }).catch(() => undefined)
 
   onSessionTransition(({ session, from, to }) => {

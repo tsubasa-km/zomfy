@@ -1,7 +1,8 @@
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { getState, updateSession } from '@/session-store'
+import { updateSession } from '@/session-store'
+import { getThread } from '@/features/threads'
 import { hideChats, removeTabsFromLayout, showChat } from '@/stores/tab-layout-store'
 import { selectLayoutTab } from '@/components/tab-layout/workspace-tab-model'
 import { t } from '@/i18n/i18n'
@@ -21,7 +22,7 @@ function describe(error: unknown): string {
  * older daemon, where a caller may fall back to a name kept in this window.
  */
 export async function renameChat(sessionId: string, title: string): Promise<'ok' | 'unsupported' | 'failed'> {
-  const before = getState().sessions.find((s) => s.id === sessionId)
+  const before = getThread(sessionId)
   const next = title.replace(/\s+/g, ' ').trim()
   if (!before || !next) return 'failed'
   if (next === before.title) return 'ok'
@@ -39,7 +40,7 @@ export async function renameChat(sessionId: string, title: string): Promise<'ok'
 
 /** Archiving takes the chat out of the sidebar and closes its tab; the chat and its transcript stay. */
 export async function setChatArchived(sessionId: string, archived: boolean): Promise<void> {
-  const before = getState().sessions.find((s) => s.id === sessionId)
+  const before = getThread(sessionId)
   if (!before || Boolean(before.archived) === archived) return
   updateSession(sessionId, (s) => ({ ...s, archived }))
   if (archived) {
