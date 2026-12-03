@@ -26,7 +26,7 @@ prints the rule's fix and links the decision.
 |---|---|
 | Module rules R1–R8 (dependency-cruiser) | `.dependency-cruiser.cjs` |
 | Runner and baseline compare | `scripts/arch/rules.ts` |
-| Source rules (identifiers and syntax: R6 today, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
+| Source rules (identifiers and syntax: R6 today, R7 `export *`, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
 | Size budget R10 | `scripts/arch/size-budget.ts` |
 | Baselines | `scripts/arch/baseline/dependency-rules.json`, `scripts/arch/baseline/size-budget.json` |
 | Baselines only go down; approved raises | `scripts/arch/ratchet.ts`, `scripts/arch/baseline/approvals.json` |
@@ -52,6 +52,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-shared-imports-no-feature` | `desktop/src/shared/` importing `features/`, `components/` or a store | 0 |
+| R7 | `R7-no-export-star-in-index` | `export *` (or `export * as`) in an `index.ts` under `features/`, `contexts/` or `shared/` | 0 |
 | R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **25** |
 | R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
 | R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |

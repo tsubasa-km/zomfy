@@ -229,6 +229,10 @@
       "apps/desktop/src/stores/workflow-runs-store.ts"
     ]
   },
+  "R7-no-export-star-in-index": {
+    "severity": "warn",
+    "entries": []
+  },
   "R8-selectors-read-only": {
     "severity": "warn",
     "entries": []

@@ -93,6 +93,20 @@ export const SOURCE_RULES: SourceRule[] = [
     },
   },
   {
+    name: 'R7-no-export-star-in-index',
+    severity: 'warn',
+    comment:
+      "R7: an index.ts under features/, contexts/ or shared/ names what it exports; no `export *` (it hides " +
+      'what the module offers and lets internals leak through the public API). List the exports one by one. ' +
+      TIGHTENING,
+    applies: (path) => /\/(features|contexts|shared)\/(.+\/)?index\.tsx?$/.test(path),
+    check: (file) =>
+      file.ast.statements
+        .filter((n): n is ts.ExportDeclaration => ts.isExportDeclaration(n))
+        .filter((n) => !n.exportClause || ts.isNamespaceExport(n.exportClause))
+        .map((n) => `${file.path}: export * from ${specifierText(n) ?? '?'}`),
+  },
+  {
     name: 'R8-selectors-read-only',
     severity: 'warn',
     comment:
