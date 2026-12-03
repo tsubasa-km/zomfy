@@ -28,7 +28,10 @@
 
 .tab-group-split-resize-handle {
   flex-shrink: 0;
-  position: relative;
+  /* Every seam is placed by its own left/top in the area (split-rects.ts). Unlayered CSS beats
+     Tailwind's `absolute`, so a `relative` here stacked the seams in flow: only the first one
+     sat where it belongs, and the second of three side-by-side panes had none. */
+  position: absolute;
   /* Not transparent: the column container behind it is the darker app chrome. */
   background: var(--background);
 }
