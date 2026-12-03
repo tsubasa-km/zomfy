@@ -263,3 +263,14 @@ test('Claude reads a native title from its active transcript and ignores the pro
     await rmdir(cwd)
   }
 })
+
+// docs/specs/mention-sigils.md: a title never shows a mention's link.
+test('titles and the summarizer read mentions as their sigil and label', () => {
+  const message = 'Compare [main](zomfy://branch/main) using [drawio](zomfy://skill/drawio) on [app.ts](zomfy://file/src/app.ts)'
+  expect(promptTitle('Fix [main](zomfy://branch/main) with [drawio](zomfy://skill/drawio)')).toBe('Fix #main with $drawio')
+  const prompt = summaryPrompt(message, 'See [Fix cart](zomfy://thread/t-1).')
+  expect(prompt).toContain('Compare #main using $drawio on @src/app.ts')
+  expect(prompt).toContain('See #Fix cart.')
+  expect(prompt).not.toContain('zomfy://')
+  expect(cleanThreadTitle('Review [main](zomfy://branch/main)')).toBe('Review #main')
+})

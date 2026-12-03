@@ -1,3 +1,4 @@
+import { mentionsToPlainText } from '@zomfy/protocol'
 // Connector deliveries → Zomfy chats and turns (docs/specs/bots/daemon.md#deliveries): a `start`
 // opens a chat in the bot's home and links the source's conversation to it; a `send` runs another
 // turn there, queued behind a running one and batched with other queued sends; a `cancel` stops the
@@ -261,7 +262,7 @@ export class BotDeliveries {
       current.sentAt = this.now()
       const live = this.links.get(key)
       if (!live || this.runningTurn(live) !== turnId) return
-      this.deps.emit({ kind: 'activity', conversation: link.conversation, turnId, text: current.state.text, steps: current.state.steps })
+      this.deps.emit({ kind: 'activity', conversation: link.conversation, turnId, text: mentionsToPlainText(current.state.text), steps: current.state.steps })
     }
     // At most one per throttle window; the last change in a window goes at its end.
     const wait = entry.sentAt + limits.activityThrottleMs - this.now()
@@ -331,7 +332,7 @@ export class BotDeliveries {
   /** The owner's words typed in Zomfy, posted in the Slack thread under their own name. */
   private mirror(link: Link, own: OwnTurn) {
     own.mirrored = true
-    const text = own.said.join('').trim()
+    const text = mentionsToPlainText(own.said.join('').trim())
     const ref = conversationRef(link.conversation)
     if (!text || !ref || link.conversation.source !== 'slack' || !this.deps.action) return
     this.deps
@@ -498,7 +499,8 @@ export class BotDeliveries {
     const { text, notes } = takeReviewNotes(turn.text)
     return {
       outcome: turn.stopReason === 'cancelled' ? 'cancelled' : turn.failure ? 'failed' : text.trim() ? 'answered' : 'no_answer',
-      text,
+      // Mentions as their sigil and label: a chat app shows no chips (mention-sigils.md).
+      text: mentionsToPlainText(text),
       ...(turn.failure ? { failure: turn.failure } : {}),
       prLinks: turn.prLinks ?? [],
       reviewNotes: notes

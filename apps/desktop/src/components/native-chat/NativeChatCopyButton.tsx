@@ -1,3 +1,4 @@
+import { mentionsToPlainText } from '@zomfy/protocol'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -33,7 +34,8 @@ export function NativeChatCopyButton({
 
   const handleCopy = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(text)
+      // Pasted elsewhere, a mention reads as its sigil and label, not its link (mention-sigils.md).
+      await navigator.clipboard.writeText(mentionsToPlainText(text))
       setCopied(true)
       if (resetTimerRef.current !== null) {
         window.clearTimeout(resetTimerRef.current)

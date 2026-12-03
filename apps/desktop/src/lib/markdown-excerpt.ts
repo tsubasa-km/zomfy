@@ -1,10 +1,12 @@
+import { mentionsToPlainText } from '@zomfy/protocol'
 // A reply's Markdown as the plain text a one- or two-line preview shows (the dashboard's cards):
 // the words the person would read in the transcript, without the marks that render them there.
 
 /** Plain text of `markdown`, on one line, for a clamped excerpt. */
 export function markdownExcerpt(markdown: string): string {
   return (
-    markdown
+    // A mention reads as its sigil and label (#main, $drawio, @src/app.ts), not its link (mention-sigils.md).
+    mentionsToPlainText(markdown)
       // Fences go; the code inside stays, as it is part of what the reply says.
       .replace(/^\s*(```|~~~)[^\n]*$/gm, '')
       // Table rules (|---|---|) say nothing; cells keep their words.
