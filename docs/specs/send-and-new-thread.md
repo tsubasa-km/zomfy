@@ -24,7 +24,9 @@ The choice is made at the moment of sending, with Shift.
   New thread row), and its colour turns from the accent to sky blue. Its tooltip
   says "Send and open a new thread" with the chord (Ctrl+Shift+↵, ⇧⌘↵ on a Mac), and its accessible
   name says the same. A click with Shift sends, then opens New thread; a click without Shift only sends. Shift
-  let go, or the window losing focus, turns it back.
+  let go, or the window losing focus, turns it back. Every composer shown in the window's panes
+  changes at once, not only the focused one's, and a disabled send button (nothing written yet)
+  changes the same way, dimmed as it was.
 - **Keys.** The send chord plus Shift: Cmd/Ctrl+Shift+Enter, whichever key sends
   (`chatSendKey`). Plain Shift+Enter stays a newline in both choices, as before. An Enter that only
   confirms an IME conversion is never a send, with or without Shift.
@@ -33,7 +35,7 @@ The choice is made at the moment of sending, with Shift.
   keeps running in the sidebar.
 - **On New thread.** The thread starts in the background and New thread stays, empty and focused,
   for the next one, with the same notice.
-- **Where it applies.** The main window's main view. Side chats, the floating panel, popped-out
+- **Where it applies.** The main window's tabs, in any of its panes. Side chats, the floating panel, popped-out
   workspaces and a send that starts a workflow keep their button as it is; there, the chord with
   Shift sends as the plain chord does.
 

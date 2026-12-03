@@ -14,6 +14,7 @@ import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { hideChats, removeTabsFromLayout, useTabLayout } from '@/stores/tab-layout-store'
 import { chatSelection, gestureOf, keepTextUnselected } from '@/stores/list-selection'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
+import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/workspace-window'
 import { setChatPinned, toggleChatExpanded } from '@/stores/sidebar-store'
 import { closePagesBesideSidebar } from '@/lib/app-pages'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
@@ -343,6 +344,11 @@ export const SessionRow = memo(function SessionRow({
         ) : (
           <>
             <ContextMenuItem onSelect={() => selectSession(session.id)}>{t('Open')}</ContextMenuItem>
+            {drag && canOpenInNewWindow() && (
+              <ContextMenuItem data-chat-action="open-window" onSelect={() => openSidebarItemInNewWindow(drag)}>
+                {t('Open in new window')}
+              </ContextMenuItem>
+            )}
             <ContextMenuItem data-chat-action="rename" onSelect={() => (renameAfterClose.current = true)}>
               {t('Rename…')}
             </ContextMenuItem>

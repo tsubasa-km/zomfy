@@ -4,6 +4,7 @@ import { DragChip } from '@/components/PointerDragLayer'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
 import { setDropTarget, type DropTarget } from '@/stores/sidebar-store'
+import { openSidebarItemInNewWindow } from '@/lib/workspace-window'
 
 // Pointer drag and drop for the sidebar and board (Orca's worktree-sidebar-drag /
 // workspace-status-drag-data); the board shares the channel, so sidebar cards drop into lanes.
@@ -32,7 +33,9 @@ export function beginSidebarDrag(event: React.PointerEvent<HTMLElement>, item: D
   sidebarDrag.begin(event, {
     payload: () => item,
     preview: createElement(DragChip, { label, icon }),
-    onEnd: () => setDropTarget(null)
+    onEnd: () => setDropTarget(null),
+    // Released outside the window: the thread, or the project's latest thread, opens in a window of its own.
+    onDropOutside: (dragged, screen) => openSidebarItemInNewWindow(dragged, screen)
   })
 }
 

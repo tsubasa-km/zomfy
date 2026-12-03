@@ -3,7 +3,7 @@ import { isTauri } from '@tauri-apps/api/core'
 import { Window, getCurrentWindow } from '@tauri-apps/api/window'
 import { AppWindow, Undo2 } from 'lucide-react'
 import { connectAllHosts } from '@/daemon-connection'
-import { getState, selectWorkspace, useStore } from '@/session-store'
+import { getState, selectSession, selectWorkspace, useStore } from '@/session-store'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { DragChip, PointerDragLayer } from '@/components/PointerDragLayer'
 import { usePaneTitle } from '@/components/WorkspaceColumns'
@@ -15,8 +15,9 @@ import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installKeybindingDispatcher } from '@/keybindings/keybinding-registry'
 import { installChatCommands } from '@/components/native-chat/native-chat-commands'
-import { WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { returnByDrop, returnToMainWindow, workspaceWindowTitle } from '@/lib/workspace-window'
+import { WINDOW_SESSION_ID, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
+import { SHOW_EVENT, returnByDrop, returnToMainWindow, workspaceWindowTitle } from '@/lib/workspace-window'
+import { listen } from '@tauri-apps/api/event'
 import { installTheme } from '@/lib/theme'
 import { installUiZoom } from '@/lib/ui-zoom'
 import '@/assets/main.css'
@@ -41,9 +42,12 @@ export default function WorkspaceWindow() {
     const unlisten = Window.getByLabel('main').then((main) =>
       main?.once('tauri://destroyed', () => void getCurrentWindow().close())
     )
+    // Another of this workspace's chats dragged out of the main window comes to the front here.
+    const unlistenShow = listen<string>(SHOW_EVENT, (event) => selectSession(event.payload))
     return () => {
       stopKeys()
       void unlisten.then((stop) => stop?.())
+      void unlistenShow.then((stop) => stop())
     }
   }, [])
 
@@ -53,6 +57,12 @@ export default function WorkspaceWindow() {
     if (getState().activeWorkspaceId !== workspaceId) selectWorkspace(workspaceId)
     if (isTauri()) void getCurrentWindow().setTitle(workspaceWindowTitle(workspaceId))
   }, [workspaceId, known])
+
+  // The chat this window was opened for comes to the front once its host has listed it.
+  const sessionKnown = useStore((s) => WINDOW_SESSION_ID !== null && s.sessions.some((x) => x.id === WINDOW_SESSION_ID))
+  useEffect(() => {
+    if (known && sessionKnown && WINDOW_SESSION_ID) selectSession(WINDOW_SESSION_ID)
+  }, [known, sessionKnown])
 
   if (!workspaceId) return null
   return (

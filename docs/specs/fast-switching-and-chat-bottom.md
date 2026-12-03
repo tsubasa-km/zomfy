@@ -44,9 +44,14 @@ and let go of the bottom.
   it scrolls to its bottom before the frame is painted, and follows from there.
 - While it follows, new items, the turn starting, and anything that grows later (code blocks,
   images, a transcript that has just loaded) keep it at the bottom.
-- It stops following only when the person moves up away from the bottom
-  (`stickAfterScroll`: within 80 px of the bottom follows; a scroll that moved up lets go; any
-  other scroll keeps what it had). It follows again when they come back near the bottom.
+- It stops following as soon as the person moves up: a wheel or touchpad turn up, an up key
+  (ArrowUp, PageUp, Home, Shift+Space), a press on the scrollbar, a finger pulling the content
+  down (`letsGoOfBottom`). That is decided when the input arrives, not from the scroll event a
+  frame later, by when output streaming in would already have set the position back to the bottom.
+  A scroll that moved up lets go too (`stickAfterScroll`), however short, unless it is only content
+  shrinking under a transcript held at the bottom.
+- It follows again only when a move down reaches the bottom (within 4 px); any other scroll keeps
+  what it had.
 - A hidden chat is not followed (being shown takes it to the bottom anyway).
 
 ## Fewer renders per switch

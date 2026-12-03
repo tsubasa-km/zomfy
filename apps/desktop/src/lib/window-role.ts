@@ -8,3 +8,6 @@ export const WINDOW_ROLE: WindowRole = requested === 'dashboard' || requested ==
 
 /** The workspace a workspace window shows. */
 export const WINDOW_WORKSPACE_ID: string | null = WINDOW_ROLE === 'workspace' ? params.get('workspace') : null
+
+/** The chat a workspace window was opened for (a thread or chat tab dragged out), shown in front. */
+export const WINDOW_SESSION_ID: string | null = WINDOW_ROLE === 'workspace' ? params.get('session') : null
