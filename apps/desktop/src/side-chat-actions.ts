@@ -2,6 +2,7 @@ import { HARNESS_METHODS, SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId }
 import { closeSession, harnessRequest } from '@/daemon-connection'
 import { appendToDraft, requestComposerFocus } from '@/chat-actions'
 import { addSession, getState, selectTab, setRightSidebar, type Session } from '@/session-store'
+import { getThreads } from '@/features/threads'
 
 /** The workspace's side chat: the newest one, as starting another closes the previous. */
 export function sideChatOf(sessions: Session[], workspaceId: string): Session | null {
@@ -20,14 +21,14 @@ export function mainChatOf(
 
 /** Opens a fresh side chat beside `main`; the previous side chat of that workspace is closed. */
 export async function startSideChat(main: Session, agent: ChatAgentId, contextMessages: number): Promise<void> {
-  const previous = sideChatOf(getState().sessions, main.workspaceId)
+  const previous = sideChatOf(getThreads(), main.workspaceId)
   const info = await harnessRequest(
     HARNESS_METHODS.sideChatCreate,
     { sessionId: main.id, contextMessages, ...(agent !== 'claude' ? { agent } : {}) },
     main.hostId
   )
   // The host's broadcast may have brought it (and its replay) in already; re-adding would wipe that.
-  if (!getState().sessions.some((s) => s.id === info.id)) {
+  if (!getThreads().some((s) => s.id === info.id)) {
     // addSession makes it the workspace's active tab; a side chat has none, so the old one returns.
     const activeTab = getState().activeSessionByWorkspace[main.workspaceId]
     addSession({ ...info, hostId: main.hostId, workspaceId: main.workspaceId, items: [], loaded: false })
@@ -48,9 +49,9 @@ export function sendToMainChat(main: Session, text: string): void {
  */
 export async function askInSideChat(main: Session, quote: string): Promise<void> {
   setRightSidebar({ open: true, tab: 'side-chat' })
-  const existing = sideChatOf(getState().sessions, main.workspaceId)
+  const existing = sideChatOf(getThreads(), main.workspaceId)
   if (existing?.sideOf !== main.id) await startSideChat(main, 'claude', SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES)
-  const side = sideChatOf(getState().sessions, main.workspaceId)
+  const side = sideChatOf(getThreads(), main.workspaceId)
   if (!side) return
   appendToDraft(side.id, quote)
   requestComposerFocus(side.id)

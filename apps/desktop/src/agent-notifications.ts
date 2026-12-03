@@ -1,5 +1,6 @@
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
 import { allWorkspaces, getState, isFloating, onSessionTransition, type Session } from './session-store'
+import { getThread, getThreads } from '@/features/threads'
 import { getSettings } from './stores/settings-store'
 import { t } from '@/i18n/i18n'
 import { parentThread, speaksToPerson } from './lib/child-threads'
@@ -30,7 +31,7 @@ export function installAgentNotifications(): void {
     if (!settings.notificationsEnabled || !wanted) return
     // A helper is heard through the thread it works for: only its asks reach the person, once, named by that thread.
     if (!speaksToPerson(session, to, settings.notifyHelperThreads)) return
-    const parent = settings.notifyHelperThreads ? null : parentThread(session, getState().sessions)
+    const parent = settings.notifyHelperThreads ? null : parentThread(session, getThreads())
     if (settings.notifySuppressWhenFocused && isOnScreen(session)) return
     const workspace = allWorkspaces().find((w) => w.id === session.workspaceId)?.name ?? t('workspace')
     const title =
@@ -47,7 +48,7 @@ export function installAgentNotifications(): void {
 
 /** The daemon resumed a usage-limited chat on its own; said even when the window is focused. */
 export function notifyAutoResumed(sessionId: string): void {
-  const session = getState().sessions.find((s) => s.id === sessionId)
+  const session = getThread(sessionId)
   if (!session || !getSettings().notificationsEnabled) return
   const workspace = allWorkspaces().find((w) => w.id === session.workspaceId)?.name ?? t('workspace')
   void ensurePermission().then((granted) => {

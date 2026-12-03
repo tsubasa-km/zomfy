@@ -1,6 +1,6 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { getState } from '@/session-store'
+import { getThreads } from '@/features/threads'
 import { getSetting } from '@/stores/settings-store'
 import { getWorkflowRuns } from '@/stores/workflow-runs-store'
 import { createExternalStore } from '@/stores/external-store'
@@ -21,7 +21,7 @@ const store = createExternalStore<Busy | null>(null)
 
 /** Chats working or waiting for the person, and workflow runs still going. */
 export function busyWork(): Busy {
-  const chats = getState().sessions.filter((s) => s.status === 'working' || s.status === 'needs-you').length
+  const chats = getThreads().filter((s) => s.status === 'working' || s.status === 'needs-you').length
   const runs = getWorkflowRuns().filter((r) => r.status === 'running' || r.status === 'waiting').length
   return { chats, runs }
 }

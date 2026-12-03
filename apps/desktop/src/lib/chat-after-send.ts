@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
-import { getState, inWindowTabs, selectSession, showQuickStart } from '@/session-store'
+import { inWindowTabs, selectSession, showQuickStart } from '@/session-store'
+import { getThread } from '@/features/threads'
 import { closeWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
 import { t } from '@/i18n/i18n'
 
@@ -23,7 +24,7 @@ export function announceSent(sessionId: string): void {
 
 /** Closes the thread's tab (the thread keeps running) and shows New thread. */
 export function leaveChatForNewChat(sessionId: string): void {
-  const session = getState().sessions.find((s) => s.id === sessionId)
+  const session = getThread(sessionId)
   if (!session) return
   closeWorkspaceTabs(session.workspaceId, [{ kind: 'chat', id: session.id, createdAt: session.createdAt, session }])
   showQuickStart()

@@ -3,6 +3,7 @@ import { emitTo, listen } from '@tauri-apps/api/event'
 import { Window, getCurrentWindow } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { allProjects, allWorkspaces, findWorkspace, getState, onPoppedOutSelect, openInColumn, selectWorkspace, setPoppedOut } from '@/session-store'
+import { getThreads } from '@/features/threads'
 import { dropPaneAt } from '@/components/pane-drop'
 import type { DragPoint } from '@/lib/pointer-drag'
 import { t } from '@/i18n/i18n'
@@ -81,7 +82,8 @@ export function openTabInNewWindow(
 export function openSidebarItemInNewWindow(item: Parameters<typeof newWindowForSidebarItem>[0], screen?: DragPoint): void {
   if (!canOpenInNewWindow()) return
   const s = getState()
-  openTarget(newWindowForSidebarItem(item, s.sessions, allWorkspaces(s)), screen)
+  const threads = getThreads()
+  openTarget(newWindowForSidebarItem(item, threads, allWorkspaces(s)), screen)
 }
 
 /** Main window: selecting a popped-out workspace focuses its window; "back" returns it here. */
