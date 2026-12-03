@@ -2,6 +2,7 @@ import { memo, useRef, useState } from 'react'
 import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { allProjects, allWorkspaces, getState, previewSession, selectSession, useStore, type Session } from '@/session-store'
+import { getThreads } from '@/features/threads'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
@@ -43,7 +44,7 @@ function openChatId(): string | null {
 
 /** Takes the chats' tabs away; the chats stay in the sidebar, as a tab's close does. */
 function closeChatTabs(ids: string[]): void {
-  const sessions = getState().sessions.filter((s) => ids.includes(s.id))
+  const sessions = getThreads().filter((s) => ids.includes(s.id))
   for (const workspaceId of new Set(sessions.map((s) => s.workspaceId))) {
     removeTabsFromLayout(workspaceId, sessions.filter((s) => s.workspaceId === workspaceId).map((s) => s.id))
   }
@@ -114,7 +115,7 @@ export const SessionRow = memo(function SessionRow({
   const selected = chatSelection.use((s) => s.scope === SCOPE && s.ids.length > 1 && s.ids.includes(session.id))
   const targets = () => {
     const ids = chatSelection.targets(session.id)
-    return getState().sessions.filter((s) => ids.includes(s.id))
+    return getThreads().filter((s) => ids.includes(s.id))
   }
   const archiveAll = (archived: boolean) => {
     for (const s of targets()) void setChatArchived(s.id, archived)

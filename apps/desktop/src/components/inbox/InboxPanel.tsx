@@ -3,6 +3,7 @@ import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
 import { answerPermission } from '@/daemon-connection'
 import { allWorkspaces, getState, markSeen, selectSession, selectWorkspace, useStore, type Session } from '@/session-store'
+import { getThreads, useThreads } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -40,7 +41,7 @@ export function InboxPanel() {
 }
 
 function InboxSurface() {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
   const hosts = useStore((s) => s.hosts)
   const todos = useInbox((s) => s.todos)
@@ -273,11 +274,12 @@ function ApprovalBody({ approval, sessionId }: { approval: Approval; sessionId: 
 /** The active tab (or workspace) as a link target for a new todo. */
 function currentLink(): { link: TodoLink; label: string } | null {
   const state = getState()
+  const threads = getThreads()
   const workspaceId = state.activeWorkspaceId
   const workspace = workspaceId ? allWorkspaces().find((w) => w.id === workspaceId) : undefined
   if (!workspace) return null
   const tab = state.activeSessionByWorkspace[workspace.id]
-  const session = state.sessions.find((s) => s.id === tab)
+  const session = threads.find((s) => s.id === tab)
   return {
     link: { hostId: workspace.hostId, workspaceId: workspace.id, ...(session ? { sessionId: session.id } : {}) },
     label: session ? session.title : (workspace.displayName ?? workspace.name)
@@ -350,7 +352,7 @@ function TodoSection({ todos }: { todos: TodoItem[] }) {
 }
 
 function TodoRow({ todo }: { todo: TodoItem }) {
-  const session = useStore((s) => (todo.link?.sessionId ? s.sessions.find((x) => x.id === todo.link?.sessionId) : undefined))
+  const session = useThreads((threads) => (todo.link?.sessionId ? threads.find((x) => x.id === todo.link?.sessionId) : undefined))
   const workspace = todo.link?.workspaceId ? allWorkspaces().find((w) => w.id === todo.link?.workspaceId) : undefined
   const linkLabel = session?.title ?? (workspace ? (workspace.displayName ?? workspace.name) : null)
   return (

@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
 import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -102,7 +103,7 @@ function SectionHeader({
 
 export function ChatList({ actions }: { actions: SidebarActions }) {
   const hosts = useStore((s) => s.hosts)
-  const allSessions = useStore((s) => s.sessions)
+  const allSessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
   const floating = useStore((s) => floatingWorkspaceId(s))
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.

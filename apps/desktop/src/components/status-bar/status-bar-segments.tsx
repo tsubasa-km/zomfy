@@ -10,6 +10,7 @@ import {
   setRightSidebar,
   useStore
 } from '@/session-store'
+import { useThreads, useThreadsWith } from '@/features/threads'
 import { openSettings } from '@/stores/app-overlay-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { countProblems, useWorkspaceProblems } from '@/lib/lsp/problems-store'
@@ -93,9 +94,9 @@ function BranchSegment() {
 }
 
 function AgentsSegment() {
-  const working = useStore((s) => s.sessions.filter((x) => x.status === 'working').length)
-  const waiting = useStore((s) => s.sessions.filter((x) => x.status === 'needs-you').length)
-  const total = useStore((s) => s.sessions.length)
+  const working = useThreads((threads) => threads.filter((x) => x.status === 'working').length)
+  const waiting = useThreads((threads) => threads.filter((x) => x.status === 'needs-you').length)
+  const total = useThreads((threads) => threads.length)
   const jump = useShortcutLabel('agent.jumpToNeedsYou')
   const dashboard = useShortcutLabel('dashboard.toggle')
   if (total === 0) return null
@@ -168,8 +169,8 @@ function ZoomSegment() {
 function FloatingWorkspaceSegment() {
   const floatingId = useStore((s) => floatingWorkspaceId(s))
   const open = useStore((s) => s.floating.open)
-  const waiting = useStore((s) => s.sessions.some((x) => x.workspaceId === floatingId && x.status === 'needs-you'))
-  const unread = useStore((s) => s.sessions.some((x) => x.workspaceId === floatingId && s.unread[x.id] === true))
+  const waiting = useThreads((threads) => threads.some((x) => x.workspaceId === floatingId && x.status === 'needs-you'))
+  const unread = useThreadsWith((threads, s) => threads.some((x) => x.workspaceId === floatingId && s.unread[x.id] === true))
   const label = useShortcutLabel('floatingWorkspace.toggle')
   const { statusBar } = useFloatingWorkspaceTrigger()
   // Orca shows this only when the toggle lives in the status bar; otherwise it is the floating button.

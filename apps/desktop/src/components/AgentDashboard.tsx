@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { allWorkspaces, selectSession, setDashboardOpen, useStore, type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -38,7 +39,7 @@ function bucketOf(session: Session): Bucket {
 }
 
 export function AgentDashboard() {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const hosts = useStore((s) => s.hosts)
   const [showIdle, setShowIdle] = useState(false)
   const workspaces = allWorkspaces({ hosts })

@@ -11,7 +11,7 @@
   "apps/desktop/src/components/settings/BotsPane.tsx": 440,
   "apps/desktop/src/components/sidebar/AddRepoDialog.tsx": 543,
   "apps/desktop/src/components/sidebar/AddRepoPanels.tsx": 519,
-  "apps/desktop/src/components/sidebar/ChatList.tsx": 516,
+  "apps/desktop/src/components/sidebar/ChatList.tsx": 487,
   "apps/desktop/src/components/sidebar/NewWorkspaceDialog.tsx": 472,
   "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 522,
   "apps/desktop/src/components/skills/SkillsPage.tsx": 427,
