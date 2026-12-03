@@ -75,6 +75,10 @@
 
 .md-editor .cm-placeholder {
   color: var(--chat-foreground-faint, var(--muted-foreground));
+  /* CodeMirror makes it an inline-block, and the caret beside an inline-block takes its height:
+     a placeholder wrapped onto two lines in a narrow pane gave a two-line caret. Inline, it wraps
+     as text and the caret is one line tall. */
+  display: inline;
 }
 
 .md-editor .cm-md-syntax,
