@@ -2,7 +2,7 @@ import { settleUntitledBeforeClose } from '@/components/editor/untitled-save'
 import { forgetUntitledText } from '@/lib/untitled-files'
 import { useMemo, useRef } from 'react'
 import { keepUnchangedTabs } from './keep-unchanged-tabs'
-import { compareDrawerTabs, drawerOrderAfterDrop } from './drawer-order'
+import { compareDrawerTabs } from './drawer-order'
 import type { TerminalInfo } from '@zomfy/protocol'
 import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
@@ -50,7 +50,6 @@ import {
 } from '@/stores/tab-layout-store'
 import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
-import { requestDrawer } from '@/stores/drawer-request-store'
 import { panelLabel } from './workspace-panels'
 import { tabPaneTerminalIds } from '@/components/terminal/terminal-pane-commands'
 import { t } from '@/i18n/i18n'
@@ -390,41 +389,4 @@ export async function newTerminalTab(
     // Normally the new terminal took it; a failed create must not hand the next one to the drawer.
     unclaimed?.()
   }
-}
-
-/** A browser tab kept in the pull-down drawer. */
-export function newDrawerBrowser(workspaceId: string): string {
-  const tab = addBrowserTab(workspaceId)
-  setTabMeta(tab.id, { drawer: true })
-  return tab.id
-}
-
-/** A drawer terminal or browser becomes a tab of the strip, in front. */
-export function moveToTabStrip(workspaceId: string, tabId: string): void {
-  setTabMeta(tabId, { drawer: undefined, drawerRank: undefined })
-  selectTab(workspaceId, tabId)
-}
-
-/**
- * Puts a terminal or browser at `index` among a drawer's tabs, `order` being their ids as the drawer
- * shows them; one from the strip moves into the drawer, which then shows it (docs/specs/drawer-tabs.md).
- */
-export function placeInDrawer(workspaceId: string, order: string[], tabId: string, index: number): void {
-  drawerOrderAfterDrop(order, tabId, index).forEach((id, drawerRank) => setTabMeta(id, id === tabId ? { drawer: true, drawerRank } : { drawerRank }))
-  if (!order.includes(tabId)) {
-    selectLayoutTab(removeTabsFromLayout(workspaceId, [tabId]), workspaceId)
-    requestDrawer(workspaceId, tabId, 'show')
-  }
-}
-
-/** A strip's panel tab dropped on a drawer: the tab closes and the drawer shows the panel. */
-export function movePanelToDrawer(workspaceId: string, tab: Extract<WorkspaceTab, { kind: 'panel' }>): void {
-  if (!closeWorkspaceTabs(workspaceId, [tab])) return
-  requestDrawer(workspaceId, tab.panel.panel, 'show')
-}
-
-/** A strip terminal or browser goes into the pull-down drawer, which then shows it. */
-export function moveToDrawer(workspaceId: string, tabId: string): void {
-  setTabMeta(tabId, { drawer: true })
-  requestDrawer(workspaceId, tabId, 'show')
 }

@@ -4,15 +4,12 @@ import { TerminalTabBody } from '@/components/terminal/TerminalPaneTree'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { BrowserTabView } from './BrowserTabView'
 import {
-  movePanelToDrawer,
-  moveToTabStrip,
-  newDrawerBrowser,
   newTerminalTab,
   openPanelTab,
-  placeInDrawer,
   useWorkspaceTabs,
   type WorkspaceTab
 } from './workspace-tab-model'
+import { movePanelToDrawer, moveToTabStrip, newDrawerBrowser, placeInDrawer } from './drawer-tab-moves'
 import { TabItem } from './TabItem'
 import { rowInsertion, setInsertionMark, tabDrag, visibleTabs, type DraggedTab } from './tab-drag'
 import { getPanelTabs } from '@/stores/panel-tab-store'
