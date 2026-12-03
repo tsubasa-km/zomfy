@@ -77,8 +77,9 @@ them in one entry:
   ([worktree-skills-and-storage](worktree-skills-and-storage.md)). Agents keep making, finishing
   and cleaning worktrees through the harness tools (`create_workspace`, `split_work`,
   `finish_worktree`).
-- The person-facing menus offer no worktree operations. The words "workspace" and "worktree" do not
-  name a folder in the project card's menu or on the New thread screen.
+- The person-facing menus offer no worktree operations beyond opening or deleting a worktree no
+  thread works in (the card menu's Branches with no thread). The words "workspace" and "worktree"
+  do not name a folder in the project card's menu or on the New thread screen.
 
 # The New thread screen
 
@@ -129,6 +130,10 @@ The "…" on a project's sidebar card keeps what acts on the project:
 
 - Project settings…
 - Workflows…
+- Branches with no thread › — only when the project has worktrees no thread works in (on any of
+  its hosts): one item per worktree, a branch mark and its branch. Choosing it opens the worktree
+  as its sidebar row used to (`selectWorkspace`); the bin at the item's end opens the usual Delete
+  confirmation for that worktree (`DeleteWorkspaceDialog`). The main checkout is never listed.
 - Open in (app) ›, Copy path
 - Remove project
 
@@ -152,5 +157,6 @@ on several hosts keeps, per other host, its Project settings… and Detach from 
 - The decision (set up or not, which location, where the host goes when a project is picked) has
   unit tests.
 - The project card's "…" lists Project settings, Workflows, Open in, Copy path and Remove project,
-  with no workspace or worktree item; its `+` opens the New thread screen with the project picked.
+  and Branches with no thread only when there are some; its `+` opens the New thread screen with the
+  project picked.
 - `bun run typecheck` and the tests pass.
