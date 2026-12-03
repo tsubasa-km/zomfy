@@ -14,7 +14,7 @@ import {
   type Session,
   type ThreadItem
 } from '@/session-store'
-import { mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
+import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { terminalScreenText } from '@/lib/terminal-screen-text'
 import { flashWhenShown } from '@/lib/flash-element'
@@ -22,6 +22,8 @@ import { fromChatFolder } from '@/lib/link-targets'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { toast } from 'sonner'
 import { t } from '@/i18n/i18n'
+import { openWorkflowMention } from '@/lib/workflow-home'
+import { setSkillsPageOpen } from '@/stores/app-overlay-store'
 
 /** Adds a mention to the draft after a space (not a new line), and puts the caret in the composer. */
 export function insertMention(chatId: string, mention: string): void {
@@ -33,7 +35,7 @@ export function insertMention(chatId: string, mention: string): void {
 
 /** `@path` of a file in the chat's workspace, read by the agent like any @ mention. */
 export function mentionFile(chat: Session, path: string): void {
-  insertMention(chat.id, mentionText(path))
+  insertMention(chat.id, fileMentionText(path))
 }
 
 /**
@@ -100,6 +102,25 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
     if (workspaceId) requestDrawer(workspaceId, 'panel:agent', 'show')
     return
   }
+  if (mention.kind === 'skill') {
+    setSkillsPageOpen(true)
+    return
+  }
+  if (mention.kind === 'worktree' || mention.kind === 'branch') {
+    // The worktree itself, or the one of the chat's project that has the branch checked out.
+    const chatWorkspace = allWorkspaces(state).find((w) => w.id === workspaceId)
+    const tree =
+      mention.kind === 'worktree'
+        ? allWorkspaces(state).find((w) => w.id === mention.sourceId)
+        : allWorkspaces(state).find((w) => w.branch === mention.path && w.projectId === chatWorkspace?.projectId && w.hostId === chatWorkspace?.hostId)
+    if (tree) selectWorkspace(tree.id)
+    else toast.info(mention.kind === 'worktree' ? t('That worktree is gone.') : t('No worktree has that branch checked out.'))
+    return
+  }
+  if (mention.kind === 'workflow' || mention.kind === 'run') {
+    openWorkflowMention(mention, workspaceId)
+    return
+  }
   if (mention.kind === 'project') {
     // The project's main checkout, as a click on its card shows it: on the chat's host first.
     const chat = state.sessions.find((s) => s.workspaceId === workspaceId)
@@ -118,6 +139,11 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
     }
     selectTab(session.workspaceId, session.id)
     flashWhenShown(`[data-chat-session-id="${id}"]`)
+    return
+  }
+  if (mention.kind === 'folder') {
+    // Folders open no tab; the workspace's Explorer shows them.
+    if (workspaceId) requestDrawer(workspaceId, 'panel:explorer', 'show')
     return
   }
   if (mention.kind === 'file') {

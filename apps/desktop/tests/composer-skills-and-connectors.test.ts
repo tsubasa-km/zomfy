@@ -3,7 +3,7 @@ import type { ChatCommand, ChatMcpServer } from '@zomfy/protocol'
 import {
   leadingCommandLength,
   matchCommands,
-  matchMentions,
+  matchAbilityMentions,
   matchSkills,
   offeredConnectors,
   slashGroups,
@@ -74,34 +74,18 @@ describe('the + menu skills', () => {
   })
 })
 
-describe('the @ menu', () => {
-  const files = ['src/notion.ts', 'README.md', 'src/github-client.ts']
+describe('the $ menu (mention-sigils.md)', () => {
   const servers = [server('notion'), server('claude.ai Google Calendar'), server('my-github')]
+  const names = (q: string) => matchAbilityMentions([], servers, q).map((o) => (o.kind === 'mcp' ? o.server.name : ''))
 
-  test('with nothing typed, files then servers', () => {
-    expect(matchMentions(files, servers, '').map((o) => (o.kind === 'file' ? o.path : `mcp:${o.server.name}`))).toEqual([
-      'src/notion.ts',
-      'README.md',
-      'src/github-client.ts',
-      'mcp:notion',
-      'mcp:claude.ai Google Calendar',
-      'mcp:my-github'
-    ])
+  test('with nothing typed, every server', () => {
+    expect(names('')).toEqual(['notion', 'claude.ai Google Calendar', 'my-github'])
   })
 
   test('a server whose name or a word of it starts with the query comes first; one that only contains it last', () => {
-    const rows = (q: string) => matchMentions(files, servers, q).map((o) => (o.kind === 'file' ? o.path : `mcp:${o.server.name}`))
-    expect(rows('notion')).toEqual(['mcp:notion', 'src/notion.ts'])
-    expect(rows('google')).toEqual(['mcp:claude.ai Google Calendar'])
-    expect(rows('github')).toEqual(['mcp:my-github', 'src/github-client.ts'])
-    expect(rows('hub')).toEqual(['src/github-client.ts', 'mcp:my-github'])
-  })
-
-  test('@mcp: lists servers only', () => {
-    expect(matchMentions(files, servers, 'mcp:').map((o) => o.kind)).toEqual(['mcp', 'mcp', 'mcp'])
-    expect(matchMentions(files, servers, 'MCP:cal').map((o) => (o.kind === 'mcp' ? o.server.name : ''))).toEqual([
-      'claude.ai Google Calendar'
-    ])
+    expect(names('google')).toEqual(['claude.ai Google Calendar'])
+    expect(names('github')).toEqual(['my-github'])
+    expect(names('hub')).toEqual(['my-github'])
   })
 
   test('only connected servers that are not the harness own are offered', () => {
@@ -110,10 +94,10 @@ describe('the @ menu', () => {
   })
 })
 
-describe('@mcp: chips', () => {
-  test('a name with spaces is one percent-encoded word, and reads back', () => {
-    expect(mcpMentionText('claude.ai Google Calendar')).toBe('@mcp:claude.ai%20Google%20Calendar ')
-    expect(mcpMentionText('100%')).toBe('@mcp:100%25 ')
+describe('connector chips', () => {
+  test('a connector is written as its link; an older @mcp: token still decodes', () => {
+    expect(mcpMentionText('claude.ai Google Calendar')).toBe('[claude.ai Google Calendar](zomfy://mcp/claude.ai%20Google%20Calendar) ')
+    expect(mcpMentionText('100%')).toBe('[100%](zomfy://mcp/100%25) ')
     expect(decodeMcpServer('claude.ai%20Google%20Calendar')).toBe('claude.ai Google Calendar')
     expect(decodeMcpServer('%E0%A4%A')).toBeNull()
   })
@@ -125,6 +109,7 @@ describe('@mcp: chips', () => {
       ['file', 'src/a.ts', 'a.ts']
     ])
     expect(parseChatMentions('still typing @mcp:not')).toEqual([])
+    expect(parseChatMentions('ask @mcp:claude.ai%20Gmail now').map((m) => m.path)).toEqual(['claude.ai Gmail'])
     expect(parseChatMentions('sent @mcp:notion', { sent: true }).map((m) => m.kind)).toEqual(['mcp'])
   })
 })

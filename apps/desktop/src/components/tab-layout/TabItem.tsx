@@ -20,8 +20,10 @@ import {
   defaultTabTitle,
   tabWorkspaceId,
   useWorkspacePlace,
+  workspaceOfTab,
   type WorkspaceTab
 } from './workspace-tab-model'
+import { openTabInNewWindow } from '@/lib/workspace-window'
 import { SshTagBadge } from '@/components/ssh/SshTagBadge'
 import { t } from '@/i18n/i18n'
 
@@ -128,7 +130,9 @@ ${place}` : title}
             previewMatchesSource: true,
             activationDistance: TAB_DRAG_ACTIVATION_DISTANCE_PX,
             // Orca turns autoscroll off for tab drags: scrolling the strip under the cursor loops.
-            autoScroll: false
+            autoScroll: false,
+            // Released outside the window: the tab's workspace opens in a window of its own there.
+            onDropOutside: (drag, screen) => openTabInNewWindow(drag, screen, workspaceOfTab)
           })
         }}
         onClick={(e) => {

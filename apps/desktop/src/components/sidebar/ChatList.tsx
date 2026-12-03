@@ -1,7 +1,7 @@
 import { Fragment, useMemo, type ReactNode } from 'react'
-import { ChevronRight, GitBranch, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
+import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, openStartTab, selectWorkspace, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
+import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -15,6 +15,7 @@ import { NO_PROJECT_SET } from '@/lib/pane-context'
 import '@/components/native-chat/composer-waiting-glow.css'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { ProjectActionsMenuItems } from '@/components/sidebar/ProjectActionsMenu'
+import { idleWorktrees } from '@/lib/idle-worktrees'
 import { projectEntries, shortHostNames, type ProjectEntry } from '@/components/sidebar/project-entries'
 import { mergeOrder, projectLabel, sortProjects, workspaceLabel } from '@/components/sidebar/workspace-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
@@ -287,8 +288,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const inProject = new Map(grouped.projects.map((g) => [g.key, g.nodes]))
   const loose = grouped.loose
   const looseCollapsed = collapsedProjects.includes(NO_PROJECT) && !needle
-  // Workspaces some chat works in, shown or not.
-  const busy = new Set(allSessions.filter((s) => !s.archived).map((s) => s.workspaceId))
   // Which cards a pane shows (docs/specs/threads-under-projects.md): the focused pane's most.
   const panes = useOpenPaneWorkspaces()
   const entryOfWorkspace = (id: string | null) => {
@@ -372,7 +371,13 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-60">
-                      <ProjectActionsMenuItems project={project} actions={actions} copies={copies} badgeFor={(hostId) => names[hostId] ?? hostId} />
+                      <ProjectActionsMenuItems
+                        project={project}
+                        actions={actions}
+                        copies={copies}
+                        badgeFor={(hostId) => names[hostId] ?? hostId}
+                        idleWorktrees={idleWorktrees(workspaces, members, allSessions)}
+                      />
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </>
@@ -381,23 +386,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               {!collapsed && (
                 <div className="space-y-px">
                   {list.map((n) => row(n, spansHosts))}
-                  {/* A worktree no chat works in still needs a way in, and a way to be seen and cleaned up: its branch, nothing more. */}
-                  {!needle &&
-                    workspaces
-                      .filter((w) => members.some((m) => m.hostId === w.hostId && m.id === w.projectId) && !w.isPrimary && !busy.has(w.id))
-                      .map((w) => (
-                        <button
-                          key={w.id}
-                          type="button"
-                          data-empty-workspace={w.id}
-                          title={w.path}
-                          onClick={() => selectWorkspace(w.id)}
-                          className="flex w-full min-w-0 items-center gap-1.5 rounded-md py-1 pr-1.5 pl-5 text-left text-[12px] text-muted-foreground/70 hover:bg-worktree-sidebar-accent/60 hover:text-foreground"
-                        >
-                          <GitBranch className="size-3 shrink-0 opacity-70" aria-hidden />
-                          <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{w.branch ?? workspaceLabel(w)}</span>
-                        </button>
-                      ))}
                 </div>
               )}
             </ProjectCard>

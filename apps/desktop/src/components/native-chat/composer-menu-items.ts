@@ -1,26 +1,35 @@
-import type { ChatCommand, ChatCommandKind, ChatMcpServer } from '@zomfy/protocol'
+import type { ChatCommand, ChatCommandKind, ChatMcpServer, WorkflowRunStatus } from '@zomfy/protocol'
 
-// What the composer's `/` and `@` menus list, and in which order; kept apart from the drawing so it
-// can be tested (composer-skills-and-connectors.md).
+// What the composer's menus list, and in which order; kept apart from the drawing so it can be
+// tested (composer-skills-and-connectors.md, mention-sigils.md). `/` commands, `$` skills and
+// connectors, `@` files and folders, `#` Zomfy things.
 
 const MAX_FILE_MATCHES = 50
-/** Typed after `@`, it narrows the menu to MCP servers. */
-export const MCP_MENTION_QUERY = 'mcp:'
 
-/** What the caret sits in: a leading `/command`, an `@path`, or neither. */
+/** The menu a sigil opens. */
+export type MentionMode = 'file' | 'ability' | 'zomfy'
+
+const SIGIL_MODE: Record<string, MentionMode> = { '@': 'file', $: 'ability', '#': 'zomfy' }
+
+/** What may follow `$` and still be a name: not a sum (`$5`) nor an environment variable (`$PATH`). */
+function opensAbilities(query: string): boolean {
+  return !/^\d/.test(query) && !/^[A-Z][A-Z0-9_]*$/.test(query)
+}
+
+/** What the caret sits in: a leading `/command`, a word after `@`, `$` or `#`, or none. */
 export function composerAutocompleteQuery(
   text: string,
   caret: number
-): { mode: 'slash' | 'mention'; query: string; start: number; end: number } | null {
+): { mode: 'slash' | MentionMode; query: string; start: number; end: number } | null {
   const before = text.slice(0, caret)
   const slash = /^\/(\S*)$/.exec(before)
   if (slash) return { mode: 'slash', query: slash[1] ?? '', start: 0, end: caret }
-  const mention = /(^|\s)@([^\s@]*)$/.exec(before)
-  if (mention) {
-    const query = mention[2] ?? ''
-    return { mode: 'mention', query, start: caret - query.length - 1, end: caret }
-  }
-  return null
+  const mention = /(^|\s)([@$#])([^\s@$#]*)$/.exec(before)
+  if (!mention) return null
+  const sigil = mention[2]!
+  const query = mention[3] ?? ''
+  if (sigil === '$' && !opensAbilities(query)) return null
+  return { mode: SIGIL_MODE[sigil]!, query, start: caret - query.length - 1, end: caret }
 }
 
 /** A row's kind; a row from an older daemon or another agent says none and is a command. */
@@ -97,32 +106,110 @@ export function offeredConnectors(servers: readonly ChatMcpServer[]): ChatMcpSer
   return servers.filter((s) => s.status === 'connected' && !s.harness)
 }
 
-export type MentionOption = { kind: 'file'; path: string } | { kind: 'mcp'; server: ChatMcpServer }
+/** The most rows of one kind the `#` menu lists before anything is typed. */
+const MAX_KIND_ROWS = 8
+
+/** A workflow of the chat's project, as the menu lists it. */
+export interface MentionWorkflow {
+  id: string
+  name: string
+}
+
+/** A run of the chat's project, as the menu lists it. */
+export interface MentionRun {
+  id: string
+  workflowName: string
+  status: WorkflowRunStatus
+  /** The step it is on, while it runs or waits. */
+  step: string | null
+  createdAt: number
+}
+
+/** What the `#` menu can offer (docs/specs/mention-sigils.md). */
+export interface ZomfySources {
+  threads: { id: string; title: string; place: string }[]
+  projects: { name: string }[]
+  workflows: MentionWorkflow[]
+  runs: MentionRun[]
+  worktrees: { id: string; name: string; branch: string | null }[]
+  /** Local branches; those in a worktree name it. */
+  branches: { name: string; worktree: string | null }[]
+}
+
+export type MentionOption =
+  | { kind: 'file'; path: string }
+  | { kind: 'folder'; path: string }
+  | { kind: 'skill'; skill: ChatCommand }
+  | { kind: 'mcp'; server: ChatMcpServer }
+  | { kind: 'thread'; thread: ZomfySources['threads'][number] }
+  | { kind: 'project'; project: ZomfySources['projects'][number] }
+  | { kind: 'workflow'; workflow: MentionWorkflow }
+  | { kind: 'run'; run: MentionRun }
+  | { kind: 'worktree'; worktree: ZomfySources['worktrees'][number] }
+  | { kind: 'branch'; branch: ZomfySources['branches'][number] }
 
 /** 0: the name or one of its words starts with the query; 1: it contains it; -1: no match. */
 function serverScore(name: string, q: string): number {
   const lower = name.toLowerCase()
-  if (lower.startsWith(q) || lower.split(/[\s._:-]+/).some((word) => word.startsWith(q))) return 0
+  if (lower.startsWith(q) || lower.split(/[\s._:()/-]+/).some((word) => word.startsWith(q))) return 0
   return lower.includes(q) ? 1 : -1
 }
 
-/**
- * The `@` menu's rows. With nothing typed, files then servers; with a query, servers whose name
- * (or a word of it) starts with it, then files, then servers that merely contain it. `@mcp:` lists
- * servers only.
- */
-export function matchMentions(files: readonly string[], servers: readonly ChatMcpServer[], query: string): MentionOption[] {
-  const q = query.toLowerCase()
-  const server = (s: ChatMcpServer): MentionOption => ({ kind: 'mcp', server: s })
-  if (q.startsWith(MCP_MENTION_QUERY)) {
-    const rest = q.slice(MCP_MENTION_QUERY.length)
-    if (!rest) return servers.map(server)
-    const scored = servers.map((s) => ({ s, score: serverScore(s.name, rest) })).filter((x) => x.score >= 0)
-    return scored.sort((a, b) => a.score - b.score).map((x) => server(x.s))
+const isLive = (run: MentionRun) => run.status === 'running' || run.status === 'waiting'
+
+/** Live runs first, then newest. */
+export function runsInMenuOrder(runs: readonly MentionRun[]): MentionRun[] {
+  return [...runs].sort((a, b) => Number(isLive(b)) - Number(isLive(a)) || b.createdAt - a.createdAt)
+}
+
+/** The folders the files sit in, each once, without the files themselves. */
+export function foldersOf(files: readonly string[]): string[] {
+  const folders = new Set<string>()
+  for (const file of files) {
+    const parts = file.replaceAll('\\', '/').split('/')
+    for (let i = 1; i < parts.length; i++) folders.add(parts.slice(0, i).join('/'))
   }
+  return [...folders]
+}
+
+/** The `@` menu: files and folders, a folder before files when its name matches as well. */
+export function matchPathMentions(files: readonly string[], query: string): MentionOption[] {
+  const q = query.toLowerCase().replaceAll('\\', '/')
   const fileRows = matchFiles(files, query).map((path): MentionOption => ({ kind: 'file', path }))
-  if (!q) return [...fileRows, ...servers.map(server)]
-  const first = servers.filter((s) => serverScore(s.name, q) === 0).map(server)
-  const last = servers.filter((s) => serverScore(s.name, q) === 1).map(server)
-  return [...first, ...fileRows, ...last]
+  if (!q) return fileRows
+  const folders = foldersOf(files)
+    .map((path) => {
+      const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase()
+      return { path, score: name.startsWith(q) ? 0 : name.includes(q) ? 1 : -1 }
+    })
+    .filter((f) => f.score >= 0)
+    .sort((a, b) => a.score - b.score || a.path.length - b.path.length)
+    .slice(0, 10)
+  return [...folders.filter((f) => f.score === 0).map((f): MentionOption => ({ kind: 'folder', path: f.path })), ...fileRows, ...folders.filter((f) => f.score === 1).map((f): MentionOption => ({ kind: 'folder', path: f.path }))]
+}
+
+/** The `$` menu: skills, then connectors; with a query, names that start with it first. */
+export function matchAbilityMentions(skills: readonly ChatCommand[], servers: readonly ChatMcpServer[], query: string): MentionOption[] {
+  const q = query.toLowerCase()
+  const rows: { option: MentionOption; name: string }[] = [
+    ...skills.map((skill) => ({ option: { kind: 'skill', skill } as MentionOption, name: skill.name })),
+    ...servers.map((server) => ({ option: { kind: 'mcp', server } as MentionOption, name: server.name }))
+  ]
+  if (!q) return rows.map((r) => r.option)
+  return [0, 1].flatMap((score) => rows.filter((r) => serverScore(r.name, q) === score).map((r) => r.option))
+}
+
+/** The `#` menu: Zomfy things; with nothing typed, a few of each kind, live runs first. */
+export function matchZomfyMentions(sources: ZomfySources, query: string): MentionOption[] {
+  const q = query.toLowerCase()
+  const rows: { option: MentionOption; name: string }[][] = [
+    sources.threads.map((thread) => ({ option: { kind: 'thread', thread }, name: thread.title })),
+    runsInMenuOrder(sources.runs).map((run) => ({ option: { kind: 'run', run }, name: run.workflowName })),
+    sources.workflows.map((workflow) => ({ option: { kind: 'workflow', workflow }, name: workflow.name })),
+    sources.worktrees.map((worktree) => ({ option: { kind: 'worktree', worktree }, name: worktree.name })),
+    sources.branches.map((branch) => ({ option: { kind: 'branch', branch }, name: branch.name })),
+    sources.projects.map((project) => ({ option: { kind: 'project', project }, name: project.name }))
+  ]
+  if (!q) return rows.flatMap((kind) => kind.slice(0, MAX_KIND_ROWS).map((r) => r.option))
+  return [0, 1].flatMap((score) => rows.flatMap((kind) => kind.filter((r) => serverScore(r.name, q) === score).map((r) => r.option)))
 }

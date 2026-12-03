@@ -79,6 +79,35 @@ describe('TurnAutoResume', () => {
     expect(record.autoResume).toBeNull()
   })
 
+  test('on by default: a limit in a chat with nothing scheduled schedules a resume', () => {
+    const { registry, record } = fakeSessions()
+    const scheduler = new TurnAutoResume(registry, async () => 'started', () => undefined)
+    const resetsAt = NOW + 3 * 60 * 60_000
+    scheduler.turnEnded('s1', { reason: 'usage-limit', resetsAt }, NOW)
+    expect(record.autoResume).toEqual({ fireAt: resetsAt + 60_000, resetKnown: true, attempt: 0 })
+  })
+
+  test('other endings schedule nothing', () => {
+    const { registry, record } = fakeSessions()
+    const scheduler = new TurnAutoResume(registry, async () => 'started', () => undefined)
+    scheduler.turnEnded('s1', { reason: 'interrupted' }, NOW)
+    scheduler.turnEnded('s1', null, NOW)
+    expect(record.autoResume).toBeNull()
+  })
+
+  test('turned off by the person, later limits in that chat stay off until turned on again', () => {
+    const { registry, record } = fakeSessions()
+    const scheduler = new TurnAutoResume(registry, async () => 'started', () => undefined)
+    scheduler.turnEnded('s1', { reason: 'usage-limit', resetsAt: null }, NOW)
+    scheduler.setByPerson('s1', false, null, NOW)
+    expect(record.autoResume).toBeNull()
+    scheduler.turnEnded('s1', { reason: 'usage-limit', resetsAt: null }, NOW)
+    expect(record.autoResume).toBeNull()
+    scheduler.setByPerson('s1', true, null, NOW)
+    expect(record.autoResume?.attempt).toBe(0)
+    expect(record.autoResumeOff).toBe(false)
+  })
+
   test('gives up after the attempt cap', () => {
     const { registry, record } = fakeSessions()
     let gaveUp = false

@@ -1,19 +1,20 @@
 import { useEffect, useRef } from 'react'
 import { FileIcon } from '@/components/FileIcon'
-import { Package, Sparkles } from 'lucide-react'
+import { Folder, FolderGit2, FolderOpen, GitBranch, MessagesSquare, Package, Sparkles, Workflow as WorkflowIcon } from 'lucide-react'
 import type { ChatCommand, ChatCommandKind } from '@zomfy/protocol'
 import { ConnectorIcon } from '@/components/right-sidebar/session-panel/ConnectorIcon'
-import { MCP_MENTION_QUERY, slashGroups, type MentionOption } from './composer-menu-items'
+import { slashGroups, type MentionMode, type MentionOption } from './composer-menu-items'
+import { RunStateDot } from './NativeChatWorkflowMentions'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
-// Ported from Orca's NativeChatAutocompleteMenus: the `/` command menu and the `@` file menu
-// open above the composer; the textarea keeps focus and drives the active row. What they list, and
+// Ported from Orca's NativeChatAutocompleteMenus: the `/` command menu and the `@`, `$` and `#`
+// mention menus (mention-sigils.md) open above the composer; the textarea keeps focus and drives the active row. What they list, and
 // in which order, is composer-menu-items.ts.
 
 export type ComposerAutocomplete =
   | { mode: 'slash'; query: string; start: number; end: number; items: ChatCommand[]; status: 'loading' | 'ready' | 'error' }
-  | { mode: 'mention'; query: string; start: number; end: number; items: MentionOption[]; status: 'loading' | 'ready' | 'error' }
+  | { mode: MentionMode; query: string; start: number; end: number; items: MentionOption[]; status: 'loading' | 'ready' | 'error' }
 
 const GROUP_TITLE: Record<ChatCommandKind, string> = {
   command: t('Commands'),
@@ -81,6 +82,63 @@ function PickerOptionButton({
   )
 }
 
+/** What an empty menu says, by its sigil. */
+function mentionEmptyText(mode: MentionMode, status: 'loading' | 'ready' | 'error'): string {
+  if (mode === 'ability') return status === 'loading' ? t('Loading connectors…') : t('No skills or connectors')
+  if (mode === 'zomfy') return t('Nothing to mention yet')
+  if (status === 'loading') return t('Loading files...')
+  return status === 'error' ? t("Couldn't load files") : t('No matching files')
+}
+
+const when = (at: number) => new Date(at).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+/** One row: what it is (icon), its name, and a quiet second word where one tells rows apart. */
+function MentionRow({ item }: { item: MentionOption }) {
+  const muted = 'mt-0.5 size-3.5 shrink-0 text-muted-foreground'
+  const [icon, name, detail, key]: [React.ReactNode, string, string | null, string] = (() => {
+    switch (item.kind) {
+      case 'file':
+      case 'folder': {
+        const slash = item.path.lastIndexOf('/')
+        const icon = item.kind === 'file' ? <FileIcon name={item.path} className="mt-0.5 size-3.5" /> : <FolderOpen className={muted} />
+        return [icon, item.path.slice(slash + 1), slash > 0 ? item.path.slice(0, slash) : null, `${item.kind}:${item.path}`]
+      }
+      case 'skill':
+        return [<Sparkles className={muted} />, item.skill.name, item.skill.description || null, `skill:${item.skill.name}`]
+      case 'mcp':
+        return [<ConnectorIcon server={item.server} className="size-4" />, item.server.name, null, `mcp:${item.server.name}`]
+      case 'thread':
+        return [<MessagesSquare className={muted} />, item.thread.title, item.thread.place || null, `thread:${item.thread.id}`]
+      case 'project':
+        return [<Folder className={muted} />, item.project.name, null, `project:${item.project.name}`]
+      case 'workflow':
+        return [<WorkflowIcon className={muted} />, item.workflow.name, null, `workflow:${item.workflow.id}`]
+      case 'run':
+        return [
+          <span className="flex size-3.5 shrink-0 items-center justify-center">
+            <RunStateDot status={item.run.status} className="size-2" />
+          </span>,
+          item.run.workflowName,
+          item.run.step ?? when(item.run.createdAt),
+          `run:${item.run.id}`
+        ]
+      case 'worktree':
+        return [<FolderGit2 className={muted} />, item.worktree.name, item.worktree.branch, `worktree:${item.worktree.id}`]
+      case 'branch':
+        return [<GitBranch className={muted} />, item.branch.name, item.branch.worktree, `branch:${item.branch.name}`]
+    }
+  })()
+  return (
+    <span className="flex min-w-0 flex-1 items-start gap-2" data-mention-option={key}>
+      {icon}
+      <span className="flex min-w-0 items-baseline gap-1.5">
+        <span className="shrink-0 truncate">{name}</span>
+        {detail ? <span className="min-w-0 truncate text-xs text-muted-foreground">{detail}</span> : null}
+      </span>
+    </span>
+  )
+}
+
 export function NativeChatAutocompleteMenu({
   autocomplete,
   activeIndex,
@@ -92,57 +150,21 @@ export function NativeChatAutocompleteMenu({
   listboxId: string
   onChoose: (index: number) => void
 }) {
-  if (autocomplete.mode === 'mention') {
+  if (autocomplete.mode !== 'slash') {
     const { items } = autocomplete
     return (
       <PickerListbox id={listboxId}>
-        {items.map((item, index) => {
-          if (item.kind === 'mcp') {
-            return (
-              <PickerOptionButton
-                key={`mcp:${item.server.name}`}
-                id={`${listboxId}-option-${index}`}
-                selected={index === activeIndex}
-                onChoose={() => onChoose(index)}
-              >
-                <ConnectorIcon server={item.server} className="size-4" />
-                <span className="flex min-w-0 items-baseline gap-1.5" data-mention-option-mcp={item.server.name}>
-                  <span className="shrink-0 truncate">{item.server.name}</span>
-                  <span className="min-w-0 truncate text-xs text-muted-foreground">{t('MCP server')}</span>
-                </span>
-              </PickerOptionButton>
-            )
-          }
-          const path = item.path
-          const slash = path.lastIndexOf('/')
-          return (
-            <PickerOptionButton
-              key={path}
-              id={`${listboxId}-option-${index}`}
-              selected={index === activeIndex}
-              onChoose={() => onChoose(index)}
-            >
-              <FileIcon name={path} className="mt-0.5 size-3.5" />
-              <span className="flex min-w-0 items-baseline gap-1.5">
-                <span className="shrink-0 truncate">{path.slice(slash + 1)}</span>
-                {slash > 0 ? <span className="min-w-0 truncate text-xs text-muted-foreground">{path.slice(0, slash)}</span> : null}
-              </span>
-            </PickerOptionButton>
-          )
-        })}
-        {items.length === 0 ? (
-          <PickerStatus>
-            {autocomplete.query.toLowerCase().startsWith(MCP_MENTION_QUERY)
-              ? autocomplete.status === 'loading'
-                ? t('Loading connectors…')
-                : t('No connected MCP servers')
-              : autocomplete.status === 'loading'
-                ? t('Loading files...')
-                : autocomplete.status === 'error'
-                  ? t("Couldn't load files")
-                  : t('No matching files')}
-          </PickerStatus>
-        ) : null}
+        {items.map((item, index) => (
+          <PickerOptionButton
+            key={`${item.kind}:${index}`}
+            id={`${listboxId}-option-${index}`}
+            selected={index === activeIndex}
+            onChoose={() => onChoose(index)}
+          >
+            <MentionRow item={item} />
+          </PickerOptionButton>
+        ))}
+        {items.length === 0 ? <PickerStatus>{mentionEmptyText(autocomplete.mode, autocomplete.status)}</PickerStatus> : null}
       </PickerListbox>
     )
   }

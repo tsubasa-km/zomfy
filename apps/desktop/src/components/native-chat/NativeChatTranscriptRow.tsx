@@ -121,7 +121,7 @@ function TranscriptRow({ row, rowKey, actions }: TranscriptRowProps) {
           data-native-chat-message-text={row.text}
         >
           <div {...NATIVE_CHAT_QUOTE_SOURCE_PROPS}>
-            <NativeChatMarkdown rowKey={rowKey} content={row.text} className="text-sm" />
+            <NativeChatMarkdown rowKey={rowKey} content={row.text} className="text-sm" mentions="agent" />
           </div>
           <div data-native-chat-find-skip className={cn('mt-1 -mb-5 flex w-fit items-center gap-1 select-none', META_REVEAL)}>
             <NativeChatCopyButton text={row.text} />

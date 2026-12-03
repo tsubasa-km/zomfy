@@ -1,3 +1,5 @@
+import { settleUntitledBeforeClose } from '@/components/editor/untitled-save'
+import { forgetUntitledText } from '@/lib/untitled-files'
 import { useMemo, useRef } from 'react'
 import { keepUnchangedTabs } from './keep-unchanged-tabs'
 import { compareDrawerTabs, drawerOrderAfterDrop } from './drawer-order'
@@ -258,6 +260,8 @@ function reopenSpec(tab: WorkspaceTab, meta: TabMeta | undefined): ReopenSpec | 
     case 'terminal':
       return { kind: 'terminal', ...(meta?.shellId ? { shellId: meta.shellId } : {}), ...(meta?.customTitle ? { customTitle: meta.customTitle } : {}) }
     case 'editor':
+      // An untitled tab's text goes with it; there is nothing to reopen.
+      if (tab.editor.untitled) return null
       return { kind: 'editor', editor: { kind: tab.editor.kind, path: tab.editor.path, staged: tab.editor.staged } }
     case 'browser':
       return { kind: 'browser', url: currentUrl(tab.browser) }
@@ -269,10 +273,19 @@ function reopenSpec(tab: WorkspaceTab, meta: TabMeta | undefined): ReopenSpec | 
 }
 
 /** Closes tabs as one action: one prompt for unsaved files, then each source is released. */
-export function closeWorkspaceTabs(workspaceId: string, tabs: WorkspaceTab[]): boolean {
+export function closeWorkspaceTabs(workspaceId: string, tabs: WorkspaceTab[], settled: ReadonlySet<string> = new Set()): boolean {
   const meta = getTabLayoutState().meta
   if (tabs.length === 0) return false
-  const dirty = tabs.filter((t) => t.kind === 'editor' && t.editor.dirty)
+  // An untitled tab with text asks Save / Don't Save / Cancel first (docs/specs/new-untitled-file.md);
+  // the close goes on once each is saved or dropped.
+  const untitled = tabs.flatMap((t) => (t.kind === 'editor' && t.editor.untitled && t.editor.dirty && !settled.has(t.id) ? [t.editor] : []))
+  if (untitled.length > 0) {
+    void settleUntitledBeforeClose(untitled).then((ok) => {
+      if (ok) closeWorkspaceTabs(workspaceId, tabs, new Set([...settled, ...untitled.map((e) => e.id)]))
+    })
+    return false
+  }
+  const dirty = tabs.filter((t) => t.kind === 'editor' && t.editor.dirty && !settled.has(t.id))
   if (dirty.length > 0) {
     const names = dirty.map((t) => (t.kind === 'editor' ? t.editor.path : '')).join('\n')
     if (!window.confirm(t('Discard unsaved changes?\n\n{names}', { names }))) return false
@@ -293,7 +306,10 @@ export function closeWorkspaceTabs(workspaceId: string, tabs: WorkspaceTab[]): b
   hideChats(tabs.filter((t) => t.kind === 'chat').map((t) => t.id))
   for (const tab of tabs) {
     if (tab.kind === 'terminal') for (const id of tabPaneTerminalIds(tab.id)) closeTerminal(id)
-    else if (tab.kind === 'editor') closeEditorTab(tab.id)
+    else if (tab.kind === 'editor') {
+      closeEditorTab(tab.id)
+      forgetUntitledText(tab.id)
+    }
     else if (tab.kind === 'start') closeStartTab()
   }
   removeBrowserTabs(tabs.filter((t) => t.kind === 'browser').map((t) => t.id))

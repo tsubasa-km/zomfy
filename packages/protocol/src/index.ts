@@ -146,3 +146,4 @@ export interface HarnessRequests
     SecretRequests {}
 
 export type HarnessMethod = keyof HarnessRequests
+export * from './chat-mentions'

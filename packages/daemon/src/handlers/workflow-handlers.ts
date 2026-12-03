@@ -12,8 +12,10 @@ const agents = new WorkflowAgentStore();
 
 export function registerWorkflowHandlers(ctx: HandlerContext): void {
   const { handle } = ctx;
-  const engine = new WorkflowEngine(ctx, new WorkflowRunStore(), workflows, agents);
+  const runs = new WorkflowRunStore();
+  const engine = new WorkflowEngine(ctx, runs, workflows, agents);
   void engine.recover();
+  ctx.services.workflowRun = (runId) => runs.get(runId);
   const experiments = new WorkflowExperiments(ctx, engine);
   void experiments.recover();
   handle(HARNESS_METHODS.workflowsList, (p) => workflows.list(p.projectId));

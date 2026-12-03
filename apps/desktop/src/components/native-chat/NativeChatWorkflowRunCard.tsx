@@ -29,12 +29,14 @@ export function NativeChatWorkflowRunCard({
   runId,
   hostId,
   projectId,
-  projectName
+  projectName,
+  className
 }: {
   runId: string
   hostId: HostId
   projectId: string | null
   projectName: string
+  className?: string
 }) {
   const run = useWorkflowRun(runId)
   const [answer, setAnswer] = useState('')
@@ -66,7 +68,7 @@ export function NativeChatWorkflowRunCard({
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-chat-composer-surface p-3 text-sm" data-workflow-run-card={run.status}>
+    <div className={cn('space-y-2 rounded-lg border border-border bg-chat-composer-surface p-3 text-sm', className)} data-workflow-run-card={run.status}>
       <div className="flex items-center gap-2">
         <WorkflowIcon className="size-4 shrink-0 text-chat-foreground-faint" />
         <span className="min-w-0 flex-1 truncate font-medium">{run.workflow.name}</span>

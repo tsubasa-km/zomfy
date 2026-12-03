@@ -750,5 +750,14 @@ export const CHAT: Record<string, string> = {
   'That project is not set up on this host.': 'そのプロジェクトはこのホストにセットアップされていません。',
   'That thread is gone.': 'そのスレッドはもうありません。',
   // components/tab-layout/TabContextMenu.tsx (a tool drawer's tab)
-  'Move to Tab Strip': 'タブバーへ移動'
+  'Move to Tab Strip': 'タブバーへ移動',
+  // Workflow and run mentions, and the runs above the composer (docs/specs/workflows-in-chat.md)
+  'No workflow runs': 'ワークフローの実行はありません',
+  'Workflow runs of this chat': 'このチャットのワークフローの実行',
+  // Mentions split by sigil (docs/specs/mention-sigils.md)
+  File: 'ファイル',
+  'No skills or connectors': 'スキルもコネクタもありません',
+  'Nothing to mention yet': 'まだメンションできるものがありません',
+  'That worktree is gone.': 'そのワークツリーはもうありません。',
+  'No worktree has that branch checked out.': 'そのブランチをチェックアウトしているワークツリーはありません。'
 }

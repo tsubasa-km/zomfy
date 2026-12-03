@@ -1,0 +1,30 @@
+import { allProjects, allWorkspaces, type HostId } from '@/session-store'
+import { mainLocationOf } from '@/stores/project-catalog-store'
+import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { openWorkflows } from '@/stores/workflows-store'
+
+// Where a chat's workflows and runs live: its project's main member, which may be on another host
+// (workflows are saved there). docs/specs/workflows-in-chat.md
+
+export interface WorkflowHomeOf {
+  hostId: HostId
+  projectId: string
+  projectName: string
+}
+
+/** The workflow home of the project a workspace belongs to; null for a workspace in no project. */
+export function workflowHomeOfWorkspace(workspaceId: string | null): WorkflowHomeOf | null {
+  if (!workspaceId) return null
+  const workspace = allWorkspaces().find((w) => w.id === workspaceId)
+  const project = workspace && allProjects().find((p) => p.id === workspace.projectId && p.hostId === workspace.hostId)
+  if (!project) return null
+  const main = mainLocationOf({ hostId: project.hostId, projectId: project.id })
+  return { hostId: main.hostId, projectId: main.projectId, projectName: projectLabel(project) }
+}
+
+/** The Workflows page of the chat's project, on the mentioned workflow or run. */
+export function openWorkflowMention(mention: { kind: string; sourceId?: string }, workspaceId: string | null): void {
+  const home = workflowHomeOfWorkspace(workspaceId)
+  if (!home || !mention.sourceId) return
+  openWorkflows({ ...home, ...(mention.kind === 'run' ? { runId: mention.sourceId } : { workflowId: mention.sourceId }) })
+}

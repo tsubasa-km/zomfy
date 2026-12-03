@@ -31,6 +31,7 @@ const IDLE_EXIT_MS = 15 * 60_000
 const CANCEL_GRACE_MS = 10_000
 
 export type PromptBlocks = acp.ContentBlock[] | (() => acp.ContentBlock[])
+export type TranslatePrompt = (blocks: acp.ContentBlock[], agent: 'codex' | 'acp') => acp.ContentBlock[]
 
 /** Asks the person; the caller puts the harness session id on the request. */
 export type AskPermission = (request: acp.RequestPermissionRequest) => Promise<acp.RequestPermissionResponse>
@@ -138,20 +139,21 @@ export class AcpAgentSession {
   }
 
   /** `blocks` as a function is read once the agent's session is open, just before the prompt goes to it. */
-  async prompt(blocks: PromptBlocks, abort: AbortController, ask: AskPermission): Promise<acp.StopReason> {
+  /** `translate`: the prompt's skill and file mentions in this agent's form (mention-translation.ts). */
+  async prompt(blocks: PromptBlocks, abort: AbortController, ask: AskPermission, translate?: TranslatePrompt): Promise<acp.StopReason> {
     while (this.turn) await this.turn
     let release!: () => void
     const turn = new Promise<void>((resolve) => (release = resolve))
     this.turn = turn
     try {
-      return await this.runTurn(blocks, abort.signal, ask)
+      return await this.runTurn(blocks, abort.signal, ask, translate)
     } finally {
       if (this.turn === turn) this.turn = null
       release()
     }
   }
 
-  private async runTurn(blocks: PromptBlocks, signal: AbortSignal, ask: AskPermission): Promise<acp.StopReason> {
+  private async runTurn(blocks: PromptBlocks, signal: AbortSignal, ask: AskPermission, translate?: TranslatePrompt): Promise<acp.StopReason> {
     const aborted = whenAborted(signal)
     try {
       // A Stop while the server starts ends the turn now; the start goes on for the next one.
@@ -159,7 +161,9 @@ export class AcpAgentSession {
       if (!running || signal.aborted) return 'cancelled'
       this.clearIdle()
       await this.holdPermissionMode()
-      let prompt = await this.promptFor(typeof blocks === 'function' ? blocks() : blocks, running.capabilities.promptCapabilities)
+      const given = typeof blocks === 'function' ? blocks() : blocks
+      const spoken = translate ? translate(given, running.conn instanceof CodexAppServer ? 'codex' : 'acp') : given
+      let prompt = await this.promptFor(spoken, running.capabilities.promptCapabilities)
       if (signal.aborted) return 'cancelled'
       // Direct takes them as the thread's developer instructions; an ACP agent once per conversation.
       if (this.instructionsDue && !(running.conn instanceof CodexAppServer)) {

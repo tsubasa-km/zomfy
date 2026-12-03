@@ -55,6 +55,10 @@ Design for how people look at a screen, not for how a model reads it: show state
 shape, position and motion, and keep text to content. The `human-first-ui` skill
 (`.claude/skills/`) has the rules and the review checklist; use it for any UI change.
 
+A change that restructures more than one module (a refactor, a split, a move, new boundaries) follows
+the `structured-refactor` skill (`.claude/skills/`): map and measure first, let the person decide the
+design in ADRs, encode the rules before moving code, and move in small, named, scripted steps.
+
 # Branches
 
 The GitHub repository is `tsubasa-km/zomfy` (remote `github`); push and merge there with the

@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import type * as acp from '@agentclientprotocol/sdk'
 import { CodexAppServer } from './codex-app-server.ts'
+import { CODEX_SKILL_META } from './mention-translation.ts'
 import { CodexAppServerRpc, type CodexFields } from './codex-app-server-rpc.ts'
 
 // An in-memory App Server: the test reads what the client writes and writes the server's frames.
@@ -158,5 +159,22 @@ test('an MCP server Codex cannot take is skipped with a notice', async () => {
   ])
   expect(Object.keys((start.params as CodexFields).config as CodexFields)).toEqual(['mcp_servers.tools'])
   expect(updates.some((update) => update.sessionUpdate === 'notice' && update.title.includes('events'))).toBe(true)
+  codex.close()
+})
+
+test('a skill mention reaches the App Server as its skill input item (mention-sigils.md)', async () => {
+  const server = wire()
+  const { codex } = await opened(server)
+  const turn = codex.prompt([
+    { type: 'text', text: '$code-review this' },
+    { type: 'resource_link', uri: 'file:///skills/code-review/SKILL.md', name: 'code-review', _meta: { [CODEX_SKILL_META]: { name: 'code-review', path: '/skills/code-review/SKILL.md' } } }
+  ])
+  const start = await server.next(method('turn/start'))
+  expect((start.params as CodexFields).input).toEqual([
+    { type: 'text', text: '$code-review this', text_elements: [] },
+    { type: 'skill', name: 'code-review', path: '/skills/code-review/SKILL.md' }
+  ])
+  await server.send({ id: start.id, error: { code: -32600, message: 'done' } })
+  await expect(turn).rejects.toThrow('done')
   codex.close()
 })

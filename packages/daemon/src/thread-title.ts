@@ -1,3 +1,4 @@
+import { mentionsToPlainText } from '@zomfy/protocol'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { isUntitledChat, type HostSettings, type ThreadTitleSummarizer } from '@zomfy/protocol'
 import { readFile } from 'node:fs/promises'
@@ -38,7 +39,8 @@ const SUMMARY_TITLE_CHARS = 60
 
 /** The title a thread still named New thread takes from the first thing said to it. */
 export function promptTitle(text: string): string | null {
-  const title = text.replace(/\s+/g, ' ').trim().slice(0, PROMPT_TITLE_CHARS)
+  // A mention reads as its sigil and label, never as its link (mention-sigils.md).
+  const title = mentionsToPlainText(text).replace(/\s+/g, ' ').trim().slice(0, PROMPT_TITLE_CHARS)
   return title || null
 }
 
@@ -54,7 +56,7 @@ export function isAutoTitled(session: Pick<SessionRecord, 'title' | 'autoTitle'>
  */
 export function adoptAgentTitle(sessions: SessionRegistry, sessionId: string, raw: string): void {
   const session = sessions.get(sessionId)
-  const title = raw.replace(/\s+/g, ' ').trim().slice(0, 100)
+  const title = mentionsToPlainText(raw).replace(/\s+/g, ' ').trim().slice(0, 100)
   if (!session || !title || !isAutoTitled(session) || session.autoTitleSource === 'summary') return
   if (title === session.title && session.autoTitleSource === 'agent') return
   sessions.update(sessionId, { title, autoTitle: title, autoTitleSource: 'agent' })
@@ -100,9 +102,10 @@ export function messageLanguage(text: string): string | null {
 
 /** What the summarizer is sent: the instructions, the first message and, when it is short, the reply's start. */
 export function summaryPrompt(message: string, reply = ''): string {
-  const said = [...message.trim()].slice(0, SUMMARY_INPUT_CHARS)
+  // The summarizer reads mentions as their sigil and label, so it never echoes a link (mention-sigils.md).
+  const said = [...mentionsToPlainText(message).trim()].slice(0, SUMMARY_INPUT_CHARS)
   const room = Math.min(REPLY_INPUT_CHARS, SUMMARY_INPUT_CHARS - said.length)
-  const answer = said.length < SHORT_MESSAGE_CHARS && room > 0 ? [...reply.trim()].slice(0, room).join('') : ''
+  const answer = said.length < SHORT_MESSAGE_CHARS && room > 0 ? [...mentionsToPlainText(reply).trim()].slice(0, room).join('') : ''
   const language = messageLanguage(said.join(''))
   return [
     'Write a title for the conversation below that says what the person wants, in about 30 characters.',
@@ -177,7 +180,7 @@ const CLOSING_STOPS = /[.。,、:：;；!！]+$/u
 
 /** The model's line as a title: one line, no label, quotes or closing full stop; '' when unusable. */
 export function cleanThreadTitle(raw: string): string {
-  let line = raw.trim()
+  let line = mentionsToPlainText(raw).trim()
   if (!line || /[\r\n]/.test(line)) return ''
   line = line.replace(/^(?:title|タイトル)\s*[:：]\s*/i, '').replace(CLOSING_STOPS, '').trim()
   for (const [open, close] of QUOTES) {

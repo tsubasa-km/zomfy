@@ -16,6 +16,7 @@ import {
   TURN_RECOVERY_META,
   TURN_RECOVERY_NOTIFICATIONS,
   WRAP_UP_HINT,
+  MENTION_HINT,
   chatAgentLabel,
   normalizeWrapUp,
   isUntitledChat,
@@ -96,6 +97,8 @@ import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
 import { promptCacheTtlMs } from "./prompt-cache-ttl.ts";
 import { expandThreadMentionsInPrompt, lastReply, mentionsSidebar, type MentionLookup } from "./thread-mentions.ts";
+import { holdsMentionLinks, normalizeMentionLinks, skillsNamed, translateMentions, type MentionAgent } from "./mention-translation.ts";
+import { discoverSkills } from "./skill-discovery.ts";
 import { ConnectionClients } from "./connection-clients.ts";
 import { AskEveryClient } from "./ask-every-client.ts";
 import { DeviceStore } from "./device-store.ts";
@@ -133,13 +136,42 @@ export function createHarnessAgent(
   // The TTL each Claude chat's last cache write had (prompt-cache-ttl.ts); the glow ends with it.
   const measuredCacheTtls = new Map<string, number>();
   /** What a project or thread chip names on this host (thread-mentions.ts). */
-  const mentionLookup = async (): Promise<MentionLookup> => {
-    const { projects } = await workspaces.snapshot();
+  const mentionLookup = async (sessionId: string): Promise<MentionLookup> => {
+    const { projects, workspaces: trees } = await workspaces.snapshot();
+    const projectId = projectOfSession(sessionId)?.id ?? null;
+    const treeName = (w: (typeof trees)[number]) => w.displayName ?? w.name;
     return {
       projectPath: (name) =>
         (projects.find((p) => (p.displayName ?? p.name) === name) ?? projects.find((p) => p.name === name))?.path ?? null,
       threadLastReply: async (id) => (sessions.get(id) ? lastReply(await sessions.transcript(id)) : null),
+      run: async (id) => {
+        const run = await ctx.services.workflowRun?.(id);
+        if (!run) return null;
+        const step = run.workflow.nodes.find((n) => n.id === run.currentNodeId)?.label ?? null;
+        return { status: run.status, step, waitingFor: run.waiting?.secret ? null : (run.waiting?.question ?? null) };
+      },
+      worktree: (id) => {
+        const tree = trees.find((w) => w.id === id);
+        return tree ? { name: treeName(tree), path: tree.path, branch: tree.branch } : null;
+      },
+      branchWorktree: (branch) => {
+        const tree = trees.find((w) => w.branch === branch && (!projectId || w.projectId === projectId));
+        return tree ? { name: treeName(tree), path: tree.path } : null;
+      },
     };
+  };
+  /** The SKILL.md of each skill a prompt names, found with the host's skill discovery (mention-sigils.md). */
+  const skillFilesFor = async (sessionId: string, prompt: acp.ContentBlock[]): Promise<Map<string, string>> => {
+    const names = skillsNamed(prompt);
+    if (names.length === 0) return new Map();
+    const project = projectOfSession(sessionId);
+    const found = await discoverSkills(project ? [project] : []).catch(() => null);
+    const files = new Map<string, string>();
+    for (const name of names) {
+      const skill = found?.skills.find((s) => s.name === name);
+      if (skill) files.set(name, skill.skillFilePath);
+    }
+    return files;
   };
   /** Until when the chat's prompt cache stays warm, counted from now (docs/specs/composer-waiting-glow.md). */
   const cacheWarmUntil = (session: SessionRecord, env: Record<string, string | undefined> = process.env): number =>
@@ -501,6 +533,8 @@ export function createHarnessAgent(
         quickChat || splits.isHelper(session.id) ? null : projectToolsOffNote(projectOfSession(session.id)),
         // A chat's turns end with the person; a helper's and a step's end with whoever started them.
         splits.isHelper(session.id) || stepTurns.has(session.id) ? null : WRAP_UP_HINT,
+        // Mentions the chat's replies may carry as chips (docs/specs/workflows-in-chat.md).
+        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : MENTION_HINT,
       ]
         .filter((p): p is string => !!p)
         .join("\n\n") || null
@@ -511,7 +545,9 @@ export function createHarnessAgent(
   function agentInstructions(sessionId: string): string | null {
     const session = sessions.get(sessionId);
     if (!session) return null;
-    if (session.role === "manager") return MANAGER_SYSTEM_PROMPT;
+    if (session.role === "manager") return `${MANAGER_SYSTEM_PROMPT}
+
+${MENTION_HINT}`;
     if (workspaces.isScratch(session.workspaceId)) return QUICK_CHAT_SYSTEM_PROMPT;
     return worktreeInstructions(sessionId);
   }
@@ -710,13 +746,20 @@ export function createHarnessAgent(
     let handoff: string | null | undefined;
     // Chips dropped from the sidebar name a project or another thread; the agent reads where and which
     // (docs/specs/thread-and-project-mentions.md). The transcript keeps them as typed.
-    const mentioned = woken || !mentionsSidebar(params.prompt) ? params.prompt : await expandThreadMentionsInPrompt(params.prompt, await mentionLookup());
+    // Canonical links (mention-sigils.md): `#` things and connectors become the tokens expanded below.
+    const normalized = woken || !holdsMentionLinks(params.prompt)
+      ? params.prompt
+      : params.prompt.map((b) => (b.type === "text" ? { ...b, text: normalizeMentionLinks(b.text) } : b));
+    const mentioned = woken || !mentionsSidebar(normalized) ? normalized : await expandThreadMentionsInPrompt(normalized, await mentionLookup(session.id));
+    // Skills and files go to each agent in its own form.
+    const skillFiles = woken ? new Map<string, string>() : await skillFilesFor(session.id, mentioned);
+    const translate = (blocks: acp.ContentBlock[], agent: MentionAgent) => translateMentions(blocks, { agent, cwd: session.cwd, skillFiles });
     const promptWithSeed = (): acp.ContentBlock[] => {
       // Not sent: the seed waits for the next prompt the agent reads.
       if (woken) return params.prompt;
       handoff = session.handoffContext;
       // `@mcp:` chips reach the agent as an instruction; the transcript keeps them as typed.
-      const typed = expandMcpMentionsInPrompt(mentioned, external ? "other" : "claude");
+      const typed = expandMcpMentionsInPrompt(external ? mentioned : translate(mentioned, "claude"), external ? "other" : "claude");
       // A running split's note goes with every turn while its parts run; it is never stored.
       const seed = [handoff, session.seedContext, splits.turnNote(session.id), freedNote].filter((part) => !!part).join("\n\n");
       if (!seed) return typed;
@@ -757,7 +800,7 @@ export function createHarnessAgent(
     const claudeLaunch = await chatAgentLaunch("claude");
     try {
       const stopReason = external
-        ? await external.prompt(promptWithSeed, abort, askPermission)
+        ? await external.prompt(promptWithSeed, abort, askPermission, translate)
         : await runClaudeTurn({
         acpSessionId: session.id,
         state: session,
@@ -796,7 +839,9 @@ export function createHarnessAgent(
         // A manager bot's chat runs the Manager's own tools without asking, as the Manager chat does.
         allowedTools: autoAllowedManagerTools(managerBot ? "manager" : session.role, MANAGER_MCP_SERVER_NAME),
         ...(session.role === "manager"
-          ? { appendSystemPrompt: MANAGER_SYSTEM_PROMPT }
+          ? { appendSystemPrompt: `${MANAGER_SYSTEM_PROMPT}
+
+${MENTION_HINT}` }
           : quickChat
             ? { appendSystemPrompt: QUICK_CHAT_SYSTEM_PROMPT }
             : worktreePrompt

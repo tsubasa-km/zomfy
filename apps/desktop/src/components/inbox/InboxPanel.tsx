@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
 import { answerPermission } from '@/daemon-connection'
 import { allWorkspaces, getState, markSeen, selectSession, selectWorkspace, useStore, type Session } from '@/session-store'
@@ -209,7 +210,7 @@ function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string;
       {entry.kind === 'finished' && (
         <div className="mt-1 flex items-start gap-2">
           <p className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-snug text-foreground/85">
-            {session.status === 'error' ? t('The turn failed.') : (lastReply?.kind === 'agent' && lastReply.text.trim()) || t('Turn finished.')}
+            {session.status === 'error' ? t('The turn failed.') : (lastReply?.kind === 'agent' && mentionsToPlainText(lastReply.text).trim()) || t('Turn finished.')}
           </p>
           <button
             type="button"
@@ -356,7 +357,7 @@ function TodoRow({ todo }: { todo: TodoItem }) {
     <div data-todo={todo.id} className="group flex items-start gap-2 rounded-md px-1 py-1 hover:bg-accent/40">
       <Checkbox className="mt-0.5" checked={todo.done} onCheckedChange={(v) => setTodoDone(todo.id, v === true)} aria-label={t('Done')} />
       <div className="min-w-0 flex-1">
-        <p className={todo.done ? 'text-[12px] break-words text-muted-foreground line-through' : 'text-[12px] break-words'}>{todo.text}</p>
+        <p className={todo.done ? 'text-[12px] break-words text-muted-foreground line-through' : 'text-[12px] break-words'}>{mentionsToPlainText(todo.text)}</p>
         {(todo.fromAgent || linkLabel) && (
           <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
             {todo.fromAgent && <span>{t('from {agent}', { agent: todo.fromAgent })}</span>}

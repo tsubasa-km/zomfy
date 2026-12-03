@@ -145,7 +145,8 @@ export const GIT_METHODS = {
   gitBranchCompare: '_harness/git/branchCompare',
   gitBaseRefs: '_harness/git/baseRefs',
   gitGenerateCommitMessage: '_harness/git/generateCommitMessage',
-  gitCancelCommitMessage: '_harness/git/cancelCommitMessage'
+  gitCancelCommitMessage: '_harness/git/cancelCommitMessage',
+  gitLocalBranches: '_harness/git/localBranches'
 } as const
 
 export interface GitRequests {
@@ -173,4 +174,6 @@ export interface GitRequests {
   /** One-shot Claude call over the staged diff; rejects when cancelled. */
   [GIT_METHODS.gitGenerateCommitMessage]: { params: Ws; result: { message: string } }
   [GIT_METHODS.gitCancelCommitMessage]: { params: Ws; result: Empty }
+  /** The repository's local branches, most recently committed first (the `#` menu, docs/specs/mention-sigils.md); newer daemons only. */
+  [GIT_METHODS.gitLocalBranches]: { params: Ws; result: { branches: string[] } }
 }

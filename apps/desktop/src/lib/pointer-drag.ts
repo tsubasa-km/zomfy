@@ -48,6 +48,11 @@ export interface PointerDragChannel<T> {
   useActive: () => T | null
 }
 
+/** A release at `point` (client CSS pixels) is outside a viewport of `size`: onDropOutside's test. */
+export function releasedOutside(point: DragPoint, size: { width: number; height: number }): boolean {
+  return point.x < 0 || point.y < 0 || point.x >= size.width || point.y >= size.height
+}
+
 const DEFAULT_ACTIVATION_DISTANCE = 5
 const SCROLL_EDGE = 28
 const SCROLL_MAX_STEP = 14
@@ -239,7 +244,7 @@ export function createPointerDragChannel<T>(delegates: DelegatedDropTarget<T>[] 
         if (found?.target !== current) current?.leave?.()
         current = found?.target ?? null
         if (found) found.target.drop(payload, found.at)
-        else if (point.x < 0 || point.y < 0 || point.x > window.innerWidth || point.y > window.innerHeight) {
+        else if (releasedOutside(point, { width: window.innerWidth, height: window.innerHeight })) {
           options.onDropOutside?.(payload, { x: e.screenX, y: e.screenY })
         }
         current?.leave?.()

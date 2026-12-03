@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import {
+  AppWindow,
   Archive,
   ArchiveRestore,
   ArrowDown,
@@ -43,8 +44,10 @@ import {
   duplicateBrowserTab,
   moveToDrawer,
   moveToTabStrip,
+  workspaceOfTab,
   type WorkspaceTab
 } from './workspace-tab-model'
+import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/workspace-window'
 import { closeGroup, splitTabTo } from './tab-group-commands'
 import { shortcutLabel } from './tab-shortcuts'
 import { ForkChatTabMenuItem } from '@/components/native-chat/NativeChatForkMenuItem'
@@ -118,6 +121,7 @@ export function TabContextMenu({
   const selected = selectedIds ? unpinned(groupTabs.filter((t) => selectedIds.includes(t.id))) : null
   const renameAfterClose = useRef(false)
   const close = (list: WorkspaceTab[]) => closeWorkspaceTabs(workspaceId, list)
+  const canOpenInWindow = canOpenInNewWindow() && tab.kind !== 'start'
 
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
@@ -196,6 +200,15 @@ export function TabContextMenu({
             >
               {tab.session.archived ? <ArchiveRestore className="size-3.5" /> : <Archive className="size-3.5" />}
               {tab.session.archived ? t('Unarchive Thread') : t('Archive Thread')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {canOpenInWindow && (
+          <>
+            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind }, undefined, workspaceOfTab)}>
+              <AppWindow className="size-3.5" />
+              {t('Open in New Window')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
           </>
