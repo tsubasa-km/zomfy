@@ -2,3 +2,10 @@
 
 * [Adopt OKF for the docs](adopt-okf.md) - the docs are an Open Knowledge Format bundle that people and agents read before working
 * [One Cloudflare Worker for bots and the phone relay](one-relay-worker.md) - the bots connector and the phone relay are one self-deployed Worker with one Durable Object
+* [Refactor: one word per thing](refactor-vocabulary.md) - draft: thread, workspace (split area), worktree/folder, forge, and the other renames
+* [Refactor: the daemon as contexts with ports and adapters](refactor-daemon-structure.md) - draft: wiring-only composition root, explicit handler deps, AgentPort and TextModel
+* [Refactor: the desktop as feature folders with a daemon API and an event bus](refactor-desktop-structure.md) - draft: features/<context>/{ui,model,api}, daemon/ publishes events, no harnessRequest in components
+* [Refactor: one owner per piece of client state](refactor-client-state.md) - draft: split session-store, transcripts in their own store, one store mechanism
+* [Refactor: the protocol as per-context modules changed by expand/contract](refactor-protocol.md) - draft: per-context protocol modules, expand/contract, unused items removed
+* [Refactor: how the dependency rules are enforced](refactor-enforcement.md) - draft: rules in CI as warnings with a baseline, dependency-cruiser or our own checker
+* [Refactor: what to restructure first](refactor-order.md) - draft: desktop state first, then the daemon API, the daemon root and ports, the protocol and renames
