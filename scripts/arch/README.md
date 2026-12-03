@@ -29,3 +29,12 @@ bun scripts/arch/protocol-catalogue.ts
 ```
 
 The as-is maps built from these outputs are in `docs/refactor/as-is/`.
+
+```bash
+# the refactor's rules in CI (phase 3): R1-R9 against their baseline, then the R10 size budget
+bun run arch:check
+bun run arch:baseline      # after fixing violations: rewrite scripts/arch/baseline/*.json
+```
+
+`rules.ts` runs dependency-cruiser (`.dependency-cruiser.cjs`) plus two identifier scans, and
+`size-budget.ts` checks file lengths. The rules and their baseline counts: `docs/refactor/rules.md`.
