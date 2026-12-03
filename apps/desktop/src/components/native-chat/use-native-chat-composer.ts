@@ -8,22 +8,20 @@ import { hostDropPath } from '@/lib/terminal-file-drop'
 import { registerComposerDropTarget } from '@/lib/native-file-drop'
 import { sendChordOf } from '@/lib/chat-send-chord'
 import type { ChatImage, HostId } from '@/session-store'
-import { toChatFolder } from '@/lib/link-targets'
 import { patchChatSession, useChatSession, useChatStore } from '@/stores/chat-store'
 import { useSetting } from '@/stores/settings-store'
-import { mcpMentionText, runMentionText, workflowMentionText } from '@/lib/chat-mentions'
-import { useMentionWorkflows } from './use-mention-workflows'
+import { mentionTextOf } from './mention-insert'
+import { useZomfyMentions } from './use-zomfy-mentions'
+import { mcpMentionText, skillMentionText } from '@/lib/chat-mentions'
 import { useComposerConnectors } from '@/stores/composer-connectors-store'
 import type { ComposerAutocomplete } from './NativeChatAutocompleteMenus'
 import {
-  MCP_MENTION_QUERY,
-  RUN_MENTION_QUERY,
-  WORKFLOW_MENTION_QUERY,
   commandKindOf,
   composerAutocompleteQuery,
-  leadingCommandLength,
+  matchAbilityMentions,
   matchCommands,
-  matchMentions,
+  matchPathMentions,
+  matchZomfyMentions,
   offeredConnectors
 } from './composer-menu-items'
 import { recallStep, type RecalledPrompt } from './native-chat-prompt-recall'
@@ -100,28 +98,27 @@ export function useNativeChatComposer({
   const found = composerAutocompleteQuery(draft, caret)
   const query = found && (found.mode === 'slash' ? commands !== null : filesWorkspaceId !== null) ? found : null
   useEffect(() => {
-    if (query?.mode === 'mention' && !files && filesWorkspaceId) void loadMentionFiles(filesWorkspaceId)
+    if (query?.mode === 'file' && !files && filesWorkspaceId) void loadMentionFiles(filesWorkspaceId)
   }, [query?.mode, files, filesWorkspaceId])
-  const connectors = useComposerConnectors(connectorsSessionId, hostId, query?.mode === 'mention')
+  const connectors = useComposerConnectors(connectorsSessionId, hostId, query?.mode === 'ability')
   const servers = useMemo(() => offeredConnectors(connectors.servers), [connectors.servers])
-  const mentionWorkflows = useMentionWorkflows(workflowHome, query?.mode === 'mention')
+  const zomfy = useZomfyMentions({ active: query?.mode === 'zomfy', sessionId: draftId, hostId, workspaceId: filesWorkspaceId, workflowHome })
+  const skillItems = useMemo(() => commands?.items.filter((c) => commandKindOf(c) === 'skill') ?? [], [commands?.items])
 
   const autocomplete = useMemo((): ComposerAutocomplete | null => {
     if (!query || dismissedAt === draft) return null
     if (query.mode === 'slash') {
       return { ...query, mode: 'slash', items: matchCommands(commands?.items ?? [], query.query), status: commands?.status ?? 'loading' }
     }
-    const typed = query.query.toLowerCase()
-    const onlyServers = typed.startsWith(MCP_MENTION_QUERY)
-    const onlyWorkflows = typed.startsWith(WORKFLOW_MENTION_QUERY) || typed.startsWith(RUN_MENTION_QUERY)
-    return {
-      ...query,
-      mode: 'mention',
-      items: matchMentions(files?.value ?? [], servers, query.query, mentionWorkflows.workflows, mentionWorkflows.runs),
-      status: onlyServers ? connectors.status : onlyWorkflows ? 'ready' : (files?.status ?? 'loading')
+    if (query.mode === 'file') {
+      return { ...query, mode: 'file', items: matchPathMentions(files?.value ?? [], query.query), status: files?.status ?? 'loading' }
     }
-  }, [query?.mode, query?.query, query?.start, query?.end, commands?.items, commands?.status, files, servers, connectors.status, mentionWorkflows, dismissedAt, draft])
-  const skills = useMemo(() => commands?.items.filter((c) => commandKindOf(c) === 'skill') ?? [], [commands?.items])
+    const items = query.mode === 'ability' ? matchAbilityMentions(skillItems, servers, query.query) : matchZomfyMentions(zomfy, query.query)
+    // `$` and `#` step aside when nothing matches, so `$HOME`, `#123` or a heading are typed through.
+    if (items.length === 0 && query.query) return null
+    return { ...query, mode: query.mode, items, status: query.mode === 'ability' ? connectors.status : 'ready' }
+  }, [query?.mode, query?.query, query?.start, query?.end, commands?.items, commands?.status, files, servers, connectors.status, skillItems, zomfy, dismissedAt, draft])
+  const skills = skillItems
   // The names a leading `/command` is drawn in color for, once it names one of them.
   const commandNames = useMemo(() => commands?.items.map((c) => c.name) ?? [], [commands?.items])
   const optionCount = autocomplete?.items.length ?? 0
@@ -144,30 +141,27 @@ export function useNativeChatComposer({
     if (autocomplete.mode === 'slash') insert = `/${autocomplete.items[index]?.name ?? autocomplete.query} `
     else {
       const item = autocomplete.items[index]
-      insert = !item
-        ? `@${autocomplete.query} `
-        : item.kind === 'mcp'
-          ? mcpMentionText(item.server.name)
-          : item.kind === 'workflow'
-            ? workflowMentionText(item.workflow.name, item.workflow.id)
-            : item.kind === 'run'
-              ? runMentionText(item.run.workflowName, item.run.id)
-              : `@${toChatFolder(item.path, filesFolder)} `
+      const sigil = autocomplete.mode === 'file' ? '@' : autocomplete.mode === 'ability' ? '$' : '#'
+      insert = item ? mentionTextOf(item, filesFolder) : `${sigil}${autocomplete.query} `
     }
     setActiveIndex(0)
     editorRef.current?.replaceRange(autocomplete.start, autocomplete.end, insert)
   }
 
-  /** `/name ` at the message's start, in place of a leading `/command` (the + menu's Skill). */
-  function insertSkill(name: string) {
-    editorRef.current?.replaceRange(0, leadingCommandLength(draft), `/${name} `)
+  /** Text at the caret, after a space when the word before it has none. */
+  function insertAtCaret(text: string) {
+    const before = draft.slice(0, caret)
+    editorRef.current?.replaceRange(caret, caret, before === '' || /\s$/.test(before) ? text : ` ${text}`)
   }
 
-  /** An MCP server's chip at the caret (the + menu's Connector). */
+  /** A skill's chip at the caret (the + menu's $Skill); the daemon puts it in the agent's form. */
+  function insertSkill(name: string) {
+    insertAtCaret(skillMentionText(name))
+  }
+
+  /** An MCP server's chip at the caret (the + menu's $Connector). */
   function insertConnector(server: ChatMcpServer) {
-    const before = draft.slice(0, caret)
-    const text = mcpMentionText(server.name)
-    editorRef.current?.replaceRange(caret, caret, before === '' || /\s$/.test(before) ? text : ` ${text}`)
+    insertAtCaret(mcpMentionText(server.name))
   }
 
   /** An arrow key walking the prompts sent here (native-chat-prompt-recall.ts); a composer holding an image is not empty. */

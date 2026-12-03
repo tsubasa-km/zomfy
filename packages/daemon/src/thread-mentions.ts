@@ -11,6 +11,9 @@ const THREAD_MENTION = /(?<=^|\s)@thread:([^\s@`#]+)#([\w-]+)/g;
 /** `@workflow:<name>#<id>` and `@run:<workflow name>#<id>` (docs/specs/workflows-in-chat.md). */
 const WORKFLOW_MENTION = /(?<=^|\s)@workflow:([^\s@`#]+)#([\w-]+)/g;
 const RUN_MENTION = /(?<=^|\s)@run:([^\s@`#]+)#([\w-]+)/g;
+/** `@worktree:<name>#<workspace id>` and `@branch:<name>`, from canonical links (docs/specs/mention-sigils.md). */
+const WORKTREE_MENTION = /(?<=^|\s)@worktree:([^\s@`#]+)#([\w-]+)/g;
+const BRANCH_MENTION = /(?<=^|\s)@branch:([^\s@`#]+)/g;
 /** The longest excerpt of what a mentioned run waits for. */
 export const RUN_QUESTION_CHARS = 300;
 
@@ -25,6 +28,10 @@ export interface MentionLookup {
   threadLastReply(sessionId: string): Promise<string | null>;
   /** A workflow run on this host: its state, the step it is on and what it waits for; null when unknown here. */
   run?(runId: string): Promise<{ status: string; step: string | null; waitingFor: string | null } | null>;
+  /** A worktree on this host: its folder and branch; null when it is not here. */
+  worktree?(workspaceId: string): { name: string; path: string; branch: string | null } | null;
+  /** The worktree of the chat's project that has the branch checked out, if any. */
+  branchWorktree?(branch: string): { name: string; path: string } | null;
 }
 
 function decoded(encoded: string): string | null {
@@ -96,6 +103,34 @@ export async function expandThreadMentions(text: string, lookup: MentionLookup):
     }
     return `\`${name}\` (workflow run)`;
   });
+  spelled = spelled.replace(WORKTREE_MENTION, (whole, encoded: string, id: string) => {
+    const name = decoded(encoded);
+    if (!name) return whole;
+    if (!seen.has(`worktree:${id}`)) {
+      seen.add(`worktree:${id}`);
+      const tree = lookup.worktree?.(id) ?? null;
+      lines.push(
+        tree
+          ? `Worktree \`${tree.name}\`: its folder on this host is \`${tree.path}\`, ${tree.branch ? `on branch \`${tree.branch}\`` : "not on a branch"}.`
+          : `Worktree \`${name}\` is not on this host.`,
+      );
+    }
+    return `\`${name}\` (worktree)`;
+  });
+  spelled = spelled.replace(BRANCH_MENTION, (whole, encoded: string) => {
+    const branch = decoded(encoded);
+    if (!branch) return whole;
+    if (!seen.has(`branch:${branch}`)) {
+      seen.add(`branch:${branch}`);
+      const tree = lookup.branchWorktree?.(branch) ?? null;
+      lines.push(
+        tree
+          ? `Branch \`${branch}\` is checked out in worktree \`${tree.name}\` at \`${tree.path}\`.`
+          : `Branch \`${branch}\` is not checked out in any worktree of this project.`,
+      );
+    }
+    return `\`${branch}\` (branch)`;
+  });
   if (lines.length === 0) return text;
   for (const { name, id } of runs) {
     const run = await lookup.run?.(id).catch(() => null);
@@ -117,7 +152,7 @@ export async function expandThreadMentions(text: string, lookup: MentionLookup):
 
 /** Whether the prompt holds a project or thread chip, so the lookup is made only then. */
 export function mentionsSidebar(prompt: acp.ContentBlock[]): boolean {
-  return prompt.some((b) => b.type === "text" && /(^|\s)@(project|thread|workflow|run):/.test(b.text));
+  return prompt.some((b) => b.type === "text" && /(^|\s)@(project|thread|workflow|run|worktree|branch):/.test(b.text));
 }
 
 /** A prompt's text blocks with their mentions expanded; other blocks as they were. */

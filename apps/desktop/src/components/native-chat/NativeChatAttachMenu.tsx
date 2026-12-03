@@ -16,7 +16,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { attachChat, attachTerminal } from '@/lib/chat-attachments'
+import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
 import { allWorkspaces, useStore, type HostId, type Session } from '@/session-store'
 import { t } from '@/i18n/i18n'
 
@@ -24,9 +24,9 @@ import { t } from '@/i18n/i18n'
 const MENU_LIMIT = 30
 
 /**
- * The composer's +: an image, a workspace file (the @ menu), a skill (as a leading `/skill`), one of
- * the chat's MCP servers (an `@mcp:` chip), or a snapshot of another chat or a terminal from any
- * workspace or host, inserted as a mention. A snapshot is saved for a chat on its host, so the
+ * The composer's +: an image, a workspace file (the @ menu), a skill or one of the chat's MCP
+ * servers (a `$` chip), another thread (a `#` chip), or a snapshot of a terminal from any workspace
+ * or host. Each item shows the sigil that picks the same from the keyboard (mention-sigils.md). A snapshot is saved for a chat on its host, so the
  * "New thread" tab (no `session` yet) offers what needs none.
  */
 export function NativeChatAttachMenu({
@@ -76,9 +76,10 @@ export function NativeChatAttachMenu({
           {t('Image…')}
         </DropdownMenuItem>
         {onMentionFile ? (
-          <DropdownMenuItem onSelect={onMentionFile}>
+          <DropdownMenuItem onSelect={onMentionFile} data-attach-file>
             <AtSign />
-            {t('File in this workspace…')}
+            <Sigil mark="@" />
+            {t('File')}
           </DropdownMenuItem>
         ) : null}
         {onPickSkill && skills.length > 0 ? (
@@ -97,12 +98,22 @@ export function NativeChatAttachMenu({
   )
 }
 
-/** Skills, searchable by name and description; picking one starts the message with `/name`. */
+/** The sigil that picks the same thing from the keyboard, before the item's label (docs/specs/mention-sigils.md). */
+function Sigil({ mark }: { mark: '@' | '$' | '#' }) {
+  return (
+    <span aria-hidden className="-mr-1.5 w-2.5 shrink-0 font-mono text-xs text-muted-foreground" data-attach-sigil={mark}>
+      {mark}
+    </span>
+  )
+}
+
+/** Skills, searchable by name and description; picking one puts its chip at the caret. */
 function SkillItems({ skills, onPick }: { skills: ChatCommand[]; onPick: (name: string) => void }) {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-attach-skills>
         <Sparkles />
+        <Sigil mark="$" />
         {t('Skill')}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 w-80 overflow-y-auto">
@@ -175,6 +186,7 @@ function ConnectorItems({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-attach-connectors>
         <Plug />
+        <Sigil mark="$" />
         {t('Connector')}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 w-72 overflow-y-auto">
@@ -214,12 +226,13 @@ function SnapshotItems({ session }: { session: Session }) {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <MessageSquare />
+          <Sigil mark="#" />
           {t('Thread')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-80 w-72 overflow-y-auto">
           {chats.length === 0 ? <DropdownMenuItem disabled>{t('No other threads')}</DropdownMenuItem> : null}
           {chats.map((chat) => (
-            <DropdownMenuItem key={chat.id} data-attach-chat={chat.id} onSelect={() => attach(() => attachChat(session, chat.id))}>
+            <DropdownMenuItem key={chat.id} data-attach-chat={chat.id} onSelect={() => mentionThread(session, chat.id)}>
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>
               <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{workspaceName(chat.workspaceId)}</span>
             </DropdownMenuItem>

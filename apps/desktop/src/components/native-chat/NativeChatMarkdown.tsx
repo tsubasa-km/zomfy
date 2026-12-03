@@ -2,9 +2,9 @@ import React from 'react'
 import Markdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeSanitize from 'rehype-sanitize'
-import { File, Folder, MessageSquare, MessagesSquare, Plug, SquareTerminal } from 'lucide-react'
+import { File, Folder, FolderGit2, FolderOpen, GitBranch, MessageSquare, MessagesSquare, Plug, Sparkles, SquareTerminal } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MENTION_TITLE, parseChatMentions, type ChatMention } from '@/lib/chat-mentions'
+import { MENTION_TITLE, mentionFromLink, parseChatMentions, type ChatMention } from '@/lib/chat-mentions'
 import { openChatMention } from '@/lib/chat-attachments'
 import { NativeChatCodeBlock } from './NativeChatCodeBlock'
 import { NativeChatPathCode, NativeChatPathImages, imagePathsIn } from './NativeChatPathCode'
@@ -84,7 +84,7 @@ const DOCUMENT_COMPONENTS: Components = {
 
 /** Prefixes the inline code a mention becomes (JSON after it); private use, so never typed. */
 const MENTION_MARK = '\uE000'
-const MENTION_ICONS = { file: File, terminal: SquareTerminal, chat: MessageSquare, mcp: Plug, project: Folder, thread: MessagesSquare } as const satisfies Partial<
+const MENTION_ICONS = { file: File, terminal: SquareTerminal, chat: MessageSquare, mcp: Plug, project: Folder, thread: MessagesSquare, skill: Sparkles, folder: FolderOpen, worktree: FolderGit2, branch: GitBranch } as const satisfies Partial<
   Record<ChatMention['kind'], unknown>
 >
 
@@ -119,13 +119,20 @@ function MentionChip({ mention }: { mention: ChatMention }) {
   )
 }
 
-type MdNode = { type: string; value?: string; children?: MdNode[] }
+type MdNode = { type: string; value?: string; url?: string; children?: MdNode[] }
+
+const textOf = (node: MdNode): string => node.value ?? (node.children ?? []).map(textOf).join('')
 
 /** Turns mentions in a sent message into inline code the `code` renderer draws as chips. */
 function remarkChatMentions({ agent = false }: { agent?: boolean } = {}) {
   const visit = (node: MdNode): void => {
     if (!node.children) return
     node.children = node.children.flatMap((child): MdNode[] => {
+      // The canonical mention, a `zomfy:` link (docs/specs/mention-sigils.md).
+      if (child.type === 'link' && child.url?.startsWith('zomfy://')) {
+        const mention = mentionFromLink(child.url, textOf(child))
+        if (mention) return [{ type: 'inlineCode', value: `${MENTION_MARK}${JSON.stringify(mention)}` }]
+      }
       if (child.type !== 'text' || !child.value) {
         visit(child)
         return [child]

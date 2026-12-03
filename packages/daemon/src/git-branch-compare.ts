@@ -53,6 +53,12 @@ export async function gitBaseRefs(cwd: string): Promise<{ refs: string[]; defaul
   return { refs, defaultBaseRef: fallback }
 }
 
+/** Local branches, most recently committed first (the `#` menu, docs/specs/mention-sigils.md). */
+export async function gitLocalBranches(cwd: string): Promise<{ branches: string[] }> {
+  const out = await git(cwd, ['for-each-ref', '--count=200', '--sort=-committerdate', '--format=%(refname:short)', 'refs/heads']).catch(() => '')
+  return { branches: out.split('\n').map((l) => l.trim()).filter(Boolean) }
+}
+
 async function resolveCommit(cwd: string, ref: string): Promise<string | null> {
   if (!ref || ref.startsWith('-')) return null
   const out = await git(cwd, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { quiet: true }).catch(() => '')
