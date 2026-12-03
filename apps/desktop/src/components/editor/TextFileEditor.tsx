@@ -26,6 +26,8 @@ import { Button } from '@/components/ui/button'
 import { REVEAL_LABEL } from '@/components/right-sidebar/explorer-paths'
 import { canOpenFileExternally, openFileWithDefaultApp, revealFile } from '@/lib/open-file-externally'
 import { cn } from '@/lib/utils'
+import { setUntitledText, untitledText } from '@/lib/untitled-files'
+import { saveUntitledTab } from '@/components/editor/untitled-save'
 import { t } from '@/i18n/i18n'
 
 type MonacoEditor = Parameters<OnMount>[0]
@@ -162,6 +164,26 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       setCancelled(false)
       const resource = monaco.Uri.parse(uri)
       const key = resource.toString()
+      if (tab.untitled) {
+        // Nothing on disk yet (docs/specs/new-untitled-file.md): the model starts from the kept text.
+        let model = monaco.editor.getModel(resource)
+        if (!model) model = monaco.editor.createModel(untitledText(tab.id), 'plaintext', resource)
+        const record: DocumentRecord = documents.get(key) ?? {
+          format: { encoding: 'utf8', bom: false },
+          chosenEncoding: undefined,
+          malformed: false,
+          mtimeMs: 0,
+          size: 0,
+          // Empty is clean; kept text from before a restart is unsaved.
+          savedVersionId: model.getValueLength() === 0 ? model.getAlternativeVersionId() : -1,
+          truncated: false,
+          legacy: false
+        }
+        documents.set(key, record)
+        setExternalChange(null)
+        show(record, model)
+        return
+      }
       try {
         const known = documents.get(key)
         const kept = monaco.editor.getModel(resource)
@@ -225,7 +247,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         if (loading.current === controller) setProgress(null)
       }
     },
-    [tab.id, tab.workspaceId, tab.path, uri, show]
+    [tab.id, tab.workspaceId, tab.path, tab.untitled, uri, show]
   )
 
   useEffect(() => {
@@ -252,17 +274,27 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
     const sub = model.onDidChangeContent(() => {
       const record = documents.get(model.uri.toString())
       setEditorDirty(tab.id, !record || model.getAlternativeVersionId() !== record.savedVersionId)
+      if (tab.untitled) setUntitledText(tab.id, model.getValue())
       setLineEnding(lineEndingOf(model))
       if (hasPreview) setLiveText(model.getValue())
     })
     return () => sub.dispose()
-  }, [codeEditor, tab.id, hasPreview, file])
+  }, [codeEditor, tab.id, tab.untitled, hasPreview, file])
 
   const save = useCallback(
     async (format?: TextFormat): Promise<boolean> => {
       const model = codeEditor?.getModel()
       const record = model ? documents.get(model.uri.toString()) : undefined
       if (!model || !record || record.truncated || file?.kind !== 'text') return false
+      if (tab.untitled) {
+        // Asks where; the tab then becomes that file's and loads it from there.
+        const saved = await saveUntitledTab(tab, model.getValue())
+        if (saved) {
+          documents.delete(model.uri.toString())
+          queueMicrotask(() => model.dispose())
+        }
+        return saved
+      }
       if (
         record.malformed &&
         !window.confirm(
@@ -298,7 +330,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         setSaving(null)
       }
     },
-    [codeEditor, file?.kind, tab.workspaceId, tab.path, show]
+    [codeEditor, file?.kind, tab, show]
   )
 
   // Monaco keeps the first command it was given; route it through the latest save.
@@ -309,7 +341,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
     workspaceId: tab.workspaceId,
     path: tab.path,
     knownMtimeMs: mtime,
-    enabled: file?.kind === 'text' && !file.truncated,
+    enabled: file?.kind === 'text' && !file.truncated && !tab.untitled,
     onChange: (stat: FileStat) => {
       // Orca reloads clean tabs silently and only asks when unsaved edits are at stake.
       if (isTabDirty(tab.id) || !stat.exists) setExternalChange(stat.exists ? 'changed' : 'deleted')
@@ -352,12 +384,16 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       run: () => void saveRef.current()
     })
     languageFeatures.current?.()
-    languageFeatures.current = attachLanguageFeatures(editor, tab)
+    // An untitled tab has no file for a language server to read.
+    languageFeatures.current = tab.untitled ? null : attachLanguageFeatures(editor, tab)
     setCodeEditor(editor)
     const model = editor.getModel()
     if (model && hasPreview) setLiveText(model.getValue())
     reveal(editor)
     if (viewMode !== 'preview') editor.focus()
+    // A new untitled tab comes from the "+" menu, whose closing hands focus back to its button:
+    // take it once that has happened, so typing goes into the file.
+    if (tab.untitled) setTimeout(() => editor.focus(), 50)
   }
 
   const reloadFromDisk = (encoding?: TextEncoding | null): void => {
@@ -418,7 +454,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       <EditorPanelHeader
         workspaceId={tab.workspaceId}
         path={tab.path}
-        external
+        external={!tab.untitled}
         symbols={showSource ? symbols : undefined}
         onSymbol={(symbol) => {
           codeEditor?.revealRangeNearTopIfOutsideViewport(symbol.selectionRange)
@@ -457,11 +493,11 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         }
         menuItems={
           <>
-            <DropdownMenuItem disabled={!tab.dirty || readOnly} onSelect={() => void save()}>
+            <DropdownMenuItem disabled={(!tab.dirty && !tab.untitled) || readOnly} onSelect={() => void save()}>
               {t('Save')}
               <DropdownMenuShortcut>{isMac ? '⌘S' : 'Ctrl+S'}</DropdownMenuShortcut>
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => reloadFromDisk()}>{t('Reload from Disk')}</DropdownMenuItem>
+            <DropdownMenuItem disabled={tab.untitled} onSelect={() => reloadFromDisk()}>{t('Reload from Disk')}</DropdownMenuItem>
             <DropdownMenuItem disabled={!codeEditor || !showSource} onSelect={() => runEditorAction('editor.action.gotoLine')}>
               {t('Go to Line…')}
               <DropdownMenuShortcut>{isMac ? '⌃G' : 'Ctrl+G'}</DropdownMenuShortcut>

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronRight, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
-import { LOCAL_HOST, allWorkspaces, openEditorTab, useStore } from '@/session-store'
+import { Bot, ChevronRight, FilePlus, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
+import { LOCAL_HOST, allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
 import { toast } from 'sonner'
 import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
 import { useAllHostSettings } from '@/stores/host-settings-store'
@@ -245,7 +245,21 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
       const Icon = SCOPE_ICON[scope]
       return children.length > 0 ? [{ id: `scope:${scope}`, label: scopeName(scope), icon: <Icon className="size-4" />, children }] : []
     }
-    return [...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren)]
+    // Last, so what was above keeps its place (docs/specs/new-untitled-file.md).
+    const file: Node[] = workspaceId
+      ? [
+          leaf({
+            pin: 'new-file',
+            id: 'new-file',
+            scope: 'panel',
+            keywords: 'new file untitled text editor',
+            icon: <FilePlus className="size-4" />,
+            label: t('File'),
+            run: () => void openUntitledEditor(workspaceId)
+          })
+        ]
+      : []
+    return [...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren), ...file]
   }, [workspaceId, hostId, chats, terminalChildren, tuiAgents, workflows, browser, panels])
 }
 

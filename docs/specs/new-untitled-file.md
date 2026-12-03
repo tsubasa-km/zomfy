@@ -2,8 +2,8 @@
 type: Spec
 title: A new untitled file from the "+" menu, saved where the person picks
 description: The tab strip's "+" menu has File, which opens an untitled editor tab (Untitled-1, Untitled-2, …) at once; typing marks it dirty, Ctrl+S or Save asks where to save it in the tab's project folder on the tab's host and turns it into that file's ordinary tab; closing one with text asks Save, Don't Save or Cancel; its text survives a restart.
-status: draft
-x-zomfy-implementation: in-progress
+status: stable
+x-zomfy-implementation: done
 tags: [desktop, editor, tabs]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -23,7 +23,8 @@ opened once it exists, so the person makes it in the Explorer first, then opens 
   can be pinned like any item, and typing "file" or "new file" in the quick pick finds it.
 - It opens an editor tab at once, in the pane the menu belongs to, in the workspace that pane works
   in (the one Terminal would use). The tab's name is **Untitled-N**: the smallest N from 1 not taken
-  by another untitled tab that is open (`nextUntitledName`). The caret is in it.
+  by another untitled tab that is open (`nextUntitledName`). The caret is in it, also after the
+  menu hands focus back to its button.
 - It is the ordinary file editor (`TextFileEditor`, Monaco), in plain text, UTF-8, the window's
   line ending; nothing about it says "untitled" besides its name.
 

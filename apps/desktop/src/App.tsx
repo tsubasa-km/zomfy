@@ -9,6 +9,7 @@ import { ChatLightbox } from '@/components/native-chat/ChatLightbox'
 import { PointerDragLayer } from '@/components/PointerDragLayer'
 import { Toaster } from '@/components/ui/sonner'
 import { WorkflowStartConfirmDialog } from '@/components/workflows/WorkflowStartConfirm'
+import { UntitledDialogs } from '@/components/editor/untitled-save'
 import { ImportDialog } from '@/components/import/ImportDialog'
 import { AgentDashboard } from '@/components/AgentDashboard'
 import { SettingsPage } from '@/components/settings/SettingsPage'
@@ -184,6 +185,7 @@ export default function App() {
       <Toaster />
       <ChatLightbox />
       <WorkflowStartConfirmDialog />
+      <UntitledDialogs />
       <ImportDialog />
       <CloseGuardDialog />
       <UpdateConfirmDialog />
