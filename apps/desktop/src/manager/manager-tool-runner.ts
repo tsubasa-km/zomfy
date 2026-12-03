@@ -37,6 +37,7 @@ import { copyOfWorkflow, workflowFromSpec } from './workflow-tools'
 import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMentionOf, workflowMentionOf } from './workflow-run-views'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
+import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
 
 // Runs the manager agent's tool calls in this window, which is linked to every host. Status is
 // the hosts' (broadcast into the session store); this file only reads it and presents it, and a
@@ -44,8 +45,6 @@ import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 
 /** Turns a manager started here, so wait_for_session waits for that turn rather than a stale idle. */
 const managerTurns = new Map<string, Promise<boolean>>()
-
-class ToolError extends Error {}
 
 export async function runManagerTool(params: ManagerCallParams): Promise<ManagerCallResult> {
   try {
@@ -611,32 +610,4 @@ async function forward(text: string, sessionId: string | undefined, workspaceId:
   const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')
   return { forwarded: true, todoId: item.id }
-}
-
-// ── Argument checks ──────────────────────────────────────────────────────
-
-function optString(args: Record<string, unknown>, key: string): string | undefined {
-  const value = args[key]
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined
-}
-
-function reqString(args: Record<string, unknown>, key: string): string {
-  const value = optString(args, key)
-  if (!value) throw new ToolError(`${key} is required`)
-  return value
-}
-
-function reqStringArray(args: Record<string, unknown>, key: string): string[] {
-  const value = args[key]
-  const list = Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : typeof value === 'string' ? [value] : []
-  if (list.length === 0) throw new ToolError(`${key} needs at least one id`)
-  return list
-}
-
-function clamp(value: unknown, fallback: number, min: number, max: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
-}
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}… (${text.length - max} more chars)` : text
 }
