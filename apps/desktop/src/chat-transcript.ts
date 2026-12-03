@@ -10,7 +10,7 @@ import { WORKFLOW_META,
   type PromptOrigin,
   type TurnResumeKind
 } from '@zomfy/protocol'
-import { appendText, updateSession, upsertTool, type ChatImage, type ThreadItem } from '@/session-store'
+import { updateSession, type ChatImage, type ThreadItem } from '@/session-store'
 import { getThreads } from '@/features/threads'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
@@ -117,6 +117,44 @@ export function applyChatUpdate({ sessionId, update }: acp.SessionNotification):
 
 function pushItem(sessionId: string, item: ThreadItem): void {
   updateSession(sessionId, (s) => ({ ...s, items: [...s.items, item] }))
+}
+
+/** Streams arrive as many small chunks; merge them into the trailing item of the same kind. */
+function appendText(id: string, kind: 'user' | 'agent' | 'thought', text: string): void {
+  updateSession(id, (s) => {
+    const last = s.items.at(-1)
+    if (last?.kind === kind) {
+      return { ...s, items: [...s.items.slice(0, -1), { kind, text: last.text + text }] }
+    }
+    return { ...s, items: [...s.items, { kind, text }] }
+  })
+}
+
+function upsertTool(
+  id: string,
+  toolId: string,
+  patch: Partial<Extract<ThreadItem, { kind: 'tool' }>>
+): void {
+  updateSession(id, (s) => {
+    const index = s.items.findIndex((item) => item.kind === 'tool' && item.id === toolId)
+    if (index === -1) {
+      const item: ThreadItem = {
+        kind: 'tool',
+        id: toolId,
+        title: t('Tool'),
+        toolKind: 'other',
+        status: 'pending',
+        input: null,
+        output: '',
+        ...patch
+      }
+      return { ...s, items: [...s.items, item] }
+    }
+    const items = s.items.slice()
+    const current = items[index]
+    if (current?.kind === 'tool') items[index] = { ...current, ...patch }
+    return { ...s, items }
+  })
 }
 
 /** A prompt's blocks share one messageId; text and images gather on its one bubble. */
