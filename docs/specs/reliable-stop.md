@@ -50,7 +50,7 @@ up to 10 s to wind down.
   needs you). Host reports that say otherwise meanwhile are held back; when the prompt's request
   settles, the last of them applies, as a status change, so a turn that ended before any report
   showed it running still ends in the window and the queue still moves on
-  (`apps/desktop/src/lib/sends-in-flight.ts`).
+  (`apps/desktop/src/lib/pending-send.ts`, kept per thread in the store as `pendingSends`).
 - After Stop the button shows a spinner, "Stopping…", until the turn ends. If it has not ended after
   12 s, Stop is offered again.
 
@@ -60,6 +60,6 @@ up to 10 s to wind down.
   exit, and the process's later output is not shown; a Stop before start spawns nothing; the next
   turn starts its process only after the stopped one exited; a Stop while joining a kept process
   that does not answer ends the turn and keeps the process.
-- `tests/sends-in-flight.test.ts`: an idle report from before the host took the prompt shows
+- `tests/pending-send.test.ts`: an idle report from before the host took the prompt shows
   working; the host's working report takes over; a held report applies when the request settles; a
-  replaced send leaves the later one in flight.
+  later send takes the earlier one's place.

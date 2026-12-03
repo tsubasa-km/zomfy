@@ -11,7 +11,7 @@ import type {
 } from '@zomfy/protocol'
 import { LEGACY_NEW_CHAT_TITLE, NEW_CHAT_TITLE, mentionsToPlainText } from '@zomfy/protocol'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { SendsInFlight } from '@/lib/sends-in-flight'
+import { afterReports, afterRequest, shownTurn, startResume, startSend, withPendingSend, type PendingSend } from '@/lib/pending-send'
 import {
   carriesOverOpenChats,
   carryOverOpenChats,
@@ -135,6 +135,8 @@ export type RightSidebarTab =
 export interface StoreState {
   hosts: Record<HostId, HostEntry>
   sessions: Session[]
+  /** Sends and resumes this window started that the host has not reported yet (lib/pending-send). */
+  pendingSends: Readonly<Record<string, PendingSend>>
   terminals: HostedTerminal[]
   activeWorkspaceId: string | null
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
@@ -230,6 +232,7 @@ function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts' | 'sessions'
 
 let state: StoreState = {
   ...restoredHosts([LOCAL_HOST, ...(saved.rememberedHosts ?? [])]),
+  pendingSends: {},
   terminals: [],
   activeWorkspaceId: saved.activeWorkspaceId ?? null,
   activeSessionByWorkspace: saved.activeSessionByWorkspace ?? {},
@@ -640,13 +643,16 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
   const restoredItems = new Map(state.sessions.filter((s) => s.hostId === hostId && restoredSessions.has(s.id)).map((s) => [s.id, s]))
   for (const id of restoredItems.keys()) restoredSessions.delete(id)
   const sessions: Session[] = state.sessions.filter((s) => s.hostId !== hostId)
+  // A prompt this window sent is working before the host says so (lib/pending-send).
+  const pendingSends = afterReports(state.pendingSends, list.filter((info) => info.workspaceId !== null))
   const unread = { ...state.unread }
   const transitions: SessionTransition[] = []
   let activeWorkspaceId = state.activeWorkspaceId
   const activeSessionByWorkspace = { ...state.activeSessionByWorkspace }
   for (const info of list) {
     if (info.workspaceId === null) continue
-    const old = previous.get(info.id)
+    const kept = previous.get(info.id) ?? restoredItems.get(info.id)
+    const old = previous.has(info.id) ? withPendingSend(kept!, state.pendingSends[info.id]) : undefined
     // A chat that moved to another workspace (its agent's move_chat) takes the view along when it was in front.
     if (old && old.workspaceId !== info.workspaceId) {
       if (activeSessionByWorkspace[old.workspaceId] === info.id) {
@@ -655,18 +661,17 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
         if (activeWorkspaceId === old.workspaceId) activeWorkspaceId = info.workspaceId
       }
     }
-    // A prompt this window sent is working before the host says so (lib/sends-in-flight).
-    const turn = sendsInFlight.shown(info.id, { status: info.status, turnStartedAt: info.turnStartedAt })
+    const pending = pendingSends[info.id]
     // A restored chat may have had its transcript loaded while it waited for this list.
-    const kept = old ?? restoredItems.get(info.id)
     let items = kept?.items ?? []
     // The turn just ended: draw Orca's settled status line under it.
-    if (old?.loaded && old.turnStartedAt !== null && turn.turnStartedAt === null) {
+    if (old?.loaded && old.turnStartedAt !== null && shownTurn(info, pending).turnStartedAt === null) {
       const seconds = Math.max(1, Math.round((Date.now() - old.turnStartedAt) / 1000))
       items = [...items, { kind: 'notice', text: t('Worked for {seconds}s', { seconds }) }]
     }
-    const session: Session = { ...info, ...turn, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items, loaded: kept?.loaded ?? false }
-    sessions.push(session)
+    const record: Session = { ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items, loaded: kept?.loaded ?? false }
+    sessions.push(record)
+    const session = withPendingSend(record, pending)
     if (old && old.status !== session.status) {
       transitions.push({ session, from: old.status, to: session.status })
       // Orca marks a workspace unread when its agent finishes or asks, until the user looks. A
@@ -688,7 +693,8 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
     unread,
     activeWorkspaceId,
     activeSessionByWorkspace,
-    sessions: sessions.sort((a, b) => a.createdAt - b.createdAt)
+    sessions: sessions.sort((a, b) => a.createdAt - b.createdAt),
+    pendingSends
   })
   for (const t of transitions) for (const listener of transitionListeners) listener(t)
 }
@@ -715,27 +721,27 @@ export function removeSession(sessionId: string): void {
   set({ ...state, sessions, activeSessionByWorkspace })
 }
 
-const sendsInFlight = new SendsInFlight()
-
-/** The window sent a prompt: the chat reads as working until the host reports its turn (lib/sends-in-flight). */
-export function beginSend(id: string): symbol {
-  const now = Date.now()
-  const token = sendsInFlight.start(id, now)
-  updateThreadRecord(id, { status: 'working', turnStartedAt: now })
-  return token
+function setPendingSend(id: string, pending: PendingSend | undefined): void {
+  const { [id]: _, ...rest } = state.pendingSends
+  set({ ...state, pendingSends: pending ? { ...rest, [id]: pending } : rest })
 }
 
-/**
- * The prompt's request settled. With `apply`, what the host last reported while it was in flight
- * takes effect now, as a status change; without, the caller puts the chat back itself.
- */
-export function endSend(id: string, token: symbol, apply: boolean): void {
-  const held = sendsInFlight.finish(id, token)
+/** The window sent a prompt, or asked to resume a turn: the chat reads as working until the host reports it (lib/pending-send). */
+export function beginSend(id: string, kind: 'send' | 'resume' = 'send'): symbol {
+  const pending = (kind === 'send' ? startSend : startResume)(Date.now(), state.pendingSends[id])
+  setPendingSend(id, pending)
+  return pending.token
+}
+
+/** The request settled (lib/pending-send afterRequest); what the host reported meanwhile may take effect, as a status change. */
+export function endSend(id: string, token: symbol, outcome: 'not-sent' | 'replied' | 'failed'): void {
+  const pending = state.pendingSends[id]
+  if (pending?.token !== token) return
+  const next = afterRequest(pending, outcome)
+  setPendingSend(id, next)
   const session = state.sessions.find((s) => s.id === id)
-  if (!apply || !held || !session) return
-  const next: Session = { ...session, ...held }
-  set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? next : s)) })
-  if (session.status !== next.status) for (const listener of transitionListeners) listener({ session: next, from: session.status, to: next.status })
+  if (outcome === 'not-sent' || next || !session || session.status === 'working') return
+  for (const listener of transitionListeners) listener({ session, from: 'working', to: session.status })
 }
 
 function changeSession(id: string, change: (s: Session) => Session): void {
