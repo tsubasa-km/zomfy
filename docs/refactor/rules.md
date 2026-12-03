@@ -115,6 +115,24 @@ A "today" rule (R3's allow-list, R5 on `daemon-connection.ts`, R6 on `harnessReq
 the code it guards has moved to the to-be folder and the to-be rule covers it. R10 has no severity: a
 file leaves its baseline when it is split under budget and `arch:baseline` is run.
 
+# Specified, checked once the code exists
+
+**R11, the desktop event bus is typed** ([decision](../decisions/refactor-rule-tightening.md), item 4).
+The bus that plan step L15 builds (`apps/desktop/src/daemon/events.ts`) must satisfy:
+
+- one event map, `DaemonEvents`, from event name to payload type, derived from the protocol's
+  notification types in `packages/protocol` (no hand-copied shapes);
+- subscribing is `on<E extends keyof DaemonEvents>(event: E, handler: (payload: DaemonEvents[E]) => void): () => void`;
+  no `string` event names, no `any` or `unknown` payloads, no untyped `emit(name, ...args)`;
+- publishing is reachable only from `apps/desktop/src/daemon/`;
+- no second bus: no `EventTarget`, emitter library or string-keyed listener map for daemon events
+  elsewhere.
+
+L15 adds the guard with the bus: a type-level test (`apps/desktop/src/daemon/events.typecheck.ts`,
+run by `bun run typecheck`) whose `@ts-expect-error` lines prove that an unknown event name, a wrong
+payload and a handler typed `any` do not compile, plus a source rule in `scripts/arch/source-rules.ts`
+for the last two points.
+
 # What is not encoded
 
 - **Source rules read syntax, not types.** R6 (today) catches named, aliased and namespace imports and
