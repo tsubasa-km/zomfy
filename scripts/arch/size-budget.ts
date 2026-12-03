@@ -4,18 +4,38 @@
 // elsewhere; a file that is already over its budget may not grow.
 //
 //   bun scripts/arch/size-budget.ts            check; exit 1 on a breach
-//   bun scripts/arch/size-budget.ts --update   rewrite the baseline (after shrinking or splitting files)
+//   bun scripts/arch/size-budget.ts --update   rewrite the baseline (after shrinking or splitting files); it only goes down
 //
 // The baseline, scripts/arch/baseline/size-budget.json, records the line count of every file over its
-// budget today. Tests, fixtures and translation tables (apps/desktop/src/i18n/) are not counted:
+// budget when the rule started; it only goes down. The only other way past the budget is an entry in
+// scripts/arch/baseline/size-exceptions.json ({ file, maxLines, decision, reason }) that names an accepted
+// decision (docs/decisions/refactor-rule-tightening.md, item 6). Tests, fixtures and translation tables (apps/desktop/src/i18n/) are not counted:
 // translation tables grow with every feature by design.
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { CRUISE_ROOTS } from './rules.ts'
+import { sizeRaises } from './ratchet.ts'
+import { decisionProblem } from './decisions.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
 const BASELINE_FILE = join(ROOT, 'scripts/arch/baseline/size-budget.json')
+const EXCEPTIONS_FILE = join(ROOT, 'scripts/arch/baseline/size-exceptions.json')
+
+type SizeException = { file: string; maxLines: number; decision: string; reason: string }
+
+/** The exceptions whose decision is accepted, and a problem for each that is not. */
+function readExceptions(): { valid: Map<string, number>; problems: string[] } {
+  const list = (JSON.parse(readFileSync(EXCEPTIONS_FILE, 'utf8')) as { exceptions: SizeException[] }).exceptions
+  const valid = new Map<string, number>()
+  const problems: string[] = []
+  for (const e of list) {
+    const problem = decisionProblem(e.decision)
+    if (problem) problems.push(`size exception for ${e.file} names no accepted decision: ${problem}`)
+    else valid.set(e.file, e.maxLines)
+  }
+  return { valid, problems }
+}
 const UI_BUDGET = 400
 const OTHER_BUDGET = 600
 const SKIP = [/\.(test|spec|scenario|fixture)\.tsx?$/, /\.d\.ts$/, /^apps\/desktop\/src\/i18n\//]
@@ -51,16 +71,33 @@ function main() {
   }
   const over = [...sizes].filter(([file, lines]) => lines > budgetOf(file)).sort(([a], [b]) => a.localeCompare(b))
 
+  const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Record<string, number>
+  const exceptions = readExceptions()
+  /** Within an accepted exception: the file may be over budget (and over its baseline) up to maxLines. */
+  const excepted = (file: string, lines: number) => lines <= (exceptions.valid.get(file) ?? -1)
+
   if (update) {
-    writeFileSync(BASELINE_FILE, JSON.stringify(Object.fromEntries(over), null, 2) + '\n')
-    console.log(`Size baseline written to ${relative(ROOT, BASELINE_FILE)}: ${over.length} files over budget.`)
+    // A file over budget only through its exception stays out of the baseline, or keeps its old count.
+    const next = over.flatMap(([file, lines]): [string, number][] => {
+      const known = baseline[file]
+      if (excepted(file, lines)) return known === undefined ? [] : [[file, Math.min(lines, known)]]
+      return [[file, lines]]
+    })
+    const raises = sizeRaises(baseline, Object.fromEntries(next))
+    if (raises.length > 0) {
+      for (const r of raises) console.error(`  ${r}`)
+      console.error('\nThe size baseline only goes down: split these files instead (docs/refactor/rules.md).')
+      process.exit(1)
+    }
+    writeFileSync(BASELINE_FILE, JSON.stringify(Object.fromEntries(next), null, 2) + '\n')
+    console.log(`Size baseline written to ${relative(ROOT, BASELINE_FILE)}: ${next.length} files over budget.`)
     return
   }
 
-  const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Record<string, number>
-  const breaches: string[] = []
+  const breaches: string[] = [...exceptions.problems]
   for (const [file, lines] of over) {
     const known = baseline[file]
+    if (excepted(file, lines)) continue
     if (known === undefined) {
       breaches.push(`${file}: ${lines} lines, budget ${budgetOf(file)}. Split it before it lands (Extract Module / Extract Component).`)
     } else if (lines > known) {
@@ -74,7 +111,10 @@ function main() {
   if (breaches.length > 0) {
     console.error(`\n${breaches.length} size budget breach(es):\n`)
     for (const b of breaches) console.error(`  ${b}`)
-    console.error('\nRule R10: docs/refactor/rules.md and docs/decisions/refactor-enforcement.md.')
+    console.error(
+      '\nRule R10: docs/refactor/rules.md and docs/decisions/refactor-enforcement.md. Do not split a file at an ' +
+        'arbitrary line or squeeze it to fit; an exception needs the person\'s approval and an accepted decision.',
+    )
     process.exit(1)
   }
   console.log('No new breaches.')

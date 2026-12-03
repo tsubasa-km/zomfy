@@ -25,9 +25,12 @@ prints the rule's fix and links the decision.
 | Piece | File |
 |---|---|
 | Module rules R1–R8 (dependency-cruiser) | `.dependency-cruiser.cjs` |
-| Runner, identifier rules (R6 today, R9), baseline compare | `scripts/arch/rules.ts` |
-| Size budget R10 | `scripts/arch/size-budget.ts` |
+| Runner and baseline compare | `scripts/arch/rules.ts` |
+| Source rules (identifiers and syntax: R6 today, R7 `export *`, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
+| Size budget R10, its exceptions | `scripts/arch/size-budget.ts`, `scripts/arch/baseline/size-exceptions.json` |
 | Baselines | `scripts/arch/baseline/dependency-rules.json`, `scripts/arch/baseline/size-budget.json` |
+| Baselines only go down; approved raises | `scripts/arch/ratchet.ts`, `scripts/arch/baseline/approvals.json` |
+| What counts as an accepted decision | `scripts/arch/decisions.ts` |
 
 # Baseline (commit of this page)
 
@@ -49,9 +52,12 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-shared-imports-no-feature` | `desktop/src/shared/` importing `features/`, `components/` or a store | 0 |
-| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*` except the `external-store` kit, `features/*/model/*`) importing a store | **27** |
+| R7 | `R7-no-export-star-in-index` | `export *` (or `export * as`) in an `index.ts` under `features/`, `contexts/` or `shared/` | 0 |
+| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **25** |
+| R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
+| R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
 | R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
-| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere | **37** files (may not grow) |
+| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **37** files (may not grow); exceptions: 0 |
 
 The exact entries are in the baseline files. `bun run arch:check` prints the current count next to the
 baseline for every rule.
@@ -59,49 +65,91 @@ baseline for every rule.
 # Run it locally
 
 ```bash
-bun run arch:check      # both checks, about 9 s; the same step CI runs after typecheck
-bun scripts/arch/rules.ts          # R1–R9 only
+bun run arch:check      # all checks, about 12 s; the same step CI runs after typecheck
+bun scripts/arch/rules.ts          # dependency and source rules only
 bun scripts/arch/size-budget.ts    # R10 only
+bun scripts/arch/ratchet.ts        # baselines against development only
 ```
 
-A failure lists each new violation with the rule's fix. Fix the code; do not add new violations to the
-baseline (doing so needs the person's approval, like any rule change).
+A failure lists each new violation with the rule's fix. Fix the code; never add a new violation to a
+baseline to get past the check (AGENTS.md, "The architecture rules").
 
-# After fixing violations: lower the baseline
+# Baselines only go down
+
+[Decision](../decisions/refactor-rule-tightening.md). `scripts/arch/ratchet.ts` (part of `arch:check`)
+compares the baselines in the working tree with those at the branch's merge base on `development`
+(`github/development` or `origin/development`; on `development` itself, the previous commit; `ARCH_BASE`
+overrides). It fails when:
+
+- a rule gains an entry, disappears from the baseline, or drops from `error` to `warn`;
+- a file enters the size baseline or its recorded line count grows.
 
 When a change removes known violations, the check says so ("N fixed"). Lock the gain in, in the same
 change:
 
 ```bash
-bun run arch:baseline   # rewrites both baseline files from today's code
+bun run arch:baseline   # rewrites both baseline files from today's code; refuses to add anything
 ```
 
-Review the diff of `scripts/arch/baseline/*.json`: it should only remove entries (or shrink line counts).
 Update the table above when a count changes.
+
+**Raising a baseline needs the person's approval**, and only for a rule: the agent stops and asks, and
+if the person agrees, the approval is recorded in `scripts/arch/baseline/approvals.json` as one entry
+naming the rule, exactly what it allows (`keys` to add, `initial` for a new rule's first baseline,
+`removed` to delete a rule, `severity` to drop to `warn`), an accepted decision and the reason. A
+decision is accepted when its file in `docs/decisions/` has `type: Decision`, `status: stable` and a
+"# Decision" section starting with `Accepted <YYYY-MM-DD>`. The size baseline is never raised; a file
+over budget goes through the exceptions list (R10 below).
 
 # Turn a rule into an error
 
 When a rule's baseline reaches 0:
 
-1. In `.dependency-cruiser.cjs` (R1–R8) or in `IDENTIFIER_RULES` of `scripts/arch/rules.ts` (R6 today,
-   R9), change the rule's `severity` from `'warn'` to `'error'`.
+1. In `.dependency-cruiser.cjs` (module rules) or in `SOURCE_RULES` of `scripts/arch/source-rules.ts`
+   (source rules), change the rule's `severity` from `'warn'` to `'error'`.
 2. Run `bun run arch:check`. A rule at `error` fails on every violation, baseline or not, and
    `--update` refuses to record violations of it.
 3. Mark the rule "error" in the table above.
 
 A "today" rule (R3's allow-list, R5 on `daemon-connection.ts`, R6 on `harnessRequest`) is deleted once
-the code it guards has moved to the to-be folder and the to-be rule covers it. R10 has no severity: a
-file leaves its baseline when it is split under budget and `arch:baseline` is run.
+the code it guards has moved to the to-be folder and the to-be rule covers it. R10 has no severity: it always fails
+on a breach. A file leaves its baseline when it is split under budget (along a real seam, never at an
+arbitrary line) and `arch:baseline` is run. The only other way past the budget is an entry in
+`scripts/arch/baseline/size-exceptions.json` (`file`, `maxLines`, `decision`, `reason`) naming an accepted
+decision, added only with the person's approval; an entry whose decision is missing or not accepted
+fails the check.
+
+# Specified, checked once the code exists
+
+**R11, the desktop event bus is typed** ([decision](../decisions/refactor-rule-tightening.md), item 4).
+The bus that plan step L15 builds (`apps/desktop/src/daemon/events.ts`) must satisfy:
+
+- one event map, `DaemonEvents`, from event name to payload type, derived from the protocol's
+  notification types in `packages/protocol` (no hand-copied shapes);
+- subscribing is `on<E extends keyof DaemonEvents>(event: E, handler: (payload: DaemonEvents[E]) => void): () => void`;
+  no `string` event names, no `any` or `unknown` payloads, no untyped `emit(name, ...args)`;
+- publishing is reachable only from `apps/desktop/src/daemon/`;
+- no second bus: no `EventTarget`, emitter library or string-keyed listener map for daemon events
+  elsewhere.
+
+L15 adds the guard with the bus: a type-level test (`apps/desktop/src/daemon/events.typecheck.ts`,
+run by `bun run typecheck`) whose `@ts-expect-error` lines prove that an unknown event name, a wrong
+payload and a handler typed `any` do not compile, plus a source rule in `scripts/arch/source-rules.ts`
+for the last two points.
 
 # What is not encoded
 
-- **Identifier rules are text scans.** R6 (today) matches `import { … harnessRequest … } from`; R9
-  matches the word `localStorage` outside comments. A known file that adds more uses does not fail;
-  the count is per file.
+- **Source rules read syntax, not types.** R6 (today) catches named, aliased and namespace imports and
+  re-exports of `harnessRequest` from `daemon-connection.ts`; R9 catches the identifier or string
+  `localStorage`. A known file that adds more uses does not fail; the count is per file.
+- **R8 tells a reader from a writer by its name.** A selector module may import `get*`/`use*`/… from a
+  store; a writer named like a reader would pass. Name writers as writers.
 - **R6's to-be rule assumes the request function lives in `apps/desktop/src/daemon/request.ts`.**
   Rename the path in `.dependency-cruiser.cjs` if the reference implementation picks another file.
 - **R10 skips translation tables** (`apps/desktop/src/i18n/`), which grow with every feature by design,
   and tests, fixtures and `.d.ts` files.
+- **The ratchet sees counts, not rule definitions.** Narrowing a rule's pattern lowers its count without
+  tripping the ratchet. Rule definitions change only with the person's agreement and are reviewed as such.
 - **R1 baselines edges, not cycles.** A known edge stays allowed even if the cycle around it changes; a
   new edge that closes a cycle fails.
 - dependency-cruiser parses with TypeScript 6 (root dev dependency): it does not support TypeScript 7,

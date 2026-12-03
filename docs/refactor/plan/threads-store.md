@@ -115,8 +115,8 @@ graph TD
   L11 --> L7
 
   N6 --> L12["L12 Extract Function + Move: mergeSessions reactions into app/thread-reactions"]
-  N6 --> L13["L13 Move Function + Introduce Parameter: thread lookups out of session-store layout code"]
-  N6 --> L14["L14 Move Function: host pruning of threads into the threads model"]
+  N6 --> L13["L13 Move Function: thread-aware navigation out of session-store into app/"]
+  N6 --> L14["L14 Move Function: host pruning of threads into an app/ coordinator"]
 
   L5a --> L4
   L5b --> L4
@@ -130,7 +130,7 @@ graph TD
   L4["L4 Branch by Abstraction 1: features/threads read API over session-store"] --> L3b["L3b Baseline suite reads threads through the API"]
   L4 --> L2["L2 Move Type: thread types to features/threads/model/types.ts"]
   L3b --> L3["L3 Merge test/refactor-baseline"]
-  L2 --> L1["L1 Fix rule: R8 store pattern = features/*/model/*-store.ts"]
+  L2 --> L1["L1 Fix rule: R8 store pattern (done)"]
 ```
 
 # Nodes
@@ -141,24 +141,24 @@ typecheck`, the desktop's `bun test` and `bun run arch:check`.
 
 | Id | Refactoring | Files | Codemod | Verified by | Depends on |
 |---|---|---|---|---|---|
-| L1 | Fix the rule: R8's store pattern matches `features/*/model/*-store.ts`, as its comment says (rule change: the person approves) | `.dependency-cruiser.cjs` | no | arch:check green with L2's trial | — |
+| L1 | Fix the rule: R8's store pattern is `session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`. **Done** in `chore/tighten-arch-rules` (folded into the R8 tightening) | `.dependency-cruiser.cjs` | no | arch:check green with L2's trial | — |
 | L2 | Move Type: `ChatImage`, `ThreadItem`, `HostId`, new `ThreadRecord` to `features/threads/model/types.ts`; `session-store.ts` re-exports them (expand) | `session-store.ts`, new `types.ts` | no (one file) | typecheck, arch:check (tried: green) | L1 |
 | L3 | Merge the characterization suite (`test/refactor-baseline`, commit `f98bbfe`) | `apps/desktop/tests/baseline/*` | — | its own run | — |
 | L3b | Change the suite's `storeState()`/`selectors()` to read threads through the L4 API and build the same `sessions` shape, so snapshots survive the move. Snapshot files must not change | `tests/baseline/desktop-replay.scenario.ts` | no | snapshots byte-identical | L3, L4 |
-| L4 | Branch by Abstraction 1: `features/threads/model/threads.ts` read API over `session-store` (`getThreads`, `getThread`, `useThreads`, `useThread`, `getTranscript`, `useTranscript`, `subscribeThreads`), returning `Session[]`; `features/threads/{index,model/index,api/index,ui/index}.ts` | new files | no | typecheck, arch:check (tried: green) | L2 |
+| L4 | Branch by Abstraction 1: `features/threads/model/selectors.ts`, the read API over `session-store` (`getThreads`, `getThread`, `useThreads`, `useThread`, `getTranscript`, `useTranscript`, `subscribeThreads`), returning `Session[]`; it imports only readers (`getState`, `useStore`, `subscribeStore`), as R8 allows a selector module. `features/threads/{index,model/index,api/index,ui/index}.ts` name their exports (no `export *`, R7) | new files | no | typecheck, arch:check (R8 selector rules) | L2 |
 | L5a | Branch by Abstraction 2: readers in `lib/`, `chat-*.ts`, `side-chat-actions.ts`, `manager/` onto the API | ~15 files | **yes** (ts-morph; regex trial rewrote 39 files across L5a–c) | baseline 01–04, 13; typecheck | L4 |
 | L5b | Same for `components/sidebar`, `inbox`, `status-bar`, `CommandPalette`, `AgentDashboard`, `layout-preview` | ~15 files | **yes** | baseline 02, 13, selectors snapshot | L4 |
 | L5c | Same for `native-chat/`, `ThreadView.tsx`, `right-sidebar/`, `tab-layout/`, `FloatingWorkspace`, `WorkspaceWindow`, `workflows/`, `bots/`, `automations/` | ~20 files | **yes** + ~10 mixed selectors by hand | baseline 02–04, 09, 14 | L4 |
 | L6 | Branch by Abstraction 2 for transcripts: `.items`/`.loaded` readers onto `getTranscript`/`useTranscript` | 9 files, 22 sites (`ThreadView.tsx` 12) | no (varied shapes) | baseline 03, 04, 09 | L4 |
-| L7 | Split Phase: `updateThreadRecord(id, patch)` and `updateTranscript(id, change)` in the threads model (still writing `session-store`); split the 33 `updateSession` sites, mixed ones into two calls in one `batchUpdates`; then remove `updateSession` (contract) | `chat-actions.ts`, `daemon-connection.ts`, `chat-transcript.ts`, `chat-rename-archive.ts`, `chat-seen.ts`, `side-chat-actions.ts`, `session-store.ts` | partly (pure `items:` writes) | baseline 04–09 | L4 |
+| L7 | Split Phase: `updateThreadRecord(id, patch)` and `updateTranscript(id, change)` defined **in `session-store.ts`**, which owns the state until L18 (a non-selector model file may not write another store, R8); split the 33 `updateSession` sites, mixed ones into two calls in one `batchUpdates`; then remove `updateSession` (contract). L18 moves both writers into the new stores and rewrites their importers by codemod | `chat-actions.ts`, `daemon-connection.ts`, `chat-transcript.ts`, `chat-rename-archive.ts`, `chat-seen.ts`, `side-chat-actions.ts`, `session-store.ts` | partly (pure `items:` writes) | baseline 04–09 | L4 |
 | L8 | Move Module: `chat-transcript.ts` (`applyChatUpdate`, notices, `appendText`/`upsertTool` callers) to `features/threads/model/transcript-updates.ts`; old path re-exports until importers move | `chat-transcript.ts`, its importers | **yes** (ts-morph `move`) | baseline 03, 04 | L7 |
 | L9 | Parallel Change: a `pendingSend` per thread replaces `SendsInFlight` and the window's status writes; shown status (`working` while a send is pending and the daemon has not reported the turn) is computed in the read API, so readers do not change. `beginSend`/`endSend`/`resumeTurn` set and clear `pendingSend`; the two reverts in `sendPrompt` and the one in `resumeTurn` go. Unit tests ported from `lib/sends-in-flight` | `session-store.ts`, `daemon-connection.ts`, `chat-actions.ts`, `lib/sends-in-flight.ts`, `features/threads/model/` | no | baseline 05, 06, 07, 08; new unit tests | L7 |
 | L10 | Replace Write with Query: `needs-you` while the transcript holds an unanswered approval, computed in the read API; `requestPermission` stops writing `status` | `daemon-connection.ts`, `features/threads/model/threads.ts` | no | baseline 09, 15 | L9, L6 |
-| L11 | Parallel Change: one optimistic overlay per thread (`pending: { title?, archived?, options?, seenAt? }`) cleared by the daemon's next list, replacing record writes in rename, archive, options, seen (**decision needed**, below) | `chat-rename-archive.ts`, `chat-actions.ts`, `chat-seen.ts` | no | baseline 02; new unit tests | L7 |
+| L11 | Parallel Change (decision D1): one optimistic overlay per thread (`pending: { title?, archived?, options?, seenAt? }`), kept apart from the daemon's facts; a field's overlay clears when the daemon reports that field. Replaces the record writes in rename, archive, options and seen | `chat-rename-archive.ts`, `chat-actions.ts`, `chat-seen.ts`, `session-store.ts` | no | baseline 02; new unit tests | L7 |
 | L12 | Extract Function + Move Function: from `mergeSessions`/`removeSession`, the transitions (`onSessionTransition`), `unread` marks, the "Worked for Ns" notice, the front tab following a moved chat, carrying open chats into window tabs and the front tab after a removal, into `app/thread-reactions.ts`, run on a "thread list applied (prev, next)" hook | `session-store.ts`, new `app/thread-reactions.ts`, `agent-notifications.ts`, `lib/tray-sync.ts`, `chat-actions.ts` | no | baseline 02, 04, 05, 13; unread and frontTab in the selectors snapshot | L4 |
-| L13 | Move Function `previewSession`, `selectSession` to `app/thread-navigation.ts` (re-exported from `session-store.ts`, then importers moved by codemod, 15 files); Introduce Parameter: `workspaceOfKnownTab`, `selectWorkspace`, `focusTab` get thread lookups from an injected resolver, as `setTabScopeResolver` does today | `session-store.ts`, new `app/thread-navigation.ts`, 15 importers | **yes** (import rewrite) | baseline 02, 14 | L4 |
-| L14 | Move Function: `forgetHost` and `setHarnessState` stop filtering `sessions`; the threads model prunes a forgotten host's threads and a deleted worktree's threads on the same events | `session-store.ts`, `features/threads/model/threads.ts`, `daemon-connection.ts`, `RelaySetupDialog.tsx`, `lib/project-add-completion.ts` | no | baseline 13, 15 | L4 |
-| L15 | Branch by Abstraction 1–2 for the daemon link: `daemon/events.ts` (to-be location) carries `_harness/sessions/changed`, `session/update`, the session list at connect, `requestPermission` and "link dropped"; `daemon-connection.ts` publishes instead of calling thread writers; `features/threads/model/thread-events.ts` subscribes. Must not add a `daemon-connection → features/` edge (R5) | `daemon-connection.ts`, new `daemon/events.ts`, new `thread-events.ts` | no | baseline 01–05, 09, 15; arch:check R5 not above 9 | L7 |
+| L13 | Move Function: `previewSession`, `selectSession`, `selectWorkspace`, `focusTab` and `workspaceOfKnownTab` from `session-store.ts` to the coordinator `app/thread-navigation.ts`, which reads threads and layout and writes layout (re-exported from `session-store.ts` first, then importers moved by codemod, ~35 files). No injected resolver: a callback installed at run time to dodge an import is forbidden without an accepted decision (rule tightening, item 5) | `session-store.ts`, new `app/thread-navigation.ts`, importers | **yes** (import rewrite) | baseline 02, 14 | L4 |
+| L14 | Move Function: `forgetHost` and `setHarnessState` stop filtering `sessions`; the coordinator `app/host-reactions.ts` prunes a forgotten host's threads and a deleted worktree's threads on the same calls (until L18 it writes `session-store`, after it the threads store) | `session-store.ts`, new `app/host-reactions.ts`, `daemon-connection.ts`, `RelaySetupDialog.tsx`, `lib/project-add-completion.ts` | no | baseline 13, 15 | L4 |
+| L15 | Branch by Abstraction 1–2 for the daemon link: the typed bus `daemon/events.ts` (rule R11 in [rules](../rules.md): one `DaemonEvents` map from protocol types, `on<E>(event, handler)`, no string names or `any`) carries `_harness/sessions/changed`, `session/update`, the session list at connect, `requestPermission` and "link dropped"; `daemon-connection.ts` publishes instead of calling thread writers; the coordinator `app/thread-events.ts` subscribes (it moves into `features/threads/model/` after L18, once it writes only threads stores). Must not add a `daemon-connection → features/` edge (R5). **Adds R11's guards**: `daemon/events.typecheck.ts` with `@ts-expect-error` for an unknown event, a wrong payload and an `any` handler, and the source rule against a second bus | `daemon-connection.ts`, new `daemon/events.ts`, `daemon/events.typecheck.ts`, `app/thread-events.ts`, `scripts/arch/source-rules.ts` | no | baseline 01–05, 09, 15; arch:check R5 not above 9; the type test | L7 |
 | L16 | Move Function: `sendPrompt`, `cancelTurn`, `answerPermission`, create, load and close of a thread from `daemon-connection.ts` to `features/threads/api/`; `daemon-connection.ts` re-exports until importers move | `daemon-connection.ts`, new `features/threads/api/*.ts`, importers | **yes** (ts-morph move + import rewrite) | baseline 05–09; arch:check R6 count not up | L15, L10 |
 | L17 | Branch by Abstraction 3: `model/threads-store.ts` (records + `pendingSend` + overlay, restored from `lib/host-snapshots`) and `model/transcript-store.ts` (keyed by thread, append per chunk) on `createExternalStore`, with unit tests; not wired yet | new files | no | new unit tests | L2 |
 | L18 | Branch by Abstraction 4: the read API, write API and `thread-events.ts` switch to the new stores; `session-store` stops being written for threads | `features/threads/model/*` | no | **all 15 baseline steps unchanged**; a preview: stream a turn, approve, send while idle | L5a–c, L6, L8, L11–L17 |
@@ -196,13 +196,13 @@ L5 batches and L13 both touch `session-store.ts` importers; L13 only rewrites `s
 - **3 workers at most** (read, write and reaction lanes) from wave 3; the rest is one worker.
 - The person merges each branch; each is small enough for its gate to judge it fully.
 
-# Decisions for the person
+# Decisions
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | The window also writes a thread's title, archived flag, options and `seenAt` before the daemon confirms (L11) | a) one optimistic overlay per thread, cleared by the next daemon list; b) allow these four writes as local actions in the threads model | a: one rule ("records come from the daemon; the window only overlays"), same mechanism as `pendingSend` |
-| D2 | Codemods for L5, L8, L13, L16, L20 | a) add `ts-morph` as a root dev dependency (own commit); b) regex scripts + typecheck as the gate | a: it also removes unused imports and rewrites import paths safely; the regex trial left 24 errors in 39 files |
-| D3 | L1 changes a CI rule | approve the narrowed R8 pattern | approve: it matches the rule's comment and the design ("stores do not import stores", not "model files") |
+| D1 | The window also writes a thread's title, archived flag, options and `seenAt` before the daemon confirms (L11) | a) one optimistic overlay per thread, cleared by the daemon's fact; b) allow these four writes as local actions in the threads model | **Decided 2026-12-03: a** |
+| D2 | Codemods for L5, L8, L13, L16, L20 | a) add `ts-morph` as a root dev dependency (own commit); b) regex scripts + typecheck as the gate | **Decided 2026-12-03: a** (added in `chore/tighten-arch-rules`) |
+| D3 | L1 changes a CI rule | approve the narrowed R8 pattern | **Decided 2026-12-03: approved**, with R8 tightened further ([decision](../../decisions/refactor-rule-tightening.md)) |
 
 # Not covered here
 
