@@ -91,3 +91,37 @@ describe("the thread's last reply", () => {
     expect(threadExcerpt("  ")).toBeNull();
   });
 });
+
+// docs/specs/workflows-in-chat.md
+describe("workflow and run mentions", () => {
+  const RUN = "019997f1-7895-48c8-a185-8fca7f58773c";
+  const withRun = (run: Awaited<ReturnType<NonNullable<MentionLookup["run"]>>>): MentionLookup => ({ ...lookup(), run: async () => run });
+
+  test("a workflow names its id and the tools that use it", async () => {
+    expect(await expandThreadMentions("Run @workflow:%E7%A7%BB%E6%A4%8D%E3%83%AB%E3%83%BC%E3%83%97:%20%E5%85%B1%E9%80%9A#wf-1 again", lookup())).toBe(
+      "Run `移植ループ: 共通` (workflow) again\n\nWorkflow `移植ループ: 共通` is workflow `wf-1` of this project; list_workflows with includeGraph shows its steps, run_workflow starts it.",
+    );
+  });
+
+  test("a run on this host says its state, its step and what it waits for", async () => {
+    const text = await expandThreadMentions(
+      `What about @run:Lane%20D#${RUN} ?`,
+      withRun({ status: "waiting", step: "Ask the person", waitingFor: "Stop\n the full test run?" }),
+    );
+    expect(text).toBe(
+      `What about \`Lane D\` (workflow run) ?\n\nRun \`${RUN}\` of workflow \`Lane D\`: waiting, on step \`Ask the person\`, waiting for: "Stop the full test run?"; read it with the harness get_workflow_run tool.`,
+    );
+  });
+
+  test("a run not known here still names its id", async () => {
+    expect(await expandThreadMentions(`@run:Lane%20D#${RUN}`, withRun(null))).toBe(
+      `\`Lane D\` (workflow run)\n\nRun \`${RUN}\` of workflow \`Lane D\`; read it with the harness get_workflow_run tool.`,
+    );
+  });
+
+  test("the prompt is looked at only when it holds one", () => {
+    expect(mentionsSidebar([{ type: "text", text: `see @run:x#${RUN}` }])).toBe(true);
+    expect(mentionsSidebar([{ type: "text", text: "see @workflow:x#a" }])).toBe(true);
+    expect(mentionsSidebar([{ type: "text", text: "mail me@run.example" }])).toBe(false);
+  });
+});

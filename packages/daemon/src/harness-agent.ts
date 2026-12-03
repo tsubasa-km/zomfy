@@ -16,6 +16,7 @@ import {
   TURN_RECOVERY_META,
   TURN_RECOVERY_NOTIFICATIONS,
   WRAP_UP_HINT,
+  MENTION_HINT,
   chatAgentLabel,
   normalizeWrapUp,
   isUntitledChat,
@@ -139,6 +140,12 @@ export function createHarnessAgent(
       projectPath: (name) =>
         (projects.find((p) => (p.displayName ?? p.name) === name) ?? projects.find((p) => p.name === name))?.path ?? null,
       threadLastReply: async (id) => (sessions.get(id) ? lastReply(await sessions.transcript(id)) : null),
+      run: async (id) => {
+        const run = await ctx.services.workflowRun?.(id);
+        if (!run) return null;
+        const step = run.workflow.nodes.find((n) => n.id === run.currentNodeId)?.label ?? null;
+        return { status: run.status, step, waitingFor: run.waiting?.secret ? null : (run.waiting?.question ?? null) };
+      },
     };
   };
   /** Until when the chat's prompt cache stays warm, counted from now (docs/specs/composer-waiting-glow.md). */
@@ -501,6 +508,8 @@ export function createHarnessAgent(
         quickChat || splits.isHelper(session.id) ? null : projectToolsOffNote(projectOfSession(session.id)),
         // A chat's turns end with the person; a helper's and a step's end with whoever started them.
         splits.isHelper(session.id) || stepTurns.has(session.id) ? null : WRAP_UP_HINT,
+        // Mentions the chat's replies may carry as chips (docs/specs/workflows-in-chat.md).
+        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : MENTION_HINT,
       ]
         .filter((p): p is string => !!p)
         .join("\n\n") || null
@@ -511,7 +520,9 @@ export function createHarnessAgent(
   function agentInstructions(sessionId: string): string | null {
     const session = sessions.get(sessionId);
     if (!session) return null;
-    if (session.role === "manager") return MANAGER_SYSTEM_PROMPT;
+    if (session.role === "manager") return `${MANAGER_SYSTEM_PROMPT}
+
+${MENTION_HINT}`;
     if (workspaces.isScratch(session.workspaceId)) return QUICK_CHAT_SYSTEM_PROMPT;
     return worktreeInstructions(sessionId);
   }
@@ -796,7 +807,9 @@ export function createHarnessAgent(
         // A manager bot's chat runs the Manager's own tools without asking, as the Manager chat does.
         allowedTools: autoAllowedManagerTools(managerBot ? "manager" : session.role, MANAGER_MCP_SERVER_NAME),
         ...(session.role === "manager"
-          ? { appendSystemPrompt: MANAGER_SYSTEM_PROMPT }
+          ? { appendSystemPrompt: `${MANAGER_SYSTEM_PROMPT}
+
+${MENTION_HINT}` }
           : quickChat
             ? { appendSystemPrompt: QUICK_CHAT_SYSTEM_PROMPT }
             : worktreePrompt
