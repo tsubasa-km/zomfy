@@ -58,6 +58,9 @@ shape, position and motion, and keep text to content. The `human-first-ui` skill
 A change that restructures more than one module (a refactor, a split, a move, new boundaries) follows
 the `structured-refactor` skill (`.claude/skills/`): map and measure first, let the person decide the
 design in ADRs, encode the rules before moving code, and move in small, named, scripted steps.
+The dependency rules and size budget run as `bun run arch:check` (in CI after typecheck); a failure
+prints the fix. The rules, their baselines and how to lower them are in
+[docs/refactor/rules.md](docs/refactor/rules.md).
 
 # Branches
 
