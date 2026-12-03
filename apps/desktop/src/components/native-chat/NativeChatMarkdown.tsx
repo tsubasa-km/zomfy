@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { MENTION_TITLE, mentionFromLink, parseChatMentions, type ChatMention } from '@/lib/chat-mentions'
 import { openChatMention } from '@/lib/chat-attachments'
 import { NativeChatCodeBlock } from './NativeChatCodeBlock'
-import { NativeChatPathCode, NativeChatPathImages, imagePathsIn } from './NativeChatPathCode'
+import { NativeChatPathCode, NativeChatPathImages, imagePathsIn, localImagePath } from './NativeChatPathCode'
 import { RunMentionChip, WorkflowMentionChip } from './NativeChatWorkflowMentions'
 import { looksLikeFilePath } from '@/lib/link-targets'
 import { linkScope } from '@/lib/link-targets'
@@ -154,9 +154,30 @@ function remarkChatMentions({ agent = false }: { agent?: boolean } = {}) {
   return visit
 }
 
-const PLAIN_PLUGINS = [remarkGfm]
-const PERSON_PLUGINS = [remarkGfm, remarkChatMentions]
-const AGENT_PLUGINS: NonNullable<React.ComponentProps<typeof Markdown>['remarkPlugins']> = [remarkGfm, [remarkChatMentions, { agent: true }]]
+/**
+ * A Markdown image of a local file (`![flow](C:/out/flow.png)`) cannot load in the page: the
+ * sanitizer drops its address, and the page could not read the file anyway. It becomes the file's
+ * path as inline code instead: a link that opens the image, which also shows under the message like
+ * the images a path in backticks names.
+ */
+function remarkLocalImages() {
+  const visit = (node: MdNode): void => {
+    if (!node.children) return
+    node.children = node.children.map((child): MdNode => {
+      if (child.type === 'image' && child.url) {
+        const path = localImagePath(child.url)
+        if (path) return { type: 'inlineCode', value: path }
+      }
+      visit(child)
+      return child
+    })
+  }
+  return visit
+}
+
+const PLAIN_PLUGINS = [remarkGfm, remarkLocalImages]
+const PERSON_PLUGINS = [remarkGfm, remarkLocalImages, remarkChatMentions]
+const AGENT_PLUGINS: NonNullable<React.ComponentProps<typeof Markdown>['remarkPlugins']> = [remarkGfm, remarkLocalImages, [remarkChatMentions, { agent: true }]]
 
 /** Parsing is the costly part of a chat's render, so a message is parsed again only when it changes. */
 export const NativeChatMarkdown = React.memo(ChatMarkdown)
