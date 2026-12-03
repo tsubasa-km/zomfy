@@ -1,7 +1,6 @@
 import { toast } from 'sonner'
-import { getState, isFloating, selectSession, showQuickStart } from '@/session-store'
+import { getState, inWindowTabs, selectSession, showQuickStart } from '@/session-store'
 import { closeWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
-import { WINDOW_ROLE } from '@/lib/window-role'
 import { t } from '@/i18n/i18n'
 
 // "Send, then a new thread" (docs/specs/send-and-new-thread.md): a send made with Shift leaves its
@@ -10,8 +9,9 @@ import { t } from '@/i18n/i18n'
 
 /** Whether a thread in this workspace can be left for New thread after a send. */
 export function canLeaveForNewThread(workspaceId: string, sideChat: boolean): boolean {
-  // Only the main window's main view: side chats, the floating panel and popped-out workspaces stay.
-  return WINDOW_ROLE === 'main' && !sideChat && !isFloating(workspaceId) && getState().activeWorkspaceId === workspaceId
+  // Only the main window's tabs, in any of its panes: side chats, the floating panel and
+  // popped-out workspaces stay. Every pane's button shows it while Shift is held, not only the focused one's.
+  return !sideChat && inWindowTabs(workspaceId)
 }
 
 /** Offers the thread just sent to, for a sender who wants to watch it after all. */
