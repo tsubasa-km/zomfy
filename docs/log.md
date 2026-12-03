@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-03
+* **Creation**: desktop as-is maps, draft: [measurements](refactor/as-is/desktop-measurements.md) (import graph, 4 cycles, hotspots, change coupling), [components](refactor/as-is/desktop-components.md) (areas and their dependencies), [client state](refactor/as-is/desktop-state.md) (every store, its writers, readers and daemon events) and [daemon-connection and chat-actions](refactor/as-is/desktop-daemon-connection.md).
 * **Creation**: [Refactoring Zomfy as a whole](research/refactoring-approach.md), draft: measured hotspots and central modules, the human techniques for mapping and restructuring a codebase, the evidence on coding agents and refactoring, and the phased process (baseline, map, design with ADRs, rules first, Mikado plan, small steps, lock in) the `structured-refactor` skill carries.
 
 ## 2026-12-02
