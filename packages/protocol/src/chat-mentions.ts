@@ -85,3 +85,41 @@ export function runMention(workflowName: string, runId: string): string {
 
 /** Appended to a chat's instructions: how an agent writes the mentions Zomfy draws as chips. Fixed text, so the prompt cache holds. */
 export const MENTION_HINT = `Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.`
+
+/** What a mention reads as in plain text: its sigil and its label; a file or folder by its path. */
+function plainMention(kind: MentionLinkKind, ref: string, label: string): string {
+  const sigil = mentionSigil(kind)
+  return `${sigil}${kind === 'file' || kind === 'folder' ? ref : label || ref}`
+}
+
+/** The older tokens (`@thread:<title>#<id>`, `@mcp:<server>`, …), which still parse. */
+const LEGACY_TOKEN = /(?<=^|\s)@(project|thread|workflow|run|worktree|branch|mcp|file):([^\s@`#]+)(?:#[\w-]+)?/g
+
+function decodePart(encoded: string): string | null {
+  try {
+    const text = decodeURIComponent(encoded)
+    return text.trim() ? text : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The text with every mention as its sigil and label ("#main", "$drawio", "@src/app.ts"), for
+ * wherever a message is shown or sent as plain text: titles, previews, notifications, the relay
+ * (docs/specs/mention-sigils.md).
+ */
+export function mentionsToPlainText(text: string): string {
+  if (!text.includes('zomfy://') && !text.includes('@')) return text
+  let out = ''
+  let at = 0
+  for (const link of parseMentionLinks(text)) {
+    out += text.slice(at, link.from) + plainMention(link.kind, link.ref, link.label)
+    at = link.to
+  }
+  out += text.slice(at)
+  return out.replace(LEGACY_TOKEN, (whole, kind: string, encoded: string) => {
+    const name = decodePart(encoded)
+    return name ? plainMention(kind as MentionLinkKind, name, name) : whole
+  })
+}
