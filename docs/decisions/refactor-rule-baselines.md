@@ -30,3 +30,6 @@ not approve anything itself.
    under `features/`; from then on they come back under R10.
 4. R7 is widened: anything outside a feature (`session-store`, `stores/`, `lib/`, `components/`, …)
    imports a feature only through its `index.ts`.
+5. R4 is widened the same way (the person, later on 2026-12-03): anything in the daemon outside
+   `contexts/` (`app/`, `transport/`, handlers, `adapters/`, today's flat modules) imports a context
+   only through its `index.ts` (`R4-outside-contexts-through-index`, baseline 0).
