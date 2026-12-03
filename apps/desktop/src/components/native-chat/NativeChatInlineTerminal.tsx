@@ -3,7 +3,8 @@ import { MessageSquarePlus, SquareArrowOutUpRight, SquareTerminal, X } from 'luc
 import { closeTerminal } from '@/daemon-connection'
 import { openInlineTerminalAsTab } from '@/lib/terminal-command-run'
 import { attachTerminal } from '@/lib/chat-attachments'
-import { getState, useStore } from '@/session-store'
+import { useStore } from '@/session-store'
+import { getThread } from '@/features/threads'
 import { TerminalView } from '@/components/TerminalView'
 import { NativeChatCommandRunContext } from './NativeChatRunCommandButton'
 import { t } from '@/i18n/i18n'
@@ -22,7 +23,7 @@ export function NativeChatInlineTerminal({ blockKey }: { blockKey: string }) {
 
   // A mention of a saved snapshot, not the text: the agent reads only as much of it as it needs.
   const addToChat = () => {
-    const chat = getState().sessions.find((s) => s.id === runner.sessionId)
+    const chat = getThread(runner.sessionId)
     if (!chat) return
     setAdding(true)
     void attachTerminal(chat, terminal.id)

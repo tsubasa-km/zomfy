@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Bot as BotIcon, MessageSquarePlus, Plus, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Bot } from '@zomfy/protocol'
-import { useStore } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { botActivity, botBadges, botChats } from '@/lib/bot-state'
 import { openBot, selectBot, setBotsPageOpen, startBotChat, useBots } from '@/stores/bots-store'
 import { openSettings } from '@/stores/app-overlay-store'
@@ -31,7 +31,7 @@ function relative(at: number): string {
 }
 
 function BotRow({ bot }: { bot: Bot }) {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const chats = useMemo(() => botChats(sessions, bot.id), [sessions, bot.id])
   const activity = useMemo(() => botActivity(bot, sessions), [bot, sessions])
   return (

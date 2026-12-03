@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { CornerDownLeft, MessagesSquare, Plus, Undo2 } from 'lucide-react'
 import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId } from '@zomfy/protocol'
 import { ensureSessionLoaded } from '@/daemon-connection'
-import { getState, useStore, type ChatImage } from '@/session-store'
+import { useStore, type ChatImage } from '@/session-store'
+import { getThreads, useThreads } from '@/features/threads'
 import { mainChatOf, sendToMainChat, sideChatOf, startSideChat } from '@/side-chat-actions'
 import { submitPrompt } from '@/chat-actions'
 import { patchChatSession } from '@/stores/chat-store'
@@ -16,7 +17,7 @@ import { t } from '@/i18n/i18n'
 // that sees the main chat's latest messages and leaves that conversation alone.
 
 export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const activeTabs = useStore((s) => s.activeSessionByWorkspace)
   const side = sideChatOf(sessions, workspaceId)
   const main = mainChatOf(sessions, activeTabs, workspaceId)
@@ -38,7 +39,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
     setError(null)
     try {
       await startSideChat(main, agent, SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES)
-      const started = sideChatOf(getState().sessions, workspaceId)
+      const started = sideChatOf(getThreads(), workspaceId)
       if (!started) throw new Error(t('The side chat did not start.'))
       patchChatSession(sideChatDraftId(workspaceId), { draft: '', draftImages: [] })
       submitPrompt(started.id, text, images)

@@ -1,7 +1,8 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { ensureSessionLoaded } from '@/daemon-connection'
-import { getState, sidebarWorkspaceId, usePaneSidebarWorkspaceId, useStore } from '@/session-store'
+import { sidebarWorkspaceId, usePaneSidebarWorkspaceId, useStore } from '@/session-store'
+import { getThread } from '@/features/threads'
 import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { paneSidebarKey } from '@/stores/pane-sidebar-store'
 import { QuickStart } from '@/components/QuickStart'
@@ -210,7 +211,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // A thread dragged from the left sidebar opens as a tab the same way; a project card shows that
   // project here (docs/specs/project-drag-to-panes.md), in the window's panes only.
   const droppedChat = (item: DragItem) => {
-    const session = item.sessionId ? getState().sessions.find((s) => s.id === item.sessionId) : undefined
+    const session = item.sessionId ? getThread(item.sessionId) : undefined
     return session && !session.sideOf && tabScope(session.workspaceId) === tabScope(workspaceId) ? session : null
   }
   const droppedProject = (item: DragItem): ProjectOnHost[] | null =>

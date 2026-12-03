@@ -42,11 +42,10 @@ import {
   canRenameTab,
   closeWorkspaceTabs,
   duplicateBrowserTab,
-  moveToDrawer,
-  moveToTabStrip,
   workspaceOfTab,
   type WorkspaceTab
 } from './workspace-tab-model'
+import { moveToDrawer, moveToTabStrip } from './drawer-tab-moves'
 import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/workspace-window'
 import { closeGroup, splitTabTo } from './tab-group-commands'
 import { shortcutLabel } from './tab-shortcuts'

@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { canLeaveForNewThread, leaveChatForNewChat } from '@/lib/chat-after-send'
 import type { Session } from '@/session-store'
-import { useChatSession, useChatStore } from '@/stores/chat-store'
+import { useChatSession } from '@/stores/chat-store'
+import { useComposerCatalog } from './use-composer-catalog'
 import {
   appendToDraft,
   isWorking,
@@ -42,6 +43,7 @@ import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/session-store'
+import { getTranscript } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
 import { getBots, startBotChat } from '@/stores/bots-store'
@@ -76,20 +78,7 @@ export const NativeChatComposer = memo(
 
 function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const { usage, queue } = useChatSession(session.id)
-  const catalog = useChatStore((s) => s.catalogs[session.workspaceId])
-  // Models are the account's, not the folder's: when this folder's probe failed, another folder's list on the host serves.
-  const hostWorkspaces = useStore((s) => allWorkspaces(s).filter((w) => w.hostId === session.hostId).map((w) => w.id).join(','))
-  const fallbackModels = useChatStore(
-    (s) =>
-      hostWorkspaces
-        .split(',')
-        .map((id) => s.catalogs[id]?.value?.models)
-        .find((m) => m && m.length > 0) ??
-      Object.values(s.catalogs)
-        .map((c) => c.value?.models)
-        .find((m) => m && m.length > 0) ??
-      null
-  )
+  const { catalog, fallbackModels } = useComposerCatalog(session)
   const working = isWorking(session)
   // Stop was pressed and the agent is still winding down: the button says so instead of seeming dead.
   const stopping = useStopping(session.id)
@@ -138,7 +127,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     // Claude's guess at the next prompt shows in the empty composer.
     suggestion: working ? null : (session.promptSuggestion ?? null),
     // Read when asked: the composer does not render with each streamed chunk of the transcript.
-    history: () => sentPrompts(getState().sessions.find((s) => s.id === session.id)?.items ?? []),
+    history: () => sentPrompts(getTranscript(session.id)),
     onSubmit: submit
   })
   const { draft, draftImages, sendKey, suggestion } = composer

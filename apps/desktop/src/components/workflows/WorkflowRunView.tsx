@@ -5,7 +5,8 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS, localOnlySteps, runResumable, workflowCycles, workflowScorecard, type WorkflowCycle, type WorkflowRun, type WorkflowRunStep } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { resumeWorkflowRun } from '@/lib/run-interruptions'
-import { selectSession, useStore } from '@/session-store'
+import { selectSession } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { openWorkflows } from '@/stores/workflows-store'
 import type { HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { Button } from '@/components/ui/button'
@@ -37,9 +38,9 @@ const useDark = () => useSyncExternalStore(subscribeDark, () => document.documen
 
 /** Steps whose chat is waiting on an approval: the run looks busy but stands still until the person answers. */
 function useAskingSteps(run: WorkflowRun): Set<string> {
-  const asking = useStore((s) =>
+  const asking = useThreads((threads) =>
     run.steps
-      .filter((step) => step.endedAt === null && step.sessionIds.some((id) => s.sessions.find((x) => x.id === id)?.status === 'needs-you'))
+      .filter((step) => step.endedAt === null && step.sessionIds.some((id) => threads.find((x) => x.id === id)?.status === 'needs-you'))
       .map((step) => step.id)
       .join(',')
   )

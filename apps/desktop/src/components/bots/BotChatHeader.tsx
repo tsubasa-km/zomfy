@@ -1,7 +1,8 @@
 import { ArrowUpRight, MessageSquarePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BotChatFrom } from '@zomfy/protocol'
-import { useStore, type Session } from '@/session-store'
+import { type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { botFromLink } from '@/lib/bot-state'
 import { openExternalUrl } from '@/lib/link-routing'
 import { showThread } from '@/chat-actions'
@@ -22,7 +23,7 @@ const SOURCE_LABELS: Record<BotChatFrom['source'], string> = {
 }
 
 function FromLine({ from }: { from: BotChatFrom }) {
-  const origin = useStore((s) => (from.fromSessionId ? s.sessions.find((x) => x.id === from.fromSessionId) : undefined))
+  const origin = useThreads((threads) => (from.fromSessionId ? threads.find((x) => x.id === from.fromSessionId) : undefined))
   if (from.source === 'zomfy') {
     if (!from.fromSessionId) return null
     return (

@@ -18,6 +18,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
 import { allWorkspaces, useStore, type HostId, type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { t } from '@/i18n/i18n'
 
 /** Chats and terminals offered, newest first; the rest stay reachable by dragging their tabs in. */
@@ -204,7 +205,7 @@ function ConnectorItems({
 
 /** Other chats and terminals, each attached as a snapshot. */
 function SnapshotItems({ session }: { session: Session }) {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const terminals = useStore((s) => s.terminals)
   const hosts = useStore((s) => s.hosts)
   const workspaceName = useMemo(() => {
