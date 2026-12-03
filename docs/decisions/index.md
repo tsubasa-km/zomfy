@@ -9,3 +9,4 @@
 * [Refactor: the protocol as per-context modules changed by expand/contract](refactor-protocol.md) - per-context protocol modules, expand/contract, unused items removed
 * [Refactor: how the dependency rules are enforced](refactor-enforcement.md) - rules in CI as warnings with a baseline, dependency-cruiser or our own checker
 * [Refactor: what to restructure first](refactor-order.md) - desktop state first, then the daemon API, the daemon root and ports, the protocol and renames
+* [Refactor: stricter architecture rules](refactor-rule-tightening.md) - baselines only go down, cross-store reads only in selectors, no export *, no SDK types out of adapters, exceptions only through accepted decisions
