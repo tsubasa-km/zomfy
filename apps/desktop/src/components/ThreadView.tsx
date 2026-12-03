@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
-import { allWorkspaces, markSeen, openEditorTab, useStore, type Session, type ThreadItem } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allWorkspaces, markSeen, openEditorTab, useStore, type Session } from '@/session-store'
+import { usePendingApproval } from '@/components/thread-approval'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
@@ -76,17 +76,6 @@ import { letsGoOfBottom, stickAfterScroll, type ScrollInput } from '@/components
 const TRANSCRIPT_OUTER_CLASS = 'px-3 pt-10 pb-10 sm:px-4'
 const TRANSCRIPT_COLUMN_CLASS = 'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-5 px-[5px]'
 const isMac = navigator.userAgent.includes('Mac')
-
-type PendingPermission = Extract<ThreadItem, { kind: 'permission' }>
-
-function isPendingPermission(item: ThreadItem): item is PendingPermission {
-  return item.kind === 'permission' && item.chosen === null
-}
-
-/** The first chat working for `parentId` (a helper, a workflow's step, a chat its agent started) with an unanswered ask, if any. */
-function helperAsking(sessions: Session[], parentId: string): Session | undefined {
-  return sessions.find((child) => child.parentId === parentId && child.items.some(isPendingPermission))
-}
 
 /** `onSendToMain`: a side chat's hand-off of a message or selection to the main chat's composer. */
 export function ThreadView({ session, onSendToMain }: { session: Session; onSendToMain?: (text: string) => void }) {
@@ -227,11 +216,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
     return () => observer.disconnect()
   }, [empty])
 
-  const ownPermission = session.items.findLast(isPendingPermission)
-  // A helper working for this thread (split_work's parts, a workflow's steps) asks here, so the
-  // person answers in the thread they talk to instead of opening the helper's chat.
-  const helper = useThreads((threads) => (ownPermission ? undefined : helperAsking(threads, session.id)))
-  const helperPermission = helper?.items.find(isPendingPermission)
+  const { ownPermission, helper, helperPermission } = usePendingApproval(session)
   const pendingPermission = ownPermission ?? helperPermission
   // Whose turn it is decides the one place that glows (docs/specs/composer-waiting-glow.md).
   const quietAfter = useQuietAfterHours()
