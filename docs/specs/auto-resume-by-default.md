@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: A chat stopped by a usage limit resumes by itself unless the person says no
-description: "Resume automatically when the limit resets" is on by default; a turn that hits a usage limit schedules the resume in the daemon at once, and turning the checkbox off in a chat keeps that chat's later limits off until it is turned on again.
+description: The "Resume automatically when the limit resets" checkbox is on by default; a turn that hits a usage limit schedules the resume in the daemon at once, and turning the checkbox off in a chat keeps that chat's later limits off until it is turned on again.
 status: stable
 x-zomfy-implementation: done
 tags: [daemon, chat, usage-limits]
