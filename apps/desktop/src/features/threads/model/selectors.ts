@@ -1,0 +1,49 @@
+// The threads feature's read API (plan step L4, Branch by Abstraction step 1). Thread records and their
+// transcripts still live in session-store; every reader goes through these functions, so step L18 can
+// move the state into the feature's own stores without touching the readers again.
+// A selector module only reads (rule R8): no writer of session-store is imported here.
+
+import { getState, subscribeStore, useStore, type Session } from '@/session-store'
+import type { ThreadItem } from './types'
+
+/** Every thread this window knows, oldest first. */
+export function getThreads(): Session[] {
+  return getState().sessions
+}
+
+export function getThread(id: string): Session | undefined {
+  return getState().sessions.find((s) => s.id === id)
+}
+
+/**
+ * Subscribes to a value derived from the threads. As with `useStore`, `select` must return the same
+ * value (by `Object.is`) while nothing it reads changed: pick existing objects, don't build new ones.
+ */
+export function useThreads<T>(select: (threads: Session[]) => T): T {
+  return useStore((s) => select(s.sessions))
+}
+
+export function useThread(id: string): Session | undefined {
+  return useStore((s) => s.sessions.find((x) => x.id === id))
+}
+
+const NO_ITEMS: ThreadItem[] = []
+
+/** The transcript this window has for a thread; empty while it is not loaded. */
+export function getTranscript(id: string): ThreadItem[] {
+  return getThread(id)?.items ?? NO_ITEMS
+}
+
+export function useTranscript(id: string): ThreadItem[] {
+  return useStore((s) => s.sessions.find((x) => x.id === id)?.items ?? NO_ITEMS)
+}
+
+/** Whether this window has a thread's transcript (created here, or replayed). */
+export function isTranscriptLoaded(id: string): boolean {
+  return getThread(id)?.loaded ?? false
+}
+
+/** Called after any change to the threads (and, until L18, to anything else in session-store). */
+export function subscribeThreads(listener: () => void): () => void {
+  return subscribeStore(listener)
+}
