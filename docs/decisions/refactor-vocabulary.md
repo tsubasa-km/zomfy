@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Refactor: one word per thing"
-description: "Proposed: thread for a conversation, workspace for a split area, worktree/folder for places on disk, forge for GitHub/GitLab, and the other renames the glossary lists."
-status: draft
+description: "thread for a conversation, workspace for a split area, worktree/folder for places on disk, forge for GitHub/GitLab, and the other renames the glossary lists."
+status: stable
 tags: [refactoring, vocabulary]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -25,11 +25,11 @@ area of the window; the code says `Workspace` for a folder or worktree.
 
 # Decision
 
-Open. Recommended: A, with the renames done last (phase 5 tail), by codemod, once boundaries exist.
+Accepted 2026-12-03: A, with the renames done last (phase 5 tail), by codemod, once boundaries exist.
 
 # Consequences
 
-- The [to-be glossary](../refactor/to-be/design.md#1-glossary-proposed--decision) becomes the
+- The [to-be glossary](../refactor/to-be/design.md#1-glossary-decision) becomes the
   ubiquitous language; AGENTS.md points to it.
 - Protocol method names change through expand/contract; persisted data keeps its keys or gets a
   migration.

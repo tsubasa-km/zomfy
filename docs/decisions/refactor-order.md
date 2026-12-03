@@ -2,7 +2,7 @@
 type: Decision
 title: "Refactor: what to restructure first"
 description: "Proposed order: baseline tests, rules as warnings with two reference implementations, then desktop state, the desktop daemon API, the daemon root and agent ports, and last the protocol modules and renames."
-status: draft
+status: stable
 tags: [refactoring, plan]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -24,7 +24,7 @@ making changes.
 
 # Decision
 
-Open. Recommended: A. Feature work stays limited to small fixes until the desktop state step is merged.
+Accepted 2026-12-03: A. Feature work stays limited to small fixes until the desktop state step is merged.
 
 # Consequences
 

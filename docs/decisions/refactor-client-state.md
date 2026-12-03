@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Refactor: one owner per piece of client state"
-description: "Proposed: split session-store into stores owned by features, keep transcripts in their own store keyed by thread, let only daemon events write daemon facts, compute derived values in selectors, and pick one store mechanism."
-status: draft
+description: "split session-store into stores owned by features, keep transcripts in their own store keyed by thread, let only daemon events write daemon facts, compute derived values in selectors, and pick one store mechanism."
+status: stable
 tags: [refactoring, desktop, state]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -32,7 +32,7 @@ importers and 69 exports, ~45 for single features (S1). A streamed chunk replace
 
 # Decision
 
-Open. Recommended: mechanism A (or B if the person prefers a known library), transcripts A, and the
+Accepted 2026-12-03: mechanism A (the in-house `createExternalStore`), transcripts A, and the
 ownership table in [the design](../refactor/to-be/design.md#5-who-owns-each-piece-of-state).
 
 # Consequences

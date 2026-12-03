@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Refactor: the protocol as per-context modules changed by expand/contract"
-description: "Proposed: each context declares its methods and notifications in its own protocol module, registered without editing index.ts; every change goes expand/contract; unused items are removed."
-status: draft
+description: "each context declares its methods and notifications in its own protocol module, registered without editing index.ts; every change goes expand/contract; unused items are removed."
+status: stable
 tags: [refactoring, protocol]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -25,7 +25,7 @@ together across three packages 39–77% of the time.
 
 # Decision
 
-Open. Recommended: A now; B context by context when a store's split shows it is needed.
+Accepted 2026-12-03: A now; B context by context when a store's split shows it is needed.
 
 # Consequences
 

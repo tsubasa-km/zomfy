@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Refactor: the desktop as feature folders with a daemon API and an event bus"
-description: "Proposed: features/<context>/{ui,model,api} with one public index.ts each, a daemon/ module that only connects and publishes events, and no component calling harnessRequest directly."
-status: draft
+description: "features/<context>/{ui,model,api} with one public index.ts each, a daemon/ module that only connects and publishes events, and no component calling harnessRequest directly."
+status: stable
 tags: [refactoring, desktop, architecture]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -25,7 +25,7 @@ sits in a 13-module cycle ([details](../refactor/as-is/desktop-daemon-connection
 
 # Decision
 
-Open. Recommended: A. B's extra layers (widgets/entities) don't pay for an app with one main screen.
+Accepted 2026-12-03: A. B's extra layers (widgets/entities) don't pay for an app with one main screen.
 
 # Consequences
 
