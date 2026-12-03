@@ -10,7 +10,7 @@ import { WORKFLOW_META,
   type PromptOrigin,
   type TurnResumeKind
 } from '@zomfy/protocol'
-import { updateSession, type ChatImage, type ThreadItem } from '@/session-store'
+import { updateTranscript, type ChatImage, type ThreadItem } from '@/session-store'
 import { getThreads } from '@/features/threads'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
@@ -70,29 +70,26 @@ export function applyChatUpdate({ sessionId, update }: acp.SessionNotification):
     }
     case 'plan':
       // An ACP plan is the whole list each time, as a TodoWrite call is; it reads as one.
-      updateSession(sessionId, (s) => ({
-        ...s,
-        items: [
-          ...s.items,
-          {
-            kind: 'tool',
-            id: `plan:${s.items.length}`,
-            title: t('Plan'),
-            toolKind: 'think',
-            toolName: 'TodoWrite',
-            status: 'completed',
-            input: { todos: update.entries.map((e) => ({ content: e.content, status: e.status })) },
-            output: '',
-            parentId: null
-          }
-        ]
-      }))
+      updateTranscript(sessionId, (items) => [
+        ...items,
+        {
+          kind: 'tool',
+          id: `plan:${items.length}`,
+          title: t('Plan'),
+          toolKind: 'think',
+          toolName: 'TodoWrite',
+          status: 'completed',
+          input: { todos: update.entries.map((e) => ({ content: e.content, status: e.status })) },
+          output: '',
+          parentId: null
+        }
+      ])
       break
     case 'notice': {
       const turnEnd = turnEndMeta(update._meta)
       const runId = update._meta?.[WORKFLOW_META.run]
       // Transcripts written before the daemon closed them still hold the stopped turn's open calls.
-      if (turnEnd) updateSession(sessionId, (s) => ({ ...s, items: stopOpenTools(s.items) }))
+      if (turnEnd) updateTranscript(sessionId, (items) => stopOpenTools(items))
       pushItem(sessionId, {
         kind: 'notice',
         text: agentSwitchText(update._meta) ?? update.title,
@@ -103,30 +100,28 @@ export function applyChatUpdate({ sessionId, update }: acp.SessionNotification):
       break
     }
     case 'compaction_update':
-      updateSession(sessionId, (s) => {
-        const index = s.items.findIndex((i) => i.kind === 'compaction' && i.id === update.compactionId)
+      updateTranscript(sessionId, (before) => {
+        const index = before.findIndex((i) => i.kind === 'compaction' && i.id === update.compactionId)
         const item: ThreadItem = { kind: 'compaction', id: update.compactionId, status: update.status }
-        if (index === -1) return { ...s, items: [...s.items, item] }
-        const items = s.items.slice()
+        if (index === -1) return [...before, item]
+        const items = before.slice()
         items[index] = item
-        return { ...s, items }
+        return items
       })
       break
   }
 }
 
 function pushItem(sessionId: string, item: ThreadItem): void {
-  updateSession(sessionId, (s) => ({ ...s, items: [...s.items, item] }))
+  updateTranscript(sessionId, (items) => [...items, item])
 }
 
 /** Streams arrive as many small chunks; merge them into the trailing item of the same kind. */
 function appendText(id: string, kind: 'user' | 'agent' | 'thought', text: string): void {
-  updateSession(id, (s) => {
-    const last = s.items.at(-1)
-    if (last?.kind === kind) {
-      return { ...s, items: [...s.items.slice(0, -1), { kind, text: last.text + text }] }
-    }
-    return { ...s, items: [...s.items, { kind, text }] }
+  updateTranscript(id, (items) => {
+    const last = items.at(-1)
+    if (last?.kind === kind) return [...items.slice(0, -1), { kind, text: last.text + text }]
+    return [...items, { kind, text }]
   })
 }
 
@@ -135,8 +130,8 @@ function upsertTool(
   toolId: string,
   patch: Partial<Extract<ThreadItem, { kind: 'tool' }>>
 ): void {
-  updateSession(id, (s) => {
-    const index = s.items.findIndex((item) => item.kind === 'tool' && item.id === toolId)
+  updateTranscript(id, (before) => {
+    const index = before.findIndex((item) => item.kind === 'tool' && item.id === toolId)
     if (index === -1) {
       const item: ThreadItem = {
         kind: 'tool',
@@ -148,12 +143,12 @@ function upsertTool(
         output: '',
         ...patch
       }
-      return { ...s, items: [...s.items, item] }
+      return [...before, item]
     }
-    const items = s.items.slice()
+    const items = before.slice()
     const current = items[index]
     if (current?.kind === 'tool') items[index] = { ...current, ...patch }
-    return { ...s, items }
+    return items
   })
 }
 
@@ -166,8 +161,8 @@ function appendUserContent(
   meta: Record<string, unknown> | null | undefined
 ): void {
   if (content.type !== 'text' && content.type !== 'image') return
-  updateSession(sessionId, (s) => {
-    const last = s.items.at(-1)
+  updateTranscript(sessionId, (items) => {
+    const last = items.at(-1)
     const same = last?.kind === 'user' && (messageId === undefined || last.messageId === messageId)
     const base: Extract<ThreadItem, { kind: 'user' }> =
       same && last?.kind === 'user'
@@ -177,7 +172,7 @@ function appendUserContent(
       content.type === 'text'
         ? { ...base, text: base.text ? `${base.text}\n${content.text}` : content.text }
         : { ...base, images: [...(base.images ?? []), { mimeType: content.mimeType, data: content.data }] }
-    return { ...s, items: same ? [...s.items.slice(0, -1), next] : [...s.items, next] }
+    return same ? [...items.slice(0, -1), next] : [...items, next]
   })
 }
 

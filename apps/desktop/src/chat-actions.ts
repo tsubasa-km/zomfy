@@ -5,9 +5,11 @@ import { keepTab } from '@/stores/tab-layout-store'
 import { cancelTurn, continueChatInTerminal, ensureSessionLoaded, harnessRequest, openClaudeSignIn, reloadSessionTranscript, sendPrompt } from '@/daemon-connection'
 import {
   addSession,
+  batchUpdates,
   onSessionTransition,
   selectSession,
-  updateSession,
+  updateThreadRecord,
+  updateTranscript,
   type ChatImage,
   type Session
 } from '@/session-store'
@@ -163,11 +165,11 @@ export async function setSessionOptions(sessionId: string, options: Partial<Sess
   if (!target?.options) return
   const previous = target.options
   // The pick shows at once; the daemon's broadcast confirms or reverts it.
-  updateSession(sessionId, (s) => ({ ...s, options: { ...previous, ...options } }))
+  updateThreadRecord(sessionId, { options: { ...previous, ...options } })
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetOptions, { sessionId, options }, target.hostId)
   } catch {
-    updateSession(sessionId, (s) => ({ ...s, options: previous }))
+    updateThreadRecord(sessionId, { options: previous })
   }
 }
 
@@ -176,18 +178,15 @@ export async function setAgentOption(sessionId: string, optionId: string, value:
   const target = session(sessionId)
   const previous = target?.agentState
   if (!target || !previous) return
-  updateSession(sessionId, (s) => ({
-    ...s,
-    agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) }
-  }))
+  updateThreadRecord(sessionId, { agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) } })
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value }, target.hostId)
   } catch (error) {
-    updateSession(sessionId, (s) => ({
-      ...s,
-      agentState: previous,
-      items: [...s.items, { kind: 'notice', text: t("Couldn't change that option: {error}", { error: String(error) }), severity: 'error' }]
-    }))
+    const text = t("Couldn't change that option: {error}", { error: String(error) })
+    batchUpdates(() => {
+      updateThreadRecord(sessionId, { agentState: previous })
+      updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
+    })
   }
 }
 
@@ -268,10 +267,7 @@ export async function continueInTerminal(sessionId: string): Promise<void> {
   try {
     await continueChatInTerminal(source.id, source.hostId)
   } catch (error) {
-    updateSession(sessionId, (s) => ({
-      ...s,
-      items: [...s.items, { kind: 'notice', text: error instanceof Error ? error.message : String(error), severity: 'error' }]
-    }))
+    updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text: error instanceof Error ? error.message : String(error), severity: 'error' }])
   }
 }
 
@@ -284,7 +280,7 @@ export async function signInToClaude(sessionId: string): Promise<void> {
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     const text = t("Couldn't open Claude's sign-in: {error}. Run `claude auth login` in a terminal on this host, then try again.", { error: reason })
-    updateSession(sessionId, (s) => ({ ...s, items: [...s.items, { kind: 'notice', text, severity: 'error' }] }))
+    updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
   }
 }
 
@@ -294,7 +290,7 @@ export async function forkChat(sessionId: string, fromMessageId?: string): Promi
   if (!source) return
   const reason = forkUnavailableReason(source)
   if (reason) {
-    updateSession(sessionId, (s) => ({ ...s, items: [...s.items, { kind: 'notice', text: reason, severity: 'error' }] }))
+    updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text: reason, severity: 'error' }])
     return
   }
   try {
@@ -306,7 +302,7 @@ export async function forkChat(sessionId: string, fromMessageId?: string): Promi
     openSession(info, source.hostId)
   } catch (error) {
     const text = t("Couldn't fork this thread: {error}", { error: error instanceof Error ? error.message : String(error) })
-    updateSession(sessionId, (s) => ({ ...s, items: [...s.items, { kind: 'notice', text, severity: 'error' }] }))
+    updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
   }
 }
 
@@ -365,7 +361,7 @@ if (import.meta.env.DEV) {
 
 function noteFailure(sessionId: string, what: string, error: unknown): void {
   const text = `${what}: ${error instanceof Error ? error.message : String(error)}`
-  updateSession(sessionId, (s) => ({ ...s, items: [...s.items, { kind: 'notice', text, severity: 'error' }] }))
+  updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
 }
 
 /** Continue / Retry / Resume: the daemon re-sends an unanswered prompt, else asks the agent to go on. */
@@ -373,11 +369,11 @@ export async function resumeTurn(sessionId: string, kind: Exclude<TurnResumeKind
   const target = session(sessionId)
   if (!target) return
   // Shown at once; the daemon's broadcast confirms (or the failure below reverts) it.
-  updateSession(sessionId, (s) => ({ ...s, status: 'working', turnStartedAt: Date.now() }))
+  updateThreadRecord(sessionId, { status: 'working', turnStartedAt: Date.now() })
   try {
     await harnessRequest(HARNESS_METHODS.sessionResumeTurn, { sessionId, kind }, target.hostId)
   } catch (error) {
-    updateSession(sessionId, (s) => ({ ...s, status: target.status, turnStartedAt: null }))
+    updateThreadRecord(sessionId, { status: target.status, turnStartedAt: null })
     noteFailure(sessionId, t("Couldn't pick this thread back up"), error)
   }
 }

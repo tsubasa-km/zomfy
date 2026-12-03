@@ -721,7 +721,7 @@ const sendsInFlight = new SendsInFlight()
 export function beginSend(id: string): symbol {
   const now = Date.now()
   const token = sendsInFlight.start(id, now)
-  updateSession(id, (s) => ({ ...s, status: 'working', turnStartedAt: now }))
+  updateThreadRecord(id, { status: 'working', turnStartedAt: now })
   return token
 }
 
@@ -738,13 +738,23 @@ export function endSend(id: string, token: symbol, apply: boolean): void {
   if (session.status !== next.status) for (const listener of transitionListeners) listener({ session: next, from: session.status, to: next.status })
 }
 
-export function updateSession(id: string, change: (s: Session) => Session): void {
+function changeSession(id: string, change: (s: Session) => Session): void {
   set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? change(s) : s)) })
+}
+
+/** Changes fields of a thread's record (status, title, options…); never its transcript. */
+export function updateThreadRecord(id: string, patch: Partial<ThreadRecord>): void {
+  changeSession(id, (s) => ({ ...s, ...patch }))
+}
+
+/** Changes a thread's transcript; never its record. */
+export function updateTranscript(id: string, change: (items: ThreadItem[]) => ThreadItem[]): void {
+  changeSession(id, (s) => ({ ...s, items: change(s.items) }))
 }
 
 /** A replay rebuilds the transcript; an approval asked before it (a workflow or automation turn) must survive it. */
 export function markLoaded(id: string): void {
-  updateSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
+  changeSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
 }
 
 /** Highest-priority status across a workspace's sessions, ordered like Orca's card overlay. */

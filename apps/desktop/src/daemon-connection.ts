@@ -75,7 +75,8 @@ import {
   selectWorkspace,
   setHarnessState,
   setTerminals,
-  updateSession,
+  updateThreadRecord,
+  updateTranscript,
   upsertHost,
   type ChatImage,
   type DaemonVerdict,
@@ -612,9 +613,9 @@ function applyReplay(sessionId: string, buffered: acp.SessionNotification[], thr
     markLoaded(sessionId);
     for (const notification of spliced) applyChatUpdate(notification);
     // Approvals still waiting go back under the replayed history, where the live turn is.
-    updateSession(sessionId, (s) => {
-      const open = (i: (typeof s.items)[number]) => i.kind === "permission" && i.chosen === null;
-      return { ...s, items: [...s.items.filter((i) => !open(i)), ...s.items.filter(open)] };
+    updateTranscript(sessionId, (items) => {
+      const open = (i: (typeof items)[number]) => i.kind === "permission" && i.chosen === null;
+      return [...items.filter((i) => !open(i)), ...items.filter(open)];
     });
   });
 }
@@ -715,12 +716,11 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
     conn = await requireConnection(session.hostId);
   } catch (error) {
     endSend(sessionId, send, false);
-    updateSession(sessionId, (s) => ({
-      ...s,
-      status: before,
-      turnStartedAt: null,
-      items: [...s.items, { kind: "notice", text: t("{error}: not sent. Your message is back in the box.", { error: describeError(error) }), severity: "error" }],
-    }));
+    const text = t("{error}: not sent. Your message is back in the box.", { error: describeError(error) });
+    batchUpdates(() => {
+      updateThreadRecord(sessionId, { status: before, turnStartedAt: null });
+      updateTranscript(sessionId, (items) => [...items, { kind: "notice", text, severity: "error" }]);
+    });
     return false;
   }
   try {
@@ -736,7 +736,7 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
     // at work, or it was stopped while waiting on a merge): the message goes back into the box.
     if (promptNotSent(reply._meta)) {
       endSend(sessionId, send, false);
-      updateSession(sessionId, (s) => ({ ...s, status: before, turnStartedAt: null }));
+      updateThreadRecord(sessionId, { status: before, turnStartedAt: null });
       return false;
     }
     endSend(sessionId, send, true);
@@ -745,13 +745,11 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
     // The link dropped, not the turn: it goes on there, and the reconnect replays what it did.
     if (conn.signal.aborted) return true;
     // The daemon records a failed turn's error before replying; only a failure to reach it is new.
-    updateSession(sessionId, (s) => {
-      if (latestTurnEnd(s.items)) return { ...s, turnStartedAt: null };
-      return {
-        ...s,
-        turnStartedAt: null,
-        items: [...s.items, { kind: "notice", text: describeError(error), severity: "error" }],
-      };
+    batchUpdates(() => {
+      updateThreadRecord(sessionId, { turnStartedAt: null });
+      updateTranscript(sessionId, (items) =>
+        latestTurnEnd(items) ? items : [...items, { kind: "notice", text: describeError(error), severity: "error" }],
+      );
     });
   }
   return true;
@@ -776,10 +774,7 @@ export function answerPermission(requestId: string, optionId: string | null, ans
   // A card this window drew whose ask is gone (a reloaded module): nobody waits on it any more.
   for (const s of getState().sessions) {
     if (!s.items.some((i) => i.kind === "permission" && i.requestId === requestId && i.chosen === null)) continue;
-    updateSession(s.id, (x) => ({
-      ...x,
-      items: x.items.map((i) => (i.kind === "permission" && i.requestId === requestId ? { ...i, chosen: EXPIRED_APPROVAL } : i)),
-    }));
+    updateTranscript(s.id, (items) => items.map((i) => (i.kind === "permission" && i.requestId === requestId ? { ...i, chosen: EXPIRED_APPROVAL } : i)));
   }
   return false;
 }
@@ -794,11 +789,10 @@ async function requestPermission(
   // Answered elsewhere while this window was still catching up: nothing to draw.
   if (askId && resolvedAsks.has(`${hostId} ${askId}`)) return { outcome: { outcome: "cancelled" } };
   const requestId = crypto.randomUUID();
-  updateSession(params.sessionId, (s) => ({
-    ...s,
-    status: "needs-you",
-    items: [
-      ...s.items,
+  batchUpdates(() => {
+    updateThreadRecord(params.sessionId, { status: "needs-you" });
+    updateTranscript(params.sessionId, (items) => [
+      ...items,
       {
         kind: "permission",
         requestId,
@@ -808,19 +802,16 @@ async function requestPermission(
         options: params.options,
         chosen: null,
       },
-    ],
-  }));
+    ]);
+  });
   return new Promise((resolve) => {
     pendingPermissions.set(requestId, { sessionId: params.sessionId, hostId, ...(askId ? { askId } : {}), settle: (optionId, answers) => {
       if (!pendingPermissions.delete(requestId)) return;
-      updateSession(params.sessionId, (s) => ({
-        ...s,
-        items: s.items.map((item) =>
-          item.kind === "permission" && item.requestId === requestId
-            ? { ...item, chosen: optionId ?? EXPIRED_APPROVAL, ...(optionId && answers ? { answers } : {}) }
-            : item,
-        ),
-      }));
+      updateTranscript(params.sessionId, (items) => items.map((item) =>
+        item.kind === "permission" && item.requestId === requestId
+          ? { ...item, chosen: optionId ?? EXPIRED_APPROVAL, ...(optionId && answers ? { answers } : {}) }
+          : item,
+      ));
       resolve({
         outcome: optionId ? { outcome: "selected", optionId } : { outcome: "cancelled" },
         ...(optionId && answers ? { _meta: { [CHAT_META.answers]: { answers } satisfies QuestionAnswers } } : {}),
