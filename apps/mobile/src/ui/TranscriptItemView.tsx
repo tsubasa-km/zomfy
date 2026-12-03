@@ -1,3 +1,5 @@
+// The phone shows no chips: a mention reads as its sigil and label (docs/specs/mention-sigils.md).
+import { mentionsToPlainText } from '@zomfy/protocol'
 import { memo, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
@@ -48,20 +50,20 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
       return (
         <View style={local.userBubble}>
           <Text style={shared.text} selectable>
-            {item.text}
+            {mentionsToPlainText(item.text)}
           </Text>
         </View>
       )
     case 'agent':
       return (
         <Text style={[shared.text, local.agent]} selectable>
-          {item.text}
+          {mentionsToPlainText(item.text)}
         </Text>
       )
     case 'thought':
       return (
         <Collapsible line={t('Thinking')} mark="∴" markColor={colors.muted}>
-          {() => <Text style={[shared.muted, local.italic]}>{clip(item.text)}</Text>}
+          {() => <Text style={[shared.muted, local.italic]}>{clip(mentionsToPlainText(item.text))}</Text>}
         </Collapsible>
       )
     case 'tool': {
@@ -127,7 +129,7 @@ function NextSteps({ card }: { card: WrapUpCard }) {
           <Text style={local.stepNumber}>{i + 1}</Text>
           <View style={local.actionBody}>
             <Text style={[shared.text, local.action]} selectable>
-              {step.owner === 'person' ? step.text : `${step.owner}: ${step.text}`}
+              {mentionsToPlainText(step.owner === 'person' ? step.text : `${step.owner}: ${step.text}`)}
             </Text>
             {step.command ? <ActionCommand command={step.command} /> : null}
           </View>
@@ -136,7 +138,7 @@ function NextSteps({ card }: { card: WrapUpCard }) {
       {card.question ? (
         <View style={[local.question, yours.length === 0 && local.first]}>
           <Text style={[shared.text, local.action]} selectable>
-            {card.question.text}
+            {mentionsToPlainText(card.question.text)}
           </Text>
           <Text style={shared.muted}>{card.question.options.join(' · ')}</Text>
         </View>
@@ -145,7 +147,7 @@ function NextSteps({ card }: { card: WrapUpCard }) {
         <View key={`a${i}`} style={[shared.row, local.top, forPerson && i === 0 && local.agentFirst]}>
           <Text style={local.agentMark}>↳</Text>
           <Text style={[shared.muted, local.agentStep]} selectable>
-            {step.text}
+            {mentionsToPlainText(step.text)}
           </Text>
         </View>
       ))}

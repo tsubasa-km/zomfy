@@ -347,6 +347,17 @@ describe('talking to a bot from Zomfy', () => {
 })
 
 describe('deliveries', () => {
+  test('a reply reaches the source with its mentions as sigil and label (mention-sigils.md)', async () => {
+    const hub = await fakeHub()
+    const s = makeService()
+    const bot = await s.service.create(reviewer)
+    await online(s, hub)
+    s.chats.onRun = async () => ({ stopReason: 'end_turn', text: 'Merged [main](zomfy://branch/main) per [Fix cart](zomfy://thread/t-1).' })
+    hub.push(delivery('start', bot))
+    await eventually(() => hub.eventsOf('reply').length === 1, 5000, 'reply')
+    expect(hub.eventsOf('reply')[0]).toMatchObject({ outcome: 'answered', text: 'Merged #main per #Fix cart.' })
+  })
+
   test('a start opens one bot chat, runs one turn and sends one reply; replayed, it runs nothing again', async () => {
     const hub = await fakeHub()
     const s = makeService()

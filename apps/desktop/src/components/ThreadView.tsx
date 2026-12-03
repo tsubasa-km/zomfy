@@ -19,7 +19,7 @@ import {
   submitPrompt
 } from '@/chat-actions'
 import { addTodo } from '@/stores/inbox-store'
-import { chatAgentLabel, nextWakeUpAt } from '@zomfy/protocol'
+import { chatAgentLabel, mentionsToPlainText, nextWakeUpAt } from '@zomfy/protocol'
 import { latestTurnEnd } from '@/chat-transcript'
 import { askInSideChat } from '@/side-chat-actions'
 import { NativeChatUsageLimitBanner } from '@/components/native-chat/NativeChatTurnRecovery'
@@ -242,7 +242,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const railItems = useMemo(
     (): RailItem[] =>
       model.rows.flatMap((row, index) =>
-        row.kind === 'user' ? [{ id: `${session.id}:${index}`, text: row.item.text.slice(0, 1000).replace(/\s+/g, ' ').slice(0, 200) }] : []
+        row.kind === 'user' ? [{ id: `${session.id}:${index}`, text: mentionsToPlainText(row.item.text.slice(0, 1000)).replace(/\s+/g, ' ').slice(0, 200) }] : []
       ),
     [model.rows, session.id]
   )
