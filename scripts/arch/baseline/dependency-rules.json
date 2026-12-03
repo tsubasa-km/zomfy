@@ -55,6 +55,10 @@
     "severity": "warn",
     "entries": []
   },
+  "R4-outside-contexts-through-index": {
+    "severity": "warn",
+    "entries": []
+  },
   "R5-desktop-daemon-imports-no-store-or-feature": {
     "severity": "warn",
     "entries": [

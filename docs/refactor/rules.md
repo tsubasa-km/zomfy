@@ -56,6 +56,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **9** (`session-store` and 8 stores) |
 | R6 | `R6-only-feature-api-requests` | importing the to-be `desktop/src/daemon/request.ts` outside `features/*/api/` | 0 (no `daemon/` yet) |
 | R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
+| R4 | `R4-outside-contexts-through-index` | daemon code outside `contexts/` importing a context other than through its `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-outside-features-through-index` | code in `apps/desktop/src` outside `features/` importing a feature other than through its top-level `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
 | R7 | `R7-shared-imports-no-feature` | `desktop/src/shared/` importing `features/`, `components/` or a store | 0 |

@@ -102,6 +102,16 @@ module.exports = {
       to: { path: `${DAEMON}contexts/(?!$1/)[^/]+/(?!index\\.ts$)` },
     },
     {
+      name: 'R4-outside-contexts-through-index',
+      severity: 'warn',
+      comment:
+        'R4: code outside a daemon context (app/, transport/, handlers, adapters/, the flat modules of today, ...) ' +
+        "imports a context only through its index.ts. Export what you need from that context's index.ts by name. " +
+        DECISIONS + ' See docs/decisions/refactor-rule-baselines.md.',
+      from: { path: DAEMON, pathNot: `${DAEMON}contexts/` },
+      to: { path: `${DAEMON}contexts/[^/]+/(?!index\.ts$)` },
+    },
+    {
       name: 'R5-desktop-daemon-imports-no-store-or-feature',
       severity: 'warn',
       comment:
