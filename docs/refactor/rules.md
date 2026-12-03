@@ -25,7 +25,8 @@ prints the rule's fix and links the decision.
 | Piece | File |
 |---|---|
 | Module rules R1–R8 (dependency-cruiser) | `.dependency-cruiser.cjs` |
-| Runner, identifier rules (R6 today, R9), baseline compare | `scripts/arch/rules.ts` |
+| Runner and baseline compare | `scripts/arch/rules.ts` |
+| Source rules (identifiers and syntax: R6 today, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
 | Size budget R10 | `scripts/arch/size-budget.ts` |
 | Baselines | `scripts/arch/baseline/dependency-rules.json`, `scripts/arch/baseline/size-budget.json` |
 
@@ -49,7 +50,9 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-shared-imports-no-feature` | `desktop/src/shared/` importing `features/`, `components/` or a store | 0 |
-| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*` except the `external-store` kit, `features/*/model/*`) importing a store | **27** |
+| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **25** |
+| R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
+| R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
 | R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
 | R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere | **37** files (may not grow) |
 
@@ -83,8 +86,8 @@ Update the table above when a count changes.
 
 When a rule's baseline reaches 0:
 
-1. In `.dependency-cruiser.cjs` (R1–R8) or in `IDENTIFIER_RULES` of `scripts/arch/rules.ts` (R6 today,
-   R9), change the rule's `severity` from `'warn'` to `'error'`.
+1. In `.dependency-cruiser.cjs` (module rules) or in `SOURCE_RULES` of `scripts/arch/source-rules.ts`
+   (source rules), change the rule's `severity` from `'warn'` to `'error'`.
 2. Run `bun run arch:check`. A rule at `error` fails on every violation, baseline or not, and
    `--update` refuses to record violations of it.
 3. Mark the rule "error" in the table above.
@@ -95,9 +98,11 @@ file leaves its baseline when it is split under budget and `arch:baseline` is ru
 
 # What is not encoded
 
-- **Identifier rules are text scans.** R6 (today) matches `import { … harnessRequest … } from`; R9
-  matches the word `localStorage` outside comments. A known file that adds more uses does not fail;
-  the count is per file.
+- **Source rules read syntax, not types.** R6 (today) catches named, aliased and namespace imports and
+  re-exports of `harnessRequest` from `daemon-connection.ts`; R9 catches the identifier or string
+  `localStorage`. A known file that adds more uses does not fail; the count is per file.
+- **R8 tells a reader from a writer by its name.** A selector module may import `get*`/`use*`/… from a
+  store; a writer named like a reader would pass. Name writers as writers.
 - **R6's to-be rule assumes the request function lives in `apps/desktop/src/daemon/request.ts`.**
   Rename the path in `.dependency-cruiser.cjs` if the reference implementation picks another file.
 - **R10 skips translation tables** (`apps/desktop/src/i18n/`), which grow with every feature by design,

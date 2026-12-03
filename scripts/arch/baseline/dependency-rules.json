@@ -70,9 +70,7 @@
     "apps/desktop/src/stores/inbox-store.ts -> apps/desktop/src/session-store.ts",
     "apps/desktop/src/stores/new-thread-store.ts -> apps/desktop/src/stores/settings-store.ts",
     "apps/desktop/src/stores/project-catalog-store.ts -> apps/desktop/src/session-store.ts",
-    "apps/desktop/src/stores/prompt-queue.ts -> apps/desktop/src/stores/chat-store.ts",
     "apps/desktop/src/stores/sidebar-store.ts -> apps/desktop/src/session-store.ts",
-    "apps/desktop/src/stores/sidebar-store.ts -> apps/desktop/src/stores/list-selection.ts",
     "apps/desktop/src/stores/tasks-store.ts -> apps/desktop/src/session-store.ts",
     "apps/desktop/src/stores/usage-limits-store.ts -> apps/desktop/src/session-store.ts",
     "apps/desktop/src/stores/workflow-agents-store.ts -> apps/desktop/src/session-store.ts",
@@ -80,6 +78,7 @@
     "apps/desktop/src/stores/workflow-runs-store.ts -> apps/desktop/src/session-store.ts",
     "apps/desktop/src/stores/workflows-store.ts -> apps/desktop/src/session-store.ts"
   ],
+  "R8-cross-store-reads-only-in-selectors": [],
   "R6-harnessRequest-only-in-feature-api": [
     "apps/desktop/src/chat-actions.ts",
     "apps/desktop/src/chat-rename-archive.ts",
@@ -191,6 +190,7 @@
     "apps/desktop/src/stores/workflow-experiments-store.ts",
     "apps/desktop/src/stores/workflow-runs-store.ts"
   ],
+  "R8-selectors-read-only": [],
   "R9-localStorage-only-in-persistence": [
     "apps/desktop/src/components/ErrorBoundary.tsx",
     "apps/desktop/src/components/editor/editor-preferences.ts",

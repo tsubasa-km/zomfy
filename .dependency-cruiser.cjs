@@ -2,15 +2,17 @@
 // Decision: docs/decisions/refactor-enforcement.md. Baseline counts and how to run: docs/refactor/rules.md.
 //
 // Every rule starts at severity "warn". Today's violations are recorded in
-// .dependency-cruiser-known-violations.json, and `bun run arch:check` fails only on violations that are
-// not in it. When a rule's baseline reaches 0, set its severity to "error" (see docs/refactor/rules.md).
+// scripts/arch/baseline/dependency-rules.json, and `bun run arch:check` (scripts/arch/rules.ts) fails on
+// any violation that is not in it. When a rule's baseline reaches 0, set its severity to "error" (see
+// docs/refactor/rules.md). Rules change only with the person's agreement
+// (docs/decisions/refactor-rule-tightening.md).
 //
 // Rules about folders that do not exist yet (daemon contexts/ and adapters/, desktop features/ and
 // daemon/) are written for the to-be layout and start applying as code moves there. Where today's code
 // has an equivalent, a second "-today" rule enforces it until the move is done.
 //
-// R9 (localStorage) and the "who imports harnessRequest" half of R6 are about identifiers, not modules,
-// so they live in scripts/arch/source-rules.ts. R10 (size budget) is scripts/arch/size-budget.ts.
+// Rules about identifiers and syntax rather than modules (today's half of R6, R8's read-only selectors,
+// R9, ...) live in scripts/arch/source-rules.ts. R10 (size budget) is scripts/arch/size-budget.ts.
 
 const DECISIONS = 'See docs/refactor/to-be/design.md section 6 and docs/decisions/refactor-enforcement.md.'
 
@@ -26,9 +28,10 @@ const CLAUDE_ADAPTER_TODAY = [
 ]
 const CODEX_ADAPTER_TODAY = [`${DAEMON}codex-app-server[^/]*\\.ts$`] // codex-app-server, -events, -rpc
 
-// A store, today and to-be: the hand-written session store, src/stores/*, and features/*/model/*-store.
-// external-store.ts is the store kit, not a store.
-const STORE = `${DESKTOP}(session-store|stores/(?!external-store\\.)[^/]+|features/[^/]+/model/[^/]+)\\.tsx?$`
+// A store, today and to-be: session-store.ts, stores/*-store.ts and features/*/model/*-store.ts
+// (docs/decisions/refactor-rule-tightening.md). stores/external-store.ts is the store kit, not a store.
+const STORE = `${DESKTOP}(session-store|stores/(?!external-store\\.)[^/]+-store|features/[^/]+/model/[^/]+-store)\\.tsx?$`
+const RULES_CHANGE = 'See docs/decisions/refactor-rule-tightening.md.'
 
 module.exports = {
   forbidden: [
@@ -140,10 +143,22 @@ module.exports = {
       name: 'R8-stores-do-not-import-stores',
       severity: 'warn',
       comment:
-        'R8: a store does not import another store. A reaction across stores goes through the event bus or an ' +
-        'explicit coordinator in app/; derived state is a selector over both, outside either store. ' + DECISIONS,
+        'R8: a store does not import another store, not even for a type (move shared types to the ' +
+        "feature's model/types.ts). A reaction across stores goes through the event bus or an explicit " +
+        'coordinator in app/; a value derived from several stores is a selector in features/*/model/selectors.ts. ' +
+        DECISIONS + ' ' + RULES_CHANGE,
       from: { path: STORE },
       to: { path: STORE },
+    },
+    {
+      name: 'R8-cross-store-reads-only-in-selectors',
+      severity: 'warn',
+      comment:
+        "R8: inside a feature's model/, only selectors.ts reads another feature's (or a legacy) store, and only " +
+        "to read. Put the derived value in features/<feature>/model/selectors.ts; a write to another store is " +
+        'a reaction that belongs in an app/ coordinator or on the event bus. ' + DECISIONS + ' ' + RULES_CHANGE,
+      from: { path: `${DESKTOP}features/([^/]+)/model/`, pathNot: '(-store|/selectors)\\.tsx?$' },
+      to: { path: STORE, pathNot: `${DESKTOP}features/$1/model/` },
     },
   ],
   options: {
