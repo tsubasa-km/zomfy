@@ -1,7 +1,7 @@
 ---
 type: Decision
-title: "Refactor: first baselines of the hidden-dependency rules, and translation tables outside R10"
-description: "The person approved today's 23 dynamic imports and 9 run-time callbacks as the first baselines of R1's new rules, had the 2 SDK type leaks fixed instead of baselined, and exempted translation tables from R10 until they are split per feature."
+title: "Refactor: first baselines of the hidden-dependency rules, translation tables outside R10, and R7 for code outside features"
+description: "The person approved today's 23 dynamic imports and 9 run-time callbacks as the first baselines of R1's new rules, had the 2 SDK type leaks fixed instead of baselined, and exempted translation tables from R10 until they are split per feature, and widened R7 to code outside features."
 status: stable
 tags: [refactoring, ci, architecture]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
@@ -28,3 +28,5 @@ not approve anything itself.
    A new dynamic `import()` needs an `// arch-exception:` comment naming an accepted ADR.
 3. Translation tables (`apps/desktop/src/i18n/`) are exempt from R10 until they are split per feature
    under `features/`; from then on they come back under R10.
+4. R7 is widened: anything outside a feature (`session-store`, `stores/`, `lib/`, `components/`, …)
+   imports a feature only through its `index.ts`.

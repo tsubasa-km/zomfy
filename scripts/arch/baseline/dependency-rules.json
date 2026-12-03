@@ -77,6 +77,10 @@
     "severity": "warn",
     "entries": []
   },
+  "R7-outside-features-through-index": {
+    "severity": "warn",
+    "entries": []
+  },
   "R7-shared-imports-no-feature": {
     "severity": "warn",
     "entries": []

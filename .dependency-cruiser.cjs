@@ -131,6 +131,16 @@ module.exports = {
       to: { path: `${DESKTOP}features/(?!$1/)[^/]+/(?!index\\.tsx?$)` },
     },
     {
+      name: 'R7-outside-features-through-index',
+      severity: 'warn',
+      comment:
+        "R7: code outside a feature (session-store, stores/, lib/, components/, app/, ...) imports a feature only " +
+        "through its index.ts (`@/features/<name>`). Export what you need from that feature's index.ts by name. " +
+        DECISIONS + ' See docs/decisions/refactor-rule-baselines.md.',
+      from: { path: DESKTOP, pathNot: `${DESKTOP}features/` },
+      to: { path: `${DESKTOP}features/[^/]+/(?!index\.tsx?$)` },
+    },
+    {
       name: 'R7-shared-imports-no-feature',
       severity: 'warn',
       comment:
