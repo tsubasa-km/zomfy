@@ -76,7 +76,7 @@ describe('runListEntry', () => {
       'chat-1',
       35 * MIN
     )
-    expect(entry.mention).toBe('@run:移植ループ:%20共通#r-1')
+    expect(entry.mention).toBe('[移植ループ: 共通](zomfy://run/r-1)')
     expect(entry.currentStep).toEqual({ label: 'All tests', startedAt: 10 * MIN, minutes: 25 })
     expect(entry.startedFromThisChat).toBe(true)
     const last = entry.lastStep as { label: string; summary: string }

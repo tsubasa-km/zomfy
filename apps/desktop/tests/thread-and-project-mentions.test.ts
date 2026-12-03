@@ -8,9 +8,9 @@ import { latestProjectThread } from '../src/lib/project-drop.ts'
 const ID = '6f1c2a9e-1111-4222-8333-944455556666'
 
 describe('project and thread mentions', () => {
-  test('a dropped project or thread is written as one word with a space after it', () => {
-    expect(projectMentionText('acp harness')).toBe('@project:acp%20harness ')
-    expect(threadMentionText('Fix #12 @ home', ID)).toBe(`@thread:Fix%20%2312%20%40%20home#${ID} `)
+  test('a dropped project or thread is written as its link with a space after it', () => {
+    expect(projectMentionText('acp harness')).toBe('[acp harness](zomfy://project/acp%20harness) ')
+    expect(threadMentionText('Fix #12 @ home', ID)).toBe(`[Fix #12 @ home](zomfy://thread/${ID}) `)
   })
 
   test('the composer and the bubble read them back as chips with their names', () => {

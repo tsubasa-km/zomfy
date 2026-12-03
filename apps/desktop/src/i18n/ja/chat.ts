@@ -753,5 +753,11 @@ export const CHAT: Record<string, string> = {
   'Move to Tab Strip': 'タブバーへ移動',
   // Workflow and run mentions, and the runs above the composer (docs/specs/workflows-in-chat.md)
   'No workflow runs': 'ワークフローの実行はありません',
-  'Workflow runs of this chat': 'このチャットのワークフローの実行'
+  'Workflow runs of this chat': 'このチャットのワークフローの実行',
+  // Mentions split by sigil (docs/specs/mention-sigils.md)
+  File: 'ファイル',
+  'No skills or connectors': 'スキルもコネクタもありません',
+  'Nothing to mention yet': 'まだメンションできるものがありません',
+  'That worktree is gone.': 'そのワークツリーはもうありません。',
+  'No worktree has that branch checked out.': 'そのブランチをチェックアウトしているワークツリーはありません。'
 }
