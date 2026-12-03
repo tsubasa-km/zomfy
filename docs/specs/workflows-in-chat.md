@@ -3,7 +3,7 @@ type: Spec
 title: Workflows and their runs, handled from the chat
 description: Workflows and workflow runs can be mentioned in the composer and in an agent's reply as chips; a run chip shows the run's state live and opens its card (steps, answer, stop, resume) in place; the harness tools list runs with their state, answer, stop and resume them, so neither the person nor the agent has to leave the chat for the Workflows page or read workflow-runs.json.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, composer, workflows, daemon, harness-tools, mentions]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -47,8 +47,9 @@ Two new kinds, written and drawn like the others (thread-and-project-mentions.md
 | Run | `@run:<workflow name>#<run id>` | a state dot, the workflow's name | the run's card, in a popover beside the chip |
 
 `<name>` is percent-encoded as a thread's title is. The run chip's dot is the run's state, live:
-running (primary, pulsing), waiting for the person (the question colour, filled), done (green),
-failed (red), stopped (a grey ring). The card in the popover is the card a chat shows for a run it
+running (a turning ring), waiting for the person (the question colour, filled, with a halo),
+done (green), failed (red), stopped (a still grey ring), so the states differ in shape as well as
+colour. The card in the popover is the card a chat shows for a run it
 started: the steps with their outcomes, the question and an answer box when it waits, Stop while
 it is live, Resume when it can be resumed, and Open the run (the Workflows page on the run).
 
