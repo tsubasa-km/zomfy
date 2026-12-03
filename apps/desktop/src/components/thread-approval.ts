@@ -1,5 +1,5 @@
 import type { Session, ThreadItem } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { getTranscript, useThreads, useTranscriptWith } from '@/features/threads'
 
 type PendingPermission = Extract<ThreadItem, { kind: 'permission' }>
 
@@ -9,7 +9,7 @@ function isPendingPermission(item: ThreadItem): item is PendingPermission {
 
 /** The first chat working for `parentId` (a helper, a workflow's step, a chat its agent started) with an unanswered ask, if any. */
 function helperAsking(sessions: Session[], parentId: string): Session | undefined {
-  return sessions.find((child) => child.parentId === parentId && child.items.some(isPendingPermission))
+  return sessions.find((child) => child.parentId === parentId && getTranscript(child.id).some(isPendingPermission))
 }
 
 /**
@@ -22,8 +22,8 @@ export function usePendingApproval(session: Session): {
   helper: Session | undefined
   helperPermission: PendingPermission | undefined
 } {
-  const ownPermission = session.items.findLast(isPendingPermission)
+  const ownPermission = useTranscriptWith(session.id, (items) => items.findLast(isPendingPermission))
   const helper = useThreads((threads) => (ownPermission ? undefined : helperAsking(threads, session.id)))
-  const helperPermission = helper?.items.find(isPendingPermission)
+  const helperPermission = useTranscriptWith(helper?.id ?? '', (items) => items.find(isPendingPermission))
   return { ownPermission, helper, helperPermission }
 }

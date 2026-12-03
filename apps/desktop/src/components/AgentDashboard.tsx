@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { allWorkspaces, selectSession, setDashboardOpen, useStore, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { useThreads, useTranscript } from '@/features/threads'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -131,8 +131,9 @@ function AgentCard({
   workspace: string
   host: string
 }) {
-  const lastAgent = session.items.findLast((i) => i.kind === 'agent')
-  const pendingAsk = session.items.findLast((i) => i.kind === 'permission' && !i.chosen)
+  const items = useTranscript(session.id)
+  const lastAgent = items.findLast((i) => i.kind === 'agent')
+  const pendingAsk = items.findLast((i) => i.kind === 'permission' && !i.chosen)
   return (
     <div
       data-dashboard-card={session.id}

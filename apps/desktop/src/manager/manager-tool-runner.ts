@@ -26,7 +26,7 @@ import {
   type Session,
   type ThreadItem
 } from '@/session-store'
-import { getThread, getThreads } from '@/features/threads'
+import { getThread, getThreads, getTranscript } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
 import { projectOfSession } from '@/lib/session-project'
@@ -367,7 +367,7 @@ function sessionSummary(s: Session, callerSessionId: string): Record<string, unk
     status: statusOf(s),
     ...(s.turnStartedAt ? { workingForSeconds: Math.round((Date.now() - s.turnStartedAt) / 1000) } : {}),
     unseenResult: Boolean(state.unread[s.id]),
-    pendingApprovals: pendingApprovalsOf(s).length,
+    pendingApprovals: pendingApprovalsOf(getTranscript(s.id)).length,
     ...(s.id === callerSessionId ? { isYou: true } : {})
   }
 }
@@ -401,7 +401,7 @@ async function readSession(sessionId: string, limit: number): Promise<unknown> {
   const current = requireSession(sessionId)
   return {
     ...sessionSummary(current, ''),
-    items: current.items.slice(-limit).flatMap(describeItem)
+    items: getTranscript(current.id).slice(-limit).flatMap(describeItem)
   }
 }
 
@@ -422,14 +422,14 @@ function describeItem(item: ThreadItem): unknown[] {
   }
 }
 
-function pendingApprovalsOf(session: Session): Extract<ThreadItem, { kind: 'permission' }>[] {
-  return session.items.filter((i): i is Extract<ThreadItem, { kind: 'permission' }> => i.kind === 'permission' && !i.chosen)
+function pendingApprovalsOf(items: ThreadItem[]): Extract<ThreadItem, { kind: 'permission' }>[] {
+  return items.filter((i): i is Extract<ThreadItem, { kind: 'permission' }> => i.kind === 'permission' && !i.chosen)
 }
 
 function listApprovals(sessionId?: string): unknown {
   return getThreads().filter((s) => !sessionId || s.id === sessionId)
     .flatMap((s) =>
-      pendingApprovalsOf(s).map((p) => ({
+      pendingApprovalsOf(getTranscript(s.id)).map((p) => ({
         requestId: p.requestId,
         sessionId: s.id,
         session: s.title,
@@ -566,10 +566,13 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
       const status = settledStatus(id)
       const session = getThread(id)
       if (!session) return { sessionId: id, status: 'gone' }
+      // Kept in case the chat goes while it loads: its last known transcript still answers.
+      const known = getTranscript(id)
       if (status !== 'unverifiable') await ensureSessionLoaded(id).catch(() => undefined)
       const current = getThread(id) ?? session
-      const lastReply = current.items.findLast((i) => i.kind === 'agent')
-      const approvals = pendingApprovalsOf(current)
+      const items = getThread(id) ? getTranscript(id) : known
+      const lastReply = items.findLast((i) => i.kind === 'agent')
+      const approvals = pendingApprovalsOf(items)
       return {
         sessionId: id,
         title: current.title,
@@ -585,7 +588,7 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
 
 function answerApproval(requestId: string, optionId: string): unknown {
   for (const session of getThreads()) {
-    const pending = pendingApprovalsOf(session).find((p) => p.requestId === requestId)
+    const pending = pendingApprovalsOf(getTranscript(session.id)).find((p) => p.requestId === requestId)
     if (!pending) continue
     if (questionsToAnswer(pending).length > 0 && optionId !== QUESTION_OPTION_IDS.skip) {
       throw new ToolError('These are questions for the person, answered in its thread; forward_to_person, or skip them with optionId "reject".')

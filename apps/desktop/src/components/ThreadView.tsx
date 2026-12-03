@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
 import { allWorkspaces, markSeen, openEditorTab, useStore, type Session } from '@/session-store'
+import { useTranscript, useTranscriptLoaded } from '@/features/threads'
 import { usePendingApproval } from '@/components/thread-approval'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { projectOfSession } from '@/lib/session-project'
@@ -99,6 +100,8 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
     message: null
   })
   const [rewindTarget, setRewindTarget] = useState<string | null>(null)
+  const items = useTranscript(session.id)
+  const loaded = useTranscriptLoaded(session.id)
   const working = isWorking(session)
   // ACP has no stable fork or rewind, so other agents' chats go without (as in Orca).
   const claudeOnly = !isExternalAgentSession(session)
@@ -106,9 +109,9 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const running = working || session.turnStartedAt !== null
   // Grouped again on every streamed chunk, but only from the latest prompt on.
   const [buildTranscript] = useState(createTranscriptBuilder)
-  const model = useMemo(() => buildTranscript(session.items, running, session.cwd), [buildTranscript, session.items, running, session.cwd])
+  const model = useMemo(() => buildTranscript(items, running, session.cwd), [buildTranscript, items, running, session.cwd])
   // The latest turn ended short and nothing came after: its row offers Continue or Retry.
-  const turnEnd = running ? null : latestTurnEnd(session.items)
+  const turnEnd = running ? null : latestTurnEnd(items)
   // Runs this chat starts live with the project's main member (workflows are saved there).
   const project = projectOfSession(session)
   const main = project ? mainLocationOf({ hostId: project.hostId, projectId: project.id }) : null
@@ -148,7 +151,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   )
   const limitResetsAt = turnEnd?.reason === 'usage-limit' ? turnEnd.resetsAt : null
   const showLimitBanner = !running && (turnEnd?.reason === 'usage-limit' || Boolean(session.autoResume))
-  const find = useNativeChatFind(columnRef, session.items)
+  const find = useNativeChatFind(columnRef, items)
   const shells = useStore((s) => s.hosts[session.hostId]?.shells)
   // A chat imported from a subfolder runs there: its relative paths start from it.
   const folder = useStore((s) => chatFolderBelow(session.cwd, allWorkspaces(s).find((w) => w.id === session.workspaceId)?.path))
@@ -193,10 +196,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     if (scroller && stick.current && shownRef.current) toLatest(scroller)
-  }, [session.items, session.turnStartedAt])
+  }, [items, session.turnStartedAt])
   // Rows that grow after they render (code, images, a transcript that has just loaded, the
   // composer growing below) keep a transcript followed to the bottom there.
-  const empty = session.loaded && session.items.length === 0 && !running
+  const empty = loaded && items.length === 0 && !running
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
@@ -323,7 +326,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
                 <div className={TRANSCRIPT_OUTER_CLASS}>
                   <BotChatHeader session={session} />
                   <div ref={columnRef} data-native-chat-transcript-column className={TRANSCRIPT_COLUMN_CLASS}>
-                    {!session.loaded && session.items.length === 0 ? <TranscriptLoading /> : null}
+                    {!loaded && items.length === 0 ? <TranscriptLoading /> : null}
                     <NextStepsGlowContext.Provider value={glow?.at === 'next-steps' ? glow.row : null}>
                       <NativeChatTranscriptRows
                         rows={model.rows}
