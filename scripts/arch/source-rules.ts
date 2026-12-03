@@ -4,6 +4,7 @@
 
 import ts from 'typescript'
 import { dirname, posix } from 'node:path'
+import { decisionProblem, exceptionRefs } from './decisions.ts'
 
 export type Severity = 'warn' | 'error'
 
@@ -60,10 +61,161 @@ function walk(node: ts.Node, visit: (node: ts.Node) => void): void {
   node.forEachChild((child) => walk(child, visit))
 }
 
+/** The agents' SDK packages whose types stay inside the adapters (R3). */
+const SDK_PACKAGES = ['@anthropic-ai/claude-agent-sdk']
+const isSdk = (specifier: string) => SDK_PACKAGES.some((p) => specifier === p || specifier.startsWith(`${p}/`))
+
+/** Adapter files: the to-be adapters/ folder and today's adapter files (the R3 allow-list in .dependency-cruiser.cjs). */
+const ADAPTER = /^packages\/daemon\/src\/(adapters\/|claude-[^/]+\.ts$|live-claude-queries\.ts$|codex-app-server[^/]*\.ts$)/
+
+function isExported(node: ts.Node): boolean {
+  return ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+}
+
+/** Names a file imports from the agents' SDKs. */
+function sdkNames(file: SourceFile): Set<string> {
+  const names = new Set<string>()
+  for (const node of importsOf(file)) {
+    const specifier = specifierText(node)
+    if (!specifier || !isSdk(specifier)) continue
+    const clause = node.importClause
+    if (clause?.name) names.add(clause.name.text)
+    const bindings = clause?.namedBindings
+    if (bindings && ts.isNamespaceImport(bindings)) names.add(bindings.name.text)
+    if (bindings && ts.isNamedImports(bindings)) for (const e of bindings.elements) names.add(e.name.text)
+  }
+  return names
+}
+
+function mentions(node: ts.Node, names: Set<string>): boolean {
+  let found = false
+  walk(node, (n) => {
+    if (ts.isIdentifier(n) && names.has(n.text)) found = true
+  })
+  return found
+}
+
+/** A file is exempt from the hidden-dependency rules when it names at least one decision and all are accepted. */
+function exempt(file: SourceFile): boolean {
+  const refs = exceptionRefs(file.text)
+  return refs.length > 0 && refs.every((ref) => decisionProblem(ref) === null)
+}
+
+/**
+ * Exported functions that store one of their parameters in a module-level `let`: a callback slot filled
+ * at run time. Subscriptions that add to a collection and hand back an unsubscribe are not slots.
+ */
+function injectedCallbacks(file: SourceFile): string[] {
+  const slots = new Set<string>()
+  for (const node of file.ast.statements) {
+    if (ts.isVariableStatement(node) && (node.declarationList.flags & ts.NodeFlags.Let) !== 0) {
+      for (const d of node.declarationList.declarations) if (ts.isIdentifier(d.name)) slots.add(d.name.text)
+    }
+  }
+  if (slots.size === 0) return []
+  const aliases = new Map<string, ts.TypeNode>()
+  const interfaces = new Map<string, ts.InterfaceDeclaration>()
+  for (const node of file.ast.statements) {
+    if (ts.isTypeAliasDeclaration(node)) aliases.set(node.name.text, node.type)
+    if (ts.isInterfaceDeclaration(node)) interfaces.set(node.name.text, node)
+  }
+  /** An object type with a method or a function-typed property: a bundle of callbacks. */
+  const hasCallbackMembers = (members: ts.NodeArray<ts.TypeElement>, depth: number): boolean =>
+    members.some((m) => ts.isMethodSignature(m) || (ts.isPropertySignature(m) && isFunctionType(m.type, depth + 1)))
+  /** A function type, a union with one, or a local alias of one. */
+  const isFunctionType = (type: ts.TypeNode | undefined, depth = 0): boolean => {
+    if (!type || depth > 5) return false
+    if (ts.isFunctionTypeNode(type)) return true
+    if (ts.isParenthesizedTypeNode(type)) return isFunctionType(type.type, depth + 1)
+    if (ts.isUnionTypeNode(type)) return type.types.some((t) => isFunctionType(t, depth + 1))
+    if (ts.isTypeLiteralNode(type)) return hasCallbackMembers(type.members, depth)
+    if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName)) {
+      const name = type.typeName.text
+      const shape = interfaces.get(name)
+      return shape ? hasCallbackMembers(shape.members, depth) : isFunctionType(aliases.get(name), depth + 1)
+    }
+    return false
+  }
+  const out: string[] = []
+  const inspect = (name: string, fn: ts.SignatureDeclaration & { body?: ts.Node }) => {
+    const params = new Set(fn.parameters.flatMap((p) => (ts.isIdentifier(p.name) && isFunctionType(p.type) ? [p.name.text] : [])))
+    if (!fn.body || params.size === 0) return
+    let stores = false
+    walk(fn.body, (n) => {
+      if (
+        ts.isBinaryExpression(n) &&
+        n.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+        ts.isIdentifier(n.left) &&
+        slots.has(n.left.text) &&
+        ts.isIdentifier(n.right) &&
+        params.has(n.right.text)
+      ) {
+        stores = true
+      }
+    })
+    if (stores) out.push(name)
+  }
+  for (const node of file.ast.statements) {
+    if (ts.isFunctionDeclaration(node) && isExported(node) && node.name) inspect(node.name.text, node)
+    if (ts.isVariableStatement(node) && isExported(node)) {
+      for (const d of node.declarationList.declarations) {
+        const init = d.initializer
+        if (ts.isIdentifier(d.name) && init && (ts.isArrowFunction(init) || ts.isFunctionExpression(init))) inspect(d.name.text, init)
+      }
+    }
+  }
+  return out
+}
+
 const isDaemonConnection = (from: string, specifier: string) =>
   resolveSpecifier(from, specifier) === `${DESKTOP}daemon-connection`
 
 export const SOURCE_RULES: SourceRule[] = [
+  {
+    name: 'R1-no-dynamic-import',
+    severity: 'warn',
+    comment:
+      'R1: no dynamic import(). It hides a dependency from the graph and is the usual way to sneak past a ' +
+      'cycle: break the cycle instead (move the shared piece, invert the dependency). A real need (code ' +
+      'splitting, an optional platform module) is allowed only in a file that carries ' +
+      '`// arch-exception: docs/decisions/<file>.md` naming an accepted decision. ' + TIGHTENING,
+    applies: () => true,
+    check: (file) => {
+      if (exempt(file)) return []
+      const out: string[] = []
+      walk(file.ast, (node) => {
+        if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+          const arg = node.arguments[0]
+          out.push(`${file.path}: import(${arg && ts.isStringLiteralLike(arg) ? arg.text : '?'})`)
+        }
+      })
+      return [...new Set(out)]
+    },
+  },
+  {
+    name: 'R1-no-injected-callbacks',
+    severity: 'warn',
+    comment:
+      'R1: no callback installed at run time into a module-level slot (a setXResolver / onXSelect that ' +
+      'stores a function for this module to call later). It hides a dependency the graph cannot see, usually ' +
+      'to dodge an import cycle: move the code to the module that may import both (an app/ coordinator), or ' +
+      'publish an event. Allowed only with `// arch-exception: docs/decisions/<file>.md` naming an accepted ' +
+      'decision. ' + TIGHTENING,
+    applies: () => true,
+    check: (file) => (exempt(file) ? [] : injectedCallbacks(file).map((name) => `${file.path}: ${name}`)),
+  },
+  {
+    name: 'arch-exception-names-accepted-decision',
+    severity: 'error',
+    comment:
+      'An `// arch-exception:` comment must name an accepted decision in docs/decisions/ (type Decision, ' +
+      'status stable, "# Decision" starting with "Accepted <date>"). Get the person\'s decision first. ' + TIGHTENING,
+    applies: () => true,
+    check: (file) => exceptionRefs(file.text).flatMap((ref) => {
+      const problem = decisionProblem(ref)
+      return problem ? [`${file.path}: ${problem}`] : []
+    }),
+  },
   {
     name: 'R6-harnessRequest-only-in-feature-api',
     severity: 'warn',
@@ -90,6 +242,34 @@ export const SOURCE_RULES: SourceRule[] = [
         if (bindings.elements.some((e) => (e.propertyName ?? e.name).text === 'harnessRequest')) return [file.path]
       }
       return []
+    },
+  },
+  {
+    name: 'R3-adapters-keep-sdk-types-inside',
+    severity: 'warn',
+    comment:
+      "R3: an adapter does not hand the agent SDK's types to the rest of the daemon: no `export … from` the " +
+      'SDK, no export of a name imported from it, no exported type or interface built from its types. ' +
+      'Translate to the AgentPort / TextModel types at the adapter boundary. ' + TIGHTENING,
+    applies: (path) => ADAPTER.test(path),
+    check: (file) => {
+      const out: string[] = []
+      const names = sdkNames(file)
+      for (const node of file.ast.statements) {
+        if (ts.isExportDeclaration(node)) {
+          const specifier = specifierText(node)
+          if (specifier && isSdk(specifier)) out.push(`${file.path}: re-export from ${specifier}`)
+          else if (!specifier && node.exportClause && ts.isNamedExports(node.exportClause)) {
+            for (const e of node.exportClause.elements) {
+              const local = (e.propertyName ?? e.name).text
+              if (names.has(local)) out.push(`${file.path}: export of ${local}`)
+            }
+          }
+        } else if ((ts.isTypeAliasDeclaration(node) || ts.isInterfaceDeclaration(node)) && isExported(node) && mentions(node, names)) {
+          out.push(`${file.path}: exported type ${node.name.text} built from SDK types`)
+        }
+      }
+      return out
     },
   },
   {

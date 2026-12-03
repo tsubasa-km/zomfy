@@ -42,9 +42,15 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | # | Rule (name in the output) | Checks | Baseline |
 |---|---|---|---|
 | R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **23** (desktop 21, daemon 1, protocol 1) |
-| R2 | `R2-protocol-imports-nothing` | `packages/protocol` importing `apps/`, `scripts/` or another package | 0 |
+| R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`) |
+| R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`) |
+| — | `arch-exception-names-accepted-decision` (error) | an `// arch-exception:` comment naming a missing or not accepted decision | 0 |
+| R2 | `R2-protocol-imports-nothing`
+ | `packages/protocol` importing `apps/`, `scripts/` or another package | 0 |
 | R3 | `R3-claude-sdk-only-in-adapter` | `@anthropic-ai/claude-agent-sdk` imported outside `daemon/src/adapters/claude/`; today's adapter files allowed: `claude-*.ts` (catalog, control, executable, history, turn, …) and `live-claude-queries.ts` | **7** (`ask-user-question`, `commit-message-generator`, `handlers/chat-status-handlers`, `step-path-guard`, `thread-title`, `usage-limits`, `workflow-suggestions`) |
-| R3 | `R3-codex-app-server-only-in-adapter` | the Codex app-server client (`codex-app-server-rpc.ts`, `-events.ts`; to-be `adapters/codex/` internals) used outside `codex-app-server*.ts` / `adapters/codex/` | 0 |
+| R3 | `R3-adapters-keep-sdk-types-inside` | an adapter (`adapters/`, today's adapter files) re-exporting the SDK, exporting a name imported from it, or exporting a type or interface built from its types | **2** (`claude-control.ts` `ControlLaunch`, `claude-turn.ts` `StepOptions`) |
+| R3 | `R3-codex-app-server-only-in-adapter`
+ | the Codex app-server client (`codex-app-server-rpc.ts`, `-events.ts`; to-be `adapters/codex/` internals) used outside `codex-app-server*.ts` / `adapters/codex/` | 0 |
 | R4 | `R4-contexts-not-into-app-or-transport` | `daemon/src/contexts/*` importing `app/` or `transport/` | 0 (no `contexts/` yet) |
 | R4 | `R4-contexts-through-index` | a context importing another context other than through its `index.ts` | 0 (no `contexts/` yet) |
 | R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **9** (`session-store` and 8 stores) |
@@ -101,6 +107,18 @@ decision is accepted when its file in `docs/decisions/` has `type: Decision`, `s
 "# Decision" section starting with `Accepted <YYYY-MM-DD>`. The size baseline is never raised; a file
 over budget goes through the exceptions list (R10 below).
 
+# Exceptions in code
+
+A dynamic `import()` or an injected callback is allowed in a file that carries
+
+```ts
+// arch-exception: docs/decisions/<file>.md
+```
+
+naming an accepted decision (as for approvals above). The check reads every such comment: one that names
+a missing or not accepted decision fails at severity `error`. Adding one needs the person's decision
+first.
+
 # Turn a rule into an error
 
 When a rule's baseline reaches 0:
@@ -148,7 +166,14 @@ for the last two points.
   Rename the path in `.dependency-cruiser.cjs` if the reference implementation picks another file.
 - **R10 skips translation tables** (`apps/desktop/src/i18n/`), which grow with every feature by design,
   and tests, fixtures and `.d.ts` files.
-- **The ratchet sees counts, not rule definitions.** Narrowing a rule's pattern lowers its count without
+- **Hidden dependencies are found by shape.** `R1-no-injected-callbacks` sees a function-typed parameter
+  (a function type, a union with one, or a local alias or interface of callbacks) stored in a
+  module-level `let`. A callback type imported from another file, a slot that is an object property, or
+  a registry `Map` is not detected; reviewers look for them.
+- **SDK types can still leave an adapter through a function's signature.** R3 catches the files that
+  name the type to use it; the adapter boundary types come with the `AgentPort` work.
+- **The ratchet sees counts, not rule definitions.**
+ Narrowing a rule's pattern lowers its count without
   tripping the ratchet. Rule definitions change only with the person's agreement and are reviewed as such.
 - **R1 baselines edges, not cycles.** A known edge stays allowed even if the cycle around it changes; a
   new edge that closes a cycle fails.
