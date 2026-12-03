@@ -27,7 +27,7 @@ prints the rule's fix and links the decision.
 | Module rules R1–R8 (dependency-cruiser) | `.dependency-cruiser.cjs` |
 | Runner and baseline compare | `scripts/arch/rules.ts` |
 | Source rules (identifiers and syntax: R6 today, R7 `export *`, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
-| Size budget R10 | `scripts/arch/size-budget.ts` |
+| Size budget R10, its exceptions | `scripts/arch/size-budget.ts`, `scripts/arch/baseline/size-exceptions.json` |
 | Baselines | `scripts/arch/baseline/dependency-rules.json`, `scripts/arch/baseline/size-budget.json` |
 | Baselines only go down; approved raises | `scripts/arch/ratchet.ts`, `scripts/arch/baseline/approvals.json` |
 | What counts as an accepted decision | `scripts/arch/decisions.ts` |
@@ -57,7 +57,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
 | R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
 | R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
-| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere | **37** files (may not grow) |
+| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **37** files (may not grow); exceptions: 0 |
 
 The exact entries are in the baseline files. `bun run arch:check` prints the current count next to the
 baseline for every rule.
@@ -112,8 +112,12 @@ When a rule's baseline reaches 0:
 3. Mark the rule "error" in the table above.
 
 A "today" rule (R3's allow-list, R5 on `daemon-connection.ts`, R6 on `harnessRequest`) is deleted once
-the code it guards has moved to the to-be folder and the to-be rule covers it. R10 has no severity: a
-file leaves its baseline when it is split under budget and `arch:baseline` is run.
+the code it guards has moved to the to-be folder and the to-be rule covers it. R10 has no severity: it always fails
+on a breach. A file leaves its baseline when it is split under budget (along a real seam, never at an
+arbitrary line) and `arch:baseline` is run. The only other way past the budget is an entry in
+`scripts/arch/baseline/size-exceptions.json` (`file`, `maxLines`, `decision`, `reason`) naming an accepted
+decision, added only with the person's approval; an entry whose decision is missing or not accepted
+fails the check.
 
 # Specified, checked once the code exists
 
