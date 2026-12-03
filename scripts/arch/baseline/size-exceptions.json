@@ -1,3 +1,10 @@
 {
-  "exceptions": []
+  "exceptions": [],
+  "exemptPaths": [
+    {
+      "path": "apps/desktop/src/i18n/",
+      "decision": "docs/decisions/refactor-rule-baselines.md",
+      "reason": "Translation tables are exempt from R10 until they are split per feature under features/; then they come back under R10."
+    }
+  ]
 }

@@ -26,6 +26,8 @@ export type Approval = {
   rule: string
   keys?: string[]
   initial?: true
+  /** With `initial`: the most entries the new rule may start with. */
+  count?: number
   removed?: true
   severity?: true
   decision: string
@@ -73,7 +75,8 @@ export function unapprovedRaises(base: RulesBaseline, head: RulesBaseline, appro
   }
   for (const [rule, now] of Object.entries(head)) {
     if (base[rule] || now.entries.length === 0) continue
-    if (!approved(rule, (a) => a.initial === true)) out.push(`new rule ${rule} starts with ${now.entries.length} entries`)
+    const fits = (a: Approval) => a.initial === true && (a.count === undefined || now.entries.length <= a.count)
+    if (!approved(rule, fits)) out.push(`new rule ${rule} starts with ${now.entries.length} entries`)
   }
   return out
 }

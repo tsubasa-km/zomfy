@@ -4,7 +4,6 @@ import * as acp from "@agentclientprotocol/sdk";
 import {
   query,
   type CanUseTool,
-  type Options,
   type PermissionMode,
   type Query,
   type SDKControlGetContextUsageResponse,
@@ -34,6 +33,7 @@ import { QUESTION_OPTIONS, QUESTION_TOOL, questionResult } from "./ask-user-ques
 import { pathGuardHooks, type PathGuard } from "./step-path-guard.ts";
 import { nextCronTime } from "./cron-next.ts";
 import { spawnEnvironment } from "./user-environment.ts";
+import type { McpServerLaunches, StructuredOutput } from "./claude-launch-types.ts";
 
 export interface ClaudeSessionState {
   cwd: string;
@@ -65,7 +65,7 @@ interface TurnInput {
   /** This host's Claude variables from the Agents settings (an account's CLAUDE_CONFIG_DIR…). */
   env?: Record<string, string>;
   /** MCP servers the daemon provides (the manager tools). */
-  mcpServers?: Options["mcpServers"];
+  mcpServers?: McpServerLaunches;
   /** Start Claude Code with Claude in Chrome (`--chrome`), from the Agents or project settings. */
   chrome?: boolean;
   /** Tools that run without asking (the read-only manager tools). */
@@ -126,12 +126,12 @@ export function turnEffort(hookInput: unknown): ChatEffort | null {
 }
 
 export interface StepOptions {
-  mcpServers?: Options["mcpServers"];
+  mcpServers?: McpServerLaunches;
   strictMcpConfig?: boolean;
   skills?: string[];
   allowedTools?: string[];
   disallowedTools?: string[];
-  outputFormat?: Options["outputFormat"];
+  outputFormat?: StructuredOutput;
   /** Folders outside the session's own it may read without asking (the run's worktree, for a step run in the starting chat). */
   additionalDirectories?: string[];
   /** Data the step may not use, or may only read; refused before each tool call. */

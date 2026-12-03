@@ -9,8 +9,9 @@
 // The baseline, scripts/arch/baseline/size-budget.json, records the line count of every file over its
 // budget when the rule started; it only goes down. The only other way past the budget is an entry in
 // scripts/arch/baseline/size-exceptions.json ({ file, maxLines, decision, reason }) that names an accepted
-// decision (docs/decisions/refactor-rule-tightening.md, item 6). Tests, fixtures and translation tables (apps/desktop/src/i18n/) are not counted:
-// translation tables grow with every feature by design.
+// decision (docs/decisions/refactor-rule-tightening.md, item 6). A folder is left out of the budget only
+// through an entry in the same file's exemptPaths ({ path, decision, reason }) naming an accepted decision.
+// Tests, fixtures and .d.ts files are not source and are not counted.
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -23,22 +24,29 @@ const BASELINE_FILE = join(ROOT, 'scripts/arch/baseline/size-budget.json')
 const EXCEPTIONS_FILE = join(ROOT, 'scripts/arch/baseline/size-exceptions.json')
 
 type SizeException = { file: string; maxLines: number; decision: string; reason: string }
+type ExemptPath = { path: string; decision: string; reason: string }
 
-/** The exceptions whose decision is accepted, and a problem for each that is not. */
-function readExceptions(): { valid: Map<string, number>; problems: string[] } {
-  const list = (JSON.parse(readFileSync(EXCEPTIONS_FILE, 'utf8')) as { exceptions: SizeException[] }).exceptions
+/** The exceptions and exempt folders whose decision is accepted, and a problem for each that is not. */
+function readExceptions(): { valid: Map<string, number>; exempt: string[]; problems: string[] } {
+  const file = JSON.parse(readFileSync(EXCEPTIONS_FILE, 'utf8')) as { exceptions: SizeException[]; exemptPaths?: ExemptPath[] }
   const valid = new Map<string, number>()
+  const exempt: string[] = []
   const problems: string[] = []
-  for (const e of list) {
+  for (const e of file.exceptions) {
     const problem = decisionProblem(e.decision)
     if (problem) problems.push(`size exception for ${e.file} names no accepted decision: ${problem}`)
     else valid.set(e.file, e.maxLines)
   }
-  return { valid, problems }
+  for (const e of file.exemptPaths ?? []) {
+    const problem = decisionProblem(e.decision)
+    if (problem) problems.push(`exempt path ${e.path} names no accepted decision: ${problem}`)
+    else exempt.push(e.path)
+  }
+  return { valid, exempt, problems }
 }
 const UI_BUDGET = 400
 const OTHER_BUDGET = 600
-const SKIP = [/\.(test|spec|scenario|fixture)\.tsx?$/, /\.d\.ts$/, /^apps\/desktop\/src\/i18n\//]
+const SKIP = [/\.(test|spec|scenario|fixture)\.tsx?$/, /\.d\.ts$/]
 
 export function budgetOf(file: string): number {
   return file.startsWith('apps/desktop/src/components/') ? UI_BUDGET : OTHER_BUDGET
@@ -50,13 +58,13 @@ export function lineCount(text: string): number {
   return text.endsWith('\n') ? lines - 1 : lines
 }
 
-function sourceFiles(dir: string): string[] {
+function sourceFiles(dir: string, exempt: string[]): string[] {
   const out: string[] = []
   for (const name of readdirSync(join(ROOT, dir))) {
     const rel = `${dir}/${name}`
     if (statSync(join(ROOT, rel)).isDirectory()) {
-      if (name !== 'node_modules') out.push(...sourceFiles(rel))
-    } else if (/\.tsx?$/.test(name) && !SKIP.some((re) => re.test(rel))) {
+      if (name !== 'node_modules') out.push(...sourceFiles(rel, exempt))
+    } else if (/\.tsx?$/.test(name) && !SKIP.some((re) => re.test(rel)) && !exempt.some((path) => rel.startsWith(path))) {
       out.push(rel)
     }
   }
@@ -65,14 +73,14 @@ function sourceFiles(dir: string): string[] {
 
 function main() {
   const update = process.argv.includes('--update')
+  const exceptions = readExceptions()
   const sizes = new Map<string, number>()
   for (const root of CRUISE_ROOTS) {
-    for (const file of sourceFiles(root)) sizes.set(file, lineCount(readFileSync(join(ROOT, file), 'utf8')))
+    for (const file of sourceFiles(root, exceptions.exempt)) sizes.set(file, lineCount(readFileSync(join(ROOT, file), 'utf8')))
   }
   const over = [...sizes].filter(([file, lines]) => lines > budgetOf(file)).sort(([a], [b]) => a.localeCompare(b))
 
   const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Record<string, number>
-  const exceptions = readExceptions()
   /** Within an accepted exception: the file may be over budget (and over its baseline) up to maxLines. */
   const excepted = (file: string, lines: number) => lines <= (exceptions.valid.get(file) ?? -1)
 
