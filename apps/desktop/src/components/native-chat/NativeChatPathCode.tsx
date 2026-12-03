@@ -5,7 +5,10 @@ import { harnessRequest } from '@/daemon-connection'
 import { LOCAL_HOST, findWorkspace, type ChatImage } from '@/session-store'
 import { readDroppedImage } from '@/lib/chat-file-drop'
 import { openHref } from '@/lib/link-routing'
-import { fromChatFolder, isImagePath, linkScope, looksLikeFilePath, workspaceRelativePath } from '@/lib/link-targets'
+import { fromChatFolder, isImagePath, linkScope, workspaceRelativePath } from '@/lib/link-targets'
+import { imagePathsIn, localImagePath } from '@/lib/chat-image-paths'
+
+export { imagePathsIn, localImagePath }
 import { toast } from 'sonner'
 import { ToolImages } from './NativeChatToolLine'
 import { chatImageSrc, openChatLightbox } from './ChatLightbox'
@@ -57,17 +60,6 @@ function pathImage(path: string, workspaceId: string | null): Promise<ChatImage>
   return found
 }
 
-/** Image paths a message names in inline code, each once, in order. */
-export function imagePathsIn(markdown: string): string[] {
-  const found = new Set<string>()
-  // Inline code outside fenced blocks: a fence's content is code, not a reference.
-  const text = markdown.replace(/```[\s\S]*?(```|$)/g, '')
-  for (const match of text.matchAll(/`([^`\n]+)`/g)) {
-    const path = match[1]!.trim()
-    if (looksLikeFilePath(path) && isImagePath(path)) found.add(path.replace(/(?::\d+){1,2}$/, ''))
-  }
-  return [...found]
-}
 
 /** The images a message's paths point at, under it; the chat's workspace is read from the page. */
 export function NativeChatPathImages({ paths }: { paths: string[] }) {
