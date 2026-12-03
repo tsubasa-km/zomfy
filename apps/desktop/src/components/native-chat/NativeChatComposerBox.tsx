@@ -59,10 +59,11 @@ export function NativeChatComposerAction({
   const Icon = leaving ? SquarePen : ACTION_ICON[kind]
   const stop = kind === 'stop'
   return (
-    // A disabled button gets no pointer events, so the hint hangs on a wrapper.
+    // A disabled button gets no pointer events, so the hint hangs on a wrapper. The wrapper sets its
+    // own cursor: it would take the composer box's text cursor, which a disabled button shows.
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className="inline-flex shrink-0">
+        <span className={cn('inline-flex shrink-0', disabled || kind === 'busy' ? 'cursor-default' : 'cursor-pointer')}>
           <Button
             type="button"
             data-native-chat-critical-action={stop ? 'stop' : undefined}
