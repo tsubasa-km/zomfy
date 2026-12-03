@@ -1,0 +1,4172 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`connect: the lists a window asks for when it connects 1`] = `
+{
+  "broadcasts": {},
+  "order": [
+    "→ _harness/state/get",
+    "⇐ reply",
+    "→ _harness/sessions/list",
+    "⇐ reply",
+    "→ _harness/terminals/list",
+    "⇐ reply",
+  ],
+  "stream": [
+    {
+      "params": {},
+      "→ request": "_harness/state/get",
+    },
+    {
+      "result": {
+        "floatingWorkspaceId": "floating",
+        "host": {
+          "id": "local",
+          "label": "Windows",
+          "platform": "win32",
+        },
+        "projectGroups": [],
+        "projects": [
+          {
+            "id": "<id:1>",
+            "kind": "folder",
+            "name": "zomfy",
+            "path": "<home>/user/zomfy/bots/zomfy",
+            "sortOrder": 0,
+          },
+          {
+            "id": "<id:2>",
+            "kind": "git",
+            "name": "project",
+            "path": "<home>/project",
+            "sortOrder": 1,
+          },
+        ],
+        "workspaces": [
+          {
+            "branch": null,
+            "createdAt": 0,
+            "id": "floating",
+            "isPrimary": false,
+            "name": "Floating workspace",
+            "path": "<home>/user",
+            "projectId": null,
+          },
+          {
+            "branch": null,
+            "createdAt": "<time>",
+            "id": "<id:3>",
+            "isPrimary": true,
+            "name": "zomfy",
+            "path": "<home>/user/zomfy/bots/zomfy",
+            "projectId": "<id:1>",
+          },
+          {
+            "branch": "main",
+            "createdAt": "<time>",
+            "id": "<id:4>",
+            "isPrimary": true,
+            "name": "project",
+            "path": "<home>/project",
+            "projectId": "<id:2>",
+          },
+          {
+            "branch": "side",
+            "createdAt": "<time>",
+            "id": "<id:5>",
+            "isPrimary": false,
+            "name": "side",
+            "path": "<home>/workspaces/project/side",
+            "projectId": "<id:2>",
+          },
+        ],
+      },
+      "⇐ reply": "_harness/state/get",
+    },
+    {
+      "params": {},
+      "→ request": "_harness/sessions/list",
+    },
+    {
+      "result": [],
+      "⇐ reply": "_harness/sessions/list",
+    },
+    {
+      "params": {},
+      "→ request": "_harness/terminals/list",
+    },
+    {
+      "result": [],
+      "⇐ reply": "_harness/terminals/list",
+    },
+  ],
+}
+`;
+
+exports[`create a thread 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:2>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "status": "idle",
+          "title": "New thread",
+          "turnStartedAt": null,
+          "workspaceId": "<id:1>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:2>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "status": "idle",
+          "title": "New thread",
+          "turnStartedAt": null,
+          "workspaceId": "<id:1>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:2>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "status": "idle",
+          "title": "New thread",
+          "turnStartedAt": null,
+          "workspaceId": "<id:1>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:2>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "status": "idle",
+          "title": "New thread",
+          "turnStartedAt": null,
+          "workspaceId": "<id:1>",
+        },
+      ],
+    ],
+  },
+  "order": [
+    "→ _harness/sessions/create",
+    "⇐ sessions/changed [New thread: idle]",
+    "⇐ sessions/changed [New thread: idle]",
+    "⇐ reply",
+    "⇐ sessions/changed [New thread: idle]",
+    "⇐ sessions/changed [New thread: idle]",
+  ],
+  "stream": [
+    {
+      "params": {
+        "agent": "goose",
+        "permissionMode": "default",
+        "workspaceId": "<id:1>",
+      },
+      "→ request": "_harness/sessions/create",
+    },
+    {
+      "result": {
+        "agent": "goose",
+        "createdAt": "<time>",
+        "cwd": "<home>/project",
+        "id": "<id:2>",
+        "options": {
+          "effort": null,
+          "model": null,
+          "permissionMode": "default",
+        },
+        "status": "idle",
+        "title": "New thread",
+        "turnStartedAt": null,
+        "workspaceId": "<id:1>",
+      },
+      "⇐ reply": "_harness/sessions/create",
+    },
+  ],
+}
+`;
+
+exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "hello",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:5>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "hello",
+          "turnStartedAt": null,
+          "workspaceId": "<id:5>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "hello",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:5>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "hello",
+          "turnStartedAt": null,
+          "workspaceId": "<id:5>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+    ],
+  },
+  "order": [
+    "→ session/prompt",
+    "⇐ sessions/changed [hello: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [hello: idle]",
+    "⇐ reply",
+    "→ session/prompt",
+    "⇐ sessions/changed [hello: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [hello: idle]",
+    "⇐ reply",
+  ],
+  "stream": [
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "hello",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "hello",
+            "type": "text",
+          },
+          "messageId": "<id:2>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+
+When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+</zomfy-instructions>hello"
+,
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "again",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 3,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "again",
+            "type": "text",
+          },
+          "messageId": "<id:4>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 4,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "echo: again",
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+  ],
+}
+`;
+
+exports[`permission request answered by the window 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "ask",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:4>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "needs-you",
+          "title": "ask",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:4>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "ask",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:4>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "ask",
+          "turnStartedAt": null,
+          "workspaceId": "<id:4>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+    ],
+  },
+  "order": [
+    "→ session/prompt",
+    "⇐ sessions/changed [ask: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [ask: needs-you, turn]",
+    "⇐ session/request_permission",
+    "→ reply",
+    "⇐ _harness/permissions/resolved",
+    "⇐ sessions/changed [ask: working, turn]",
+    "⇐ sessions/changed [ask: idle]",
+    "⇐ reply",
+  ],
+  "stream": [
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "ask",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "ask",
+            "type": "text",
+          },
+          "messageId": "<id:2>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/askId": "<id:3>",
+        },
+        "options": [
+          {
+            "kind": "allow_once",
+            "name": "Allow",
+            "optionId": "ok",
+          },
+        ],
+        "sessionId": "<id:1>",
+        "toolCall": {
+          "title": "rm -rf",
+          "toolCallId": "t1",
+        },
+      },
+      "⇐ request": "session/request_permission",
+    },
+    {
+      "result": {
+        "outcome": {
+          "optionId": "ok",
+          "outcome": "selected",
+        },
+      },
+      "→ reply": "session/request_permission",
+    },
+    {
+      "params": {
+        "askId": "<id:3>",
+        "optionId": "ok",
+        "sessionId": "<id:1>",
+      },
+      "⇐ notification": "_harness/permissions/resolved",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "asked: selected",
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+  ],
+}
+`;
+
+exports[`cancel a running turn 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "wait",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "wait",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+    ],
+  },
+  "order": [
+    "→ session/prompt",
+    "⇐ sessions/changed [wait: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "→ session/cancel",
+    "⇐ session/update notice "Stopped"",
+    "⇐ sessions/changed [wait: idle]",
+    "⇐ reply",
+  ],
+  "stream": [
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "wait",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "wait",
+            "type": "text",
+          },
+          "messageId": "<id:2>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "sessionId": "<id:1>",
+      },
+      "→ notification": "session/cancel",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "wound down",
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 3,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "_meta": {
+            "harness/turnEnd": {
+              "reason": "interrupted",
+            },
+          },
+          "sessionUpdate": "notice",
+          "severity": "info",
+          "title": "Stopped",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "cancelled",
+      },
+      "⇐ reply": "session/prompt",
+    },
+  ],
+}
+`;
+
+exports[`title: from the first prompt, the agent’s title, then the person’s name 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "fix the login form",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:5>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "fix the login form",
+          "turnStartedAt": null,
+          "workspaceId": "<id:5>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "fix the login form",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:5>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Login form fix",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:5>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Login form fix",
+          "turnStartedAt": null,
+          "workspaceId": "<id:5>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Mine",
+          "turnStartedAt": null,
+          "workspaceId": "<id:5>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+    ],
+  },
+  "order": [
+    "→ session/prompt",
+    "⇐ sessions/changed [fix the login form: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [fix the login form: idle]",
+    "⇐ reply",
+    "→ session/prompt",
+    "⇐ sessions/changed [fix the login form: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [Login form fix: working, turn]",
+    "⇐ sessions/changed [Login form fix: idle]",
+    "⇐ reply",
+    "→ _harness/sessions/rename",
+    "⇐ sessions/changed [Mine: idle]",
+    "⇐ reply",
+  ],
+  "stream": [
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "fix the login form",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "fix the login form",
+            "type": "text",
+          },
+          "messageId": "<id:2>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+
+When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+</zomfy-instructions>fix the login form"
+,
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "title:Login form fix",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 3,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "title:Login form fix",
+            "type": "text",
+          },
+          "messageId": "<id:4>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 4,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "titled",
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "sessionId": "<id:1>",
+        "title": "Mine",
+      },
+      "→ request": "_harness/sessions/rename",
+    },
+    {
+      "result": {
+        "agent": "goose",
+        "agentState": {
+          "commands": [],
+          "error": null,
+          "options": [],
+          "phase": "ready",
+        },
+        "cacheWarmUntil": "<time>",
+        "createdAt": "<time>",
+        "cwd": "<home>/project",
+        "id": "<id:1>",
+        "lastActivityAt": "<time>",
+        "options": {
+          "effort": null,
+          "model": null,
+          "permissionMode": "default",
+        },
+        "promptSuggestion": null,
+        "status": "idle",
+        "title": "Mine",
+        "turnStartedAt": null,
+        "workspaceId": "<id:5>",
+        "yourTurnSince": "<time>",
+      },
+      "⇐ reply": "_harness/sessions/rename",
+    },
+  ],
+}
+`;
+
+exports[`move a thread to another worktree of its project and go on there 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:5>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "before the move",
+          "turnStartedAt": null,
+          "workspaceId": "<id:5>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "before the move",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "before the move",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "before the move",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+    ],
+  },
+  "order": [
+    "→ session/prompt",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [before the move: idle]",
+    "⇐ reply",
+    "→ _harness/sessions/move",
+    "⇐ sessions/changed [before the move: idle]",
+    "⇐ session/update notice "Moved to side · <home>/workspaces/project/side"",
+    "⇐ reply",
+    "→ session/prompt",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ session/update notice "Goose could not reopen its conversation; the next message starts a new one, from a selection of this chat"",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ sessions/changed [before the move: working, turn]",
+    "⇐ sessions/changed [before the move: idle]",
+    "⇐ reply",
+  ],
+  "stream": [
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "before the move",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "before the move",
+            "type": "text",
+          },
+          "messageId": "<id:2>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+
+When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+</zomfy-instructions>before the move"
+,
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "sessionId": "<id:1>",
+        "workspaceId": "<id:3>",
+      },
+      "→ request": "_harness/sessions/move",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 3,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "sessionUpdate": "notice",
+          "severity": "info",
+          "title": "Moved to side · <home>/workspaces/project/side",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "moved": true,
+        "session": {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/workspaces/project/side",
+          "id": "<id:1>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "default",
+          },
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "before the move",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        "workspaceId": "<id:3>",
+      },
+      "⇐ reply": "_harness/sessions/move",
+    },
+    {
+      "params": {
+        "prompt": [
+          {
+            "text": "after the move",
+            "type": "text",
+          },
+        ],
+        "sessionId": "<id:1>",
+      },
+      "→ request": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 4,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": "after the move",
+            "type": "text",
+          },
+          "messageId": "<id:4>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 5,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "sessionUpdate": "notice",
+          "severity": "warning",
+          "title": "Goose could not reopen its conversation; the next message starts a new one, from a selection of this chat",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "result": {
+        "stopReason": "end_turn",
+      },
+      "⇐ reply": "session/prompt",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 6,
+        },
+        "sessionId": "<id:1>",
+        "update": {
+          "content": {
+            "text": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- the main checkout: <home>/project (workspace id <id:5>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+This worktree is yours alone. When the work the person asked for is done, verified and committed, call finish_worktree to bring it home; it merges or opens a pull request as the project is set up.
+
+When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+</zomfy-instructions><agent-handoff>
+Your earlier conversation in this chat could not be reopened, so you (Goose) continue it in a new one, in the same working directory: <home>/workspaces/project/side
+Below is a selection of the conversation so far, as the app hosting this chat (Zomfy) recorded it. It is not the context you had: reasoning and tool output are left out, and a long conversation is shortened. Read files and run commands again when you need a detail that is not here.
+Do not answer this block itself. The user's next message follows it.
+
+The conversation so far:
+
+User:
+before the move
+
+Assistant (Goose):
+echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+
+When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+</zomfy-instructions>before the move
+
+User:
+after the move
+</agent-handoff>after the move"
+,
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+  ],
+}
+`;
+
+exports[`a workflow run with two agent steps 1`] = `
+{
+  "broadcasts": {
+    "_harness/sessions/changed": [
+      [
+        {
+          "agent": "goose",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Plan · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Plan · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Plan · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Plan · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Plan · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "status": "idle",
+          "title": "Build · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Build · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Build · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "starting",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Build · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Build · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Build · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": null,
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "working",
+          "title": "Build · Baseline",
+          "turnStartedAt": "<time>",
+          "workspaceId": "<id:3>",
+          "yourTurnSince": null,
+        },
+      ],
+      [
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:5>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Plan · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+        {
+          "agent": "goose",
+          "agentState": {
+            "commands": [],
+            "error": null,
+            "options": [],
+            "phase": "ready",
+          },
+          "cacheWarmUntil": "<time>",
+          "createdAt": "<time>",
+          "cwd": "<home>/project",
+          "id": "<id:9>",
+          "lastActivityAt": "<time>",
+          "options": {
+            "effort": null,
+            "model": null,
+            "permissionMode": "auto",
+          },
+          "origin": "workflow",
+          "promptSuggestion": null,
+          "status": "idle",
+          "title": "Build · Baseline",
+          "turnStartedAt": null,
+          "workspaceId": "<id:3>",
+          "yourTurnSince": "<time>",
+        },
+      ],
+    ],
+    "_harness/workflowRuns/changed": [
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "plan",
+        "endedAt": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {},
+        "status": "running",
+        "steps": [],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "plan",
+        "endedAt": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {},
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": null,
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": null,
+            "sessionIds": [],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "plan",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {},
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": null,
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": null,
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "plan",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": null,
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": null,
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "build",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": "<time>",
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "build",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": "<time>",
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+          {
+            "endedAt": null,
+            "id": "<id:12>",
+            "label": "Build",
+            "nodeId": "build",
+            "outcome": null,
+            "sessionIds": [],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "build",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": "<time>",
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+          {
+            "endedAt": null,
+            "id": "<id:12>",
+            "label": "Build",
+            "nodeId": "build",
+            "outcome": null,
+            "sessionIds": [
+              "<id:9>",
+            ],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "build",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "build": [
+            "<id:9>",
+          ],
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": "<time>",
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+          {
+            "endedAt": null,
+            "id": "<id:12>",
+            "label": "Build",
+            "nodeId": "build",
+            "outcome": null,
+            "sessionIds": [
+              "<id:9>",
+            ],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "done",
+        "endedAt": null,
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "build": [
+            "<id:9>",
+          ],
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": "<time>",
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+          {
+            "endedAt": "<time>",
+            "id": "<id:12>",
+            "label": "Build",
+            "nodeId": "build",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:9>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Handoff from "Plan" (next):
+echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary".
+
+Your instructions:
+Build it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      {
+        "createdAt": "<time>",
+        "currentNodeId": "done",
+        "endedAt": "<time>",
+        "handover": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {
+          "build": [
+            "<id:9>",
+          ],
+          "plan": [
+            "<id:5>",
+          ],
+        },
+        "status": "done",
+        "steps": [
+          {
+            "endedAt": "<time>",
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:5>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+          {
+            "endedAt": "<time>",
+            "id": "<id:12>",
+            "label": "Build",
+            "nodeId": "build",
+            "outcome": "next",
+            "sessionIds": [
+              "<id:9>",
+            ],
+            "startedAt": "<time>",
+            "summary": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Handoff from "Plan" (next):
+echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary".
+
+Your instructions:
+Build it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+    ],
+  },
+  "order": [
+    "→ _harness/workflows/save",
+    "⇐ reply",
+    "→ _harness/workflowRuns/start",
+    "⇐ workflowRuns/changed running ",
+    "⇐ reply",
+    "⇐ workflowRuns/changed running Plan:open",
+    "⇐ sessions/changed [Plan · Baseline: idle]",
+    "⇐ workflowRuns/changed running Plan:open",
+    "⇐ workflowRuns/changed running Plan:open",
+    "⇐ sessions/changed [Plan · Baseline: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [Plan · Baseline: working, turn]",
+    "⇐ sessions/changed [Plan · Baseline: working, turn]",
+    "⇐ sessions/changed [Plan · Baseline: working, turn]",
+    "⇐ sessions/changed [Plan · Baseline: idle]",
+    "⇐ sessions/changed [Plan · Baseline: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [Plan · Baseline: idle]",
+    "⇐ workflowRuns/changed running Plan:next",
+    "⇐ workflowRuns/changed running Plan:next,Build:open",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: idle]",
+    "⇐ workflowRuns/changed running Plan:next,Build:open",
+    "⇐ workflowRuns/changed running Plan:next,Build:open",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: working, turn]",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: working, turn]",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: working, turn]",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: idle]",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: working, turn]",
+    "⇐ session/update user_message_chunk",
+    "⇐ sessions/changed [Plan · Baseline: idle] [Build · Baseline: idle]",
+    "⇐ workflowRuns/changed running Plan:next,Build:next",
+    "⇐ workflowRuns/changed done Plan:next,Build:next",
+  ],
+  "stream": [
+    {
+      "params": {
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": 0,
+        },
+      },
+      "→ request": "_harness/workflows/save",
+    },
+    {
+      "result": [
+        {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+      ],
+      "⇐ reply": "_harness/workflows/save",
+    },
+    {
+      "params": {
+        "projectId": "<id:1>",
+        "task": "Write the baseline",
+        "workflowId": "baseline",
+      },
+      "→ request": "_harness/workflowRuns/start",
+    },
+    {
+      "result": {
+        "createdAt": "<time>",
+        "currentNodeId": "plan",
+        "endedAt": null,
+        "id": "<id:2>",
+        "projectId": "<id:1>",
+        "rounds": {},
+        "sessionsByNode": {},
+        "status": "running",
+        "steps": [
+          {
+            "endedAt": null,
+            "id": "<id:4>",
+            "label": "Plan",
+            "nodeId": "plan",
+            "outcome": null,
+            "sessionIds": [],
+            "startedAt": "<time>",
+            "summary": "",
+          },
+        ],
+        "task": "Write the baseline",
+        "waiting": null,
+        "workflow": {
+          "edges": [
+            {
+              "from": "start",
+              "id": "e1",
+              "outcome": "next",
+              "to": "plan",
+            },
+            {
+              "from": "plan",
+              "id": "e2",
+              "outcome": "next",
+              "to": "build",
+            },
+            {
+              "from": "build",
+              "id": "e3",
+              "outcome": "next",
+              "to": "done",
+            },
+          ],
+          "id": "baseline",
+          "name": "Baseline",
+          "nodes": [
+            {
+              "config": {},
+              "id": "start",
+              "kind": "start",
+              "label": "Start",
+              "x": 0,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Plan it.",
+                "role": "Planner",
+                "workspace": "main",
+              },
+              "id": "plan",
+              "kind": "agent",
+              "label": "Plan",
+              "x": 100,
+              "y": 0,
+            },
+            {
+              "config": {
+                "agent": "goose",
+                "prompt": "Build it.",
+                "role": "Developer",
+                "workspace": "main",
+              },
+              "id": "build",
+              "kind": "agent",
+              "label": "Build",
+              "x": 200,
+              "y": 0,
+            },
+            {
+              "config": {
+                "result": "done",
+              },
+              "id": "done",
+              "kind": "end",
+              "label": "Done",
+              "x": 300,
+              "y": 0,
+            },
+          ],
+          "projectId": "<id:1>",
+          "updatedAt": "<time>",
+        },
+        "workflowId": "baseline",
+        "workspaceId": "<id:3>",
+      },
+      "⇐ reply": "_harness/workflowRuns/start",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:5>",
+        "update": {
+          "_meta": {
+            "harness/promptOrigin": {
+              "kind": "step-task",
+              "step": "Plan",
+              "workflow": "Baseline",
+            },
+          },
+          "content": {
+            "text": 
+"You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+            "type": "text",
+          },
+          "messageId": "<id:6>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:5>",
+        "update": {
+          "content": {
+            "text": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 3,
+        },
+        "sessionId": "<id:5>",
+        "update": {
+          "_meta": {
+            "harness/promptOrigin": {
+              "kind": "step-task",
+              "step": "Plan",
+              "workflow": "Baseline",
+            },
+          },
+          "content": {
+            "text": "Your reply did not end with the result. Reply with only one JSON object: {"outcome": one of "next", "ask", "summary": what the next step needs}.",
+            "type": "text",
+          },
+          "messageId": "<id:8>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 4,
+        },
+        "sessionId": "<id:5>",
+        "update": {
+          "content": {
+            "text": "echo: Your reply did not end with the result. Reply with only one JSON object: {"outcome": one of "next", "ask", "summary": what the next step needs}.",
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 1,
+        },
+        "sessionId": "<id:9>",
+        "update": {
+          "_meta": {
+            "harness/promptOrigin": {
+              "kind": "step-task",
+              "step": "Build",
+              "workflow": "Baseline",
+            },
+          },
+          "content": {
+            "text": 
+"You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Handoff from "Plan" (next):
+echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary".
+
+Your instructions:
+Build it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+            "type": "text",
+          },
+          "messageId": "<id:10>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 2,
+        },
+        "sessionId": "<id:9>",
+        "update": {
+          "content": {
+            "text": 
+"echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Handoff from "Plan" (next):
+echo: <zomfy-instructions>
+Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
+
+Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
+- side: <home>/workspaces/project/side (workspace id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+</zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
+
+Task of this run:
+Write the baseline
+
+Your instructions:
+Plan it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary".
+
+Your instructions:
+Build it.
+
+When you are done, end your reply with your result as one JSON object on its own lines: "outcome" is one of "next", "ask", and "summary" is what the next step needs (what you did or found, concretely).
+Need a decision or context mid-task? Call the harness tool ask_requester: the chat that started this run answers (or passes it to the person), and you carry on with the answer.
+Choose the "ask" outcome only when you cannot go on at all; put the question in "summary"."
+,
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 3,
+        },
+        "sessionId": "<id:9>",
+        "update": {
+          "_meta": {
+            "harness/promptOrigin": {
+              "kind": "step-task",
+              "step": "Build",
+              "workflow": "Baseline",
+            },
+          },
+          "content": {
+            "text": "Your reply did not end with the result. Reply with only one JSON object: {"outcome": one of "next", "ask", "summary": what the next step needs}.",
+            "type": "text",
+          },
+          "messageId": "<id:11>",
+          "sessionUpdate": "user_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+    {
+      "params": {
+        "_meta": {
+          "harness/seq": 4,
+        },
+        "sessionId": "<id:9>",
+        "update": {
+          "content": {
+            "text": "echo: Your reply did not end with the result. Reply with only one JSON object: {"outcome": one of "next", "ask", "summary": what the next step needs}.",
+            "type": "text",
+          },
+          "sessionUpdate": "agent_message_chunk",
+        },
+      },
+      "⇐ notification": "session/update",
+    },
+  ],
+}
+`;
