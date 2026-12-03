@@ -1,16 +1,24 @@
 import { Fragment } from 'react'
-import { Settings2, Unlink, Workflow as WorkflowIcon } from 'lucide-react'
-import type { HostId, HostedProject } from '@/session-store'
+import { GitBranch, Settings2, Trash2, Unlink, Workflow as WorkflowIcon } from 'lucide-react'
+import { selectWorkspace, type HostId, type HostedProject, type HostedWorkspace } from '@/session-store'
 import { ProjectMenuItems } from '@/components/sidebar/WorkspaceMenu'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
-import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import {
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger
+} from '@/components/ui/dropdown-menu'
 import { detachFromProject } from '@/stores/project-catalog-store'
 import { openWorkflows } from '@/stores/workflows-store'
 import { t } from '@/i18n/i18n'
 
 // A project's "…" menu on its sidebar card (docs/specs/projects-across-hosts.md): the project's own
-// actions only. Worktrees are Zomfy's and its agents'; where a thread runs is picked as it starts.
+// actions, and its worktrees no thread works in, to open or delete. Worktrees are otherwise Zomfy's
+// and its agents'; where a thread runs is picked as it starts.
 
 let current: SidebarActions | null = null
 
@@ -28,13 +36,16 @@ export function ProjectActionsMenuItems({
   project,
   actions,
   copies = [],
-  badgeFor
+  badgeFor,
+  idleWorktrees = []
 }: {
   project: HostedProject
   actions: SidebarActions
   /** The same project on other hosts, listed with it in the sidebar. */
   copies?: HostedProject[]
   badgeFor?: (hostId: HostId) => string | null
+  /** Its worktrees no thread works in (lib/idle-worktrees.ts); the submenu shows only with some. */
+  idleWorktrees?: HostedWorkspace[]
 }) {
   const label = projectLabel(project)
   return (
@@ -45,13 +56,16 @@ export function ProjectActionsMenuItems({
         onSettings={() => actions.projectSettings(project)}
         onRemove={() => actions.removeProject(project)}
         extra={
-          <DropdownMenuItem
-            data-project-action="workflows"
-            onSelect={() => openWorkflows({ hostId: project.hostId, projectId: project.id, projectName: label })}
-          >
-            <WorkflowIcon className="size-3.5" />
-            {t('Workflows…')}
-          </DropdownMenuItem>
+          <>
+            <DropdownMenuItem
+              data-project-action="workflows"
+              onSelect={() => openWorkflows({ hostId: project.hostId, projectId: project.id, projectName: label })}
+            >
+              <WorkflowIcon className="size-3.5" />
+              {t('Workflows…')}
+            </DropdownMenuItem>
+            {idleWorktrees.length > 0 && <IdleWorktreesSubmenu worktrees={idleWorktrees} onDelete={actions.remove} />}
+          </>
         }
       />
       {copies.map((copy) => (
@@ -71,5 +85,39 @@ export function ProjectActionsMenuItems({
         </Fragment>
       ))}
     </>
+  )
+}
+
+/** Branches with no thread ›: each opens its worktree; its bin asks to delete it (DeleteWorkspaceDialog). */
+function IdleWorktreesSubmenu({ worktrees, onDelete }: { worktrees: HostedWorkspace[]; onDelete: SidebarActions['remove'] }) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger data-project-action="idle-worktrees">
+        <GitBranch className="size-3.5" />
+        {t('Branches with no thread')}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="max-w-80 min-w-48">
+        {worktrees.map((w) => {
+          const branch = w.branch ?? workspaceLabel(w)
+          return (
+            <div key={w.id} className="flex items-center" data-idle-worktree={w.id}>
+              <DropdownMenuItem className="min-w-0 flex-1" title={w.path} onSelect={() => selectWorkspace(w.id)}>
+                <GitBranch className="size-3.5 opacity-70" />
+                <span className="min-w-0 truncate font-mono text-[11px]">{branch}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="shrink-0 px-1.5 text-muted-foreground data-[highlighted]:text-destructive [&_svg]:text-current"
+                aria-label={t('Delete {branch}…', { branch })}
+                title={t('Delete {branch}…', { branch })}
+                data-idle-worktree-delete={w.id}
+                onSelect={() => onDelete(w)}
+              >
+                <Trash2 className="size-3.5" />
+              </DropdownMenuItem>
+            </div>
+          )
+        })}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   )
 }

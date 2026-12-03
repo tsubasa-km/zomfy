@@ -61,9 +61,11 @@ project's tabs.
   Activity mark (Background work running), nothing on a Quiet row, which stays one grey line. No
   state is named in words; the name is the mark's tooltip.
 - Rows do not repeat their project's name; a worktree's branch stays on its row.
-- A worktree no thread works in keeps a row of its own, so it can still be opened and cleaned up:
-  a branch mark and the branch's name, no sentence. A project with no thread is its card's header
-  alone, with nothing under it.
+- A card holds threads only. A worktree no thread works in has no row in the list: it is reached
+  from the card's "…" menu, under Branches with no thread (a branch mark and each worktree's branch;
+  choosing one opens it, its bin opens the usual Delete confirmation), which is absent when every
+  worktree has a thread ([projects-across-hosts](projects-across-hosts.md)). A project with no
+  thread is its card's header alone, with nothing under it.
 
 ### Hosts are the threads', not the cards'
 

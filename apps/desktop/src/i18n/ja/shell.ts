@@ -1526,4 +1526,6 @@ export const SHELL: Record<string, string> = {
   'More than one dropped file is named {name}': 'ドロップしたファイルに「{name}」が複数あります',
   'The destination folder changed. Drop the files again.': 'コピー先のフォルダーが変更されました。もう一度ドロップしてください。',
   'Could not copy dropped files: {reason}': 'ドロップしたファイルをコピーできませんでした（{reason}）',
+  'Branches with no thread': 'スレッドのないブランチ',
+  'Delete {branch}…': '{branch} を削除…',
 }
