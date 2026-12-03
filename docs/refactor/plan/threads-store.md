@@ -117,6 +117,8 @@ graph TD
   N6 --> L12["L12 Extract Function + Move: mergeSessions reactions into app/thread-reactions"]
   N6 --> L13["L13 Move Function: thread-aware navigation out of session-store into app/"]
   N6 --> L14["L14 Move Function: host pruning of threads into an app/ coordinator"]
+  N6 --> L14b["L14b Move Function: bots-store's thread lookups into an app/ coordinator"]
+  L14b --> L4
 
   L5a --> L4
   L5b --> L4
@@ -144,10 +146,10 @@ typecheck`, the desktop's `bun test` and `bun run arch:check`.
 | L1 | Fix the rule: R8's store pattern is `session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`. **Done** in `chore/tighten-arch-rules` (folded into the R8 tightening) | `.dependency-cruiser.cjs` | no | arch:check green with L2's trial | — |
 | L2 | **Done** (`HostId` went to `features/projects/model/types.ts`, the projects context, not threads). Move Type: `ChatImage`, `ThreadItem`, new `ThreadRecord` to `features/threads/model/types.ts`; `session-store.ts` re-exports them (expand) | `session-store.ts`, new `types.ts` | no (one file) | typecheck, arch:check (tried: green) | L1 |
 | L3 | **Done**. Merge the characterization suite (`test/refactor-baseline`, commit `f98bbfe`) | `apps/desktop/tests/baseline/*` | — | its own run | — |
-| L3b | Change the suite's `storeState()`/`selectors()` to read threads through the L4 API and build the same `sessions` shape, so snapshots survive the move. Snapshot files must not change | `tests/baseline/desktop-replay.scenario.ts` | no | snapshots byte-identical | L3, L4 |
-| L4 | Branch by Abstraction 1: `features/threads/model/selectors.ts`, the read API over `session-store` (`getThreads`, `getThread`, `useThreads`, `useThread`, `getTranscript`, `useTranscript`, `subscribeThreads`), returning `Session[]`; it imports only readers (`getState`, `useStore`, `subscribeStore`), as R8 allows a selector module. `features/threads/{index,model/index,api/index,ui/index}.ts` name their exports (no `export *`, R7) | new files | no | typecheck, arch:check (R8 selector rules) | L2 |
-| L5a | Branch by Abstraction 2: readers in `lib/`, `chat-*.ts`, `side-chat-actions.ts`, `manager/` onto the API | ~15 files | **yes** (ts-morph; regex trial rewrote 39 files across L5a–c) | baseline 01–04, 13; typecheck | L4 |
-| L5b | Same for `components/sidebar`, `inbox`, `status-bar`, `CommandPalette`, `AgentDashboard`, `layout-preview` | ~15 files | **yes** | baseline 02, 13, selectors snapshot | L4 |
+| L3b | **Done**. Change the suite's `storeState()`/`selectors()` to read threads through the L4 API and build the same `sessions` shape, so snapshots survive the move. Snapshot files must not change | `tests/baseline/desktop-replay.scenario.ts` | no | snapshots byte-identical | L3, L4 |
+| L4 | **Done**. Branch by Abstraction 1: `features/threads/model/selectors.ts`, the read API over `session-store` (`getThreads`, `getThread`, `useThreads`, `useThread`, `getTranscript`, `useTranscript`, `subscribeThreads`), returning `Session[]`; it imports only readers (`getState`, `useStore`, `subscribeStore`), as R8 allows a selector module. `features/threads/{index,model/index,api/index,ui/index}.ts` name their exports (no `export *`, R7) | new files | no | typecheck, arch:check (R8 selector rules) | L2 |
+| L5a | **Done**. Branch by Abstraction 2: readers in `lib/`, `chat-*.ts`, `side-chat-actions.ts`, `manager/` onto the API | ~15 files | **yes** (ts-morph; regex trial rewrote 39 files across L5a–c) | baseline 01–04, 13; typecheck | L4 |
+| L5b | **Done**. Same for `components/sidebar`, `inbox`, `status-bar`, `CommandPalette`, `AgentDashboard`, `layout-preview` | ~15 files | **yes** | baseline 02, 13, selectors snapshot | L4 |
 | L5c | Same for `native-chat/`, `ThreadView.tsx`, `right-sidebar/`, `tab-layout/`, `FloatingWorkspace`, `WorkspaceWindow`, `workflows/`, `bots/`, `automations/` | ~20 files | **yes** + ~10 mixed selectors by hand | baseline 02–04, 09, 14 | L4 |
 | L6 | Branch by Abstraction 2 for transcripts: `.items`/`.loaded` readers onto `getTranscript`/`useTranscript` | 9 files, 22 sites (`ThreadView.tsx` 12) | no (varied shapes) | baseline 03, 04, 09 | L4 |
 | L7 | Split Phase: `updateThreadRecord(id, patch)` and `updateTranscript(id, change)` defined **in `session-store.ts`**, which owns the state until L18 (a non-selector model file may not write another store, R8); split the 33 `updateSession` sites, mixed ones into two calls in one `batchUpdates`; then remove `updateSession` (contract). L18 moves both writers into the new stores and rewrites their importers by codemod | `chat-actions.ts`, `daemon-connection.ts`, `chat-transcript.ts`, `chat-rename-archive.ts`, `chat-seen.ts`, `side-chat-actions.ts`, `session-store.ts` | partly (pure `items:` writes) | baseline 04–09 | L4 |
@@ -161,7 +163,8 @@ typecheck`, the desktop's `bun test` and `bun run arch:check`.
 | L15 | Branch by Abstraction 1–2 for the daemon link: the typed bus `daemon/events.ts` (rule R11 in [rules](../rules.md): one `DaemonEvents` map from protocol types, `on<E>(event, handler)`, no string names or `any`) carries `_harness/sessions/changed`, `session/update`, the session list at connect, `requestPermission` and "link dropped"; `daemon-connection.ts` publishes instead of calling thread writers; the coordinator `app/thread-events.ts` subscribes (it moves into `features/threads/model/` after L18, once it writes only threads stores). Must not add a `daemon-connection → features/` edge (R5). **Adds R11's guards**: `daemon/events.typecheck.ts` with `@ts-expect-error` for an unknown event, a wrong payload and an `any` handler, and the source rule against a second bus | `daemon-connection.ts`, new `daemon/events.ts`, `daemon/events.typecheck.ts`, `app/thread-events.ts`, `scripts/arch/source-rules.ts` | no | baseline 01–05, 09, 15; arch:check R5 not above 9; the type test | L7 |
 | L16 | Move Function: `sendPrompt`, `cancelTurn`, `answerPermission`, create, load and close of a thread from `daemon-connection.ts` to `features/threads/api/`; `daemon-connection.ts` re-exports until importers move | `daemon-connection.ts`, new `features/threads/api/*.ts`, importers | **yes** (ts-morph move + import rewrite) | baseline 05–09; arch:check R6 count not up | L15, L10 |
 | L17 | Branch by Abstraction 3: `model/threads-store.ts` (records + `pendingSend` + overlay, restored from `lib/host-snapshots`) and `model/transcript-store.ts` (keyed by thread, append per chunk) on `createExternalStore`, with unit tests; not wired yet | new files | no | new unit tests | L2 |
-| L18 | Branch by Abstraction 4: the read API, write API and `thread-events.ts` switch to the new stores; `session-store` stops being written for threads | `features/threads/model/*` | no | **all 15 baseline steps unchanged**; a preview: stream a turn, approve, send while idle | L5a–c, L6, L8, L11–L17 |
+| L14b | Move Function: the two functions of `stores/bots-store.ts` that read the thread list (`getState().sessions`: whether a bot's chat is known, and a bot's newest chat) move to an `app/` coordinator (decided 2026-12-03). A store may not read another store (R8), and pointing them at the threads read API would only hide that edge; the bots store's R8 baseline entry to `session-store.ts` goes with them | `stores/bots-store.ts`, new `app/` module, their callers | no | baseline 12; arch:check R8 count down by one | L4 |
+| L18 | Branch by Abstraction 4: the read API, write API and `thread-events.ts` switch to the new stores; `session-store` stops being written for threads | `features/threads/model/*` | no | **all 15 baseline steps unchanged**; a preview: stream a turn, approve, send while idle | L5a–c, L6, L8, L11–L17, L14b |
 | L19a | Add Parameter: `createExternalStore().use(select, equal?)` with a shallow-equal helper | `stores/external-store.ts` | no | unit test | — |
 | L19b | Replace the 13 whole-list subscribers with `useThread(id)`, `useTranscript(id)` or a selector with equality | 13 files (`useStore((s) => s.sessions)`) | no | baseline 02–04; React profiler in a preview: one chunk re-renders only its transcript | L5a–c, L19a |
 | L20 | Remove Dead Code + Move Type: delete `sessions`, `items`, `loaded`, `mergeSessions` … `markLoaded`, `SendsInFlight`, the re-exports; `Session` becomes `ThreadRecord` (+ transcript where needed) by codemod over its type importers; lower the arch baselines | `session-store.ts`, type importers | **yes** (type rename) | all baseline steps; arch:check; `bun run arch:baseline` diff only removes | L18, L19b |
@@ -185,14 +188,14 @@ Lanes, so two lanes never touch the same file:
 
 - **Read lane**: L5a → L5b → L5c → L6 → L19b (many files, mostly codemod).
 - **Write lane**: L7 → L8 → L9 → L11 → L10 → L15 → L16 (`daemon-connection.ts`, `chat-actions.ts`, `chat-transcript.ts`).
-- **Reaction lane**: L12 → L13 → L14 (`session-store.ts` layout code, new `app/` modules), then L17.
+- **Reaction lane**: L12 → L13 → L14 → L14b (`session-store.ts` layout code, new `app/` modules), then L17.
 
 L5 batches and L13 both touch `session-store.ts` importers; L13 only rewrites `selectSession`/
 `previewSession` imports, so it goes after L5c in the same file set or rebases on it.
 
 # Branches and workers
 
-- **24 branches**: L1, L2, L3b, L4, L5a, L5b, L5c, L6, L7–L18, L19a, L19b, L20, plus L3's own merge.
+- **25 branches**: L1, L2, L3b, L4, L5a, L5b, L5c, L6, L7–L18, L14b, L19a, L19b, L20, plus L3's own merge.
 - **3 workers at most** (read, write and reaction lanes) from wave 3; the rest is one worker.
 - The person merges each branch; each is small enough for its gate to judge it fully.
 
