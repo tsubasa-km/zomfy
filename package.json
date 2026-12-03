@@ -9,7 +9,7 @@
     "relay:vendor": "bun scripts/relay-vendor.ts",
     "relay:local": "bun run --cwd apps/relay local",
     "mobile:apk": "bun --cwd apps/mobile run apk",
-    "arch:check": "bun scripts/arch/rules.ts && bun scripts/arch/size-budget.ts",
+    "arch:check": "bun scripts/arch/rules.ts && bun scripts/arch/size-budget.ts && bun scripts/arch/ratchet.ts",
     "arch:baseline": "bun scripts/arch/rules.ts --update && bun scripts/arch/size-budget.ts --update"
   },
   "devDependencies": {

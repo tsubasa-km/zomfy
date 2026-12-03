@@ -8,8 +8,10 @@
 // Module rules come from .dependency-cruiser.cjs; rules about identifiers and syntax from
 // scripts/arch/source-rules.ts.
 //
-// The baseline is scripts/arch/baseline/dependency-rules.json: per rule, the sorted list of known
-// violations ("from -> to" for module rules, "path" or "path: detail" for source rules). Paths into bun's
+// The baseline is scripts/arch/baseline/dependency-rules.json: per rule, its severity and the sorted list
+// of known violations ("from -> to" for module rules, "path" or "path: detail" for source rules). It only
+// goes down: --update refuses to add an entry that scripts/arch/baseline/approvals.json does not allow,
+// and scripts/arch/ratchet.ts compares it with development's. Paths into bun's
 // package store are normalized ("node_modules/.bun/<pkg>@<version>+<hash>/node_modules/" ->
 // "node_modules/"), so a dependency upgrade does not turn known violations into new ones.
 
@@ -17,6 +19,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { SOURCE_RULES, parse, type Severity } from './source-rules.ts'
+import { readApprovals, readRulesBaseline, unapprovedRaises, type RulesBaseline } from './ratchet.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
 const BASELINE_FILE = join(ROOT, 'scripts/arch/baseline/dependency-rules.json')
@@ -34,7 +37,6 @@ export const CRUISE_ROOTS = [
 ]
 
 type Violation = { rule: string; key: string; severity: Severity; message: string }
-type Baseline = Record<string, string[]>
 
 const TEST_FILE = /\.(test|spec|scenario|fixture)\.tsx?$/
 
@@ -107,19 +109,26 @@ function sourceViolations(): Violation[] {
   return out
 }
 
-function ruleNames(): string[] {
-  return [...loadConfig().map((r) => r.name), ...SOURCE_RULES.map((r) => r.name)]
+function ruleSeverities(): Map<string, Severity> {
+  return new Map<string, Severity>([
+    ...loadConfig().map((r): [string, Severity] => [r.name, r.severity === 'error' ? 'error' : 'warn']),
+    ...SOURCE_RULES.map((r): [string, Severity] => [r.name, r.severity]),
+  ])
 }
 
 function main() {
   const started = performance.now()
   const update = process.argv.includes('--update')
   const violations = [...moduleViolations(), ...sourceViolations()]
-  const names = ruleNames()
+  const severities = ruleSeverities()
+  const names = [...severities.keys()]
 
-  const current: Baseline = Object.fromEntries(names.map((n) => [n, [] as string[]]))
-  for (const v of violations) current[v.rule]!.push(v.key)
-  for (const n of names) current[n] = [...new Set(current[n])].sort()
+  const current: RulesBaseline = {}
+  for (const n of names) {
+    const keys = violations.filter((v) => v.rule === n).map((v) => v.key)
+    current[n] = { severity: severities.get(n)!, entries: [...new Set(keys)].sort() }
+  }
+  const baseline = readRulesBaseline(readFileSync(BASELINE_FILE, 'utf8'))
 
   if (update) {
     const errorRules = violations.filter((v) => v.severity === 'error')
@@ -128,30 +137,43 @@ function main() {
       console.error(`\nRules at severity "error" take no baseline; fix these first.`)
       process.exit(1)
     }
+    const raises = unapprovedRaises(baseline, current, readApprovals())
+    if (raises.length > 0) {
+      for (const r of raises) console.error(`  ${r}`)
+      console.error(
+        `\nThe baseline only goes down. Fix these instead; raising one needs the person's approval, recorded in ` +
+          `scripts/arch/baseline/approvals.json with an accepted decision (${DOCS}).`,
+      )
+      process.exit(1)
+    }
     writeFileSync(BASELINE_FILE, JSON.stringify(current, null, 2) + '\n')
     console.log(`Baseline written to ${relative(ROOT, BASELINE_FILE)}:`)
-    for (const n of names) console.log(`  ${current[n]!.length.toString().padStart(4)}  ${n}`)
+    for (const n of names) console.log(`  ${current[n]!.entries.length.toString().padStart(4)}  ${n}`)
     return
   }
 
-  const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Baseline
-  const known = new Set(Object.entries(baseline).flatMap(([rule, keys]) => keys.map((k) => `${rule}|${k}`)))
+  const known = new Set(Object.entries(baseline).flatMap(([rule, b]) => b.entries.map((k) => `${rule}|${k}`)))
   const failing = violations.filter((v) => v.severity === 'error' || !known.has(`${v.rule}|${v.key}`))
+  const stale = names.filter((n) => baseline[n]?.severity !== current[n]!.severity)
 
   console.log('Dependency rules (known violations / baseline):')
   for (const n of names) {
-    const now = current[n]!.length
-    const base = baseline[n]?.length ?? 0
+    const now = current[n]!.entries.length
+    const base = baseline[n]?.entries.length ?? 0
     const note = now < base ? `  (${base - now} fixed: run \`bun run arch:baseline\` to lower the baseline)` : ''
     console.log(`  ${now.toString().padStart(4)} / ${base.toString().padEnd(4)} ${n}${note}`)
   }
 
+  if (stale.length > 0) {
+    console.error(`\nThe baseline does not match the rules (missing, or another severity): ${stale.join(', ')}.`)
+    console.error('Run `bun run arch:baseline` and commit the result; raising a baseline needs approval (see above).')
+  }
   if (failing.length > 0) {
     console.error(`\n${failing.length} new dependency rule violation(s):\n`)
     for (const v of failing) console.error(`  ${v.severity} ${v.rule}: ${v.message}\n`)
     console.error(`Fix them as each message says (rules: ${DOCS}). Do not add them to the baseline.`)
-    process.exit(1)
   }
+  if (stale.length > 0 || failing.length > 0) process.exit(1)
   console.log(`\nNo new violations (${((performance.now() - started) / 1000).toFixed(1)}s).`)
 }
 

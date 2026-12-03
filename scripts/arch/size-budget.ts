@@ -4,7 +4,7 @@
 // elsewhere; a file that is already over its budget may not grow.
 //
 //   bun scripts/arch/size-budget.ts            check; exit 1 on a breach
-//   bun scripts/arch/size-budget.ts --update   rewrite the baseline (after shrinking or splitting files)
+//   bun scripts/arch/size-budget.ts --update   rewrite the baseline (after shrinking or splitting files); it only goes down
 //
 // The baseline, scripts/arch/baseline/size-budget.json, records the line count of every file over its
 // budget today. Tests, fixtures and translation tables (apps/desktop/src/i18n/) are not counted:
@@ -13,6 +13,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { CRUISE_ROOTS } from './rules.ts'
+import { sizeRaises } from './ratchet.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
 const BASELINE_FILE = join(ROOT, 'scripts/arch/baseline/size-budget.json')
@@ -52,6 +53,13 @@ function main() {
   const over = [...sizes].filter(([file, lines]) => lines > budgetOf(file)).sort(([a], [b]) => a.localeCompare(b))
 
   if (update) {
+    const committed = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Record<string, number>
+    const raises = sizeRaises(committed, Object.fromEntries(over))
+    if (raises.length > 0) {
+      for (const r of raises) console.error(`  ${r}`)
+      console.error('\nThe size baseline only goes down: split these files instead (docs/refactor/rules.md).')
+      process.exit(1)
+    }
     writeFileSync(BASELINE_FILE, JSON.stringify(Object.fromEntries(over), null, 2) + '\n')
     console.log(`Size baseline written to ${relative(ROOT, BASELINE_FILE)}: ${over.length} files over budget.`)
     return

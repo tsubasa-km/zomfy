@@ -29,6 +29,8 @@ prints the rule's fix and links the decision.
 | Source rules (identifiers and syntax: R6 today, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
 | Size budget R10 | `scripts/arch/size-budget.ts` |
 | Baselines | `scripts/arch/baseline/dependency-rules.json`, `scripts/arch/baseline/size-budget.json` |
+| Baselines only go down; approved raises | `scripts/arch/ratchet.ts`, `scripts/arch/baseline/approvals.json` |
+| What counts as an accepted decision | `scripts/arch/decisions.ts` |
 
 # Baseline (commit of this page)
 
@@ -62,25 +64,41 @@ baseline for every rule.
 # Run it locally
 
 ```bash
-bun run arch:check      # both checks, about 9 s; the same step CI runs after typecheck
-bun scripts/arch/rules.ts          # R1–R9 only
+bun run arch:check      # all checks, about 12 s; the same step CI runs after typecheck
+bun scripts/arch/rules.ts          # dependency and source rules only
 bun scripts/arch/size-budget.ts    # R10 only
+bun scripts/arch/ratchet.ts        # baselines against development only
 ```
 
-A failure lists each new violation with the rule's fix. Fix the code; do not add new violations to the
-baseline (doing so needs the person's approval, like any rule change).
+A failure lists each new violation with the rule's fix. Fix the code; never add a new violation to a
+baseline to get past the check (AGENTS.md, "The architecture rules").
 
-# After fixing violations: lower the baseline
+# Baselines only go down
+
+[Decision](../decisions/refactor-rule-tightening.md). `scripts/arch/ratchet.ts` (part of `arch:check`)
+compares the baselines in the working tree with those at the branch's merge base on `development`
+(`github/development` or `origin/development`; on `development` itself, the previous commit; `ARCH_BASE`
+overrides). It fails when:
+
+- a rule gains an entry, disappears from the baseline, or drops from `error` to `warn`;
+- a file enters the size baseline or its recorded line count grows.
 
 When a change removes known violations, the check says so ("N fixed"). Lock the gain in, in the same
 change:
 
 ```bash
-bun run arch:baseline   # rewrites both baseline files from today's code
+bun run arch:baseline   # rewrites both baseline files from today's code; refuses to add anything
 ```
 
-Review the diff of `scripts/arch/baseline/*.json`: it should only remove entries (or shrink line counts).
 Update the table above when a count changes.
+
+**Raising a baseline needs the person's approval**, and only for a rule: the agent stops and asks, and
+if the person agrees, the approval is recorded in `scripts/arch/baseline/approvals.json` as one entry
+naming the rule, exactly what it allows (`keys` to add, `initial` for a new rule's first baseline,
+`removed` to delete a rule, `severity` to drop to `warn`), an accepted decision and the reason. A
+decision is accepted when its file in `docs/decisions/` has `type: Decision`, `status: stable` and a
+"# Decision" section starting with `Accepted <YYYY-MM-DD>`. The size baseline is never raised; a file
+over budget goes through the exceptions list (R10 below).
 
 # Turn a rule into an error
 
@@ -107,6 +125,8 @@ file leaves its baseline when it is split under budget and `arch:baseline` is ru
   Rename the path in `.dependency-cruiser.cjs` if the reference implementation picks another file.
 - **R10 skips translation tables** (`apps/desktop/src/i18n/`), which grow with every feature by design,
   and tests, fixtures and `.d.ts` files.
+- **The ratchet sees counts, not rule definitions.** Narrowing a rule's pattern lowers its count without
+  tripping the ratchet. Rule definitions change only with the person's agreement and are reviewed as such.
 - **R1 baselines edges, not cycles.** A known edge stays allowed even if the cycle around it changes; a
   new edge that closes a cycle fails.
 - dependency-cruiser parses with TypeScript 6 (root dev dependency): it does not support TypeScript 7,
