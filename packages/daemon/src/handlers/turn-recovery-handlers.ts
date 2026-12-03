@@ -13,8 +13,7 @@ export function registerTurnRecoveryHandlers({ handle, sessions, startRecovery, 
   handle(HARNESS_METHODS.sessionSetAutoResume, async (p) => {
     const session = sessions.get(p.sessionId);
     if (!session) throw new Error(`Unknown session ${p.sessionId}`);
-    if (p.enabled) autoResume.enable(session.id, p.resetsAt ?? null);
-    else autoResume.disable(session.id);
+    autoResume.setByPerson(session.id, p.enabled, p.resetsAt ?? null);
     return publicInfo(session);
   });
 }

@@ -56,6 +56,11 @@ export interface SessionRecord extends SessionInfo {
    * (codex-and-acp-parity.md). Older Codex and ACP chats ran in the agent's own default.
    */
   modeForEveryAgent?: boolean
+  /**
+   * The person turned "Resume automatically when the limit resets" off in this chat. Resuming is
+   * on by default: a turn that hits a usage limit schedules one unless this is set.
+   */
+  autoResumeOff?: boolean
 }
 
 /** Records saved before a chat could change agents kept one `agentSessionId`, its only agent's. */
@@ -328,6 +333,7 @@ export function publicInfo(record: SessionRecord): SessionInfo {
     autoTitle: _autoTitleHidden,
     autoTitleSource: _autoTitleSourceHidden,
     modeForEveryAgent: _modeHidden,
+    autoResumeOff: _autoResumeOffHidden,
     ...info
   } = record
   return info

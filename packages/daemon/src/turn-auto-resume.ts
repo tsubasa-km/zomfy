@@ -3,7 +3,8 @@ import type { SessionRegistry } from "./session-registry.ts";
 import { log } from "./log.ts";
 
 // "Resume automatically when the limit resets": the daemon, which runs the turns, owns the
-// schedule, so it fires with every window closed. The state sits on the session record, which the
+// schedule, so it fires with every window closed. It is on by default: a turn that hits a usage
+// limit schedules a resume unless the person turned it off in that chat (`autoResumeOff`). The state sits on the session record, which the
 // registry persists under the harness home, so a restarted daemon re-arms it.
 
 /** Limits reset on the minute; a little slack keeps the first try from landing just before. */
@@ -45,6 +46,13 @@ export class TurnAutoResume {
     this.set(sessionId, nextAutoResume(resetsAt, 0, now));
   }
 
+  /** The person's checkbox: their choice also decides the chat's later limits. */
+  setByPerson(sessionId: string, enabled: boolean, resetsAt: number | null, now = Date.now()): void {
+    this.sessions.update(sessionId, { autoResumeOff: !enabled });
+    if (enabled) this.enable(sessionId, resetsAt, now);
+    else this.disable(sessionId);
+  }
+
   disable(sessionId: string): void {
     this.clearTimer(sessionId);
     if (this.sessions.get(sessionId)?.autoResume) this.sessions.update(sessionId, { autoResume: null });
@@ -52,8 +60,13 @@ export class TurnAutoResume {
 
   /** After every turn: another usage limit schedules the next try; any other ending stops it. */
   turnEnded(sessionId: string, end: TurnEndMeta | null, now = Date.now()): void {
-    const current = this.sessions.get(sessionId)?.autoResume;
-    if (!current) return;
+    const session = this.sessions.get(sessionId);
+    const current = session?.autoResume;
+    if (!current) {
+      // On by default: a chat that hits the limit resumes by itself unless the person said no.
+      if (session && end?.reason === "usage-limit" && !session.autoResumeOff) this.enable(sessionId, end.resetsAt, now);
+      return;
+    }
     if (end?.reason !== "usage-limit") {
       this.disable(sessionId);
       return;
