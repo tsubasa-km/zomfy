@@ -11,6 +11,7 @@ import { paneDrag } from '@/components/pane-drop'
 import { Toaster } from '@/components/ui/sonner'
 import { ChatLightbox } from '@/components/native-chat/ChatLightbox'
 import { WorkflowStartConfirmDialog } from '@/components/workflows/WorkflowStartConfirm'
+import { UntitledDialogs } from '@/components/editor/untitled-save'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installKeybindingDispatcher } from '@/keybindings/keybinding-registry'
@@ -101,6 +102,7 @@ export default function WorkspaceWindow() {
       <Toaster />
       <ChatLightbox />
       <WorkflowStartConfirmDialog />
+      <UntitledDialogs />
     </TooltipProvider>
   )
 }

@@ -1,3 +1,4 @@
+import { nextUntitledName } from '@/lib/untitled-files'
 import { useSyncExternalStore } from 'react'
 import type * as acp from '@agentclientprotocol/sdk'
 import type {
@@ -155,6 +156,11 @@ export interface EditorTab {
   dirty?: boolean
   /** Diff between two commits (history, compare with base) instead of the index or working tree. */
   compare?: { base: string; head: string; label: string }
+  /**
+   * A new file not saved yet (docs/specs/new-untitled-file.md): `path` is its name, Untitled-N, and
+   * nothing of it is on disk; its text lives in lib/untitled-files.ts.
+   */
+  untitled?: boolean
 }
 
 
@@ -941,6 +947,7 @@ function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | un
       t.kind === tab.kind &&
       t.path === tab.path &&
       t.staged === tab.staged &&
+      Boolean(t.untitled) === Boolean(tab.untitled) &&
       t.compare?.base === tab.compare?.base &&
       t.compare?.head === tab.compare?.head
   )
@@ -986,6 +993,27 @@ export function openEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): void {
     : { ...tab, id: `${tab.kind}:${crypto.randomUUID()}`, createdAt: Date.now() }
   const editorTabs = existing ? state.editorTabs.map((t) => (t.id === target.id ? target : t)) : [...state.editorTabs, target]
   set(withTabFocus({ ...state, editorTabs }, tab.workspaceId, target.id))
+}
+
+/** "+" › File: a new untitled tab in `workspaceId`, named Untitled-N, in front. Returns its id. */
+export function openUntitledEditor(workspaceId: string): string {
+  const name = nextUntitledName(state.editorTabs.filter((t) => t.untitled).map((t) => t.path))
+  openEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })
+  const opened = findEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })!
+  keepTab(opened.id)
+  return opened.id
+}
+
+/** An untitled tab saved at `path`: the same tab, now that file's ordinary one. */
+export function becomeSavedFile(id: string, path: string): void {
+  set({
+    ...state,
+    editorTabs: state.editorTabs.map((t) => {
+      if (t.id !== id) return t
+      const { untitled: _untitled, ...rest } = t
+      return { ...rest, path, dirty: false }
+    })
+  })
 }
 
 export function setEditorDirty(id: string, dirty: boolean): void {
