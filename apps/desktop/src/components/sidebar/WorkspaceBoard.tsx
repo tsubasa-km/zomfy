@@ -4,6 +4,7 @@ import { PageCloseButton } from '@/components/PageCloseButton'
 import { HARNESS_METHODS, WORKSPACE_STATUSES, type Workspace } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allWorkspaces, findWorkspace, getState, selectWorkspace, useStore, workspaceStatus, type HostedWorkspace } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import {
   clearSelection,
   selectSingle,
@@ -194,7 +195,7 @@ function BoardCard({
   projectName: string
   onDrop: (workspaceId: string, position: 'before' | 'after') => void
 }) {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const own = useMemo(() => sessions.filter((s) => s.workspaceId === workspace.id), [sessions, workspace.id])
   const summary = useSidebarStore((s) => s.summaries[workspace.id])
   const selected = useSidebarStore((s) => s.selection.includes(workspace.id))

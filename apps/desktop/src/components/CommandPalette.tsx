@@ -1,5 +1,6 @@
 import { CornerDownLeft, FolderGit2, PanelBottomClose, PanelRightClose, Terminal } from 'lucide-react'
 import { allWorkspaces, floatingWorkspaceId, selectWorkspace, setDashboardOpen, useStore, workspaceStatus, type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { closeSettings, setCommandPalette, useAppOverlays } from '@/stores/app-overlay-store'
 import { keybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { effectiveBindings, hasCommandHandler, runCommand, useCommandRegistryVersion } from '@/keybindings/keybinding-registry'
@@ -24,7 +25,7 @@ export function CommandPalette() {
   const hosts = useStore((s) => s.hosts)
   // Read only while the palette is open: closed, a chat streaming or another chat brought to the
   // front has nothing here to redraw.
-  const sessions = useStore((s) => (open ? s.sessions : NO_SESSIONS))
+  const sessions = useThreads((threads) => (open ? threads : NO_SESSIONS))
   const activeWorkspaceId = useStore((s) => (open ? s.activeWorkspaceId : null))
   const floating = useStore((s) => floatingWorkspaceId(s))
   const workspaces = allWorkspaces({ hosts }).filter((w) => w.id !== floating)

@@ -1,7 +1,8 @@
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
 import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -40,36 +41,6 @@ import { t } from '@/i18n/i18n'
 type HostedWorkspace = Workspace & { hostId: HostId }
 
 const NO_PROJECT = 'none'
-
-/** How many chats the list holds and how many the search keeps, for the search field's counter. */
-export function useChatListCounts(): { total: number; matched: number } {
-  const query = useSidebarStore((s) => s.filters.query)
-  // Counted in the selector and handed out as a string, so a chat streaming does not redraw the sidebar.
-  const counts = useStore((s) => {
-    const floating = floatingWorkspaceId(s)
-    const listed = s.sessions.filter(
-      (x) => !x.sideOf && !x.parentId && x.origin !== 'workflow' && x.origin !== 'bot' && x.workspaceId !== floating && !x.archived
-    )
-    const needle = query.trim().toLowerCase()
-    if (!needle) return `${listed.length} ${listed.length}`
-    const where = new Map<string, string>()
-    for (const host of Object.values(s.hosts)) {
-      for (const w of host.harness?.workspaces ?? []) {
-        const project = host.harness?.projects.find((p) => p.id === w.projectId)
-        where.set(w.id, `${project ? projectLabel(project) : ''} ${w.branch ?? ''} ${workspaceLabel(w)}`.toLowerCase())
-      }
-    }
-    const hit = (x: Session) => x.title.toLowerCase().includes(needle) || (where.get(x.workspaceId) ?? '').includes(needle)
-    // A chat counts as found when a chat under it is: the search shows it, with that one beneath.
-    const childHit = new Set(s.sessions.filter((x) => x.parentId && !x.archived && hit(x)).map((x) => x.parentId))
-    const matched = listed.filter((x) => hit(x) || childHit.has(x.id))
-    return `${listed.length} ${matched.length}`
-  })
-  return useMemo(() => {
-    const [total, matched] = counts.split(' ').map(Number)
-    return { total: total!, matched: matched! }
-  }, [counts])
-}
 
 function SectionHeader({
   id,
@@ -132,7 +103,7 @@ function SectionHeader({
 
 export function ChatList({ actions }: { actions: SidebarActions }) {
   const hosts = useStore((s) => s.hosts)
-  const allSessions = useStore((s) => s.sessions)
+  const allSessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
   const floating = useStore((s) => floatingWorkspaceId(s))
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
