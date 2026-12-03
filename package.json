@@ -9,5 +9,9 @@
     "relay:vendor": "bun scripts/relay-vendor.ts",
     "relay:local": "bun run --cwd apps/relay local",
     "mobile:apk": "bun --cwd apps/mobile run apk"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "^18.9.0",
+    "typescript": "~6.0.3"
   }
 }
