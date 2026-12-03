@@ -22,6 +22,7 @@ import { fromChatFolder } from '@/lib/link-targets'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { toast } from 'sonner'
 import { t } from '@/i18n/i18n'
+import { openWorkflowMention } from '@/lib/workflow-home'
 
 /** Adds a mention to the draft after a space (not a new line), and puts the caret in the composer. */
 export function insertMention(chatId: string, mention: string): void {
@@ -98,6 +99,10 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
   if (mention.kind === 'mcp') {
     // The chat's servers and their state are in its Session panel.
     if (workspaceId) requestDrawer(workspaceId, 'panel:agent', 'show')
+    return
+  }
+  if (mention.kind === 'workflow' || mention.kind === 'run') {
+    openWorkflowMention(mention, workspaceId)
     return
   }
   if (mention.kind === 'project') {

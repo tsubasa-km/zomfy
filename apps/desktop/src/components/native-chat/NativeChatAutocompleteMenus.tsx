@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { FileIcon } from '@/components/FileIcon'
-import { Package, Sparkles } from 'lucide-react'
+import { Package, Sparkles, Workflow as WorkflowIcon } from 'lucide-react'
 import type { ChatCommand, ChatCommandKind } from '@zomfy/protocol'
 import { ConnectorIcon } from '@/components/right-sidebar/session-panel/ConnectorIcon'
-import { MCP_MENTION_QUERY, slashGroups, type MentionOption } from './composer-menu-items'
+import { MCP_MENTION_QUERY, RUN_MENTION_QUERY, WORKFLOW_MENTION_QUERY, slashGroups, type MentionOption } from './composer-menu-items'
+import { RunStateDot } from './NativeChatWorkflowMentions'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -81,6 +82,15 @@ function PickerOptionButton({
   )
 }
 
+/** What an empty `@` menu says, by what the query narrows it to. */
+function mentionEmptyText(query: string, status: 'loading' | 'ready' | 'error'): string {
+  if (query.startsWith(WORKFLOW_MENTION_QUERY)) return t('No workflows in this project yet.')
+  if (query.startsWith(RUN_MENTION_QUERY)) return t('No workflow runs')
+  if (query.startsWith(MCP_MENTION_QUERY)) return status === 'loading' ? t('Loading connectors…') : t('No connected MCP servers')
+  if (status === 'loading') return t('Loading files...')
+  return status === 'error' ? t("Couldn't load files") : t('No matching files')
+}
+
 export function NativeChatAutocompleteMenu({
   autocomplete,
   activeIndex,
@@ -113,6 +123,41 @@ export function NativeChatAutocompleteMenu({
               </PickerOptionButton>
             )
           }
+          if (item.kind === 'workflow') {
+            return (
+              <PickerOptionButton
+                key={`workflow:${item.workflow.id}`}
+                id={`${listboxId}-option-${index}`}
+                selected={index === activeIndex}
+                onChoose={() => onChoose(index)}
+              >
+                <WorkflowIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                <span className="min-w-0 truncate" data-mention-option-workflow={item.workflow.id}>
+                  {item.workflow.name}
+                </span>
+              </PickerOptionButton>
+            )
+          }
+          if (item.kind === 'run') {
+            return (
+              <PickerOptionButton
+                key={`run:${item.run.id}`}
+                id={`${listboxId}-option-${index}`}
+                selected={index === activeIndex}
+                onChoose={() => onChoose(index)}
+              >
+                <span className="flex size-4 shrink-0 items-center justify-center">
+                  <RunStateDot status={item.run.status} className="size-2" />
+                </span>
+                <span className="flex min-w-0 items-baseline gap-1.5" data-mention-option-run={item.run.id}>
+                  <span className="shrink-0 truncate">{item.run.workflowName}</span>
+                  <span className="min-w-0 truncate text-xs text-muted-foreground">
+                    {item.run.step ?? new Date(item.run.createdAt).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </span>
+              </PickerOptionButton>
+            )
+          }
           const path = item.path
           const slash = path.lastIndexOf('/')
           return (
@@ -132,15 +177,7 @@ export function NativeChatAutocompleteMenu({
         })}
         {items.length === 0 ? (
           <PickerStatus>
-            {autocomplete.query.toLowerCase().startsWith(MCP_MENTION_QUERY)
-              ? autocomplete.status === 'loading'
-                ? t('Loading connectors…')
-                : t('No connected MCP servers')
-              : autocomplete.status === 'loading'
-                ? t('Loading files...')
-                : autocomplete.status === 'error'
-                  ? t("Couldn't load files")
-                  : t('No matching files')}
+            {mentionEmptyText(autocomplete.query.toLowerCase(), autocomplete.status)}
           </PickerStatus>
         ) : null}
       </PickerListbox>

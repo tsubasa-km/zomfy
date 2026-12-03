@@ -8,6 +8,7 @@ import { MENTION_TITLE, parseChatMentions, type ChatMention } from '@/lib/chat-m
 import { openChatMention } from '@/lib/chat-attachments'
 import { NativeChatCodeBlock } from './NativeChatCodeBlock'
 import { NativeChatPathCode, NativeChatPathImages, imagePathsIn } from './NativeChatPathCode'
+import { RunMentionChip, WorkflowMentionChip } from './NativeChatWorkflowMentions'
 import { looksLikeFilePath } from '@/lib/link-targets'
 import { linkScope } from '@/lib/link-targets'
 import { NativeChatMarkdownRowKeyContext } from './native-chat-disclosure-store'
@@ -83,7 +84,9 @@ const DOCUMENT_COMPONENTS: Components = {
 
 /** Prefixes the inline code a mention becomes (JSON after it); private use, so never typed. */
 const MENTION_MARK = '\uE000'
-const MENTION_ICONS = { file: File, terminal: SquareTerminal, chat: MessageSquare, mcp: Plug, project: Folder, thread: MessagesSquare } as const
+const MENTION_ICONS = { file: File, terminal: SquareTerminal, chat: MessageSquare, mcp: Plug, project: Folder, thread: MessagesSquare } as const satisfies Partial<
+  Record<ChatMention['kind'], unknown>
+>
 
 function decodeMention(code: string): ChatMention {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: written by remarkChatMentions below.
@@ -91,6 +94,8 @@ function decodeMention(code: string): ChatMention {
 }
 
 function MentionChip({ mention }: { mention: ChatMention }) {
+  if (mention.kind === 'run') return <RunMentionChip mention={mention} />
+  if (mention.kind === 'workflow') return <WorkflowMentionChip mention={mention} />
   const Icon = MENTION_ICONS[mention.kind]
   return (
     <span
@@ -117,7 +122,7 @@ function MentionChip({ mention }: { mention: ChatMention }) {
 type MdNode = { type: string; value?: string; children?: MdNode[] }
 
 /** Turns mentions in a sent message into inline code the `code` renderer draws as chips. */
-function remarkChatMentions() {
+function remarkChatMentions({ agent = false }: { agent?: boolean } = {}) {
   const visit = (node: MdNode): void => {
     if (!node.children) return
     node.children = node.children.flatMap((child): MdNode[] => {
@@ -126,7 +131,7 @@ function remarkChatMentions() {
         return [child]
       }
       const text = child.value
-      const mentions = parseChatMentions(text, { sent: true })
+      const mentions = parseChatMentions(text, { sent: true, agent })
       if (mentions.length === 0) return [child]
       const parts: MdNode[] = []
       let at = 0
@@ -142,6 +147,10 @@ function remarkChatMentions() {
   return visit
 }
 
+const PLAIN_PLUGINS = [remarkGfm]
+const PERSON_PLUGINS = [remarkGfm, remarkChatMentions]
+const AGENT_PLUGINS: NonNullable<React.ComponentProps<typeof Markdown>['remarkPlugins']> = [remarkGfm, [remarkChatMentions, { agent: true }]]
+
 /** Parsing is the costly part of a chat's render, so a message is parsed again only when it changes. */
 export const NativeChatMarkdown = React.memo(ChatMarkdown)
 
@@ -154,8 +163,8 @@ function ChatMarkdown({
   content: string
   rowKey?: string
   className?: string
-  /** A user's message: its @ mentions show as chips. */
-  mentions?: boolean
+  /** Its @ mentions show as chips: a user's message (true), or an agent's (only mentions with a prefix). */
+  mentions?: boolean | 'agent'
 }): React.JSX.Element {
   const imagePaths = imagePathsIn(content)
   return (
@@ -168,7 +177,11 @@ function ChatMarkdown({
           className
         )}
       >
-        <Markdown remarkPlugins={mentions ? [remarkGfm, remarkChatMentions] : [remarkGfm]} rehypePlugins={[rehypeSanitize]} components={DOCUMENT_COMPONENTS}>
+        <Markdown
+          remarkPlugins={mentions === 'agent' ? AGENT_PLUGINS : mentions ? PERSON_PLUGINS : PLAIN_PLUGINS}
+          rehypePlugins={[rehypeSanitize]}
+          components={DOCUMENT_COMPONENTS}
+        >
           {content}
         </Markdown>
         {/* Images the message names by path show under it, as the images tools return do. */}

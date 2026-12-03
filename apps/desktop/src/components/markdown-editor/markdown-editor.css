@@ -173,6 +173,25 @@
   height: 0.9em;
 }
 
+/* A run mention's dot in the composer, coloured by the run's state (docs/specs/workflows-in-chat.md). */
+.chat-mention-chip[data-run-state] svg {
+  width: 0.7em;
+  height: 0.7em;
+  color: var(--chat-foreground-faint, currentColor);
+}
+.chat-mention-chip[data-run-state='running'] svg {
+  color: var(--primary);
+}
+.chat-mention-chip[data-run-state='waiting'] svg {
+  color: var(--agent-question);
+}
+.chat-mention-chip[data-run-state='done'] svg {
+  color: var(--status-success);
+}
+.chat-mention-chip[data-run-state='failed'] svg {
+  color: var(--destructive);
+}
+
 .md-editor .cm-md-codeblock {
   border-inline: 1px solid var(--chat-code-border, var(--border));
   background: var(--chat-code-surface, var(--muted));

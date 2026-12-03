@@ -32,6 +32,7 @@ import { NativeChatMemoButton, NativeChatMemoPanel } from './NativeChatMemoPanel
 import { NativeChatAttachMenu } from './NativeChatAttachMenu'
 import { attachChat, attachTerminal, mentionFile, mentionProject, mentionThread } from '@/lib/chat-attachments'
 import type { DragItem } from '@/components/sidebar/sidebar-drag'
+import { NativeChatRunStrip } from './NativeChatRunStrip'
 import { NativeChatWorkflowPicker, type WorkflowHome } from './NativeChatWorkflowPicker'
 import { toast } from 'sonner'
 import { HARNESS_METHODS, agentPermissionModes, permissionOptionIds } from '@zomfy/protocol'
@@ -133,6 +134,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     filesFolder: folder,
     // The daemon lists a chat's MCP servers for Claude chats; other agents' get none.
     connectorsSessionId: external ? null : session.id,
+    workflowHome,
     // Claude's guess at the next prompt shows in the empty composer.
     suggestion: working ? null : (session.promptSuggestion ?? null),
     // Read when asked: the composer does not render with each streamed chunk of the transcript.
@@ -267,6 +269,10 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
           </div>
         ) : null}
         <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+          <NativeChatRunStrip
+            sessionId={session.id}
+            home={workflowHome.projectId ? { hostId: workflowHome.hostId, projectId: workflowHome.projectId, projectName: workflowHome.projectName } : null}
+          />
           <NativeChatComposerBox
             composer={composer}
             editorRef={editorRef}

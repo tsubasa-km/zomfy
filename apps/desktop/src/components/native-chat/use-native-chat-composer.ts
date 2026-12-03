@@ -11,11 +11,14 @@ import type { ChatImage, HostId } from '@/session-store'
 import { toChatFolder } from '@/lib/link-targets'
 import { patchChatSession, useChatSession, useChatStore } from '@/stores/chat-store'
 import { useSetting } from '@/stores/settings-store'
-import { mcpMentionText } from '@/lib/chat-mentions'
+import { mcpMentionText, runMentionText, workflowMentionText } from '@/lib/chat-mentions'
+import { useMentionWorkflows } from './use-mention-workflows'
 import { useComposerConnectors } from '@/stores/composer-connectors-store'
 import type { ComposerAutocomplete } from './NativeChatAutocompleteMenus'
 import {
   MCP_MENTION_QUERY,
+  RUN_MENTION_QUERY,
+  WORKFLOW_MENTION_QUERY,
   commandKindOf,
   composerAutocompleteQuery,
   leadingCommandLength,
@@ -59,6 +62,8 @@ export interface ComposerSource {
   filesFolder?: string | null
   /** The chat whose connected MCP servers the `@` menu lists too; null lists none. */
   connectorsSessionId?: string | null
+  /** Where the chat's workflows live: the `@` menu lists their workflows and runs; null lists none. */
+  workflowHome?: { hostId: HostId; projectId: string | null } | null
   /** A guess at the next prompt, offered while the composer is empty; Tab takes it. */
   suggestion: string | null
   /** The prompts sent here so far, oldest first, read when ArrowUp asks for one. */
@@ -77,6 +82,7 @@ export function useNativeChatComposer({
   filesWorkspaceId,
   filesFolder = null,
   connectorsSessionId = null,
+  workflowHome = null,
   suggestion: offered,
   history,
   onSubmit
@@ -98,20 +104,23 @@ export function useNativeChatComposer({
   }, [query?.mode, files, filesWorkspaceId])
   const connectors = useComposerConnectors(connectorsSessionId, hostId, query?.mode === 'mention')
   const servers = useMemo(() => offeredConnectors(connectors.servers), [connectors.servers])
+  const mentionWorkflows = useMentionWorkflows(workflowHome, query?.mode === 'mention')
 
   const autocomplete = useMemo((): ComposerAutocomplete | null => {
     if (!query || dismissedAt === draft) return null
     if (query.mode === 'slash') {
       return { ...query, mode: 'slash', items: matchCommands(commands?.items ?? [], query.query), status: commands?.status ?? 'loading' }
     }
-    const onlyServers = query.query.toLowerCase().startsWith(MCP_MENTION_QUERY)
+    const typed = query.query.toLowerCase()
+    const onlyServers = typed.startsWith(MCP_MENTION_QUERY)
+    const onlyWorkflows = typed.startsWith(WORKFLOW_MENTION_QUERY) || typed.startsWith(RUN_MENTION_QUERY)
     return {
       ...query,
       mode: 'mention',
-      items: matchMentions(files?.value ?? [], servers, query.query),
-      status: onlyServers ? connectors.status : (files?.status ?? 'loading')
+      items: matchMentions(files?.value ?? [], servers, query.query, mentionWorkflows.workflows, mentionWorkflows.runs),
+      status: onlyServers ? connectors.status : onlyWorkflows ? 'ready' : (files?.status ?? 'loading')
     }
-  }, [query?.mode, query?.query, query?.start, query?.end, commands?.items, commands?.status, files, servers, connectors.status, dismissedAt, draft])
+  }, [query?.mode, query?.query, query?.start, query?.end, commands?.items, commands?.status, files, servers, connectors.status, mentionWorkflows, dismissedAt, draft])
   const skills = useMemo(() => commands?.items.filter((c) => commandKindOf(c) === 'skill') ?? [], [commands?.items])
   // The names a leading `/command` is drawn in color for, once it names one of them.
   const commandNames = useMemo(() => commands?.items.map((c) => c.name) ?? [], [commands?.items])
@@ -135,7 +144,15 @@ export function useNativeChatComposer({
     if (autocomplete.mode === 'slash') insert = `/${autocomplete.items[index]?.name ?? autocomplete.query} `
     else {
       const item = autocomplete.items[index]
-      insert = !item ? `@${autocomplete.query} ` : item.kind === 'mcp' ? mcpMentionText(item.server.name) : `@${toChatFolder(item.path, filesFolder)} `
+      insert = !item
+        ? `@${autocomplete.query} `
+        : item.kind === 'mcp'
+          ? mcpMentionText(item.server.name)
+          : item.kind === 'workflow'
+            ? workflowMentionText(item.workflow.name, item.workflow.id)
+            : item.kind === 'run'
+              ? runMentionText(item.run.workflowName, item.run.id)
+              : `@${toChatFolder(item.path, filesFolder)} `
     }
     setActiveIndex(0)
     editorRef.current?.replaceRange(autocomplete.start, autocomplete.end, insert)

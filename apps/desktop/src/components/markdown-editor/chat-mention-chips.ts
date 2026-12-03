@@ -3,6 +3,7 @@ import { Decoration, EditorView, ViewPlugin, WidgetType, type DecorationSet, typ
 import { MENTION_ICON_SVG, MENTION_TITLE, parseChatMentions, type ChatMention } from '@/lib/chat-mentions'
 import { openChatMention } from '@/lib/chat-attachments'
 import { linkScope } from '@/lib/link-targets'
+import { getWorkflowRuns } from '@/stores/workflow-runs-store'
 import { t } from '@/i18n/i18n'
 
 class MentionChip extends WidgetType {
@@ -20,6 +21,8 @@ class MentionChip extends WidgetType {
     chip.dataset.mentionKind = this.mention.kind
     chip.title = t('{kind}: click to open', { kind: MENTION_TITLE[this.mention.kind] })
     chip.innerHTML = MENTION_ICON_SVG[this.mention.kind]
+    // A run's dot takes its state's colour, as in the transcript (docs/specs/workflows-in-chat.md).
+    if (this.mention.kind === 'run') chip.dataset.runState = getWorkflowRuns().find((r) => r.id === this.mention.sourceId)?.status ?? 'unknown'
     const label = document.createElement('span')
     label.textContent = this.mention.label
     chip.append(label)

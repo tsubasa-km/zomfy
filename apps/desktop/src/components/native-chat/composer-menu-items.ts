@@ -1,4 +1,4 @@
-import type { ChatCommand, ChatCommandKind, ChatMcpServer } from '@zomfy/protocol'
+import type { ChatCommand, ChatCommandKind, ChatMcpServer, WorkflowRunStatus } from '@zomfy/protocol'
 
 // What the composer's `/` and `@` menus list, and in which order; kept apart from the drawing so it
 // can be tested (composer-skills-and-connectors.md).
@@ -97,32 +97,81 @@ export function offeredConnectors(servers: readonly ChatMcpServer[]): ChatMcpSer
   return servers.filter((s) => s.status === 'connected' && !s.harness)
 }
 
-export type MentionOption = { kind: 'file'; path: string } | { kind: 'mcp'; server: ChatMcpServer }
+/** Typed after `@`, they narrow the menu to workflows or to workflow runs (docs/specs/workflows-in-chat.md). */
+export const WORKFLOW_MENTION_QUERY = 'workflow:'
+export const RUN_MENTION_QUERY = 'run:'
+/** The most runs the menu lists. */
+const MAX_RUN_ROWS = 10
+
+/** A workflow of the chat's project, as the menu lists it. */
+export interface MentionWorkflow {
+  id: string
+  name: string
+}
+
+/** A run of the chat's project, as the menu lists it. */
+export interface MentionRun {
+  id: string
+  workflowName: string
+  status: WorkflowRunStatus
+  /** The step it is on, while it runs or waits. */
+  step: string | null
+  createdAt: number
+}
+
+export type MentionOption =
+  | { kind: 'file'; path: string }
+  | { kind: 'mcp'; server: ChatMcpServer }
+  | { kind: 'workflow'; workflow: MentionWorkflow }
+  | { kind: 'run'; run: MentionRun }
 
 /** 0: the name or one of its words starts with the query; 1: it contains it; -1: no match. */
 function serverScore(name: string, q: string): number {
   const lower = name.toLowerCase()
-  if (lower.startsWith(q) || lower.split(/[\s._:-]+/).some((word) => word.startsWith(q))) return 0
+  if (lower.startsWith(q) || lower.split(/[\s._:()-]+/).some((word) => word.startsWith(q))) return 0
   return lower.includes(q) ? 1 : -1
 }
 
+const isLive = (run: MentionRun) => run.status === 'running' || run.status === 'waiting'
+
+/** Live runs first, then newest, at most MAX_RUN_ROWS. */
+export function runsInMenuOrder(runs: readonly MentionRun[]): MentionRun[] {
+  return [...runs]
+    .sort((a, b) => Number(isLive(b)) - Number(isLive(a)) || b.createdAt - a.createdAt)
+    .slice(0, MAX_RUN_ROWS)
+}
+
 /**
- * The `@` menu's rows. With nothing typed, files then servers; with a query, servers whose name
- * (or a word of it) starts with it, then files, then servers that merely contain it. `@mcp:` lists
- * servers only.
+ * The `@` menu's rows. With nothing typed, files, then servers, workflows and runs; with a query,
+ * servers, workflows and runs whose name (or a word of it) starts with it, then files, then those
+ * that merely contain it. `@mcp:`, `@workflow:` and `@run:` list only their kind.
  */
-export function matchMentions(files: readonly string[], servers: readonly ChatMcpServer[], query: string): MentionOption[] {
+export function matchMentions(
+  files: readonly string[],
+  servers: readonly ChatMcpServer[],
+  query: string,
+  workflows: readonly MentionWorkflow[] = [],
+  runs: readonly MentionRun[] = []
+): MentionOption[] {
   const q = query.toLowerCase()
   const server = (s: ChatMcpServer): MentionOption => ({ kind: 'mcp', server: s })
-  if (q.startsWith(MCP_MENTION_QUERY)) {
-    const rest = q.slice(MCP_MENTION_QUERY.length)
-    if (!rest) return servers.map(server)
-    const scored = servers.map((s) => ({ s, score: serverScore(s.name, rest) })).filter((x) => x.score >= 0)
-    return scored.sort((a, b) => a.score - b.score).map((x) => server(x.s))
+  const workflow = (w: MentionWorkflow): MentionOption => ({ kind: 'workflow', workflow: w })
+  const run = (r: MentionRun): MentionOption => ({ kind: 'run', run: r })
+  const ordered = runsInMenuOrder(runs)
+  const named = <T,>(items: readonly T[], name: (item: T) => string, rest: string, as: (item: T) => MentionOption) => {
+    if (!rest) return items.map(as)
+    const scored = items.map((item) => ({ item, score: serverScore(name(item), rest) })).filter((x) => x.score >= 0)
+    return scored.sort((a, b) => a.score - b.score).map((x) => as(x.item))
   }
+  if (q.startsWith(MCP_MENTION_QUERY)) return named(servers, (s) => s.name, q.slice(MCP_MENTION_QUERY.length), server)
+  if (q.startsWith(WORKFLOW_MENTION_QUERY)) return named(workflows, (w) => w.name, q.slice(WORKFLOW_MENTION_QUERY.length), workflow)
+  if (q.startsWith(RUN_MENTION_QUERY)) return named(ordered, (r) => r.workflowName, q.slice(RUN_MENTION_QUERY.length), run)
   const fileRows = matchFiles(files, query).map((path): MentionOption => ({ kind: 'file', path }))
-  if (!q) return [...fileRows, ...servers.map(server)]
-  const first = servers.filter((s) => serverScore(s.name, q) === 0).map(server)
-  const last = servers.filter((s) => serverScore(s.name, q) === 1).map(server)
-  return [...first, ...fileRows, ...last]
+  if (!q) return [...fileRows, ...servers.map(server), ...workflows.map(workflow), ...ordered.map(run)]
+  const by = (score: number) => [
+    ...servers.filter((s) => serverScore(s.name, q) === score).map(server),
+    ...workflows.filter((w) => serverScore(w.name, q) === score).map(workflow),
+    ...ordered.filter((r) => serverScore(r.workflowName, q) === score).map(run)
+  ]
+  return [...by(0), ...fileRows, ...by(1)]
 }
