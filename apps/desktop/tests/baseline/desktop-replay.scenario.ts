@@ -48,6 +48,9 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 
 const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
+// Threads and transcripts are read through the threads feature's API, so these snapshots stay the
+// same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
+const { getThreads, getTranscript, isTranscriptLoaded } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
 const { resumeWorkflowRun } = await import('../../src/lib/run-interruptions')
@@ -171,13 +174,18 @@ async function settle(): Promise<void> {
   await Bun.sleep(1)
 }
 
+/** Each thread with its transcript, in the shape session-store kept them in. */
+function threadsWithTranscripts() {
+  return getThreads().map((t) => ({ ...t, items: getTranscript(t.id), loaded: isTranscriptLoaded(t.id) }))
+}
+
 function storeState() {
   const s = ss.getState()
   return {
     hosts: Object.fromEntries(
       Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.workspaces.map((w) => w.id) ?? null }])
     ),
-    sessions: s.sessions,
+    sessions: threadsWithTranscripts(),
     terminals: s.terminals,
     activeWorkspaceId: s.activeWorkspaceId,
     activeSessionByWorkspace: s.activeSessionByWorkspace,
@@ -208,17 +216,18 @@ function otherStores() {
 /** What the sidebar, tabs and page switcher read from the state (suite 2). */
 function selectors() {
   const s = ss.getState()
-  const phase = (x: (typeof s.sessions)[number]) => phaseOf(x, now, 6)
-  const tree = chatTree(s.sessions, phase)
+  const threads = getThreads()
+  const phase = (x: (typeof threads)[number]) => phaseOf(x, now, 6)
+  const tree = chatTree(threads, phase)
   const node = (n: (typeof tree)[number]) => ({ id: n.chat.id, status: n.status, phase: n.phase, children: n.children.map((c) => c.id) })
   const workspaces = ss.allWorkspaces().map((w) => w.id)
   const layout = getTabLayoutState()
   return {
     sections: chatSections(tree, getSidebarState().pinned ?? []).map((sec) => ({ id: sec.id, nodes: sec.nodes.map(node) })),
     mostPressing: mostPressing(tree)?.chat.id ?? null,
-    phases: Object.fromEntries(s.sessions.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), x.items.some((i) => i.kind === 'permission' && i.chosen === null)) }])),
+    phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, ss.workspaceStatus(s.sessions.filter((x) => x.workspaceId === w))])),
+    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, ss.workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
     frontTab: {
       bySessionStore: s.activeSessionByWorkspace,
       byTabLayout: Object.fromEntries(
@@ -426,7 +435,7 @@ describe('desktop store replay', () => {
     const first = ask()
     await settle()
     pin('09a asked')
-    const card = ss.getState().sessions.find((s) => s.id === 's1')!.items.findLast((i) => i.kind === 'permission')!
+    const card = getTranscript('s1').findLast((i) => i.kind === 'permission')!
     expect(dc.answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
     const firstReply = await first
     await settle()
