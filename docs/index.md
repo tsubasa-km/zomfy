@@ -22,3 +22,7 @@ follows the spec, and the spec's `status` says how far it has got.
 * [A phone app for Zomfy](research/mobile-app.md) - Orca's and T3 Code's phone apps compared, their reception, and a plan for Zomfy's
 * [Worktree skills and worktree storage](research/worktree-skills-and-storage.md) - how Orca ships and updates its worktree skills and keeps worktrees off the disk, and what Zomfy has of either
 * [Refactoring Zomfy as a whole](research/refactoring-approach.md) - where the structure has drifted (measured), how engineers plan such a refactor, what agents do poorly at it, and the phased process Zomfy follows
+
+# Refactor
+
+* [Refactor](refactor/) - the whole-codebase refactor: as-is maps (measurements, C4, daemon components, event catalogue, glossary candidates), then the to-be design and plan
