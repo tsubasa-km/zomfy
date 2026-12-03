@@ -68,7 +68,7 @@ import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-cha
 import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useTabShown } from '@/components/tab-layout/tab-shown'
-import { stickAfterScroll } from '@/components/native-chat/stick-to-bottom'
+import { letsGoOfBottom, stickAfterScroll, type ScrollInput } from '@/components/native-chat/stick-to-bottom'
 
 // Layout and classes follow Orca's native chat (NativeChatMessageList, NativeChatResolvedView,
 // NativeChatComposer, NativeChatWorkingStatus).
@@ -246,6 +246,12 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
       ),
     [model.rows, session.id]
   )
+  const touchY = useRef<number | null>(null)
+  const letGoOn = (input: ScrollInput) => {
+    if (!stick.current || !letsGoOfBottom(input)) return
+    stick.current = false
+    setAtBottom(false)
+  }
   const jumpToLatest = () => {
     const scroller = scrollRef.current
     if (!scroller) return
@@ -286,6 +292,24 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
                 stick.current = stickAfterScroll(stick.current, lastTop.current, el)
                 lastTop.current = el.scrollTop
                 setAtBottom(stick.current)
+              }}
+              // The person moving up lets go at once, before the scroll lands, so output streaming
+              // in meanwhile does not pull them back down (docs/specs/fast-switching-and-chat-bottom.md).
+              onWheel={(event) => letGoOn({ kind: 'wheel', deltaY: event.deltaY })}
+              onKeyDown={(event) => letGoOn({ kind: 'key', key: event.key, shiftKey: event.shiftKey })}
+              onPointerDown={(event) => {
+                const el = event.currentTarget
+                if (event.target !== el) return
+                // Only the scrollbar's gutter: the right one of the two stable gutters.
+                const gutter = (el.offsetWidth - el.clientWidth) / 2
+                if (gutter > 0 && event.clientX >= el.getBoundingClientRect().right - gutter) letGoOn({ kind: 'scrollbar' })
+              }}
+              onTouchStart={(event) => (touchY.current = event.touches[0]?.clientY ?? null)}
+              onTouchMove={(event) => {
+                const y = event.touches[0]?.clientY
+                if (y === undefined || touchY.current === null) return
+                letGoOn({ kind: 'touch', dy: y - touchY.current })
+                touchY.current = y
               }}
               onContextMenu={(event) => {
                 const row = event.target instanceof Element ? event.target.closest('[data-native-chat-message-text]') : null
