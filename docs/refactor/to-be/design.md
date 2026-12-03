@@ -1,18 +1,17 @@
 ---
 type: Research
-title: "Zomfy's target structure (to-be, draft)"
-description: "Phase 2 draft: the glossary, the bounded contexts and how they talk, the target daemon and desktop components, who owns each piece of state, and the dependency rules CI will enforce; each open choice links to a proposed decision."
-status: draft
+title: "Zomfy's target structure (to-be)"
+description: "Phase 2: the glossary, the bounded contexts and how they talk, the target daemon and desktop components, who owns each piece of state, and the dependency rules CI will enforce; each choice links to its decision."
+status: stable
 tags: [architecture, refactoring]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
 
-# Zomfy's target structure (to-be, draft)
+# Zomfy's target structure (to-be)
 
 Phase 2 of the refactor ([approach](../../research/refactoring-approach.md)). Drafted from the
-[as-is maps](../as-is/) at commit `0424327`. Nothing here is decided until the person accepts the
-decisions it links to (`docs/decisions/refactor-*.md`, status `draft`). Where a decision is still open,
-this page draws the recommended option.
+[as-is maps](../as-is/) at commit `0424327`. The person accepted every linked decision
+(`docs/decisions/refactor-*.md`) as recommended on 2026-12-03.
 
 What the as-is maps found, in one table (numbers from the maps):
 
@@ -30,7 +29,7 @@ What the as-is maps found, in one table (numbers from the maps):
 | P10 | Three store mechanisms, 31 `localStorage` keys in 30 files | hand-written store, `createExternalStore` ×49, hand-wired `useSyncExternalStore` ×24 |
 | P11 | Words mean two things | workspace (folder vs split pane), host, manager, helper, step, run, turn; session = chat = thread |
 
-# 1. Glossary (proposed — [decision](../../decisions/refactor-vocabulary.md))
+# 1. Glossary ([decision](../../decisions/refactor-vocabulary.md))
 
 | Term | Means | Retire |
 |---|---|---|

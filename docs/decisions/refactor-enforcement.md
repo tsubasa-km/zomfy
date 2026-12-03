@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Refactor: how the dependency rules are enforced"
-description: "Proposed: enforce rules R1–R10 in CI, starting as warnings with a baseline of today's violations, using either dependency-cruiser or the repo's own scripts/arch checker."
-status: draft
+description: "enforce rules R1–R10 in CI, starting as warnings with a baseline of today's violations, using either dependency-cruiser or the repo's own scripts/arch checker."
+status: stable
 tags: [refactoring, ci, architecture]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -23,7 +23,7 @@ already computes the import graph and cycles with no new dependency.
 
 # Decision
 
-Open. Recommended: A. Fall back to B if a new dependency is unwanted.
+Accepted 2026-12-03: A (dependency-cruiser as a dev dependency).
 
 # Consequences
 

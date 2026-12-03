@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Refactor: the daemon as contexts with ports and adapters"
-description: "Proposed: split harness-agent.ts into a wiring-only composition root, give each context explicit dependencies instead of the HandlerContext bag, and put every agent SDK behind an AgentPort (and a TextModel port for one-shot text)."
-status: draft
+description: "split harness-agent.ts into a wiring-only composition root, give each context explicit dependencies instead of the HandlerContext bag, and put every agent SDK behind an AgentPort (and a TextModel port for one-shot text)."
+status: stable
 tags: [refactoring, daemon, architecture]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
 ---
@@ -26,7 +26,7 @@ and commit messages call the Claude adapter directly.
 
 # Decision
 
-Open. Recommended: A, started with B's two steps (they are A's first leaves), then `AgentPort` with the
+Accepted 2026-12-03: A, started with B's two steps (they are A's first leaves), then `AgentPort` with the
 Claude adapter as the reference.
 
 # Consequences
