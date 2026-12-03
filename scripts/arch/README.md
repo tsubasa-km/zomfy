@@ -19,3 +19,13 @@ bun scripts/arch/hotspots.ts apps/desktop --name desktop --days 60 --min-shared 
 - `hotspots.ts` skips merge commits, and leaves commits touching more than `--max-files` (30) code
   files out of coupling. Degree = shared commits / average commits of the two files (code-maat).
   "Now" is the date of HEAD, so reruns on the same commit agree.
+
+```bash
+# the daemon grouped into components (rules in DAEMON_COMPONENTS), component edges and cycles
+bun scripts/arch/daemon-components.ts
+
+# every protocol method and notification, with daemon handlers/emitters and desktop/mobile users
+bun scripts/arch/protocol-catalogue.ts
+```
+
+The as-is maps built from these outputs are in `docs/refactor/as-is/`.

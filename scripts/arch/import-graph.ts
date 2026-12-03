@@ -66,7 +66,7 @@ const SKIP_DIRS = new Set(["node_modules", "dist", "build", ".expo", ".wrangler"
 const toPosix = (p: string) => p.split("\\").join("/");
 
 export function isTestFile(path: string): boolean {
-  return /(^|\/)(__tests__|__mocks__|test|tests|fixtures)\//.test(path) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(path);
+  return /(^|\/)(__tests__|__mocks__|test|tests|fixtures)\//.test(path) || /\.(test|spec|fixture|scenario)\.[cm]?[jt]sx?$/.test(path);
 }
 
 /** Replace comments with spaces, keeping string and template literal contents intact. */
