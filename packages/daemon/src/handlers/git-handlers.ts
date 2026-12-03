@@ -1,6 +1,6 @@
 import { HARNESS_METHODS } from "@zomfy/protocol";
 import { cancelCommitMessage, generateCommitMessage } from "../commit-message-generator.ts";
-import { gitBaseRefs, gitBranchCompare } from "../git-branch-compare.ts";
+import { gitBaseRefs, gitBranchCompare, gitLocalBranches } from "../git-branch-compare.ts";
 import { gitCommit, gitDiff, gitDiscard, gitStage, gitStatus, gitUnstage } from "../git-changes.ts";
 import { gitCommitChanges, gitHistory } from "../git-history.ts";
 import { gitFetch, gitPull, gitPush, gitSync } from "../git-remote-sync.ts";
@@ -35,6 +35,7 @@ export function registerGitHandlers({ handle, workspaceRoot }: HandlerContext): 
   handle(HARNESS_METHODS.gitCommitChanges, async (p) => gitCommitChanges(await repo(p), p.commit));
   handle(HARNESS_METHODS.gitBranchCompare, async (p) => gitBranchCompare(await repo(p), p.baseRef));
   handle(HARNESS_METHODS.gitBaseRefs, async (p) => gitBaseRefs(await repo(p)));
+  handle(HARNESS_METHODS.gitLocalBranches, async (p) => gitLocalBranches(await repo(p)));
   handle(HARNESS_METHODS.gitGenerateCommitMessage, async (p) => ({
     message: await generateCommitMessage(draftKey(p), await repo(p)),
   }));

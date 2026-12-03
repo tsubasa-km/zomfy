@@ -1,3 +1,4 @@
+import { CODEX_SKILL_META } from './mention-translation.ts'
 import type * as acp from '@agentclientprotocol/sdk'
 import {
   CHAT_AGENT_OPTION_IDS,
@@ -205,6 +206,9 @@ export class CodexAppServer {
       if (block.type === 'image' || (block.type === 'audio' && list(this.selectedModel()?.inputModalities).includes('audio'))) {
         return [{ type: block.type, url: `data:${block.mimeType};base64,${block.data}` }]
       }
+      // A skill mention (mention-translation.ts): the app-server's own skill input item.
+      const skill = block.type === 'resource_link' ? fields(block._meta?.[CODEX_SKILL_META]) : {}
+      if (string(skill.name) && string(skill.path)) return [{ type: 'skill', name: string(skill.name), path: string(skill.path) }]
       if (block.type === 'resource_link') return [{ type: 'text', text: `@${block.uri}`, text_elements: [] }]
       return []
     })
