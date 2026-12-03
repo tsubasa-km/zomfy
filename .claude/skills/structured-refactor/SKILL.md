@@ -69,6 +69,11 @@ Details and commands for each technique: `references/mapping.md` (phases 0–1),
   old, each in its own commit.
 - **Behaviour stays the same.** A refactor step changes no behaviour; a behaviour change is a
   separate, spec'd feature.
+- **Never game a rule.** Meeting a rule's letter while missing its intent (raising a baseline, hiding a
+  dependency behind a callback, registry, dynamic import or re-export, splitting a file at an arbitrary
+  line, copying state to dodge an ownership rule) is worse than failing it: it ships the damage and
+  hides it. When a rule blocks the right change, stop and report the conflict to the person with a
+  proposal; rules and baselines change only with their agreement, and baselines only go down.
 - **When a mistake repeats, fix the rule.** Update the ADR, the lint rule or the reference
   implementation, then redo the affected steps.
 

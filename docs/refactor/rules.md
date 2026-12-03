@@ -12,6 +12,11 @@ sources:
 
 # Refactor rules in CI
 
+These rules carry the accepted design; passing them is not the goal. Never make the check green
+without meeting a rule's intent (no baseline raised to let a violation in, no dependency hidden, no
+arbitrary split): when a rule blocks the right change, stop and report it to the person. Why, and the
+list of dodges, is in [AGENTS.md](../../AGENTS.md) under "The architecture rules".
+
 Phase 3 of the refactor: the rules of the [to-be design](to-be/design.md) (section 6) run in CI before
 any code moves ([decision](../decisions/refactor-enforcement.md)). Every rule starts at severity
 `warn` with today's violations recorded as a baseline, so only **new** violations fail. Each failure
