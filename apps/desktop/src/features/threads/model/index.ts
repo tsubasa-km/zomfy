@@ -7,5 +7,6 @@ export {
   subscribeThreads,
   useThread,
   useThreads,
+  useThreadsWith,
   useTranscript,
 } from './selectors'

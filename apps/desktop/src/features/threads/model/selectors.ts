@@ -3,7 +3,7 @@
 // move the state into the feature's own stores without touching the readers again.
 // A selector module only reads (rule R8): no writer of session-store is imported here.
 
-import { getState, subscribeStore, useStore, type Session } from '@/session-store'
+import { getState, subscribeStore, useStore, type Session, type StoreState } from '@/session-store'
 import type { ThreadItem } from './types'
 
 /** Every thread this window knows, oldest first. */
@@ -21,6 +21,16 @@ export function getThread(id: string): Session | undefined {
  */
 export function useThreads<T>(select: (threads: Session[]) => T): T {
   return useStore((s) => select(s.sessions))
+}
+
+/**
+ * Subscribes to a value derived from the threads together with the rest of session-store (hosts,
+ * unread marks, the floating workspace). Readers that need both use this instead of reading
+ * `s.sessions`, so that when the threads move to their own store (L18) only this function changes, to
+ * subscribe to both. Same rule as `useThreads`: return a value that stays `Object.is`-equal.
+ */
+export function useThreadsWith<T>(select: (threads: Session[], state: StoreState) => T): T {
+  return useStore((s) => select(s.sessions, s))
 }
 
 export function useThread(id: string): Session | undefined {
