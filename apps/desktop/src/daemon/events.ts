@@ -20,6 +20,8 @@ export interface DaemonEvents {
   'permission/settled': { sessionId: string; requestId: string; optionId: string | null; answers?: Record<string, string> }
   /** A host's projects and worktrees: broadcast when they change, and answered when the window connects. */
   [HARNESS_NOTIFICATIONS.stateChanged]: { hostId: string; harness: HarnessState }
+  /** This window's link to a host is up again (or for the first time), its state and threads applied. */
+  'host/connected': { hostId: string }
   /** The person disconnected this window from a host; its daemon keeps running. */
   'host/forgotten': { hostId: string }
   /** A host resumed a chat on its own (a usage limit reset). */

@@ -1,5 +1,5 @@
 import { HARNESS_METHODS, type ChatAttachmentKind } from '@zomfy/protocol'
-import { ensureSessionLoaded, harnessRequest } from '@/daemon-connection'
+import { harnessRequest } from '@/daemon-connection'
 import { requestComposerFocus } from '@/chat-actions'
 import { patchChatSession } from '@/stores/chat-store'
 import {
@@ -14,7 +14,7 @@ import {
   type ThreadItem
 } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
-import { getThread, getThreads, getTranscript } from '@/features/threads'
+import { getThread, getThreads, getTranscript, ensureSessionLoaded } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { terminalScreenText } from '@/lib/terminal-screen-text'

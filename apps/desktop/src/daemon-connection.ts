@@ -83,7 +83,6 @@ interface DaemonInfo {
 
 const connections = new Map<HostId, acp.ClientConnection>();
 const connecting = new Map<HostId, Promise<void>>();
-const loading = new Map<string, Promise<void>>();
 // Updates of a transcript being replayed, applied together once the load request returns.
 const replayBuffers = new Map<string, acp.SessionNotification[]>();
 const terminalOutputListeners = new Map<string, Set<(data: string) => void>>();
@@ -372,7 +371,8 @@ async function openConnection(hostId: HostId): Promise<void> {
       setTerminals(hostId, terminals);
       upsertHost(hostId, { shells, connection: { kind: "connected", url: info.url } });
     });
-    resyncTranscripts(hostId);
+    // Whatever happened while the link was down reached no window: the threads' api replays again.
+    publish("host/connected", { hostId });
     if (hostId !== LOCAL_HOST) rememberHost(hostId, true);
     // Runs interrupted while no window watched (the app was closed) are offered back.
     void offerInterruptedRuns(hostId);
@@ -464,59 +464,30 @@ export async function addProject(pickedPath: string): Promise<Project> {
   return harnessRequest(HARNESS_METHODS.projectAdd, { path }, hostId);
 }
 
-/** Replays a restored session's transcript the first time its tab is shown. */
-export function ensureSessionLoaded(sessionId: string): Promise<void> {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session || session.loaded) return Promise.resolve();
-  return loading.get(sessionId) ?? loadTranscript(sessionId);
-}
-
-/** Replays the transcript again (a rewind, a reconnect), swapping it in once it has all arrived. */
-export function reloadSessionTranscript(sessionId: string): Promise<void> {
-  const pending = loading.get(sessionId);
-  // A replay already under way may predate the change; a fresh one follows it.
-  return pending ? pending.catch(() => undefined).then(() => loadTranscript(sessionId)) : loadTranscript(sessionId);
-}
-
-/** Sessions whose replay failed (the link dropped); a reconnect replays them again. */
-const staleTranscripts = new Set<string>();
-
-function loadTranscript(sessionId: string): Promise<void> {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return Promise.resolve();
-  // The replay arrives as one notification per update, racing live ones; rendering each one made a
-  // long chat visibly build up. Collect them all and swap the transcript in at once.
+/**
+ * Replays a session's transcript over its host's link (the threads' api decides when): the replay and
+ * the live updates that race it are collected and published together as session/replayed, so a long
+ * chat does not visibly build up. Rejects when the link fails; nothing is published then.
+ */
+export function replaySession(hostId: HostId, sessionId: string, cwd: string): Promise<void> {
   replayBuffers.set(sessionId, []);
-  const pending = requireConnection(session.hostId)
+  return requireConnection(hostId)
     .then((conn) =>
       conn.agent.request(acp.methods.agent.session.load, {
         sessionId,
-        cwd: session.cwd,
+        cwd,
         mcpServers: [],
         _meta: { [SESSION_REPLAY_META.inResponse]: true },
       }),
     )
-    .then(
-      (response) => {
-        staleTranscripts.delete(sessionId);
-        applyReplay(
-          sessionId,
-          [...replayFromResponse(sessionId, response._meta), ...(replayBuffers.get(sessionId) ?? [])],
-          response._meta?.[SESSION_REPLAY_META.replayedThrough],
-        );
-      },
-      (error: unknown) => {
-        // A partial replay would show a transcript with holes; keep what was shown until a full one.
-        staleTranscripts.add(sessionId);
-        throw error;
-      },
+    .then((response) =>
+      applyReplay(
+        sessionId,
+        [...replayFromResponse(sessionId, response._meta), ...(replayBuffers.get(sessionId) ?? [])],
+        response._meta?.[SESSION_REPLAY_META.replayedThrough],
+      ),
     )
-    .finally(() => {
-      replayBuffers.delete(sessionId);
-      if (loading.get(sessionId) === pending) loading.delete(sessionId);
-    });
-  loading.set(sessionId, pending);
-  return pending;
+    .finally(() => replayBuffers.delete(sessionId));
 }
 
 /** The replay a daemon put in its response; none from one that notified it update by update. */
@@ -533,13 +504,6 @@ function replayFromResponse(sessionId: string, meta: Record<string, unknown> | n
 /** Replaces the transcript with a replay and the live updates that raced it. */
 function applyReplay(sessionId: string, buffered: acp.SessionNotification[], through: unknown): void {
   publish("session/replayed", { sessionId, notifications: spliceReplay(buffered, through) });
-}
-
-/** After a reconnect: whatever happened while the link was down reached no window, so replay again. */
-function resyncTranscripts(hostId: HostId): void {
-  for (const s of getState().sessions) {
-    if (s.hostId === hostId && (s.loaded || staleTranscripts.has(s.id))) void reloadSessionTranscript(s.id).catch(() => undefined);
-  }
 }
 
 /** Starts a shell in a workspace and makes it the active tab. */

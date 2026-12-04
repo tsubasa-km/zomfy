@@ -58,7 +58,7 @@ const ss = await import('../../src/session-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { answerPermission, getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
+const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
@@ -318,7 +318,7 @@ describe('desktop store replay', () => {
         }
       }
     })
-    await dc.ensureSessionLoaded('s1')
+    await ensureSessionLoaded('s1')
     await settle()
     pin('03 replay')
   })
@@ -407,7 +407,7 @@ describe('desktop store replay', () => {
       throw new Error('Agent crashed')
     })
     daemon.on('session/load', () => ({}))
-    await dc.ensureSessionLoaded('s3')
+    await ensureSessionLoaded('s3')
     at(8_000)
     expect(await actions.sendPrompt('s3', 'try again')).toBe(true)
     await settle()
@@ -421,7 +421,7 @@ describe('desktop store replay', () => {
     await settle()
     pin('08a resume taken')
     daemon.on('session/load', () => ({}))
-    await dc.ensureSessionLoaded('s6')
+    await ensureSessionLoaded('s6')
     daemon.on(HARNESS_METHODS.sessionResumeTurn, () => {
       throw new Error('Nothing to resume')
     })

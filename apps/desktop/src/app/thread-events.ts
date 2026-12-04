@@ -6,6 +6,7 @@ import { CHAT_META, HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS } from '@
 import { on } from '@/daemon/events'
 import { batchUntilFrame, batchUpdates, beginAsk, markLoaded, updateTranscript } from '@/session-store'
 import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
+import { resyncTranscripts } from '@/features/threads'
 import { expirePermissions } from '@/daemon/window-requests'
 import { applyChatUpdate } from '@/app/transcript-updates'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
@@ -56,6 +57,7 @@ export function startThreadEvents(): () => void {
         )
       )
     }),
+    on('host/connected', ({ hostId }) => resyncTranscripts(hostId)),
     // Said once, by the main window.
     on(TURN_RECOVERY_NOTIFICATIONS.autoResumed, ({ sessionId }) => {
       if (WINDOW_ROLE === 'main') notifyAutoResumed(sessionId)
