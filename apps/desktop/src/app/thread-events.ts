@@ -5,7 +5,8 @@
 
 import { CHAT_META, HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS } from '@zomfy/protocol'
 import { on } from '@/daemon/events'
-import { LOCAL_HOST, batchUpdates, getState } from '@/session-store'
+import { batchUpdates, getState } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
 import { batchTranscriptChunks, beginAsk, getThread, markLoaded, restoreThreads, resyncTranscripts, subscribeThreads, updateTranscript, applyChatUpdate } from '@/features/threads'
 import { answerThreadWanted, expirePermissions, isThreadWanted } from '@/daemon/window-requests'

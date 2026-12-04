@@ -9,7 +9,8 @@ import {
   type ProjectHookInfo
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST, useStore, type HostedProject } from '@/session-store'
+import { useStore, type HostedProject } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { showNewWorkspace } from '@/app/workspace-start'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'

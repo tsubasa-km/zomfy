@@ -10,7 +10,8 @@ import {
   isGuardedChatAgent
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST, allProjects, allWorkspaces, useStore, type HostId } from '@/session-store'
+import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { type HostId, LOCAL_HOST } from '@/features/projects'
 import { selectAutomation, type HostedAutomation } from '@/stores/automation-store'
 import { useChatAgents } from '@/lib/chat-agents'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'

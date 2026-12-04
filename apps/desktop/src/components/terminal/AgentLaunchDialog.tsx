@@ -9,7 +9,8 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
 import { useDetectedAgents } from '@/lib/detected-agents'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
-import { LOCAL_HOST, allWorkspaces, useStore } from '@/session-store'
+import { allWorkspaces, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { t } from '@/i18n/i18n'
 
 // The menu that opens this unmounts on select, so the request goes through a tiny store.

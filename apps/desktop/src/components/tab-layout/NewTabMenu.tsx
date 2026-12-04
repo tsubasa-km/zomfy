@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Bot, ChevronRight, FilePlus, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
-import { LOCAL_HOST, allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
+import { allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { toast } from 'sonner'
 import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
 import { useAllHostSettings } from '@/stores/host-settings-store'

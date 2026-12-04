@@ -1,6 +1,5 @@
 import type { TerminalShellKind } from '@zomfy/protocol'
-import type { HostId } from '@/session-store'
-
+import type { HostId } from '@/features/projects'
 // Dropping files on a terminal types their paths, quoted for its shell, as Orca's terminal drop
 // handler. Paths come from this computer, so a WSL host gets them in its own Linux form.
 

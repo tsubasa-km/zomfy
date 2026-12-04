@@ -3,7 +3,8 @@
 // writes no thread state (docs/refactor/to-be/design.md section 5). The threads live in features/threads.
 
 import type { HarnessState } from '@zomfy/protocol'
-import { batchUpdates, getState, LOCAL_HOST, removeHostEntry, updateHarnessState, type HostId } from '@/session-store'
+import { batchUpdates, getState, removeHostEntry, updateHarnessState } from '@/session-store'
+import { type HostId, LOCAL_HOST } from '@/features/projects'
 import { getThreads, removeThreads } from '@/features/threads'
 
 /** Drops a disconnected host and everything of its from this window; reconnecting brings it back. */

@@ -1,8 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type QuickCommand, type QuickCommandScope } from '@zomfy/protocol'
 import { createTerminal, harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
-
+import type { HostId } from '@/features/projects'
 // Saved commands per daemon host, as Orca keeps quick commands with the host that runs them.
 
 const byHost = new Map<HostId, QuickCommand[]>()

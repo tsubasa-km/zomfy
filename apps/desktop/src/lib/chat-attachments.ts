@@ -8,13 +8,11 @@ import {
   getState,
   openEditorTab,
   selectTab,
-  selectTerminal,
-  type HostId,
-  type Session,
-  type ThreadItem
+  selectTerminal
 } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { selectWorkspace } from '@/app/thread-navigation'
-import { getThread, getThreads, getTranscript, ensureSessionLoaded } from '@/features/threads'
+import { getThread, getThreads, getTranscript, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { terminalScreenText } from '@/lib/terminal-screen-text'
@@ -35,7 +33,7 @@ export function insertMention(chatId: string, mention: string): void {
 }
 
 /** `@path` of a file in the chat's workspace, read by the agent like any @ mention. */
-export function mentionFile(chat: Session, path: string): void {
+export function mentionFile(chat: ThreadRecord, path: string): void {
   insertMention(chat.id, fileMentionText(path))
 }
 
@@ -43,7 +41,7 @@ export function mentionFile(chat: Session, path: string): void {
  * `@project:` for a project card dropped on the composer (docs/specs/thread-and-project-mentions.md):
  * the name its copy on the chat's host goes by there, so the daemon finds its folder.
  */
-export function mentionProject(chat: Session, members: { hostId: HostId; projectId: string }[]): void {
+export function mentionProject(chat: ThreadRecord, members: { hostId: HostId; projectId: string }[]): void {
   const projects = allProjects()
   const found = members.map((m) => projects.find((p) => p.hostId === m.hostId && p.id === m.projectId))
   const here = found.find((p) => p?.hostId === chat.hostId)
@@ -52,13 +50,13 @@ export function mentionProject(chat: Session, members: { hostId: HostId; project
 }
 
 /** `@thread:` for a thread row dropped on the composer; a thread is not mentioned in itself. */
-export function mentionThread(chat: Session, sessionId: string): void {
+export function mentionThread(chat: ThreadRecord, sessionId: string): void {
   const thread = getThread(sessionId)
   if (!thread || thread.id === chat.id) return
   insertMention(chat.id, threadMentionText(thread.title, thread.id))
 }
 
-async function saveAttachment(chat: Session, kind: ChatAttachmentKind, sourceId: string, title: string, text: string) {
+async function saveAttachment(chat: ThreadRecord, kind: ChatAttachmentKind, sourceId: string, title: string, text: string) {
   const { path } = await harnessRequest(
     HARNESS_METHODS.chatAttachmentSave,
     { sessionId: chat.id, kind, sourceId, title, text },
@@ -68,14 +66,14 @@ async function saveAttachment(chat: Session, kind: ChatAttachmentKind, sourceId:
 }
 
 /** A snapshot of the terminal's screen (on any host), saved on the chat's host and mentioned. */
-export async function attachTerminal(chat: Session, terminalId: string): Promise<void> {
+export async function attachTerminal(chat: ThreadRecord, terminalId: string): Promise<void> {
   const terminal = getState().terminals.find((t) => t.id === terminalId)
   if (!terminal) return
   await saveAttachment(chat, 'terminal', terminalId, terminal.customTitle || terminal.title, await terminalScreenText(terminalId))
 }
 
 /** A snapshot of another chat's transcript (on any host), saved on the chat's host and mentioned. */
-export async function attachChat(chat: Session, sourceId: string): Promise<void> {
+export async function attachChat(chat: ThreadRecord, sourceId: string): Promise<void> {
   if (sourceId === chat.id) return
   await ensureSessionLoaded(sourceId)
   const source = getThread(sourceId)
@@ -84,7 +82,7 @@ export async function attachChat(chat: Session, sourceId: string): Promise<void>
 }
 
 /** Prompts, replies and tool calls, as a reader skimming the chat would want them. */
-function transcriptText(session: Session): string {
+function transcriptText(session: ThreadRecord): string {
   const lines = [`# ${session.title}`, '']
   for (const item of getTranscript(session.id) as ThreadItem[]) {
     if (item.kind === 'user' && item.text) lines.push('## User', item.text, '')

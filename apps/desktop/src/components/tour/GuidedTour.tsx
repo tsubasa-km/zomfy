@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, MousePointerClick } from 'lucide-react'
-import { LOCAL_HOST, setDashboardOpen, useStore } from '@/session-store'
+import { setDashboardOpen, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { getAppOverlays, setTourOpen, useAppOverlays } from '@/stores/app-overlay-store'
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { setTasks } from '@/stores/tasks-store'

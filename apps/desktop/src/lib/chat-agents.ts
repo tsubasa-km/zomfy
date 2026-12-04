@@ -1,7 +1,9 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST, allWorkspaces, getState, type HostId, type Session } from '@/session-store'
+import { allWorkspaces, getState } from '@/session-store'
+import { type HostId, LOCAL_HOST } from '@/features/projects'
+import type { ThreadRecord } from '@/features/threads'
 
 // The chat agents each daemon host can run, and why the others can't. Asked of that host, as the
 // terminal's agent detection is (detected-agents.ts).
@@ -60,10 +62,10 @@ export function workspaceHostId(workspaceId: string): HostId {
 }
 
 /** The agent a session runs; sessions from daemons that predate agents are Claude's. */
-export function sessionAgent(session: Pick<Session, 'agent'>): ChatAgentId {
+export function sessionAgent(session: Pick<ThreadRecord, 'agent'>): ChatAgentId {
   return session.agent ?? 'claude'
 }
 
-export function isExternalAgentSession(session: Pick<Session, 'agent'>): boolean {
+export function isExternalAgentSession(session: Pick<ThreadRecord, 'agent'>): boolean {
   return sessionAgent(session) !== 'claude'
 }

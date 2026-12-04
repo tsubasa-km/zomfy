@@ -5,7 +5,7 @@ import { parseBotMention } from '../src/lib/bot-mention'
 import { automationInputOf, initialAutomationDraft } from '../src/lib/automation-draft'
 import { automationsForBot, foundMembers, initialBotDraft, mintedHook } from '../src/lib/bot-automation'
 import type { Automation } from '@zomfy/protocol'
-import type { Session } from '../src/session-store'
+import type { ThreadRecord } from '@/features/threads'
 
 function bot(handle: string, extra: Partial<Bot> = {}): Bot {
   return {
@@ -26,8 +26,8 @@ function bot(handle: string, extra: Partial<Bot> = {}): Bot {
   }
 }
 
-function chat(id: string, extra: Partial<Session>): Session {
-  return { id, hostId: 'local', workspaceId: 'w', title: id, status: 'idle', createdAt: 1, items: [], loaded: true, ...extra } as Session
+function chat(id: string, extra: Partial<ThreadRecord>): ThreadRecord {
+  return { id, hostId: 'local', workspaceId: 'w', title: id, status: 'idle', createdAt: 1, items: [], loaded: true, ...extra } as ThreadRecord
 }
 
 describe('the bots store', () => {

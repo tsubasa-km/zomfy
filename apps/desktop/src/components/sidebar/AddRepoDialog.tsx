@@ -12,7 +12,8 @@ import {
   type ProjectCreationDefaults
 } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
-import { findWorkspace, getState, useStore, type HostId } from '@/session-store'
+import { findWorkspace, getState, useStore } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { defaultHostId } from '@/lib/default-host'
 import { closeAddProjectDialog, useAddProjectRequest } from '@/lib/project-dialogs'
 import { openImport } from '@/stores/import-store'

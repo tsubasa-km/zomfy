@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { loadWorkflowRuns, useWorkflowRuns } from '@/stores/workflow-runs-store'
 import type { MentionRun, MentionWorkflow } from './composer-menu-items'
 

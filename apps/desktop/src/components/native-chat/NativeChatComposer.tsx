@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { canLeaveForNewThread, leaveChatForNewChat } from '@/lib/chat-after-send'
-import type { Session } from '@/session-store'
 import { useChatSession } from '@/stores/chat-store'
 import { useComposerCatalog } from './use-composer-catalog'
 import {
@@ -42,8 +41,9 @@ import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
-import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/session-store'
-import { getTranscript } from '@/features/threads'
+import { allWorkspaces, getState, hostLabel, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
+import { getTranscript, type ThreadRecord } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
 import { askMentionedBot } from './ask-mentioned-bot'
@@ -54,7 +54,7 @@ import { projectLabel } from '@/components/sidebar/workspace-visibility'
 // box (NativeChatComposerBox). The "New thread" tab's is NewThreadComposer.
 
 type ComposerProps = {
-  session: Session
+  session: ThreadRecord
   editorRef: React.RefObject<MarkdownEditorHandle | null>
   /** It is simply the person's turn: the box glows until they start typing (composer-waiting-glow.md). */
   glow?: boolean

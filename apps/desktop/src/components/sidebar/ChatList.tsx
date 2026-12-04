@@ -1,8 +1,9 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { floatingWorkspaceId, openStartTab, useStore, type HostedProject } from '@/session-store'
+import type { HostId } from '@/features/projects'
+import { useThreads, type ThreadRecord } from '@/features/threads'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -121,7 +122,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A seen thread goes Quiet with time, not only with a change: the list looks again twice a minute.
   const now = useCoarseNow()
   const quietAfter = useQuietAfterHours()
-  const phase = (s: Session) => phaseOf(s, now, quietAfter)
+  const phase = (s: ThreadRecord) => phaseOf(s, now, quietAfter)
   // A row's glow stops when its agent's prompt cache goes cold (docs/specs/composer-waiting-glow.md).
   const glowNow = useNowAtExpiry(allSessions.map((s) => s.cacheWarmUntil))
 
@@ -139,7 +140,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
 
   // A row names its host with a mark only in a card whose project (or threads) span hosts
   // (docs/specs/threads-under-projects.md, "Hosts are the threads', not the cards'").
-  const cardOf = (session: Session, hostMark = false): ChatCardInfo => {
+  const cardOf = (session: ThreadRecord, hostMark = false): ChatCardInfo => {
     const w = workspaceById.get(session.workspaceId)
     const project = projectOf(w)
     return {
@@ -175,7 +176,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
       (s.origin !== 'bot' || s.status === 'needs-you')
   )
   const needle = query.trim().toLowerCase()
-  const matches = (s: Session) => {
+  const matches = (s: ThreadRecord) => {
     if (!needle) return true
     const card = cardOf(s)
     return [s.title, card.project, card.branch ?? ''].some((text) => text.toLowerCase().includes(needle))
@@ -183,14 +184,14 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A search lists the chats it found at the top; one it found under another shows beneath that one, quieter.
   const tree = chatTree(listed, phase)
   const nodeGlows = (n: ChatNode) => rowGlows(phase(n.chat), n.status, rowGlowWarm(n.chat, n.children, glowNow))
-  const nodes: (ChatNode & { hits?: Session[] })[] = needle ? searchTree(tree, matches) : tree
+  const nodes: (ChatNode & { hits?: ThreadRecord[] })[] = needle ? searchTree(tree, matches) : tree
 
-  const row = (node: ChatNode & { hits?: Session[] }, hostMark = false) => {
+  const row = (node: ChatNode & { hits?: ThreadRecord[] }, hostMark = false) => {
     const { chat, children } = node
     const open = expanded.includes(chat.id)
     const under = open ? children : (node.hits ?? [])
     const w = workspaceById.get(chat.workspaceId)
-    const dragOf = (s: Session) => (w ? { kind: 'workspace' as const, id: w.id, hostId: w.hostId, projectId: w.projectId, sessionId: s.id } : undefined)
+    const dragOf = (s: ThreadRecord) => (w ? { kind: 'workspace' as const, id: w.id, hostId: w.hostId, projectId: w.projectId, sessionId: s.id } : undefined)
     // What the chats under it are doing that lifts the row: a child's own Your turn or Quiet does not.
     const childPhase = foldedTurnPhase('quiet', children.map(phase))
     return (

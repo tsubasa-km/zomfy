@@ -1,6 +1,6 @@
 import { HARNESS_METHODS, type WorkflowRun } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { createExternalStore } from './external-store'
 
 // Workflow runs this window has seen, kept live by each host's workflowRunChanged broadcast.

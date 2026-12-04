@@ -28,7 +28,7 @@ import { WorkflowToolsEditor } from './WorkflowToolsEditor'
 import { WorkflowStepAgentField } from './WorkflowStepAgentField'
 import { WorkflowStepProfileField } from './WorkflowStepProfileField'
 import { WorkflowDataLinkPanel, WorkflowDataPanel } from './WorkflowDataInspector'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { t } from '@/i18n/i18n'
 
 // The side panel: the selected step's or edge's settings, else the workflow's own name and its issues.

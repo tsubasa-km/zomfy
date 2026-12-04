@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HARNESS_METHODS, type HostedWorkItem, type HostingAvailability, type WorkItemKind, type WorkItemPreset } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 
 export interface WorkItemsQuery {
   projectId: string | null

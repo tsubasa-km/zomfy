@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test'
 import type { TurnPhase } from '@zomfy/protocol'
-import type { Session } from '../src/session-store.ts'
+import type { ThreadRecord } from '@/features/threads'
 import { turnPhase } from '@zomfy/protocol'
 import { cardsByActivity, chatTree, mostPressing, projectGroups, rowGlows, type ChatNode } from '../src/lib/chat-list.ts'
 
 // docs/specs/threads-under-projects.md
 
-const node = (id: string, project: string | null, phase: TurnPhase, at: number, extra: Partial<Session> = {}): ChatNode & { project: string | null } => ({
-  chat: { id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId: project ?? 'quick', items: [], loaded: true, ...extra } as Session,
+const node = (id: string, project: string | null, phase: TurnPhase, at: number, extra: Partial<ThreadRecord> = {}): ChatNode & { project: string | null } => ({
+  chat: { id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId: project ?? 'quick', items: [], loaded: true, ...extra } as ThreadRecord,
   children: [],
   status: extra.status ?? 'idle',
   phase,
@@ -66,8 +66,8 @@ test("a folded project shows its most pressing thread: an answer, then the perso
 
 test('a folded card shows the question over Your turn, also when the waiting thread had a turn end before', () => {
   const now = 1_000_000
-  const session = (id: string, extra: Partial<Session>): Session =>
-    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, hostId: 'local', workspaceId: 'w', items: [], loaded: true, ...extra }) as Session
+  const session = (id: string, extra: Partial<ThreadRecord>): ThreadRecord =>
+    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, hostId: 'local', workspaceId: 'w', items: [], loaded: true, ...extra }) as ThreadRecord
   // The waiting thread still carries yourTurnSince from its last turn; the other is plainly Your turn.
   const asking = session('asking', { status: 'needs-you', yourTurnSince: now - 5000, lastActivityAt: now - 5000 })
   const yours = session('yours', { yourTurnSince: now - 100, lastActivityAt: now - 100 })

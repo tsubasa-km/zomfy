@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { createExternalStore } from './external-store'
 
 // Site icons by domain, as data: URLs the local daemon fetched and cached. Asked once per domain

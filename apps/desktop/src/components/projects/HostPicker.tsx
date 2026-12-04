@@ -1,5 +1,6 @@
 import { ChevronsUpDown } from 'lucide-react'
-import type { HostEntry, HostId } from '@/session-store'
+import type { HostEntry } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { HostIcon } from '@/components/terminal/ShellIcon'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'

@@ -1,7 +1,7 @@
 import { CornerDownLeft, FolderGit2, PanelBottomClose, PanelRightClose, Terminal } from 'lucide-react'
-import { allWorkspaces, floatingWorkspaceId, setDashboardOpen, useStore, type Session } from '@/session-store'
+import { allWorkspaces, floatingWorkspaceId, setDashboardOpen, useStore } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
-import { useThreads, workspaceStatus } from '@/features/threads'
+import { useThreads, workspaceStatus, type ThreadRecord } from '@/features/threads'
 import { closeSettings, setCommandPalette, useAppOverlays } from '@/stores/app-overlay-store'
 import { keybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { effectiveBindings, hasCommandHandler, runCommand, useCommandRegistryVersion } from '@/keybindings/keybinding-registry'
@@ -16,7 +16,7 @@ import { t } from '@/i18n/i18n'
 // Ctrl/Cmd+Shift+P and Ctrl/Cmd+J: Orca's Cmd+J palette (switch workspace, quick actions) merged
 // with a command list drawn from the keybinding registry, so every command shows its shortcut.
 
-const NO_SESSIONS: Session[] = []
+const NO_SESSIONS: ThreadRecord[] = []
 
 export function CommandPalette() {
   const open = useAppOverlays((s) => s.commandPalette)

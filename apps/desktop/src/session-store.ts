@@ -3,7 +3,6 @@ import { useSyncExternalStore } from 'react'
 import type {
   HarnessState,
   Project,
-  SessionStatus,
   ShellOption,
   TerminalInfo,
   Workspace
@@ -47,16 +46,8 @@ import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
 import { startTabSet, workspaceSet } from '@/lib/pane-context'
-
-export type { SessionStatus }
-
-export type { HostId } from '@/features/projects'
-export type { ChatImage, ThreadItem } from '@/features/threads'
 import { LOCAL_HOST, type HostId } from '@/features/projects'
 import type { ThreadRecord } from '@/features/threads'
-
-/** A thread as its host reports it (features/threads keeps the threads and their transcripts). */
-export type Session = ThreadRecord
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
@@ -144,7 +135,6 @@ export interface StoreState {
   startTab: { open: boolean; workspaceId: string | null }
 }
 
-export { LOCAL_HOST }
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
 type SavedLayout = Pick<
@@ -554,7 +544,7 @@ export function showQuickStart(): void {
  * A chat this window just started (features/threads has added it): with `focus` it gets a tab, in
  * front; without, it only joins the sidebar. A side chat lives in its main chat's drawer and never has a tab.
  */
-export function showNewChat(chat: Pick<Session, 'id' | 'workspaceId' | 'sideOf'>, focus = true): void {
+export function showNewChat(chat: Pick<ThreadRecord, 'id' | 'workspaceId' | 'sideOf'>, focus = true): void {
   if (!focus || chat.sideOf) return
   showChat(chat.id)
   set(withTabFocus(state, chat.workspaceId, chat.id))

@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, CalendarClock, FileText, FolderOpen, Pencil, Plus, Search, Trash2, X, Zap } from 'lucide-react'
 import { HARNESS_METHODS, type Bot, type BotAsker, type BotSource, type ConnectorStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, LOCAL_HOST, useStore } from '@/session-store'
+import { allWorkspaces, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { openBotHomeFile } from '@/app/bot-chats'
 import {
   botAction,

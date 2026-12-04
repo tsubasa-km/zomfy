@@ -1,9 +1,9 @@
 import { memo, useRef, useState } from 'react'
 import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { allProjects, allWorkspaces, getState, useStore, type Session } from '@/session-store'
+import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
 import { previewSession, selectSession } from '@/app/thread-navigation'
-import { getThreads } from '@/features/threads'
+import { getThreads, type ThreadRecord } from '@/features/threads'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
@@ -53,13 +53,13 @@ function closeChatTabs(ids: string[]): void {
 }
 
 /** The project the chat works in; null for a quick (floating) chat, which has none. */
-function chatProject(session: Session) {
+function chatProject(session: ThreadRecord) {
   const workspace = allWorkspaces().find((w) => w.id === session.workspaceId)
   if (!workspace?.projectId) return null
   return allProjects().find((p) => p.id === workspace.projectId && p.hostId === workspace.hostId) ?? null
 }
 
-function deleteChats(sessions: Session[]): void {
+function deleteChats(sessions: ThreadRecord[]): void {
   const question =
     sessions.length === 1
       ? t('Delete "{title}"? Their conversations are removed for good.', { title: sessions[0]!.title })
@@ -87,7 +87,7 @@ export const SessionRow = memo(function SessionRow({
   card,
   glow
 }: {
-  session: Session
+  session: ThreadRecord
   showWorkspace?: boolean
   /** Where the chat works when that is not the project's own checkout (its worktree's branch). */
   place?: string

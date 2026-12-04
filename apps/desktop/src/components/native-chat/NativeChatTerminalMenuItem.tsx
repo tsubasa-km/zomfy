@@ -2,7 +2,7 @@ import { SquareTerminal } from 'lucide-react'
 import { ContextMenuItem } from '@/components/ui/context-menu'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { continueInTerminal, continueInTerminalUnavailableReason } from '@/chat-actions'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { t } from '@/i18n/i18n'
 
 // "Continue in Terminal": the thread's conversation in the `claude` CLI, which is reported to use
@@ -21,7 +21,7 @@ function Label({ reason }: { reason: string | null }) {
 }
 
 /** In a chat tab's menu. */
-export function ContinueInTerminalTabMenuItem({ session }: { session: Session }) {
+export function ContinueInTerminalTabMenuItem({ session }: { session: ThreadRecord }) {
   const reason = continueInTerminalUnavailableReason(session)
   return (
     <DropdownMenuItem data-menu-action="continue-in-terminal" title={HINT()} disabled={reason !== null} onSelect={() => void continueInTerminal(session.id)}>
@@ -31,7 +31,7 @@ export function ContinueInTerminalTabMenuItem({ session }: { session: Session })
 }
 
 /** In the thread's own right-click menu. */
-export function ContinueInTerminalContextMenuItem({ session }: { session: Session }) {
+export function ContinueInTerminalContextMenuItem({ session }: { session: ThreadRecord }) {
   const reason = continueInTerminalUnavailableReason(session)
   return (
     <ContextMenuItem data-native-chat-continue-in-terminal title={HINT()} disabled={reason !== null} onSelect={() => void continueInTerminal(session.id)}>

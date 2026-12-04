@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'
 import { cn } from '@/lib/utils'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { t } from '@/i18n/i18n'
 
 // The composer's agent-and-model menu, read as T3 Code's provider and model picker: one chip

@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { HARNESS_METHODS, type WorkflowRun } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { t } from '@/i18n/i18n'

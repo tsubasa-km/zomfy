@@ -1,6 +1,5 @@
 import type { LspEvent } from '@zomfy/protocol'
-import type { HostId } from '@/session-store'
-
+import type { HostId } from '@/features/projects'
 // Where daemon-connection hands over what language servers said. Kept apart from the client so the
 // connection does not import the editor's whole language layer (which imports the connection back).
 

@@ -2,8 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { agentStepsOf, normalizeWrapUp, personActionsOf, wrapUpCommand } from '@zomfy/protocol'
 import { commandFence, parseRecap } from '../src/components/native-chat/next-steps.ts'
 import { buildTranscript } from '../src/components/native-chat/native-chat-transcript-model.ts'
-import type { ThreadItem } from '../src/session-store.ts'
-
+import type { ThreadItem } from '@/features/threads'
 const RECAP = `Fixed the parser.
 
 ### やったこと

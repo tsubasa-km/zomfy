@@ -3,7 +3,8 @@ import { isTauri } from '@tauri-apps/api/core'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
 import { HARNESS_METHODS, type PluginCapabilityKind } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST, findWorkspace, getState } from '@/session-store'
+import { findWorkspace, getState } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { enabledPlugins, type ActivePluginPanel } from '@/plugins/plugin-registry'
 import {
   PANEL_ACTION_REQUEST_TYPE,

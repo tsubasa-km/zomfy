@@ -12,17 +12,16 @@ import {
   getState,
   markUnread,
   setFrontTab,
-  wasShownBefore,
-  type HostId,
-  type Session
+  wasShownBefore
 } from '@/session-store'
-import { applyThreadList, endSend, getThread, getThreads, isTranscriptLoaded, removeThreads, updateTranscript } from '@/features/threads'
+import type { HostId } from '@/features/projects'
+import { applyThreadList, endSend, getThread, getThreads, isTranscriptLoaded, removeThreads, updateTranscript, type ThreadRecord } from '@/features/threads'
 import { carriesOverOpenChats, carryOverOpenChats } from '@/stores/tab-layout-store'
 import { getSetting } from '@/stores/settings-store'
 import { marksUnread } from '@/lib/child-threads'
 import { t } from '@/i18n/i18n'
 
-export type SessionTransition = { session: Session; from: SessionStatus; to: SessionStatus }
+export type SessionTransition = { session: ThreadRecord; from: SessionStatus; to: SessionStatus }
 const transitionListeners = new Set<(t: SessionTransition) => void>()
 
 /** Status changes the host reports, for notifications; fired after the store updates. */

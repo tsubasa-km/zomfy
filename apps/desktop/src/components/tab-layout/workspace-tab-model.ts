@@ -17,10 +17,9 @@ import {
   START_TAB,
   useStore,
   type EditorTab,
-  type Session,
   type StoreState
 } from '@/session-store'
-import { getThreads, useThreadsWith } from '@/features/threads'
+import { getThreads, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import {
   addBrowserTab,
   browserTabTitle,
@@ -61,7 +60,7 @@ import { useProjectCatalog } from '@/stores/project-catalog-store'
 export type WorkspaceTab =
   /** The "New thread" tab: the quick start, which belongs to no workspace. */
   | { kind: 'start'; id: string; createdAt: number }
-  | { kind: 'chat'; id: string; createdAt: number; session: Session }
+  | { kind: 'chat'; id: string; createdAt: number; session: ThreadRecord }
   | { kind: 'terminal'; id: string; createdAt: number; terminal: TerminalInfo }
   | { kind: 'editor'; id: string; createdAt: number; editor: EditorTab }
   | { kind: 'browser'; id: string; createdAt: number; browser: BrowserTab }
@@ -171,7 +170,7 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
 }
 
 /** A list from the store that keeps its identity while its items do, so an unrelated change re-renders nothing. */
-function useStableList<T>(select: (s: StoreState, threads: Session[]) => T[]): T[] {
+function useStableList<T>(select: (s: StoreState, threads: ThreadRecord[]) => T[]): T[] {
   const last = useRef<T[]>([])
   return useThreadsWith((threads, s) => {
     const list = select(s, threads)

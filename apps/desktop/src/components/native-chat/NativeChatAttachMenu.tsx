@@ -17,8 +17,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
-import { allWorkspaces, useStore, type HostId, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allWorkspaces, useStore } from '@/session-store'
+import type { HostId } from '@/features/projects'
+import { useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'
 
@@ -40,7 +41,7 @@ export function NativeChatAttachMenu({
   connectors = null,
   onPickConnector
 }: {
-  session: Session | null
+  session: ThreadRecord | null
   onPickImages: () => void
   /** Absent where no workspace's files can be listed. */
   onMentionFile?: () => void
@@ -205,7 +206,7 @@ function ConnectorItems({
 }
 
 /** Other chats and terminals, each attached as a snapshot. */
-function SnapshotItems({ session }: { session: Session }) {
+function SnapshotItems({ session }: { session: ThreadRecord }) {
   const others = useThreads((threads) => threads.filter((s) => s.id !== session.id && !s.sideOf), shallowEqual)
   const terminals = useStore((s) => s.terminals)
   const hosts = useStore((s) => s.hosts)

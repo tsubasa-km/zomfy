@@ -1,5 +1,5 @@
 import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/features/projects'
 import { t } from '@/i18n/i18n'
 
 // Workspace-relative explorer paths are '/'-separated; absolute ones use the host's own separator.

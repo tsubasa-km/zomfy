@@ -14,7 +14,8 @@ import {
   useQuickCommands
 } from '@/lib/quick-commands'
 import { cn } from '@/lib/utils'
-import { LOCAL_HOST, allWorkspaces, useStore } from '@/session-store'
+import { allWorkspaces, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/features/projects'
 import { t } from '@/i18n/i18n'
 
 // Ported from Orca's TabBarQuickCommandsButton / TabBarQuickCommandsMenu / TabBarQuickCommandItem.
