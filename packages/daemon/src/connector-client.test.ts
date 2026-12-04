@@ -145,10 +145,13 @@ describe('the link', () => {
   })
 
   test('drops a link that stops answering pings, and comes back', async () => {
-    const s = await setup({ pingIntervalMs: 40 })
+    // The link also wants its challenge within two intervals: at 40 ms a busy machine missed that
+    // and the link never came up. 250 ms leaves room; only drops after the silence count.
+    const s = await setup({ pingIntervalMs: 250 })
     await online(s)
+    const from = s.statuses.length
     s.hub.silent = true
-    await eventually(() => s.statuses.some((st) => st.error === 'no answer to ping'), 3000, 'ping timeout')
+    await eventually(() => s.statuses.slice(from).some((st) => st.error === 'no answer to ping'), 10_000, 'ping timeout')
     s.hub.silent = false
     await eventually(() => s.hub.connections >= 2, 5000, 'reconnect')
   })
