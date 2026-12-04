@@ -103,7 +103,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const memos = useSetting('chatMemosEnabled') && !session.sideOf
   const memoOpen = useChatMemo(session.id)?.open === true
   useEffect(() => {
-    if (memos) loadChatMemo(session.id)
+    if (memos) loadChatMemo(session.id, session.hostId)
   }, [memos, session.id])
 
   useEffect(() => {

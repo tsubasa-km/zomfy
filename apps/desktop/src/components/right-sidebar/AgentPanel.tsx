@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { AlarmClock, ExternalLink, Repeat } from 'lucide-react'
 import { chatAgentLabel, workflowScorecard } from '@zomfy/protocol'
 import { allProjects, allWorkspaces, useStore, type Session } from '@/session-store'
-import { useThreads, useTranscript } from '@/features/threads'
+import { type ThreadItem, useThreads, useTranscript } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { useChatSession } from '@/stores/chat-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
@@ -35,7 +35,7 @@ function useFrontChat(workspaceId: string): Session | null {
 }
 
 /** What this chat called: tools by name, and the skills, MCP servers and subagents behind them. */
-function chatActivity(items: Session['items']) {
+function chatActivity(items: ThreadItem[]) {
   const tools = new Map<string, number>()
   const used = { skill: new Map<string, number>(), mcp: new Map<string, number>(), agent: new Map<string, number>() }
   const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1)
@@ -137,7 +137,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
 
       <UsageLimitsSection hostId={session.hostId} sessionId={session.id} />
 
-      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} />}
+      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={session.hostId} />}
 
       <Section title={t('This thread')}>
         <div className="grid grid-cols-3 gap-2">

@@ -16,6 +16,11 @@ export interface DaemonEvents {
   'session/replayed': { sessionId: string; notifications: acp.SessionNotification[] }
   /** A host asked this window for an approval; `requestId` names the card that answers it. */
   'session/request_permission': { hostId: string; requestId: string; request: acp.RequestPermissionRequest }
+  /**
+   * The daemon link needs the window to know a thread before it goes on (an approval asked right after
+   * connecting, before the thread list arrived); answerThreadWanted(requestId) says it does.
+   */
+  'thread/wanted': { requestId: string; sessionId: string }
   /** An approval was answered (here, elsewhere) or expired (`optionId` null). */
   'permission/settled': { sessionId: string; requestId: string; optionId: string | null; answers?: Record<string, string> }
   /** A host's projects and worktrees: broadcast when they change, and answered when the window connects. */

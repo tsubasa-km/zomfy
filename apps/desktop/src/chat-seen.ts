@@ -1,6 +1,7 @@
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { overlayThread, type Session } from '@/session-store'
+import { type Session } from '@/session-store'
+import { overlayThread } from '@/features/threads'
 
 /**
  * Tells the chat's host the person was shown it since its turn was handed back, so it can go Quiet

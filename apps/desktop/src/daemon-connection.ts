@@ -42,7 +42,7 @@ import {
   type RemoteDevicesSnapshot,
 } from "@zomfy/protocol";
 import { publish } from "./daemon/events";
-import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk } from "./daemon/window-requests";
+import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, whenThreadKnown } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
@@ -409,7 +409,6 @@ function hostOf(params: unknown): HostId {
   const p = params as Record<string, unknown>;
   const state = getState();
   if (typeof p.workspaceId === "string") return findWorkspace(p.workspaceId)?.hostId ?? LOCAL_HOST;
-  if (typeof p.sessionId === "string") return state.sessions.find((s) => s.id === p.sessionId)?.hostId ?? LOCAL_HOST;
   if (typeof p.terminalId === "string") return state.terminals.find((t) => t.id === p.terminalId)?.hostId ?? LOCAL_HOST;
   if (typeof p.projectId === "string") return allProjects().find((x) => x.id === p.projectId)?.hostId ?? LOCAL_HOST;
   return LOCAL_HOST;
@@ -608,7 +607,7 @@ async function requestPermission(
   params: acp.RequestPermissionRequest,
 ): Promise<acp.RequestPermissionResponse> {
   // A window that just (re)connected may be asked before its session list has arrived.
-  await whenState((s) => s.sessions.some((x) => x.id === params.sessionId), 30_000);
+  await whenThreadKnown(params.sessionId, 30_000);
   const askId = typeof params._meta?.[PERMISSION_ASK_META.askId] === "string" ? (params._meta[PERMISSION_ASK_META.askId] as string) : undefined;
   // Answered elsewhere while this window was still catching up: nothing to draw.
   if (askId && isResolvedAsk(hostId, askId)) return { outcome: { outcome: "cancelled" } };

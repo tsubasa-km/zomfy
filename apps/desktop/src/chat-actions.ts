@@ -5,16 +5,13 @@ import { keepTab } from '@/stores/tab-layout-store'
 import { continueChatInTerminal, harnessRequest, openClaudeSignIn } from '@/daemon-connection'
 import { sendPrompt } from '@/app/thread-actions'
 import {
-  addSession,
+  showNewChat,
   batchUpdates,
-  beginSend,
-  overlayThread,
-  updateTranscript,
   type ChatImage,
   type Session
 } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
-import { getThread, getThreads, cancelTurn, ensureSessionLoaded, reloadSessionTranscript } from '@/features/threads'
+import { addThread, beginSend, cancelTurn, ensureSessionLoaded, getThread, getThreads, overlayThread, reloadSessionTranscript, updateTranscript } from '@/features/threads'
 import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {
   chatSession,
@@ -241,7 +238,9 @@ export async function loadMentionFiles(workspaceId: string): Promise<void> {
 function openSession(info: SessionInfo, hostId: string): void {
   if (info.workspaceId === null) return
   if (!getThreads().some((s) => s.id === info.id)) {
-    addSession({ ...info, hostId, workspaceId: info.workspaceId, items: [], loaded: false })
+    const record = { ...info, hostId, workspaceId: info.workspaceId }
+    addThread(record, false)
+    showNewChat(record)
   }
   selectSession(info.id)
   void ensureSessionLoaded(info.id)
@@ -326,7 +325,7 @@ export async function importThread(
     hostId
   )
   if (info.workspaceId !== null && !getThreads().some((s) => s.id === info.id)) {
-    addSession({ ...info, hostId, workspaceId: info.workspaceId, items: [], loaded: false }, false)
+    addThread({ ...info, hostId, workspaceId: info.workspaceId }, false)
   }
   return info.id
 }

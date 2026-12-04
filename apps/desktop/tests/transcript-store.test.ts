@@ -6,7 +6,7 @@ import {
   markTranscriptLoaded,
   removeTranscripts,
   subscribeTranscripts,
-  transcriptItems,
+  getTranscriptItems,
   updateTranscriptItems
 } from '../src/features/threads/model/transcript-store.ts'
 
@@ -30,14 +30,14 @@ describe('transcript store', () => {
     updateTranscriptItems('b', () => [agent('b says')])
     const b = getTranscriptEntry('b')
     updateTranscriptItems('a', (items) => [...items, agent('chunk')])
-    expect(transcriptItems('a')).toEqual([agent('chunk')])
+    expect(getTranscriptItems('a')).toEqual([agent('chunk')])
     expect(getTranscriptEntry('b')).toBe(b!)
   })
 
   test('changes to a thread it does not know are ignored, as session-store does', () => {
     updateTranscriptItems('unknown', () => [agent('lost')])
     expect(getTranscriptEntry('unknown')).toBeUndefined()
-    expect(transcriptItems('unknown')).toEqual([])
+    expect(getTranscriptItems('unknown')).toEqual([])
   })
 
   test('a change that returns the same items notifies nobody', () => {
