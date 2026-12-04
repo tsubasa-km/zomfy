@@ -64,7 +64,6 @@
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/host-settings-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/inbox-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/project-catalog-store.ts",
-      "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/workflow-experiments-store.ts"
     ]
   },
