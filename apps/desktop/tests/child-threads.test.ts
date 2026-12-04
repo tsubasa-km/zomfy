@@ -42,8 +42,9 @@ describe('child threads', () => {
   test('a child without an unread mark leaves no finished entry in the Inbox; its ask stays', () => {
     const session = (fields: Partial<Session>) => ({ hostId: 'local', workspaceId: 'w', status: 'idle', items: [], loaded: true, ...fields }) as Session
     const unread = marksUnread(helper, false) ? { helper: true as const } : {}
-    expect(inboxEntries([session(helper)], unread)).toEqual([])
+    const transcriptOf = (id: string) => [session(helper)].find((s) => s.id === id)?.items ?? []
+    expect(inboxEntries([session(helper)], unread, transcriptOf)).toEqual([])
     const asking = session({ ...helper, status: 'needs-you' })
-    expect(inboxEntries([asking], unread).map((e) => e.kind)).toEqual(['needs-you'])
+    expect(inboxEntries([asking], unread, transcriptOf).map((e) => e.kind)).toEqual(['needs-you'])
   })
 })

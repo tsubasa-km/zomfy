@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
-import { allWorkspaces, markSeen, openEditorTab, useStore, type Session, type ThreadItem } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allWorkspaces, markSeen, openEditorTab, useStore, type Session } from '@/session-store'
+import { useTranscript, useTranscriptLoaded } from '@/features/threads'
+import { usePendingApproval } from '@/components/thread-approval'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
@@ -77,17 +78,6 @@ const TRANSCRIPT_OUTER_CLASS = 'px-3 pt-10 pb-10 sm:px-4'
 const TRANSCRIPT_COLUMN_CLASS = 'mx-auto flex w-full max-w-(--chat-content-max-width) flex-col gap-5 px-[5px]'
 const isMac = navigator.userAgent.includes('Mac')
 
-type PendingPermission = Extract<ThreadItem, { kind: 'permission' }>
-
-function isPendingPermission(item: ThreadItem): item is PendingPermission {
-  return item.kind === 'permission' && item.chosen === null
-}
-
-/** The first chat working for `parentId` (a helper, a workflow's step, a chat its agent started) with an unanswered ask, if any. */
-function helperAsking(sessions: Session[], parentId: string): Session | undefined {
-  return sessions.find((child) => child.parentId === parentId && child.items.some(isPendingPermission))
-}
-
 /** `onSendToMain`: a side chat's hand-off of a message or selection to the main chat's composer. */
 export function ThreadView({ session, onSendToMain }: { session: Session; onSendToMain?: (text: string) => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -110,6 +100,8 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
     message: null
   })
   const [rewindTarget, setRewindTarget] = useState<string | null>(null)
+  const items = useTranscript(session.id)
+  const loaded = useTranscriptLoaded(session.id)
   const working = isWorking(session)
   // ACP has no stable fork or rewind, so other agents' chats go without (as in Orca).
   const claudeOnly = !isExternalAgentSession(session)
@@ -117,9 +109,9 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   const running = working || session.turnStartedAt !== null
   // Grouped again on every streamed chunk, but only from the latest prompt on.
   const [buildTranscript] = useState(createTranscriptBuilder)
-  const model = useMemo(() => buildTranscript(session.items, running, session.cwd), [buildTranscript, session.items, running, session.cwd])
+  const model = useMemo(() => buildTranscript(items, running, session.cwd), [buildTranscript, items, running, session.cwd])
   // The latest turn ended short and nothing came after: its row offers Continue or Retry.
-  const turnEnd = running ? null : latestTurnEnd(session.items)
+  const turnEnd = running ? null : latestTurnEnd(items)
   // Runs this chat starts live with the project's main member (workflows are saved there).
   const project = projectOfSession(session)
   const main = project ? mainLocationOf({ hostId: project.hostId, projectId: project.id }) : null
@@ -159,7 +151,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   )
   const limitResetsAt = turnEnd?.reason === 'usage-limit' ? turnEnd.resetsAt : null
   const showLimitBanner = !running && (turnEnd?.reason === 'usage-limit' || Boolean(session.autoResume))
-  const find = useNativeChatFind(columnRef, session.items)
+  const find = useNativeChatFind(columnRef, items)
   const shells = useStore((s) => s.hosts[session.hostId]?.shells)
   // A chat imported from a subfolder runs there: its relative paths start from it.
   const folder = useStore((s) => chatFolderBelow(session.cwd, allWorkspaces(s).find((w) => w.id === session.workspaceId)?.path))
@@ -204,10 +196,10 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
   useLayoutEffect(() => {
     const scroller = scrollRef.current
     if (scroller && stick.current && shownRef.current) toLatest(scroller)
-  }, [session.items, session.turnStartedAt])
+  }, [items, session.turnStartedAt])
   // Rows that grow after they render (code, images, a transcript that has just loaded, the
   // composer growing below) keep a transcript followed to the bottom there.
-  const empty = session.loaded && session.items.length === 0 && !running
+  const empty = loaded && items.length === 0 && !running
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
@@ -227,11 +219,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
     return () => observer.disconnect()
   }, [empty])
 
-  const ownPermission = session.items.findLast(isPendingPermission)
-  // A helper working for this thread (split_work's parts, a workflow's steps) asks here, so the
-  // person answers in the thread they talk to instead of opening the helper's chat.
-  const helper = useThreads((threads) => (ownPermission ? undefined : helperAsking(threads, session.id)))
-  const helperPermission = helper?.items.find(isPendingPermission)
+  const { ownPermission, helper, helperPermission } = usePendingApproval(session)
   const pendingPermission = ownPermission ?? helperPermission
   // Whose turn it is decides the one place that glows (docs/specs/composer-waiting-glow.md).
   const quietAfter = useQuietAfterHours()
@@ -338,7 +326,7 @@ export function ThreadView({ session, onSendToMain }: { session: Session; onSend
                 <div className={TRANSCRIPT_OUTER_CLASS}>
                   <BotChatHeader session={session} />
                   <div ref={columnRef} data-native-chat-transcript-column className={TRANSCRIPT_COLUMN_CLASS}>
-                    {!session.loaded && session.items.length === 0 ? <TranscriptLoading /> : null}
+                    {!loaded && items.length === 0 ? <TranscriptLoading /> : null}
                     <NextStepsGlowContext.Provider value={glow?.at === 'next-steps' ? glow.row : null}>
                       <NativeChatTranscriptRows
                         rows={model.rows}

@@ -3,7 +3,7 @@ import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
 import { answerPermission } from '@/daemon-connection'
 import { allWorkspaces, getState, markSeen, selectSession, selectWorkspace, useStore, type Session } from '@/session-store'
-import { getThreads, useThreads } from '@/features/threads'
+import { getThreads, getTranscript, useThreads, useTranscriptWith } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -48,7 +48,7 @@ function InboxSurface() {
   const accessRequests = useBots((s) => s.accessRequests)
   const notices = useBots((s) => s.notices)
   const bots = useBots((s) => s.bots)
-  const entries = useMemo(() => inboxEntries(sessions, unread), [sessions, unread])
+  const entries = useMemo(() => inboxEntries(sessions, unread, getTranscript), [sessions, unread])
   const managerShortcut = useShortcutLabel('manager.open')
   const waiting = entries.filter((e) => e.kind !== 'finished')
   const finished = entries.filter((e) => e.kind === 'finished')
@@ -171,7 +171,7 @@ function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string;
   const { session } = entry
   // A bot chat's entry wears the bot's avatar, as Orca's Needs you does.
   const bot = useBots((s) => (session.origin === 'bot' && session.botId ? s.bots?.find((b) => b.id === session.botId) : undefined))
-  const lastReply = entry.kind === 'finished' ? session.items.findLast((i) => i.kind === 'agent') : undefined
+  const lastReply = useTranscriptWith(session.id, (items) => (entry.kind === 'finished' ? items.findLast((i) => i.kind === 'agent') : undefined))
   return (
     <div
       data-inbox-entry={entry.kind}

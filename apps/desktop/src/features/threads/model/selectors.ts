@@ -18,6 +18,8 @@ export function getThread(id: string): Session | undefined {
 /**
  * Subscribes to a value derived from the threads. As with `useStore`, `select` must return the same
  * value (by `Object.is`) while nothing it reads changed: pick existing objects, don't build new ones.
+ * `select` may read transcripts through getTranscript (the inbox and the helper-approval check do), so
+ * when transcripts get their own store (L18) this and useThreadsWith subscribe to it too.
  */
 export function useThreads<T>(select: (threads: Session[]) => T): T {
   return useStore((s) => select(s.sessions))
@@ -46,6 +48,18 @@ export function getTranscript(id: string): ThreadItem[] {
 
 export function useTranscript(id: string): ThreadItem[] {
   return useStore((s) => s.sessions.find((x) => x.id === id)?.items ?? NO_ITEMS)
+}
+
+/**
+ * Subscribes to a value derived from one thread's transcript, re-rendering only when that value
+ * changes (by `Object.is`), not with every streamed chunk.
+ */
+export function useTranscriptWith<T>(id: string, select: (items: ThreadItem[]) => T): T {
+  return useStore((s) => select(s.sessions.find((x) => x.id === id)?.items ?? NO_ITEMS))
+}
+
+export function useTranscriptLoaded(id: string): boolean {
+  return useStore((s) => s.sessions.find((x) => x.id === id)?.loaded ?? false)
 }
 
 /** Whether this window has a thread's transcript (created here, or replayed). */
