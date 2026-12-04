@@ -13,7 +13,7 @@ import {
   getState,
   markUnread,
   mergeSessions,
-  removeSession,
+  removeSessions,
   setFrontTab,
   updateTranscript,
   wasShownBefore,
@@ -79,7 +79,7 @@ export function removeThread(sessionId: string): void {
   if (!session) return
   batchUpdates(() => {
     const wasFront = getState().activeSessionByWorkspace[session.workspaceId] === sessionId
-    removeSession(sessionId)
+    removeSessions(new Set([sessionId]))
     if (wasFront) setFrontTab(session.workspaceId, getThreads().findLast((s) => s.workspaceId === session.workspaceId)?.id ?? null)
   })
 }
