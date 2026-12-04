@@ -11,6 +11,7 @@ import {
   HARNESS_NOTIFICATIONS,
   NEW_CHAT_TITLE,
   PERMISSION_ASK_META,
+  MANAGER_METHODS,
   PERMISSION_ASK_NOTIFICATIONS,
   PROJECT_CATALOG_NOTIFICATIONS,
   PROMPT_NOT_SENT_REPLY_META,
@@ -57,6 +58,7 @@ const nav = await import('../../src/app/thread-navigation')
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
 const { getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
+const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
 const { resumeWorkflowRun } = await import('../../src/lib/run-interruptions')
 const { getTabLayoutState } = await import('../../src/stores/tab-layout-store')
@@ -535,6 +537,16 @@ describe('desktop store replay', () => {
     const open = selectors().pages
     closePages(open, 'board')
     pin('14b closePages keeps the board')
+  })
+
+  test("14m a manager agent's call runs in this window and its reply goes back", async () => {
+    const call = { callerSessionId: 's1', tool: 'list_hosts' as const, args: {} }
+    expect(await daemon.request(MANAGER_METHODS.managerCall, call)).toEqual(await runManagerTool(call))
+    const bad = { callerSessionId: 's1', tool: 'read_session' as const, args: {} }
+    const reply = (await daemon.request(MANAGER_METHODS.managerCall, bad)) as { isError?: boolean }
+    expect(reply).toEqual(await runManagerTool(bad))
+    expect(reply.isError).toBe(true)
+    daemon.takeRequests()
   })
 
   test('15 the link drops: the host goes offline and open approvals expire', async () => {
