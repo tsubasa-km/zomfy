@@ -15,6 +15,19 @@ export {
   workspaceStatus,
 } from './model'
 export {
+  addThread,
+  applyThreadList,
+  batchTranscriptChunks,
+  beginAsk,
+  beginSend,
+  endSend,
+  markLoaded,
+  overlayThread,
+  removeThreads,
+  restoreThreads,
+  updateTranscript,
+} from './model'
+export {
   answerPermission,
   cancelTurn,
   createSession,

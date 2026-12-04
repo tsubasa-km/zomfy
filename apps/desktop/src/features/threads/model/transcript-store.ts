@@ -24,7 +24,7 @@ export function getTranscriptEntry(id: string): Transcript | undefined {
   return store.get()[id]
 }
 
-export function transcriptItems(id: string): ThreadItem[] {
+export function getTranscriptItems(id: string): ThreadItem[] {
   return store.get()[id]?.items ?? NO_ITEMS
 }
 
@@ -72,4 +72,9 @@ export function removeTranscripts(ids: Iterable<string>): void {
     for (const id of gone) delete next[id]
     return next
   })
+}
+
+/** Runs `apply` now; readers hear of the transcripts it changed once, a frame later (streamed chunks). */
+export function batchTranscriptsUntilFrame(apply: () => void): void {
+  store.batchUntilFrame(apply)
 }

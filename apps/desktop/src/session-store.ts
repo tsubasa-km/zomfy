@@ -3,16 +3,12 @@ import { useSyncExternalStore } from 'react'
 import type {
   HarnessState,
   Project,
-  SessionInfo,
   SessionStatus,
   ShellOption,
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { shownTitle } from '@/lib/thread-title'
-import { afterReported, type ThreadOverlay } from '@/lib/thread-overlay'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
   groupOfTab,
   keepTab,
@@ -31,7 +27,7 @@ import {
 import { openWorkflows } from '@/stores/workflows-store'
 import { getSidebarState, useSidebarStore } from '@/stores/sidebar-store'
 import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
-import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot, saveSessionsSnapshot, sessionsSnapshot } from '@/lib/host-snapshots'
+import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import {
   appendPane,
   insertPane,
@@ -57,14 +53,10 @@ export type { SessionStatus }
 export type { HostId } from '@/features/projects'
 export type { ChatImage, ThreadItem } from '@/features/threads'
 import { LOCAL_HOST, type HostId } from '@/features/projects'
-import type { ThreadItem, ThreadRecord } from '@/features/threads'
+import type { ThreadRecord } from '@/features/threads'
 
-/** The daemon owns status, title and timing; the window adds the transcript it has loaded. */
-export interface Session extends ThreadRecord {
-  items: ThreadItem[]
-  /** Whether this window has the transcript (created here, or replayed with session/load). */
-  loaded: boolean
-}
+/** A thread as its host reports it (features/threads keeps the threads and their transcripts). */
+export type Session = ThreadRecord
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
@@ -127,11 +119,6 @@ export type RightSidebarTab =
 
 export interface StoreState {
   hosts: Record<HostId, HostEntry>
-  sessions: Session[]
-  /** Sends and resumes this window started that the host has not reported yet (lib/pending-send). */
-  pendingSends: Readonly<Record<string, PendingSend>>
-  /** Thread changes this window made that the host has not reported back yet (lib/thread-overlay). */
-  overlays: Readonly<Record<string, ThreadOverlay>>
   terminals: HostedTerminal[]
   activeWorkspaceId: string | null
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
@@ -193,33 +180,24 @@ const initialTree =
       ? readPaneTree(saved.paneTree)
       : panesFromColumns(saved.columns ?? [], saved.columnWidths)
 /** Chats shown from the last session's snapshot until their host lists them again. */
-const restoredSessions = new Set<string>()
-
 /**
- * Each host this window shows, as it was when the window last closed, so the first frame already
- * has the sidebar, tabs and threads in place; connecting replaces it with what the host says now.
+ * Each host this window shows, as it was when the window last closed, so the first frame already has
+ * the sidebar and tabs in place (its threads are restored by features/threads: app/thread-events);
+ * connecting replaces it with what the host says now.
  */
-function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts' | 'sessions'> {
+function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts'> {
   const hosts: StoreState['hosts'] = {}
-  const sessions: Session[] = []
   for (const id of hostIds) {
     const harness = hostSnapshot(id)
     if (!harness || hosts[id]) continue
     const label = harness.host.id === id ? harness.host.label : hostLabel(id)
     hosts[id] = { id, label, connection: { kind: 'connecting' }, harness, shells: [] }
-    for (const info of sessionsSnapshot(id)) {
-      if (info.workspaceId === null) continue
-      restoredSessions.add(info.id)
-      sessions.push({ ...info, title: shownTitle(info.title), hostId: id, workspaceId: info.workspaceId, items: [], loaded: false })
-    }
   }
-  return { hosts, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt) }
+  return { hosts }
 }
 
 let state: StoreState = {
   ...restoredHosts([LOCAL_HOST, ...(saved.rememberedHosts ?? [])]),
-  pendingSends: {},
-  overlays: {},
   terminals: [],
   activeWorkspaceId: saved.activeWorkspaceId ?? null,
   activeSessionByWorkspace: saved.activeSessionByWorkspace ?? {},
@@ -258,7 +236,7 @@ function set(next: StoreState): void {
   publish(next)
 }
 
-/** Applies many changes with one render and one layout save, e.g. a transcript replay. */
+/** Applies many changes to this store with one render and one layout save. */
 export function batchUpdates(apply: () => void): void {
   batchDepth++
   try {
@@ -573,89 +551,13 @@ export function showQuickStart(): void {
 // ── Sessions ─────────────────────────────────────────────────────────────
 
 /**
- * Applies one host's session list, keeping transcripts this window already has. Returns the chats it
- * took over from the last session's snapshot: they changed while the window was closed, not just now,
- * so nothing reacts to them (app/thread-reactions).
+ * A chat this window just started (features/threads has added it): with `focus` it gets a tab, in
+ * front; without, it only joins the sidebar. A side chat lives in its main chat's drawer and never has a tab.
  */
-export function mergeSessions(hostId: HostId, list: SessionInfo[]): ReadonlySet<string> {
-  saveSessionsSnapshot(hostId, list)
-  const restoredItems = new Map(state.sessions.filter((s) => s.hostId === hostId && restoredSessions.has(s.id)).map((s) => [s.id, s]))
-  for (const id of restoredItems.keys()) restoredSessions.delete(id)
-  const previous = new Map(state.sessions.map((s) => [s.id, s]))
-  const sessions: Session[] = state.sessions.filter((s) => s.hostId !== hostId)
-  // A prompt this window sent is working before the host says so (lib/pending-send).
-  const pendingSends = afterReports(state.pendingSends, list.filter((info) => info.workspaceId !== null))
-  for (const info of list) {
-    if (info.workspaceId === null) continue
-    // A restored chat may have had its transcript loaded while it waited for this list.
-    const kept = previous.get(info.id)
-    sessions.push({ ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items: kept?.items ?? [], loaded: kept?.loaded ?? false })
-  }
-  const overlays = afterReported(state.overlays, list)
-  set({ ...state, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt), pendingSends, overlays })
-  return new Set(restoredItems.keys())
-}
-
-/** Adds a chat this window just started. With `focus` it gets a tab, in front; without, it only joins the sidebar. */
-export function addSession(session: Session, focus = true): void {
-  const next = { ...state, sessions: [...state.sessions.filter((s) => s.id !== session.id), { ...session, title: shownTitle(session.title) }] }
-  // A side chat lives in its main chat's drawer and never has a tab.
-  if (!focus || session.sideOf) return set(next)
-  showChat(session.id)
-  set(withTabFocus(next, session.workspaceId, session.id))
-}
-
-/** Drops chats from the list; front tabs are the caller's (app/thread-reactions, app/host-reactions). */
-export function removeSessions(ids: ReadonlySet<string>): void {
-  if (ids.size === 0) return
-  set({ ...state, sessions: state.sessions.filter((s) => !ids.has(s.id)) })
-}
-
-function setPendingSend(id: string, pending: PendingSend | undefined): void {
-  const { [id]: _, ...rest } = state.pendingSends
-  set({ ...state, pendingSends: pending ? { ...rest, [id]: pending } : rest })
-}
-
-/** The window sent a prompt, or asked to resume a turn: the chat reads as working until the host reports it (lib/pending-send). */
-export function beginSend(id: string, kind: 'send' | 'resume' = 'send'): symbol {
-  const pending = (kind === 'send' ? startSend : startResume)(Date.now(), state.pendingSends[id])
-  setPendingSend(id, pending)
-  return pending.token
-}
-
-/**
- * The request settled (lib/pending-send afterRequest); what the host reported meanwhile may take
- * effect, a status change that app/thread-reactions' finishSend reports.
- */
-export function endSend(id: string, token: symbol, outcome: 'not-sent' | 'replied' | 'failed'): void {
-  const pending = state.pendingSends[id]
-  const next = afterSettled(pending, token, outcome)
-  if (next !== pending) setPendingSend(id, next)
-}
-
-/** The host asked for an approval: the chat reads as needing you until the host reports again (lib/pending-send). */
-export function beginAsk(id: string): void {
-  const record = state.sessions.find((s) => s.id === id)
-  if (record) setPendingSend(id, startAsk(shownTurn(record, state.pendingSends[id]).turnStartedAt, state.pendingSends[id]))
-}
-
-function changeSession(id: string, change: (s: Session) => Session): void {
-  set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? change(s) : s)) })
-}
-
-/** The window changed a thread before its host confirmed it: shown over its record until the host reports it again (lib/thread-overlay). */
-export function overlayThread(id: string, change: ThreadOverlay): void {
-  set({ ...state, overlays: { ...state.overlays, [id]: { ...state.overlays[id], ...change } } })
-}
-
-/** Changes a thread's transcript; never its record. */
-export function updateTranscript(id: string, change: (items: ThreadItem[]) => ThreadItem[]): void {
-  changeSession(id, (s) => ({ ...s, items: change(s.items) }))
-}
-
-/** A replay rebuilds the transcript; an approval asked before it (a workflow or automation turn) must survive it. */
-export function markLoaded(id: string): void {
-  changeSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
+export function showNewChat(chat: Pick<Session, 'id' | 'workspaceId' | 'sideOf'>, focus = true): void {
+  if (!focus || chat.sideOf) return
+  showChat(chat.id)
+  set(withTabFocus(state, chat.workspaceId, chat.id))
 }
 
 let sessionPickHandler: ((sessionId: string) => void) | null = null

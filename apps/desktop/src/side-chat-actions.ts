@@ -2,8 +2,8 @@ import { HARNESS_METHODS, SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId }
 import { harnessRequest } from '@/daemon-connection'
 import { closeSession } from '@/app/thread-actions'
 import { appendToDraft, requestComposerFocus } from '@/chat-actions'
-import { addSession, getState, selectTab, setRightSidebar, type Session } from '@/session-store'
-import { getThreads } from '@/features/threads'
+import { getState, selectTab, setRightSidebar, showNewChat, type Session } from '@/session-store'
+import { addThread, getThreads } from '@/features/threads'
 
 /** The workspace's side chat: the newest one, as starting another closes the previous. */
 export function sideChatOf(sessions: Session[], workspaceId: string): Session | null {
@@ -30,9 +30,11 @@ export async function startSideChat(main: Session, agent: ChatAgentId, contextMe
   )
   // The host's broadcast may have brought it (and its replay) in already; re-adding would wipe that.
   if (!getThreads().some((s) => s.id === info.id)) {
-    // addSession makes it the workspace's active tab; a side chat has none, so the old one returns.
+    // showNewChat makes it the workspace's active tab; a side chat has none, so the old one returns.
     const activeTab = getState().activeSessionByWorkspace[main.workspaceId]
-    addSession({ ...info, hostId: main.hostId, workspaceId: main.workspaceId, items: [], loaded: false })
+    const record = { ...info, hostId: main.hostId, workspaceId: main.workspaceId }
+    addThread(record, false)
+    showNewChat(record)
     if (activeTab) selectTab(main.workspaceId, activeTab)
   }
   if (previous) closeSession(previous.id)

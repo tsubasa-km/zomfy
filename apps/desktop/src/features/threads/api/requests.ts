@@ -5,10 +5,10 @@
 import { HARNESS_METHODS, type ChatAgentId, type ChatConnectorPreset, type ChatPermissionMode, type SessionRole } from '@zomfy/protocol'
 import { cancelSession, harnessRequest } from '@/daemon-connection'
 import { settlePermission } from '@/daemon/window-requests'
-import { LOCAL_HOST, addSession, findWorkspace, updateTranscript } from '@/session-store'
+import { LOCAL_HOST, findWorkspace, showNewChat } from '@/session-store'
 import { getSetting } from '@/stores/settings-store'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
-import { getThread, getThreads, getTranscript } from '../model'
+import { addThread, getThread, getThreads, getTranscript, updateTranscript } from '../model'
 
 /** Tells the thread's host to close it; the window has already let it go. */
 export function requestCloseThread(sessionId: string, hostId: string): void {
@@ -59,7 +59,9 @@ export async function createSession(
     permissionMode: extra.permissionMode ?? getSetting('defaultPermissionMode')
   }
   const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId)
-  addSession({ ...info, hostId, workspaceId, items: [], loaded: true }, extra.focus ?? true)
+  const record = { ...info, hostId, workspaceId }
+  addThread(record, true)
+  showNewChat(record, extra.focus ?? true)
   return info.id
 }
 

@@ -1,18 +1,17 @@
 // What happens to threads when a host goes or its workspaces change (plan step L14): session-store
 // keeps the hosts, this coordinator prunes the threads that went with them, so the host code reads and
-// writes no thread state (docs/refactor/to-be/design.md section 5). Until L18 the threads it prunes
-// are still in session-store.
+// writes no thread state (docs/refactor/to-be/design.md section 5). The threads live in features/threads.
 
 import type { HarnessState } from '@zomfy/protocol'
-import { batchUpdates, getState, LOCAL_HOST, removeHostEntry, removeSessions, updateHarnessState, type HostId } from '@/session-store'
-import { getThreads } from '@/features/threads'
+import { batchUpdates, getState, LOCAL_HOST, removeHostEntry, updateHarnessState, type HostId } from '@/session-store'
+import { getThreads, removeThreads } from '@/features/threads'
 
 /** Drops a disconnected host and everything of its from this window; reconnecting brings it back. */
 export function forgetHost(id: HostId): void {
   if (id === LOCAL_HOST || !getState().hosts[id]) return
   batchUpdates(() => {
     removeHostEntry(id)
-    removeSessions(new Set(getThreads().flatMap((s) => (s.hostId === id ? [s.id] : []))))
+    removeThreads(new Set(getThreads().flatMap((s) => (s.hostId === id ? [s.id] : []))))
   })
 }
 
@@ -22,6 +21,6 @@ export function setHarnessState(hostId: HostId, harness: HarnessState): void {
     updateHarnessState(hostId, harness)
     const known = new Set(Object.values(getState().hosts).flatMap((h) => h.harness?.workspaces.map((w) => w.id) ?? []))
     // Tabs of a deleted workspace go with it; their daemon sessions are left idle.
-    removeSessions(new Set(getThreads().flatMap((s) => (s.hostId === hostId && !known.has(s.workspaceId) ? [s.id] : []))))
+    removeThreads(new Set(getThreads().flatMap((s) => (s.hostId === hostId && !known.has(s.workspaceId) ? [s.id] : []))))
   })
 }

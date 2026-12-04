@@ -1,26 +1,22 @@
 // What the window does when a host's thread list changes (plan step L12): status transitions for
 // notifications and the follow-up queue, unread marks, the "Worked for Ns" line, the front tab
-// following a moved or closed chat, and carrying open chats into the window's tabs. session-store only
-// stores the list; this coordinator reads the threads and the layout around each change and writes
+// following a moved or closed chat, and carrying open chats into the window's tabs. features/threads
+// stores the list (L18); this coordinator reads the threads and the layout around each change and writes
 // the reactions, so no store has to import another (rule R8, docs/refactor/to-be/design.md section 5).
 
 import type { SessionInfo, SessionStatus } from '@zomfy/protocol'
 import {
   batchUpdates,
-  endSend,
   floatingWorkspaceId,
   followMovedChat,
   getState,
   markUnread,
-  mergeSessions,
-  removeSessions,
   setFrontTab,
-  updateTranscript,
   wasShownBefore,
   type HostId,
   type Session
 } from '@/session-store'
-import { getThread, getThreads } from '@/features/threads'
+import { applyThreadList, endSend, getThread, getThreads, isTranscriptLoaded, removeThreads, updateTranscript } from '@/features/threads'
 import { carriesOverOpenChats, carryOverOpenChats } from '@/stores/tab-layout-store'
 import { getSetting } from '@/stores/settings-store'
 import { marksUnread } from '@/lib/child-threads'
@@ -50,12 +46,12 @@ export function applySessionList(hostId: HostId, list: SessionInfo[]): void {
   const before = new Map(getThreads().map((s) => [s.id, s]))
   const transitions: SessionTransition[] = []
   batchUpdates(() => {
-    const restored = mergeSessions(hostId, list)
+    const restored = applyThreadList(hostId, list)
     for (const info of list) {
       const old = info.workspaceId === null || restored.has(info.id) ? undefined : before.get(info.id)
       if (!old) continue
       // The turn just ended: draw Orca's settled status line under it.
-      if (old.loaded && old.turnStartedAt !== null && getThread(info.id)?.turnStartedAt === null) {
+      if (isTranscriptLoaded(info.id) && old.turnStartedAt !== null && getThread(info.id)?.turnStartedAt === null) {
         const seconds = Math.max(1, Math.round((Date.now() - old.turnStartedAt) / 1000))
         updateTranscript(info.id, (items) => [...items, { kind: 'notice', text: t('Worked for {seconds}s', { seconds }) }])
       }
@@ -79,7 +75,7 @@ export function removeThread(sessionId: string): void {
   if (!session) return
   batchUpdates(() => {
     const wasFront = getState().activeSessionByWorkspace[session.workspaceId] === sessionId
-    removeSessions(new Set([sessionId]))
+    removeThreads(new Set([sessionId]))
     if (wasFront) setFrontTab(session.workspaceId, getThreads().findLast((s) => s.workspaceId === session.workspaceId)?.id ?? null)
   })
 }

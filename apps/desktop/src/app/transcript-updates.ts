@@ -12,8 +12,8 @@ import { WORKFLOW_META,
   type PromptOrigin,
   type TurnResumeKind
 } from '@zomfy/protocol'
-import { updateTranscript, type ChatImage, type ThreadItem } from '@/session-store'
-import { getThreads, isTranscriptLoaded } from '@/features/threads'
+import { type ChatImage, type ThreadItem } from '@/session-store'
+import { getThreads, isTranscriptLoaded, updateTranscript } from '@/features/threads'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
 import { t } from '@/i18n/i18n'

@@ -6,8 +6,8 @@
 import * as acp from '@agentclientprotocol/sdk'
 import { promptNotSent } from '@zomfy/protocol'
 import { describeError, closeTerminal, promptSession } from '@/daemon-connection'
-import { batchUpdates, beginSend, getState, updateTranscript, type ChatImage } from '@/session-store'
-import { getThread, requestCloseThread, latestTurnEnd } from '@/features/threads'
+import { batchUpdates, getState, type ChatImage } from '@/session-store'
+import { getThread, requestCloseThread, latestTurnEnd, beginSend, updateTranscript } from '@/features/threads'
 import { finishSend, removeThread } from '@/app/thread-reactions'
 import { t } from '@/i18n/i18n'
 

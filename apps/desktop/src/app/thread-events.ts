@@ -1,12 +1,13 @@
 // What the window writes to its threads when a host tells it something (plan step L15): the daemon
-// link publishes on the typed bus (daemon/events.ts) and this coordinator writes session-store and the
-// transcripts. It moves into features/threads/model once it writes only the threads' own stores (L18).
+// link publishes on the typed bus (daemon/events.ts) and this coordinator writes the threads and their
+// transcripts through the threads' write API (features/threads, L18). It stays in app/: a thread list
+// also moves tabs and marks unread (app/thread-reactions), and an ended turn expires the link's asks.
 
 import { CHAT_META, HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS } from '@zomfy/protocol'
 import { on } from '@/daemon/events'
-import { batchUntilFrame, batchUpdates, beginAsk, markLoaded, updateTranscript } from '@/session-store'
+import { LOCAL_HOST, batchUpdates, getState } from '@/session-store'
 import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
-import { getThread, resyncTranscripts, subscribeThreads } from '@/features/threads'
+import { batchTranscriptChunks, beginAsk, getThread, markLoaded, restoreThreads, resyncTranscripts, subscribeThreads, updateTranscript } from '@/features/threads'
 import { answerThreadWanted, expirePermissions, isThreadWanted } from '@/daemon/window-requests'
 import { applyChatUpdate } from '@/app/transcript-updates'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
@@ -16,10 +17,13 @@ import { t } from '@/i18n/i18n'
 
 /** Subscribes the window's threads to the daemon link's events; returns the function that stops it. */
 export function startThreadEvents(): () => void {
+  // The first frame shows the threads each host had when the window last closed (lib/host-snapshots), as
+  // session-store shows the hosts; connecting replaces them with what each host says now.
+  restoreThreads([LOCAL_HOST, ...getState().rememberedHosts])
   const stops = [
     on(HARNESS_NOTIFICATIONS.sessionsChanged, ({ hostId, sessions }) => applySessionList(hostId, sessions)),
     // Streamed chunks are drawn once a frame, however many arrive in it.
-    on('session/update', (notification) => batchUntilFrame(() => applyChatUpdate(notification))),
+    on('session/update', (notification) => batchTranscriptChunks(() => applyChatUpdate(notification))),
     on('session/replayed', ({ sessionId, notifications }) => {
       batchUpdates(() => {
         markLoaded(sessionId)
