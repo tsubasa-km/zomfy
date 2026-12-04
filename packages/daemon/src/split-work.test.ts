@@ -8,8 +8,10 @@ import { git } from "./git-cli.ts";
 import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import { Gate, helperPrompt, ownershipClashes, partNames, planSplit, readSplitRequest, splitWork, type HelperReport, type SplitDeps, type SplitPart } from "./split-work.ts";
 
-// Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
-setDefaultTimeout(30_000);
+// Real git on Windows takes seconds: a test here takes 3-10 s alone and up to 28 s in a parallel run
+// on a busy machine (docs/research/test-suite-audit.md), as repo-layout's and worktree-cleanup's do.
+// bun 1.4 resets the preload's default for each file.
+setDefaultTimeout(60_000);
 
 let root: string;
 /** The repository's own checkout. */
