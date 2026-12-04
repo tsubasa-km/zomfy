@@ -98,23 +98,39 @@ function git(args: string[]): string | null {
 }
 
 /**
- * The commit to compare with: ARCH_BASE when set, else the merge base of HEAD and development
- * (`github/development` or `origin/development`); on development itself, HEAD's first parent.
+ * The branches a change lands on: development, and refactor/integration, where refactor leaves land
+ * until a goal is done (docs/refactor/index.md). Compared with the nearer one, a leaf can't raise a
+ * baseline that refactor/integration has already lowered.
+ */
+const TARGETS = ['development', 'refactor/integration']
+
+/**
+ * The commit to compare with: ARCH_BASE when set, else the newest merge base of HEAD with a target
+ * branch (`github/…` or `origin/…`); on a target branch itself, HEAD's first parent.
  */
 export function ratchetBase(): { ref: string; label: string } | null {
   const env = process.env.ARCH_BASE
   if (env) return { ref: env, label: env }
-  for (const dev of ['github/development', 'origin/development']) {
-    if (git(['rev-parse', '--verify', '--quiet', dev]) === null) continue
-    const base = git(['merge-base', 'HEAD', dev])
-    if (base === null) continue
-    if (base === git(['rev-parse', 'HEAD'])) {
-      const parent = git(['rev-parse', '--verify', '--quiet', 'HEAD^1'])
-      return parent ? { ref: parent, label: `HEAD^1 (HEAD is on ${dev})` } : null
+  const head = git(['rev-parse', 'HEAD'])
+  const bases: { ref: string; label: string }[] = []
+  for (const target of TARGETS) {
+    for (const remote of ['github', 'origin']) {
+      const branch = `${remote}/${target}`
+      if (git(['rev-parse', '--verify', '--quiet', branch]) === null) continue
+      const base = git(['merge-base', 'HEAD', branch])
+      if (base === null) continue
+      if (base === head) {
+        const parent = git(['rev-parse', '--verify', '--quiet', 'HEAD^1'])
+        if (parent) bases.push({ ref: parent, label: `HEAD^1 (HEAD is on ${branch})` })
+      } else {
+        bases.push({ ref: base, label: `merge base with ${branch}` })
+      }
+      break
     }
-    return { ref: base, label: `merge base with ${dev}` }
   }
-  return null
+  // The newest: the base every other base is an ancestor of.
+  const isAncestor = (a: string, b: string) => git(['merge-base', '--is-ancestor', a, b]) !== null
+  return bases.find((b) => bases.every((o) => o === b || isAncestor(o.ref, b.ref))) ?? bases[0] ?? null
 }
 
 export function fileAt(ref: string, path: string): string | null {
