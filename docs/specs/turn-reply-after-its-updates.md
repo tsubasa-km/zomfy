@@ -2,8 +2,8 @@
 type: Spec
 title: A turn's reply comes after the turn's last update
 description: The daemon answers session/prompt only once every session/update the turn emitted has been recorded and sent, so no client hears a turn has ended before its last chunk.
-status: draft
-x-zomfy-implementation: in-progress
+status: stable
+x-zomfy-implementation: done
 tags: [daemon, protocol, transcript, chat]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-04T00:00:00Z" }
 ---
@@ -36,8 +36,8 @@ reply. The daemon's protocol-stream baseline caught it in CI
   `session/prompt` reply before the turn's last `agent_message_chunk` (a busy disk flipped it, which
   is how the race was found). With this change the seven prompt replies of the prompt, permission,
   title and move scenarios move after that chunk; `order` and `broadcasts` do not change. The
-  snapshot is updated in this change's commit, as [the baseline](../refactor/baseline.md) asks for a
-  behaviour change with its own spec, once the person has agreed to it.
+  snapshot was updated with this change, as [the baseline](../refactor/baseline.md) asks for a
+  behaviour change with its own spec, with the person's agreement.
 
 # Out of scope
 
