@@ -48,9 +48,9 @@ import {
   REMOTE_DEVICE_NOTIFICATIONS,
   type RemoteDevicesSnapshot,
 } from "@zomfy/protocol";
-import { applyChatUpdate, latestTurnEnd } from "./chat-transcript";
+import { latestTurnEnd } from "./chat-transcript";
+import { publish } from "./daemon/events";
 import { WINDOW_ROLE } from "./lib/window-role";
-import { EXPIRED_APPROVAL } from "./lib/expired-approval";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
 import {
@@ -59,13 +59,10 @@ import {
   allProjects,
   findWorkspace,
   batchUpdates,
-  batchUntilFrame,
-  beginAsk,
   beginSend,
   getState,
   whenState,
   hostLabel,
-  markLoaded,
   rememberHost,
   selectTerminal,
   setTerminals,
@@ -87,7 +84,7 @@ import { setChatAgents } from "./lib/chat-agents";
 import { runManagerTool } from "./manager/manager-tool-runner";
 import { applyAutomationSnapshot } from "./stores/automation-store";
 import { notifyAutoResumed } from "./agent-notifications";
-import { applySessionList, finishSend, onSessionTransition, removeThread } from "@/app/thread-reactions";
+import { finishSend, onSessionTransition, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
 import { applyBotsNotification, startBots } from "./stores/bots-store";
@@ -316,8 +313,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     .onNotification("session/update", (ctx) => {
       const replay = replayBuffers.get(ctx.params.sessionId);
       if (replay) replay.push(ctx.params);
-      // Streamed chunks are drawn once a frame, however many arrive in it.
-      else batchUntilFrame(() => applyChatUpdate(ctx.params));
+      else publish("session/update", ctx.params);
     })
     .onNotification(
       HARNESS_NOTIFICATIONS.stateChanged,
@@ -327,7 +323,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     .onNotification(
       HARNESS_NOTIFICATIONS.sessionsChanged,
       (raw: unknown) => raw as SessionInfo[],
-      (ctx) => applySessionList(hostId, ctx.params),
+      (ctx) => publish(HARNESS_NOTIFICATIONS.sessionsChanged, { hostId, sessions: ctx.params }),
     )
     .onNotification(
       HARNESS_NOTIFICATIONS.terminalsChanged,
@@ -412,7 +408,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     ]);
     batchUpdates(() => {
       setHarnessState(hostId, harness);
-      applySessionList(hostId, sessions);
+      publish(HARNESS_NOTIFICATIONS.sessionsChanged, { hostId, sessions });
       setTerminals(hostId, terminals);
       upsertHost(hostId, { shells, connection: { kind: "connected", url: info.url } });
     });
@@ -604,16 +600,7 @@ function replayFromResponse(sessionId: string, meta: Record<string, unknown> | n
 
 /** Replaces the transcript with a replay and the live updates that raced it. */
 function applyReplay(sessionId: string, buffered: acp.SessionNotification[], through: unknown): void {
-  const spliced = spliceReplay(buffered, through);
-  batchUpdates(() => {
-    markLoaded(sessionId);
-    for (const notification of spliced) applyChatUpdate(notification);
-    // Approvals still waiting go back under the replayed history, where the live turn is.
-    updateTranscript(sessionId, (items) => {
-      const open = (i: (typeof items)[number]) => i.kind === "permission" && i.chosen === null;
-      return [...items.filter((i) => !open(i)), ...items.filter(open)];
-    });
-  });
+  publish("session/replayed", { sessionId, notifications: spliceReplay(buffered, through) });
 }
 
 /** After a reconnect: whatever happened while the link was down reached no window, so replay again. */
@@ -762,10 +749,7 @@ export function answerPermission(requestId: string, optionId: string | null, ans
     return true;
   }
   // A card this window drew whose ask is gone (a reloaded module): nobody waits on it any more.
-  for (const s of getState().sessions) {
-    if (!s.items.some((i) => i.kind === "permission" && i.requestId === requestId && i.chosen === null)) continue;
-    updateTranscript(s.id, (items) => items.map((i) => (i.kind === "permission" && i.requestId === requestId ? { ...i, chosen: EXPIRED_APPROVAL } : i)));
-  }
+  publish("permission/orphaned", { requestId });
   return false;
 }
 
@@ -779,29 +763,11 @@ async function requestPermission(
   // Answered elsewhere while this window was still catching up: nothing to draw.
   if (askId && resolvedAsks.has(`${hostId} ${askId}`)) return { outcome: { outcome: "cancelled" } };
   const requestId = crypto.randomUUID();
-  batchUpdates(() => {
-    beginAsk(params.sessionId);
-    updateTranscript(params.sessionId, (items) => [
-      ...items,
-      {
-        kind: "permission",
-        requestId,
-        title: params.toolCall.title ?? t("Tool call"),
-        input: params.toolCall.rawInput ?? null,
-        ...(typeof params.toolCall._meta?.[CHAT_META.toolName] === "string" ? { toolName: params.toolCall._meta[CHAT_META.toolName] as string } : {}),
-        options: params.options,
-        chosen: null,
-      },
-    ]);
-  });
+  publish("session/request_permission", { hostId, requestId, request: params });
   return new Promise((resolve) => {
     pendingPermissions.set(requestId, { sessionId: params.sessionId, hostId, ...(askId ? { askId } : {}), settle: (optionId, answers) => {
       if (!pendingPermissions.delete(requestId)) return;
-      updateTranscript(params.sessionId, (items) => items.map((item) =>
-        item.kind === "permission" && item.requestId === requestId
-          ? { ...item, chosen: optionId ?? EXPIRED_APPROVAL, ...(optionId && answers ? { answers } : {}) }
-          : item,
-      ));
+      publish("permission/settled", { sessionId: params.sessionId, requestId, optionId, ...(answers ? { answers } : {}) });
       resolve({
         outcome: optionId ? { outcome: "selected", optionId } : { outcome: "cancelled" },
         ...(optionId && answers ? { _meta: { [CHAT_META.answers]: { answers } satisfies QuestionAnswers } } : {}),
