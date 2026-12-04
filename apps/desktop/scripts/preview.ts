@@ -16,6 +16,7 @@
 // Drive it with `HARNESS_CDP_PORT=<cdp port> bun scripts/cdp.ts ...`. WSL hosts and Tauri-only
 // actions (native dialogs, "Open in") are unavailable in a preview.
 import { spawn, spawnSync } from "node:child_process";
+import { stopSlotBrowser } from "./preview-browser";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -52,11 +53,17 @@ function killTree(pid: number): void {
   }
 }
 
-/** Ends a slot's processes, including the runner that started them (this script, left waiting). */
+/**
+ * Ends a slot's processes, including the runner that started them (this script, left waiting), and its
+ * browser, found by the slot's own profile folder: on Windows Edge restarts itself at launch, so the
+ * browser that stays is not in any recorded process tree (scripts/preview-browser.ts).
+ */
 async function stop(): Promise<void> {
-  if (!existsSync(pidsPath)) return;
-  for (const pid of JSON.parse(await readFile(pidsPath, "utf8")) as number[]) if (pid !== process.pid) killTree(pid);
-  await writeFile(pidsPath, "[]");
+  if (existsSync(pidsPath)) {
+    for (const pid of JSON.parse(await readFile(pidsPath, "utf8")) as number[]) if (pid !== process.pid) killTree(pid);
+    await writeFile(pidsPath, "[]");
+  }
+  stopSlotBrowser(join(home, "browser"));
 }
 
 if (command === "stop") {
