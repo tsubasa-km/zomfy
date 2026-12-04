@@ -101,8 +101,11 @@ graph TD
   N3 --> L5c["L5c Move readers: native-chat, ThreadView, right sidebar, tab layout (codemod)"]
   N3 --> L6["L6 Move transcript readers to getTranscript / useTranscript"]
 
-  N4 --> L8["L8 Move Module: chat-transcript.ts into features/threads/model"]
+  N4 --> L8["L8 Move Module: chat-transcript.ts into app/, beside thread-events.ts"]
   L8 --> L7["L7 Split Phase: updateSession into updateThreadRecord + updateTranscript"]
+  L8 --> L15
+  L20 --> L8b["L8b Move Module: transcript updates from app/ into features/threads/model"]
+  L8b --> L18
 
   N5 --> L16["L16 Move Function: thread actions out of daemon-connection into features/threads/api"]
   N5 --> L11["L11 Parallel Change: optimistic overlay for rename/archive/options/seen"]
@@ -111,6 +114,8 @@ graph TD
   L10["L10 Replace Write with Query: needs-you from an open approval"] --> L9["L9 Parallel Change: pendingSend replaces status writes"]
   L10 --> L6
   L9 --> L7
+  L9 --> L9a["L9a Move Function: workspaceStatus out of session-store into features/threads"]
+  L11 --> L11a["L11a Move pure derivations out of session-store first (as L9a)"]
   L15 --> L7
   L11 --> L7
 
@@ -153,10 +158,13 @@ typecheck`, the desktop's `bun test` and `bun run arch:check`.
 | L5c | Same for `native-chat/`, `ThreadView.tsx`, `right-sidebar/`, `tab-layout/`, `FloatingWorkspace`, `WorkspaceWindow`, `workflows/`, `bots/`, `automations/` | ~20 files | **yes** + ~10 mixed selectors by hand | baseline 02–04, 09, 14 | L4 |
 | L6 | Branch by Abstraction 2 for transcripts: `.items`/`.loaded` readers onto `getTranscript`/`useTranscript` | 9 files, 22 sites (`ThreadView.tsx` 12) | no (varied shapes) | baseline 03, 04, 09 | L4 |
 | L7 | **Done** (`appendText`/`upsertTool` moved into `chat-transcript.ts` first, so `session-store.ts` shrinks; codemod `scripts/codemods/split-update-session.ts`). Split Phase: `updateThreadRecord(id, patch)` and `updateTranscript(id, change)` defined **in `session-store.ts`**, which owns the state until L18 (a non-selector model file may not write another store, R8); split the 33 `updateSession` sites, mixed ones into two calls in one `batchUpdates`; then remove `updateSession` (contract). L18 moves both writers into the new stores and rewrites their importers by codemod | `chat-actions.ts`, `daemon-connection.ts`, `chat-transcript.ts`, `chat-rename-archive.ts`, `chat-seen.ts`, `side-chat-actions.ts`, `session-store.ts` | partly (pure `items:` writes) | baseline 04–09 | L4 |
-| L8 | Move Module: `chat-transcript.ts` (`applyChatUpdate`, notices, `appendText`/`upsertTool` callers) to `features/threads/model/transcript-updates.ts`; old path re-exports until importers move | `chat-transcript.ts`, its importers | **yes** (ts-morph `move`) | baseline 03, 04 | L7 |
+| L8 | Move Module (decision D4): `chat-transcript.ts` (`applyChatUpdate`, notices, `appendText`/`upsertTool`) to `app/`, beside `app/thread-events.ts`, which calls it once L15 has taken the call out of `daemon-connection.ts`. An `app/` coordinator may write `session-store` and `chat-store`; a non-selector file in `features/threads/model/` may not (R8), and `daemon-connection.ts` may not import `features/` (R5): a re-export from the old path would only hide that edge. `usage_update` (a write to `chat-store`) moves to its own receiver on the bus. `latestTurnEnd`, a pure read, goes to the threads model, exported through `index.ts`, once `daemon-connection.ts` no longer calls it | `chat-transcript.ts`, `app/thread-events.ts`, `ThreadView.tsx` (one import) | **yes** (ts-morph `move`) | baseline 03, 04, 12 | L7, L15 |
+| L8b | Move Module: the transcript updates from `app/` into `features/threads/model/`, once they write only the threads stores | the moved module, `app/thread-events.ts` | **yes** | baseline 03, 04 | L18 |
+| L9a | **Done** (decision D5). Move Function: `workspaceStatus`, the only value in `session-store.ts` derived from the thread list alone, to `features/threads/model/status.ts` (no store behind it), so L9's new state fits the size budget; importers by `scripts/codemods/move-named-import.ts` | `session-store.ts`, `features/threads/model/status.ts`, `CommandPalette.tsx`, `sidebar/WorkspaceBoard.tsx`, `sidebar/WorkspaceCard.tsx`, `manager/manager-tool-runner.ts` | **yes** | baseline 02, 13; unit test | L4 |
 | L9 | Parallel Change: a `pendingSend` per thread replaces `SendsInFlight` and the window's status writes; shown status (`working` while a send is pending and the daemon has not reported the turn) is computed in the read API, so readers do not change. `beginSend`/`endSend`/`resumeTurn` set and clear `pendingSend`; the two reverts in `sendPrompt` and the one in `resumeTurn` go. Unit tests ported from `lib/sends-in-flight` | `session-store.ts`, `daemon-connection.ts`, `chat-actions.ts`, `lib/sends-in-flight.ts`, `features/threads/model/` | no | baseline 05, 06, 07, 08; new unit tests | L7 |
 | L10 | Replace Write with Query: `needs-you` while the transcript holds an unanswered approval, computed in the read API; `requestPermission` stops writing `status` | `daemon-connection.ts`, `features/threads/model/threads.ts` | no | baseline 09, 15 | L9, L6 |
 | L11 | Parallel Change (decision D1): one optimistic overlay per thread (`pending: { title?, archived?, options?, seenAt? }`), kept apart from the daemon's facts; a field's overlay clears when the daemon reports that field. Replaces the record writes in rename, archive, options and seen | `chat-rename-archive.ts`, `chat-actions.ts`, `chat-seen.ts`, `session-store.ts` | no | baseline 02; new unit tests | L7 |
+| L11a | Move Function (decision D5): before L11 adds the overlay to `session-store.ts`, move out pure derivations of the thread list that remain, as L9a did; if none is left, stop and report | `session-store.ts`, the threads model, importers | **yes** | as the moved code's | L4 |
 | L12 | Extract Function + Move Function: from `mergeSessions`/`removeSession`, the transitions (`onSessionTransition`), `unread` marks, the "Worked for Ns" notice, the front tab following a moved chat, carrying open chats into window tabs and the front tab after a removal, into `app/thread-reactions.ts`, run on a "thread list applied (prev, next)" hook | `session-store.ts`, new `app/thread-reactions.ts`, `agent-notifications.ts`, `lib/tray-sync.ts`, `chat-actions.ts` | no | baseline 02, 04, 05, 13; unread and frontTab in the selectors snapshot | L4 |
 | L13 | Move Function: `previewSession`, `selectSession`, `selectWorkspace`, `focusTab` and `workspaceOfKnownTab` from `session-store.ts` to the coordinator `app/thread-navigation.ts`, which reads threads and layout and writes layout (re-exported from `session-store.ts` first, then importers moved by codemod, ~35 files). No injected resolver: a callback installed at run time to dodge an import is forbidden without an accepted decision (rule tightening, item 5) | `session-store.ts`, new `app/thread-navigation.ts`, importers | **yes** (import rewrite) | baseline 02, 14 | L4 |
 | L14 | Move Function: `forgetHost` and `setHarnessState` stop filtering `sessions`; the coordinator `app/host-reactions.ts` prunes a forgotten host's threads and a deleted worktree's threads on the same calls (until L18 it writes `session-store`, after it the threads store) | `session-store.ts`, new `app/host-reactions.ts`, `daemon-connection.ts`, `RelaySetupDialog.tsx`, `lib/project-add-completion.ts` | no | baseline 13, 15 | L4 |
@@ -171,7 +179,7 @@ typecheck`, the desktop's `bun test` and `bun run arch:check`.
 
 # Order of the leaves
 
-The critical path is L1 → L2 → L4 → L7 → L9 → L10 → L15 → L16 → L18 → L20 (10 branches in a row).
+The critical path is L1 → L2 → L4 → L7 → L9a → L9 → L10 → L15 → L16 → L18 → L20 (11 branches in a row).
 Everything else runs beside it:
 
 | Wave | Leaves (one branch each) | Parallel? |
@@ -180,14 +188,14 @@ Everything else runs beside it:
 | 1 | L2 | — |
 | 2 | L4, then L3b; L17 | L17 beside L4 |
 | 3 | L5a, L5b, L5c, L6, L12, L13, L14, L7 | yes, in two or three lanes (below) |
-| 4 | L8, L9, L11, L19b | L8/L9/L11 in the write lane, L19b in the read lane |
-| 5 | L10, then L15, then L16 | serial: all edit `daemon-connection.ts` |
-| 6 | L18, then L20 | serial |
+| 4 | L9a, L9, L11a, L11, L19b | L9a/L9/L11a/L11 in the write lane, L19b in the read lane |
+| 5 | L10, then L15, then L8, then L16 | serial: all edit `daemon-connection.ts` or its callers |
+| 6 | L18, then L8b, then L20 | serial |
 
 Lanes, so two lanes never touch the same file:
 
 - **Read lane**: L5a → L5b → L5c → L6 → L19b (many files, mostly codemod).
-- **Write lane**: L7 → L8 → L9 → L11 → L10 → L15 → L16 (`daemon-connection.ts`, `chat-actions.ts`, `chat-transcript.ts`).
+- **Write lane**: L7 → L9a → L9 → L11a → L11 → L10 → L15 → L8 → L16 (`daemon-connection.ts`, `chat-actions.ts`, `chat-transcript.ts`); L8b after L18.
 - **Reaction lane**: L12 → L13 → L14 → L14b (`session-store.ts` layout code, new `app/` modules), then L17.
 
 L5 batches and L13 both touch `session-store.ts` importers; L13 only rewrites `selectSession`/
@@ -195,7 +203,7 @@ L5 batches and L13 both touch `session-store.ts` importers; L13 only rewrites `s
 
 # Branches and workers
 
-- **25 branches**: L1, L2, L3b, L4, L5a, L5b, L5c, L6, L7–L18, L14b, L19a, L19b, L20, plus L3's own merge.
+- **28 branches**: L1, L2, L3b, L4, L5a, L5b, L5c, L6, L7–L18, L8b, L9a, L11a, L14b, L19a, L19b, L20, plus L3's own merge.
 - **3 workers at most** (read, write and reaction lanes) from wave 3; the rest is one worker.
 - The person merges each branch; each is small enough for its gate to judge it fully.
 
@@ -206,6 +214,8 @@ L5 batches and L13 both touch `session-store.ts` importers; L13 only rewrites `s
 | D1 | The window also writes a thread's title, archived flag, options and `seenAt` before the daemon confirms (L11) | a) one optimistic overlay per thread, cleared by the daemon's fact; b) allow these four writes as local actions in the threads model | **Decided 2026-12-03: a** |
 | D2 | Codemods for L5, L8, L13, L16, L20 | a) add `ts-morph` as a root dev dependency (own commit); b) regex scripts + typecheck as the gate | **Decided 2026-12-03: a** (added in `chore/tighten-arch-rules`) |
 | D3 | L1 changes a CI rule | approve the narrowed R8 pattern | **Decided 2026-12-03: approved**, with R8 tightened further ([decision](../../decisions/refactor-rule-tightening.md)) |
+| D4 | L8 as first planned (into `features/threads/model/`, old path re-exporting) breaks R8 (the module writes `session-store` and `chat-store`) and R5 (`daemon-connection.ts` imports it), and the re-export would hide the R5 edge | a) after L15, first into `app/` beside `thread-events.ts`, into the threads model after L18, `usage_update` to its own receiver; b) keep the order and accept the violations | **Decided 2026-12-04: a** |
+| D5 | L9 and L11 add state to `session-store.ts`, which is over its size budget and may not grow (R10) | a) first move the pure derivations of the thread list out of it into the threads feature (L9a, L11a); b) wait for the reaction lane to shrink it | **Decided 2026-12-04: a**; room is made by moving, never by squeezing |
 
 # Not covered here
 
