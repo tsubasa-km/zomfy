@@ -185,7 +185,8 @@ describe('the git credential helper', () => {
 
     await accounts.applyGitCredential(repo, { ...home, login: 'work-me' }, null)
     expect(await values()).toEqual([])
-  })
+    // About fifteen real git commands: 3 s on a quiet Windows machine, past bun's 5 s on a busy one.
+  }, 30_000)
 
   test('an SSH remote is left alone', async () => {
     const repo = await tempDir()
@@ -193,7 +194,7 @@ describe('the git credential helper', () => {
     await git(repo, ['remote', 'add', 'origin', 'git@github.com:home-me/r.git'])
     await new HostingAccounts(fakeDeps(await tempDir()).deps).applyGitCredential(repo, null, home)
     expect(await git(repo, ['config', '--local', '--get-all', credentialHelperKey('github.com')], { quiet: true }).catch(() => 'unset')).toBe('unset')
-  })
+  }, 30_000)
 })
 
 describe('commands', () => {

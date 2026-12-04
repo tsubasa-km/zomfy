@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -8,6 +8,9 @@ import type { LspServerSpec } from './lsp-server-catalog.ts'
 import { HOST_FLAVOR, pathToFileUri } from './lsp-uris.ts'
 
 // The server is a scripted one (lsp-fake-server.fixture.ts) run as a real child process over stdio.
+// Each test starts one or more of them; a busy Windows machine can take seconds per spawn, past
+// bun's 5 s (the preload's default reaches only the first file of a run).
+setDefaultTimeout(30_000)
 const fixture = join(import.meta.dir, 'lsp-fake-server.fixture.ts')
 const FAKE: LspServerSpec = {
   id: 'fake',

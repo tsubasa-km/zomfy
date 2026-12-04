@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +10,10 @@ import { ReceiptStore, receiptsPath } from './connector-receipts'
 import { backoffDelay } from './relay-link'
 import { eventually, FakeHub } from './relay-fake-hub.fixture'
 import { loadOrCreateHostKey, pairWithRelay, readRelayConfig, RelayPairingError, relayDir, unpairRelay } from './relay-pairing'
+
+// Every test pairs over HTTP and links over a WebSocket with an in-process fake relay; on a busy
+// machine that can pass bun's 5 s (the preload's default reaches only the first file of a run).
+setDefaultTimeout(30_000)
 
 const cleanups: Array<() => unknown> = []
 afterEach(async () => {
