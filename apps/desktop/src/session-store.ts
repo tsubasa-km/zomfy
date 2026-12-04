@@ -9,7 +9,7 @@ import type {
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { LEGACY_NEW_CHAT_TITLE, NEW_CHAT_TITLE, mentionsToPlainText } from '@zomfy/protocol'
+import { shownTitle } from '@/lib/thread-title'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
 import { afterReports, afterRequest, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
@@ -582,13 +582,6 @@ export function showQuickStart(): void {
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────
-
-/** A chat's name as this window shows it: one that has not been named yet says so in the window's language. */
-function shownTitle(title: string): string {
-  if (title === NEW_CHAT_TITLE || title === LEGACY_NEW_CHAT_TITLE) return t('New thread')
-  // A title made before the daemon spelled mentions out still shows them as sigil and label (mention-sigils.md).
-  return mentionsToPlainText(title)
-}
 
 /**
  * Applies one host's session list, keeping transcripts this window already has. Returns the chats it
