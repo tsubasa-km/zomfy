@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Project, Workspace } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
+import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import type { SessionRecord } from "./session-registry.ts";
 import { SplitCoordinator, type SplitCoordinatorDeps } from "./split-coordinator.ts";
 import { SplitStore } from "./split-store.ts";
@@ -143,6 +144,13 @@ async function reported(): Promise<string> {
   return turns[0]?.text ?? "";
 }
 
+// Every test starts from a copy of one repository (main, a.txt "one"), made once for the file.
+let template: Awaited<ReturnType<typeof makeTemplateRepo>>;
+beforeAll(async () => {
+  template = await makeTemplateRepo("a.txt", "one\n");
+}, 30_000);
+afterAll(() => template.remove(), 30_000);
+
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "split-coord-"));
   repo = join(root, "repo");
@@ -164,9 +172,7 @@ beforeEach(async () => {
     await commit(cwd, file(title), `${title}\n`);
     return `did ${title}`;
   };
-  await git(root, ["init", "-b", "main", repo]);
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) await git(repo, ["config", k!, v!]);
-  await commit(repo, "a.txt", "one\n");
+  await copyRepo(template.path, repo);
   await git(repo, ["worktree", "add", "-b", "me/chat", chatPath]);
   workspaces.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
   workspaces.set("chat", { id: "chat", projectId: "p", name: "chat", path: chatPath, branch: "me/chat", isPrimary: false, createdAt: 0 });

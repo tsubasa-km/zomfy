@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Project, Workspace } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
+import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import { Gate, helperPrompt, ownershipClashes, partNames, planSplit, readSplitRequest, splitWork, type HelperReport, type SplitDeps, type SplitPart } from "./split-work.ts";
 
 // Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
@@ -62,15 +63,20 @@ const twoParts = {
   ],
 };
 
+// Every test starts from a copy of one repository (main, a.txt "one"), made once for the file.
+let template: Awaited<ReturnType<typeof makeTemplateRepo>>;
+beforeAll(async () => {
+  template = await makeTemplateRepo("a.txt", "one\n");
+}, 30_000);
+afterAll(() => template.remove(), 30_000);
+
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "split-"));
   repo = join(root, "repo");
   main = join(root, "chat");
   created = [];
   removed = [];
-  await git(root, ["init", "-b", "main", repo]);
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) await git(repo, ["config", k!, v!]);
-  await commit(repo, "a.txt", "one\n");
+  await copyRepo(template.path, repo);
   await git(repo, ["worktree", "add", "-b", "me/chat", main]);
 }, 30_000);
 
