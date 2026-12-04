@@ -137,7 +137,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
 
       <UsageLimitsSection hostId={session.hostId} sessionId={session.id} />
 
-      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} />}
+      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={session.hostId} />}
 
       <Section title={t('This thread')}>
         <div className="grid grid-cols-3 gap-2">
