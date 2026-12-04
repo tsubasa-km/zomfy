@@ -10,6 +10,7 @@ import type {
   Workspace
 } from '@zomfy/protocol'
 import { shownTitle } from '@/lib/thread-title'
+import { afterReported, type ThreadOverlay } from '@/lib/thread-overlay'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
 import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
@@ -129,6 +130,8 @@ export interface StoreState {
   sessions: Session[]
   /** Sends and resumes this window started that the host has not reported yet (lib/pending-send). */
   pendingSends: Readonly<Record<string, PendingSend>>
+  /** Thread changes this window made that the host has not reported back yet (lib/thread-overlay). */
+  overlays: Readonly<Record<string, ThreadOverlay>>
   terminals: HostedTerminal[]
   activeWorkspaceId: string | null
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
@@ -216,6 +219,7 @@ function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts' | 'sessions'
 let state: StoreState = {
   ...restoredHosts([LOCAL_HOST, ...(saved.rememberedHosts ?? [])]),
   pendingSends: {},
+  overlays: {},
   terminals: [],
   activeWorkspaceId: saved.activeWorkspaceId ?? null,
   activeSessionByWorkspace: saved.activeSessionByWorkspace ?? {},
@@ -587,7 +591,8 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): ReadonlySet<
     const kept = previous.get(info.id)
     sessions.push({ ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items: kept?.items ?? [], loaded: kept?.loaded ?? false })
   }
-  set({ ...state, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt), pendingSends })
+  const overlays = afterReported(state.overlays, list)
+  set({ ...state, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt), pendingSends, overlays })
   return new Set(restoredItems.keys())
 }
 
@@ -638,9 +643,9 @@ function changeSession(id: string, change: (s: Session) => Session): void {
   set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? change(s) : s)) })
 }
 
-/** Changes fields of a thread's record (status, title, options…); never its transcript. */
-export function updateThreadRecord(id: string, patch: Partial<ThreadRecord>): void {
-  changeSession(id, (s) => ({ ...s, ...patch }))
+/** The window changed a thread before its host confirmed it: shown over its record until the host reports it again (lib/thread-overlay). */
+export function overlayThread(id: string, change: ThreadOverlay): void {
+  set({ ...state, overlays: { ...state.overlays, [id]: { ...state.overlays[id], ...change } } })
 }
 
 /** Changes a thread's transcript; never its record. */

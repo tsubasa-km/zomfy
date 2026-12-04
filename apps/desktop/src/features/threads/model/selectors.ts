@@ -8,27 +8,30 @@
 import { useRef } from 'react'
 import { getState, subscribeStore, useStore, type Session, type StoreState } from '@/session-store'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
+import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
 import { keepIfEqual } from '@/stores/external-store'
 import type { ThreadItem } from './types'
 
 // Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
-const shownThread = new WeakMap<Session, { pending: PendingSend; thread: Session }>()
-let shownList: { sessions: Session[]; pendingSends: StoreState['pendingSends']; threads: Session[] } | null = null
+// The window's unconfirmed changes (lib/thread-overlay) show over the record too.
+const shownThread = new WeakMap<Session, { pending?: PendingSend; overlay?: ThreadOverlay; thread: Session }>()
+let shownList: { sessions: Session[]; pendingSends: StoreState['pendingSends']; overlays: StoreState['overlays']; threads: Session[] } | null = null
 
-function shown(s: Session, pending: PendingSend | undefined): Session {
-  if (!pending) return s
+function shown(s: Session, pending: PendingSend | undefined, overlay: ThreadOverlay | undefined): Session {
+  if (!pending && !overlay) return s
   const hit = shownThread.get(s)
-  if (hit?.pending === pending) return hit.thread
-  const thread = withPendingSend(s, pending)
-  shownThread.set(s, { pending, thread })
+  if (hit && hit.pending === pending && hit.overlay === overlay) return hit.thread
+  const thread = withOverlay(withPendingSend(s, pending), overlay)
+  shownThread.set(s, { pending, overlay, thread })
   return thread
 }
 
 function threadsOf(state: StoreState): Session[] {
-  if (shownList?.sessions === state.sessions && shownList.pendingSends === state.pendingSends) return shownList.threads
-  const { sessions, pendingSends } = state
-  const threads = Object.keys(pendingSends).length === 0 ? sessions : sessions.map((s) => shown(s, pendingSends[s.id]))
-  shownList = { sessions, pendingSends, threads }
+  const { sessions, pendingSends, overlays } = state
+  if (shownList?.sessions === sessions && shownList.pendingSends === pendingSends && shownList.overlays === overlays) return shownList.threads
+  const plain = Object.keys(pendingSends).length === 0 && Object.keys(overlays).length === 0
+  const threads = plain ? sessions : sessions.map((s) => shown(s, pendingSends[s.id], overlays[s.id]))
+  shownList = { sessions, pendingSends, overlays, threads }
   return threads
 }
 
