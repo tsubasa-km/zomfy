@@ -131,6 +131,11 @@ const parts = {
 };
 const file = (title: string) => (title === "Greeting" ? "hello.txt" : "bye.txt");
 
+/** Waits until `check` holds, however long real git takes; the test's own timeout bounds it. */
+async function until(check: () => boolean | Promise<boolean>): Promise<void> {
+  while (!(await check())) await Bun.sleep(10);
+}
+
 /** Waits until the report turn has started (or the time is up). */
 async function reported(): Promise<string> {
   // Up to 20 s: real merges on a busy Windows machine can take more than the 4 s this once allowed.
@@ -169,9 +174,11 @@ beforeEach(async () => {
 }, 30_000);
 
 afterEach(async () => {
-  // On Windows a folder git still works in cannot be removed: let every split finish first.
-  await Promise.all(made.map((m) => m.settled()));
+  // On Windows a folder git still works in cannot be removed: let every split finish first. The list
+  // is taken first, so a split one test left hanging cannot hold up every test after it.
+  const coordinators = made;
   made = [];
+  await Promise.all(coordinators.map((m) => m.settled()));
   await rm(root, { recursive: true, force: true });
 }, 30_000);
 
@@ -223,6 +230,8 @@ describe("SplitCoordinator", () => {
     // The turn that called split_work is still running.
     pending.set("c1", new AbortController());
     await splits.call("c1", parts);
+    // Both parts done, so only the running turn keeps the merge back; then forty polls' worth of time.
+    await until(async () => (await splits.manage("c1", { action: "status" })).result.split("waiting to be merged").length === 3);
     await Bun.sleep(400);
     expect(await git(chatPath, ["log", "--format=%s"])).not.toContain("split_work");
     expect(splits.busy("c1")).toContain("still running");
@@ -233,14 +242,17 @@ describe("SplitCoordinator", () => {
 
   test("a stop reaches a helper whose turn had not registered yet", async () => {
     let aborted = 0;
+    let register!: () => void;
+    const registering = new Promise<void>((resolve) => (register = resolve));
     const splits = new Tracked(
       deps({
-        // The helper exists, but its turn registers itself only a moment later.
+        // The helpers exist, but their turns register themselves only once the stop has been given.
         runHelperTurn: async (sessionId) => {
-          await Bun.sleep(150);
+          await registering;
           const abort = new AbortController();
           pending.set(sessionId, abort);
-          for (let i = 0; i < 300 && !abort.signal.aborted; i++) await Bun.sleep(10);
+          // Ten seconds is only a bound: a stop that never reaches the turn fails the count below.
+          await Promise.race([new Promise((resolve) => abort.signal.addEventListener("abort", resolve)), Bun.sleep(10_000)]);
           pending.delete(sessionId);
           if (abort.signal.aborted) aborted++;
           return { text: "", stopReason: abort.signal.aborted ? "cancelled" : "end_turn" };
@@ -248,9 +260,10 @@ describe("SplitCoordinator", () => {
       }),
     );
     await splits.call("c1", parts);
-    for (let i = 0; i < 200 && !(records.has("helper-2") && !pending.has("helper-2")); i++) await Bun.sleep(5);
-    expect(records.has("helper-2") && !pending.has("helper-2")).toBe(true);
+    await until(() => records.has("helper-1") && records.has("helper-2"));
+    expect(pending.has("helper-1") || pending.has("helper-2")).toBe(false);
     expect((await splits.manage("c1", { action: "stop" })).result).toContain("Stopping");
+    register();
     const report = await reported();
     expect(aborted).toBe(2);
     expect(report).toContain("0 merged");
@@ -379,7 +392,7 @@ describe("SplitCoordinator, after the split", () => {
     };
     const splits = new Tracked(deps());
     await splits.call("c1", parts);
-    for (let i = 0; i < 200 && !records.has("helper-2"); i++) await Bun.sleep(5);
+    await until(() => records.has("helper-2"));
     records.delete("c1");
     splits.forget("c1");
     release();
@@ -442,8 +455,7 @@ describe("SplitCoordinator, what is merged and when", () => {
       }),
     );
     await splits.call("c1", parts);
-    for (let i = 0; i < 400 && !held; i++) await Bun.sleep(10);
-    expect(held).toBeDefined();
+    await until(() => held !== undefined);
     await held;
     // Released only once the report is saved and the split is over.
     expect(splits.turnNote("c1")).toBeNull();
@@ -501,11 +513,15 @@ describe("SplitCoordinator, the person's say", () => {
     };
     const splits = new Tracked(deps());
     await splits.call("c1", parts);
-    for (let i = 0; i < 300 && !(await splits.manage("c1", { action: "status" })).result.includes("Greeting: finished"); i++) await Bun.sleep(10);
-    const status = (await splits.manage("c1", { action: "status" })).result;
-    expect(status).toContain("- Greeting: finished, waiting to be merged");
-    expect(status).toContain("- Farewell: working");
-    release();
+    try {
+      await until(async () => (await splits.manage("c1", { action: "status" })).result.includes("Greeting: finished"));
+      const status = (await splits.manage("c1", { action: "status" })).result;
+      expect(status).toContain("- Greeting: finished, waiting to be merged");
+      expect(status).toContain("- Farewell: working");
+    } finally {
+      // Even when a check fails: a helper left waiting would hold the folder past the test.
+      release();
+    }
     await reported();
   });
 });
