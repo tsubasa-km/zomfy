@@ -6,7 +6,6 @@ import {
   AUTOMATION_NOTIFICATIONS,
   CHAT_AGENT_NOTIFICATIONS,
   HARNESS_METHODS,
-  promptNotSent,
   HARNESS_NOTIFICATIONS,
   LSP_NOTIFICATIONS,
   type LspEvent,
@@ -24,9 +23,6 @@ import {
   type WorkflowRun,
   type CatalogProject,
   TURN_RECOVERY_NOTIFICATIONS,
-  type ChatAgentId,
-  type ChatPermissionMode,
-  type ChatConnectorPreset,
   type CreateTerminalParams,
   type HarnessMethod,
   type HarnessRequests,
@@ -35,7 +31,6 @@ import {
   type ManagerCallParams,
   type Project,
   type SessionInfo,
-  type SessionRole,
   type ShellOption,
   type TerminalInfo,
   type TerminalOutput,
@@ -46,40 +41,33 @@ import {
   REMOTE_DEVICE_NOTIFICATIONS,
   type RemoteDevicesSnapshot,
 } from "@zomfy/protocol";
-import { latestTurnEnd } from "@/app/transcript-updates";
 import { publish } from "./daemon/events";
-import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, settlePermission } from "./daemon/window-requests";
+import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
 import {
   LOCAL_HOST,
-  addSession,
   allProjects,
   findWorkspace,
   batchUpdates,
-  beginSend,
   getState,
   whenState,
   hostLabel,
   rememberHost,
   selectTerminal,
   setTerminals,
-  updateTranscript,
   upsertHost,
-  type ChatImage,
   type DaemonVerdict,
   type HostId,
 } from "./session-store";
 import { applyHostSettings } from "./stores/host-settings-store";
-import { getSetting } from "./stores/settings-store";
 import { setTodos } from "./stores/inbox-store";
 import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog-store";
 import { noteRunChange, offerInterruptedRuns } from "./lib/run-interruptions";
 import { upsertWorkflowExperiment } from "./stores/workflow-experiments-store";
 import { setChatAgents } from "./lib/chat-agents";
 import { applyAutomationSnapshot } from "./stores/automation-store";
-import { finishSend, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
 import { applyBotsNotification, startBots } from "./stores/bots-store";
@@ -95,7 +83,6 @@ interface DaemonInfo {
 
 const connections = new Map<HostId, acp.ClientConnection>();
 const connecting = new Map<HostId, Promise<void>>();
-const loading = new Map<string, Promise<void>>();
 // Updates of a transcript being replayed, applied together once the load request returns.
 const replayBuffers = new Map<string, acp.SessionNotification[]>();
 const terminalOutputListeners = new Map<string, Set<(data: string) => void>>();
@@ -120,7 +107,8 @@ function scheduleReconnect(hostId: HostId): void {
   );
 }
 
-function describeError(error: unknown): string {
+/** A link failure as the window says it (a notice in the chat). */
+export function describeError(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof Event !== "undefined" && error instanceof Event) return t("Could not reach the daemon");
   return String(error);
@@ -383,7 +371,8 @@ async function openConnection(hostId: HostId): Promise<void> {
       setTerminals(hostId, terminals);
       upsertHost(hostId, { shells, connection: { kind: "connected", url: info.url } });
     });
-    resyncTranscripts(hostId);
+    // Whatever happened while the link was down reached no window: the threads' api replays again.
+    publish("host/connected", { hostId });
     if (hostId !== LOCAL_HOST) rememberHost(hostId, true);
     // Runs interrupted while no window watched (the app was closed) are offered back.
     void offerInterruptedRuns(hostId);
@@ -476,86 +465,29 @@ export async function addProject(pickedPath: string): Promise<Project> {
 }
 
 /**
- * Opens a new chat tab (Claude unless `agent` says otherwise) and makes it the workspace's active tab.
- * `hostId` is for a workspace this window may not have heard about yet; `focus: false` leaves the
- * visible tab alone (a manager starting agents in the background). `permissionMode` is the mode a
- * Claude chat starts in when the person picked one for it; otherwise their default.
+ * Replays a session's transcript over its host's link (the threads' api decides when): the replay and
+ * the live updates that race it are collected and published together as session/replayed, so a long
+ * chat does not visibly build up. Rejects when the link fails; nothing is published then.
  */
-export async function createSession(
-  workspaceId: string,
-  agent?: ChatAgentId,
-  /** `parentId`: the chat that started this one, which the sidebar folds it under. */
-  /** `connectors`: MCP servers for this chat alone (docs/specs/relay-settings.md); Claude only. */
-  extra: { hostId?: HostId; role?: SessionRole; focus?: boolean; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[] } = {},
-): Promise<string> {
-  const hostId = extra.hostId ?? hostOf({ workspaceId });
-  const params = {
-    workspaceId,
-    ...(extra.connectors?.length && (!agent || agent === "claude") ? { connectors: extra.connectors } : {}),
-    ...(agent && agent !== "claude" ? { agent } : {}),
-    ...(extra.role ? { role: extra.role } : {}),
-    ...(extra.parentId ? { parentId: extra.parentId } : {}),
-    // Every agent starts in the person's mode (codex-and-acp-parity.md).
-    permissionMode: extra.permissionMode ?? getSetting("defaultPermissionMode"),
-  };
-  const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId);
-  addSession({ ...info, hostId, workspaceId, items: [], loaded: true }, extra.focus ?? true);
-  return info.id;
-}
-
-/** Replays a restored session's transcript the first time its tab is shown. */
-export function ensureSessionLoaded(sessionId: string): Promise<void> {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session || session.loaded) return Promise.resolve();
-  return loading.get(sessionId) ?? loadTranscript(sessionId);
-}
-
-/** Replays the transcript again (a rewind, a reconnect), swapping it in once it has all arrived. */
-export function reloadSessionTranscript(sessionId: string): Promise<void> {
-  const pending = loading.get(sessionId);
-  // A replay already under way may predate the change; a fresh one follows it.
-  return pending ? pending.catch(() => undefined).then(() => loadTranscript(sessionId)) : loadTranscript(sessionId);
-}
-
-/** Sessions whose replay failed (the link dropped); a reconnect replays them again. */
-const staleTranscripts = new Set<string>();
-
-function loadTranscript(sessionId: string): Promise<void> {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return Promise.resolve();
-  // The replay arrives as one notification per update, racing live ones; rendering each one made a
-  // long chat visibly build up. Collect them all and swap the transcript in at once.
+export function replaySession(hostId: HostId, sessionId: string, cwd: string): Promise<void> {
   replayBuffers.set(sessionId, []);
-  const pending = requireConnection(session.hostId)
+  return requireConnection(hostId)
     .then((conn) =>
       conn.agent.request(acp.methods.agent.session.load, {
         sessionId,
-        cwd: session.cwd,
+        cwd,
         mcpServers: [],
         _meta: { [SESSION_REPLAY_META.inResponse]: true },
       }),
     )
-    .then(
-      (response) => {
-        staleTranscripts.delete(sessionId);
-        applyReplay(
-          sessionId,
-          [...replayFromResponse(sessionId, response._meta), ...(replayBuffers.get(sessionId) ?? [])],
-          response._meta?.[SESSION_REPLAY_META.replayedThrough],
-        );
-      },
-      (error: unknown) => {
-        // A partial replay would show a transcript with holes; keep what was shown until a full one.
-        staleTranscripts.add(sessionId);
-        throw error;
-      },
+    .then((response) =>
+      applyReplay(
+        sessionId,
+        [...replayFromResponse(sessionId, response._meta), ...(replayBuffers.get(sessionId) ?? [])],
+        response._meta?.[SESSION_REPLAY_META.replayedThrough],
+      ),
     )
-    .finally(() => {
-      replayBuffers.delete(sessionId);
-      if (loading.get(sessionId) === pending) loading.delete(sessionId);
-    });
-  loading.set(sessionId, pending);
-  return pending;
+    .finally(() => replayBuffers.delete(sessionId));
 }
 
 /** The replay a daemon put in its response; none from one that notified it update by update. */
@@ -572,13 +504,6 @@ function replayFromResponse(sessionId: string, meta: Record<string, unknown> | n
 /** Replaces the transcript with a replay and the live updates that raced it. */
 function applyReplay(sessionId: string, buffered: acp.SessionNotification[], through: unknown): void {
   publish("session/replayed", { sessionId, notifications: spliceReplay(buffered, through) });
-}
-
-/** After a reconnect: whatever happened while the link was down reached no window, so replay again. */
-function resyncTranscripts(hostId: HostId): void {
-  for (const s of getState().sessions) {
-    if (s.hostId === hostId && (s.loaded || staleTranscripts.has(s.id))) void reloadSessionTranscript(s.id).catch(() => undefined);
-  }
 }
 
 /** Starts a shell in a workspace and makes it the active tab. */
@@ -637,20 +562,12 @@ export function closeTerminal(terminalId: string): void {
   void harnessRequest(HARNESS_METHODS.terminalClose, { terminalId }, terminal.hostId).catch(() => undefined);
 }
 
-export function closeSession(sessionId: string): void {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return;
-  for (const t of getState().terminals) if (t.inline?.sessionId === sessionId) closeTerminal(t.id);
-  removeThread(sessionId);
-  void harnessRequest(HARNESS_METHODS.sessionClose, { sessionId }, session.hostId).catch(() => undefined);
-}
-
 // Dev-only hook so scripts/cdp.ts can drive what a native folder dialog would otherwise block
-// (app/thread-navigation adds selectWorkspace to it, manager/manager-calls runManagerTool).
+// (app/thread-navigation adds selectWorkspace to it, manager/manager-calls runManagerTool, the threads' api createSession).
 if (import.meta.env.DEV) {
   const hook = (window as { __harness?: object }).__harness;
   Object.assign(window, {
-    __harness: { ...hook, addProject, createSession, createTerminal, connectHost, harnessRequest, state: getState },
+    __harness: { ...hook, addProject, createTerminal, connectHost, harnessRequest, state: getState },
   });
 }
 
@@ -660,66 +577,30 @@ import.meta.hot?.dispose(() => {
   connections.clear();
 });
 
-/** False when the host could not be reached, so nothing was sent; the caller gives the text back. */
-export async function sendPrompt(sessionId: string, text: string, images: ChatImage[] = []): Promise<boolean> {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return false;
-  // The daemon echoes the prompt back as a user_message_chunk and owns the status once it reports the turn.
-  const send = beginSend(sessionId);
+/**
+ * A prompt over its host's link (app/thread-actions sends it). `reached: false` when no link could be
+ * had and nothing was sent; otherwise the reply, or the failure and whether the link dropped meanwhile.
+ */
+export async function promptSession(
+  hostId: HostId,
+  request: acp.PromptRequest,
+): Promise<{ reached: false; error: unknown } | { reached: true; reply: acp.PromptResponse } | { reached: true; error: unknown; linkDropped: boolean }> {
   let conn: acp.ClientConnection;
   try {
-    conn = await requireConnection(session.hostId);
+    conn = await requireConnection(hostId);
   } catch (error) {
-    const text = t("{error}: not sent. Your message is back in the box.", { error: describeError(error) });
-    batchUpdates(() => {
-      finishSend(sessionId, send, "not-sent");
-      updateTranscript(sessionId, (items) => [...items, { kind: "notice", text, severity: "error" }]);
-    });
-    return false;
+    return { reached: false, error };
   }
   try {
-    // A Stop is recorded by the daemon (a "Stopped" row that offers Continue).
-    const reply = await conn.agent.request(acp.methods.agent.session.prompt, {
-      sessionId,
-      prompt: [
-        ...images.map((image): acp.ContentBlock => ({ type: "image", data: image.data, mimeType: image.mimeType })),
-        ...(text ? [{ type: "text" as const, text }] : []),
-      ],
-    });
-    // No turn ran for it (its conversation is open in a Claude terminal, the chat is a split's helper
-    // at work, or it was stopped while waiting on a merge): the message goes back into the box.
-    if (promptNotSent(reply._meta)) {
-      finishSend(sessionId, send, "not-sent");
-      return false;
-    }
-    finishSend(sessionId, send, "replied");
+    return { reached: true, reply: await conn.agent.request(acp.methods.agent.session.prompt, request) };
   } catch (error) {
-    // The link dropped, not the turn: it goes on there, and the reconnect replays what it did.
-    finishSend(sessionId, send, conn.signal.aborted ? "replied" : "failed");
-    if (conn.signal.aborted) return true;
-    // The daemon records a failed turn's error before replying; only a failure to reach it is new.
-    updateTranscript(sessionId, (items) =>
-      latestTurnEnd(items) ? items : [...items, { kind: "notice", text: describeError(error), severity: "error" }],
-    );
+    return { reached: true, error, linkDropped: conn.signal.aborted };
   }
-  return true;
 }
 
-export function cancelTurn(sessionId: string): void {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return;
-  void connections.get(session.hostId)?.agent.notify(acp.methods.agent.session.cancel, { sessionId });
-}
-
-/**
- * False when the request is not held by this window (another window ran the turn). `answers` are
- * the person's replies to an agent's questions (AskUserQuestion), keyed by question.
- */
-export function answerPermission(requestId: string, optionId: string | null, answers?: Record<string, string>): boolean {
-  if (settlePermission(requestId, optionId, answers)) return true;
-  // A card this window drew whose ask is gone (a reloaded module): nobody waits on it any more.
-  publish("permission/orphaned", { requestId });
-  return false;
+/** Asks the host to stop a session's turn, when this window has a link to it (the threads' api: cancelTurn). */
+export function cancelSession(hostId: HostId, sessionId: string): void {
+  void connections.get(hostId)?.agent.notify(acp.methods.agent.session.cancel, { sessionId });
 }
 
 async function requestPermission(

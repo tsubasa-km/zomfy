@@ -25,9 +25,9 @@ import {
   type WorkspacePatch,
   type WorkspaceStatusId
 } from '@zomfy/protocol'
-import { cancelTurn, closeTerminal, harnessRequest, isSshHost } from '@/daemon-connection'
+import { closeTerminal, harnessRequest, isSshHost } from '@/daemon-connection'
 import { LOCAL_HOST, getState, markSeen, useStore, type HostId } from '@/session-store'
-import { getThreads } from '@/features/threads'
+import { getThreads, cancelTurn } from '@/features/threads'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { canPopOutWorkspace, popOutWorkspace } from '@/lib/workspace-window'
 import {

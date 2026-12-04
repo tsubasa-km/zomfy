@@ -53,11 +53,12 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 ;(await import('../../src/manager/manager-calls')).startManagerCalls()
 ;(await import('../../src/app/chat-usage-events')).startChatUsageEvents()
 const dc = await import('../../src/daemon-connection')
+const actions = await import('../../src/app/thread-actions')
 const ss = await import('../../src/session-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
+const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
@@ -317,7 +318,7 @@ describe('desktop store replay', () => {
         }
       }
     })
-    await dc.ensureSessionLoaded('s1')
+    await ensureSessionLoaded('s1')
     await settle()
     pin('03 replay')
   })
@@ -353,7 +354,7 @@ describe('desktop store replay', () => {
     let reply!: (v: unknown) => void
     daemon.on('session/prompt', () => new Promise((resolve) => (reply = resolve)))
     at(3_000)
-    const sent = dc.sendPrompt('s1', 'hello', [{ mimeType: 'image/png', data: 'CCCC' }])
+    const sent = actions.sendPrompt('s1', 'hello', [{ mimeType: 'image/png', data: 'CCCC' }])
     await daemon.next('session/prompt')
     await settle()
     pin('05a sent, before the daemon reports')
@@ -381,7 +382,7 @@ describe('desktop store replay', () => {
     let fast!: (v: unknown) => void
     daemon.on('session/prompt', () => new Promise((resolve) => (fast = resolve)))
     at(7_000)
-    const quick = dc.sendPrompt('s1', 'quick one')
+    const quick = actions.sendPrompt('s1', 'quick one')
     await daemon.next('session/prompt')
     change('s1', { yourTurnSince: now + 100, lastActivityAt: now + 100 })
     broadcastSessions()
@@ -396,7 +397,7 @@ describe('desktop store replay', () => {
   test('06 a send the daemon does not take puts the thread back', async () => {
     daemon.on('session/prompt', () => ({ stopReason: 'end_turn', _meta: PROMPT_NOT_SENT_REPLY_META }))
     at(7_000)
-    expect(await dc.sendPrompt('s3', 'not now')).toBe(false)
+    expect(await actions.sendPrompt('s3', 'not now')).toBe(false)
     await settle()
     pin('06 not sent')
   })
@@ -406,9 +407,9 @@ describe('desktop store replay', () => {
       throw new Error('Agent crashed')
     })
     daemon.on('session/load', () => ({}))
-    await dc.ensureSessionLoaded('s3')
+    await ensureSessionLoaded('s3')
     at(8_000)
-    expect(await dc.sendPrompt('s3', 'try again')).toBe(true)
+    expect(await actions.sendPrompt('s3', 'try again')).toBe(true)
     await settle()
     pin('07 send failed')
   })
@@ -420,7 +421,7 @@ describe('desktop store replay', () => {
     await settle()
     pin('08a resume taken')
     daemon.on('session/load', () => ({}))
-    await dc.ensureSessionLoaded('s6')
+    await ensureSessionLoaded('s6')
     daemon.on(HARNESS_METHODS.sessionResumeTurn, () => {
       throw new Error('Nothing to resume')
     })
@@ -444,7 +445,7 @@ describe('desktop store replay', () => {
     await settle()
     pin('09a asked')
     const card = getTranscript('s1').findLast((i) => i.kind === 'permission')!
-    expect(dc.answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
+    expect(answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
     const firstReply = await first
     await settle()
     pin('09b answered here')

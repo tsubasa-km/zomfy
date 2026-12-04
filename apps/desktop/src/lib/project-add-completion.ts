@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { HARNESS_METHODS, NOT_A_GIT_REPOSITORY, type Project } from '@zomfy/protocol'
-import { createSession, harnessRequest } from '@/daemon-connection'
+import { harnessRequest } from '@/daemon-connection'
+import { createSession } from '@/features/threads'
 import { allProjects, getState, setDashboardOpen, type HostId } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { setHarnessState } from '@/app/host-reactions'

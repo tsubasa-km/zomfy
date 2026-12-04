@@ -9,7 +9,6 @@ import { WORKFLOW_META,
   chatAgentLabel,
   isChatAgentId,
   promptOrigin,
-  type TurnEndMeta,
   type PromptOrigin,
   type TurnResumeKind
 } from '@zomfy/protocol'
@@ -203,19 +202,4 @@ function toolOutputText(content: acp.ToolCallContent[]): string {
   return content
     .map((part) => (part.type === 'content' && part.content.type === 'text' ? part.content.text : ''))
     .join('\n')
-}
-
-/**
- * How the chat's latest turn ended short, if it did and nothing came after: the newest item that
- * is not a status line ("Worked for 3s", warnings) is a notice carrying a turn end.
- */
-export function latestTurnEnd(items: readonly ThreadItem[]): TurnEndMeta | null {
-  for (let i = items.length - 1; i >= 0; i--) {
-    const item = items[i]
-    if (item.kind === 'compaction') continue
-    if (item.kind !== 'notice') return null
-    if (item.turnEnd) return item.turnEnd
-    if (item.severity === 'error') return null
-  }
-  return null
 }

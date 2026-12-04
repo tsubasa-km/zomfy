@@ -3,10 +3,9 @@
 // request that makes a chat stays in bots-store (createBotChat).
 
 import type { Bot } from '@zomfy/protocol'
-import { ensureSessionLoaded } from '@/daemon-connection'
 import { openEditorTab } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
-import { getThread, getThreads, subscribeThreads } from '@/features/threads'
+import { getThread, getThreads, subscribeThreads, ensureSessionLoaded } from '@/features/threads'
 import { botChats } from '@/lib/bot-state'
 import { createBotChat } from '@/stores/bots-store'
 import { closeSettings } from '@/stores/app-overlay-store'

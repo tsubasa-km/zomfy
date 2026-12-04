@@ -4,6 +4,7 @@ export {
   getThreads,
   getTranscript,
   isTranscriptLoaded,
+  latestTurnEnd,
   subscribeThreads,
   useThread,
   useThreads,
@@ -13,3 +14,12 @@ export {
   useTranscriptWith,
   workspaceStatus,
 } from './model'
+export {
+  answerPermission,
+  cancelTurn,
+  createSession,
+  ensureSessionLoaded,
+  reloadSessionTranscript,
+  requestCloseThread,
+  resyncTranscripts,
+} from './api'

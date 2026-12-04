@@ -18,10 +18,10 @@ export interface DaemonEvents {
   'session/request_permission': { hostId: string; requestId: string; request: acp.RequestPermissionRequest }
   /** An approval was answered (here, elsewhere) or expired (`optionId` null). */
   'permission/settled': { sessionId: string; requestId: string; optionId: string | null; answers?: Record<string, string> }
-  /** A card this window drew whose ask nobody waits on any more (a reloaded module). */
-  'permission/orphaned': { requestId: string }
   /** A host's projects and worktrees: broadcast when they change, and answered when the window connects. */
   [HARNESS_NOTIFICATIONS.stateChanged]: { hostId: string; harness: HarnessState }
+  /** This window's link to a host is up again (or for the first time), its state and threads applied. */
+  'host/connected': { hostId: string }
   /** The person disconnected this window from a host; its daemon keeps running. */
   'host/forgotten': { hostId: string }
   /** A host resumed a chat on its own (a usage limit reset). */
