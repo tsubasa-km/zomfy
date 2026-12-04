@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
-import { getBots, startBotChat } from '@/stores/bots-store'
+import { getBots } from '@/stores/bots-store'
+import { startBotChat } from '@/app/bot-chats'
 import { parseBotMention } from '@/lib/bot-mention'
 import { t } from '@/i18n/i18n'
 
