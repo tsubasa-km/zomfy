@@ -42,7 +42,6 @@ import {
   readPaneTree,
   removePane,
   replacePane,
-  resizePanes,
   swapPanes,
   type PaneNode,
   type PaneSide
@@ -547,20 +546,6 @@ export function swapPanePlaces(a: string, b: string): void {
   set(withPanes({ ...state, activeWorkspaceId: a }, swapPanes(state.paneTree, a, b)))
 }
 
-export function closeColumn(workspaceId: string): void {
-  const at = state.columns.indexOf(workspaceId)
-  if (at === -1) return
-  const tree = removePane(state.paneTree, workspaceId)
-  const rest = state.columns.filter((id) => id !== workspaceId)
-  const active = state.activeWorkspaceId === workspaceId ? (rest[Math.max(0, at - 1)] ?? null) : state.activeWorkspaceId
-  set(withPanes({ ...state, activeWorkspaceId: active }, tree))
-}
-
-/** The split at `path` in the pane tree takes new relative sizes (its dividers were dragged). */
-export function setPaneSizes(path: number[], sizes: number[]): void {
-  if (state.paneTree) set(withPanes(state, resizePanes(state.paneTree, path, sizes)))
-}
-
 /** Takes a workspace out of this window's view while another window shows it. */
 export function setPoppedOut(workspaceId: string, popped: boolean): void {
   const poppedOut = popped
@@ -913,12 +898,6 @@ export function sidebarWorkspaceId(s: StoreState = state, startProject: string |
   if (live(s.activeWorkspaceId)) return s.activeWorkspaceId
   if (s.startTab.open && s.activeSessionByWorkspace[WINDOW_TABS] === START_TAB) return startTabWorkspaceId(s, startProject, live)
   return live(lastActiveWorkspaceId) ? lastActiveWorkspaceId : null
-}
-
-/** sidebarWorkspaceId, re-rendering also when the "New thread" tab's project changes. */
-export function useSidebarWorkspaceId(): string | null {
-  const startProject = useSidebarStore((s) => s.startProject)
-  return useStore((s) => sidebarWorkspaceId(s, startProject))
 }
 
 /**
