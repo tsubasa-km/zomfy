@@ -216,14 +216,19 @@ describe('language server lifecycle', () => {
   })
 
   test('a window that goes silent loses its servers; one that keeps calling does not', async () => {
-    const { manager, client, event } = setup({ timings: { clientTtlMs: 400 } })
+    // The manager's clock moves only when the test moves it, so a slow machine cannot make a call
+    // late; the real sleeps only give the sweeper (every 133 ms) its turns to look.
+    let now = 1_000_000
+    const { manager, client, event } = setup({ timings: { clientTtlMs: 400 }, now: () => now })
     const session = (await client.open()).sessions[0]!
     client.didOpen(session, 'src/a.fake', 'x')
     for (let i = 0; i < 6; i++) {
+      now += 150
       await Bun.sleep(150)
       manager.keepAlive(CLIENT)
     }
     expect(manager.sessionCount).toBe(1)
+    now += 400
     const stopped = await event(isState('stopped'))
     expect(stopped.message).toMatch(/window closed/)
     expect(manager.sessionCount).toBe(0)
