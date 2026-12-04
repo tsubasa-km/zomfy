@@ -1,4 +1,5 @@
-import { allWorkspaces, floatingWorkspaceId, getState, selectSession, selectWorkspace, setDashboardOpen } from '@/session-store'
+import { allWorkspaces, floatingWorkspaceId, getState, setDashboardOpen } from '@/session-store'
+import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { getThreads } from '@/features/threads'
 import { closeSettings } from '@/stores/app-overlay-store'
 

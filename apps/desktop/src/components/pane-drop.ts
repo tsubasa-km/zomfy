@@ -1,4 +1,5 @@
-import { getState, placePane, selectWorkspace, swapPanePlaces } from '@/session-store'
+import { getState, swapPanePlaces } from '@/session-store'
+import { placePane, selectWorkspace } from '@/app/thread-navigation'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import type { PaneSide } from '@/lib/pane-tree'
 import { t } from '@/i18n/i18n'

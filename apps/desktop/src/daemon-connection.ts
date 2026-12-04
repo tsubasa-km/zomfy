@@ -67,7 +67,6 @@ import {
   markLoaded,
   rememberHost,
   selectTerminal,
-  selectWorkspace,
   setTerminals,
   updateThreadRecord,
   updateTranscript,
@@ -76,6 +75,7 @@ import {
   type DaemonVerdict,
   type HostId,
 } from "./session-store";
+import { selectWorkspace } from "@/app/thread-navigation";
 import { forgetHost, setHarnessState } from "@/app/host-reactions";
 import { applyHostSettings } from "./stores/host-settings-store";
 import { getSetting } from "./stores/settings-store";

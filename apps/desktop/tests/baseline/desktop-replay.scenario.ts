@@ -48,6 +48,7 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 
 const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
+const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
 const { getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
@@ -281,8 +282,8 @@ describe('desktop store replay', () => {
   })
 
   test('02 the person opens threads; the session list changes status, moves a thread and adds one', async () => {
-    ss.selectSession('s1')
-    ss.selectSession('s3')
+    nav.selectSession('s1')
+    nav.selectSession('s3')
     at(1_000)
     change('s2', { status: 'idle', turnStartedAt: null, yourTurnSince: now, lastActivityAt: now })
     change('s1', { status: 'needs-you' })
@@ -509,7 +510,7 @@ describe('desktop store replay', () => {
   })
 
   test('13 the daemon deletes a worktree: its threads and the view on it go', async () => {
-    ss.selectSession('s4')
+    nav.selectSession('s4')
     await settle()
     pin('13a a thread of the worktree in front')
     daemon.notify(HARNESS_NOTIFICATIONS.stateChanged, harness(['w1', 'w3', 'wf']))

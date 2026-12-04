@@ -8,8 +8,9 @@ import {
   type HostedWorkItem,
   type ProjectHookInfo
 } from '@zomfy/protocol'
-import { createSession, harnessRequest, sendPrompt } from '@/daemon-connection'
-import { LOCAL_HOST, selectTerminal, selectWorkspace, useStore, type HostedProject } from '@/session-store'
+import { harnessRequest } from '@/daemon-connection'
+import { LOCAL_HOST, useStore, type HostedProject } from '@/session-store'
+import { showNewWorkspace } from '@/app/workspace-start'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'
 import { setTasks, type NewWorkspaceRequest } from '@/stores/tasks-store'
@@ -176,15 +177,8 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
         project.hostId
       )
       setTasks({ open: false })
-      // What the workspace starts with comes to the front: its chat, else its setup terminal, else the offer to start a chat there.
-      if (agent !== 'none') {
-        const sessionId = await createSession(workspace.id, agent)
-        if (prompt.trim()) void sendPrompt(sessionId, prompt.trim())
-      } else if (workspace.setupTerminalId) {
-        selectTerminal(workspace.setupTerminalId)
-      } else {
-        selectWorkspace(workspace.id)
-      }
+      // What the workspace starts with comes to the front.
+      await showNewWorkspace(workspace, agent, prompt)
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))

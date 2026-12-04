@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, CalendarClock, FileText, FolderOpen, Pencil, Plus, Search, Trash2, X, Zap } from 'lucide-react'
 import { HARNESS_METHODS, type Bot, type BotAsker, type BotSource, type ConnectorStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, LOCAL_HOST, openEditorTab, selectWorkspace, useStore } from '@/session-store'
+import { allWorkspaces, LOCAL_HOST, useStore } from '@/session-store'
+import { openBotHomeFile } from '@/app/bot-chats'
 import {
   botAction,
   deleteBot,
@@ -12,13 +13,13 @@ import {
   updateBot,
   useBots
 } from '@/stores/bots-store'
-import { closeSettings, openSettings } from '@/stores/app-overlay-store'
+import { openSettings } from '@/stores/app-overlay-store'
 import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotEditorDialog } from '@/components/bots/BotEditorDialog'
 import { AccessRequestRow } from '@/components/bots/AccessRequestRow'
 import { AutomationEditorDialog } from '@/components/automations/AutomationEditorDialog'
-import { triggerLabel } from '@/components/automations/AutomationsPage'
+import { triggerLabel } from '@/components/automations/trigger-labels'
 import { allAutomations, useAutomationState, useLoadAutomations, type HostedAutomation } from '@/stores/automation-store'
 import { automationsForBot, foundMembers } from '@/lib/bot-automation'
 import { Button } from '@/components/ui/button'
@@ -76,12 +77,6 @@ function RelaySummary({ status }: { status: ConnectorStatus | null }) {
 
 function homeOf(bot: Bot, workspaces: { id: string; path: string }[]): string | null {
   return workspaces.find((w) => w.id === bot.homeWorkspaceId)?.path ?? null
-}
-
-function openHomeFile(bot: Bot, path: string): void {
-  closeSettings()
-  selectWorkspace(bot.homeWorkspaceId)
-  openEditorTab({ workspaceId: bot.homeWorkspaceId, kind: 'file', path, staged: false })
 }
 
 function AskersEditor({ bot, source }: { bot: Bot; source: (typeof ASK_SOURCES)[number] }) {
@@ -310,11 +305,11 @@ function BotDetail({ bot }: { bot: Bot }) {
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" data-bot-open-soul disabled={!home} onClick={() => openHomeFile(bot, 'SOUL.md')}>
+        <Button size="sm" variant="outline" data-bot-open-soul disabled={!home} onClick={() => openBotHomeFile(bot, 'SOUL.md')}>
           <FileText />
           {t('Open SOUL.md')}
         </Button>
-        <Button size="sm" variant="outline" data-bot-open-memory disabled={!home} onClick={() => openHomeFile(bot, 'MEMORY.md')}>
+        <Button size="sm" variant="outline" data-bot-open-memory disabled={!home} onClick={() => openBotHomeFile(bot, 'MEMORY.md')}>
           <FileText />
           {t('Open MEMORY.md')}
         </Button>

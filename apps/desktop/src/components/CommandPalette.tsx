@@ -1,5 +1,6 @@
 import { CornerDownLeft, FolderGit2, PanelBottomClose, PanelRightClose, Terminal } from 'lucide-react'
-import { allWorkspaces, floatingWorkspaceId, selectWorkspace, setDashboardOpen, useStore, type Session } from '@/session-store'
+import { allWorkspaces, floatingWorkspaceId, setDashboardOpen, useStore, type Session } from '@/session-store'
+import { selectWorkspace } from '@/app/thread-navigation'
 import { useThreads, workspaceStatus } from '@/features/threads'
 import { closeSettings, setCommandPalette, useAppOverlays } from '@/stores/app-overlay-store'
 import { keybindingDefinitions } from '@/keybindings/keybinding-definitions'

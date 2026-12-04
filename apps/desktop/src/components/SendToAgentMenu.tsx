@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, Send } from 'lucide-react'
 import { createSession, sendPrompt } from '@/daemon-connection'
-import { selectSession } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { submitPrompt } from '@/chat-actions'
