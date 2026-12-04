@@ -50,7 +50,7 @@ const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { getThreads, getTranscript, isTranscriptLoaded } = await import('../../src/features/threads')
+const { getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
 const { resumeWorkflowRun } = await import('../../src/lib/run-interruptions')
@@ -227,7 +227,7 @@ function selectors() {
     mostPressing: mostPressing(tree)?.chat.id ?? null,
     phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, ss.workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
+    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
     frontTab: {
       bySessionStore: s.activeSessionByWorkspace,
       byTabLayout: Object.fromEntries(

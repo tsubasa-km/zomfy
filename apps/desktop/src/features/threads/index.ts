@@ -11,4 +11,5 @@ export {
   useTranscript,
   useTranscriptLoaded,
   useTranscriptWith,
+  workspaceStatus,
 } from './model'

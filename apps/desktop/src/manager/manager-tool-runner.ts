@@ -21,12 +21,11 @@ import {
   allWorkspaces,
   floatingWorkspaceId,
   getState,
-  workspaceStatus,
   type HostId,
   type Session,
   type ThreadItem
 } from '@/session-store'
-import { getThread, getThreads, getTranscript } from '@/features/threads'
+import { getThread, getThreads, getTranscript, workspaceStatus } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
 import { projectOfSession } from '@/lib/session-project'

@@ -757,14 +757,6 @@ export function markLoaded(id: string): void {
   changeSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
 }
 
-/** Highest-priority status across a workspace's sessions, ordered like Orca's card overlay. */
-export function workspaceStatus(sessions: Session[]): SessionStatus | 'none' {
-  if (sessions.some((s) => s.status === 'needs-you')) return 'needs-you'
-  if (sessions.some((s) => s.status === 'working')) return 'working'
-  if (sessions.some((s) => s.status === 'error')) return 'error'
-  return sessions.length > 0 ? 'idle' : 'none'
-}
-
 let sessionPickHandler: ((sessionId: string) => void) | null = null
 
 /** A window that cannot show sessions itself (the dashboard pop-out) hands picks elsewhere. */
