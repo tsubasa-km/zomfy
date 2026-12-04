@@ -708,17 +708,15 @@ import.meta.hot?.dispose(() => {
 export async function sendPrompt(sessionId: string, text: string, images: ChatImage[] = []): Promise<boolean> {
   const session = getState().sessions.find((s) => s.id === sessionId);
   if (!session) return false;
-  const before = session.status;
   // The daemon echoes the prompt back as a user_message_chunk and owns the status once it reports the turn.
   const send = beginSend(sessionId);
   let conn: acp.ClientConnection;
   try {
     conn = await requireConnection(session.hostId);
   } catch (error) {
-    endSend(sessionId, send, false);
     const text = t("{error}: not sent. Your message is back in the box.", { error: describeError(error) });
     batchUpdates(() => {
-      updateThreadRecord(sessionId, { status: before, turnStartedAt: null });
+      endSend(sessionId, send, "not-sent");
       updateTranscript(sessionId, (items) => [...items, { kind: "notice", text, severity: "error" }]);
     });
     return false;
@@ -735,22 +733,18 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
     // No turn ran for it (its conversation is open in a Claude terminal, the chat is a split's helper
     // at work, or it was stopped while waiting on a merge): the message goes back into the box.
     if (promptNotSent(reply._meta)) {
-      endSend(sessionId, send, false);
-      updateThreadRecord(sessionId, { status: before, turnStartedAt: null });
+      endSend(sessionId, send, "not-sent");
       return false;
     }
-    endSend(sessionId, send, true);
+    endSend(sessionId, send, "replied");
   } catch (error) {
-    endSend(sessionId, send, true);
     // The link dropped, not the turn: it goes on there, and the reconnect replays what it did.
+    endSend(sessionId, send, conn.signal.aborted ? "replied" : "failed");
     if (conn.signal.aborted) return true;
     // The daemon records a failed turn's error before replying; only a failure to reach it is new.
-    batchUpdates(() => {
-      updateThreadRecord(sessionId, { turnStartedAt: null });
-      updateTranscript(sessionId, (items) =>
-        latestTurnEnd(items) ? items : [...items, { kind: "notice", text: describeError(error), severity: "error" }],
-      );
-    });
+    updateTranscript(sessionId, (items) =>
+      latestTurnEnd(items) ? items : [...items, { kind: "notice", text: describeError(error), severity: "error" }],
+    );
   }
   return true;
 }
