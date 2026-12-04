@@ -3,7 +3,9 @@
 // move the state into the feature's own stores without touching the readers again.
 // A selector module only reads (rule R8): no writer of session-store is imported here.
 
+import { useRef } from 'react'
 import { getState, subscribeStore, useStore, type Session, type StoreState } from '@/session-store'
+import { keepIfEqual } from '@/stores/external-store'
 import type { ThreadItem } from './types'
 
 /** Every thread this window knows, oldest first. */
@@ -16,23 +18,26 @@ export function getThread(id: string): Session | undefined {
 }
 
 /**
- * Subscribes to a value derived from the threads. As with `useStore`, `select` must return the same
- * value (by `Object.is`) while nothing it reads changed: pick existing objects, don't build new ones.
+ * Subscribes to a value derived from the threads. `select` must return the same value (by `Object.is`)
+ * while nothing it reads changed, or `equal` must say so: to pick a filtered list, pass `shallowEqual`
+ * (stores/external-store) and the component re-renders only when the list's members change.
  * `select` may read transcripts through getTranscript (the inbox and the helper-approval check do), so
  * when transcripts get their own store (L18) this and useThreadsWith subscribe to it too.
  */
-export function useThreads<T>(select: (threads: Session[]) => T): T {
-  return useStore((s) => select(s.sessions))
+export function useThreads<T>(select: (threads: Session[]) => T, equal?: (a: T, b: T) => boolean): T {
+  const last = useRef<{ value: T } | null>(null)
+  return useStore((s) => keepIfEqual(last, select(s.sessions), equal))
 }
 
 /**
  * Subscribes to a value derived from the threads together with the rest of session-store (hosts,
  * unread marks, the floating workspace). Readers that need both use this instead of reading
  * `s.sessions`, so that when the threads move to their own store (L18) only this function changes, to
- * subscribe to both. Same rule as `useThreads`: return a value that stays `Object.is`-equal.
+ * subscribe to both. Same rule as `useThreads`, including the optional `equal`.
  */
-export function useThreadsWith<T>(select: (threads: Session[], state: StoreState) => T): T {
-  return useStore((s) => select(s.sessions, s))
+export function useThreadsWith<T>(select: (threads: Session[], state: StoreState) => T, equal?: (a: T, b: T) => boolean): T {
+  const last = useRef<{ value: T } | null>(null)
+  return useStore((s) => keepIfEqual(last, select(s.sessions, s), equal))
 }
 
 export function useThread(id: string): Session | undefined {
