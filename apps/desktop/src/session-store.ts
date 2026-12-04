@@ -11,10 +11,8 @@ import type {
 } from '@zomfy/protocol'
 import { LEGACY_NEW_CHAT_TITLE, NEW_CHAT_TITLE, mentionsToPlainText } from '@zomfy/protocol'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { afterReports, afterRequest, shownTurn, startResume, startSend, withPendingSend, type PendingSend } from '@/lib/pending-send'
+import { afterReports, afterRequest, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
-  carriesOverOpenChats,
-  carryOverOpenChats,
   getTabLayoutState,
   groupOfTab,
   hideChats,
@@ -55,8 +53,6 @@ import {
 import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
-import { marksUnread } from '@/lib/child-threads'
-import { getSetting } from '@/stores/settings-store'
 import { startTabSet, workspaceSet } from '@/lib/pane-context'
 
 export type { SessionStatus }
@@ -162,15 +158,6 @@ export interface StoreState {
   startTab: { open: boolean; workspaceId: string | null }
 }
 
-export type SessionTransition = { session: Session; from: SessionStatus; to: SessionStatus }
-const transitionListeners = new Set<(t: SessionTransition) => void>()
-
-/** Status changes the host reports, for notifications; fired after the store updates. */
-export function onSessionTransition(listener: (t: SessionTransition) => void): () => void {
-  transitionListeners.add(listener)
-  return () => transitionListeners.delete(listener)
-}
-
 export const LOCAL_HOST: HostId = 'local'
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
@@ -249,6 +236,11 @@ let state: StoreState = {
 }
 /** The workspaces the window showed when it last closed, whose chats keep their tabs across the update to window tabs. */
 const shownBefore = new Set([saved.activeWorkspaceId, ...paneLeaves(saved.paneTree !== undefined ? readPaneTree(saved.paneTree) : null)].filter(Boolean))
+
+/** Whether the window showed `workspaceId` when it last closed (see shownBefore). */
+export function wasShownBefore(workspaceId: string): boolean {
+  return shownBefore.has(workspaceId)
+}
 const listeners = new Set<() => void>()
 let batchDepth = 0
 let batchDirty = false
@@ -634,69 +626,27 @@ function shownTitle(title: string): string {
   return mentionsToPlainText(title)
 }
 
-/** Applies one host's session list, keeping transcripts this window already has. */
-export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
+/**
+ * Applies one host's session list, keeping transcripts this window already has. Returns the chats it
+ * took over from the last session's snapshot: they changed while the window was closed, not just now,
+ * so nothing reacts to them (app/thread-reactions).
+ */
+export function mergeSessions(hostId: HostId, list: SessionInfo[]): ReadonlySet<string> {
   saveSessionsSnapshot(hostId, list)
-  // A chat restored from the snapshot changed while the window was closed, not just now: no
-  // notification or unread mark for that.
-  const previous = new Map(state.sessions.filter((s) => !(s.hostId === hostId && restoredSessions.has(s.id))).map((s) => [s.id, s]))
   const restoredItems = new Map(state.sessions.filter((s) => s.hostId === hostId && restoredSessions.has(s.id)).map((s) => [s.id, s]))
   for (const id of restoredItems.keys()) restoredSessions.delete(id)
+  const previous = new Map(state.sessions.map((s) => [s.id, s]))
   const sessions: Session[] = state.sessions.filter((s) => s.hostId !== hostId)
   // A prompt this window sent is working before the host says so (lib/pending-send).
   const pendingSends = afterReports(state.pendingSends, list.filter((info) => info.workspaceId !== null))
-  const unread = { ...state.unread }
-  const transitions: SessionTransition[] = []
-  let activeWorkspaceId = state.activeWorkspaceId
-  const activeSessionByWorkspace = { ...state.activeSessionByWorkspace }
   for (const info of list) {
     if (info.workspaceId === null) continue
-    const kept = previous.get(info.id) ?? restoredItems.get(info.id)
-    const old = previous.has(info.id) ? withPendingSend(kept!, state.pendingSends[info.id]) : undefined
-    // A chat that moved to another workspace (its agent's move_chat) takes the view along when it was in front.
-    if (old && old.workspaceId !== info.workspaceId) {
-      if (activeSessionByWorkspace[old.workspaceId] === info.id) {
-        delete activeSessionByWorkspace[old.workspaceId]
-        activeSessionByWorkspace[info.workspaceId] = info.id
-        if (activeWorkspaceId === old.workspaceId) activeWorkspaceId = info.workspaceId
-      }
-    }
-    const pending = pendingSends[info.id]
     // A restored chat may have had its transcript loaded while it waited for this list.
-    let items = kept?.items ?? []
-    // The turn just ended: draw Orca's settled status line under it.
-    if (old?.loaded && old.turnStartedAt !== null && shownTurn(info, pending).turnStartedAt === null) {
-      const seconds = Math.max(1, Math.round((Date.now() - old.turnStartedAt) / 1000))
-      items = [...items, { kind: 'notice', text: t('Worked for {seconds}s', { seconds }) }]
-    }
-    const record: Session = { ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items, loaded: kept?.loaded ?? false }
-    sessions.push(record)
-    const session = withPendingSend(record, pending)
-    if (old && old.status !== session.status) {
-      transitions.push({ session, from: old.status, to: session.status })
-      // Orca marks a workspace unread when its agent finishes or asks, until the user looks. A
-      // thread another thread started reports to that one instead (lib/child-threads).
-      const changed = session.status === 'needs-you' || (old.status === 'working' && session.status !== 'working')
-      if (changed && marksUnread(session, getSetting('notifyHelperThreads'))) {
-        unread[info.id] = true
-      }
-    }
+    const kept = previous.get(info.id)
+    sessions.push({ ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items: kept?.items ?? [], loaded: kept?.loaded ?? false })
   }
-  if (carriesOverOpenChats()) {
-    const floating = floatingWorkspaceId()
-    carryOverOpenChats(
-      list.flatMap((s) => (s.workspaceId && !s.sideOf && !s.archived && (shownBefore.has(s.workspaceId) || s.workspaceId === floating) ? [s.id] : []))
-    )
-  }
-  set({
-    ...state,
-    unread,
-    activeWorkspaceId,
-    activeSessionByWorkspace,
-    sessions: sessions.sort((a, b) => a.createdAt - b.createdAt),
-    pendingSends
-  })
-  for (const t of transitions) for (const listener of transitionListeners) listener(t)
+  set({ ...state, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt), pendingSends })
+  return new Set(restoredItems.keys())
 }
 
 /** Adds a chat this window just started. With `focus` it gets a tab, in front; without, it only joins the sidebar. */
@@ -708,17 +658,10 @@ export function addSession(session: Session, focus = true): void {
   set(withTabFocus(next, session.workspaceId, session.id))
 }
 
+/** Drops a chat from the list; its workspace's front tab is the caller's (app/thread-reactions). */
 export function removeSession(sessionId: string): void {
-  const session = state.sessions.find((s) => s.id === sessionId)
-  if (!session) return
-  const sessions = state.sessions.filter((s) => s.id !== sessionId)
-  const activeSessionByWorkspace = { ...state.activeSessionByWorkspace }
-  if (activeSessionByWorkspace[session.workspaceId] === sessionId) {
-    const next = sessions.findLast((s) => s.workspaceId === session.workspaceId)
-    if (next) activeSessionByWorkspace[session.workspaceId] = next.id
-    else delete activeSessionByWorkspace[session.workspaceId]
-  }
-  set({ ...state, sessions, activeSessionByWorkspace })
+  if (!state.sessions.some((s) => s.id === sessionId)) return
+  set({ ...state, sessions: state.sessions.filter((s) => s.id !== sessionId) })
 }
 
 function setPendingSend(id: string, pending: PendingSend | undefined): void {
@@ -733,15 +676,14 @@ export function beginSend(id: string, kind: 'send' | 'resume' = 'send'): symbol 
   return pending.token
 }
 
-/** The request settled (lib/pending-send afterRequest); what the host reported meanwhile may take effect, as a status change. */
+/**
+ * The request settled (lib/pending-send afterRequest); what the host reported meanwhile may take
+ * effect, a status change that app/thread-reactions' finishSend reports.
+ */
 export function endSend(id: string, token: symbol, outcome: 'not-sent' | 'replied' | 'failed'): void {
   const pending = state.pendingSends[id]
   if (pending?.token !== token) return
-  const next = afterRequest(pending, outcome)
-  setPendingSend(id, next)
-  const session = state.sessions.find((s) => s.id === id)
-  if (outcome === 'not-sent' || next || !session || session.status === 'working') return
-  for (const listener of transitionListeners) listener({ session, from: 'working', to: session.status })
+  setPendingSend(id, afterRequest(pending, outcome))
 }
 
 function changeSession(id: string, change: (s: Session) => Session): void {
@@ -1071,6 +1013,26 @@ export function usePaneSidebarWorkspaceId(scope: string, front: string | 'start'
 /** The focused pane's sidebar on `tab`, or closed when it already shows that (or, without `tab`, anything). */
 export function toggleActivePaneSidebar(tab?: RightSidebarTab): void {
   togglePaneSidebar(focusedPaneSidebarKey(), tab ? panelOf(tab) : undefined)
+}
+
+/** A chat's latest turn ended, or asked for approval, while the person was not looking. */
+export function markUnread(sessionId: string): void {
+  set({ ...state, unread: { ...state.unread, [sessionId]: true } })
+}
+
+/** A chat moved from workspace `from` to `to`: when it was `from`'s front tab, the front goes with it. */
+export function followMovedChat(sessionId: string, from: string, to: string): void {
+  if (state.activeSessionByWorkspace[from] !== sessionId) return
+  const { [from]: _, ...activeSessionByWorkspace } = state.activeSessionByWorkspace
+  activeSessionByWorkspace[to] = sessionId
+  set({ ...state, activeSessionByWorkspace, activeWorkspaceId: state.activeWorkspaceId === from ? to : state.activeWorkspaceId })
+}
+
+/** The tab `workspaceId` remembers in front, or none. */
+export function setFrontTab(workspaceId: string, tabId: string | null): void {
+  const { [workspaceId]: _, ...rest } = state.activeSessionByWorkspace
+  const activeSessionByWorkspace = tabId === null ? rest : { ...state.activeSessionByWorkspace, [workspaceId]: tabId }
+  set({ ...state, activeSessionByWorkspace })
 }
 
 export function markSeen(sessionId: string): void {

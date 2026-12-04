@@ -7,8 +7,6 @@ import {
   addSession,
   batchUpdates,
   beginSend,
-  endSend,
-  onSessionTransition,
   selectSession,
   updateThreadRecord,
   updateTranscript,
@@ -16,6 +14,7 @@ import {
   type Session
 } from '@/session-store'
 import { getThread, getThreads } from '@/features/threads'
+import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {
   chatSession,
   getChatState,
@@ -375,7 +374,7 @@ export async function resumeTurn(sessionId: string, kind: Exclude<TurnResumeKind
   try {
     await harnessRequest(HARNESS_METHODS.sessionResumeTurn, { sessionId, kind }, target.hostId)
   } catch (error) {
-    endSend(sessionId, resume, 'not-sent')
+    finishSend(sessionId, resume, 'not-sent')
     noteFailure(sessionId, t("Couldn't pick this thread back up"), error)
   }
 }

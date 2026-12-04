@@ -1,5 +1,6 @@
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
-import { allWorkspaces, getState, isFloating, onSessionTransition, type Session } from './session-store'
+import { allWorkspaces, getState, isFloating, type Session } from './session-store'
+import { onSessionTransition } from '@/app/thread-reactions'
 import { getThread, getThreads } from '@/features/threads'
 import { getSettings } from './stores/settings-store'
 import { t } from '@/i18n/i18n'
