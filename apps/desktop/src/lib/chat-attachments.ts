@@ -9,11 +9,11 @@ import {
   openEditorTab,
   selectTab,
   selectTerminal,
-  selectWorkspace,
   type HostId,
   type Session,
   type ThreadItem
 } from '@/session-store'
+import { selectWorkspace } from '@/app/thread-navigation'
 import { getThread, getThreads, getTranscript } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'

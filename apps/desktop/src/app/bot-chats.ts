@@ -4,7 +4,8 @@
 
 import type { Bot } from '@zomfy/protocol'
 import { ensureSessionLoaded } from '@/daemon-connection'
-import { openEditorTab, selectSession, selectWorkspace } from '@/session-store'
+import { openEditorTab } from '@/session-store'
+import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { getThread, getThreads, subscribeThreads } from '@/features/threads'
 import { botChats } from '@/lib/bot-state'
 import { createBotChat } from '@/stores/bots-store'

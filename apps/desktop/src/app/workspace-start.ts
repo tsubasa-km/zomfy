@@ -4,7 +4,8 @@
 
 import type { ChatAgentId, CreateWorkspaceResult } from '@zomfy/protocol'
 import { createSession, sendPrompt } from '@/daemon-connection'
-import { selectTerminal, selectWorkspace } from '@/session-store'
+import { selectTerminal } from '@/session-store'
+import { selectWorkspace } from '@/app/thread-navigation'
 
 /**
  * Its chat with `agent` (given `prompt` as the first message), else its setup terminal, else the offer

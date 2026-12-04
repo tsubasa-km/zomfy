@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus, Send } from 'lucide-react'
 import { createSession, sendPrompt } from '@/daemon-connection'
-import { selectSession } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import { submitPrompt } from '@/chat-actions'
 import { ClaudeIcon } from '@/components/agent-icons'

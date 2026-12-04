@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { CalendarClock, MessageSquare, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { HARNESS_METHODS, chatAgentLabel, type AutomationRunStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, getState, selectSession, useStore } from '@/session-store'
+import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import {
   allAutomations,

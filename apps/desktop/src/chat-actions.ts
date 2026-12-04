@@ -7,12 +7,12 @@ import {
   addSession,
   batchUpdates,
   beginSend,
-  selectSession,
   updateThreadRecord,
   updateTranscript,
   type ChatImage,
   type Session
 } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
 import { getThread, getThreads } from '@/features/threads'
 import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {

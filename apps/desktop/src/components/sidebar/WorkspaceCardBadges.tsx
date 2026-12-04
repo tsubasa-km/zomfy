@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { WorkspaceSummary } from '@zomfy/protocol'
-import { selectWorkspace, setRightSidebar, type Session } from '@/session-store'
+import { setRightSidebar, type Session } from '@/session-store'
+import { selectWorkspace } from '@/app/thread-navigation'
 import { useCardReview } from '@/stores/hosting-store'
 import {
   HostedReviewIcon,
