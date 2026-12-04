@@ -20,7 +20,7 @@
   "apps/desktop/src/components/ThreadView.tsx": 449,
   "apps/desktop/src/components/workflows/WorkflowInspector.tsx": 610,
   "apps/desktop/src/components/workflows/WorkflowsPage.tsx": 1002,
-  "apps/desktop/src/daemon-connection.ts": 777,
+  "apps/desktop/src/daemon-connection.ts": 773,
   "apps/desktop/src/dev/feedback/FeedbackOverlay.tsx": 705,
   "apps/desktop/src/manager/manager-tool-runner.ts": 615,
   "apps/desktop/src/session-store.ts": 969,

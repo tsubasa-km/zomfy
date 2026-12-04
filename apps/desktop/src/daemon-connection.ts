@@ -73,7 +73,6 @@ import {
   type HostId,
 } from "./session-store";
 import { selectWorkspace } from "@/app/thread-navigation";
-import { forgetHost, setHarnessState } from "@/app/host-reactions";
 import { applyHostSettings } from "./stores/host-settings-store";
 import { getSetting } from "./stores/settings-store";
 import { setTodos } from "./stores/inbox-store";
@@ -83,7 +82,6 @@ import { upsertWorkflowExperiment } from "./stores/workflow-experiments-store";
 import { setChatAgents } from "./lib/chat-agents";
 import { runManagerTool } from "./manager/manager-tool-runner";
 import { applyAutomationSnapshot } from "./stores/automation-store";
-import { notifyAutoResumed } from "./agent-notifications";
 import { finishSend, onSessionTransition, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
@@ -217,7 +215,7 @@ export function disconnectHost(hostId: HostId): void {
   conn?.close();
   expirePermissions((e) => e.hostId === hostId);
   if (isSshHost(hostId) && isTauri()) void invoke("disconnect_ssh_host", { target: hostId.slice(4) }).catch(() => undefined);
-  forgetHost(hostId);
+  publish("host/forgotten", { hostId });
 }
 
 async function openConnection(hostId: HostId): Promise<void> {
@@ -318,7 +316,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     .onNotification(
       HARNESS_NOTIFICATIONS.stateChanged,
       (raw: unknown) => raw as HarnessState,
-      (ctx) => setHarnessState(hostId, ctx.params),
+      (ctx) => publish(HARNESS_NOTIFICATIONS.stateChanged, { hostId, harness: ctx.params }),
     )
     .onNotification(
       HARNESS_NOTIFICATIONS.sessionsChanged,
@@ -357,9 +355,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     .onNotification(
       TURN_RECOVERY_NOTIFICATIONS.autoResumed,
       (raw: unknown) => raw as { sessionId: string },
-      (ctx) => {
-        if (WINDOW_ROLE === "main") notifyAutoResumed(ctx.params.sessionId);
-      },
+      (ctx) => publish(TURN_RECOVERY_NOTIFICATIONS.autoResumed, ctx.params),
     )
     .onNotification(
       LSP_NOTIFICATIONS.lspEvent,
@@ -407,7 +403,7 @@ async function openConnection(hostId: HostId): Promise<void> {
       opened.agent.request<ShellOption[]>(HARNESS_METHODS.shellsList, {}),
     ]);
     batchUpdates(() => {
-      setHarnessState(hostId, harness);
+      publish(HARNESS_NOTIFICATIONS.stateChanged, { hostId, harness });
       publish(HARNESS_NOTIFICATIONS.sessionsChanged, { hostId, sessions });
       setTerminals(hostId, terminals);
       upsertHost(hostId, { shells, connection: { kind: "connected", url: info.url } });

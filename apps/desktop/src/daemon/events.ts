@@ -5,7 +5,7 @@
 // in subscription order, so a publish has the same effect, at the same moment, as the call it replaced.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_NOTIFICATIONS, type SessionInfo } from '@zomfy/protocol'
+import { HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS, type HarnessState, type SessionInfo } from '@zomfy/protocol'
 
 export interface DaemonEvents {
   /** A host's thread list: broadcast when it changes, and answered when the window connects. */
@@ -20,6 +20,12 @@ export interface DaemonEvents {
   'permission/settled': { sessionId: string; requestId: string; optionId: string | null; answers?: Record<string, string> }
   /** A card this window drew whose ask nobody waits on any more (a reloaded module). */
   'permission/orphaned': { requestId: string }
+  /** A host's projects and worktrees: broadcast when they change, and answered when the window connects. */
+  [HARNESS_NOTIFICATIONS.stateChanged]: { hostId: string; harness: HarnessState }
+  /** The person disconnected this window from a host; its daemon keeps running. */
+  'host/forgotten': { hostId: string }
+  /** A host resumed a chat on its own (a usage limit reset). */
+  [TURN_RECOVERY_NOTIFICATIONS.autoResumed]: { sessionId: string }
 }
 
 export type DaemonEvent = keyof DaemonEvents
