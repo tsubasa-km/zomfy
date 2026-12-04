@@ -1,4 +1,5 @@
-import { LOCAL_HOST, floatingWorkspaceId } from '@/session-store'
+import { floatingWorkspaceId } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { selectSession } from '@/app/thread-navigation'
 import { getThreads, createSession } from '@/features/threads'
 

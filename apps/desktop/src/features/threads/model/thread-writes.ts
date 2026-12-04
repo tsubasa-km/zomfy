@@ -4,7 +4,7 @@
 // goes takes its transcript with it, as when both lived in session-store.
 
 import type { SessionInfo } from '@zomfy/protocol'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import {
   addThread as addRecord,
   applyThreadList as applyRecords,

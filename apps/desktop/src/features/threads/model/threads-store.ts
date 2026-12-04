@@ -18,7 +18,7 @@ import { hostSnapshot, saveSessionsSnapshot, sessionsSnapshot } from '@/lib/host
 import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import { afterReported, type ThreadOverlay } from '@/lib/thread-overlay'
 import { shownTitle } from '@/lib/thread-title'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import type { ThreadRecord } from './types'
 
 export interface ThreadsState {

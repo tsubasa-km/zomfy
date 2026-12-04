@@ -6,12 +6,10 @@ import { continueChatInTerminal, harnessRequest, openClaudeSignIn } from '@/daem
 import { sendPrompt } from '@/app/thread-actions'
 import {
   showNewChat,
-  batchUpdates,
-  type ChatImage,
-  type Session
+  batchUpdates
 } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
-import { addThread, beginSend, cancelTurn, ensureSessionLoaded, getThread, getThreads, overlayThread, reloadSessionTranscript, updateTranscript } from '@/features/threads'
+import { addThread, beginSend, cancelTurn, ensureSessionLoaded, getThread, getThreads, overlayThread, reloadSessionTranscript, updateTranscript, type ChatImage, type ThreadRecord } from '@/features/threads'
 import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {
   chatSession,
@@ -25,11 +23,11 @@ import { queueOnStatus } from '@/stores/prompt-queue'
 import { getSetting } from '@/stores/settings-store'
 import { t } from '@/i18n/i18n'
 
-function session(sessionId: string): Session | undefined {
+function session(sessionId: string): ThreadRecord | undefined {
   return getThread(sessionId)
 }
 
-export function isWorking(s: Pick<Session, 'status'>): boolean {
+export function isWorking(s: Pick<ThreadRecord, 'status'>): boolean {
   return s.status === 'working' || s.status === 'needs-you'
 }
 
@@ -247,12 +245,12 @@ function openSession(info: SessionInfo, hostId: string): void {
 }
 
 /** Why a chat cannot fork, or null: ACP has no stable fork, so other agents' chats go without (as in Orca). */
-export function forkUnavailableReason(s: Pick<Session, 'agent'>): string | null {
+export function forkUnavailableReason(s: Pick<ThreadRecord, 'agent'>): string | null {
   return isExternalAgentSession(s) ? t('Forking works in Claude threads only') : null
 }
 
 /** Why a thread cannot continue in the `claude` CLI right now, or null when it can. */
-export function continueInTerminalUnavailableReason(s: Pick<Session, 'agent' | 'status'>): string | null {
+export function continueInTerminalUnavailableReason(s: Pick<ThreadRecord, 'agent' | 'status'>): string | null {
   if (isExternalAgentSession(s)) return t('Claude only')
   if (isWorking(s)) return t('While it is idle')
   return null

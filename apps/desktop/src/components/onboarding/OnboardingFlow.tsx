@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, CornerDownLeft } from 'lucide-react'
-import { LOCAL_HOST, useStore } from '@/session-store'
+import { useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { setOnboardingOpen, useAppOverlays } from '@/stores/app-overlay-store'
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'

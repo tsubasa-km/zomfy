@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { foldedTurnPhase, turnPhase, DEFAULT_QUIET_AFTER_MS } from '@zomfy/protocol'
-import type { Session } from '../src/session-store.ts'
+import type { ThreadRecord } from '@/features/threads'
 import { chatSections, chatTree } from '../src/lib/chat-list.ts'
 import { openNextStepsQuestion, waitingGlowTarget } from '../src/components/native-chat/waiting-glow-target.ts'
 import type { NextStepsRow, TranscriptRowModel } from '../src/components/native-chat/native-chat-transcript-model.ts'
@@ -11,7 +11,7 @@ const NOW = 1_000_000_000_000
 const HOUR = 60 * 60_000
 
 let clock = 0
-const chat = (id: string, extra: Partial<Session> = {}): Session =>
+const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
   ({
     id,
     title: id,
@@ -23,7 +23,7 @@ const chat = (id: string, extra: Partial<Session> = {}): Session =>
     items: [],
     loaded: true,
     ...extra
-  }) as Session
+  }) as ThreadRecord
 
 describe('turnPhase', () => {
   test('a question, an approval or a failure needs an answer; a turn is working', () => {

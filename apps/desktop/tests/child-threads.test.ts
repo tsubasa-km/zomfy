@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { isChildThread, marksUnread, parentThread, speaksToPerson } from '../src/lib/child-threads'
 import { inboxEntries } from '../src/components/inbox/inbox-entries'
-import type { Session } from '../src/session-store'
-
+import type { ThreadRecord } from '@/features/threads'
 // A thread another thread started is quiet toward the person: no finish notification, unread mark,
 // Inbox entry or tray dot; its asks still reach them once, named by the thread it works for.
 
@@ -40,7 +39,7 @@ describe('child threads', () => {
   })
 
   test('a child without an unread mark leaves no finished entry in the Inbox; its ask stays', () => {
-    const session = (fields: Partial<Session>) => ({ hostId: 'local', workspaceId: 'w', status: 'idle', items: [], loaded: true, ...fields }) as Session
+    const session = (fields: Partial<ThreadRecord>) => ({ hostId: 'local', workspaceId: 'w', status: 'idle', items: [], loaded: true, ...fields }) as ThreadRecord
     const unread = marksUnread(helper, false) ? { helper: true as const } : {}
     const transcriptOf = (id: string) => [session(helper)].find((s) => s.id === id)?.items ?? []
     expect(inboxEntries([session(helper)], unread, transcriptOf)).toEqual([])

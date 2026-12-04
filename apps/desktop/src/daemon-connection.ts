@@ -47,7 +47,6 @@ import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
 import {
-  LOCAL_HOST,
   allProjects,
   findWorkspace,
   batchUpdates,
@@ -58,9 +57,9 @@ import {
   selectTerminal,
   setTerminals,
   upsertHost,
-  type DaemonVerdict,
-  type HostId,
+  type DaemonVerdict
 } from "./session-store";
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { applyHostSettings } from "./stores/host-settings-store";
 import { setTodos } from "./stores/inbox-store";
 import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog-store";

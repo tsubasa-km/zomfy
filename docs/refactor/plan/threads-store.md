@@ -181,7 +181,7 @@ typecheck`, the desktop's `bun test` and `bun run arch:check`.
 | L18 | **Done on `refactor/l18-switch-threads-stores`** (before it: hosts named on every thread request; the daemon link asks thread/wanted instead of reading the list; the store kit gained batchUntilFrame so chunks still draw once a frame. `Session` became `ThreadRecord` here, a part of L20). Branch by Abstraction 4: the read API, write API and `thread-events.ts` switch to the new stores; `session-store` stops being written for threads | `features/threads/model/*` | no | **all 15 baseline steps unchanged**; a preview: stream a turn, approve, send while idle | L5a–c, L6, L8, L11–L17, L14b |
 | L19a | Add Parameter: `createExternalStore().use(select, equal?)` with a shallow-equal helper | `stores/external-store.ts` | no | unit test | — |
 | L19b | Replace the 13 whole-list subscribers with `useThread(id)`, `useTranscript(id)` or a selector with equality | 13 files (`useStore((s) => s.sessions)`) | no | baseline 02–04; React profiler in a preview: one chunk re-renders only its transcript | L5a–c, L19a |
-| L20 | Remove Dead Code + Move Type: delete `sessions`, `items`, `loaded`, `mergeSessions` … `markLoaded`, `SendsInFlight`, the re-exports; `Session` becomes `ThreadRecord` (+ transcript where needed) by codemod over its type importers; lower the arch baselines | `session-store.ts`, type importers | **yes** (type rename) | all baseline steps; arch:check; `bun run arch:baseline` diff only removes | L18, L19b |
+| L20 | **Done on `refactor/l20-contract`**: session-store's re-exports and the `Session` alias went (`ThreadRecord` by codemod, scripts/codemods/session-store-reexports.ts); `HostId` and `LOCAL_HOST` moved to the daemon layer (decision below, scripts/codemods/host-id-to-daemon.ts); seven files over budget gave up a unit each first; R8's baseline 23 -> 11. Remove Dead Code + Move Type: delete `sessions`, `items`, `loaded`, `mergeSessions` … `markLoaded`, `SendsInFlight`, the re-exports; `Session` becomes `ThreadRecord` (+ transcript where needed) by codemod over its type importers; lower the arch baselines | `session-store.ts`, type importers | **yes** (type rename) | all baseline steps; arch:check; `bun run arch:baseline` diff only removes | L18, L19b |
 
 # Order of the leaves
 
@@ -246,6 +246,15 @@ Tried on `refactor/l16-thread-actions-api` from `refactor/integration` at `74247
 | D6 | L10 as a query on the open approval changes what shows between the answer and the host's next report (snapshot 09b) | a) the query, as a spec'd behaviour change; b) keep the behaviour: the ask as a pending entry like `pendingSends`, cleared by the host's next report | **Decided 2026-12-04: b**; a refactor step does not change behaviour |
 | D5 | L9 and L11 add state to `session-store.ts`, which is over its size budget and may not grow (R10) | a) first move the pure derivations of the thread list out of it into the threads feature (L9a, L11a); b) wait for the reaction lane to shrink it | **Decided 2026-12-04: a**; room is made by moving, never by squeezing |
 
+# Decided during the work
+
+- **2026-12-04, where a host id lives (L20, option A).** Removing session-store's re-exports showed that
+  `daemon-connection.ts` imported `HostId` and `LOCAL_HOST` from `features/projects`, a dependency the
+  re-export had hidden from R5. A host id names the daemon a link connects to, so `HostId` and
+  `LOCAL_HOST` belong to the daemon layer (`apps/desktop/src/daemon/hosts.ts`), and features import them
+  from there like any other; the projects context keeps the hosts' state (their list, how each link is
+  doing). No rule changed. L2 had put them in `features/projects`; that was the mistake this corrects.
+
 # Not covered here
 
 - The 16 ms chunk batching (`batchUntilFrame`) can go once transcripts are their own store; that is a
@@ -254,3 +263,20 @@ Tried on `refactor/l16-thread-actions-api` from `refactor/integration` at `74247
   derived-state goal (P9), not this one.
 - `unread` stays in `session-store` (moved by L12's reaction only); its move to the daemon's `seenAt`
   is its own goal.
+- **Follow-up: exports nobody uses, older than this goal.** Found while removing the moves' leftovers and
+  left alone: `HostedTerminal`, `ConnectionState`, `focusedPaneSidebarKey` and `paneSidebarWorkspaceId` in
+  `session-store.ts`, and the re-export of `sessionOptionLabels` in
+  `components/native-chat/NativeChatSessionOptionPicker.tsx`.
+- **Follow-up: `app/thread-events.ts` into `features/threads/model/`.** L8b kept it in `app/` because it
+  still reaches outside the threads feature:
+  - it reads `session-store` (`getState().rememberedHosts`, to restore the last session's threads) and
+    wraps its writes in `session-store`'s `batchUpdates`, which no longer batches anything of the
+    threads' own stores;
+  - a host's thread list goes through `app/thread-reactions` (`applySessionList`), which reacts in the
+    layout and in `session-store` (unread marks, the front tab following a moved chat, carrying open
+    chats into the window's tabs, the "Worked for Ns" line);
+  - an ended turn expires the daemon link's asks (`expirePermissions`, from `onSessionTransition`), and
+    the main window says an auto-resume (`agent-notifications`).
+  To move, the threads model would apply the list and publish what changed (an event of its own, or the
+  typed bus), and `app/thread-reactions` and the other reactions would subscribe to it; the restore
+  would take its host list as a parameter from `app/`. Not part of this goal.

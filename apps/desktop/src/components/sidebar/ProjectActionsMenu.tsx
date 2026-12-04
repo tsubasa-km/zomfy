@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { GitBranch, Settings2, Trash2, Unlink, Workflow as WorkflowIcon } from 'lucide-react'
-import { type HostId, type HostedProject, type HostedWorkspace } from '@/session-store'
+import { type HostedProject, type HostedWorkspace } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { ProjectMenuItems } from '@/components/sidebar/WorkspaceMenu'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'

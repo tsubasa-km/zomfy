@@ -3,7 +3,7 @@ import { ChevronDown, Folder, GitBranchPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { createSession } from '@/features/threads'
+import { createSession, type ChatImage } from '@/features/threads'
 import {
   allProjects,
   allWorkspaces,
@@ -11,10 +11,9 @@ import {
   getState,
   setStartWorkspace,
   START_TAB,
-  useStore,
-  type ChatImage,
-  type HostId
+  useStore
 } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { groupOfTab, layoutFor, placeTab, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { setStartProject, useSidebarStore } from '@/stores/sidebar-store'
 import { patchChatSession } from '@/stores/chat-store'

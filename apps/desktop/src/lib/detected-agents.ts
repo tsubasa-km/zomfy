@@ -1,8 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type TuiAgentId } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
-
+import type { HostId } from '@/daemon/hosts'
 // Agent CLIs found on each daemon host. The probe runs on that host (Windows or a WSL distro),
 // never here, as Orca's useDetectedAgents asks the workspace's execution host.
 

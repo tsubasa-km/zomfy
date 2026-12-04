@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { type Session } from '@/session-store'
-import { useTranscriptWith } from '@/features/threads'
+import { useTranscriptWith, type ThreadRecord } from '@/features/threads'
 import { isWorking, submitPrompt } from '@/chat-actions'
 import { t } from '@/i18n/i18n'
 
@@ -10,12 +9,12 @@ import { t } from '@/i18n/i18n'
 export type CompactState = 'idle' | 'sent' | 'running' | 'done'
 
 /** Agents whose conversation Zomfy can compact. */
-export function canCompact(session: Session): boolean {
+export function canCompact(session: ThreadRecord): boolean {
   return (session.agent ?? 'claude') === 'claude'
 }
 
 /** Whether Compact can run now, why not, and what it is doing since it was pressed. */
-export function useCompact(session: Session) {
+export function useCompact(session: ThreadRecord) {
   const [state, setState] = useState<CompactState>('idle')
   const working = isWorking(session)
   const previous = useRef(working)

@@ -9,7 +9,8 @@ import {
   type ProjectHookInfo
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST, useStore, type HostedProject } from '@/session-store'
+import { useStore, type HostedProject } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { showNewWorkspace } from '@/app/workspace-start'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'
@@ -19,6 +20,7 @@ import { buildWorkItemPrompt, workItemLabel, workItemWorkspaceName } from '@/com
 import { HostedReviewIcon } from '@/components/right-sidebar/checks/review-presentation'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { NO_PARENT, ParentWorkspaceField, fieldLabel } from './new-workspace-fields'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -38,8 +40,6 @@ import { t } from '@/i18n/i18n'
 // base branch or an existing branch, parent workspace, note and the setup script under Advanced.
 // Opened with Mod+N it starts on the active workspace's project; the Project picker switches it.
 
-const NO_PARENT = '__none__'
-const fieldLabel = 'text-xs font-medium text-muted-foreground'
 const textareaClass =
   'w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30'
 
@@ -391,22 +391,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
                     </div>
                   )}
 
-                  <div className="space-y-1.5">
-                    <Label className={fieldLabel}>{t('Parent workspace')}</Label>
-                    <Select value={parentId} onValueChange={setParentId}>
-                      <SelectTrigger className="w-full" data-parent-select>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NO_PARENT}>{t('None')}</SelectItem>
-                        {siblings.map((w) => (
-                          <SelectItem key={w.id} value={w.id}>
-                            {workspaceLabel(w)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <ParentWorkspaceField value={parentId} onChange={setParentId} siblings={siblings} />
                 </>
               )}
 

@@ -8,7 +8,7 @@ import {
   type ConnectorStatus
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { INITIAL_BOTS_STATE, reduceBotsNotification, type BotsState } from '@/lib/bot-state'
 import { createExternalStore } from './external-store'
 

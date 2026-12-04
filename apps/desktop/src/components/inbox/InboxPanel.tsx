@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
-import { allWorkspaces, getState, markSeen, useStore, type Session } from '@/session-store'
+import { allWorkspaces, getState, markSeen, useStore } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
-import { getThreads, getTranscript, useThreads, useTranscriptWith, answerPermission } from '@/features/threads'
+import { getThreads, getTranscript, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -53,11 +53,11 @@ function InboxSurface() {
   const waiting = entries.filter((e) => e.kind !== 'finished')
   const finished = entries.filter((e) => e.kind === 'finished')
   const openTodos = todos.filter((t) => !t.done)
-  const where = (session: Session) => {
+  const where = (session: ThreadRecord) => {
     const workspace = allWorkspaces({ hosts }).find((w) => w.id === session.workspaceId)
     return `${hosts[session.hostId]?.label ?? session.hostId} · ${workspace ? (workspace.displayName ?? workspace.name) : ''}`
   }
-  const offline = (session: Session) => hosts[session.hostId]?.connection.kind !== 'connected'
+  const offline = (session: ThreadRecord) => hosts[session.hostId]?.connection.kind !== 'connected'
 
   return (
     <div

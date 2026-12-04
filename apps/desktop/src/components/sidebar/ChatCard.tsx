@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Archive, ArchiveRestore, FolderGit2, GitBranch, MessageSquare, MessagesSquare, Monitor, Pin, PinOff, SquareTerminal } from 'lucide-react'
 import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type WorkspaceSummary } from '@zomfy/protocol'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { HostIcon } from '@/components/terminal/ShellIcon'
@@ -45,7 +45,7 @@ export interface ChatCardInfo {
 }
 
 /** The model the chat's next turn runs on, when it says. */
-function modelOf(session: Session): string | null {
+function modelOf(session: ThreadRecord): string | null {
   const option = session.agentState?.options.find((o) => o.id === CHAT_AGENT_OPTION_IDS.model || o.category === 'model')
   if (option) return option.choices.find((c) => c.value === option.currentValue)?.name ?? option.currentValue
   return session.options?.model ?? null
@@ -120,7 +120,7 @@ function useSecondsNow(running: boolean): number {
  * it: how long a turn has run, when background work wakes. A quiet chat shows how long ago it last
  * did something. The state's name is the mark's tooltip, never a word on the row.
  */
-function ChatStatus({ session, phase }: { session: Session; phase: TurnPhase }) {
+function ChatStatus({ session, phase }: { session: ThreadRecord; phase: TurnPhase }) {
   const coarse = useCoarseNow()
   const running = phase === 'working' && session.status === 'working'
   const now = useSecondsNow(running)
@@ -175,7 +175,7 @@ export function ChatCardBody({
   busy,
   compact
 }: {
-  session: Session
+  session: ThreadRecord
   card: ChatCardInfo
   /** Whose turn the chat is, with the chats folded under it. */
   phase: TurnPhase
@@ -267,7 +267,7 @@ function DetailLine({ icon, children, title }: { icon: ReactNode; children: Reac
 }
 
 /** The card beside a hovered row: the whole title, then where the chat works and what runs it. */
-export function ChatHoverDetails({ session, card, childCount }: { session: Session; card: ChatCardInfo; childCount: number }) {
+export function ChatHoverDetails({ session, card, childCount }: { session: ThreadRecord; card: ChatCardInfo; childCount: number }) {
   const now = useCoarseNow()
   const model = modelOf(session)
   const agent = sessionAgent(session)

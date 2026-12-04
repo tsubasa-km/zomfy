@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { HARNESS_METHODS, type ProviderUsageLimits } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // The host's accounts' usage limits (Claude's 5-hour and weekly windows, Codex's), as the daemon

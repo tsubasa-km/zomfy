@@ -1,6 +1,6 @@
 import { diffFromToolCall, type NativeChatDiffLine } from '@/shared/native-chat-diff'
 import type { TurnEndMeta } from '@zomfy/protocol'
-import type { ThreadItem } from '@/session-store'
+import type { ThreadItem } from '@/features/threads'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { QUESTION_OPTION_IDS } from '@zomfy/protocol'
 import { questionsToAnswer } from './agent-questions'

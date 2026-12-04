@@ -17,12 +17,10 @@ import {
   allProjects,
   allWorkspaces,
   floatingWorkspaceId,
-  getState,
-  type HostId,
-  type Session,
-  type ThreadItem
+  getState
 } from '@/session-store'
-import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession, ensureSessionLoaded } from '@/features/threads'
+import type { HostId } from '@/daemon/hosts'
+import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
 import { projectOfSession } from '@/lib/session-project'
@@ -138,7 +136,7 @@ async function askRequester(callerSessionId: string, question: string): Promise<
 }
 
 /** The Claude chat that started the workflow run `session` is a step of, if it was started from one. */
-async function requesterOf(session: Session): Promise<Session | null> {
+async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> {
   const project = projectOfSession(session)
   if (!project) return null
   const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.id }, session.hostId).catch(() => [])
@@ -295,7 +293,7 @@ function hostConnected(hostId: HostId): boolean {
   return getState().hosts[hostId]?.connection.kind === 'connected'
 }
 
-function statusOf(session: Session): ManagedSessionStatus {
+function statusOf(session: ThreadRecord): ManagedSessionStatus {
   return hostConnected(session.hostId) ? session.status : 'unverifiable'
 }
 
@@ -347,7 +345,7 @@ function listWorkspaces(hostId?: string): unknown {
   }
 }
 
-function sessionSummary(s: Session, callerSessionId: string): Record<string, unknown> {
+function sessionSummary(s: ThreadRecord, callerSessionId: string): Record<string, unknown> {
   const state = getState()
   const workspace = allWorkspaces().find((w) => w.id === s.workspaceId)
   const project = allProjects().find((p) => p.id === workspace?.projectId)
@@ -377,13 +375,13 @@ function listSessions(args: Record<string, unknown>, callerSessionId: string): u
     .map((s) => sessionSummary(s, callerSessionId))
 }
 
-function requireSession(sessionId: string): Session {
+function requireSession(sessionId: string): ThreadRecord {
   const session = getThread(sessionId)
   if (!session) throw new ToolError(`Unknown session ${sessionId}; use list_sessions for ids.`)
   return session
 }
 
-function requireReachable(session: Session): void {
+function requireReachable(session: ThreadRecord): void {
   if (!hostConnected(session.hostId)) {
     throw new ToolError(`${session.hostId} is out of contact, so this session is unverifiable (it may still be running). Try again later.`)
   }
