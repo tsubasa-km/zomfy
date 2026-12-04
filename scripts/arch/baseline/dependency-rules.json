@@ -293,6 +293,14 @@
     "severity": "warn",
     "entries": []
   },
+  "R11-publish-only-from-daemon": {
+    "severity": "error",
+    "entries": []
+  },
+  "R11-one-daemon-event-bus": {
+    "severity": "error",
+    "entries": []
+  },
   "R9-localStorage-only-in-persistence": {
     "severity": "warn",
     "entries": [

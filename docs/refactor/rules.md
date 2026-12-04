@@ -139,10 +139,10 @@ arbitrary line) and `arch:baseline` is run. The only other way past the budget i
 decision, added only with the person's approval; an entry whose decision is missing or not accepted
 fails the check.
 
-# Specified, checked once the code exists
+# R11: the desktop event bus is typed
 
-**R11, the desktop event bus is typed** ([decision](../decisions/refactor-rule-tightening.md), item 4).
-The bus that plan step L15 builds (`apps/desktop/src/daemon/events.ts`) must satisfy:
+**R11** ([decision](../decisions/refactor-rule-tightening.md), item 4). The bus plan step L15 built
+(`apps/desktop/src/daemon/events.ts`) must satisfy:
 
 - one event map, `DaemonEvents`, from event name to payload type, derived from the protocol's
   notification types in `packages/protocol` (no hand-copied shapes);
@@ -152,10 +152,16 @@ The bus that plan step L15 builds (`apps/desktop/src/daemon/events.ts`) must sat
 - no second bus: no `EventTarget`, emitter library or string-keyed listener map for daemon events
   elsewhere.
 
-L15 adds the guard with the bus: a type-level test (`apps/desktop/src/daemon/events.typecheck.ts`,
-run by `bun run typecheck`) whose `@ts-expect-error` lines prove that an unknown event name, a wrong
-payload and a handler typed `any` do not compile, plus a source rule in `scripts/arch/source-rules.ts`
-for the last two points.
+Checked since L15 (both source rules at severity `error`, baseline 0):
+
+| Check | Where |
+|---|---|
+| An unknown event name, a string that is not an event name, another event's payload, a handler typed for another payload, and a handler whose payload is `any` or `unknown` do not compile | `apps/desktop/src/daemon/events.typecheck.ts` (`@ts-expect-error` lines), run by `bun run typecheck` |
+| `R11-publish-only-from-daemon`: `publish` imported (named, aliased, namespace, re-exported) from `daemon/events.ts` outside the daemon layer (`daemon/`, today also `daemon-connection.ts`) | `scripts/arch/source-rules.ts` |
+| `R11-one-daemon-event-bus`: `new EventTarget`, a class extending `EventTarget`, or an emitter package (`events`, `mitt`, `eventemitter3`, `nanoevents`, `tiny-emitter`) outside `daemon/events.ts` | `scripts/arch/source-rules.ts` |
+
+Not seen by the rule: a string-keyed listener map written by hand. Today `daemon-connection.ts` keeps one
+for terminal output (`terminalOutputListeners`); it moves onto the bus with the terminals' events.
 
 # What is not encoded
 
