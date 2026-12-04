@@ -72,7 +72,6 @@ import {
   type DaemonVerdict,
   type HostId,
 } from "./session-store";
-import { selectWorkspace } from "@/app/thread-navigation";
 import { applyHostSettings } from "./stores/host-settings-store";
 import { getSetting } from "./stores/settings-store";
 import { setTodos } from "./stores/inbox-store";
@@ -82,7 +81,7 @@ import { upsertWorkflowExperiment } from "./stores/workflow-experiments-store";
 import { setChatAgents } from "./lib/chat-agents";
 import { runManagerTool } from "./manager/manager-tool-runner";
 import { applyAutomationSnapshot } from "./stores/automation-store";
-import { finishSend, onSessionTransition, removeThread } from "@/app/thread-reactions";
+import { finishSend, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
 import { applyBotsNotification, startBots } from "./stores/bots-store";
@@ -112,14 +111,11 @@ function closeResolvedAsk(hostId: HostId, resolved: PermissionAskResolved): void
   }
 }
 
-/** The daemon no longer waits on these (the turn ended, or the link carrying them closed). */
-function expirePermissions(match: (entry: { sessionId: string; hostId: HostId }) => boolean): void {
+/** The daemon no longer waits on these (the turn ended, app/thread-events; or the link carrying them closed). */
+export function expirePermissions(match: (entry: { sessionId: string; hostId: HostId }) => boolean): void {
   for (const entry of [...pendingPermissions.values()]) if (match(entry)) entry.settle(null);
 }
 
-onSessionTransition(({ session, to }) => {
-  if (to === "idle" || to === "error") expirePermissions((e) => e.sessionId === session.id);
-});
 const loading = new Map<string, Promise<void>>();
 // Updates of a transcript being replayed, applied together once the load request returns.
 const replayBuffers = new Map<string, acp.SessionNotification[]>();
@@ -670,10 +666,12 @@ export function closeSession(sessionId: string): void {
   void harnessRequest(HARNESS_METHODS.sessionClose, { sessionId }, session.hostId).catch(() => undefined);
 }
 
-// Dev-only hook so scripts/cdp.ts can drive what a native folder dialog would otherwise block.
+// Dev-only hook so scripts/cdp.ts can drive what a native folder dialog would otherwise block
+// (app/thread-navigation adds selectWorkspace to it).
 if (import.meta.env.DEV) {
+  const hook = (window as { __harness?: object }).__harness;
   Object.assign(window, {
-    __harness: { addProject, createSession, createTerminal, connectHost, harnessRequest, selectWorkspace, state: getState, runManagerTool },
+    __harness: { ...hook, addProject, createSession, createTerminal, connectHost, harnessRequest, state: getState, runManagerTool },
   });
 }
 

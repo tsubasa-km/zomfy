@@ -6,7 +6,8 @@ import { CHAT_META, HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS } from '@
 import { on } from '@/daemon/events'
 import { batchUntilFrame, batchUpdates, beginAsk, markLoaded, updateTranscript } from '@/session-store'
 import { getThreads, getTranscript } from '@/features/threads'
-import { applySessionList } from '@/app/thread-reactions'
+import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
+import { expirePermissions } from '@/daemon-connection'
 import { applyChatUpdate } from '@/app/transcript-updates'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { WINDOW_ROLE } from '@/lib/window-role'
@@ -59,6 +60,10 @@ export function startThreadEvents(): () => void {
     // Said once, by the main window.
     on(TURN_RECOVERY_NOTIFICATIONS.autoResumed, ({ sessionId }) => {
       if (WINDOW_ROLE === 'main') notifyAutoResumed(sessionId)
+    }),
+    // A turn that ended leaves nothing for its asks to wait on.
+    onSessionTransition(({ session, to }) => {
+      if (to === 'idle' || to === 'error') expirePermissions((e) => e.sessionId === session.id)
     }),
     on('permission/orphaned', ({ requestId }) => {
       for (const s of getThreads()) {
