@@ -378,8 +378,8 @@ export function hostLabel(id: HostId): string {
   return id.replace(/^wsl:/, 'WSL: ').replace(/^ssh:/, 'SSH: ')
 }
 
-/** Drops a disconnected host and everything of its from this window; reconnecting brings it back. */
-export function forgetHost(id: HostId): void {
+/** Drops a disconnected host, its terminals and its saved state from this window; app/host-reactions drops its threads. */
+export function removeHostEntry(id: HostId): void {
   if (id === LOCAL_HOST) return
   const { [id]: gone, ...hosts } = state.hosts
   if (!gone) return
@@ -388,7 +388,6 @@ export function forgetHost(id: HostId): void {
   set({
     ...state,
     hosts,
-    sessions: state.sessions.filter((s) => s.hostId !== id),
     terminals: state.terminals.filter((t) => t.hostId !== id),
     activeWorkspaceId: state.activeWorkspaceId && workspaceIds.has(state.activeWorkspaceId) ? null : state.activeWorkspaceId
   })
@@ -399,7 +398,8 @@ export function rememberHost(id: HostId, remember: boolean): void {
   set({ ...state, rememberedHosts: remember ? [...others, id] : others })
 }
 
-export function setHarnessState(hostId: HostId, harness: HarnessState): void {
+/** A host's state (projects, workspaces) arrived; app/host-reactions drops the threads of a deleted workspace. */
+export function updateHarnessState(hostId: HostId, harness: HarnessState): void {
   // An SSH daemon cannot tell it is remote and calls itself "This computer"; the client knows better.
   const label = harness.host.id === hostId ? harness.host.label : hostLabel(hostId)
   const hosts = { ...state.hosts, [hostId]: { ...state.hosts[hostId]!, label, harness } }
@@ -410,10 +410,8 @@ export function setHarnessState(hostId: HostId, harness: HarnessState): void {
   const allListed = Object.values(hosts).every((h) => h.harness || h.connection.kind === 'offline')
   const keep = (id: string) => known.has(id) || !allListed
   const activeWorkspaceId = state.activeWorkspaceId && keep(state.activeWorkspaceId) ? state.activeWorkspaceId : null
-  // Tabs of a deleted workspace go with it; their daemon sessions are left idle.
-  const sessions = state.sessions.filter((s) => s.hostId !== hostId || known.has(s.workspaceId))
   const editorTabs = state.editorTabs.filter((t) => keep(t.workspaceId))
-  set(withPanes({ ...state, hosts, activeWorkspaceId, sessions, editorTabs }, keepPanes(state.paneTree, keep)))
+  set(withPanes({ ...state, hosts, activeWorkspaceId, editorTabs }, keepPanes(state.paneTree, keep)))
 }
 
 /** Every project, tagged with the host whose daemon owns it. */
@@ -658,10 +656,10 @@ export function addSession(session: Session, focus = true): void {
   set(withTabFocus(next, session.workspaceId, session.id))
 }
 
-/** Drops a chat from the list; its workspace's front tab is the caller's (app/thread-reactions). */
-export function removeSession(sessionId: string): void {
-  if (!state.sessions.some((s) => s.id === sessionId)) return
-  set({ ...state, sessions: state.sessions.filter((s) => s.id !== sessionId) })
+/** Drops chats from the list; front tabs are the caller's (app/thread-reactions, app/host-reactions). */
+export function removeSessions(ids: ReadonlySet<string>): void {
+  if (ids.size === 0) return
+  set({ ...state, sessions: state.sessions.filter((s) => !ids.has(s.id)) })
 }
 
 function setPendingSend(id: string, pending: PendingSend | undefined): void {

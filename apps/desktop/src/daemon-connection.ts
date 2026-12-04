@@ -61,7 +61,6 @@ import {
   batchUpdates,
   batchUntilFrame,
   beginSend,
-  forgetHost,
   getState,
   whenState,
   hostLabel,
@@ -69,7 +68,6 @@ import {
   rememberHost,
   selectTerminal,
   selectWorkspace,
-  setHarnessState,
   setTerminals,
   updateThreadRecord,
   updateTranscript,
@@ -78,6 +76,7 @@ import {
   type DaemonVerdict,
   type HostId,
 } from "./session-store";
+import { forgetHost, setHarnessState } from "@/app/host-reactions";
 import { applyHostSettings } from "./stores/host-settings-store";
 import { getSetting } from "./stores/settings-store";
 import { setTodos } from "./stores/inbox-store";
