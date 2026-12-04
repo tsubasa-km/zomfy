@@ -721,7 +721,7 @@ const sendsInFlight = new SendsInFlight()
 export function beginSend(id: string): symbol {
   const now = Date.now()
   const token = sendsInFlight.start(id, now)
-  updateSession(id, (s) => ({ ...s, status: 'working', turnStartedAt: now }))
+  updateThreadRecord(id, { status: 'working', turnStartedAt: now })
   return token
 }
 
@@ -738,51 +738,23 @@ export function endSend(id: string, token: symbol, apply: boolean): void {
   if (session.status !== next.status) for (const listener of transitionListeners) listener({ session: next, from: session.status, to: next.status })
 }
 
-export function updateSession(id: string, change: (s: Session) => Session): void {
+function changeSession(id: string, change: (s: Session) => Session): void {
   set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? change(s) : s)) })
 }
 
-/** Streams arrive as many small chunks; merge them into the trailing item of the same kind. */
-export function appendText(id: string, kind: 'user' | 'agent' | 'thought', text: string): void {
-  updateSession(id, (s) => {
-    const last = s.items.at(-1)
-    if (last?.kind === kind) {
-      return { ...s, items: [...s.items.slice(0, -1), { kind, text: last.text + text }] }
-    }
-    return { ...s, items: [...s.items, { kind, text }] }
-  })
+/** Changes fields of a thread's record (status, title, options…); never its transcript. */
+export function updateThreadRecord(id: string, patch: Partial<ThreadRecord>): void {
+  changeSession(id, (s) => ({ ...s, ...patch }))
 }
 
-export function upsertTool(
-  id: string,
-  toolId: string,
-  patch: Partial<Extract<ThreadItem, { kind: 'tool' }>>
-): void {
-  updateSession(id, (s) => {
-    const index = s.items.findIndex((item) => item.kind === 'tool' && item.id === toolId)
-    if (index === -1) {
-      const item: ThreadItem = {
-        kind: 'tool',
-        id: toolId,
-        title: t('Tool'),
-        toolKind: 'other',
-        status: 'pending',
-        input: null,
-        output: '',
-        ...patch
-      }
-      return { ...s, items: [...s.items, item] }
-    }
-    const items = s.items.slice()
-    const current = items[index]
-    if (current?.kind === 'tool') items[index] = { ...current, ...patch }
-    return { ...s, items }
-  })
+/** Changes a thread's transcript; never its record. */
+export function updateTranscript(id: string, change: (items: ThreadItem[]) => ThreadItem[]): void {
+  changeSession(id, (s) => ({ ...s, items: change(s.items) }))
 }
 
 /** A replay rebuilds the transcript; an approval asked before it (a workflow or automation turn) must survive it. */
 export function markLoaded(id: string): void {
-  updateSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
+  changeSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
 }
 
 /** Highest-priority status across a workspace's sessions, ordered like Orca's card overlay. */
