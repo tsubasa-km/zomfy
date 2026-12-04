@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-04
+* **Creation**: [Project defaults for new threads](specs/project-thread-defaults.md), agreed, implementation in progress.
+
 ## 2026-12-03
 * **Update**: the seven `refactor-*` decisions are accepted as recommended, and the [to-be design](refactor/to-be/design.md) is stable.
 * **Creation**: [To-be design](refactor/to-be/design.md), draft, with seven draft `refactor-*` decisions (vocabulary, daemon structure, desktop structure, client state, protocol, enforcement, order) for the person to decide.
