@@ -48,6 +48,7 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 
 // As main.tsx does before any host connects.
 ;(await import('../../src/app/thread-events')).startThreadEvents()
+;(await import('../../src/app/chat-usage-events')).startChatUsageEvents()
 const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
 const nav = await import('../../src/app/thread-navigation')

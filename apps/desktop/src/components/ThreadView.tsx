@@ -22,7 +22,7 @@ import {
 } from '@/chat-actions'
 import { addTodo } from '@/stores/inbox-store'
 import { chatAgentLabel, mentionsToPlainText } from '@zomfy/protocol'
-import { latestTurnEnd } from '@/chat-transcript'
+import { latestTurnEnd } from '@/app/transcript-updates'
 import { askInSideChat } from '@/side-chat-actions'
 import { NativeChatUsageLimitBanner } from '@/components/native-chat/NativeChatTurnRecovery'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'

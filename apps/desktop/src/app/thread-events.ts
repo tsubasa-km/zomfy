@@ -7,7 +7,7 @@ import { on } from '@/daemon/events'
 import { batchUntilFrame, batchUpdates, beginAsk, markLoaded, updateTranscript } from '@/session-store'
 import { getThreads, getTranscript } from '@/features/threads'
 import { applySessionList } from '@/app/thread-reactions'
-import { applyChatUpdate } from '@/chat-transcript'
+import { applyChatUpdate } from '@/app/transcript-updates'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { t } from '@/i18n/i18n'
 

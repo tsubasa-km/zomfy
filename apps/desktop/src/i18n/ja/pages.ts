@@ -1224,7 +1224,7 @@ export const PAGES: Record<string, string> = {
   // components/native-chat/NativeChatComposer.tsx (agent picker)
   'Stop the agent to change it': '変更するにはエージェントを停止してください',
 
-  // chat-transcript.ts (agent change notice)
+  // app/transcript-updates.ts (agent change notice)
   "Switched from {from} to {to}. {to} gets a selection of this conversation, not {from}'s full context.":
     '{from} から {to} に切り替えました。{to} にはこの会話の抜粋が渡されます。{from} のコンテキスト全体は引き継がれません。',
   "Switched from {from} to {to}. {to} resumes its own conversation and gets a selection of what happened since, not {from}'s full context.":
