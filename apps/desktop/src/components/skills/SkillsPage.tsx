@@ -4,7 +4,7 @@ import { BookOpen, ChevronDown, RefreshCw, Search } from 'lucide-react'
 import { HARNESS_METHODS, type DiscoveredSkill, type SkillDiscoveryResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allWorkspaces, useStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { setSkillsPageOpen } from '@/stores/app-overlay-store'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils'
 import { SkillRow, skillRowActions } from './SkillRow'
 import { SkillDetailDialog } from './SkillDetailDialog'
+import { SkillsListSkeleton } from './SkillsListSkeleton'
 import {
   NO_SKILL_FILTERS,
   SKILL_SOURCE_KINDS,
@@ -313,26 +314,6 @@ export function SkillsPage() {
         }}
       />
     </main>
-  )
-}
-
-const SKELETON_ROWS = [0, 1, 2, 3, 4, 5, 6, 7]
-
-function SkillsListSkeleton() {
-  return (
-    <div>
-      <p className="px-2 py-2 text-xs text-muted-foreground" role="status" aria-live="polite">
-        {t('Scanning skills')}
-      </p>
-      {SKELETON_ROWS.map((row) => (
-        <div key={row} className="flex items-start gap-3 border-b border-border/50 px-2 py-2.5">
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3.5 w-48 animate-pulse rounded bg-muted/70" />
-            <div className="h-3 w-full max-w-lg animate-pulse rounded bg-muted/50" />
-          </div>
-        </div>
-      ))}
-    </div>
   )
 }
 

@@ -2,15 +2,15 @@ import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
 import { floatingWorkspaceId, openStartTab, useStore, type HostedProject } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { useThreads, type ThreadRecord } from '@/features/threads'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
-import { AgentStateDot } from '@/components/AgentStateDot'
+import { ProjectBadge, ProjectMark } from '@/components/sidebar/project-mark'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { useSetting } from '@/stores/settings-store'
 import { SessionRow } from '@/components/sidebar/SessionRow'
 import { TurnGroupMark } from '@/components/TurnGroupMark'
-import { projectColor, projectInitials, type ChatCardInfo } from '@/components/sidebar/ChatCard'
+import { type ChatCardInfo } from '@/components/sidebar/ChatCard'
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import { useOpenPaneWorkspaces } from '@/components/tab-layout/PaneContext'
 import { NO_PROJECT_SET } from '@/lib/pane-context'
@@ -25,8 +25,8 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { foldedTurnPhase } from '@zomfy/protocol'
-import { cardsByActivity, chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
-import { phaseOf, turnPhaseDot, turnPhaseLabel, useQuietAfterHours } from '@/lib/turn-phase'
+import { cardsByActivity, chatSectionLabel, chatSections, chatTree, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
+import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
 import { projectKey } from '@/components/projects/ProjectPicker'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
@@ -371,33 +371,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
         </div>
       )}
     </div>
-  )
-}
-
-/** The project's colour, with its initials, as the rows of that project used to carry it. */
-function ProjectBadge({ name }: { name: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn('flex h-4 w-[18px] shrink-0 items-center justify-center rounded-[4px] text-[8.5px] leading-none font-bold tracking-tight', projectColor(name))}
-    >
-      {projectInitials(name)}
-    </span>
-  )
-}
-
-/**
- * Where a card's badge sits: a folded card shows there the mark of its most pressing chat
- * (docs/specs/threads-under-projects.md), the badge otherwise.
- */
-function ProjectMark({ nodes, children }: { nodes: ChatNode[]; children: ReactNode }) {
-  const top = mostPressing(nodes)
-  const dot = top ? turnPhaseDot(top.phase, top.status) : null
-  if (!top || !dot) return <>{children}</>
-  return (
-    <span className="flex h-4 w-[18px] shrink-0 items-center justify-center" data-project-phase={top.phase}>
-      <AgentStateDot state={dot} size="md" title={turnPhaseLabel(top.phase, top.status)} />
-    </span>
   )
 }
 
