@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +10,10 @@ import { ReceiptStore, receiptsPath } from './connector-receipts'
 import { backoffDelay } from './relay-link'
 import { eventually, FakeHub } from './relay-fake-hub.fixture'
 import { loadOrCreateHostKey, pairWithRelay, readRelayConfig, RelayPairingError, relayDir, unpairRelay } from './relay-pairing'
+
+// Every test pairs over HTTP and links over a WebSocket with an in-process fake relay; on a busy
+// machine that can pass bun's 5 s (the preload's default reaches only the first file of a run).
+setDefaultTimeout(30_000)
 
 const cleanups: Array<() => unknown> = []
 afterEach(async () => {
@@ -141,10 +145,13 @@ describe('the link', () => {
   })
 
   test('drops a link that stops answering pings, and comes back', async () => {
-    const s = await setup({ pingIntervalMs: 40 })
+    // The link also wants its challenge within two intervals: at 40 ms a busy machine missed that
+    // and the link never came up. 250 ms leaves room; only drops after the silence count.
+    const s = await setup({ pingIntervalMs: 250 })
     await online(s)
+    const from = s.statuses.length
     s.hub.silent = true
-    await eventually(() => s.statuses.some((st) => st.error === 'no answer to ping'), 3000, 'ping timeout')
+    await eventually(() => s.statuses.slice(from).some((st) => st.error === 'no answer to ping'), 10_000, 'ping timeout')
     s.hub.silent = false
     await eventually(() => s.hub.connections >= 2, 5000, 'reconnect')
   })

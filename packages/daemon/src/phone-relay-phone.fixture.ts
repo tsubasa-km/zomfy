@@ -41,8 +41,14 @@ export class TestPhone {
 
   async connect(pairing = false): Promise<void> {
     this.ws = new WebSocket(`${this.url.replace(/^http/, "ws")}/v1/device/${this.hostId}/ws`);
-    this.ws.onclose = (event) => (this.closed = { code: event.code, reason: event.reason });
     await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`no host-online; closed ${JSON.stringify(this.closed)}`)), 3000);
+      // A socket the relay closes before the host is online fails the connect at once, with its code.
+      this.ws.onclose = (event) => {
+        this.closed = { code: event.code, reason: event.reason };
+        clearTimeout(timer);
+        reject(new Error(`no host-online; closed ${JSON.stringify(this.closed)}`));
+      };
       this.ws.onmessage = async (event) => {
         const frame = JSON.parse(String(event.data)) as { type: string; nonce?: string; data?: string };
         if (frame.type === "challenge") {
@@ -51,11 +57,11 @@ export class TestPhone {
         } else if (frame.type === "host-online") {
           this.presence.push("host-online");
           this.startHandshake();
+          clearTimeout(timer);
           resolve();
         } else if (frame.type === "host-offline") this.presence.push("host-offline");
         else if (frame.type === "frame") this.onFrame(frame.data!);
       };
-      setTimeout(() => reject(new Error(`no host-online; closed ${JSON.stringify(this.closed)}`)), 3000);
     });
   }
 
