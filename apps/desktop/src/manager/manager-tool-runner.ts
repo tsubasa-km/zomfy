@@ -10,7 +10,6 @@ import {
   type Workflow
 } from '@zomfy/protocol'
 import {
-  createSession,
   ensureSessionLoaded,
   harnessRequest
 } from '@/daemon-connection'
@@ -24,7 +23,7 @@ import {
   type Session,
   type ThreadItem
 } from '@/session-store'
-import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission } from '@/features/threads'
+import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
 import { projectOfSession } from '@/lib/session-project'

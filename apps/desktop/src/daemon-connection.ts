@@ -23,9 +23,6 @@ import {
   type WorkflowRun,
   type CatalogProject,
   TURN_RECOVERY_NOTIFICATIONS,
-  type ChatAgentId,
-  type ChatPermissionMode,
-  type ChatConnectorPreset,
   type CreateTerminalParams,
   type HarnessMethod,
   type HarnessRequests,
@@ -34,7 +31,6 @@ import {
   type ManagerCallParams,
   type Project,
   type SessionInfo,
-  type SessionRole,
   type ShellOption,
   type TerminalInfo,
   type TerminalOutput,
@@ -52,7 +48,6 @@ import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
 import {
   LOCAL_HOST,
-  addSession,
   allProjects,
   findWorkspace,
   batchUpdates,
@@ -67,7 +62,6 @@ import {
   type HostId,
 } from "./session-store";
 import { applyHostSettings } from "./stores/host-settings-store";
-import { getSetting } from "./stores/settings-store";
 import { setTodos } from "./stores/inbox-store";
 import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog-store";
 import { noteRunChange, offerInterruptedRuns } from "./lib/run-interruptions";
@@ -470,34 +464,6 @@ export async function addProject(pickedPath: string): Promise<Project> {
   return harnessRequest(HARNESS_METHODS.projectAdd, { path }, hostId);
 }
 
-/**
- * Opens a new chat tab (Claude unless `agent` says otherwise) and makes it the workspace's active tab.
- * `hostId` is for a workspace this window may not have heard about yet; `focus: false` leaves the
- * visible tab alone (a manager starting agents in the background). `permissionMode` is the mode a
- * Claude chat starts in when the person picked one for it; otherwise their default.
- */
-export async function createSession(
-  workspaceId: string,
-  agent?: ChatAgentId,
-  /** `parentId`: the chat that started this one, which the sidebar folds it under. */
-  /** `connectors`: MCP servers for this chat alone (docs/specs/relay-settings.md); Claude only. */
-  extra: { hostId?: HostId; role?: SessionRole; focus?: boolean; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[] } = {},
-): Promise<string> {
-  const hostId = extra.hostId ?? hostOf({ workspaceId });
-  const params = {
-    workspaceId,
-    ...(extra.connectors?.length && (!agent || agent === "claude") ? { connectors: extra.connectors } : {}),
-    ...(agent && agent !== "claude" ? { agent } : {}),
-    ...(extra.role ? { role: extra.role } : {}),
-    ...(extra.parentId ? { parentId: extra.parentId } : {}),
-    // Every agent starts in the person's mode (codex-and-acp-parity.md).
-    permissionMode: extra.permissionMode ?? getSetting("defaultPermissionMode"),
-  };
-  const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId);
-  addSession({ ...info, hostId, workspaceId, items: [], loaded: true }, extra.focus ?? true);
-  return info.id;
-}
-
 /** Replays a restored session's transcript the first time its tab is shown. */
 export function ensureSessionLoaded(sessionId: string): Promise<void> {
   const session = getState().sessions.find((s) => s.id === sessionId);
@@ -633,11 +599,11 @@ export function closeTerminal(terminalId: string): void {
 }
 
 // Dev-only hook so scripts/cdp.ts can drive what a native folder dialog would otherwise block
-// (app/thread-navigation adds selectWorkspace to it, manager/manager-calls runManagerTool).
+// (app/thread-navigation adds selectWorkspace to it, manager/manager-calls runManagerTool, the threads' api createSession).
 if (import.meta.env.DEV) {
   const hook = (window as { __harness?: object }).__harness;
   Object.assign(window, {
-    __harness: { ...hook, addProject, createSession, createTerminal, connectHost, harnessRequest, state: getState },
+    __harness: { ...hook, addProject, createTerminal, connectHost, harnessRequest, state: getState },
   });
 }
 

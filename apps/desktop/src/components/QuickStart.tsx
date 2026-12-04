@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Folder, GitBranchPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
-import { createSession, harnessRequest } from '@/daemon-connection'
+import { harnessRequest } from '@/daemon-connection'
+import { createSession } from '@/features/threads'
 import {
   allProjects,
   allWorkspaces,
