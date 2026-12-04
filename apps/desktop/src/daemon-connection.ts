@@ -75,7 +75,6 @@ import {
   selectWorkspace,
   setHarnessState,
   setTerminals,
-  updateThreadRecord,
   updateTranscript,
   upsertHost,
   type ChatImage,
@@ -783,21 +782,19 @@ async function requestPermission(
   // Answered elsewhere while this window was still catching up: nothing to draw.
   if (askId && resolvedAsks.has(`${hostId} ${askId}`)) return { outcome: { outcome: "cancelled" } };
   const requestId = crypto.randomUUID();
-  batchUpdates(() => {
-    updateThreadRecord(params.sessionId, { status: "needs-you" });
-    updateTranscript(params.sessionId, (items) => [
-      ...items,
-      {
-        kind: "permission",
-        requestId,
-        title: params.toolCall.title ?? t("Tool call"),
-        input: params.toolCall.rawInput ?? null,
-        ...(typeof params.toolCall._meta?.[CHAT_META.toolName] === "string" ? { toolName: params.toolCall._meta[CHAT_META.toolName] as string } : {}),
-        options: params.options,
-        chosen: null,
-      },
-    ]);
-  });
+  // The open approval shows the thread as needing you (lib/shown-thread) until the host says so too.
+  updateTranscript(params.sessionId, (items) => [
+    ...items,
+    {
+      kind: "permission",
+      requestId,
+      title: params.toolCall.title ?? t("Tool call"),
+      input: params.toolCall.rawInput ?? null,
+      ...(typeof params.toolCall._meta?.[CHAT_META.toolName] === "string" ? { toolName: params.toolCall._meta[CHAT_META.toolName] as string } : {}),
+      options: params.options,
+      chosen: null,
+    },
+  ]);
   return new Promise((resolve) => {
     pendingPermissions.set(requestId, { sessionId: params.sessionId, hostId, ...(askId ? { askId } : {}), settle: (optionId, answers) => {
       if (!pendingPermissions.delete(requestId)) return;

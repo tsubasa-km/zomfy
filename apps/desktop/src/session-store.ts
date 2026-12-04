@@ -11,7 +11,8 @@ import type {
 } from '@zomfy/protocol'
 import { LEGACY_NEW_CHAT_TITLE, NEW_CHAT_TITLE, mentionsToPlainText } from '@zomfy/protocol'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { afterReports, afterRequest, shownTurn, startResume, startSend, withPendingSend, type PendingSend } from '@/lib/pending-send'
+import { afterReports, afterRequest, shownTurn, startResume, startSend, type PendingSend } from '@/lib/pending-send'
+import { shownThread } from '@/lib/shown-thread'
 import {
   carriesOverOpenChats,
   carryOverOpenChats,
@@ -652,7 +653,7 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
   for (const info of list) {
     if (info.workspaceId === null) continue
     const kept = previous.get(info.id) ?? restoredItems.get(info.id)
-    const old = previous.has(info.id) ? withPendingSend(kept!, state.pendingSends[info.id]) : undefined
+    const old = previous.has(info.id) ? shownThread(kept!, state.pendingSends[info.id]) : undefined
     // A chat that moved to another workspace (its agent's move_chat) takes the view along when it was in front.
     if (old && old.workspaceId !== info.workspaceId) {
       if (activeSessionByWorkspace[old.workspaceId] === info.id) {
@@ -671,7 +672,7 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
     }
     const record: Session = { ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items, loaded: kept?.loaded ?? false }
     sessions.push(record)
-    const session = withPendingSend(record, pending)
+    const session = shownThread(record, pending)
     if (old && old.status !== session.status) {
       transitions.push({ session, from: old.status, to: session.status })
       // Orca marks a workspace unread when its agent finishes or asks, until the user looks. A
@@ -739,7 +740,8 @@ export function endSend(id: string, token: symbol, outcome: 'not-sent' | 'replie
   if (pending?.token !== token) return
   const next = afterRequest(pending, outcome)
   setPendingSend(id, next)
-  const session = state.sessions.find((s) => s.id === id)
+  const record = state.sessions.find((s) => s.id === id)
+  const session = record && shownThread(record, undefined)
   if (outcome === 'not-sent' || next || !session || session.status === 'working') return
   for (const listener of transitionListeners) listener({ session, from: 'working', to: session.status })
 }
