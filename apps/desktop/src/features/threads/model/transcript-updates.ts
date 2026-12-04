@@ -1,6 +1,6 @@
-// What a streamed ACP session update does to a thread's transcript (plan step L8): called by the
-// coordinator app/thread-events.ts for the daemon link's events. It moves into features/threads/model
-// once it writes only the threads' own stores (L8b, after L18).
+// What a streamed ACP session update does to a thread's transcript (plan steps L8, L8b): called by the
+// coordinator app/thread-events.ts for the daemon link's events; it writes only the threads' own
+// transcript store.
 
 import type * as acp from '@agentclientprotocol/sdk'
 import { WORKFLOW_META,
@@ -12,8 +12,9 @@ import { WORKFLOW_META,
   type PromptOrigin,
   type TurnResumeKind
 } from '@zomfy/protocol'
-import { type ChatImage, type ThreadItem } from '@/session-store'
-import { getThreads, isTranscriptLoaded, updateTranscript } from '@/features/threads'
+import type { ChatImage, ThreadItem } from './types'
+import { getThreads, isTranscriptLoaded } from './selectors'
+import { updateTranscript } from './thread-writes'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
 import { t } from '@/i18n/i18n'
