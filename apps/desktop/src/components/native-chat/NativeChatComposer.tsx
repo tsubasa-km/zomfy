@@ -46,8 +46,7 @@ import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/sess
 import { getTranscript } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
-import { getBots, startBotChat } from '@/stores/bots-store'
-import { parseBotMention } from '@/lib/bot-mention'
+import { askMentionedBot } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 
@@ -142,14 +141,8 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     if (offline || (!draft.trim() && draftImages.length === 0)) return
     // `@handle …` at the start asks that bot in a new bot chat, linked back to this one.
-    const mention = workflow ? null : parseBotMention(draft, getBots().bots ?? [])
-    if (mention) {
-      const asked = draft
-      composer.clear()
-      void startBotChat(mention.bot.id, mention.text || undefined, session.hostId === LOCAL_HOST ? session.id : undefined).catch((error: unknown) => {
-        appendToDraft(session.id, asked)
-        toast.error(t('{name} could not take it', { name: mention.bot.name }), { description: error instanceof Error ? error.message : String(error) })
-      })
+    const fromSessionId = session.hostId === LOCAL_HOST ? session.id : undefined
+    if (!workflow && askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(session.id, asked), fromSessionId })) {
       return
     }
     if (workflow && workflowHome.projectId) {
