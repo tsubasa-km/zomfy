@@ -198,7 +198,7 @@ the fake servers listen on port 0. All came from timing under the extra load:
 | `bot-service` › a send waits for the person's own turn | local 4 | `eventually(…, 5000)`: a bot reply took over 5 s under load. The 2–5 s bounds in `eventually()` and the test phone were never the behaviour under test | yes: `eventually()` waits up to 20 s by default, only to name a hang; the two deadlines that are the behaviour (a revoke closes within 1 s) keep their bound |
 | `split-coordinator` › says where each part is; `split-work` › what a helper staged itself… | local 3 | real git under 4 workers: up to 28 s per test (3–10 s alone), over the 30 s timeout | yes: 60 s for the two files, as `repo-layout` and `worktree-cleanup` already had; `reported()` waits on its condition, not a 20 s capped poll |
 | `harness-home` › copies and marks…, › migrates on start… | local 3 (once in 7 parallel runs; 0 of 8 alone) | synchronous `renameSync` of a folder just written: the OS held it for up to 4.8 s with four processes writing (measured with a probe script; bun itself throws EPERM within 150 ms on a held handle, and Defender's real-time scan is off here, so it is something else on this machine watching new files). The tests are synchronous, so they blocked 60 s past their timeout | no: nothing is shared between tests, and the check is the real rename. The product does the same rename at daemon start, so a start can stall the same way |
-| protocol-stream (characterization) › prompt and stream, › title | CI 1st | **a real ordering race in the daemon.** `emit()` (`harness-agent.ts`) appends each agent update to the transcript on disk (`sessions.record`) before broadcasting it, while the `session/prompt` reply goes out as soon as the agent answers. When disk writes are slow the reply overtakes the turn's last `agent_message_chunk`. The suite's `stream` part pins chunk-then-reply | no: the suite must not be touched, and the fix is a behaviour decision (below) |
+| protocol-stream (characterization) › prompt and stream, › title | CI 1st | **a real ordering race in the daemon.** `emit()` (`harness-agent.ts`) appends each agent update to the transcript on disk (`sessions.record`) before broadcasting it, while the `session/prompt` reply goes out as soon as the agent answers. On a normal disk the reply therefore goes out while the last chunk is still being written, and the suite's `stream` part pins that: reply, then the last `agent_message_chunk`. A busy disk let the chunk through first and flipped it. (The first version of this table had the direction the wrong way round.) | decided: fixed in the daemon on `fix/prompt-response-after-last-update` (below) |
 
 ## Recommendation
 
@@ -207,12 +207,32 @@ no check weakened. Before development adopts it, the protocol-stream race needs 
 the extra load makes it show up in CI (1 of 2 runs) where it was latent before:
 
 1. Fix the daemon: a session's `session/prompt` reply waits for that session's pending `emit()`s, so a
-   client never hears the turn ended before its last chunk. A behaviour fix in the daemon, with its own
-   change; the snapshot stays as it is, as it already pins the right order.
+   client never hears the turn ended before its last chunk.
 2. Or decide that the order is not behaviour and have the suite's owner leave the agent's chunks out
    of `stream`'s order against the replies, as `order` already does.
 
 Running protocol-stream outside the parallel pool would hide the race, not fix it.
+
+Decided 2026-12-04: option 1, on branch `fix/prompt-response-after-last-update`
+([spec](../specs/turn-reply-after-its-updates.md)). The baseline pinned the old order, so its
+snapshot changes with the fix (each of the seven prompt replies moves after the turn's last chunk;
+`order` and `broadcasts` stay); that snapshot update waits for the person's agreement. This branch
+stays unmerged until the fix is in development.
+
+## Product issue: renaming the legacy home can stall the daemon's start
+
+`migrateLegacyHome` (`harness-home.ts`) moves `~/.acp-harness` to `~/.zomfy` with a synchronous
+`renameSync` at daemon start, retrying five times with 200 ms synchronous sleeps, then copies.
+Measured on the development machine (Windows 11, Defender's real-time scan off) with a probe that
+writes a small folder and renames it at once, four processes in parallel, 60 rounds each: the worst
+rename took 1.8–4.8 s per process, while a failing rename (missing parent) took at most 63 ms and
+`cpSync` at most 90 ms. bun itself throws EPERM within about 150 ms on a folder whose file it holds
+open, so the wait is in the OS (something on the machine that watches newly written files). In the
+parallel test run the two migration tests blocked for 60 s. At daemon start the same call is
+synchronous, so a stall there freezes the whole daemon before it listens; a folder written long
+before the start is less likely to be held, which is the usual case. Not fixed: the person decided
+to note it for now. Possible fixes: the asynchronous `rename` with a bounded retry, or copying
+straight away when the rename does not succeed within a short time.
 
 # Fast and full sets
 
