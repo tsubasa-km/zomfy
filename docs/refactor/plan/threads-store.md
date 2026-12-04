@@ -254,3 +254,16 @@ Tried on `refactor/l16-thread-actions-api` from `refactor/integration` at `74247
   derived-state goal (P9), not this one.
 - `unread` stays in `session-store` (moved by L12's reaction only); its move to the daemon's `seenAt`
   is its own goal.
+- **Follow-up: `app/thread-events.ts` into `features/threads/model/`.** L8b kept it in `app/` because it
+  still reaches outside the threads feature:
+  - it reads `session-store` (`getState().rememberedHosts`, to restore the last session's threads) and
+    wraps its writes in `session-store`'s `batchUpdates`, which no longer batches anything of the
+    threads' own stores;
+  - a host's thread list goes through `app/thread-reactions` (`applySessionList`), which reacts in the
+    layout and in `session-store` (unread marks, the front tab following a moved chat, carrying open
+    chats into the window's tabs, the "Worked for Ns" line);
+  - an ended turn expires the daemon link's asks (`expirePermissions`, from `onSessionTransition`), and
+    the main window says an auto-resume (`agent-notifications`).
+  To move, the threads model would apply the list and publish what changed (an event of its own, or the
+  typed bus), and `app/thread-reactions` and the other reactions would subscribe to it; the restore
+  would take its host list as a parameter from `app/`. Not part of this goal.
