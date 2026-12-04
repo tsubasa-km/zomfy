@@ -6,8 +6,8 @@ import { CHAT_META, HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS } from '@
 import { on } from '@/daemon/events'
 import { batchUntilFrame, batchUpdates, beginAsk, markLoaded, updateTranscript } from '@/session-store'
 import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
-import { resyncTranscripts } from '@/features/threads'
-import { expirePermissions } from '@/daemon/window-requests'
+import { getThread, resyncTranscripts, subscribeThreads } from '@/features/threads'
+import { answerThreadWanted, expirePermissions, isThreadWanted } from '@/daemon/window-requests'
 import { applyChatUpdate } from '@/app/transcript-updates'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { WINDOW_ROLE } from '@/lib/window-role'
@@ -56,6 +56,17 @@ export function startThreadEvents(): () => void {
             : item
         )
       )
+    }),
+    // The daemon link waits on the window to know a thread: answered at once, or once its host lists it.
+    on('thread/wanted', ({ requestId, sessionId }) => {
+      if (getThread(sessionId)) return void answerThreadWanted(requestId)
+      const stop = subscribeThreads(() => {
+        if (!isThreadWanted(requestId)) return stop()
+        if (getThread(sessionId)) {
+          stop()
+          answerThreadWanted(requestId)
+        }
+      })
     }),
     on('host/connected', ({ hostId }) => resyncTranscripts(hostId)),
     // Said once, by the main window.

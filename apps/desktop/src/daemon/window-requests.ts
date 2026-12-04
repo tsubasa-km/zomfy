@@ -55,6 +55,42 @@ export function askPermission(hostId: string, params: acp.RequestPermissionReque
   })
 }
 
+/** Waits on the window to know a thread, by request id (whenThreadKnown). */
+const threadsWanted = new Map<string, () => void>()
+
+/**
+ * Resolves once whoever keeps the threads says it knows `sessionId` (thread/wanted, answered with
+ * answerThreadWanted), or after `timeoutMs`: true when it was known, false when the wait ran out.
+ */
+export function whenThreadKnown(sessionId: string, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const requestId = crypto.randomUUID()
+    const timer = setTimeout(() => {
+      threadsWanted.delete(requestId)
+      resolve(false)
+    }, timeoutMs)
+    threadsWanted.set(requestId, () => {
+      clearTimeout(timer)
+      resolve(true)
+    })
+    publish('thread/wanted', { requestId, sessionId })
+  })
+}
+
+/** The window knows the thread a thread/wanted asked about; false when nobody waits on it any more. */
+export function answerThreadWanted(requestId: string): boolean {
+  const answer = threadsWanted.get(requestId)
+  if (!answer) return false
+  threadsWanted.delete(requestId)
+  answer()
+  return true
+}
+
+/** Whether a thread/wanted still waits for its answer. */
+export function isThreadWanted(requestId: string): boolean {
+  return threadsWanted.has(requestId)
+}
+
 /** Manager calls this window was asked, by request id. */
 const pendingManagerCalls = new Map<string, { hostId: string; resolve: (result: ManagerCallResult) => void; reject: (error: unknown) => void }>()
 
