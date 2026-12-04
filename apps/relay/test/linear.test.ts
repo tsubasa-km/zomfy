@@ -36,11 +36,27 @@ describe('signatures', () => {
   it('accepts a good signature, refuses a bad one and a timestamp more than 60 s off', async () => {
     expect((await hook(comment('hello'), { bad: true })).status).toBe(401)
     expect((await hook(comment('hello'), { at: Date.now() - 2 * 60 * 1000 })).status).toBe(401)
-    const started = Date.now()
     expect((await hook(comment('hello'))).status).toBe(200)
-    // Linear wants an answer within 5 s; the hook answers before any work, which a busy CI runner
-    // can still stretch past 5 s, so this only catches a hook that waits on the agent.
-    expect(Date.now() - started).toBeLessThan(20_000)
+    // That it answers within Linear's 5 s while its work goes on: 'answering Linear in time'.
+  })
+})
+
+describe('answering Linear in time', () => {
+  it('answers after at most 3 s of work, while the work still waits on Linear', async () => {
+    // Linear wants an answer within 5 s, so the hook waits on its work for at most 3 s (`within` in
+    // hub.ts). Here the work posts a note to a non-asker, and Linear takes 20 s to take the comment.
+    p = await pairWith([reviewer])
+    await fakeApi('config', { hold: ['commentCreate'], holdMs: 20_000 })
+    expect((await hook(comment('@zomfy do it', 'lin-stranger'))).status).toBe(200)
+    // Answered while the comment was still on its way, not once it was taken.
+    const { held } = (await fakeApi('state')) as { held: { query: string; answered: boolean }[] }
+    expect(held).toHaveLength(1)
+    expect(held[0]).toMatchObject({ answered: false })
+    expect(held[0]!.query).toContain('commentCreate')
+    // Let the comment through and the work finish, so the next test starts from a quiet Hub.
+    await fakeApi('config', { release: true })
+    await until(async () => ((await fakeApi('state')) as { held: { answered: boolean }[] }).held.every((h) => h.answered))
+    await until(() => gql('commentCreate'))
   })
 })
 
