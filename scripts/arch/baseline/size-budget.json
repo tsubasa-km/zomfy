@@ -23,7 +23,7 @@
   "apps/desktop/src/daemon-connection.ts": 811,
   "apps/desktop/src/dev/feedback/FeedbackOverlay.tsx": 705,
   "apps/desktop/src/manager/manager-tool-runner.ts": 615,
-  "apps/desktop/src/session-store.ts": 994,
+  "apps/desktop/src/session-store.ts": 986,
   "apps/relay/src/discord/source.ts": 857,
   "apps/relay/src/github/source.ts": 739,
   "apps/relay/src/hub.ts": 826,
