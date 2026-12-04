@@ -8,9 +8,11 @@ import { followLanguageChanges } from "./i18n/i18n";
 import { STORAGE_KEY } from "./stores/settings-store";
 import { ErrorBoundary, ViewError } from "./components/ErrorBoundary";
 import { startThreadEvents } from "./app/thread-events";
+import { startChatUsageEvents } from "./app/chat-usage-events";
 
 // Every window's threads follow the daemon link's events (daemon/events.ts) before any host connects.
 startThreadEvents();
+startChatUsageEvents();
 // Both roots show links (chats, panels), and the webview has no opener of its own.
 installLinkRouting();
 followLanguageChanges(STORAGE_KEY);
