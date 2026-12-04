@@ -20,6 +20,7 @@ import { consultRequester } from "../requester-consult.ts";
 import { log } from "../log.ts";
 import { connectorPresets } from "../connector-presets.ts";
 import { claudeStartingOptions, initialThreadOptions } from "../project-thread-start.ts";
+import { forkCodexSession } from "./codex-session-fork.ts";
 
 type UserChunk = Extract<acp.SessionUpdate, { sessionUpdate: "user_message_chunk" }>;
 
@@ -259,6 +260,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
 
   handle(HARNESS_METHODS.sessionFork, async (p) => {
     const source = requireSession(p.sessionId);
+    if (source.agent === "codex") return forkCodexSession(ctx, source, p.fromMessageId);
     requireClaude(source, "Forking");
     const claudeSessionId = source.claudeSessionId
       ? p.fromMessageId
@@ -379,7 +381,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     return fork;
   }
 
-  /** ACP has no stable fork or rewind; external agents' chats go without (as in Orca). */
+  /** Operations on Claude's own saved conversation. */
   function requireClaude(session: SessionRecord, action: string): void {
     if (session.agent && session.agent !== "claude") throw new Error(`${action} works in Claude chats only`);
   }
