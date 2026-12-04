@@ -178,6 +178,7 @@ file (checked with three copies of a 7 s test, all passed). Cause 1 above does n
 | CI, development, serial `bun test` | the seven latest successful runs (2026-12-03 to 04) | 151–204 s, median 180 s (daemon step) | 0 |
 | CI, this branch, `--parallel=4` | 1st | 68 s | 1: protocol-stream (below) |
 | CI, this branch, `--parallel=4` | 2nd (re-run) | 71 s | 0 |
+| CI, this branch with the race fix from development, `--parallel=4` | 3rd and 4th (2026-12-04) | 69 s, 56 s | 0 |
 | local, serial `bun test` | same session as the runs below | 411 s | 0 |
 | local, `--parallel=4` | 1 (no timings file) | 215 s | 0 |
 | local, `--parallel=4` | 2 (writing timings) | 167 s | 0 |
