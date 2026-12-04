@@ -1534,4 +1534,6 @@ export const SHELL: Record<string, string> = {
   'Save inside {folder}': '{folder} の中に保存してください',
   "Couldn't save {name}": '{name} を保存できませんでした',
   'File name': 'ファイル名',
+  'New thread defaults': '新規スレッドの既定値',
+  'Applies on {host}': '{host} に適用',
 }

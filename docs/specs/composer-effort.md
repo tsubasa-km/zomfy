@@ -5,7 +5,7 @@ description: The composer's model button names the effort a chat runs at ("Opus 
 status: stable
 x-zomfy-implementation: done
 tags: [chat, desktop, daemon, composer]
-generated: { by: "claude-code/opus-5.5", at: "2026-11-25T00:00:00Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-04T01:47:11Z" }
 ---
 
 # Problem
@@ -45,7 +45,8 @@ the default model), and the button uses it while the chat's model option still m
 
 # Out of scope
 
-- The new-thread composer and side chats, which have no turn yet: they show "Default".
+- Resolving Claude's own default before its first turn. The New thread composer also shows
+  [an explicit project effort](project-thread-defaults.md) when one is configured.
 - Changing Claude's default effort itself.
 
 # Acceptance

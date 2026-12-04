@@ -3,13 +3,13 @@ type: Spec
 title: Project defaults for new threads
 description: Project Settings picks the model and effort for each host's new Claude and Codex threads, starting with the first message.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, daemon, projects, chat]
 sources:
   - id: request
     resource: The person's approved project defaults plan in the Zomfy development conversation on 2026-12-04
     title: Project defaults for Claude and Codex
-generated: { by: "codex/gpt-6", at: "2026-12-04T01:06:49Z" }
+generated: { by: "codex/gpt-6", at: "2026-12-04T01:47:11Z" }
 ---
 
 A project can start its regular new threads with a preferred model and effort on the host that
@@ -31,9 +31,9 @@ and to an empty thread opened from a workspace or pane.[^request]
 - The daemon applies the resolved choices before the first prompt and keeps them in the session.
   Project edits apply to future threads. Existing threads, forks, imports, agent handoffs, helper
   threads, bots, workflow steps and automations keep their existing sources of options.
-- The settings editor offers the host agent's model and effort choices. Changing the model clears
-  an incompatible effort. If a configured model or effort becomes unavailable, show its saved
-  value and let the person choose another value or continue with the agent's defaults. A Claude
+- The settings editor offers the host agent's model and effort choices. Choosing a different model
+  starts with that model's default effort. If a configured model or effort becomes unavailable,
+  show its saved value and let the person choose another value or continue with the agent's defaults. A Claude
   model incompatible with the selected Auto permission mode asks for another model or mode.
 - The editor follows the [Project Settings save behavior](save-buttons.md). Loading and catalog
   failures are local to the affected agent. Catalog discovery sends no model prompt and creates no
