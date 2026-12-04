@@ -91,24 +91,12 @@
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/workflows-store.ts",
       "apps/desktop/src/stores/automation-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/chat-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/claude-cli-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/composer-connectors-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/devices-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/favicon-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/host-settings-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/hosting-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/import-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/inbox-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/new-thread-store.ts -> apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/stores/project-catalog-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/sidebar-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/tasks-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/usage-limits-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflow-agents-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflow-experiments-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflow-runs-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflows-store.ts -> apps/desktop/src/session-store.ts"
+      "apps/desktop/src/stores/tasks-store.ts -> apps/desktop/src/session-store.ts"
     ]
   },
   "R8-cross-store-reads-only-in-selectors": {
