@@ -13,9 +13,9 @@ function fresh() {
     // `slack:<method>` → a body to answer with; `github:<METHOD> <path>` → a body; `linear:<field>` → data.
     answers: {},
     tokens: 0,
-    // Calls held back before they are answered, for `holdMs` or until `release` is set: a host, or a
-    // word of a GraphQL query (`commentCreate`). Each held call is listed, with whether it has been
-    // answered yet.
+    // Calls held back before they are answered, for `holdMs` or until `release` is set: a host, a
+    // `METHOD /path` (`POST /api/chat.postEphemeral`), or a word of a GraphQL query (`commentCreate`).
+    // Each held call is listed, with whether it has been answered yet.
     hold: [],
     holdMs: 20_000,
     release: false,
@@ -58,7 +58,8 @@ export class FakeApis extends DurableObject {
     this.s.calls.push(call)
     const failIndex = this.s.failNext.findIndex((f) => (!f.host || f.host === url.host) && (!f.path || f.path === url.pathname) && (!f.method || f.method === request.method))
     const query = String(body?.query ?? '')
-    if (this.s.hold.some((h) => h === url.host || query.includes(h))) {
+    const target = `${request.method} ${url.pathname}`
+    if (this.s.hold.some((h) => h === url.host || h === target || query.includes(h))) {
       const s = this.s
       const held = { path: call.path, query, answered: false }
       s.held.push(held)

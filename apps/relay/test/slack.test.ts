@@ -105,6 +105,23 @@ describe('signatures', () => {
   })
 })
 
+describe('answering Slack in time', () => {
+  it('answers after at most 2 s of work, while the work still waits on Slack', async () => {
+    // Slack wants an answer within 3 s, so the hook waits on its work for at most 2 s (`within` in
+    // hub.ts). Here the work sends a non-asker a note, and Slack takes 20 s to take it.
+    p = await pairWith([reviewer])
+    await fakeApi('config', { hold: ['POST /api/chat.postEphemeral'], holdMs: 20_000 })
+    expect((await signed('/slack/events', callback(mention('reviewer do something', 'U_STRANGER')))).status).toBe(200)
+    // Answered while the note was still on its way, not once it was taken.
+    const { held } = (await fakeApi('state')) as { held: { path: string; answered: boolean }[] }
+    expect(held).toEqual([{ path: '/api/chat.postEphemeral', query: '', answered: false }])
+    // Let the note through and the work finish, so the next test starts from a quiet Hub.
+    await fakeApi('config', { release: true })
+    await until(async () => ((await fakeApi('state')) as { held: { answered: boolean }[] }).held.every((h) => h.answered))
+    await until(() => slackCalls('chat.postEphemeral'))
+  })
+})
+
 describe('asking', () => {
   it('turns a mention into one start for the named bot; a retried event and the matching message event make no second', async () => {
     p = await pairWith([reviewer, second])
@@ -115,9 +132,7 @@ describe('asking', () => {
     })
     const m = mention('second look at the build')
     const body = callback(m, 'EvSame')
-    const started = Date.now()
     expect((await signed('/slack/events', body)).status).toBe(200)
-    expect(Date.now() - started).toBeLessThan(3000)
     expect((await signed('/slack/events', body, { retry: 1 })).status).toBe(200)
     // Slack also sends the mention as a plain `message` event, with another event id.
     await signed('/slack/events', callback({ ...m, type: 'message' }))
