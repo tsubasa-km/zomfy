@@ -2,17 +2,41 @@
 // transcripts still live in session-store; every reader goes through these functions, so step L18 can
 // move the state into the feature's own stores without touching the readers again.
 // A selector module only reads (rule R8): no writer of session-store is imported here.
+// A thread's shown status is computed here: its record holds what the host reported, and a send this
+// window has pending shows it working (lib/pending-send).
 
 import { getState, subscribeStore, useStore, type Session, type StoreState } from '@/session-store'
+import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import type { ThreadItem } from './types'
+
+// Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
+const shownThread = new WeakMap<Session, { pending: PendingSend; thread: Session }>()
+let shownList: { sessions: Session[]; pendingSends: StoreState['pendingSends']; threads: Session[] } | null = null
+
+function shown(s: Session, pending: PendingSend | undefined): Session {
+  if (!pending) return s
+  const hit = shownThread.get(s)
+  if (hit?.pending === pending) return hit.thread
+  const thread = withPendingSend(s, pending)
+  shownThread.set(s, { pending, thread })
+  return thread
+}
+
+function threadsOf(state: StoreState): Session[] {
+  if (shownList?.sessions === state.sessions && shownList.pendingSends === state.pendingSends) return shownList.threads
+  const { sessions, pendingSends } = state
+  const threads = Object.keys(pendingSends).length === 0 ? sessions : sessions.map((s) => shown(s, pendingSends[s.id]))
+  shownList = { sessions, pendingSends, threads }
+  return threads
+}
 
 /** Every thread this window knows, oldest first. */
 export function getThreads(): Session[] {
-  return getState().sessions
+  return threadsOf(getState())
 }
 
 export function getThread(id: string): Session | undefined {
-  return getState().sessions.find((s) => s.id === id)
+  return getThreads().find((s) => s.id === id)
 }
 
 /**
@@ -22,7 +46,7 @@ export function getThread(id: string): Session | undefined {
  * when transcripts get their own store (L18) this and useThreadsWith subscribe to it too.
  */
 export function useThreads<T>(select: (threads: Session[]) => T): T {
-  return useStore((s) => select(s.sessions))
+  return useStore((s) => select(threadsOf(s)))
 }
 
 /**
@@ -32,11 +56,11 @@ export function useThreads<T>(select: (threads: Session[]) => T): T {
  * subscribe to both. Same rule as `useThreads`: return a value that stays `Object.is`-equal.
  */
 export function useThreadsWith<T>(select: (threads: Session[], state: StoreState) => T): T {
-  return useStore((s) => select(s.sessions, s))
+  return useStore((s) => select(threadsOf(s), s))
 }
 
 export function useThread(id: string): Session | undefined {
-  return useStore((s) => s.sessions.find((x) => x.id === id))
+  return useStore((s) => threadsOf(s).find((x) => x.id === id))
 }
 
 const NO_ITEMS: ThreadItem[] = []

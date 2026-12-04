@@ -6,6 +6,8 @@ import { cancelTurn, continueChatInTerminal, ensureSessionLoaded, harnessRequest
 import {
   addSession,
   batchUpdates,
+  beginSend,
+  endSend,
   onSessionTransition,
   selectSession,
   updateThreadRecord,
@@ -369,11 +371,11 @@ export async function resumeTurn(sessionId: string, kind: Exclude<TurnResumeKind
   const target = session(sessionId)
   if (!target) return
   // Shown at once; the daemon's broadcast confirms (or the failure below reverts) it.
-  updateThreadRecord(sessionId, { status: 'working', turnStartedAt: Date.now() })
+  const resume = beginSend(sessionId, 'resume')
   try {
     await harnessRequest(HARNESS_METHODS.sessionResumeTurn, { sessionId, kind }, target.hostId)
   } catch (error) {
-    updateThreadRecord(sessionId, { status: target.status, turnStartedAt: null })
+    endSend(sessionId, resume, 'not-sent')
     noteFailure(sessionId, t("Couldn't pick this thread back up"), error)
   }
 }
