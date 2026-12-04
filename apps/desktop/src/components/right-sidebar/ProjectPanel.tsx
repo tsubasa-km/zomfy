@@ -43,13 +43,22 @@ function scriptSummary(script: string | undefined): string | null {
 export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
   // allWorkspaces and allProjects build new objects on every call: pick from the hosts, which only change with state.
   const hosts = useStore((s) => s.hosts)
-  const sessions = useThreads((threads) => threads)
   const catalog = useProjectCatalog()
   const workspace = useMemo(() => allWorkspaces({ hosts }).find((w) => w.id === workspaceId) ?? null, [hosts, workspaceId])
   const project: HostedProject | null = useMemo(
     () => (workspace?.projectId ? (allProjects(hosts).find((p) => p.hostId === workspace.hostId && p.id === workspace.projectId) ?? null) : null),
     [hosts, workspace]
   )
+  const projectWorkspaces = useMemo(
+    () => (project ? allWorkspaces({ hosts }).filter((w) => w.hostId === project.hostId && w.projectId === project.id) : []),
+    [hosts, project]
+  )
+  // Counted in the selector, so a change to another thread does not redraw the panel.
+  const threads = useThreads((all) => {
+    if (!project) return 0
+    const ids = new Set(projectWorkspaces.map((w) => w.id))
+    return all.filter((s) => s.hostId === project.hostId && ids.has(s.workspaceId) && s.role !== 'manager').length
+  })
   const [hooks, setHooks] = useState<ProjectHookInfo | null>(null)
 
   const projectKey = project ? `${project.hostId}:${project.id}:${project.hooks?.setup ?? ''}:${project.hooks?.archive ?? ''}` : null
@@ -73,9 +82,6 @@ export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
   }
 
   const isGit = project.kind === 'git'
-  const projectWorkspaces = allWorkspaces({ hosts }).filter((w) => w.hostId === project.hostId && w.projectId === project.id)
-  const workspaceIds = new Set(projectWorkspaces.map((w) => w.id))
-  const threads = sessions.filter((s) => s.hostId === project.hostId && workspaceIds.has(s.workspaceId) && s.role !== 'manager').length
   const otherHosts = catalogEntryOf({ hostId: project.hostId, projectId: project.id }, catalog)
     .locations.filter((l) => l.hostId !== project.hostId || l.projectId !== project.id)
     .map((l) => hosts[l.hostId]?.label ?? l.hostId)
