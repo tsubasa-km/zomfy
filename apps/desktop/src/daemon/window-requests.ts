@@ -1,0 +1,55 @@
+// Requests a host makes of this window and waits on: an approval the person answers. Which are open,
+// how each is settled (answered here or elsewhere, expired), and the reply that goes back to the host.
+// The daemon link hands each request here as it arrives and drops those of a link that closed.
+
+import type * as acp from '@agentclientprotocol/sdk'
+import { CHAT_META, type PermissionAskResolved, type QuestionAnswers } from '@zomfy/protocol'
+import { publish } from './events'
+
+/** Approvals this window was asked, by request id; settled when answered or when the ask is gone. */
+const pendingPermissions = new Map<string, { sessionId: string; hostId: string; askId?: string; settle: (optionId: string | null, answers?: Record<string, string>) => void }>()
+/** Asks answered in another window or on a phone, by `${hostId} ${askId}`; one this window draws late closes at once. */
+const resolvedAsks = new Set<string>()
+
+/** Whether another client already answered this ask, so this window need not draw it. */
+export function isResolvedAsk(hostId: string, askId: string): boolean {
+  return resolvedAsks.has(`${hostId} ${askId}`)
+}
+
+/** Another client answered an ask (or the daemon withdrew it): this window's card for it closes. */
+export function closeResolvedAsk(hostId: string, resolved: PermissionAskResolved): void {
+  resolvedAsks.add(`${hostId} ${resolved.askId}`)
+  if (resolvedAsks.size > 200) resolvedAsks.delete(resolvedAsks.values().next().value!)
+  for (const entry of [...pendingPermissions.values()]) {
+    if (entry.hostId === hostId && entry.askId === resolved.askId) entry.settle(resolved.optionId, resolved.answers)
+  }
+}
+
+/** The daemon no longer waits on these (the turn ended, app/thread-events; or the link carrying them closed). */
+export function expirePermissions(match: (entry: { sessionId: string; hostId: string }) => boolean): void {
+  for (const entry of [...pendingPermissions.values()]) if (match(entry)) entry.settle(null)
+}
+
+/** False when no card of this window waits on `requestId`; otherwise answers it. */
+export function settlePermission(requestId: string, optionId: string | null, answers?: Record<string, string>): boolean {
+  const entry = pendingPermissions.get(requestId)
+  if (!entry) return false
+  entry.settle(optionId, answers)
+  return true
+}
+
+/** Draws the approval (session/request_permission on the bus) and waits for its answer, the host's reply. */
+export function askPermission(hostId: string, params: acp.RequestPermissionRequest, askId: string | undefined): Promise<acp.RequestPermissionResponse> {
+  const requestId = crypto.randomUUID()
+  publish('session/request_permission', { hostId, requestId, request: params })
+  return new Promise((resolve) => {
+    pendingPermissions.set(requestId, { sessionId: params.sessionId, hostId, ...(askId ? { askId } : {}), settle: (optionId, answers) => {
+      if (!pendingPermissions.delete(requestId)) return
+      publish('permission/settled', { sessionId: params.sessionId, requestId, optionId, ...(answers ? { answers } : {}) })
+      resolve({
+        outcome: optionId ? { outcome: 'selected', optionId } : { outcome: 'cancelled' },
+        ...(optionId && answers ? { _meta: { [CHAT_META.answers]: { answers } satisfies QuestionAnswers } } : {})
+      })
+    } })
+  })
+}

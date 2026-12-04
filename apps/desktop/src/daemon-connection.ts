@@ -5,8 +5,6 @@ import { t } from "@/i18n/i18n";
 import {
   AUTOMATION_NOTIFICATIONS,
   CHAT_AGENT_NOTIFICATIONS,
-  CHAT_META,
-  type QuestionAnswers,
   HARNESS_METHODS,
   promptNotSent,
   HARNESS_NOTIFICATIONS,
@@ -50,6 +48,7 @@ import {
 } from "@zomfy/protocol";
 import { latestTurnEnd } from "@/app/transcript-updates";
 import { publish } from "./daemon/events";
+import { askPermission, closeResolvedAsk, expirePermissions, isResolvedAsk, settlePermission } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
@@ -97,25 +96,6 @@ interface DaemonInfo {
 
 const connections = new Map<HostId, acp.ClientConnection>();
 const connecting = new Map<HostId, Promise<void>>();
-/** Approvals this window was asked, by request id; settled when answered or when the ask is gone. */
-const pendingPermissions = new Map<string, { sessionId: string; hostId: HostId; askId?: string; settle: (optionId: string | null, answers?: Record<string, string>) => void }>();
-/** Asks answered in another window or on a phone, by `${hostId} ${askId}`; one this window draws late closes at once. */
-const resolvedAsks = new Set<string>();
-
-/** Another client answered an ask (or the daemon withdrew it): this window's card for it closes. */
-function closeResolvedAsk(hostId: HostId, resolved: PermissionAskResolved): void {
-  resolvedAsks.add(`${hostId} ${resolved.askId}`);
-  if (resolvedAsks.size > 200) resolvedAsks.delete(resolvedAsks.values().next().value!);
-  for (const entry of [...pendingPermissions.values()]) {
-    if (entry.hostId === hostId && entry.askId === resolved.askId) entry.settle(resolved.optionId, resolved.answers);
-  }
-}
-
-/** The daemon no longer waits on these (the turn ended, app/thread-events; or the link carrying them closed). */
-export function expirePermissions(match: (entry: { sessionId: string; hostId: HostId }) => boolean): void {
-  for (const entry of [...pendingPermissions.values()]) if (match(entry)) entry.settle(null);
-}
-
 const loading = new Map<string, Promise<void>>();
 // Updates of a transcript being replayed, applied together once the load request returns.
 const replayBuffers = new Map<string, acp.SessionNotification[]>();
@@ -737,11 +717,7 @@ export function cancelTurn(sessionId: string): void {
  * the person's replies to an agent's questions (AskUserQuestion), keyed by question.
  */
 export function answerPermission(requestId: string, optionId: string | null, answers?: Record<string, string>): boolean {
-  const entry = pendingPermissions.get(requestId);
-  if (entry) {
-    entry.settle(optionId, answers);
-    return true;
-  }
+  if (settlePermission(requestId, optionId, answers)) return true;
   // A card this window drew whose ask is gone (a reloaded module): nobody waits on it any more.
   publish("permission/orphaned", { requestId });
   return false;
@@ -755,17 +731,6 @@ async function requestPermission(
   await whenState((s) => s.sessions.some((x) => x.id === params.sessionId), 30_000);
   const askId = typeof params._meta?.[PERMISSION_ASK_META.askId] === "string" ? (params._meta[PERMISSION_ASK_META.askId] as string) : undefined;
   // Answered elsewhere while this window was still catching up: nothing to draw.
-  if (askId && resolvedAsks.has(`${hostId} ${askId}`)) return { outcome: { outcome: "cancelled" } };
-  const requestId = crypto.randomUUID();
-  publish("session/request_permission", { hostId, requestId, request: params });
-  return new Promise((resolve) => {
-    pendingPermissions.set(requestId, { sessionId: params.sessionId, hostId, ...(askId ? { askId } : {}), settle: (optionId, answers) => {
-      if (!pendingPermissions.delete(requestId)) return;
-      publish("permission/settled", { sessionId: params.sessionId, requestId, optionId, ...(answers ? { answers } : {}) });
-      resolve({
-        outcome: optionId ? { outcome: "selected", optionId } : { outcome: "cancelled" },
-        ...(optionId && answers ? { _meta: { [CHAT_META.answers]: { answers } satisfies QuestionAnswers } } : {}),
-      });
-    } });
-  });
+  if (askId && isResolvedAsk(hostId, askId)) return { outcome: { outcome: "cancelled" } };
+  return askPermission(hostId, params, askId);
 }
