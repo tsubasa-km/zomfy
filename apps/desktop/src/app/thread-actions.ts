@@ -7,9 +7,8 @@ import * as acp from '@agentclientprotocol/sdk'
 import { promptNotSent } from '@zomfy/protocol'
 import { describeError, closeTerminal, promptSession } from '@/daemon-connection'
 import { batchUpdates, beginSend, getState, updateTranscript, type ChatImage } from '@/session-store'
-import { getThread, requestCloseThread } from '@/features/threads'
+import { getThread, requestCloseThread, latestTurnEnd } from '@/features/threads'
 import { finishSend, removeThread } from '@/app/thread-reactions'
-import { latestTurnEnd } from '@/app/transcript-updates'
 import { t } from '@/i18n/i18n'
 
 /** False when the host could not be reached, so nothing was sent; the caller gives the text back. */

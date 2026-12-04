@@ -12,4 +12,4 @@ export {
   useTranscriptLoaded,
   useTranscriptWith,
 } from './selectors'
-export { workspaceStatus } from './status'
+export { latestTurnEnd, workspaceStatus } from './status'
