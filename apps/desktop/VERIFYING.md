@@ -14,7 +14,9 @@ bun scripts/preview.ts stop <slot>        # always stop it when you are done
 A preview is the UI in headless Edge with its own daemon, state folder (`%TEMP%/zomfy-preview-<slot>`
 or the OS temp dir) and a playground repository, so it never reads or writes the real
 `~/.zomfy`, `~/zomfy` or another preview. Ports: daemon `7900+slot`, Vite `1430+slot`, DevTools
-(CDP) `9300+slot`. Pick a slot nobody else is using; several agents can run side by side.
+(CDP) `9300+slot`. Pick a slot nobody else is using; several agents can run side by side. `stop` (and
+the next `start` on the slot) ends everything the slot runs, its headless browser included (found by
+the slot's own profile folder, so another slot and your own Edge are left alone).
 
 To try things by hand with realistic data, `bun scripts/preview.ts start <slot> --seed` first fills the preview's own home with four projects and a quick-thread group in mixed turn-taking states;
 then `bun scripts/seed-preview.ts <slot> --live` shows the seeded "needs your answer" and "working" threads (only a live agent can be those) until the page reloads.
