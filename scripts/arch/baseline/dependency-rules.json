@@ -97,7 +97,6 @@
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/workflows-store.ts",
       "apps/desktop/src/stores/automation-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/bots-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/chat-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/claude-cli-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/composer-connectors-store.ts -> apps/desktop/src/session-store.ts",

@@ -59,7 +59,7 @@ export type { SessionStatus }
 
 export type { HostId } from '@/features/projects'
 export type { ChatImage, ThreadItem } from '@/features/threads'
-import type { HostId } from '@/features/projects'
+import { LOCAL_HOST, type HostId } from '@/features/projects'
 import type { ThreadItem, ThreadRecord } from '@/features/threads'
 
 /** The daemon owns status, title and timing; the window adds the transcript it has loaded. */
@@ -158,7 +158,7 @@ export interface StoreState {
   startTab: { open: boolean; workspaceId: string | null }
 }
 
-export const LOCAL_HOST: HostId = 'local'
+export { LOCAL_HOST }
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
 type SavedLayout = Pick<
