@@ -14,4 +14,4 @@ export {
   useTranscriptWith,
   workspaceStatus,
 } from './model'
-export { requestCloseThread } from './api'
+export { answerPermission, requestCloseThread } from './api'

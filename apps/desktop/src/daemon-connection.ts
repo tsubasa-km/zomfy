@@ -46,7 +46,7 @@ import {
   type RemoteDevicesSnapshot,
 } from "@zomfy/protocol";
 import { publish } from "./daemon/events";
-import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, settlePermission } from "./daemon/window-requests";
+import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
@@ -672,17 +672,6 @@ export function cancelTurn(sessionId: string): void {
   const session = getState().sessions.find((s) => s.id === sessionId);
   if (!session) return;
   void connections.get(session.hostId)?.agent.notify(acp.methods.agent.session.cancel, { sessionId });
-}
-
-/**
- * False when the request is not held by this window (another window ran the turn). `answers` are
- * the person's replies to an agent's questions (AskUserQuestion), keyed by question.
- */
-export function answerPermission(requestId: string, optionId: string | null, answers?: Record<string, string>): boolean {
-  if (settlePermission(requestId, optionId, answers)) return true;
-  // A card this window drew whose ask is gone (a reloaded module): nobody waits on it any more.
-  publish("permission/orphaned", { requestId });
-  return false;
 }
 
 async function requestPermission(

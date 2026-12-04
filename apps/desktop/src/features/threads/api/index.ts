@@ -1,1 +1,1 @@
-export { requestCloseThread } from './requests'
+export { answerPermission, requestCloseThread } from './requests'

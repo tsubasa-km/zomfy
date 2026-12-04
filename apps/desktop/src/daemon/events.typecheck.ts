@@ -6,13 +6,13 @@ import { on, publish } from './events'
 
 // Known events with their payloads compile.
 on(HARNESS_NOTIFICATIONS.sessionsChanged, ({ hostId, sessions }) => [hostId.length, sessions.length])
-publish('permission/orphaned', { requestId: 'r' })
+publish('host/forgotten', { hostId: 'local' })
 
 // @ts-expect-error an unknown event name
 on('session/updated', () => undefined)
 
 // @ts-expect-error a payload of another event
-publish('permission/orphaned', { hostId: 'local', sessions: [] })
+publish('host/forgotten', { hostId: 'local', sessions: [] })
 
 // @ts-expect-error a handler typed for another payload
 on('permission/settled', (payload: { notAField: number }) => payload.notAField)

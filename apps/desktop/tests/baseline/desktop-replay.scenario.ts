@@ -58,7 +58,7 @@ const ss = await import('../../src/session-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
+const { answerPermission, getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
@@ -445,7 +445,7 @@ describe('desktop store replay', () => {
     await settle()
     pin('09a asked')
     const card = getTranscript('s1').findLast((i) => i.kind === 'permission')!
-    expect(dc.answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
+    expect(answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
     const firstReply = await first
     await settle()
     pin('09b answered here')

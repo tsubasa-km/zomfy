@@ -4,8 +4,26 @@
 
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
+import { settlePermission } from '@/daemon/window-requests'
+import { updateTranscript } from '@/session-store'
+import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
+import { getThreads, getTranscript } from '../model'
 
 /** Tells the thread's host to close it; the window has already let it go. */
 export function requestCloseThread(sessionId: string, hostId: string): void {
   void harnessRequest(HARNESS_METHODS.sessionClose, { sessionId }, hostId).catch(() => undefined)
+}
+
+/**
+ * Answers an approval card. False when the request is not held by this window (another window ran the
+ * turn). `answers` are the person's replies to an agent's questions (AskUserQuestion), keyed by question.
+ */
+export function answerPermission(requestId: string, optionId: string | null, answers?: Record<string, string>): boolean {
+  if (settlePermission(requestId, optionId, answers)) return true
+  // A card this window drew whose ask is gone (a reloaded module): nobody waits on it any more.
+  for (const s of getThreads()) {
+    if (!getTranscript(s.id).some((i) => i.kind === 'permission' && i.requestId === requestId && i.chosen === null)) continue
+    updateTranscript(s.id, (items) => items.map((i) => (i.kind === 'permission' && i.requestId === requestId ? { ...i, chosen: EXPIRED_APPROVAL } : i)))
+  }
+  return false
 }

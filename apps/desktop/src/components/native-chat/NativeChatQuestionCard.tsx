@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, MessageCircleQuestion } from 'lucide-react'
 import { QUESTION_OPTION_IDS } from '@zomfy/protocol'
-import { answerPermission } from '@/daemon-connection'
+import { answerPermission } from '@/features/threads'
 import type { ThreadItem } from '@/session-store'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
