@@ -2,31 +2,30 @@
 // transcripts still live in session-store; every reader goes through these functions, so step L18 can
 // move the state into the feature's own stores without touching the readers again.
 // A selector module only reads (rule R8): no writer of session-store is imported here.
-// A thread's shown status is computed here (lib/shown-thread): its record holds what the host reported;
-// an unanswered approval shows it needing you, and a send this window has pending shows it working.
+// A thread's shown status is computed here: its record holds what the host reported, and a send this
+// window has pending shows it working (lib/pending-send).
 
 import { getState, subscribeStore, useStore, type Session, type StoreState } from '@/session-store'
-import type { PendingSend } from '@/lib/pending-send'
-import { hasOpenApproval, shownThread } from '@/lib/shown-thread'
+import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import type { ThreadItem } from './types'
 
 // Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
-const shownCache = new WeakMap<Session, { pending: PendingSend | undefined; thread: Session }>()
+const shownThread = new WeakMap<Session, { pending: PendingSend; thread: Session }>()
 let shownList: { sessions: Session[]; pendingSends: StoreState['pendingSends']; threads: Session[] } | null = null
 
 function shown(s: Session, pending: PendingSend | undefined): Session {
-  if (!pending && !hasOpenApproval(s.items)) return s
-  const hit = shownCache.get(s)
-  if (hit && hit.pending === pending) return hit.thread
-  const thread = shownThread(s, pending)
-  shownCache.set(s, { pending, thread })
+  if (!pending) return s
+  const hit = shownThread.get(s)
+  if (hit?.pending === pending) return hit.thread
+  const thread = withPendingSend(s, pending)
+  shownThread.set(s, { pending, thread })
   return thread
 }
 
 function threadsOf(state: StoreState): Session[] {
   if (shownList?.sessions === state.sessions && shownList.pendingSends === state.pendingSends) return shownList.threads
   const { sessions, pendingSends } = state
-  const threads = sessions.map((s) => shown(s, pendingSends[s.id]))
+  const threads = Object.keys(pendingSends).length === 0 ? sessions : sessions.map((s) => shown(s, pendingSends[s.id]))
   shownList = { sessions, pendingSends, threads }
   return threads
 }
