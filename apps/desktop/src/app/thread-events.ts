@@ -6,7 +6,8 @@ import { CHAT_META, HARNESS_NOTIFICATIONS } from '@zomfy/protocol'
 import { on } from '@/daemon/events'
 import { batchUntilFrame, batchUpdates, beginAsk, markLoaded, updateTranscript } from '@/session-store'
 import { getThreads, getTranscript } from '@/features/threads'
-import { applySessionList } from '@/app/thread-reactions'
+import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
+import { expirePermissions } from '@/daemon-connection'
 import { applyChatUpdate } from '@/app/transcript-updates'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { t } from '@/i18n/i18n'
@@ -53,6 +54,10 @@ export function startThreadEvents(): () => void {
             : item
         )
       )
+    }),
+    // A turn that ended leaves nothing for its asks to wait on.
+    onSessionTransition(({ session, to }) => {
+      if (to === 'idle' || to === 'error') expirePermissions((e) => e.sessionId === session.id)
     }),
     on('permission/orphaned', ({ requestId }) => {
       for (const s of getThreads()) {

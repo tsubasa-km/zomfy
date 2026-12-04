@@ -143,3 +143,9 @@ export function selectSession(sessionId: string): void {
   }
   if (getState().dashboardOpen) setDashboardOpen(false)
 }
+
+// Dev-only: scripts/cdp.ts and scripts/smoke-ui.sh pick a workspace through window.__harness (daemon-connection).
+if (import.meta.env.DEV) {
+  const hook = (window as { __harness?: object }).__harness
+  Object.assign(window, { __harness: { ...hook, selectWorkspace } })
+}
