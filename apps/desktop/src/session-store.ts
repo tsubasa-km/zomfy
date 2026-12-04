@@ -10,6 +10,7 @@ import type {
   Workspace
 } from '@zomfy/protocol'
 import { shownTitle } from '@/lib/thread-title'
+import { afterReported, type ThreadOverlay } from '@/lib/thread-overlay'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
 import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
@@ -42,7 +43,6 @@ import {
   readPaneTree,
   removePane,
   replacePane,
-  resizePanes,
   swapPanes,
   type PaneNode,
   type PaneSide
@@ -130,6 +130,8 @@ export interface StoreState {
   sessions: Session[]
   /** Sends and resumes this window started that the host has not reported yet (lib/pending-send). */
   pendingSends: Readonly<Record<string, PendingSend>>
+  /** Thread changes this window made that the host has not reported back yet (lib/thread-overlay). */
+  overlays: Readonly<Record<string, ThreadOverlay>>
   terminals: HostedTerminal[]
   activeWorkspaceId: string | null
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
@@ -217,6 +219,7 @@ function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts' | 'sessions'
 let state: StoreState = {
   ...restoredHosts([LOCAL_HOST, ...(saved.rememberedHosts ?? [])]),
   pendingSends: {},
+  overlays: {},
   terminals: [],
   activeWorkspaceId: saved.activeWorkspaceId ?? null,
   activeSessionByWorkspace: saved.activeSessionByWorkspace ?? {},
@@ -547,20 +550,6 @@ export function swapPanePlaces(a: string, b: string): void {
   set(withPanes({ ...state, activeWorkspaceId: a }, swapPanes(state.paneTree, a, b)))
 }
 
-export function closeColumn(workspaceId: string): void {
-  const at = state.columns.indexOf(workspaceId)
-  if (at === -1) return
-  const tree = removePane(state.paneTree, workspaceId)
-  const rest = state.columns.filter((id) => id !== workspaceId)
-  const active = state.activeWorkspaceId === workspaceId ? (rest[Math.max(0, at - 1)] ?? null) : state.activeWorkspaceId
-  set(withPanes({ ...state, activeWorkspaceId: active }, tree))
-}
-
-/** The split at `path` in the pane tree takes new relative sizes (its dividers were dragged). */
-export function setPaneSizes(path: number[], sizes: number[]): void {
-  if (state.paneTree) set(withPanes(state, resizePanes(state.paneTree, path, sizes)))
-}
-
 /** Takes a workspace out of this window's view while another window shows it. */
 export function setPoppedOut(workspaceId: string, popped: boolean): void {
   const poppedOut = popped
@@ -602,7 +591,8 @@ export function mergeSessions(hostId: HostId, list: SessionInfo[]): ReadonlySet<
     const kept = previous.get(info.id)
     sessions.push({ ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items: kept?.items ?? [], loaded: kept?.loaded ?? false })
   }
-  set({ ...state, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt), pendingSends })
+  const overlays = afterReported(state.overlays, list)
+  set({ ...state, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt), pendingSends, overlays })
   return new Set(restoredItems.keys())
 }
 
@@ -653,9 +643,9 @@ function changeSession(id: string, change: (s: Session) => Session): void {
   set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? change(s) : s)) })
 }
 
-/** Changes fields of a thread's record (status, title, options…); never its transcript. */
-export function updateThreadRecord(id: string, patch: Partial<ThreadRecord>): void {
-  changeSession(id, (s) => ({ ...s, ...patch }))
+/** The window changed a thread before its host confirmed it: shown over its record until the host reports it again (lib/thread-overlay). */
+export function overlayThread(id: string, change: ThreadOverlay): void {
+  set({ ...state, overlays: { ...state.overlays, [id]: { ...state.overlays[id], ...change } } })
 }
 
 /** Changes a thread's transcript; never its record. */
@@ -913,12 +903,6 @@ export function sidebarWorkspaceId(s: StoreState = state, startProject: string |
   if (live(s.activeWorkspaceId)) return s.activeWorkspaceId
   if (s.startTab.open && s.activeSessionByWorkspace[WINDOW_TABS] === START_TAB) return startTabWorkspaceId(s, startProject, live)
   return live(lastActiveWorkspaceId) ? lastActiveWorkspaceId : null
-}
-
-/** sidebarWorkspaceId, re-rendering also when the "New thread" tab's project changes. */
-export function useSidebarWorkspaceId(): string | null {
-  const startProject = useSidebarStore((s) => s.startProject)
-  return useStore((s) => sidebarWorkspaceId(s, startProject))
 }
 
 /**

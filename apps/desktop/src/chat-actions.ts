@@ -7,7 +7,7 @@ import {
   addSession,
   batchUpdates,
   beginSend,
-  updateThreadRecord,
+  overlayThread,
   updateTranscript,
   type ChatImage,
   type Session
@@ -166,11 +166,11 @@ export async function setSessionOptions(sessionId: string, options: Partial<Sess
   if (!target?.options) return
   const previous = target.options
   // The pick shows at once; the daemon's broadcast confirms or reverts it.
-  updateThreadRecord(sessionId, { options: { ...previous, ...options } })
+  overlayThread(sessionId, { options: { ...previous, ...options } })
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetOptions, { sessionId, options }, target.hostId)
   } catch {
-    updateThreadRecord(sessionId, { options: previous })
+    overlayThread(sessionId, { options: previous })
   }
 }
 
@@ -179,13 +179,13 @@ export async function setAgentOption(sessionId: string, optionId: string, value:
   const target = session(sessionId)
   const previous = target?.agentState
   if (!target || !previous) return
-  updateThreadRecord(sessionId, { agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) } })
+  overlayThread(sessionId, { agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) } })
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value }, target.hostId)
   } catch (error) {
     const text = t("Couldn't change that option: {error}", { error: String(error) })
     batchUpdates(() => {
-      updateThreadRecord(sessionId, { agentState: previous })
+      overlayThread(sessionId, { agentState: previous })
       updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
     })
   }
