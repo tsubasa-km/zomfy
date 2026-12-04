@@ -1,9 +1,10 @@
-// Requests a host makes of this window and waits on: an approval the person answers. Which are open,
+// Requests a host makes of this window and waits on: an approval the person answers, a manager agent's
+// tool call the window runs (manager/manager-calls). Which are open,
 // how each is settled (answered here or elsewhere, expired), and the reply that goes back to the host.
 // The daemon link hands each request here as it arrives and drops those of a link that closed.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { CHAT_META, type PermissionAskResolved, type QuestionAnswers } from '@zomfy/protocol'
+import { CHAT_META, MANAGER_METHODS, type ManagerCallParams, type ManagerCallResult, type PermissionAskResolved, type QuestionAnswers } from '@zomfy/protocol'
 import { publish } from './events'
 
 /** Approvals this window was asked, by request id; settled when answered or when the ask is gone. */
@@ -52,4 +53,34 @@ export function askPermission(hostId: string, params: acp.RequestPermissionReque
       })
     } })
   })
+}
+
+/** Manager calls this window was asked, by request id. */
+const pendingManagerCalls = new Map<string, { hostId: string; resolve: (result: ManagerCallResult) => void; reject: (error: unknown) => void }>()
+
+/** Hands a manager agent's call to whoever runs it (manager/manager-calls, on the bus) and waits for the reply. */
+export function askManagerCall(hostId: string, params: ManagerCallParams): Promise<ManagerCallResult> {
+  return new Promise((resolve, reject) => {
+    const requestId = crypto.randomUUID()
+    pendingManagerCalls.set(requestId, { hostId, resolve, reject })
+    publish(MANAGER_METHODS.managerCall, { hostId, requestId, params })
+  })
+}
+
+/** The reply to a manager call (a result, or the error it failed with); false when nobody waits on it any more. */
+export function answerManagerCall(requestId: string, reply: { result: ManagerCallResult } | { error: unknown }): boolean {
+  const entry = pendingManagerCalls.get(requestId)
+  if (!entry) return false
+  pendingManagerCalls.delete(requestId)
+  if ('result' in reply) entry.resolve(reply.result)
+  else entry.reject(reply.error)
+  return true
+}
+
+/** The link to a host closed: its approvals expire and its manager calls fail, as their replies would reach nobody. */
+export function dropRequestsOf(hostId: string): void {
+  expirePermissions((e) => e.hostId === hostId)
+  for (const [requestId, entry] of [...pendingManagerCalls]) {
+    if (entry.hostId === hostId) answerManagerCall(requestId, { error: new Error('The link to the host closed') })
+  }
 }

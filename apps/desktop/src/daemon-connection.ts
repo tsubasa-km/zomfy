@@ -48,7 +48,7 @@ import {
 } from "@zomfy/protocol";
 import { latestTurnEnd } from "@/app/transcript-updates";
 import { publish } from "./daemon/events";
-import { askPermission, closeResolvedAsk, expirePermissions, isResolvedAsk, settlePermission } from "./daemon/window-requests";
+import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, settlePermission } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
 import { workspaceHost } from "./lib/host-lists";
@@ -78,7 +78,6 @@ import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog
 import { noteRunChange, offerInterruptedRuns } from "./lib/run-interruptions";
 import { upsertWorkflowExperiment } from "./stores/workflow-experiments-store";
 import { setChatAgents } from "./lib/chat-agents";
-import { runManagerTool } from "./manager/manager-tool-runner";
 import { applyAutomationSnapshot } from "./stores/automation-store";
 import { finishSend, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
@@ -189,7 +188,7 @@ export function disconnectHost(hostId: HostId): void {
   // Removed first so its close handler does not mark the host offline again.
   connections.delete(hostId);
   conn?.close();
-  expirePermissions((e) => e.hostId === hostId);
+  dropRequestsOf(hostId);
   if (isSshHost(hostId) && isTauri()) void invoke("disconnect_ssh_host", { target: hostId.slice(4) }).catch(() => undefined);
   publish("host/forgotten", { hostId });
 }
@@ -218,7 +217,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     .onRequest(
       MANAGER_METHODS.managerCall,
       (raw: unknown) => raw as ManagerCallParams,
-      (ctx) => runManagerTool(ctx.params),
+      (ctx) => askManagerCall(hostId, ctx.params),
     )
     .onNotification(
       WORKFLOW_NOTIFICATIONS.workflowRunChanged,
@@ -344,7 +343,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     if (connections.get(hostId) !== opened) return;
     connections.delete(hostId);
     // Asks that came over this link died with it; the daemon asks again once a window is back.
-    expirePermissions((e) => e.hostId === hostId);
+    dropRequestsOf(hostId);
     upsertHost(hostId, {
       connection: {
         kind: "offline",
@@ -647,11 +646,11 @@ export function closeSession(sessionId: string): void {
 }
 
 // Dev-only hook so scripts/cdp.ts can drive what a native folder dialog would otherwise block
-// (app/thread-navigation adds selectWorkspace to it).
+// (app/thread-navigation adds selectWorkspace to it, manager/manager-calls runManagerTool).
 if (import.meta.env.DEV) {
   const hook = (window as { __harness?: object }).__harness;
   Object.assign(window, {
-    __harness: { ...hook, addProject, createSession, createTerminal, connectHost, harnessRequest, state: getState, runManagerTool },
+    __harness: { ...hook, addProject, createSession, createTerminal, connectHost, harnessRequest, state: getState },
   });
 }
 
