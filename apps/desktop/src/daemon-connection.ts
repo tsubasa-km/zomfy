@@ -48,7 +48,7 @@ import {
   REMOTE_DEVICE_NOTIFICATIONS,
   type RemoteDevicesSnapshot,
 } from "@zomfy/protocol";
-import { latestTurnEnd } from "./chat-transcript";
+import { latestTurnEnd } from "@/app/transcript-updates";
 import { publish } from "./daemon/events";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";

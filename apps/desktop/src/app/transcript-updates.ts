@@ -1,3 +1,7 @@
+// What a streamed ACP session update does to a thread's transcript (plan step L8): called by the
+// coordinator app/thread-events.ts for the daemon link's events. It moves into features/threads/model
+// once it writes only the threads' own stores (L8b, after L18).
+
 import type * as acp from '@agentclientprotocol/sdk'
 import { WORKFLOW_META,
   CHAT_META,
