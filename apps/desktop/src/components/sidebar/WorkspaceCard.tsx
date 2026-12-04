@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AppWindow, GitBranch, MoreHorizontal, Pin } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
 import { getState, useStore } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { workspaceStatus, type ThreadRecord } from '@/features/threads'
 import {

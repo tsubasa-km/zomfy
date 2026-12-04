@@ -5,7 +5,7 @@ import { Bell, Check, Download, FolderPlus, Globe, Monitor, Moon, Plus, Server, 
 import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { connectHost } from '@/daemon-connection'
 import { useStore } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { useChatAgents } from '@/lib/chat-agents'
 import { setSetting, useSetting, type ThemePreference } from '@/stores/settings-store'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'

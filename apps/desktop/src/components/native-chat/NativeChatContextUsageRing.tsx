@@ -3,7 +3,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import type { ContextUsage } from '@/stores/chat-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { useUsageLimits } from '@/stores/usage-limits-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { ProviderLimits } from '@/components/right-sidebar/session-panel/UsageLimitsSection'

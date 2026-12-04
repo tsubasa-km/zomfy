@@ -1,6 +1,6 @@
 import { REMOTE_DEVICE_METHODS, type DeviceScope, type RemoteDevicesSnapshot } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Phones paired with this computer's daemon (Settings → Devices, docs/specs/mobile/pairing.md).

@@ -59,7 +59,7 @@ import {
   upsertHost,
   type DaemonVerdict
 } from "./session-store";
-import { type HostId, LOCAL_HOST } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { applyHostSettings } from "./stores/host-settings-store";
 import { setTodos } from "./stores/inbox-store";
 import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog-store";

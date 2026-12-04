@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { HARNESS_METHODS, type ChatMcpServer } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 import { connectorsConnecting as connecting, type KnownConnectors } from '@/components/right-sidebar/session-panel/connectors-read'
 

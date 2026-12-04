@@ -46,7 +46,7 @@ import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
 import { startTabSet, workspaceSet } from '@/lib/pane-context'
-import { LOCAL_HOST, type HostId } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import type { ThreadRecord } from '@/features/threads'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }

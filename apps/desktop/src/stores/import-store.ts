@@ -1,5 +1,5 @@
 import type { ImportSourceId } from '@/lib/import-sources'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 
 // The Import dialog (docs/specs/import-dialog.md), openable from anywhere (the sidebar's add menu,

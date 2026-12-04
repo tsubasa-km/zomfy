@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, Pencil, Workflow as WorkflowIcon, X } from 'lucide-react'
 import { HARNESS_METHODS, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { openWorkflows } from '@/stores/workflows-store'
 import {
   DropdownMenu,

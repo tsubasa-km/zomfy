@@ -6,7 +6,7 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { requestAgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { loadDetectedAgents, useDetectedAgents } from '@/lib/detected-agents'
 import { allWorkspaces, useStore } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 /** The "+" menu's agent section (Orca's QuickLaunchAgentMenuItems), listing CLIs found on the workspace's host. */

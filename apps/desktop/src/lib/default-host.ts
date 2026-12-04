@@ -1,5 +1,5 @@
 import { getState } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { getSetting } from '@/stores/settings-store'
 import { sortedHosts } from '@/components/settings/HostsPane'
 

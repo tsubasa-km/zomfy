@@ -1,5 +1,5 @@
 import { useStore } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { setSetting, useSetting, type TerminalRightClick, type TerminalShortcutPolicy } from '@/stores/settings-store'
 import { useHostSettings, updateHostSettings } from '@/stores/host-settings-store'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

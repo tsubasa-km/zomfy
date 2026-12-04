@@ -1,7 +1,7 @@
 import { Bot, Hand } from 'lucide-react'
 import { HARNESS_METHODS, type TerminalInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { t } from '@/i18n/i18n'
 

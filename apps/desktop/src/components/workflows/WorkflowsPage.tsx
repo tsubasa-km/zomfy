@@ -31,7 +31,7 @@ import {
 import { harnessRequest } from '@/daemon-connection'
 import { useWorkflowAgents } from '@/stores/workflow-agents-store'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

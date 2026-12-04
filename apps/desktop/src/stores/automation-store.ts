@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { HARNESS_METHODS, type Automation, type AutomationRun, type AutomationSnapshot } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { useStore } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Each host's daemon owns its automations and broadcasts the whole list after any change; this

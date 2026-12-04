@@ -19,7 +19,7 @@ import {
   floatingWorkspaceId,
   getState
 } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'

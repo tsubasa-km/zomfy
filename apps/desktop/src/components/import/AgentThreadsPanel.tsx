@@ -4,7 +4,7 @@ import { HARNESS_METHODS, chatAgentLabel, type ChatAgentId } from '@zomfy/protoc
 import { importThread, showThread } from '@/chat-actions'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allWorkspaces, useStore, type HostedWorkspace } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { closeImport } from '@/stores/import-store'
 import { folderName, listedThreads, threadGroups, threadPlace, type ImportableThread } from '@/lib/thread-import'
 import { Button } from '@/components/ui/button'

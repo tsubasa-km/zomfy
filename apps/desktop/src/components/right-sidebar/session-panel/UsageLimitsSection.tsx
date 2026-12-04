@@ -1,7 +1,7 @@
 import { LogIn, RefreshCw } from 'lucide-react'
 import { signInToClaude } from '@/chat-actions'
 import type { ProviderUsageLimits, UsageLimitWindow } from '@zomfy/protocol'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { refreshUsageLimits, useUsageLimits } from '@/stores/usage-limits-store'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'

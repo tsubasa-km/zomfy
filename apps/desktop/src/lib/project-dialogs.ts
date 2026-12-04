@@ -1,6 +1,6 @@
 import type { HostingAccountRef } from '@zomfy/protocol'
 import { allProjects, findWorkspace, getState } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { openNewWorkspace } from '@/stores/tasks-store'
 

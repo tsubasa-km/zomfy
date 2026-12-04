@@ -1,6 +1,6 @@
 import { useStore, type HostEntry } from '@/session-store'
 import { updateHostSettings, useHostSettings } from '@/stores/host-settings-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { setSetting, useSetting } from '@/stores/settings-store'
 import { useChatAgents } from '@/lib/chat-agents'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'

@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { HARNESS_METHODS, type HostSettings } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, useStore } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Settings each host's daemon persists under its harness home (`settings.json`). The daemon

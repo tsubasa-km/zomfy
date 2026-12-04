@@ -14,7 +14,7 @@ import {
   setFrontTab,
   wasShownBefore
 } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { applyThreadList, endSend, getThread, getThreads, isTranscriptLoaded, removeThreads, updateTranscript, type ThreadRecord } from '@/features/threads'
 import { carriesOverOpenChats, carryOverOpenChats } from '@/stores/tab-layout-store'
 import { getSetting } from '@/stores/settings-store'

@@ -1,5 +1,5 @@
 import type { HostedProject } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import type { ListedProject } from '@/lib/catalog-projects'
 
 // The Projects page's selection: rows are catalog projects, and an action on them acts on every

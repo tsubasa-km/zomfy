@@ -10,7 +10,7 @@ import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
 import { useDetectedAgents } from '@/lib/detected-agents'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
 import { allWorkspaces, useStore } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // The menu that opens this unmounts on select, so the request goes through a tiny store.

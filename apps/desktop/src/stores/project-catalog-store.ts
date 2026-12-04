@@ -1,7 +1,7 @@
 import { HARNESS_METHODS, locationKey, type CatalogProject, type ProjectLocation } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, subscribeStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { setProjectNameLookup } from '@/components/sidebar/workspace-visibility'
 import { remoteJoins, remoteKey } from '@/lib/catalog-remote-match'
 import { createExternalStore } from './external-store'

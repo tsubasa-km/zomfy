@@ -1,7 +1,6 @@
 import type { CatalogProject } from '@zomfy/protocol'
 import type { HostEntry, HostedProject } from '@/session-store'
-import type { HostId } from '@/features/projects'
-
+import type { HostId } from '@/daemon/hosts'
 // One list of projects across every host: where a project lives is a badge, not a section, so the
 // person picks work rather than machines.
 

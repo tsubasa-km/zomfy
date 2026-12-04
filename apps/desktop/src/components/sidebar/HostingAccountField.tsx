@@ -3,7 +3,7 @@ import { AlertTriangle, ExternalLink, Loader2, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS, type HostingAccount, type HostingAccountRef, type HostingRemoteInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import {
   ACTIVE_ACCOUNT,
   ADD_ACCOUNT,

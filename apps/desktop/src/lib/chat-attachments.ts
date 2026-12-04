@@ -10,7 +10,7 @@ import {
   selectTab,
   selectTerminal
 } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { getThread, getThreads, getTranscript, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'

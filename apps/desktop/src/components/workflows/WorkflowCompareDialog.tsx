@@ -4,7 +4,7 @@ import { HARNESS_METHODS, workflowScorecard, type Workflow, type WorkflowExperim
 import { useWorkflowRuns } from '@/stores/workflow-runs-store'
 import { formatTokens } from './WorkflowRunScorecard'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { upsertWorkflowExperiment } from '@/stores/workflow-experiments-store'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'

@@ -18,7 +18,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
 import { allWorkspaces, useStore } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'

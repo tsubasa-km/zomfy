@@ -1,5 +1,5 @@
 import type { HarnessState, SessionInfo } from '@zomfy/protocol'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { WINDOW_ROLE } from './window-role'
 
 // Each host's last listing (projects, workspaces and chats), so a window starts with the sidebar,

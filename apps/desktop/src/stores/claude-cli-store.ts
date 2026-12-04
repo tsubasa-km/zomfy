@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS, type ClaudeCliStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, useStore } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 import { t } from '@/i18n/i18n'
 

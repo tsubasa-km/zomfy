@@ -1,6 +1,6 @@
 import { HARNESS_METHODS, type TodoItem, type TodoLink, type TodoRequests } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // The inbox panel's open state, and the person's todos as this computer's daemon broadcasts them.

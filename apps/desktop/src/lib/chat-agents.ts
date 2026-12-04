@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allWorkspaces, getState } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import type { ThreadRecord } from '@/features/threads'
 
 // The chat agents each daemon host can run, and why the others can't. Asked of that host, as the

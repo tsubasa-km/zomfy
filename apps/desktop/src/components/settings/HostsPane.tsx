@@ -1,7 +1,7 @@
 import { RefreshCw, Unplug } from 'lucide-react'
 import { connectHost, disconnectHost } from '@/daemon-connection'
 import { useStore, type HostEntry } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SshHostPicker } from '@/components/ssh/SshHostPicker'

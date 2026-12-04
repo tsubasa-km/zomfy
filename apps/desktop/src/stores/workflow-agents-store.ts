@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { HARNESS_METHODS, type WorkflowAgentProfile } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // The agents workflow steps use, defined once per host (its daemon keeps them for every project).

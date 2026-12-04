@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { HARNESS_METHODS, type HostingAccount, type HostingAccountRef } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, selectTerminal, setTerminals, useStore } from '@/session-store'
-import type { HostId } from '@/features/projects'
-
+import type { HostId } from '@/daemon/hosts'
 // The desktop's side of per-project accounts (docs/specs/project-hosting-accounts.md): the accounts
 // a host's daemon lists, which of them fit a remote, and the Select's value for each.
 

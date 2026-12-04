@@ -13,7 +13,7 @@ import {
   START_TAB,
   useStore
 } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { groupOfTab, layoutFor, placeTab, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { setStartProject, useSidebarStore } from '@/stores/sidebar-store'
 import { patchChatSession } from '@/stores/chat-store'

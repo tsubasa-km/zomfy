@@ -3,7 +3,7 @@ import { HARNESS_METHODS, NOT_A_GIT_REPOSITORY, type Project } from '@zomfy/prot
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, getState, setDashboardOpen } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { setHarnessState } from '@/app/host-reactions'
 import { closeSettings } from '@/stores/app-overlay-store'

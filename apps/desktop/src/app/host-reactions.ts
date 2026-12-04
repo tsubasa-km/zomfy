@@ -4,7 +4,7 @@
 
 import type { HarnessState } from '@zomfy/protocol'
 import { batchUpdates, getState, removeHostEntry, updateHarnessState } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/features/projects'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { getThreads, removeThreads } from '@/features/threads'
 
 /** Drops a disconnected host and everything of its from this window; reconnecting brings it back. */

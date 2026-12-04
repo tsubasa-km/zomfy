@@ -1,7 +1,7 @@
 import type { FolderInspection, HostingAccount } from '@zomfy/protocol'
 import type { AddProjectStep } from '@/lib/project-dialogs'
 import type { HostEntry } from '@/session-store'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 
 // The pure parts of the Add a project dialog (docs/specs/add-project-dialog.md).

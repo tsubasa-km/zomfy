@@ -4,7 +4,7 @@ import { isPermissionGranted, requestPermission, sendNotification } from '@tauri
 import { HARNESS_METHODS, type PluginCapabilityKind } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { findWorkspace, getState } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { enabledPlugins, type ActivePluginPanel } from '@/plugins/plugin-registry'
 import {
   PANEL_ACTION_REQUEST_TYPE,

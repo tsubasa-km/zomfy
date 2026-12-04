@@ -1,6 +1,6 @@
 import { Gauge } from 'lucide-react'
 import { findWorkspace, useStore } from '@/session-store'
-import { LOCAL_HOST } from '@/features/projects'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { useUsageLimits } from '@/stores/usage-limits-store'
 import { busiestWindow } from './usage-windows'
