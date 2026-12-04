@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-04
+* **Update**: [Fork a Codex thread](specs/codex-thread-fork.md), done. The tab menu and the prompt row fork a saved Codex conversation over Direct or ACP.
+* **Creation**: [Fork a Codex thread](specs/codex-thread-fork.md), draft.
+
 ## 2026-12-03
 * **Update**: the seven `refactor-*` decisions are accepted as recommended, and the [to-be design](refactor/to-be/design.md) is stable.
 * **Creation**: [To-be design](refactor/to-be/design.md), draft, with seven draft `refactor-*` decisions (vocabulary, daemon structure, desktop structure, client state, protocol, enforcement, order) for the person to decide.

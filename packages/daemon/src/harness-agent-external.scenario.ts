@@ -15,12 +15,15 @@ const home = process.env.ZOMFY_HOME
 if (!home || !process.env.ZOMFY_SCENARIO) throw new Error('Run through harness-agent-external.test.ts, which gives it its own ZOMFY_HOME')
 
 let connection: CodexConnection = 'acp'
+let forkHistory: string | null = null
 mock.module('./chat-agent-launch-specs.ts', () => ({
   ...launchSpecs,
   codexConnection: async () => connection,
   resolveChatAgent: async (agent: ChatAgentId) => ({
     status: 'ready',
-    argv: [process.execPath, join(import.meta.dir, agent === 'codex' && connection === 'app-server' ? 'codex-app-server.fixture.ts' : 'acp-fake-agent.fixture.ts')],
+    argv: agent === 'codex' && forkHistory
+      ? [process.execPath, join(import.meta.dir, 'codex-fork.fixture.ts'), connection, forkHistory]
+      : [process.execPath, join(import.meta.dir, agent === 'codex' && connection === 'app-server' ? 'codex-app-server.fixture.ts' : 'acp-fake-agent.fixture.ts')],
     // Codex offers codex-acp's modes; the other agent (Goose here) offers none.
     env: agent === 'codex' ? { FAKE_ACP_CODEX_MODES: '1' } : {},
     display: 'fake',
@@ -107,6 +110,110 @@ async function say(sessionId: string, text: string): Promise<{ stopReason: strin
 
 const setMode = (sessionId: string, permissionMode: ChatPermissionMode) =>
   request(HARNESS_METHODS.sessionSetOptions, { sessionId, options: { permissionMode } })
+
+const fork = (sessionId: string, fromMessageId?: string) =>
+  request<SessionInfo>(HARNESS_METHODS.sessionFork, { sessionId, ...(fromMessageId ? { fromMessageId } : {}) })
+
+for (const transport of ['acp', 'app-server'] as const) {
+  test(`Codex ${transport} forks the whole conversation or its selected exchange`, async () => {
+    connection = transport
+    forkHistory = join(home, `fork-${transport}.json`)
+    try {
+      const id = await chat('codex', 'acceptEdits')
+      for (const prompt of ['first fact', 'second fact', 'third fact']) await say(id, prompt)
+      if (transport === 'app-server') {
+        await request(HARNESS_METHODS.sessionMove, { sessionId: id, workspaceId: second })
+      } else {
+        // Imported rollouts can predate recorded reply IDs. Their text can still identify a cutoff.
+        const imported = (await sessions.transcript(id)).map((row) =>
+          row.sessionUpdate === 'agent_message_chunk' ? { ...row, messageId: undefined } : row)
+        await sessions.replaceTranscript(id, imported)
+      }
+      const original = await sessions.transcript(id)
+      const selected = original.filter((row) => row.sessionUpdate === 'user_message_chunk')[1]!.messageId!
+
+      const partial = await fork(id, selected)
+      const whole = await fork(id)
+      expect(partial).toMatchObject({
+        agent: 'codex',
+        cwd: sessions.get(id)?.cwd,
+        workspaceId: transport === 'app-server' ? second : first
+      })
+      expect(sessions.get(partial.id)?.options.permissionMode).toBe('acceptEdits')
+      expect(await sessions.transcript(id)).toEqual(original)
+      const copied = await sessions.transcript(partial.id)
+      expect(copied.filter((row) => row.sessionUpdate === 'user_message_chunk')).toHaveLength(2)
+      expect(copied).not.toContainEqual(expect.objectContaining({ content: { type: 'text', text: 'third fact' } }))
+
+      await sessions.flushed()
+      const restored = new SessionRegistry()
+      await restored.load()
+      const ids = [id, partial.id, whole.id].map((id) => restored.get(id)?.agentSessionIds?.codex)
+      expect(ids.every(Boolean)).toBe(true)
+      expect(new Set(ids).size).toBe(3)
+      expect((await say(partial.id, 'recall')).said).toBe('first fact, second fact')
+      expect((await say(whole.id, 'recall')).said).toBe('first fact, second fact, third fact')
+      expect((await say(id, 'recall')).said).toBe('first fact, second fact, third fact')
+    } finally {
+      forkHistory = null
+    }
+  }, 25_000)
+}
+
+test('Direct refuses to publish a fork when the server ignores the cutoff', async () => {
+  connection = 'app-server'
+  const path = join(home, 'fork-old-direct.json')
+  forkHistory = path
+  try {
+    const id = await chat('codex', 'acceptEdits')
+    await say(id, 'ignore cutoff')
+    await say(id, 'later turn')
+    const original = await sessions.transcript(id)
+    const first = original.find((row) => row.sessionUpdate === 'user_message_chunk')!.messageId!
+    const count = sessions.all().length
+    await expect(fork(id, first)).rejects.toThrow('could not fork at the selected exchange')
+    expect(sessions.all()).toHaveLength(count)
+    expect(await sessions.transcript(id)).toEqual(original)
+    expect(Object.keys(await Bun.file(path).json())).toEqual([sessions.get(id)!.agentSessionIds!.codex!])
+
+    sessions.update(id, { status: 'working', turnStartedAt: Date.now() })
+    await expect(fork(id)).rejects.toThrow('Wait for the Codex turn to end')
+    expect(sessions.all()).toHaveLength(count)
+    sessions.update(id, { status: 'idle', turnStartedAt: null })
+  } finally {
+    forkHistory = null
+  }
+}, 15_000)
+
+test('a fork from before an agent switch ends at the selected Codex reply', async () => {
+  connection = 'acp'
+  forkHistory = join(home, 'fork-switch.json')
+  try {
+    const id = await chat('codex', 'acceptEdits')
+    await say(id, 'Codex fact')
+    await request(HARNESS_METHODS.sessionSetAgent, { sessionId: id, agent: 'goose' })
+    await say(id, 'Goose fact')
+    await request(HARNESS_METHODS.sessionSetAgent, { sessionId: id, agent: 'codex' })
+    const [firstPrompt, secondPrompt] = (await sessions.transcript(id)).filter((row) => row.sessionUpdate === 'user_message_chunk')
+    if (!firstPrompt?.messageId || !secondPrompt?.messageId) throw new Error('Expected two recorded prompts')
+    await expect(fork(id, secondPrompt.messageId)).rejects.toThrow('could not identify that exchange')
+    const partial = await fork(id, firstPrompt.messageId)
+    expect((await sessions.transcript(partial.id)).filter((row) => row.sessionUpdate === 'user_message_chunk')).toEqual([firstPrompt])
+    expect((await say(partial.id, 'recall')).said).toBe('Codex fact')
+  } finally {
+    forkHistory = null
+  }
+}, 20_000)
+
+test('an ACP adapter without fork support leaves the source open and creates no thread', async () => {
+  connection = 'acp'
+  const id = await chat('codex', 'acceptEdits')
+  await say(id, 'first fact')
+  const count = sessions.all().length
+  await expect(fork(id)).rejects.toThrow('does not support thread forks')
+  expect(sessions.all()).toHaveLength(count)
+  expect((await say(id, 'still here')).said).toBe('echo: still here')
+}, 15_000)
 
 test('Codex over ACP starts in the chat’s mode and follows a change to plan', async () => {
   connection = 'acp'
