@@ -1,13 +1,14 @@
-// Opening a bot's chats (plan step L14b): these read the thread list and focus a thread, so they live
+// Opening a bot's chats and home files (plan step L14b): these read the thread list and focus a thread, so they live
 // in this coordinator rather than in bots-store, which may not read another store (rule R8). The
 // request that makes a chat stays in bots-store (createBotChat).
 
 import type { Bot } from '@zomfy/protocol'
 import { ensureSessionLoaded } from '@/daemon-connection'
-import { selectSession } from '@/session-store'
+import { openEditorTab, selectSession, selectWorkspace } from '@/session-store'
 import { getThread, getThreads, subscribeThreads } from '@/features/threads'
 import { botChats } from '@/lib/bot-state'
 import { createBotChat } from '@/stores/bots-store'
+import { closeSettings } from '@/stores/app-overlay-store'
 
 /** Brings a chat the daemon just made to the front once this window has heard of it. */
 export function showChatWhenKnown(sessionId: string, timeoutMs = 10_000): Promise<boolean> {
@@ -51,4 +52,11 @@ export async function openBot(bot: Bot): Promise<void> {
     return
   }
   await startBotChat(bot.id)
+}
+
+/** Opens a file of the bot's home (its SOUL.md, MEMORY.md) in an editor tab there, leaving Settings. */
+export function openBotHomeFile(bot: Bot, path: string): void {
+  closeSettings()
+  selectWorkspace(bot.homeWorkspaceId)
+  openEditorTab({ workspaceId: bot.homeWorkspaceId, kind: 'file', path, staged: false })
 }
