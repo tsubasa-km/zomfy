@@ -13,11 +13,24 @@ const cache = new Map<string, { at: number; catalog: Promise<ChatCatalog> }>();
 
 /** Claude's `/` menu and models for a folder; cached, since each probe starts a CLI. */
 export function chatCatalog(cwd: string, refresh = false): Promise<ChatCatalog> {
-  const hit = cache.get(cwd);
+  return cachedCatalog(cwd, refresh, () => probe(cwd));
+}
+
+/** Only models, with the project launch environment, so settings do not wait for a skills scan. */
+export async function claudeProjectModels(cwd: string, env: NodeJS.ProcessEnv): Promise<ChatCatalog["models"]> {
+  const identity = new Bun.CryptoHasher("sha256").update(JSON.stringify(Object.entries(env).sort())).digest("hex");
+  const catalog = await cachedCatalog(`${cwd}\0${identity}`, false, () => probe(cwd, env));
+  return catalog.models;
+}
+
+function cachedCatalog(key: string, refresh: boolean, load: () => Promise<ChatCatalog>): Promise<ChatCatalog> {
+  const hit = cache.get(key);
   if (hit && !refresh && Date.now() - hit.at < FRESH_FOR_MS) return hit.catalog;
-  const catalog = probe(cwd);
-  cache.set(cwd, { at: Date.now(), catalog });
-  catalog.catch(() => cache.delete(cwd));
+  const catalog = load();
+  cache.set(key, { at: Date.now(), catalog });
+  catalog.catch(() => {
+    if (cache.get(key)?.catalog === catalog) cache.delete(key);
+  });
   return catalog;
 }
 
@@ -69,7 +82,7 @@ async function skillNames(session: { reloadSkills(): Promise<{ skills: { name: s
 }
 
 // Why: `initialize` answers the session's `/` surface and models with no API turn (Orca's probe).
-async function probe(cwd: string): Promise<ChatCatalog> {
+async function probe(cwd: string, modelEnv?: NodeJS.ProcessEnv): Promise<ChatCatalog> {
   let release!: () => void;
   const released = new Promise<void>((resolve) => (release = resolve));
   async function* noPrompt(): AsyncGenerator<SDKUserMessage> {
@@ -83,6 +96,7 @@ async function probe(cwd: string): Promise<ChatCatalog> {
       pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
       settingSources: ["user", "project", "local"],
       abortController: abort,
+      ...(modelEnv ? { env: modelEnv, persistSession: false } : {}),
       // Hooks and MCP servers would only slow the answer.
       strictMcpConfig: true,
       settings: { disableAllHooks: true },
@@ -107,7 +121,7 @@ async function probe(cwd: string): Promise<ChatCatalog> {
       ),
     ]);
     // The SDK marks no row as a skill; the skills list it answers separately says which are.
-    const skills = await skillNames(session);
+    const skills = modelEnv ? new Set<string>() : await skillNames(session);
     return {
       models: init.models.map((m) => ({
         value: m.value,

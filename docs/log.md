@@ -3,6 +3,7 @@
 ## 2026-12-04
 * **Update**: [Fork a Codex thread](specs/codex-thread-fork.md), done. The tab menu and the prompt row fork a saved Codex conversation over Direct or ACP.
 * **Creation**: [Fork a Codex thread](specs/codex-thread-fork.md), draft.
+* **Creation**: [Project defaults for new threads](specs/project-thread-defaults.md), done. Each project location can set the starting model and effort for Claude and Codex, and an explicit draft choice applies to its first message.
 
 ## 2026-12-03
 * **Update**: the seven `refactor-*` decisions are accepted as recommended, and the [to-be design](refactor/to-be/design.md) is stable.

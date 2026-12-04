@@ -759,5 +759,15 @@ export const CHAT: Record<string, string> = {
   'No skills or connectors': 'スキルもコネクタもありません',
   'Nothing to mention yet': 'まだメンションできるものがありません',
   'That worktree is gone.': 'そのワークツリーはもうありません。',
-  'No worktree has that branch checked out.': 'そのブランチをチェックアウトしているワークツリーはありません。'
+  'No worktree has that branch checked out.': 'そのブランチをチェックアウトしているワークツリーはありません。',
+  'Agent default': 'エージェントの既定値',
+  Minimal: '最小',
+  'Could not load models for this agent.': 'このエージェントのモデル候補を取得できませんでした。',
+  'This choice is unavailable. Pick another or use the agent default.': 'この値は利用できません。別の値かエージェントの既定値を選んでください。',
+  'The starting model or effort is unavailable. Pick another or use the agent default.': '開始時のモデルか推論レベルが利用できません。別の値かエージェントの既定値を選んでください。',
+  'This model does not support Auto permissions. Choose a different model or permission mode.': 'このモデルは自動承認に対応していません。モデルか権限モードを選び直してください。',
+  'Could not check the starting model and effort. Try again or use the agent default.': '開始時のモデルと推論レベルを確認できませんでした。再試行するかエージェントの既定値を使ってください。',
+  'Use agent defaults': 'エージェントの既定値を使う',
+  'Reset to project defaults': 'プロジェクトの既定値に戻す',
+  'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…'
 }

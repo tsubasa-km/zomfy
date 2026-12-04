@@ -1,4 +1,4 @@
-import { isChatAgentId, type ChatAgentId, type ChatEffort, type ChatPermissionMode, type SessionOptions } from '@zomfy/protocol'
+import { isChatAgentId, type ChatAgentId, type ChatEffort, type ChatPermissionMode, type SessionOptions, type ThreadModelOptions } from '@zomfy/protocol'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { getSetting, useSetting } from './settings-store'
 import { createExternalStore } from './external-store'
@@ -53,6 +53,8 @@ export interface NewThreadStart {
   agent: ChatAgentId
   /** Claude's options; an ACP agent brings its own once its session opens. */
   options: SessionOptions
+  /** The model and effort displayed for a draft using project defaults, including an explicit clear. */
+  threadOptions?: ThreadModelOptions
 }
 
 function resolve(choices: NewThreadChoices): NewThreadStart {
