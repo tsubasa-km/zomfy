@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-// Codemod for Move Function steps (docs/refactor/plan/threads-store.md, L13 and L14b): after functions
-// moved from one desktop module to another, every file that imported them from the old module imports
-// them from the new one.
+// Codemod for Move Function steps (docs/refactor/plan/threads-store.md: L9a, L13, L14, L14b): after
+// functions moved from one desktop module to another, every file that imported them from the old module
+// imports them from the new one. It finds the importers itself, so none is missed by a hand-made list.
 //
 //   bun scripts/codemods/move-named-imports.ts <from> <to> <name>[,<name>...]
 //
@@ -11,10 +11,13 @@
 // `@/app/thread-navigation`). An import of `from` by a relative path is matched too. In each file under
 // apps/desktop/src and apps/desktop/tests, the named imports in `names` (aliases kept, `type` imports
 // included) leave the `from` import, which is removed when nothing is left in it, and join an import of
-// `to`, added after it when the file has none. The module `to` itself is left alone. Prints each file
-// it changed.
+// `to`, added after it when the file has none, written in the file's own quotes and semicolons. The
+// module `to` itself is left alone. Prints each file it changed.
+//
+// Reads through a namespace (`import * as ss`, or `const ss = await import(...)` as the replay scenario
+// does) are not rewritten: a file with one that mentions a moved name is listed, to fix by hand.
 
-import { Project, type SourceFile } from 'ts-morph'
+import { Node, Project, SyntaxKind, type SourceFile } from 'ts-morph'
 import { join, relative, resolve, sep } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..', '..')
@@ -44,8 +47,21 @@ const project = new Project({ tsConfigFilePath: join(DESKTOP, 'tsconfig.json'), 
 const glob = (...parts: string[]) => join(...parts).split(sep).join('/')
 project.addSourceFilesAtPaths([glob(SRC, '**/*.{ts,tsx}'), glob(DESKTOP, 'tests', '**/*.{ts,tsx}')])
 
+/** A namespace or dynamic import of `from` in a file that mentions one of the moved names. */
+function namespaceRead(file: SourceFile): boolean {
+  const namespace = file.getImportDeclarations().some((d) => d.getNamespaceImport() && target(file, d.getModuleSpecifierValue()) === fromPath)
+  const dynamic = file.getDescendantsOfKind(SyntaxKind.CallExpression).some((call) => {
+    const [arg] = call.getArguments()
+    return call.getExpression().getKind() === SyntaxKind.ImportKeyword && arg !== undefined && Node.isStringLiteral(arg) && withoutExt(target(file, arg.getLiteralValue()) ?? '') === fromPath
+  })
+  if (!namespace && !dynamic) return false
+  return file.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression).some((p) => names.has(p.getName()))
+}
+
+const byHand: string[] = []
 for (const file of project.getSourceFiles()) {
   if (withoutExt(resolve(file.getFilePath())) === toPath) continue
+  if (namespaceRead(file)) byHand.push(relative(ROOT, file.getFilePath()))
   const imports = file.getImportDeclarations()
   const source = imports.find((d) => target(file, d.getModuleSpecifierValue()) === fromPath)
   if (!source) continue
@@ -61,9 +77,8 @@ for (const file of project.getSourceFiles()) {
   if (dest) dest.addNamedImports(specs)
   else {
     // Written in the file's own style: its quotes and whether it ends statements with semicolons.
-    const text = source.getText()
-    const quote = text.includes('"') ? '"' : "'"
-    const semi = text.trimEnd().endsWith(';') ? ';' : ''
+    const quote = source.getModuleSpecifier().getText()[0]
+    const semi = source.getText().trimEnd().endsWith(';') ? ';' : ''
     const named = specs.map((s) => `${s.isTypeOnly ? 'type ' : ''}${s.name}${s.alias ? ` as ${s.alias}` : ''}`).join(', ')
     file.insertStatements(source.getChildIndex() + 1, `import { ${named} } from ${quote}${to}${quote}${semi}`)
   }
@@ -72,3 +87,4 @@ for (const file of project.getSourceFiles()) {
 }
 
 await project.save()
+for (const path of byHand) console.log(`${path}: reads ${from} through a namespace or dynamic import; fix by hand`)
