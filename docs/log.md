@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-04
+* **Creation**: [Project defaults for new threads](specs/project-thread-defaults.md), done. Each project location can set the starting model and effort for Claude and Codex, and an explicit draft choice applies to its first message.
+
 ## 2026-12-03
 * **Update**: the seven `refactor-*` decisions are accepted as recommended, and the [to-be design](refactor/to-be/design.md) is stable.
 * **Creation**: [To-be design](refactor/to-be/design.md), draft, with seven draft `refactor-*` decisions (vocabulary, daemon structure, desktop structure, client state, protocol, enforcement, order) for the person to decide.

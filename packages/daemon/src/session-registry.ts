@@ -8,6 +8,7 @@ import {
   type CodexConnection,
   type SessionInfo,
   type SessionOptions,
+  type ThreadModelOptions,
   type TurnEndMeta
 } from '@zomfy/protocol'
 import { log } from './log.ts'
@@ -32,6 +33,8 @@ export interface SessionRecord extends SessionInfo {
    */
   codexThreadConnection?: CodexConnection
   options: SessionOptions
+  /** Codex's requested starting values, consumed once the agent has applied them. */
+  initialModelOptions?: ThreadModelOptions
   /** Context the next turn's prompt starts with, unseen in the transcript (a side chat's seed). */
   seedContext?: string | null
   /**
@@ -157,6 +160,7 @@ export class SessionRegistry {
           | 'botFrom'
           | 'agentSessionIds'
           | 'agentState'
+          | 'initialModelOptions'
           | 'importedFrom'
           | 'lastActivityAt'
           | 'connectors'
@@ -334,6 +338,7 @@ export function publicInfo(record: SessionRecord): SessionInfo {
     autoTitleSource: _autoTitleSourceHidden,
     modeForEveryAgent: _modeHidden,
     autoResumeOff: _autoResumeOffHidden,
+    initialModelOptions: _initialModelOptionsHidden,
     ...info
   } = record
   return info

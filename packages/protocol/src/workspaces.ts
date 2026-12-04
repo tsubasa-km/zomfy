@@ -1,4 +1,5 @@
 import type { HostingAccountRef, HostingRemoteInfo } from './hosting'
+import type { ProjectThreadAgent, ProjectThreadCatalog, ProjectThreadDefaults } from './sessions'
 
 export type ProjectKind = 'git' | 'folder'
 
@@ -45,6 +46,8 @@ export interface Project {
   claudeChrome?: boolean
   /** The GitHub or GitLab account Zomfy, agents and git use for the project's remote; unset is the CLI's active one. Newer daemons only. */
   hostingAccount?: HostingAccountRef
+  /** Starting model and effort for regular new threads on this project location. */
+  threadDefaults?: ProjectThreadDefaults
   /**
    * More repositories or folders of the project, beside its own folder (docs/specs/multi-repo-projects.md).
    * Unset or empty: a one-repository project, as before. Newer daemons only.
@@ -117,7 +120,7 @@ export interface ProjectGroup {
 
 /** null (or '') clears a field; JSON drops undefined, so it cannot. */
 export type ProjectPatch = {
-  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo']?: Project[K] | null
+  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults']?: Project[K] | null
 }
 
 export interface Workspace {
@@ -386,7 +389,8 @@ export const WORKSPACE_METHODS = {
   workspaceFreeSpace: '_harness/workspaces/freeSpace',
   leftoverRemove: '_harness/workspaces/leftoverRemove',
   cleanupLastRun: '_harness/workspaces/cleanupLastRun',
-  projectInspectFolder: '_harness/projects/inspectFolder'
+  projectInspectFolder: '_harness/projects/inspectFolder',
+  projectThreadCatalog: '_harness/projects/threadCatalog'
 } as const
 
 export interface WorkspaceRequests {
@@ -457,4 +461,8 @@ export interface WorkspaceRequests {
   [WORKSPACE_METHODS.cleanupLastRun]: { params: Record<string, never>; result: CleanupRun | null }
   /** Newer daemons only. */
   [WORKSPACE_METHODS.projectInspectFolder]: { params: { path: string }; result: FolderInspection }
+  [WORKSPACE_METHODS.projectThreadCatalog]: {
+    params: { projectId: string; agent: ProjectThreadAgent; model: string | null }
+    result: ProjectThreadCatalog
+  }
 }
