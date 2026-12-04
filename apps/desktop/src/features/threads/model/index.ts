@@ -26,3 +26,4 @@ export {
   updateTranscript,
 } from './thread-writes'
 export { latestTurnEnd, workspaceStatus } from './status'
+export { applyChatUpdate } from './transcript-updates'

@@ -1,5 +1,6 @@
 export type { ChatImage, ThreadItem, ThreadRecord } from './model'
 export {
+  applyChatUpdate,
   getThread,
   getThreads,
   getTranscript,
