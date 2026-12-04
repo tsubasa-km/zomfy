@@ -5,7 +5,7 @@
 // in subscription order, so a publish has the same effect, at the same moment, as the call it replaced.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS, type HarnessState, type SessionInfo } from '@zomfy/protocol'
+import { HARNESS_NOTIFICATIONS, MANAGER_METHODS, TURN_RECOVERY_NOTIFICATIONS, type HarnessState, type ManagerCallParams, type SessionInfo } from '@zomfy/protocol'
 
 export interface DaemonEvents {
   /** A host's thread list: broadcast when it changes, and answered when the window connects. */
@@ -26,6 +26,8 @@ export interface DaemonEvents {
   'host/forgotten': { hostId: string }
   /** A host resumed a chat on its own (a usage limit reset). */
   [TURN_RECOVERY_NOTIFICATIONS.autoResumed]: { sessionId: string }
+  /** A manager agent on a host called a tool this window runs; answerManagerCall(requestId, …) replies. */
+  [MANAGER_METHODS.managerCall]: { hostId: string; requestId: string; params: ManagerCallParams }
 }
 
 export type DaemonEvent = keyof DaemonEvents
