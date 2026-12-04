@@ -4,6 +4,7 @@ import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId } from '@zomfy/pro
 import { ensureSessionLoaded } from '@/daemon-connection'
 import { useStore, type ChatImage } from '@/session-store'
 import { getThreads, useThreads, useTranscriptWith } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { mainChatOf, sendToMainChat, sideChatOf, startSideChat } from '@/side-chat-actions'
 import { submitPrompt } from '@/chat-actions'
 import { patchChatSession } from '@/stores/chat-store'
@@ -17,12 +18,13 @@ import { t } from '@/i18n/i18n'
 // that sees the main chat's latest messages and leaves that conversation alone.
 
 export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
-  const sessions = useThreads((threads) => threads)
   const activeTabs = useStore((s) => s.activeSessionByWorkspace)
-  const side = sideChatOf(sessions, workspaceId)
-  const main = mainChatOf(sessions, activeTabs, workspaceId)
-  // The chat this side chat was opened beside, while it is still open.
-  const anchor = (side?.sideOf && sessions.find((s) => s.id === side.sideOf)) || main
+  const { side, main, anchor } = useThreads((threads) => {
+    const side = sideChatOf(threads, workspaceId)
+    const main = mainChatOf(threads, activeTabs, workspaceId)
+    // The chat this side chat was opened beside, while it is still open.
+    return { side, main, anchor: (side?.sideOf && threads.find((s) => s.id === side.sideOf)) || main }
+  }, shallowEqual)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // "New side chat" shows an empty box; the old side chat closes once the new one starts.

@@ -61,19 +61,12 @@ import {
   batchUpdates,
   batchUntilFrame,
   beginSend,
-  endSend,
-  forgetHost,
   getState,
   whenState,
   hostLabel,
   markLoaded,
-  mergeSessions,
-  onSessionTransition,
   rememberHost,
-  removeSession,
   selectTerminal,
-  selectWorkspace,
-  setHarnessState,
   setTerminals,
   updateThreadRecord,
   updateTranscript,
@@ -82,6 +75,8 @@ import {
   type DaemonVerdict,
   type HostId,
 } from "./session-store";
+import { selectWorkspace } from "@/app/thread-navigation";
+import { forgetHost, setHarnessState } from "@/app/host-reactions";
 import { applyHostSettings } from "./stores/host-settings-store";
 import { getSetting } from "./stores/settings-store";
 import { setTodos } from "./stores/inbox-store";
@@ -92,6 +87,7 @@ import { setChatAgents } from "./lib/chat-agents";
 import { runManagerTool } from "./manager/manager-tool-runner";
 import { applyAutomationSnapshot } from "./stores/automation-store";
 import { notifyAutoResumed } from "./agent-notifications";
+import { applySessionList, finishSend, onSessionTransition, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
 import { applyBotsNotification, startBots } from "./stores/bots-store";
@@ -331,7 +327,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     .onNotification(
       HARNESS_NOTIFICATIONS.sessionsChanged,
       (raw: unknown) => raw as SessionInfo[],
-      (ctx) => mergeSessions(hostId, ctx.params),
+      (ctx) => applySessionList(hostId, ctx.params),
     )
     .onNotification(
       HARNESS_NOTIFICATIONS.terminalsChanged,
@@ -416,7 +412,7 @@ async function openConnection(hostId: HostId): Promise<void> {
     ]);
     batchUpdates(() => {
       setHarnessState(hostId, harness);
-      mergeSessions(hostId, sessions);
+      applySessionList(hostId, sessions);
       setTerminals(hostId, terminals);
       upsertHost(hostId, { shells, connection: { kind: "connected", url: info.url } });
     });
@@ -687,7 +683,7 @@ export function closeSession(sessionId: string): void {
   const session = getState().sessions.find((s) => s.id === sessionId);
   if (!session) return;
   for (const t of getState().terminals) if (t.inline?.sessionId === sessionId) closeTerminal(t.id);
-  removeSession(sessionId);
+  removeThread(sessionId);
   void harnessRequest(HARNESS_METHODS.sessionClose, { sessionId }, session.hostId).catch(() => undefined);
 }
 
@@ -716,7 +712,7 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
   } catch (error) {
     const text = t("{error}: not sent. Your message is back in the box.", { error: describeError(error) });
     batchUpdates(() => {
-      endSend(sessionId, send, "not-sent");
+      finishSend(sessionId, send, "not-sent");
       updateTranscript(sessionId, (items) => [...items, { kind: "notice", text, severity: "error" }]);
     });
     return false;
@@ -733,13 +729,13 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
     // No turn ran for it (its conversation is open in a Claude terminal, the chat is a split's helper
     // at work, or it was stopped while waiting on a merge): the message goes back into the box.
     if (promptNotSent(reply._meta)) {
-      endSend(sessionId, send, "not-sent");
+      finishSend(sessionId, send, "not-sent");
       return false;
     }
-    endSend(sessionId, send, "replied");
+    finishSend(sessionId, send, "replied");
   } catch (error) {
     // The link dropped, not the turn: it goes on there, and the reconnect replays what it did.
-    endSend(sessionId, send, conn.signal.aborted ? "replied" : "failed");
+    finishSend(sessionId, send, conn.signal.aborted ? "replied" : "failed");
     if (conn.signal.aborted) return true;
     // The daemon records a failed turn's error before replying; only a failure to reach it is new.
     updateTranscript(sessionId, (items) =>
