@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import * as acp from "@agentclientprotocol/sdk";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,6 +27,9 @@ import { RemoteGateway } from "./remote-gateway.ts";
 // The daemon's side of the phone relay against an in-process fake relay: device keys reach the Hub
 // through the host, the end-to-end handshake, ACP through the channel with the device's scopes,
 // replays, revoke, pairing through the relay, and the link dropping (docs/specs/mobile/relay.md).
+// Each test pairs, links and runs a handshake over real sockets; on a busy machine that can pass
+// bun's 5 s (the preload's default reaches only the first file of a run).
+setDefaultTimeout(30_000);
 
 const cleanups: Array<() => unknown> = [];
 afterEach(async () => {

@@ -36,6 +36,8 @@ export interface LspManagerOptions {
   serversFor?: (languageId: string, editorLanguageId: string, path: string) => Promise<ServingServer[]>
   resolve?: (server: ServingServer, workspaceRoot: string, relativePath: string) => Promise<ResolvedLspServer>
   timings?: Partial<LspTimings>
+  /** The clock windows' last calls are measured on; a stand-in for tests. */
+  now?: () => number
 }
 
 const MAX_EXTERNAL_BYTES = 2 * 1024 * 1024
@@ -185,8 +187,12 @@ export class LanguageServerManager {
     }
   }
 
+  private now(): number {
+    return (this.options.now ?? Date.now)()
+  }
+
   private touch(clientId: string): void {
-    this.clients.set(clientId, Date.now())
+    this.clients.set(clientId, this.now())
     if (this.sweeper) return
     this.sweeper = setInterval(() => this.sweep(), Math.max(50, Math.min(30_000, this.timings.clientTtlMs / 3)))
     ;(this.sweeper as { unref?: () => void }).unref?.()
@@ -194,7 +200,7 @@ export class LanguageServerManager {
 
   /** A window that closed or reloaded never says so; its servers go when it has been silent too long. */
   private sweep(): void {
-    const now = Date.now()
+    const now = this.now()
     for (const [clientId, seen] of this.clients) {
       if (now - seen < this.timings.clientTtlMs) continue
       this.clients.delete(clientId)
