@@ -668,10 +668,9 @@ export async function promptSession(
   }
 }
 
-export function cancelTurn(sessionId: string): void {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return;
-  void connections.get(session.hostId)?.agent.notify(acp.methods.agent.session.cancel, { sessionId });
+/** Asks the host to stop a session's turn, when this window has a link to it (the threads' api: cancelTurn). */
+export function cancelSession(hostId: HostId, sessionId: string): void {
+  void connections.get(hostId)?.agent.notify(acp.methods.agent.session.cancel, { sessionId });
 }
 
 async function requestPermission(

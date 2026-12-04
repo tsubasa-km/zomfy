@@ -3,11 +3,11 @@
 // change reported, the front tab moving, terminals closing with a thread) are app/thread-actions'.
 
 import { HARNESS_METHODS } from '@zomfy/protocol'
-import { harnessRequest } from '@/daemon-connection'
+import { cancelSession, harnessRequest } from '@/daemon-connection'
 import { settlePermission } from '@/daemon/window-requests'
 import { updateTranscript } from '@/session-store'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
-import { getThreads, getTranscript } from '../model'
+import { getThread, getThreads, getTranscript } from '../model'
 
 /** Tells the thread's host to close it; the window has already let it go. */
 export function requestCloseThread(sessionId: string, hostId: string): void {
@@ -26,4 +26,10 @@ export function answerPermission(requestId: string, optionId: string | null, ans
     updateTranscript(s.id, (items) => items.map((i) => (i.kind === 'permission' && i.requestId === requestId ? { ...i, chosen: EXPIRED_APPROVAL } : i)))
   }
   return false
+}
+
+/** Stops the thread's running turn; the host records it (a "Stopped" row that offers Continue). */
+export function cancelTurn(sessionId: string): void {
+  const session = getThread(sessionId)
+  if (session) cancelSession(session.hostId, sessionId)
 }

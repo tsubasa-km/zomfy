@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type SessionInfo, type SessionOptions, type TurnResumeKind } from '@zomfy/protocol'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
 import { keepTab } from '@/stores/tab-layout-store'
-import { cancelTurn, continueChatInTerminal, ensureSessionLoaded, harnessRequest, openClaudeSignIn, reloadSessionTranscript } from '@/daemon-connection'
+import { continueChatInTerminal, ensureSessionLoaded, harnessRequest, openClaudeSignIn, reloadSessionTranscript } from '@/daemon-connection'
 import { sendPrompt } from '@/app/thread-actions'
 import {
   addSession,
@@ -14,7 +14,7 @@ import {
   type Session
 } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
-import { getThread, getThreads } from '@/features/threads'
+import { getThread, getThreads, cancelTurn } from '@/features/threads'
 import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {
   chatSession,
