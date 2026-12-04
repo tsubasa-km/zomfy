@@ -6,7 +6,6 @@ import {
   AUTOMATION_NOTIFICATIONS,
   CHAT_AGENT_NOTIFICATIONS,
   HARNESS_METHODS,
-  promptNotSent,
   HARNESS_NOTIFICATIONS,
   LSP_NOTIFICATIONS,
   type LspEvent,
@@ -46,7 +45,6 @@ import {
   REMOTE_DEVICE_NOTIFICATIONS,
   type RemoteDevicesSnapshot,
 } from "@zomfy/protocol";
-import { latestTurnEnd } from "@/app/transcript-updates";
 import { publish } from "./daemon/events";
 import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, settlePermission } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
@@ -58,16 +56,13 @@ import {
   allProjects,
   findWorkspace,
   batchUpdates,
-  beginSend,
   getState,
   whenState,
   hostLabel,
   rememberHost,
   selectTerminal,
   setTerminals,
-  updateTranscript,
   upsertHost,
-  type ChatImage,
   type DaemonVerdict,
   type HostId,
 } from "./session-store";
@@ -79,7 +74,6 @@ import { noteRunChange, offerInterruptedRuns } from "./lib/run-interruptions";
 import { upsertWorkflowExperiment } from "./stores/workflow-experiments-store";
 import { setChatAgents } from "./lib/chat-agents";
 import { applyAutomationSnapshot } from "./stores/automation-store";
-import { finishSend, removeThread } from "@/app/thread-reactions";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
 import { applyBotsNotification, startBots } from "./stores/bots-store";
@@ -120,7 +114,8 @@ function scheduleReconnect(hostId: HostId): void {
   );
 }
 
-function describeError(error: unknown): string {
+/** A link failure as the window says it (a notice in the chat). */
+export function describeError(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof Event !== "undefined" && error instanceof Event) return t("Could not reach the daemon");
   return String(error);
@@ -637,14 +632,6 @@ export function closeTerminal(terminalId: string): void {
   void harnessRequest(HARNESS_METHODS.terminalClose, { terminalId }, terminal.hostId).catch(() => undefined);
 }
 
-export function closeSession(sessionId: string): void {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return;
-  for (const t of getState().terminals) if (t.inline?.sessionId === sessionId) closeTerminal(t.id);
-  removeThread(sessionId);
-  void harnessRequest(HARNESS_METHODS.sessionClose, { sessionId }, session.hostId).catch(() => undefined);
-}
-
 // Dev-only hook so scripts/cdp.ts can drive what a native folder dialog would otherwise block
 // (app/thread-navigation adds selectWorkspace to it, manager/manager-calls runManagerTool).
 if (import.meta.env.DEV) {
@@ -660,49 +647,25 @@ import.meta.hot?.dispose(() => {
   connections.clear();
 });
 
-/** False when the host could not be reached, so nothing was sent; the caller gives the text back. */
-export async function sendPrompt(sessionId: string, text: string, images: ChatImage[] = []): Promise<boolean> {
-  const session = getState().sessions.find((s) => s.id === sessionId);
-  if (!session) return false;
-  // The daemon echoes the prompt back as a user_message_chunk and owns the status once it reports the turn.
-  const send = beginSend(sessionId);
+/**
+ * A prompt over its host's link (app/thread-actions sends it). `reached: false` when no link could be
+ * had and nothing was sent; otherwise the reply, or the failure and whether the link dropped meanwhile.
+ */
+export async function promptSession(
+  hostId: HostId,
+  request: acp.PromptRequest,
+): Promise<{ reached: false; error: unknown } | { reached: true; reply: acp.PromptResponse } | { reached: true; error: unknown; linkDropped: boolean }> {
   let conn: acp.ClientConnection;
   try {
-    conn = await requireConnection(session.hostId);
+    conn = await requireConnection(hostId);
   } catch (error) {
-    const text = t("{error}: not sent. Your message is back in the box.", { error: describeError(error) });
-    batchUpdates(() => {
-      finishSend(sessionId, send, "not-sent");
-      updateTranscript(sessionId, (items) => [...items, { kind: "notice", text, severity: "error" }]);
-    });
-    return false;
+    return { reached: false, error };
   }
   try {
-    // A Stop is recorded by the daemon (a "Stopped" row that offers Continue).
-    const reply = await conn.agent.request(acp.methods.agent.session.prompt, {
-      sessionId,
-      prompt: [
-        ...images.map((image): acp.ContentBlock => ({ type: "image", data: image.data, mimeType: image.mimeType })),
-        ...(text ? [{ type: "text" as const, text }] : []),
-      ],
-    });
-    // No turn ran for it (its conversation is open in a Claude terminal, the chat is a split's helper
-    // at work, or it was stopped while waiting on a merge): the message goes back into the box.
-    if (promptNotSent(reply._meta)) {
-      finishSend(sessionId, send, "not-sent");
-      return false;
-    }
-    finishSend(sessionId, send, "replied");
+    return { reached: true, reply: await conn.agent.request(acp.methods.agent.session.prompt, request) };
   } catch (error) {
-    // The link dropped, not the turn: it goes on there, and the reconnect replays what it did.
-    finishSend(sessionId, send, conn.signal.aborted ? "replied" : "failed");
-    if (conn.signal.aborted) return true;
-    // The daemon records a failed turn's error before replying; only a failure to reach it is new.
-    updateTranscript(sessionId, (items) =>
-      latestTurnEnd(items) ? items : [...items, { kind: "notice", text: describeError(error), severity: "error" }],
-    );
+    return { reached: true, error, linkDropped: conn.signal.aborted };
   }
-  return true;
 }
 
 export function cancelTurn(sessionId: string): void {

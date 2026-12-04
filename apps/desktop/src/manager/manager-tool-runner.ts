@@ -13,9 +13,9 @@ import {
   answerPermission,
   createSession,
   ensureSessionLoaded,
-  harnessRequest,
-  sendPrompt
+  harnessRequest
 } from '@/daemon-connection'
+import { sendPrompt } from '@/app/thread-actions'
 import {
   allProjects,
   allWorkspaces,

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, Send } from 'lucide-react'
-import { createSession, sendPrompt } from '@/daemon-connection'
+import { createSession } from '@/daemon-connection'
+import { sendPrompt } from '@/app/thread-actions'
 import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'

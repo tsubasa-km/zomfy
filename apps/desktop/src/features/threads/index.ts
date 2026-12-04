@@ -13,3 +13,4 @@ export {
   useTranscriptWith,
   workspaceStatus,
 } from './model'
+export { requestCloseThread } from './api'

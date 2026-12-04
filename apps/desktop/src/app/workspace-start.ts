@@ -3,7 +3,8 @@
 // than code in the dialog that made the workspace.
 
 import type { ChatAgentId, CreateWorkspaceResult } from '@zomfy/protocol'
-import { createSession, sendPrompt } from '@/daemon-connection'
+import { createSession } from '@/daemon-connection'
+import { sendPrompt } from '@/app/thread-actions'
 import { selectTerminal } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
 
