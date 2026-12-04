@@ -16,6 +16,8 @@ export interface ReportedTurn {
 export interface PendingSend {
   /** Which send this is: a later send to the same chat takes its place. */
   token: symbol
+  /** An ask (an approval the host requested) shows needs-you over what it started on. */
+  asks?: true
   /** Shown as the turn's start; null once the request failed to reach the host. */
   sentAt: number | null
   /** While the request is in flight, a host report of a turn that is not running is held back. */
@@ -36,15 +38,24 @@ export function startResume(sentAt: number, current?: PendingSend): PendingSend 
   return { token: Symbol('resume'), sentAt, holdsReports: false, heard: false, ...previousOf(current) }
 }
 
+/**
+ * The host asked for an approval: the thread shows needs-you, with the turn clock it showed, until the
+ * host's next report of any kind; what was pending under it carries on beneath.
+ */
+export function startAsk(turnStartedAt: number | null, current?: PendingSend): PendingSend {
+  return { token: Symbol('ask'), asks: true, sentAt: turnStartedAt, holdsReports: false, heard: false, ...(current ? { previous: current } : {}) }
+}
+
 function previousOf(current: PendingSend | undefined): { previous?: PendingSend } {
   if (!current) return {}
   const { previous: _, ...rest } = current
   return { previous: rest }
 }
 
-/** What a thread shows: working while something is pending, else what the host reported. */
+/** What a thread shows: needs-you while an ask is pending, working while a send is, else what the host reported. */
 export function shownTurn(reported: ReportedTurn, pending: PendingSend | undefined): ReportedTurn {
-  return pending ? { status: 'working', turnStartedAt: pending.sentAt } : reported
+  if (!pending) return reported
+  return { status: pending.asks ? 'needs-you' : 'working', turnStartedAt: pending.sentAt }
 }
 
 /** A thread as shown: its record, with the pending send's turn over the reported one. */
@@ -54,6 +65,8 @@ export function withPendingSend<T extends ReportedTurn>(record: T, pending: Pend
 
 /** A host report arrived: the pending send it ends (undefined), or the one that still holds. */
 export function afterReport(pending: PendingSend | undefined, reported: ReportedTurn): PendingSend | undefined {
+  // The report takes the ask's place; a send beneath it may still hold the report back.
+  if (pending?.asks) return afterReport(pending.previous, reported)
   if (!pending || !pending.holdsReports) return undefined
   if (reported.status === 'working' || reported.status === 'needs-you') return undefined
   return pending.heard ? pending : { ...pending, heard: true }
@@ -87,4 +100,23 @@ export function afterRequest(pending: PendingSend, outcome: 'not-sent' | 'replie
   if (outcome === 'not-sent') return pending.previous && { ...pending.previous, sentAt: null }
   if (pending.heard) return undefined
   return { ...pending, sentAt: outcome === 'failed' ? null : pending.sentAt, holdsReports: false }
+}
+
+/**
+ * The request `token` stands for settled (afterRequest), whether its send is the pending one or lies
+ * under an ask. Under an ask, a report it held back or a send the host did not take replaces the ask,
+ * as it replaced the thread's status; otherwise the ask stays, its clock stopped by a failure.
+ * Pending sends of other requests come back unchanged.
+ */
+export function afterSettled(
+  pending: PendingSend | undefined,
+  token: symbol,
+  outcome: 'not-sent' | 'replied' | 'failed'
+): PendingSend | undefined {
+  if (!pending) return undefined
+  if (pending.token === token) return afterRequest(pending, outcome)
+  if (!pending.asks || pending.previous?.token !== token) return pending
+  const under = afterRequest(pending.previous, outcome)
+  if (outcome === 'not-sent' || !under) return under
+  return { ...pending, sentAt: outcome === 'failed' ? null : pending.sentAt, previous: under }
 }

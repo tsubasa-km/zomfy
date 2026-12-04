@@ -60,6 +60,7 @@ import {
   findWorkspace,
   batchUpdates,
   batchUntilFrame,
+  beginAsk,
   beginSend,
   getState,
   whenState,
@@ -68,7 +69,6 @@ import {
   rememberHost,
   selectTerminal,
   setTerminals,
-  updateThreadRecord,
   updateTranscript,
   upsertHost,
   type ChatImage,
@@ -780,7 +780,7 @@ async function requestPermission(
   if (askId && resolvedAsks.has(`${hostId} ${askId}`)) return { outcome: { outcome: "cancelled" } };
   const requestId = crypto.randomUUID();
   batchUpdates(() => {
-    updateThreadRecord(params.sessionId, { status: "needs-you" });
+    beginAsk(params.sessionId);
     updateTranscript(params.sessionId, (items) => [
       ...items,
       {

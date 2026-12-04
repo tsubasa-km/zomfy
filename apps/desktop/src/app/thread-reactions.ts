@@ -89,6 +89,6 @@ export function finishSend(id: string, token: symbol, outcome: 'not-sent' | 'rep
   const before = getThread(id)
   endSend(id, token, outcome)
   const after = getThread(id)
-  if (outcome === 'not-sent' || before?.status !== 'working' || !after || after.status === 'working') return
-  report([{ session: after, from: 'working', to: after.status }])
+  if (outcome === 'not-sent' || !before || !after || before.status === after.status) return
+  report([{ session: after, from: before.status, to: after.status }])
 }

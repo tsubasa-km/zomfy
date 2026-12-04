@@ -11,7 +11,7 @@ import type {
 } from '@zomfy/protocol'
 import { shownTitle } from '@/lib/thread-title'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { afterReports, afterRequest, startResume, startSend, type PendingSend } from '@/lib/pending-send'
+import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
   groupOfTab,
   keepTab,
@@ -639,8 +639,14 @@ export function beginSend(id: string, kind: 'send' | 'resume' = 'send'): symbol 
  */
 export function endSend(id: string, token: symbol, outcome: 'not-sent' | 'replied' | 'failed'): void {
   const pending = state.pendingSends[id]
-  if (pending?.token !== token) return
-  setPendingSend(id, afterRequest(pending, outcome))
+  const next = afterSettled(pending, token, outcome)
+  if (next !== pending) setPendingSend(id, next)
+}
+
+/** The host asked for an approval: the chat reads as needing you until the host reports again (lib/pending-send). */
+export function beginAsk(id: string): void {
+  const record = state.sessions.find((s) => s.id === id)
+  if (record) setPendingSend(id, startAsk(shownTurn(record, state.pendingSends[id]).turnStartedAt, state.pendingSends[id]))
 }
 
 function changeSession(id: string, change: (s: Session) => Session): void {
