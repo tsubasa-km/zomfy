@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { AlarmClock, ExternalLink, Repeat } from 'lucide-react'
 import { chatAgentLabel, workflowScorecard } from '@zomfy/protocol'
 import { allProjects, allWorkspaces, useStore, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { useThreads, useTranscript } from '@/features/threads'
 import { useChatSession } from '@/stores/chat-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -64,7 +64,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
   const usage = useChatSession(session?.id ?? '').usage
   const runs = useWorkflowRuns(hostId, projectId ?? '')
   // The panel re-renders on every change to any chat; the count walks this chat's whole transcript.
-  const items = session?.items
+  const items = useTranscript(session?.id ?? '')
   const activity = useMemo(() => chatActivity(items ?? []), [items])
   const now = useCoarseNow()
   const quietAfter = useQuietAfterHours()

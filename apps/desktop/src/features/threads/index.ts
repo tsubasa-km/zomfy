@@ -9,4 +9,7 @@ export {
   useThreads,
   useThreadsWith,
   useTranscript,
+  useTranscriptLoaded,
+  useTranscriptWith,
+  workspaceStatus,
 } from './model'

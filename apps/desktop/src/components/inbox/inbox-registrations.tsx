@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Inbox } from 'lucide-react'
-import { useThreadsWith } from '@/features/threads'
+import { getTranscript, useThreadsWith } from '@/features/threads'
 import { getInbox, setInboxOpen, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { registerStatusBarItem } from '@/components/status-bar/status-bar-registry'
@@ -15,7 +15,7 @@ import { t } from '@/i18n/i18n'
 function useInboxCounts(): { total: number; urgent: number; requests: number } {
   // Counted in the selector and handed out as a string, so a chat streaming does not redraw the status bar.
   const counts = useThreadsWith((threads, s) => {
-    const entries = inboxEntries(threads, s.unread)
+    const entries = inboxEntries(threads, s.unread, getTranscript)
     return `${entries.length} ${entries.filter((e) => e.kind !== 'finished').length}`
   })
   const openTodos = useInbox((s) => s.todos.filter((t) => !t.done).length)

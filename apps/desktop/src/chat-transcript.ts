@@ -11,7 +11,7 @@ import { WORKFLOW_META,
   type TurnResumeKind
 } from '@zomfy/protocol'
 import { updateTranscript, type ChatImage, type ThreadItem } from '@/session-store'
-import { getThreads } from '@/features/threads'
+import { getThreads, isTranscriptLoaded } from '@/features/threads'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
 import { patchChatSession } from '@/stores/chat-store'
@@ -20,7 +20,7 @@ import { t } from '@/i18n/i18n'
 /** Folds one ACP session update into the window's transcript and chat state. */
 export function applyChatUpdate({ sessionId, update }: acp.SessionNotification): void {
   // A tab that has not replayed its transcript would get a fragment; load fills it in later.
-  if (!getThreads().some((s) => s.id === sessionId && s.loaded)) return
+  if (!getThreads().some((s) => s.id === sessionId && isTranscriptLoaded(s.id))) return
   switch (update.sessionUpdate) {
     case 'user_message_chunk':
       appendUserContent(sessionId, update.content, update.messageId ?? undefined, resumeKind(update._meta), update._meta)
