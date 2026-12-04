@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { afterReport, afterReports, afterRequest, shownTurn, startResume, startSend, withPendingSend } from '../src/lib/pending-send.ts'
+import { afterReport, afterReports, afterRequest, afterSettled, startAsk, shownTurn, startResume, startSend, withPendingSend } from '../src/lib/pending-send.ts'
 
 const idle = { status: 'idle' as const, turnStartedAt: null }
 const running = { status: 'working' as const, turnStartedAt: 120 }
@@ -79,4 +79,35 @@ test("a host's list ends or holds each thread's pending send, and changes nothin
   expect(next.a).toMatchObject({ token: held.token, heard: true })
   expect(next.b).toBeUndefined()
   expect(afterReports(pending, [{ id: 'c', ...idle }])).toBe(pending)
+})
+
+test('an ask shows needs-you with the clock it started on, until the host reports anything', () => {
+  const ask = startAsk(50)
+  expect(shownTurn(idle, ask)).toEqual({ status: 'needs-you', turnStartedAt: 50 })
+  expect(afterReport(ask, running)).toBeUndefined()
+  expect(afterReport(ask, idle)).toBeUndefined()
+})
+
+test('a send under an ask carries on beneath it: a report still held back shows working again', () => {
+  const send = startSend(100)
+  const ask = startAsk(100, send)
+  expect(shownTurn(idle, ask).status).toBe('needs-you')
+  expect(afterReport(ask, idle)).toMatchObject({ token: send.token, heard: true })
+})
+
+test('a request settling under an ask keeps the ask unless a held report or a not-taken send replaces it', () => {
+  const send = startSend(100)
+  const ask = startAsk(100, send)
+  const settled = afterSettled(ask, send.token, 'replied')
+  expect(settled).toMatchObject({ token: ask.token, sentAt: 100, previous: { token: send.token, holdsReports: false } })
+  expect(afterSettled(ask, send.token, 'failed')).toMatchObject({ token: ask.token, sentAt: null })
+  expect(afterSettled(startAsk(100, afterReport(send, idle)), send.token, 'replied')).toBeUndefined()
+  expect(afterSettled(ask, send.token, 'not-sent')).toBeUndefined()
+  expect(afterSettled(ask, Symbol('other'), 'replied')).toBe(ask)
+  expect(afterSettled(send, send.token, 'replied')).toMatchObject({ token: send.token, holdsReports: false })
+})
+
+test('a send the host did not take, started over an ask, puts the ask back with its clock stopped', () => {
+  const ask = startAsk(50)
+  expect(afterRequest(startSend(100, ask), 'not-sent')).toMatchObject({ token: ask.token, asks: true, sentAt: null })
 })

@@ -9,9 +9,9 @@ import type {
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { LEGACY_NEW_CHAT_TITLE, NEW_CHAT_TITLE, mentionsToPlainText } from '@zomfy/protocol'
+import { shownTitle } from '@/lib/thread-title'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { afterReports, afterRequest, startResume, startSend, type PendingSend } from '@/lib/pending-send'
+import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import {
   groupOfTab,
   keepTab,
@@ -583,13 +583,6 @@ export function showQuickStart(): void {
 
 // ── Sessions ─────────────────────────────────────────────────────────────
 
-/** A chat's name as this window shows it: one that has not been named yet says so in the window's language. */
-function shownTitle(title: string): string {
-  if (title === NEW_CHAT_TITLE || title === LEGACY_NEW_CHAT_TITLE) return t('New thread')
-  // A title made before the daemon spelled mentions out still shows them as sigil and label (mention-sigils.md).
-  return mentionsToPlainText(title)
-}
-
 /**
  * Applies one host's session list, keeping transcripts this window already has. Returns the chats it
  * took over from the last session's snapshot: they changed while the window was closed, not just now,
@@ -646,8 +639,14 @@ export function beginSend(id: string, kind: 'send' | 'resume' = 'send'): symbol 
  */
 export function endSend(id: string, token: symbol, outcome: 'not-sent' | 'replied' | 'failed'): void {
   const pending = state.pendingSends[id]
-  if (pending?.token !== token) return
-  setPendingSend(id, afterRequest(pending, outcome))
+  const next = afterSettled(pending, token, outcome)
+  if (next !== pending) setPendingSend(id, next)
+}
+
+/** The host asked for an approval: the chat reads as needing you until the host reports again (lib/pending-send). */
+export function beginAsk(id: string): void {
+  const record = state.sessions.find((s) => s.id === id)
+  if (record) setPendingSend(id, startAsk(shownTurn(record, state.pendingSends[id]).turnStartedAt, state.pendingSends[id]))
 }
 
 function changeSession(id: string, change: (s: Session) => Session): void {
