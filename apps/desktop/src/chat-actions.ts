@@ -245,9 +245,11 @@ function openSession(info: SessionInfo, hostId: string): void {
   void ensureSessionLoaded(info.id)
 }
 
-/** Why a chat cannot fork, or null: ACP has no stable fork, so other agents' chats go without (as in Orca). */
-export function forkUnavailableReason(s: Pick<Session, 'agent'>): string | null {
-  return isExternalAgentSession(s) ? t('Forking works in Claude threads only') : null
+/** Why a chat cannot fork right now. Codex forks only between turns. */
+export function forkUnavailableReason(s: Pick<Session, 'agent' | 'status' | 'turnStartedAt'>): string | null {
+  if (!isExternalAgentSession(s)) return null
+  if (s.agent !== 'codex') return t('Forking is available for Claude and Codex threads')
+  return isWorking(s) || s.turnStartedAt !== null ? t('While it is idle') : null
 }
 
 /** Why a thread cannot continue in the `claude` CLI right now, or null when it can. */

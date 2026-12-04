@@ -5,6 +5,8 @@ import { managerMcp } from './manager-mcp-server.ts'
 import { mcpServersReady } from './mcp-ready.ts'
 import { restartHandoff } from './agent-handoff.ts'
 import { adoptAgentTitle } from './thread-title.ts'
+import { forkCodexConversation } from './codex-conversation-fork.ts'
+import type { CodexForkPoint } from './codex-fork-point.ts'
 
 /** The external agent processes running for this daemon, one per session. */
 export class AcpAgentSessions {
@@ -36,6 +38,11 @@ export class AcpAgentSessions {
   setStepServers(sessionId: string, servers: acp.McpServer[]): void {
     if (servers.length > 0) this.stepServers.set(sessionId, servers)
     else this.stepServers.delete(sessionId)
+  }
+
+  async forkCodex(record: SessionRecord, sourceId: string, point: CodexForkPoint | null) {
+    const env = await this.envFor(record).catch(() => ({}))
+    return forkCodexConversation(sourceId, record.cwd, record.options.permissionMode, env, point)
   }
 
   /** Stops the session's server, as when its chat changes agent; the agent's own conversation stays reopenable. */
