@@ -33,7 +33,7 @@ files, and most of the timeouts had one cause in bun itself.
 
 | Package | Command | Before | After |
 |---|---|---|---|
-| `packages/daemon` | `bun test` (688 tests, 82 files) | 726 s, 4 failures (busy machine) | see [After](#after) |
+| `packages/daemon` | `bun test` (688 tests, 82 files) | 726 s, 4 failures (busy machine) | 367 s, 0 failures (busy machine; load differs between the two runs) |
 | `packages/daemon` | `bun run test:fast` (new; 555 tests, 71 files) | – | 62 s (busy machine) |
 | `packages/daemon` | sum of each file alone | 470 s | – |
 | `apps/desktop` | `bun test` (582 tests, 78 files) | 8.7 s | unchanged |
@@ -156,7 +156,8 @@ Side by side in one run (old copies next to the new files, so the same load):
 
 The split files now copy one template repository per file (`git-repo.fixture.ts`) instead of making
 one per test; the per-test setup floor fell from about 2 s to 0.4 s. The full `bun test` after all
-changes: see the last section.
+changes: 367 s, 680 passed, 8 skipped (the wrangler file), 0 failed, against 726 s with 4 failures
+before; both on a busy machine, so only the side-by-side table above is a like-for-like comparison.
 
 # Fast and full sets
 
