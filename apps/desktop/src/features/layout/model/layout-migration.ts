@@ -7,6 +7,7 @@
 // project each folder is in. Nothing reads its result yet (plan leaf P6c).
 
 import type { ProjectRef } from '@/features/projects'
+import type { RememberedTabs } from './types'
 
 /** A v1 layout as it is saved (stores/tab-layout-store.ts at the time of v1). */
 export type SavedLayoutNode =
@@ -36,13 +37,6 @@ export interface PaneLayout {
   root: SavedLayoutNode
   groups: Record<string, PaneGroup>
   focusedGroupId: string
-}
-
-/** What a project remembers of its last pane (docs/specs/project-panes.md, "A project remembers its tabs"). */
-export interface RememberedTabs {
-  project: ProjectRef | null
-  tabOrder: string[]
-  activeTabId: string | null
 }
 
 export interface MigrationInput {
