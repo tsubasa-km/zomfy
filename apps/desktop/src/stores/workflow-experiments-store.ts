@@ -1,6 +1,6 @@
 import { HARNESS_METHODS, type WorkflowExperiment } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Flow comparisons this window has seen, kept live by each host's workflowExperimentChanged broadcast.

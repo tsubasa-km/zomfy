@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { agentPermissionModes, chatAgentLabel, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { AlertCircle } from 'lucide-react'
-import { toast } from 'sonner'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
-import { allWorkspaces, useStore, type ChatImage, type HostId } from '@/session-store'
+import { allWorkspaces, useStore } from '@/session-store'
+import type { ChatImage } from '@/features/threads'
+import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
 import { NEW_THREAD_DRAFT, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
@@ -18,8 +19,7 @@ import { NativeChatPermissionModePicker } from './NativeChatPermissionModePicker
 import { NativeChatSessionOptionChoices, sessionOptionLabels } from './NativeChatSessionOptionPicker'
 import { useNativeChatComposer } from './use-native-chat-composer'
 import { useProjectThreadStart } from './use-project-thread-start'
-import { getBots, startBotChat } from '@/stores/bots-store'
-import { parseBotMention } from '@/lib/bot-mention'
+import { askMentionedBot, isBotMention } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
 
 // The "New thread" tab's composer: the same box and input as an open chat's (NativeChatComposer),
@@ -100,16 +100,7 @@ export function NewThreadComposer({
   async function submit(again = false) {
     if (busy || !canSend) return
     // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
-    const mention = parseBotMention(draft, getBots().bots ?? [])
-    if (mention) {
-      const asked = draft
-      composer.clear()
-      void startBotChat(mention.bot.id, mention.text || undefined).catch((error: unknown) => {
-        appendToDraft(NEW_THREAD_DRAFT, asked)
-        toast.error(t('{name} could not take it', { name: mention.bot.name }), { description: error instanceof Error ? error.message : String(error) })
-      })
-      return
-    }
+    if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(NEW_THREAD_DRAFT, asked) })) return
     if (!canStart) return
     const started = await onStart(draft.trim(), draftImages, { agent, options, threadOptions: projectStart.options }, again)
     if (started) projectStart.reset()
@@ -213,7 +204,7 @@ export function NewThreadComposer({
           <NativeChatComposerAction
             kind="send"
             label={t('Start thread ({key})', { key: SEND_LABEL[sendKey] })}
-            disabled={!canSend || (!canStart && !parseBotMention(draft, getBots().bots ?? []))}
+            disabled={!canSend || (!canStart && !isBotMention(draft))}
             hint={projectStart.checking ? t('Checking the starting model and effort…') : undefined}
             newThread={{ label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) }}
             onClick={submit}

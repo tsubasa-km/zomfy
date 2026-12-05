@@ -7,9 +7,9 @@ import {
   type BotWindowAction,
   type ConnectorStatus
 } from '@zomfy/protocol'
-import { ensureSessionLoaded, harnessRequest } from '@/daemon-connection'
-import { getState, LOCAL_HOST, selectSession, subscribeStore } from '@/session-store'
-import { botChats, INITIAL_BOTS_STATE, reduceBotsNotification, type BotsState } from '@/lib/bot-state'
+import { harnessRequest } from '@/daemon-connection'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { INITIAL_BOTS_STATE, reduceBotsNotification, type BotsState } from '@/lib/bot-state'
 import { createExternalStore } from './external-store'
 
 // Zomfy Bots in this window (docs/specs/bots/desktop.md): the bots, the relay link and the access
@@ -109,50 +109,15 @@ export async function unpairConnector(): Promise<ConnectorStatus> {
   return connector
 }
 
-/** Brings a chat the daemon just made to the front once this window has heard of it. */
-export function showChatWhenKnown(sessionId: string, timeoutMs = 10_000): Promise<boolean> {
-  const known = () => getState().sessions.some((s) => s.id === sessionId)
-  const show = () => {
-    selectSession(sessionId)
-    void ensureSessionLoaded(sessionId)
-  }
-  if (known()) {
-    show()
-    return Promise.resolve(true)
-  }
-  return new Promise((resolve) => {
-    const stop = subscribeStore(() => {
-      if (!known()) return
-      stop()
-      clearTimeout(timer)
-      show()
-      resolve(true)
-    })
-    const timer = setTimeout(() => {
-      stop()
-      resolve(false)
-    }, timeoutMs)
-  })
-}
-
-/** A new chat with the bot in its home; with `text`, the daemon runs it as the first turn. */
-export async function startBotChat(botId: string, text?: string, fromSessionId?: string): Promise<string> {
+/**
+ * Asks the daemon for a new chat with the bot in its home, returning its id; with `text`, the daemon
+ * runs it as the first turn. app/bot-chats brings it to the front.
+ */
+export async function createBotChat(botId: string, text?: string, fromSessionId?: string): Promise<string> {
   const { sessionId } = await harnessRequest(
     BOT_METHODS.botChatCreate,
     { id: botId, ...(text ? { text } : {}), ...(fromSessionId ? { fromSessionId } : {}) },
     LOCAL_HOST
   )
-  await showChatWhenKnown(sessionId)
   return sessionId
-}
-
-/** Opens the bot's newest chat, or a new one when it has none. */
-export async function openBot(bot: Bot): Promise<void> {
-  const newest = botChats(getState().sessions, bot.id)[0]
-  if (newest) {
-    selectSession(newest.id)
-    void ensureSessionLoaded(newest.id)
-    return
-  }
-  await startBotChat(bot.id)
 }

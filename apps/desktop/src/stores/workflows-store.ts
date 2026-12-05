@@ -1,4 +1,4 @@
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Which project's Workflows page fills the main area, if any (components/workflows/WorkflowsPage).

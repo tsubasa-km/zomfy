@@ -1,6 +1,5 @@
 import { NotebookPen, ShieldQuestion } from 'lucide-react'
-import { answerPermission } from '@/daemon-connection'
-import type { ThreadItem } from '@/session-store'
+import { answerPermission, type ThreadItem } from '@/features/threads'
 import { cn } from '@/lib/utils'
 import { NativeChatMarkdown } from './NativeChatMarkdown'
 import { shortenPaths } from './native-chat-transcript-model'

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import type { Session } from '../src/session-store.ts'
+import type { ThreadRecord } from '@/features/threads'
 import { chatTree, searchTree } from '../src/lib/chat-list.ts'
 
 let clock = 0
-const chat = (id: string, extra: Partial<Session> = {}): Session =>
+const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
   ({
     id,
     title: id,
@@ -15,9 +15,9 @@ const chat = (id: string, extra: Partial<Session> = {}): Session =>
     items: [],
     loaded: true,
     ...extra
-  }) as Session
+  }) as ThreadRecord
 
-const shape = (nodes: { chat: Session; children: Session[] }[]) => nodes.map((n) => [n.chat.id, n.children.map((c) => c.id)])
+const shape = (nodes: { chat: ThreadRecord; children: ThreadRecord[] }[]) => nodes.map((n) => [n.chat.id, n.children.map((c) => c.id)])
 
 describe('chats an agent started', () => {
   test('fold under the chat that started them', () => {
@@ -46,7 +46,7 @@ describe('a search', () => {
   const helper = chat('fix parser', { parentId: 'lead' })
   const other = chat('docs', { parentId: 'lead' })
   const nodes = chatTree([lead, helper, other])
-  const finds = (needle: string) => (s: Session) => s.title.includes(needle)
+  const finds = (needle: string) => (s: ThreadRecord) => s.title.includes(needle)
 
   test('keeps a child it found under its parent, as a hit', () => {
     const [found] = searchTree(nodes, finds('parser'))

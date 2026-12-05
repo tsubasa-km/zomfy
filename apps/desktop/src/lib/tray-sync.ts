@@ -1,7 +1,7 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { isPermissionGranted, sendNotification } from '@tauri-apps/plugin-notification'
-import { onSessionTransition } from '@/session-store'
+import { onSessionTransition } from '@/app/thread-reactions'
 import { getThreads } from '@/features/threads'
 import { getSetting, onSettingsChange } from '@/stores/settings-store'
 import { runCommand } from '@/keybindings/keybinding-registry'

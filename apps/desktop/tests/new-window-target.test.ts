@@ -1,10 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { newWindowForSidebarItem, newWindowForTab } from '../src/lib/new-window-target'
 import { releasedOutside } from '../src/lib/pointer-drag'
-import type { Session } from '../src/session-store'
-
-const session = (id: string, workspaceId: string, extra: Partial<Session> = {}): Session =>
-  ({ id, workspaceId, hostId: 'local', title: id, status: 'idle', createdAt: 1, updatedAt: 1, ...extra }) as unknown as Session
+import type { ThreadRecord } from '@/features/threads'
+const session = (id: string, workspaceId: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
+  ({ id, workspaceId, hostId: 'local', title: id, status: 'idle', createdAt: 1, updatedAt: 1, ...extra }) as unknown as ThreadRecord
 
 const workspaces = [
   { id: 'w-main', hostId: 'local', projectId: 'p1', isPrimary: true },

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
-import { answerPermission } from '@/daemon-connection'
-import { allWorkspaces, getState, markSeen, selectSession, selectWorkspace, useStore, type Session } from '@/session-store'
-import { getThreads, useThreads } from '@/features/threads'
+import { allWorkspaces, getState, markSeen, useStore } from '@/session-store'
+import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { getThreads, getTranscript, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -48,16 +48,16 @@ function InboxSurface() {
   const accessRequests = useBots((s) => s.accessRequests)
   const notices = useBots((s) => s.notices)
   const bots = useBots((s) => s.bots)
-  const entries = useMemo(() => inboxEntries(sessions, unread), [sessions, unread])
+  const entries = useMemo(() => inboxEntries(sessions, unread, getTranscript), [sessions, unread])
   const managerShortcut = useShortcutLabel('manager.open')
   const waiting = entries.filter((e) => e.kind !== 'finished')
   const finished = entries.filter((e) => e.kind === 'finished')
   const openTodos = todos.filter((t) => !t.done)
-  const where = (session: Session) => {
+  const where = (session: ThreadRecord) => {
     const workspace = allWorkspaces({ hosts }).find((w) => w.id === session.workspaceId)
     return `${hosts[session.hostId]?.label ?? session.hostId} · ${workspace ? (workspace.displayName ?? workspace.name) : ''}`
   }
-  const offline = (session: Session) => hosts[session.hostId]?.connection.kind !== 'connected'
+  const offline = (session: ThreadRecord) => hosts[session.hostId]?.connection.kind !== 'connected'
 
   return (
     <div
@@ -171,7 +171,7 @@ function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string;
   const { session } = entry
   // A bot chat's entry wears the bot's avatar, as Orca's Needs you does.
   const bot = useBots((s) => (session.origin === 'bot' && session.botId ? s.bots?.find((b) => b.id === session.botId) : undefined))
-  const lastReply = entry.kind === 'finished' ? session.items.findLast((i) => i.kind === 'agent') : undefined
+  const lastReply = useTranscriptWith(session.id, (items) => (entry.kind === 'finished' ? items.findLast((i) => i.kind === 'agent') : undefined))
   return (
     <div
       data-inbox-entry={entry.kind}

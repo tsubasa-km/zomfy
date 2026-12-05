@@ -1,6 +1,5 @@
 import { BOT_NOTIFICATIONS, type Bot, type BotAccessRequest, type BotChatFrom, type BotNotice, type ConnectorStatus } from '@zomfy/protocol'
-import type { Session } from '@/session-store'
-
+import type { ThreadRecord } from '@/features/threads'
 // The bots state as pure functions, for the bots store and its tests (docs/specs/bots/desktop.md).
 
 // This computer's host id (session-store's LOCAL_HOST): bots live on its daemon.
@@ -42,7 +41,7 @@ export function reduceBotsNotification(state: BotsState, method: string, params:
 }
 
 /** A bot's chats, newest first (bot chats on this computer only). */
-export function botChats(sessions: readonly Session[], botId: string): Session[] {
+export function botChats(sessions: readonly ThreadRecord[], botId: string): ThreadRecord[] {
   return sessions
     .filter((s) => s.hostId === LOCAL_HOST && s.origin === 'bot' && s.botId === botId && !s.parentId && !s.archived)
     .sort((a, b) => (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
@@ -58,7 +57,7 @@ export function botBadges(bot: Pick<Bot, 'isDefault' | 'manager'>): BotBadge[] {
 export type BotActivity = 'paused' | 'waiting' | 'running' | 'idle'
 
 /** The dot beside a bot: waiting on the person beats running; a paused bot says so. */
-export function botActivity(bot: Bot, sessions: readonly Session[]): BotActivity {
+export function botActivity(bot: Bot, sessions: readonly ThreadRecord[]): BotActivity {
   const mine = sessions.filter((s) => s.hostId === LOCAL_HOST && s.origin === 'bot' && s.botId === bot.id)
   if (mine.some((s) => s.status === 'needs-you')) return 'waiting'
   if (mine.some((s) => s.status === 'working')) return 'running'

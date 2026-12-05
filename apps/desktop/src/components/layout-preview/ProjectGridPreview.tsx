@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
-import { getThreads, useThreads } from '@/features/threads'
-import { ensureSessionLoaded } from '@/daemon-connection'
+import { getThreads, useThreads, ensureSessionLoaded } from '@/features/threads'
 import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
 import { ThreadView } from '@/components/ThreadView'
 import { ToolDrawer } from '@/components/tab-layout/ToolDrawer'
 import { useDrawerEdge } from '@/stores/drawer-dock-store'
-import { createExternalStore } from '@/stores/external-store'
+import { createExternalStore, shallowEqual } from '@/stores/external-store'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
@@ -147,8 +146,7 @@ function PreviewPane({ index, workspaceId }: { index: number; workspaceId: strin
 
 function WorkspacePane({ index, workspaceId }: { index: number; workspaceId: string }) {
   // Every chat of the workspace, including ones whose tab was closed: the pane is the session list.
-  const sessions = useThreads((threads) => threads)
-  const chats = sessions.filter((c) => c.workspaceId === workspaceId && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt)
+  const chats = useThreads((threads) => threads.filter((c) => c.workspaceId === workspaceId && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt), shallowEqual)
   const drawerEdge = useDrawerEdge()
   const [chatId, setChatId] = useState<string | null>(null)
   const chat = chats.find((c) => c.id === chatId) ?? chats[0]

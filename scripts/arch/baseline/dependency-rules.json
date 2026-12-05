@@ -8,10 +8,8 @@
       "apps/desktop/src/components/native-chat/NativeChatMarkdown.tsx -> apps/desktop/src/components/native-chat/NativeChatPathCode.tsx",
       "apps/desktop/src/components/native-chat/NativeChatTranscriptRows.tsx -> apps/desktop/src/components/native-chat/NativeChatTranscriptRow.tsx",
       "apps/desktop/src/components/right-sidebar/AgentPanel.tsx -> apps/desktop/src/components/right-sidebar/session-panel/ConnectorsSection.tsx",
-      "apps/desktop/src/components/workflows/WorkflowStartConfirm.tsx -> apps/desktop/src/daemon-connection.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/lib/chat-agents.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/lib/run-interruptions.ts",
-      "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/manager/manager-tool-runner.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/automation-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/bots-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/devices-store.ts",
@@ -20,9 +18,6 @@
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/project-catalog-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/workflow-experiments-store.ts",
       "apps/desktop/src/lib/run-interruptions.ts -> apps/desktop/src/stores/workflow-runs-store.ts",
-      "apps/desktop/src/manager/manager-tool-runner.ts -> apps/desktop/src/stores/inbox-store.ts",
-      "apps/desktop/src/manager/manager-tool-runner.ts -> apps/desktop/src/stores/project-catalog-store.ts",
-      "apps/desktop/src/manager/manager-tool-runner.ts -> apps/desktop/src/stores/workflow-runs-store.ts",
       "packages/daemon/src/bot-deliveries.ts -> packages/daemon/src/bot-prompts.ts",
       "packages/protocol/src/ssh-connections.ts -> packages/protocol/src/terminals.ts"
     ]
@@ -69,7 +64,6 @@
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/host-settings-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/inbox-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/project-catalog-store.ts",
-      "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/workflow-experiments-store.ts"
     ]
   },
@@ -93,30 +87,16 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/pane-sidebar-store.ts",
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/sidebar-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/workflows-store.ts",
       "apps/desktop/src/stores/automation-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/bots-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/chat-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/claude-cli-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/composer-connectors-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/devices-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/favicon-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/host-settings-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/hosting-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/import-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/inbox-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/new-thread-store.ts -> apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/stores/project-catalog-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/sidebar-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/tasks-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/usage-limits-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflow-agents-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflow-experiments-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflow-runs-store.ts -> apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/workflows-store.ts -> apps/desktop/src/session-store.ts"
+      "apps/desktop/src/stores/tasks-store.ts -> apps/desktop/src/session-store.ts"
     ]
   },
   "R8-cross-store-reads-only-in-selectors": {
@@ -293,6 +273,14 @@
   },
   "R8-selectors-read-only": {
     "severity": "warn",
+    "entries": []
+  },
+  "R11-publish-only-from-daemon": {
+    "severity": "error",
+    "entries": []
+  },
+  "R11-one-daemon-event-bus": {
+    "severity": "error",
     "entries": []
   },
   "R9-localStorage-only-in-persistence": {

@@ -1,0 +1,15 @@
+# Test files `bun run test:fast` leaves out: each takes over 5 s alone on a quiet Windows machine
+# because it drives real git or real processes. CI (`bun test`) runs them all.
+# Times and what each exercises: docs/research/test-suite-audit.md
+
+src/split-work.test.ts              # real git: two worktrees, commits and merges per test
+src/split-coordinator.test.ts       # real git: worktrees, merges, branch deletion per test
+src/repo-layout.test.ts             # real git: nested repositories, worktrees, junctions, finishing
+src/worktree-cleanup.test.ts        # real git: worktrees made and swept, folder sizes measured
+src/worktree-finish.test.ts         # real git: worktrees merged and removed
+src/workspace-remove.test.ts        # real git: worktrees removed with their branches
+src/worktree-include.test.ts        # real git: worktrees with copied ignored files
+src/protocol-stream.test.ts         # characterization suite: a whole daemon and fake ACP agents in a child process
+src/harness-agent-external.test.ts  # a whole daemon in a child process
+src/lsp-manager.test.ts             # a fake language server process per test, crashes and restarts
+src/acp-agent-session.test.ts       # a fake ACP or Codex agent process per test

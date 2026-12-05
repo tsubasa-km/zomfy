@@ -1,12 +1,12 @@
 import { ArrowUpRight, MessageSquarePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BotChatFrom } from '@zomfy/protocol'
-import { type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { useThreads, type ThreadRecord } from '@/features/threads'
 import { botFromLink } from '@/lib/bot-state'
 import { openExternalUrl } from '@/lib/link-routing'
 import { showThread } from '@/chat-actions'
-import { startBotChat, useBots } from '@/stores/bots-store'
+import { useBots } from '@/stores/bots-store'
+import { startBotChat } from '@/app/bot-chats'
 import { BotAvatar } from './BotAvatar'
 import { t } from '@/i18n/i18n'
 
@@ -58,7 +58,7 @@ function FromLine({ from }: { from: BotChatFrom }) {
   )
 }
 
-export function BotChatHeader({ session }: { session: Session }) {
+export function BotChatHeader({ session }: { session: ThreadRecord }) {
   const bot = useBots((s) => (session.botId ? s.bots?.find((b) => b.id === session.botId) : undefined))
   if (session.origin !== 'bot' || session.parentId) return null
   return (

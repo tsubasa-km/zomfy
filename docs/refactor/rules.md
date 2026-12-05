@@ -41,7 +41,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 
 | # | Rule (name in the output) | Checks | Baseline |
 |---|---|---|---|
-| R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **23** (desktop 21, daemon 1, protocol 1) |
+| R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **18** (desktop 16, daemon 1, protocol 1; was 23 before L16c) |
 | R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
 | R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
 | — | `arch-exception-names-accepted-decision` (error) | an `// arch-exception:` comment naming a missing or not accepted decision | 0 |
@@ -53,7 +53,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
  | the Codex app-server client (`codex-app-server-rpc.ts`, `-events.ts`; to-be `adapters/codex/` internals) used outside `codex-app-server*.ts` / `adapters/codex/` | 0 |
 | R4 | `R4-contexts-not-into-app-or-transport` | `daemon/src/contexts/*` importing `app/` or `transport/` | 0 (no `contexts/` yet) |
 | R4 | `R4-contexts-through-index` | a context importing another context other than through its `index.ts` | 0 (no `contexts/` yet) |
-| R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **9** (`session-store` and 8 stores) |
+| R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **8** (`session-store` and 7 stores; was 9 before L16) |
 | R6 | `R6-only-feature-api-requests` | importing the to-be `desktop/src/daemon/request.ts` outside `features/*/api/` | 0 (no `daemon/` yet) |
 | R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
 | R4 | `R4-outside-contexts-through-index` | daemon code outside `contexts/` importing a context other than through its `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
@@ -61,7 +61,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R7 | `R7-outside-features-through-index` | code in `apps/desktop/src` outside `features/` importing a feature other than through its top-level `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
 | R7 | `R7-shared-imports-no-feature` | `desktop/src/shared/` importing `features/`, `components/` or a store | 0 |
 | R7 | `R7-no-export-star-in-index` | `export *` (or `export * as`) in an `index.ts` under `features/`, `contexts/` or `shared/` | 0 |
-| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **25** |
+| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **23** |
 | R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
 | R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
 | R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
@@ -139,10 +139,10 @@ arbitrary line) and `arch:baseline` is run. The only other way past the budget i
 decision, added only with the person's approval; an entry whose decision is missing or not accepted
 fails the check.
 
-# Specified, checked once the code exists
+# R11: the desktop event bus is typed
 
-**R11, the desktop event bus is typed** ([decision](../decisions/refactor-rule-tightening.md), item 4).
-The bus that plan step L15 builds (`apps/desktop/src/daemon/events.ts`) must satisfy:
+**R11** ([decision](../decisions/refactor-rule-tightening.md), item 4). The bus plan step L15 built
+(`apps/desktop/src/daemon/events.ts`) must satisfy:
 
 - one event map, `DaemonEvents`, from event name to payload type, derived from the protocol's
   notification types in `packages/protocol` (no hand-copied shapes);
@@ -152,10 +152,16 @@ The bus that plan step L15 builds (`apps/desktop/src/daemon/events.ts`) must sat
 - no second bus: no `EventTarget`, emitter library or string-keyed listener map for daemon events
   elsewhere.
 
-L15 adds the guard with the bus: a type-level test (`apps/desktop/src/daemon/events.typecheck.ts`,
-run by `bun run typecheck`) whose `@ts-expect-error` lines prove that an unknown event name, a wrong
-payload and a handler typed `any` do not compile, plus a source rule in `scripts/arch/source-rules.ts`
-for the last two points.
+Checked since L15 (both source rules at severity `error`, baseline 0):
+
+| Check | Where |
+|---|---|
+| An unknown event name, a string that is not an event name, another event's payload, a handler typed for another payload, and a handler whose payload is `any` or `unknown` do not compile | `apps/desktop/src/daemon/events.typecheck.ts` (`@ts-expect-error` lines), run by `bun run typecheck` |
+| `R11-publish-only-from-daemon`: `publish` imported (named, aliased, namespace, re-exported) from `daemon/events.ts` outside the daemon layer (`daemon/`, today also `daemon-connection.ts`) | `scripts/arch/source-rules.ts` |
+| `R11-one-daemon-event-bus`: `new EventTarget`, a class extending `EventTarget`, or an emitter package (`events`, `mitt`, `eventemitter3`, `nanoevents`, `tiny-emitter`) outside `daemon/events.ts` | `scripts/arch/source-rules.ts` |
+
+Not seen by the rule: a string-keyed listener map written by hand. Today `daemon-connection.ts` keeps one
+for terminal output (`terminalOutputListeners`); it moves onto the bus with the terminals' events.
 
 # What is not encoded
 

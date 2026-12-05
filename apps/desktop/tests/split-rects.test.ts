@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { ratioAt, rectStyle, SEAM_PX, splitRects, toPx, withRatio } from '../src/components/tab-layout/split-rects.ts'
-import { firstShownBlock } from '../src/components/native-chat/transcript-blocks.ts'
 import type { LayoutNode } from '../src/stores/tab-layout-store.ts'
 
 const leaf = (groupId: string): LayoutNode => ({ type: 'leaf', groupId })
@@ -51,15 +50,5 @@ describe('flat split layout', () => {
     expect(ratioAt(100 + 3 + 0.5 * 594, 100, 600)).toBeCloseTo(0.5)
     expect(ratioAt(0, 100, 600)).toBe(0.15)
     expect(ratioAt(10_000, 100, 600)).toBe(0.85)
-  })
-})
-
-describe('a long chat mounts from its end', () => {
-  test('it starts with its last three blocks of 25 rows, on a block boundary', () => {
-    expect(firstShownBlock(0)).toBe(0)
-    expect(firstShownBlock(60)).toBe(0)
-    expect(firstShownBlock(75)).toBe(0)
-    expect(firstShownBlock(76)).toBe(25)
-    expect(firstShownBlock(2404)).toBe(2350)
   })
 })

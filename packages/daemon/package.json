@@ -6,6 +6,7 @@
   "scripts": {
     "start": "bun src/main.ts",
     "stdio": "bun src/main.ts --stdio",
+    "test:fast": "bun ../../scripts/test-fast.ts",
     "typecheck": "bun check",
     "build:linux": "bun scripts/build-binaries.ts bun-linux-x64 bun-linux-arm64",
     "build:windows": "bun scripts/build-binaries.ts bun-windows-x64",

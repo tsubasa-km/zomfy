@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { GitBranch, History, MessageSquare } from 'lucide-react'
 import { HARNESS_METHODS, chatAgentLabel, type PastConversation } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { importThread, showThread } from '@/chat-actions'
 import { recentConversations } from '@/lib/thread-import'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
@@ -18,7 +18,7 @@ function relativeTime(ms: number): string {
 }
 
 /** Orca's empty chat, with this folder's earlier Claude conversations to pick up again. */
-export function NativeChatEmptyState({ session }: { session: Session }) {
+export function NativeChatEmptyState({ session }: { session: ThreadRecord }) {
   const [history, setHistory] = useState<PastConversation[] | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const external = isExternalAgentSession(session)

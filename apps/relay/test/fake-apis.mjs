@@ -1,7 +1,7 @@
 // Fake Slack, GitHub and Linear APIs for the Worker tests. The relay reaches them through the
 // SOURCES_TRANSPORT binding; the tests drive them through `https://fake.test/_test/*`: `reset`,
-// `state` (every call recorded), and `config` (canned answers, failures to return next). Plain JS,
-// because auxiliary workers are not bundled.
+// `state` (every call recorded), and `config` (canned answers, failures to return next, hosts to
+// hold). Plain JS, because auxiliary workers are not bundled.
 
 import { DurableObject } from 'cloudflare:workers'
 
@@ -12,7 +12,14 @@ function fresh() {
     failNext: [],
     // `slack:<method>` → a body to answer with; `github:<METHOD> <path>` → a body; `linear:<field>` → data.
     answers: {},
-    tokens: 0
+    tokens: 0,
+    // Calls held back before they are answered, for `holdMs` or until `release` is set: a host, a
+    // `METHOD /path` (`POST /api/chat.postEphemeral`), or a word of a GraphQL query (`commentCreate`).
+    // Each held call is listed, with whether it has been answered yet.
+    hold: [],
+    holdMs: 20_000,
+    release: false,
+    held: []
   }
 }
 
@@ -50,6 +57,16 @@ export class FakeApis extends DurableObject {
     }
     this.s.calls.push(call)
     const failIndex = this.s.failNext.findIndex((f) => (!f.host || f.host === url.host) && (!f.path || f.path === url.pathname) && (!f.method || f.method === request.method))
+    const query = String(body?.query ?? '')
+    const target = `${request.method} ${url.pathname}`
+    if (this.s.hold.some((h) => h === url.host || h === target || query.includes(h))) {
+      const s = this.s
+      const held = { path: call.path, query, answered: false }
+      s.held.push(held)
+      // Polled on a timer, not a promise left open: workerd ends a request nothing can complete.
+      for (let waited = 0; waited < s.holdMs && !s.release; waited += 25) await new Promise((resolve) => setTimeout(resolve, 25))
+      held.answered = true
+    }
     if (failIndex >= 0) {
       const [f] = this.s.failNext.splice(failIndex, 1)
       return json(f.body ?? {}, f.status ?? 500, f.headers ?? {})

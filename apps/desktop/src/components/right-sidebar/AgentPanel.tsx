@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { AlarmClock, ExternalLink, Repeat } from 'lucide-react'
 import { chatAgentLabel, workflowScorecard } from '@zomfy/protocol'
-import { allProjects, allWorkspaces, useStore, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { type ThreadItem, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { useChatSession } from '@/stores/chat-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -24,18 +25,17 @@ import { t } from '@/i18n/i18n'
 // has done, and the workflow run it belongs to.
 
 /** The chat in front in this workspace; the last one shown while a terminal or file is in front. */
-function useFrontChat(workspaceId: string): Session | null {
-  const sessions = useThreads((threads) => threads)
+function useFrontChat(workspaceId: string): ThreadRecord | null {
   const activeId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
   const last = useRef<string | null>(null)
-  const inWorkspace = sessions.filter((s) => s.workspaceId === workspaceId)
+  const inWorkspace = useThreads((threads) => threads.filter((s) => s.workspaceId === workspaceId), shallowEqual)
   const front = inWorkspace.find((s) => s.id === activeId) ?? inWorkspace.find((s) => s.id === last.current) ?? null
   if (front) last.current = front.id
   return front ?? [...inWorkspace].sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
 }
 
 /** What this chat called: tools by name, and the skills, MCP servers and subagents behind them. */
-function chatActivity(items: Session['items']) {
+function chatActivity(items: ThreadItem[]) {
   const tools = new Map<string, number>()
   const used = { skill: new Map<string, number>(), mcp: new Map<string, number>(), agent: new Map<string, number>() }
   const bump = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1)
@@ -64,7 +64,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
   const usage = useChatSession(session?.id ?? '').usage
   const runs = useWorkflowRuns(hostId, projectId ?? '')
   // The panel re-renders on every change to any chat; the count walks this chat's whole transcript.
-  const items = session?.items
+  const items = useTranscript(session?.id ?? '')
   const activity = useMemo(() => chatActivity(items ?? []), [items])
   const now = useCoarseNow()
   const quietAfter = useQuietAfterHours()
@@ -137,7 +137,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
 
       <UsageLimitsSection hostId={session.hostId} sessionId={session.id} />
 
-      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} />}
+      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={session.hostId} />}
 
       <Section title={t('This thread')}>
         <div className="grid grid-cols-3 gap-2">

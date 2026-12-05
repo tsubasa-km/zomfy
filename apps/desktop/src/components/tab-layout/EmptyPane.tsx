@@ -1,5 +1,5 @@
 import { Globe, SquarePen, SquareTerminal } from 'lucide-react'
-import { createSession } from '@/daemon-connection'
+import { createSession } from '@/features/threads'
 import { allWorkspaces, useStore } from '@/session-store'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { focusGroup } from './tab-group-commands'

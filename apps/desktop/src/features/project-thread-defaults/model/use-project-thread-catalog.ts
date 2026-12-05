@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ProjectThreadAgent, ProjectThreadCatalog } from '@zomfy/protocol'
-import type { HostId } from '@/features/projects'
+import type { HostId } from '@/daemon/hosts'
 import { loadProjectThreadCatalog } from '../api/catalog'
 
 export interface ThreadCatalogState {
