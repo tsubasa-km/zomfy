@@ -15,7 +15,19 @@ import {
   wasShownBefore
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { applyThreadList, endSend, getThread, getThreads, isTranscriptLoaded, removeThreads, updateTranscript, type ThreadRecord } from '@/features/threads'
+import {
+  applyThreadList,
+  endSend,
+  getThread,
+  getThreads,
+  isThreadInFolder,
+  isTranscriptLoaded,
+  placeOfThread,
+  removeThreads,
+  threadOfInfo,
+  updateTranscript,
+  type ThreadRecord
+} from '@/features/threads'
 import { carriesOverOpenChats, carryOverOpenChats } from '@/stores/tab-layout-store'
 import { getSetting } from '@/stores/settings-store'
 import { marksUnread } from '@/lib/child-threads'
@@ -38,25 +50,27 @@ function report(transitions: SessionTransition[]): void {
 export function applySessionList(hostId: HostId, list: SessionInfo[]): void {
   if (carriesOverOpenChats()) {
     const floating = floatingWorkspaceId()
-    carryOverOpenChats(
-      list.flatMap((s) => (s.workspaceId && !s.sideOf && !s.archived && (wasShownBefore(s.workspaceId) || s.workspaceId === floating) ? [s.id] : []))
-    )
+    const carried = (thread: ThreadRecord | null) =>
+      thread && !thread.sideOf && !thread.archived && (wasShownBefore(placeOfThread(thread).folderId) || placeOfThread(thread).folderId === floating)
+    carryOverOpenChats(list.flatMap((info) => (carried(threadOfInfo(hostId, info)) ? [info.id] : [])))
   }
   const before = new Map(getThreads().map((s) => [s.id, s]))
   const transitions: SessionTransition[] = []
   batchUpdates(() => {
     const restored = applyThreadList(hostId, list)
     for (const info of list) {
-      const old = info.workspaceId === null || restored.has(info.id) ? undefined : before.get(info.id)
-      if (!old) continue
+      // A session the window does not list (an outside client's) has no thread to compare.
+      const session = getThread(info.id)
+      const old = !session || restored.has(info.id) ? undefined : before.get(info.id)
+      if (!session || !old) continue
       // The turn just ended: draw Orca's settled status line under it.
       if (isTranscriptLoaded(info.id) && old.turnStartedAt !== null && getThread(info.id)?.turnStartedAt === null) {
         const seconds = Math.max(1, Math.round((Date.now() - old.turnStartedAt) / 1000))
         updateTranscript(info.id, (items) => [...items, { kind: 'notice', text: t('Worked for {seconds}s', { seconds }) }])
       }
-      const session = getThread(info.id)!
       // A chat that moved to another workspace (its agent's move_chat) takes the view along when it was in front.
-      if (old.workspaceId !== session.workspaceId) followMovedChat(info.id, old.workspaceId, session.workspaceId)
+      const [from, to] = [placeOfThread(old).folderId, placeOfThread(session).folderId]
+      if (from !== to) followMovedChat(info.id, from, to)
       if (old.status === session.status) continue
       transitions.push({ session, from: old.status, to: session.status })
       // Orca marks a workspace unread when its agent finishes or asks, until the user looks. A
@@ -73,9 +87,10 @@ export function removeThread(sessionId: string): void {
   const session = getThread(sessionId)
   if (!session) return
   batchUpdates(() => {
-    const wasFront = getState().activeSessionByWorkspace[session.workspaceId] === sessionId
+    const { folderId } = placeOfThread(session)
+    const wasFront = getState().activeSessionByWorkspace[folderId] === sessionId
     removeThreads(new Set([sessionId]))
-    if (wasFront) setFrontTab(session.workspaceId, getThreads().findLast((s) => s.workspaceId === session.workspaceId)?.id ?? null)
+    if (wasFront) setFrontTab(folderId, getThreads().findLast((s) => isThreadInFolder(s, folderId))?.id ?? null)
   })
 }
 

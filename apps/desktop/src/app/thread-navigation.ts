@@ -21,7 +21,7 @@ import {
   START_TAB,
   startTabSetOf
 } from '@/session-store'
-import { getThread, getThreads } from '@/features/threads'
+import { getThread, getThreads, isThreadInFolder, placeOfThread } from '@/features/threads'
 import {
   getTabLayoutState,
   groupOfTab,
@@ -43,8 +43,9 @@ import type { PaneSide } from '@/lib/pane-tree'
 /** The workspace a tab of the window belongs to, for the kinds of tab the window knows. */
 function workspaceOfKnownTab(tabId: string): string | null {
   const s = getState()
+  const thread = getThread(tabId)
   return (
-    getThread(tabId)?.workspaceId ??
+    (thread ? placeOfThread(thread).folderId : null) ??
     s.terminals.find((x) => x.id === tabId)?.workspaceId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     null
@@ -79,7 +80,7 @@ export function selectWorkspace(workspaceId: string): void {
     return selectTab(workspaceId, tab)
   }
   // A chat of its own first; a workspace another chat made may hold only that chat's child.
-  const live = getThreads().filter((s) => s.workspaceId === workspaceId && !s.sideOf && !s.archived)
+  const live = getThreads().filter((s) => isThreadInFolder(s, workspaceId) && !s.sideOf && !s.archived)
   const chat = live.findLast((s) => !s.parentId) ?? live.findLast((s) => s.origin !== 'workflow')
   if (chat) {
     return focusThreadTab(workspaceId, chat.id)
@@ -107,7 +108,7 @@ export function placePane(workspaceId: string, target: string, side: PaneSide): 
  */
 export function previewSession(sessionId: string): void {
   const session = getThread(sessionId)
-  if (handsOffSessionPicks() || !session || session.sideOf || !inWindowTabs(session.workspaceId) || getTabLayoutState().open[sessionId]) {
+  if (handsOffSessionPicks() || !session || session.sideOf || !inWindowTabs(placeOfThread(session).folderId) || getTabLayoutState().open[sessionId]) {
     const preview = previewTabOf(WINDOW_TABS)
     selectSession(sessionId)
     // Coming back to the preview tab from the sidebar is still looking, not working in it.
@@ -122,7 +123,7 @@ export function previewSession(sessionId: string): void {
     removeTabsFromLayout(WINDOW_TABS, [old])
     hideChats([old])
   }
-  focusThreadTab(session.workspaceId, sessionId)
+  focusThreadTab(placeOfThread(session).folderId, sessionId)
   setPreviewTab(WINDOW_TABS, sessionId)
   if (getState().dashboardOpen) setDashboardOpen(false)
 }
@@ -135,11 +136,11 @@ export function selectSession(sessionId: string): void {
   // A side chat has no tab; it shows in its workspace's drawer, beside the chat it was opened from.
   if (session?.sideOf) {
     const main = getThread(session.sideOf)
-    if (main) focusThreadTab(main.workspaceId, main.id)
-    else selectWorkspace(session.workspaceId)
+    if (main) focusThreadTab(placeOfThread(main).folderId, main.id)
+    else selectWorkspace(placeOfThread(session).folderId)
     setRightSidebar({ open: true, tab: 'side-chat' })
   } else if (session) {
-    focusThreadTab(session.workspaceId, sessionId)
+    focusThreadTab(placeOfThread(session).folderId, sessionId)
   }
   if (getState().dashboardOpen) setDashboardOpen(false)
 }
