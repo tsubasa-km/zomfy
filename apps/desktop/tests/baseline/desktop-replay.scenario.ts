@@ -12,6 +12,7 @@ import {
   NEW_CHAT_TITLE,
   PERMISSION_ASK_META,
   MANAGER_METHODS,
+  TURN_RECOVERY_META,
   PERMISSION_ASK_NOTIFICATIONS,
   PROJECT_CATALOG_NOTIFICATIONS,
   PROMPT_NOT_SENT_REPLY_META,
@@ -58,7 +59,7 @@ const ss = await import('../../src/session-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, workspaceStatus } = await import('../../src/features/threads')
+const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, subscribeThreads, workspaceStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
@@ -562,5 +563,50 @@ describe('desktop store replay', () => {
     await ss.whenState((s) => s.hosts.local?.connection.kind === 'offline', 5_000)
     await ask
     pin('15 offline')
+  })
+
+  // Not pinned: what a long transcript load costs and that it lands as the live path would build it
+  // (docs/specs/light-long-threads.md).
+  test('16 a transcript load is one write, however long, and builds what applying it update by update builds', async () => {
+    const { publish } = await import('../../src/daemon/events')
+    const { longThreadUpdates } = await import('../../scripts/seed-long-thread')
+    const { applyChatUpdate, loadTranscript } = await import('../../src/features/threads')
+    const open = { sessionUpdate: 'tool_call', toolCallId: 'still-open', status: 'in_progress', title: 'bun test', kind: 'execute' }
+    const updates = [
+      ...longThreadUpdates('t', 50),
+      open,
+      { sessionUpdate: 'agent_message_chunk', content: { type: 'image', mimeType: 'image/png', data: 'AA' } },
+      { sessionUpdate: 'notice', title: 'Stopped', _meta: { [TURN_RECOVERY_META.turnEnd]: { reason: 'interrupted' } } },
+      { sessionUpdate: 'compaction_update', compactionId: 'c1', status: 'running' },
+      { sessionUpdate: 'compaction_update', compactionId: 'c1', status: 'done' },
+      { sessionUpdate: 'plan', entries: [{ content: 'ship it', status: 'pending', priority: 'medium' }] },
+      { sessionUpdate: 'tool_call_update', toolCallId: 'never-started', status: 'completed' },
+      { sessionUpdate: 'user_message_chunk', messageId: 'm-last', content: { type: 'image', mimeType: 'image/png', data: 'BB' } },
+      { sessionUpdate: 'user_message_chunk', messageId: 'm-last', content: { type: 'text', text: 'and this' } }
+    ]
+    const notes = (sessionId: string) => updates.map((update) => ({ sessionId, update: update as never }))
+    loadTranscript('s1', () => [])
+    loadTranscript('s3', () => [])
+    // The live path, one update at a time, for comparison.
+    for (const note of notes('s3')) applyChatUpdate(note)
+    let heard = 0
+    let searches = 0
+    const findIndex = Array.prototype.findIndex
+    Array.prototype.findIndex = function (this: unknown[], ...args: Parameters<typeof findIndex>) {
+      if (this.length > 100) searches++
+      return findIndex.apply(this, args)
+    }
+    const stop = subscribeThreads(() => heard++)
+    try {
+      publish('session/replayed', { sessionId: 's1', notifications: notes('s1') })
+    } finally {
+      stop()
+      Array.prototype.findIndex = findIndex
+    }
+    expect(updates.length).toBeGreaterThan(300)
+    expect(heard).toBe(1)
+    // No search of the whole transcript per update: the load stays linear in its length.
+    expect(searches).toBe(0)
+    expect(getTranscript('s1')).toEqual(getTranscript('s3'))
   })
 })

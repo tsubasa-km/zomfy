@@ -1,6 +1,7 @@
 export type { ChatImage, ThreadItem, ThreadRecord } from './model'
 export {
   applyChatUpdate,
+  applyReplayedTranscript,
   getThread,
   getThreads,
   getTranscript,
@@ -22,7 +23,7 @@ export {
   beginAsk,
   beginSend,
   endSend,
-  markLoaded,
+  loadTranscript,
   overlayThread,
   removeThreads,
   restoreThreads,

@@ -8,7 +8,7 @@ import { on } from '@/daemon/events'
 import { batchUpdates, getState } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { applySessionList, onSessionTransition } from '@/app/thread-reactions'
-import { batchTranscriptChunks, beginAsk, getThread, markLoaded, restoreThreads, resyncTranscripts, subscribeThreads, updateTranscript, applyChatUpdate } from '@/features/threads'
+import { batchTranscriptChunks, beginAsk, getThread, restoreThreads, resyncTranscripts, subscribeThreads, updateTranscript, applyChatUpdate, applyReplayedTranscript } from '@/features/threads'
 import { answerThreadWanted, expirePermissions, isThreadWanted } from '@/daemon/window-requests'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { WINDOW_ROLE } from '@/lib/window-role'
@@ -24,17 +24,8 @@ export function startThreadEvents(): () => void {
     on(HARNESS_NOTIFICATIONS.sessionsChanged, ({ hostId, sessions }) => applySessionList(hostId, sessions)),
     // Streamed chunks are drawn once a frame, however many arrive in it.
     on('session/update', (notification) => batchTranscriptChunks(() => applyChatUpdate(notification))),
-    on('session/replayed', ({ sessionId, notifications }) => {
-      batchUpdates(() => {
-        markLoaded(sessionId)
-        for (const notification of notifications) applyChatUpdate(notification)
-        // Approvals still waiting go back under the replayed history, where the live turn is.
-        updateTranscript(sessionId, (items) => {
-          const open = (i: (typeof items)[number]) => i.kind === 'permission' && i.chosen === null
-          return [...items.filter((i) => !open(i)), ...items.filter(open)]
-        })
-      })
-    }),
+    // One write however long the transcript, with the approvals still waiting under the history.
+    on('session/replayed', ({ sessionId, notifications }) => applyReplayedTranscript(sessionId, notifications)),
     on('session/request_permission', ({ requestId, request }) => {
       batchUpdates(() => {
         beginAsk(request.sessionId)

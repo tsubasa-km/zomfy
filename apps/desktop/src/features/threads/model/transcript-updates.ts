@@ -1,6 +1,6 @@
-// What a streamed ACP session update does to a thread's transcript (plan steps L8, L8b): called by the
-// coordinator app/thread-events.ts for the daemon link's events; it writes only the threads' own
-// transcript store.
+// What a streamed ACP session update does to a thread's transcript (plan steps L8, L8b), and a replayed
+// transcript folded in one write (docs/specs/light-long-threads.md): called by the coordinator
+// app/thread-events.ts for the daemon link's events; it writes only the threads' own transcript store.
 
 import type * as acp from '@agentclientprotocol/sdk'
 import { WORKFLOW_META,
@@ -14,7 +14,7 @@ import { WORKFLOW_META,
 } from '@zomfy/protocol'
 import type { ChatImage, ThreadItem } from './types'
 import { getThreads, isTranscriptLoaded } from './selectors'
-import { updateTranscript } from './thread-writes'
+import { loadTranscript, updateTranscript } from './thread-writes'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
 import { t } from '@/i18n/i18n'
@@ -23,44 +23,78 @@ import { t } from '@/i18n/i18n'
 export function applyChatUpdate({ sessionId, update }: acp.SessionNotification): void {
   // A tab that has not replayed its transcript would get a fragment; load fills it in later.
   if (!getThreads().some((s) => s.id === sessionId && isTranscriptLoaded(s.id))) return
-  switch (update.sessionUpdate) {
-    case 'user_message_chunk':
-      appendUserContent(sessionId, update.content, update.messageId ?? undefined, resumeKind(update._meta), update._meta)
-      break
-    case 'agent_message_chunk':
-      if (update.content.type === 'text') appendText(sessionId, 'agent', update.content.text)
-      break
-    case 'agent_thought_chunk':
-      if (update.content.type === 'text') appendText(sessionId, 'thought', update.content.text)
-      break
-    case 'tool_call': {
-      const toolName = metaString(update._meta, CHAT_META.toolName)
-      const parentId = metaString(update._meta, CHAT_META.parentToolCallId)
-      upsertTool(sessionId, update.toolCallId, {
-        title: update.title,
-        toolKind: update.kind ?? 'other',
-        status: update.status ?? 'pending',
-        input: update.rawInput ?? null,
-        ...(toolName ? { toolName } : {}),
-        parentId: parentId ?? null
-      })
-      break
-    }
-    case 'tool_call_update':
-      upsertTool(sessionId, update.toolCallId, {
-        ...(update.title ? { title: update.title } : {}),
-        // A call its stopped turn closed reads as stopped, not failed (stopped-tool-calls.md).
-        ...(update.status ? { status: updatedToolStatus(update.status, update._meta) } : {}),
-        ...(update.content ? { output: toolOutputText(update.content), images: toolOutputImages(update.content) } : {})
-      })
-      break
-    case 'plan':
-      // An ACP plan is the whole list each time, as a TodoWrite call is; it reads as one.
-      updateTranscript(sessionId, (items) => [
-        ...items,
-        {
+  updateTranscript(sessionId, (items) => {
+    const fold = new TranscriptFold(items.slice(), false)
+    // An update that changes nothing leaves the transcript as it was, so nobody hears of it.
+    return fold.apply(update) ? fold.items : items
+  })
+}
+
+/**
+ * A replayed transcript, in one write and one notification however long it is: what survives a replay
+ * (an approval asked before it), the replay and the live updates that raced it folded in, and the
+ * approvals still waiting moved under the replayed history, where the live turn is.
+ */
+export function applyReplayedTranscript(sessionId: string, notifications: readonly acp.SessionNotification[]): void {
+  loadTranscript(sessionId, (kept) => {
+    const fold = new TranscriptFold(kept, true)
+    for (const notification of notifications) fold.apply(notification.update)
+    const open = (i: ThreadItem) => i.kind === 'permission' && i.chosen === null
+    return [...fold.items.filter((i) => !open(i)), ...fold.items.filter(open)]
+  })
+}
+
+/**
+ * A transcript being folded update by update. It owns `items` and changes it in place (an item that
+ * changes is a new object, so rows that compare by identity redraw); with `indexed`, it keeps where each
+ * tool call and compaction stands, so a long replay does not search the list for every update.
+ */
+class TranscriptFold {
+  private readonly tools: Map<string, number> | null
+  private readonly compactions: Map<string, number> | null
+
+  constructor(
+    public items: ThreadItem[],
+    indexed: boolean
+  ) {
+    this.tools = indexed ? new Map() : null
+    this.compactions = indexed ? new Map() : null
+    items.forEach((item, index) => this.note(item, index))
+  }
+
+  /** Applies one update; false when it changes nothing. */
+  apply(update: acp.SessionUpdate): boolean {
+    switch (update.sessionUpdate) {
+      case 'user_message_chunk':
+        return this.appendUserContent(update.content, update.messageId ?? undefined, resumeKind(update._meta), update._meta)
+      case 'agent_message_chunk':
+        return update.content.type === 'text' && this.appendText('agent', update.content.text)
+      case 'agent_thought_chunk':
+        return update.content.type === 'text' && this.appendText('thought', update.content.text)
+      case 'tool_call': {
+        const toolName = metaString(update._meta, CHAT_META.toolName)
+        const parentId = metaString(update._meta, CHAT_META.parentToolCallId)
+        return this.upsertTool(update.toolCallId, {
+          title: update.title,
+          toolKind: update.kind ?? 'other',
+          status: update.status ?? 'pending',
+          input: update.rawInput ?? null,
+          ...(toolName ? { toolName } : {}),
+          parentId: parentId ?? null
+        })
+      }
+      case 'tool_call_update':
+        return this.upsertTool(update.toolCallId, {
+          ...(update.title ? { title: update.title } : {}),
+          // A call its stopped turn closed reads as stopped, not failed (stopped-tool-calls.md).
+          ...(update.status ? { status: updatedToolStatus(update.status, update._meta) } : {}),
+          ...(update.content ? { output: toolOutputText(update.content), images: toolOutputImages(update.content) } : {})
+        })
+      case 'plan':
+        // An ACP plan is the whole list each time, as a TodoWrite call is; it reads as one.
+        return this.push({
           kind: 'tool',
-          id: `plan:${items.length}`,
+          id: `plan:${this.items.length}`,
           title: t('Plan'),
           toolKind: 'think',
           toolName: 'TodoWrite',
@@ -68,87 +102,71 @@ export function applyChatUpdate({ sessionId, update }: acp.SessionNotification):
           input: { todos: update.entries.map((e) => ({ content: e.content, status: e.status })) },
           output: '',
           parentId: null
-        }
-      ])
-      break
-    case 'notice': {
-      const turnEnd = turnEndMeta(update._meta)
-      const runId = update._meta?.[WORKFLOW_META.run]
-      // Transcripts written before the daemon closed them still hold the stopped turn's open calls.
-      if (turnEnd) updateTranscript(sessionId, (items) => stopOpenTools(items))
-      pushItem(sessionId, {
-        kind: 'notice',
-        text: agentSwitchText(update._meta) ?? update.title,
-        severity: update.severity,
-        ...(turnEnd ? { turnEnd } : {}),
-        ...(typeof runId === 'string' ? { runId } : {})
-      })
-      break
-    }
-    case 'compaction_update':
-      updateTranscript(sessionId, (before) => {
-        const index = before.findIndex((i) => i.kind === 'compaction' && i.id === update.compactionId)
-        const item: ThreadItem = { kind: 'compaction', id: update.compactionId, status: update.status }
-        if (index === -1) return [...before, item]
-        const items = before.slice()
-        items[index] = item
-        return items
-      })
-      break
-  }
-}
-
-function pushItem(sessionId: string, item: ThreadItem): void {
-  updateTranscript(sessionId, (items) => [...items, item])
-}
-
-/** Streams arrive as many small chunks; merge them into the trailing item of the same kind. */
-function appendText(id: string, kind: 'user' | 'agent' | 'thought', text: string): void {
-  updateTranscript(id, (items) => {
-    const last = items.at(-1)
-    if (last?.kind === kind) return [...items.slice(0, -1), { kind, text: last.text + text }]
-    return [...items, { kind, text }]
-  })
-}
-
-function upsertTool(
-  id: string,
-  toolId: string,
-  patch: Partial<Extract<ThreadItem, { kind: 'tool' }>>
-): void {
-  updateTranscript(id, (before) => {
-    const index = before.findIndex((item) => item.kind === 'tool' && item.id === toolId)
-    if (index === -1) {
-      const item: ThreadItem = {
-        kind: 'tool',
-        id: toolId,
-        title: t('Tool'),
-        toolKind: 'other',
-        status: 'pending',
-        input: null,
-        output: '',
-        ...patch
+        })
+      case 'notice': {
+        const turnEnd = turnEndMeta(update._meta)
+        const runId = update._meta?.[WORKFLOW_META.run]
+        // Transcripts written before the daemon closed them still hold the stopped turn's open calls.
+        if (turnEnd) this.items = stopOpenTools(this.items)
+        return this.push({
+          kind: 'notice',
+          text: agentSwitchText(update._meta) ?? update.title,
+          severity: update.severity,
+          ...(turnEnd ? { turnEnd } : {}),
+          ...(typeof runId === 'string' ? { runId } : {})
+        })
       }
-      return [...before, item]
+      case 'compaction_update': {
+        const item: ThreadItem = { kind: 'compaction', id: update.compactionId, status: update.status }
+        const index = this.compactions ? (this.compactions.get(update.compactionId) ?? -1) : this.items.findIndex((i) => i.kind === 'compaction' && i.id === update.compactionId)
+        if (index === -1) return this.push(item)
+        this.items[index] = item
+        return true
+      }
+      default:
+        return false
     }
-    const items = before.slice()
-    const current = items[index]
-    if (current?.kind === 'tool') items[index] = { ...current, ...patch }
-    return items
-  })
-}
+  }
 
-/** A prompt's blocks share one messageId; text and images gather on its one bubble. */
-function appendUserContent(
-  sessionId: string,
-  content: acp.ContentBlock,
-  messageId: string | undefined,
-  resumed: TurnResumeKind | null,
-  meta: Record<string, unknown> | null | undefined
-): void {
-  if (content.type !== 'text' && content.type !== 'image') return
-  updateTranscript(sessionId, (items) => {
-    const last = items.at(-1)
+  /** Where a tool call or compaction stands: the first of its id, as a search from the start would find. */
+  private note(item: ThreadItem, index: number): void {
+    if (item.kind === 'tool' && this.tools && !this.tools.has(item.id)) this.tools.set(item.id, index)
+    if (item.kind === 'compaction' && this.compactions && !this.compactions.has(item.id)) this.compactions.set(item.id, index)
+  }
+
+  private push(item: ThreadItem): true {
+    this.items.push(item)
+    this.note(item, this.items.length - 1)
+    return true
+  }
+
+  /** Streams arrive as many small chunks; merge them into the trailing item of the same kind. */
+  private appendText(kind: 'user' | 'agent' | 'thought', text: string): true {
+    const last = this.items.at(-1)
+    if (last?.kind !== kind) return this.push({ kind, text })
+    this.items[this.items.length - 1] = { kind, text: last.text + text }
+    return true
+  }
+
+  private upsertTool(toolId: string, patch: Partial<Extract<ThreadItem, { kind: 'tool' }>>): true {
+    const index = this.tools ? (this.tools.get(toolId) ?? -1) : this.items.findIndex((item) => item.kind === 'tool' && item.id === toolId)
+    if (index === -1) {
+      return this.push({ kind: 'tool', id: toolId, title: t('Tool'), toolKind: 'other', status: 'pending', input: null, output: '', ...patch })
+    }
+    const current = this.items[index]
+    if (current?.kind === 'tool') this.items[index] = { ...current, ...patch }
+    return true
+  }
+
+  /** A prompt's blocks share one messageId; text and images gather on its one bubble. */
+  private appendUserContent(
+    content: acp.ContentBlock,
+    messageId: string | undefined,
+    resumed: TurnResumeKind | null,
+    meta: Record<string, unknown> | null | undefined
+  ): boolean {
+    if (content.type !== 'text' && content.type !== 'image') return false
+    const last = this.items.at(-1)
     const same = last?.kind === 'user' && (messageId === undefined || last.messageId === messageId)
     const base: Extract<ThreadItem, { kind: 'user' }> =
       same && last?.kind === 'user'
@@ -158,8 +176,10 @@ function appendUserContent(
       content.type === 'text'
         ? { ...base, text: base.text ? `${base.text}\n${content.text}` : content.text }
         : { ...base, images: [...(base.images ?? []), { mimeType: content.mimeType, data: content.data }] }
-    return same ? [...items.slice(0, -1), next] : [...items, next]
-  })
+    if (same) this.items[this.items.length - 1] = next
+    else this.push(next)
+    return true
+  }
 }
 
 /** Who wrote the prompt, when the harness did (a workflow step's question or instructions). */
