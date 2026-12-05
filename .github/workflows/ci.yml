@@ -35,6 +35,8 @@ jobs:
       # and the baselines may not go up against development (docs/refactor/rules.md).
       - name: Architecture rules
         run: bun run arch:check
+      - name: Test the architecture scripts
+        run: bun test ./scripts/arch
       # Four worker processes (the runner has four cores), the slowest files first from
       # test-timings.json. Each file runs in a fresh global (--parallel implies --isolate).
       # docs/research/test-suite-audit.md, "Parallel run".

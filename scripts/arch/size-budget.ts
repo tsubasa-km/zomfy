@@ -16,7 +16,7 @@
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { CRUISE_ROOTS } from './rules.ts'
-import { sizeRaises } from './ratchet.ts'
+import { branchRenames, followSizeRenames, sizeRaises } from './ratchet.ts'
 import { decisionProblem } from './decisions.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
@@ -80,7 +80,8 @@ function main() {
   }
   const over = [...sizes].filter(([file, lines]) => lines > budgetOf(file)).sort(([a], [b]) => a.localeCompare(b))
 
-  const baseline = JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Record<string, number>
+  // A file moved on this branch keeps its count under its new path (docs/refactor/rules.md).
+  const baseline = followSizeRenames(JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) as Record<string, number>, branchRenames())
   /** Within an accepted exception: the file may be over budget (and over its baseline) up to maxLines. */
   const excepted = (file: string, lines: number) => lines <= (exceptions.valid.get(file) ?? -1)
 
