@@ -3,7 +3,7 @@ import type { ThreadItem } from '../src/features/threads/model/types.ts'
 import {
   addTranscript,
   getTranscriptEntry,
-  markTranscriptLoaded,
+  loadTranscriptItems,
   removeTranscripts,
   subscribeTranscripts,
   getTranscriptItems,
@@ -50,11 +50,20 @@ describe('transcript store', () => {
     expect(calls).toBe(1)
   })
 
-  test('marking a transcript loaded keeps only the approvals still waiting', () => {
+  test('loading a transcript keeps only the approvals still waiting, and writes it once', () => {
     addTranscript('r', false)
     updateTranscriptItems('r', () => [agent('old'), ask('answered', 'allow'), ask('waiting', null)])
-    markTranscriptLoaded('r')
-    expect(getTranscriptEntry('r')).toEqual({ loaded: true, items: [ask('waiting', null)] })
+    let kept: ThreadItem[] = []
+    let calls = 0
+    const stop = subscribeTranscripts(() => calls++)
+    loadTranscriptItems('r', (items) => {
+      kept = items
+      return [agent('replayed'), ...items]
+    })
+    stop()
+    expect(kept).toEqual([ask('waiting', null)])
+    expect(getTranscriptEntry('r')).toEqual({ loaded: true, items: [agent('replayed'), ask('waiting', null)] })
+    expect(calls).toBe(1)
   })
 
   test('removed threads take their transcripts with them', () => {

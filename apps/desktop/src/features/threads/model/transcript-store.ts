@@ -56,11 +56,15 @@ export function updateTranscriptItems(id: string, change: (items: ThreadItem[]) 
   store.update((all) => ({ ...all, [id]: { ...current, items } }))
 }
 
-/** A replay rebuilds the transcript; an approval asked before it (a workflow or automation turn) must survive it. */
-export function markTranscriptLoaded(id: string): void {
+/**
+ * A replay rebuilds the transcript, in one write: `rebuild` gets what survives it (an approval asked
+ * before it, a workflow's or an automation's turn) and returns the whole transcript, now loaded.
+ */
+export function loadTranscriptItems(id: string, rebuild: (kept: ThreadItem[]) => ThreadItem[]): void {
   const current = store.get()[id]
   if (!current) return
-  store.update((all) => ({ ...all, [id]: { loaded: true, items: current.items.filter((i) => i.kind === 'permission' && i.chosen === null) } }))
+  const items = rebuild(current.items.filter((i) => i.kind === 'permission' && i.chosen === null))
+  store.update((all) => ({ ...all, [id]: { loaded: true, items } }))
 }
 
 /** Threads that are gone take their transcripts with them. */
