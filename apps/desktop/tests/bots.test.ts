@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { BOT_NOTIFICATIONS, type Bot, type ConnectorStatus } from '@zomfy/protocol'
-import { botActivity, botBadges, botChats, botFromLink, INITIAL_BOTS_STATE, reduceBotsNotification } from '../src/lib/bot-state'
+import { botBadges, botFromLink, INITIAL_BOTS_STATE, reduceBotsNotification } from '../src/lib/bot-state'
+import { botActivity, botChats } from '@/lib/bot-threads'
 import { parseBotMention } from '../src/lib/bot-mention'
 import { automationInputOf, initialAutomationDraft } from '../src/lib/automation-draft'
 import { automationsForBot, foundMembers, initialBotDraft, mintedHook } from '../src/lib/bot-automation'

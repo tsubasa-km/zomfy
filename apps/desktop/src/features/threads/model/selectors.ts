@@ -14,7 +14,7 @@ import { keepIfEqual, shallowEqual } from '@/stores/external-store'
 import { getThreadsState, subscribeThreadRecords, type ThreadsState } from './threads-store'
 import { getTranscriptEntry, getTranscriptItems, subscribeTranscripts, useTranscriptLoadedFlag, useTranscriptSelection } from './transcript-store'
 import type { ThreadItem, ThreadRecord } from './types'
-import { projectOf } from './thread-project'
+import { projectOfThreadIn } from './thread-project'
 import { isThreadInFolder } from './thread-place'
 import { chatFolderBelow } from '@/lib/link-targets'
 
@@ -65,7 +65,7 @@ export function getThreads(): ThreadRecord[] {
  * The only way to a thread's project: never work it out from its folder (rule TP2).
  */
 export function projectOfThread(thread: ThreadRecord): ProjectRef | null {
-  return projectOf(thread, allWorkspaces())
+  return projectOfThreadIn(thread, allWorkspaces())
 }
 
 /** The threads that run in folder `folderId`, oldest first. */

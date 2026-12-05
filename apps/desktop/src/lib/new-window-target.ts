@@ -1,4 +1,4 @@
-import type { ThreadRecord } from '@/features/threads'
+import { placeOfThread, type ThreadRecord } from '@/features/threads'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
 
 // What a drag released outside the window opens in a window of its own: a tab, a thread row or a
@@ -33,11 +33,11 @@ export function newWindowForSidebarItem(
     const session = sessions.find((s) => s.id === item.sessionId)
     // A side chat shows beside the chat it came from, which is what the window brings forward.
     const shown = session?.sideOf ? sessions.find((s) => s.id === session.sideOf) : session
-    if (shown) return { workspaceId: shown.workspaceId, sessionId: shown.id }
+    if (shown) return { workspaceId: placeOfThread(shown).folderId, sessionId: shown.id }
   }
   if (item.kind === 'workspace') return workspaces.some((w) => w.id === item.id) ? { workspaceId: item.id } : null
   const latest = latestProjectThread(sessions, workspaces, [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])])
-  if (latest) return { workspaceId: latest.workspaceId, sessionId: latest.id }
+  if (latest) return { workspaceId: placeOfThread(latest).folderId, sessionId: latest.id }
   // A project with no thread yet: its main checkout.
   const primary = workspaces.find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)
   return primary ? { workspaceId: primary.id } : null

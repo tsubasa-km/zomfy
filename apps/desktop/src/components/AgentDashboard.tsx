@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { allWorkspaces, setDashboardOpen, useStore } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
-import { useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
+import { placeOfThread, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -105,8 +105,8 @@ export function AgentDashboard() {
                       key={session.id}
                       session={session}
                       bucket={bucket}
-                      workspace={workspaces.find((w) => w.id === session.workspaceId)?.name ?? ''}
-                      host={hosts[session.hostId]?.label ?? session.hostId}
+                      workspace={workspaces.find((w) => w.id === placeOfThread(session).folderId)?.name ?? ''}
+                      host={hosts[placeOfThread(session).hostId]?.label ?? placeOfThread(session).hostId}
                     />
                   ))}
                 </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { CornerDownLeft, MessagesSquare, Plus, Undo2 } from 'lucide-react'
 import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId } from '@zomfy/protocol'
 import { useStore } from '@/session-store'
-import { getThreads, useThreads, useTranscriptWith, ensureSessionLoaded, type ChatImage } from '@/features/threads'
+import { getThreads, placeOfThread, useThreads, useTranscriptWith, ensureSessionLoaded, type ChatImage } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { mainChatOf, sendToMainChat, sideChatOf, startSideChat } from '@/side-chat-actions'
 import { submitPrompt } from '@/chat-actions'
@@ -92,7 +92,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
             </p>
           </div>
           <SideChatComposer
-            hostId={main.hostId}
+            hostId={placeOfThread(main).hostId}
             workspaceId={workspaceId}
             busy={starting}
             onStart={(text, images, agent) => void start(text, images, agent)}

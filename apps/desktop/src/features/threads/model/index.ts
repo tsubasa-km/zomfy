@@ -30,5 +30,6 @@ export {
   updateTranscript,
 } from './thread-writes'
 export { latestTurnEnd, workspaceStatus } from './status'
+export { projectOfThreadIn } from './thread-project'
 export { isThreadInFolder, placeOfThread, threadOfInfo, type ThreadPlace } from './thread-place'
 export { applyChatUpdate, applyReplayedTranscript } from './transcript-updates'

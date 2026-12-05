@@ -254,7 +254,7 @@ function openSession(record: ThreadRecord | null): void {
   if (!record) return
   if (!getThreads().some((s) => s.id === record.id)) {
     addThread(record, false)
-    showNewChat(record)
+    showNewChat(record, placeOfThread(record).folderId)
   }
   selectSession(record.id)
   void ensureSessionLoaded(record.id)

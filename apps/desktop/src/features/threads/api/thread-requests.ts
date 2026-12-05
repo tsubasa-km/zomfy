@@ -33,6 +33,11 @@ export async function requestArchived(sessionId: string, archived: boolean): Pro
   await harnessRequest(HARNESS_METHODS.sessionSetArchived, { sessionId, archived }, hostOf(sessionId))
 }
 
+/** The person was shown the thread since its turn was handed back; an older host ignores it. */
+export async function requestMarkSeen(sessionId: string): Promise<void> {
+  await harnessRequest(HARNESS_METHODS.sessionMarkSeen, { sessionId }, hostOf(sessionId))
+}
+
 /** Drops the prompt `messageId` and what came after; resolves to the prompt's words. */
 export async function requestRewind(sessionId: string, messageId: string): Promise<string> {
   return (await harnessRequest(HARNESS_METHODS.sessionRewind, { sessionId, messageId }, hostOf(sessionId))).text

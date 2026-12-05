@@ -153,7 +153,6 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/chat-actions.ts",
-      "apps/desktop/src/chat-seen.ts",
       "apps/desktop/src/components/EditorTabViews.tsx",
       "apps/desktop/src/components/QuickOpen.tsx",
       "apps/desktop/src/components/QuickStart.tsx",
@@ -358,24 +357,8 @@
   "TP1-thread-place-only-in-threads": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/agent-notifications.ts",
-      "apps/desktop/src/chat-seen.ts",
-      "apps/desktop/src/components/AgentDashboard.tsx",
-      "apps/desktop/src/components/CommandPalette.tsx",
-      "apps/desktop/src/components/FloatingWorkspace.tsx",
-      "apps/desktop/src/components/SendToAgentMenu.tsx",
-      "apps/desktop/src/components/inbox/InboxPanel.tsx",
-      "apps/desktop/src/components/layout-preview/ProjectGridPreview.tsx",
-      "apps/desktop/src/components/right-sidebar/AgentPanel.tsx",
-      "apps/desktop/src/components/right-sidebar/ProjectPanel.tsx",
-      "apps/desktop/src/components/right-sidebar/SideChatPanel.tsx",
-      "apps/desktop/src/components/status-bar/status-bar-segments.tsx",
       "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts",
-      "apps/desktop/src/lib/bot-state.ts",
-      "apps/desktop/src/lib/new-window-target.ts",
-      "apps/desktop/src/lib/project-drop.ts",
-      "apps/desktop/src/session-store.ts"
+      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
     ]
   }
 }

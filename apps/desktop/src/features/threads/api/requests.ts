@@ -63,7 +63,7 @@ export async function createSession(
   const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId)
   const record = { ...info, hostId, workspaceId }
   addThread(record, true)
-  showNewChat(record, extra.focus ?? true)
+  showNewChat(record, workspaceId, extra.focus ?? true)
   return info.id
 }
 

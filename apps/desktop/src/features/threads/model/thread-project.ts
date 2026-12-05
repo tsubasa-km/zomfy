@@ -9,7 +9,7 @@ type Folder = { id: string; hostId: string; projectId: string | null }
  * states, on its host; null for No project. A record from a daemon older than E1 states none, and its
  * folder's project is used instead, as before; that fallback goes at step C1.
  */
-export function projectOf(thread: Pick<ThreadRecord, 'hostId' | 'workspaceId' | 'projectId'>, folders: readonly Folder[]): ProjectRef | null {
+export function projectOfThreadIn(thread: Pick<ThreadRecord, 'hostId' | 'workspaceId' | 'projectId'>, folders: readonly Folder[]): ProjectRef | null {
   const projectId =
     thread.projectId !== undefined
       ? thread.projectId
