@@ -19,6 +19,7 @@ import {
   workspaceRelativePath,
   type LinkTarget
 } from './link-targets'
+import { placeForNew } from '@/lib/front-tab'
 
 // One route for every link the app shows, as Orca's http-link-routing: http(s) goes to the system
 // browser, Mod+click to an in-app browser tab, paths to the editor. The webview itself never
@@ -114,7 +115,7 @@ function openOutsideWorkspace(path: string, workspaceId: string | null): void {
 const IS_WINDOWS = navigator.userAgent.includes('Windows')
 
 export function openHref(href: string, options: { inApp: boolean; workspaceId?: string | null; folder?: string | null }): void {
-  openLinkTarget(classifyLinkHref(href), { inApp: options.inApp, workspaceId: options.workspaceId ?? getState().activeWorkspaceId, folder: options.folder ?? null })
+  openLinkTarget(classifyLinkHref(href), { inApp: options.inApp, workspaceId: options.workspaceId ?? placeForNew(), folder: options.folder ?? null })
 }
 
 function onLinkClick(event: MouseEvent): void {
@@ -129,7 +130,7 @@ function onLinkClick(event: MouseEvent): void {
   const scoped = linkScope(anchor)
   openLinkTarget(target, {
     inApp: isLinkModifier(event),
-    workspaceId: scoped.workspaceId || getState().activeWorkspaceId,
+    workspaceId: scoped.workspaceId || placeForNew(),
     folder: scoped.folder
   })
 }

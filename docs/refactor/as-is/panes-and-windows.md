@@ -212,7 +212,8 @@ of three things by it:
 | `components/tasks/TasksPage.tsx:60` | a new task's default folder | F | A3 |
 | `lib/link-routing.ts:117,132` | the folder a link with none of its own opens in | F | A3 |
 | `lib/project-dialogs.ts:87`, `lib/ssh-connections.ts:19`, `lib/workflows-entry.ts:12` | a dialog's default folder or project | F | A3 |
-| `lib/workspace-navigation.ts:43,66` | stepping to the next workspace; the keyboard's target outside the panes | F | A3 |
+| `lib/workspace-navigation.ts:43` | the workspace to step on from (corrected at A3: what is on screen) | S (folder) | A3 |
+| `lib/workspace-navigation.ts:66` | the keyboard's target outside the panes | F | A3 |
 | `app/pane-projects.ts:151` | a pop-out window's folder for the keyboard | B | W4 |
 | `components/WorkspaceWindow.tsx:61` | a pop-out window puts its folder in front | B | W4 |
 | `components/pane-drop.ts:39` | the target of the old pane tree's drop (`paneTree`, `columns`) | B | W3b |

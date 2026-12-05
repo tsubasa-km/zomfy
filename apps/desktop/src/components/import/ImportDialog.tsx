@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { FolderInput, Loader2 } from 'lucide-react'
 import { CHAT_AGENT_IDS, HARNESS_METHODS, chatAgentLabel, type ChatAgentId, type OrcaProject } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace, getState, hostLabel, useStore } from '@/session-store'
+import { findWorkspace, hostLabel, useStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { closeImport, useImportRequest, type ImportRequest } from '@/stores/import-store'
 import { foundSources, readingSources, shownSource, type ImportSourceId, type SourceProbe } from '@/lib/import-sources'
@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { placeForNew } from '@/lib/front-tab'
 
 // One Import dialog (docs/specs/import-dialog.md): a source picker that lists only what the chosen
 // host has (Orca's projects, each agent CLI's recorded conversations), then that source's list.
@@ -46,7 +47,7 @@ const sourceLabel = (id: ImportSourceId): string => (id === 'orca' ? 'Orca' : ch
 function ImportBody({ request }: { request: ImportRequest }) {
   const hosts = useStore((s) => s.hosts)
   const [start] = useState(() => {
-    const workspace = findWorkspace(request.workspaceId ?? getState().activeWorkspaceId ?? '')
+    const workspace = findWorkspace(request.workspaceId ?? placeForNew() ?? '')
     const hostId = request.hostId ?? workspace?.hostId ?? LOCAL_HOST
     return { hostId, workspaceId: workspace && workspace.hostId === hostId ? workspace.id : null }
   })

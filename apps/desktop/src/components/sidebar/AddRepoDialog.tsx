@@ -34,6 +34,7 @@ import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { placeForNew } from '@/lib/front-tab'
 
 // One "Add a project" dialog (docs/specs/add-project-dialog.md): the host as a row of pills shown
 // only with more than one host, three tabs for the way in, and the project's GitHub or GitLab
@@ -44,9 +45,8 @@ type HostDefaults = ProjectCreationDefaults | null
 
 function initialHost(requested: HostId | undefined): HostId {
   if (requested) return requested
-  const { hosts, activeWorkspaceId } = getState()
-  const active = findWorkspace(activeWorkspaceId ?? '')?.hostId
-  return active && hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
+  const active = findWorkspace(placeForNew() ?? '')?.hostId
+  return active && getState().hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
 }
 
 /** The native picker reaches this computer and its WSL distros only; other hosts take a typed path. */
