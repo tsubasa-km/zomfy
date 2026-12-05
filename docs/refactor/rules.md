@@ -55,7 +55,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R4 | `R4-contexts-through-index` | a context importing another context other than through its `index.ts` | 0 (no `contexts/` yet) |
 | R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **8** (`session-store` and 7 stores; was 9 before L16) |
 | R6 | `R6-only-feature-api-requests` | importing the to-be `desktop/src/daemon/request.ts` outside `features/*/api/` | 0 (no `daemon/` yet) |
-| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
+| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **107** files |
 | R4 | `R4-outside-contexts-through-index` | daemon code outside `contexts/` importing a context other than through its `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-outside-features-through-index` | code in `apps/desktop/src` outside `features/` importing a feature other than through its top-level `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
@@ -211,7 +211,7 @@ Measured at 7228b398.
 
 | # | Rule (name in the output) | Checks | Where | Baseline |
 |---|---|---|---|---|
-| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **29** files (was 43 when accepted) |
+| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **26** files (was 43 when accepted) |
 | TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
 | TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
 

@@ -1,3 +1,4 @@
+import type { SessionInfo } from '@zomfy/protocol'
 import type { HostId } from '@/daemon/hosts'
 import type { ThreadRecord } from './types'
 
@@ -32,4 +33,13 @@ export function placeOfThread(thread: ThreadRecord): ThreadPlace {
  */
 export function isThreadInFolder(thread: ThreadRecord, folderId: string): boolean {
   return thread.workspaceId === folderId
+}
+
+/**
+ * A host's thread as this window keeps it: the info as the host sent it, with the host it came from
+ * (the wire does not carry it: docs/refactor/plan/thread-place.md, D1). Null for a session an outside
+ * ACP client opened by folder alone, which the window does not list.
+ */
+export function threadOfInfo(hostId: HostId, info: SessionInfo): ThreadRecord | null {
+  return info.workspaceId === null ? null : { ...info, hostId, workspaceId: info.workspaceId }
 }
