@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import * as acp from '@agentclientprotocol/sdk/unstable'
 import type { ChatPermissionMode, CodexConnection } from '@zomfy/protocol'
-import { stdinWriter } from './acp-agent-session.ts'
+import { stdinWriter } from './acp-agent-stdio.ts'
 import { resolveChatAgent } from './chat-agent-launch-specs.ts'
 import { forkCodexAppServer } from './codex-app-server-fork.ts'
 import { UNKNOWN_CODEX_FORK_POINT, type CodexForkPoint } from './codex-fork-point.ts'
