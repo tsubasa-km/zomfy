@@ -3,7 +3,7 @@ import { GitBranch, Pin, Search } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { HARNESS_METHODS, WORKSPACE_STATUSES, type Workspace } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, findWorkspace, getState, useStore, type HostedWorkspace } from '@/session-store'
+import { allWorkspaces, findWorkspace, useStore, type HostedWorkspace } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { useThreadsInFolder, workspaceStatus } from '@/features/threads'
 import {
@@ -26,6 +26,8 @@ import type { WorktreeStatus } from '@/lib/worktree-status'
 import { cn } from '@/lib/utils'
 import { keepTextUnselected } from '@/stores/list-selection'
 import { t } from '@/i18n/i18n'
+import { frontTabOf } from '@/lib/front-tab-of'
+import { frontTab } from '@/lib/front-tab'
 
 // Orca's WorkspaceKanbanDrawer: one lane per workspace status, cards dragged between lanes set the
 // status, and a search field narrows every lane. Shown in the main area instead of a drawer.
@@ -199,7 +201,7 @@ function BoardCard({
   const own = useThreadsInFolder(workspace.id)
   const summary = useSidebarStore((s) => s.summaries[workspace.id])
   const selected = useSidebarStore((s) => s.selection.includes(workspace.id))
-  const active = useStore((s) => s.activeWorkspaceId === workspace.id)
+  const active = useStore((s) => frontTabOf(s).folderId === workspace.id)
   const mark = useSidebarStore((s) => (s.dropTarget?.id === `card:${workspace.id}` ? s.dropTarget.position : null))
   // A card over itself stops there: it neither reorders nor falls through to the lane.
   const dropRef = useSidebarDropTarget(
@@ -230,7 +232,7 @@ function BoardCard({
       onClick={(e) => {
         const toggle = isMac ? e.metaKey : e.ctrlKey
         if (toggle || e.shiftKey) {
-          selectWithGesture(workspace.id, { toggle, range: e.shiftKey }, getState().activeWorkspaceId, renderedOrder(e.currentTarget))
+          selectWithGesture(workspace.id, { toggle, range: e.shiftKey }, frontTab().folderId, renderedOrder(e.currentTarget))
           return
         }
         clearSelection()

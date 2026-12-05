@@ -2,6 +2,8 @@ import { allWorkspaces, floatingWorkspaceId, getState, setDashboardOpen } from '
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { getThreads } from '@/features/threads'
 import { closeSettings } from '@/stores/app-overlay-store'
+import { frontTab } from '@/lib/front-tab'
+import { placeForNew } from '@/lib/front-tab'
 
 // Orca's worktree navigation (Cmd+1–9, Cmd+Shift+↑/↓): numbers follow the sidebar as the user
 // sees it, so grouping, sorting, pins and collapsed groups all count.
@@ -40,7 +42,7 @@ export function selectWorkspaceByIndex(index: number): boolean {
 export function stepWorkspace(delta: 1 | -1): boolean {
   const ids = visibleWorkspaceIds()
   if (ids.length === 0) return false
-  const current = ids.indexOf(getState().activeWorkspaceId ?? '')
+  const current = ids.indexOf(frontTab().folderId ?? '')
   const next = current === -1 ? (delta === 1 ? 0 : ids.length - 1) : (current + delta + ids.length) % ids.length
   show(ids[next]!)
   return true
@@ -48,11 +50,11 @@ export function stepWorkspace(delta: 1 | -1): boolean {
 
 /** Cycles through agents waiting on the user, oldest tab first, starting after the one on screen. */
 export function jumpToAgentNeedingYou(): boolean {
-  const state = getState()
   const threads = getThreads()
   const waiting = threads.filter((s) => s.status === 'needs-you')
   if (waiting.length === 0) return false
-  const onScreen = state.activeWorkspaceId ? state.activeSessionByWorkspace[state.activeWorkspaceId] : undefined
+  const front = frontTab()
+  const onScreen = front.folderId ? (front.tabId ?? undefined) : undefined
   const at = waiting.findIndex((s) => s.id === onScreen)
   selectSession(waiting[(at + 1) % waiting.length]!.id)
   closeSettings()
@@ -63,5 +65,5 @@ export function jumpToAgentNeedingYou(): boolean {
 export function focusedWorkspaceId(): string | null {
   const floating = floatingWorkspaceId()
   if (floating && getState().floating.open && document.activeElement?.closest('[data-floating-workspace]')) return floating
-  return getState().activeWorkspaceId
+  return placeForNew()
 }

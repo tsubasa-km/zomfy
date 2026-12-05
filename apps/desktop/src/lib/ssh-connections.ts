@@ -5,6 +5,7 @@ import { allWorkspaces, getState, selectTerminal, setTerminals } from '@/session
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'
+import { placeForNew } from '@/lib/front-tab'
 
 // Saved SSH connections, per host (each host's ssh logs in to its own list), and the dialog that
 // manages them, which opens from the "+" menu and the command palette.
@@ -16,7 +17,7 @@ export const useSshConnectionsDialog = () => dialog.use((d) => d)
 
 /** Opens the list; its tabs open in `workspaceId` (else the workspace in front). */
 export function openSshConnectionsDialog(workspaceId: string | null = null): void {
-  dialog.set({ open: true, workspaceId: workspaceId ?? getState().activeWorkspaceId })
+  dialog.set({ open: true, workspaceId: workspaceId ?? placeForNew() })
 }
 
 export function closeSshConnectionsDialog(): void {

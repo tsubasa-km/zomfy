@@ -9,12 +9,13 @@ import { registerStatusBarItem } from '@/components/status-bar/status-bar-regist
 import { cn } from '@/lib/utils'
 import { resetLabel, windowLabel } from '@/components/right-sidebar/session-panel/UsageLimitsSection'
 import { t } from '@/i18n/i18n'
+import { frontTabOf } from '@/lib/front-tab-of'
 
 // The status bar's usage meter: the front workspace's host's Claude 5-hour and weekly use at a
 // glance; the tooltip has every window, a click opens the Session panel.
 
 function UsageLimitsSegment() {
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : s.activeWorkspaceId))
+  const workspaceId = useStore((s) => (s.dashboardOpen ? null : frontTabOf(s).folderId))
   useStore((s) => s.hosts)
   const hostId = (workspaceId ? findWorkspace(workspaceId)?.hostId : null) ?? LOCAL_HOST
   const { providers } = useUsageLimits(hostId)

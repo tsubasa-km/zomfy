@@ -12,6 +12,7 @@ import { AgentStateDot } from '@/components/AgentStateDot'
 import { canSplitActiveChat, splitActiveChat } from '@/components/tab-layout/pane-split-commands'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { t } from '@/i18n/i18n'
+import { frontTabOf } from '@/lib/front-tab-of'
 
 // Ctrl/Cmd+Shift+P and Ctrl/Cmd+J: Orca's Cmd+J palette (switch workspace, quick actions) merged
 // with a command list drawn from the keybinding registry, so every command shows its shortcut.
@@ -27,7 +28,7 @@ export function CommandPalette() {
   // Read only while the palette is open: closed, a chat streaming or another chat brought to the
   // front has nothing here to redraw.
   const sessions = useThreads((threads) => (open ? threads : NO_SESSIONS))
-  const activeWorkspaceId = useStore((s) => (open ? s.activeWorkspaceId : null))
+  const frontFolder = useStore((s) => (open ? frontTabOf(s).folderId : null))
   const floating = useStore((s) => floatingWorkspaceId(s))
   const workspaces = allWorkspaces({ hosts }).filter((w) => w.id !== floating)
   const commands = keybindingDefinitions().filter((d) => !d.hideInPalette && hasCommandHandler(d.id))
@@ -78,7 +79,7 @@ export function CommandPalette() {
                   {hostCount > 1 && host ? <span className="shrink-0 text-[11px] text-muted-foreground">{host}</span> : null}
                   <span className="ml-auto flex shrink-0 items-center gap-2">
                     {status !== 'none' ? <AgentStateDot state={status === 'needs-you' ? 'permission' : status === 'working' ? 'working' : status === 'error' ? 'failed' : 'idle'} /> : null}
-                    {workspace.id === activeWorkspaceId ? <CornerDownLeft className="size-3 text-muted-foreground" /> : null}
+                    {workspace.id === frontFolder ? <CornerDownLeft className="size-3 text-muted-foreground" /> : null}
                   </span>
                 </CommandItem>
               )

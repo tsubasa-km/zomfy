@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarClock, MessageSquare, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { HARNESS_METHODS, chatAgentLabel, type AutomationRunStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { allProjects, allWorkspaces, useStore } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import {
@@ -26,6 +26,8 @@ import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
+import { placeForNewOf } from '@/lib/front-tab-of'
+import { placeForNew } from '@/lib/front-tab'
 
 // Orca's Automations page (AutomationsPage.tsx, AutomationsListPanel, AutomationsDetailPane,
 // AutomationRunHistory): the list on the left, the selected automation and its runs on the right.
@@ -63,7 +65,7 @@ export function AutomationsPage() {
   const names = useNames()
 
   const defaultWorkspace = () => {
-    const id = getState().activeWorkspaceId
+    const id = placeForNew()
     const workspace = id ? allWorkspaces().find((w) => w.id === id) : null
     return workspace ? { id: workspace.id, hostId: workspace.hostId } : null
   }
@@ -194,7 +196,7 @@ function AutomationDetail({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const needsWorkspace = automation.trigger.kind !== 'schedule' && !automation.workspaceId
-  const activeWorkspace = useStore((s) => s.activeWorkspaceId)
+  const activeWorkspace = useStore((s) => placeForNewOf(s))
   const runTarget = needsWorkspace
     ? (allWorkspaces().find((w) => w.id === activeWorkspace && w.hostId === automation.hostId)?.id ?? null)
     : automation.workspaceId

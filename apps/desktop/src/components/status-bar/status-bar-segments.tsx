@@ -31,6 +31,7 @@ import { OWN_TITLE_BAR } from '@/components/TitleBar'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
+import { frontTabOf } from '@/lib/front-tab-of'
 
 // Built-in segments, styled like Orca's (SshStatusSegment, the floating-terminal toggle):
 // compact text-xs buttons with a hover wash, each with a tooltip.
@@ -68,7 +69,7 @@ export function Segment({
 }
 
 function BranchSegment() {
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : s.activeWorkspaceId))
+  const workspaceId = useStore((s) => (s.dashboardOpen ? null : frontTabOf(s).folderId))
   useStore((s) => s.hosts)
   // Re-renders when a project is renamed: its name is in the catalog.
   useProjectCatalog()
@@ -130,7 +131,7 @@ function AgentsSegment() {
 
 /** Errors and warnings in the front workspace's open files; opens the Problems panel. */
 function ProblemsSegment() {
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : s.activeWorkspaceId))
+  const workspaceId = useStore((s) => (s.dashboardOpen ? null : frontTabOf(s).folderId))
   const hasFiles = useStore((s) => s.editorTabs.some((tab) => tab.kind === 'file' && tab.workspaceId === workspaceId))
   const { errors, warnings } = countProblems(useWorkspaceProblems(workspaceId))
   if (!workspaceId || !hasFiles) return null

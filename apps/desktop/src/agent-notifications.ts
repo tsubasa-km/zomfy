@@ -5,6 +5,7 @@ import { getThread, getThreads, placeOfThread, type ThreadRecord } from '@/featu
 import { getSettings } from './stores/settings-store'
 import { t } from '@/i18n/i18n'
 import { parentThread, speaksToPerson } from './lib/child-threads'
+import { frontTab } from '@/lib/front-tab'
 
 // Like Orca's agent-hook-completion-notifications: a desktop notification when an agent finishes
 // or asks for approval, unless the user is already looking at that session.
@@ -15,7 +16,7 @@ function isOnScreen(session: ThreadRecord): boolean {
   if (state.dashboardOpen) return false
   const { folderId } = placeOfThread(session)
   if (state.activeSessionByWorkspace[folderId] !== session.id) return false
-  return isFloating(folderId) ? state.floating.open : state.activeWorkspaceId === folderId
+  return isFloating(folderId) ? state.floating.open : frontTab().folderId === folderId
 }
 
 let permission: Promise<boolean> | null = null

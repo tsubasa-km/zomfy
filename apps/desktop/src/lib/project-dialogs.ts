@@ -1,8 +1,9 @@
 import type { HostingAccountRef } from '@zomfy/protocol'
-import { allProjects, findWorkspace, getState } from '@/session-store'
+import { allProjects, findWorkspace } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { openNewWorkspace } from '@/stores/tasks-store'
+import { placeForNew } from '@/lib/front-tab'
 
 // Orca's activeModal 'add-repo' / 'confirm-non-git-folder' and the new-workspace composer, openable
 // from anywhere (sidebar, onboarding, the empty view, Mod+N); ProjectDialogs mounts them once.
@@ -84,7 +85,7 @@ export function confirmNonGitFolder(request: NonGitFolderRequest | null): void {
 export function openNewWorkspaceDialog(opts: { projectId?: string; hostId?: HostId } = {}): void {
   const projects = allProjects()
   const onHost = (hostId: HostId) => projects.filter((p) => p.hostId === hostId)
-  const active = findWorkspace(getState().activeWorkspaceId ?? '')
+  const active = findWorkspace(placeForNew() ?? '')
   const project =
     (opts.projectId ? projects.find((p) => p.id === opts.projectId && (!opts.hostId || p.hostId === opts.hostId)) : undefined) ??
     (active?.projectId && (!opts.hostId || active.hostId === opts.hostId)

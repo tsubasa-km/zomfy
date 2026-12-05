@@ -1,8 +1,7 @@
 import { memo, useRef, useState } from 'react'
 import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { allProjects, allWorkspaces, useStore } from '@/session-store'
 import { previewSession, selectSession } from '@/app/thread-navigation'
 import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
@@ -12,10 +11,9 @@ import { sessionAgent } from '@/lib/chat-agents'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Input } from '@/components/ui/input'
-import { closeSession } from '@/app/thread-actions'
 import { renameChat, setChatArchived } from '@/chat-rename-archive'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
-import { hideChats, removeTabsFromLayout, useTabLayout } from '@/stores/tab-layout-store'
+import { useTabLayout } from '@/stores/tab-layout-store'
 import { chatSelection, gestureOf, keepTextUnselected } from '@/stores/list-selection'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/workspace-window'
@@ -27,46 +25,17 @@ import { ChatCardBody, ChatHoverDetails, type ChatCardInfo } from '@/components/
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import '@/components/native-chat/composer-waiting-glow.css'
 import { t } from '@/i18n/i18n'
+import { frontTabOf } from '@/lib/front-tab-of'
+import { closeChatTabs, deleteChats, openChatId, renderedChats } from './session-row-actions'
 
 const SCOPE = 'sidebar'
 
 /** A glowing row sits on its project card: the glow's inner surface is the card's. */
 const GLOW_SURFACE = { '--composer-glow-surface': 'var(--card)', '--chat-composer-border': 'var(--border)' } as React.CSSProperties
 
-/** Chat rows as the sidebar draws them, for Shift ranges; a chat listed twice counts once. */
-function renderedChats(row: Element): string[] {
-  const root = row.closest('aside, nav') ?? document
-  return [...new Set([...root.querySelectorAll<HTMLElement>('[data-session-id]')].map((el) => el.dataset.sessionId!))]
-}
-
-/** The chat open in front, which joins the first Ctrl-click's selection. */
-function openChatId(): string | null {
-  const { activeWorkspaceId, activeSessionByWorkspace } = getState()
-  return activeWorkspaceId ? (activeSessionByWorkspace[activeWorkspaceId] ?? null) : null
-}
-
-/** Takes the chats' tabs away; the chats stay in the sidebar, as a tab's close does. */
-function closeChatTabs(ids: string[]): void {
-  const sessions = getThreads().filter((s) => ids.includes(s.id))
-  for (const folderId of new Set(sessions.map((s) => placeOfThread(s).folderId))) {
-    removeTabsFromLayout(layoutKeyOf(folderId), sessions.filter((s) => placeOfThread(s).folderId === folderId).map((s) => s.id))
-  }
-  hideChats(ids)
-}
-
 /** The project the chat works in; null for a quick (floating) chat, which has none. */
 function chatProject(session: ThreadRecord) {
   return listedProject(projectOfThread(session), allProjects()) ?? null
-}
-
-function deleteChats(sessions: ThreadRecord[]): void {
-  const question =
-    sessions.length === 1
-      ? t('Delete "{title}"? Their conversations are removed for good.', { title: sessions[0]!.title })
-      : t('Delete {n} threads? Their conversations are removed for good.', { n: sessions.length })
-  if (!window.confirm(question)) return
-  chatSelection.reset()
-  for (const s of sessions) void closeSession(s.id)
 }
 
 // Orca's worktree-card-compact-agent-row: one agent tab under its workspace card.
@@ -110,7 +79,10 @@ export const SessionRow = memo(function SessionRow({
 }) {
   const glowing = useWaitingGlow(Boolean(glow))
   const { folderId } = placeOfThread(session)
-  const open = useStore((s) => Boolean(showActive) && s.activeWorkspaceId === folderId && s.activeSessionByWorkspace[folderId] === session.id)
+  const open = useStore((s) => {
+    const front = frontTabOf(s)
+    return Boolean(showActive) && front.folderId === folderId && front.tabId === session.id
+  })
   const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === folderId)?.name ?? '')
   // Most chats have no tab at any moment; clicking one opens it.
   const tabClosed = useTabLayout((s) => !s.open[session.id])

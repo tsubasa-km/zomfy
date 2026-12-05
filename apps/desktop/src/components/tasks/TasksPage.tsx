@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleDot, List, LoaderCircle, RefreshCw, Search, X } from 'lucide-react'
 import type { HostedWorkItem, HostingProviderId, WorkItemKind, WorkItemPreset } from '@zomfy/protocol'
-import { allProjects, allWorkspaces, getState, useStore, type HostedProject } from '@/session-store'
+import { allProjects, allWorkspaces, useStore, type HostedProject } from '@/session-store'
 import { openNewWorkspace, rememberProjectProvider, setTasks, useTasks } from '@/stores/tasks-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { LANGUAGE, t } from '@/i18n/i18n'
 import { useWorkItems } from './use-work-items'
 import { WorkItemDetail } from './WorkItemDetail'
+import { placeForNew } from '@/lib/front-tab'
 
 // Orca's Tasks page (task-page/*) for the GitHub and GitLab sources: a project's issues or
 // PRs/MRs under Orca's presets, a detail page, and "Start" into a new workspace.
@@ -57,7 +58,7 @@ export function presetsFor(provider: HostingProviderId, kind: WorkItemKind): { i
 const GRID = 'grid grid-cols-[64px_minmax(0,1fr)_150px_84px_72px] gap-3'
 
 function defaultProject(projects: HostedProject[]): HostedProject | null {
-  const active = allWorkspaces().find((w) => w.id === getState().activeWorkspaceId)
+  const active = allWorkspaces().find((w) => w.id === placeForNew())
   return projects.find((p) => p.id === active?.projectId) ?? projects[0] ?? null
 }
 
