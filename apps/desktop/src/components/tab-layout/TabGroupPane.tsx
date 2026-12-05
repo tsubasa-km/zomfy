@@ -1,8 +1,9 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { usePaneSidebarWorkspaceId } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
-import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { paneSidebarKey } from '@/stores/pane-sidebar-store'
 import { QuickStart } from '@/components/QuickStart'
 import { ThreadView } from '@/components/ThreadView'
@@ -153,7 +154,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
   // The pane's own right sidebar, on the pane's workspace.
-  const scope = tabScope(workspaceId)
+  const scope = layoutKeyOf(workspaceId)
   const sidebarKey = paneSidebarKey(scope, groupId)
   const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope, scope === WINDOW_TABS ? context : null)
   const sidebarWorkspace = scope === WINDOW_TABS ? context : ownSidebarWorkspace
@@ -167,7 +168,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // A drawer's tab is in no group, so like a file it splits from every edge (docs/specs/drawer-tabs.md).
   const asDropped = (drag: DraggedTab): DraggedTab => (drag.fromDrawer ? { ...drag, groupId: '' } : drag)
   const dropRef = tabDrag.useDropTarget({
-    accepts: (drag) => tabScope(drag.workspaceId) === tabScope(workspaceId),
+    accepts: (drag) => layoutKeyOf(drag.workspaceId) === layoutKeyOf(workspaceId),
     over: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
@@ -190,7 +191,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // from no tab, so every edge splits and the body adds them to this pane.
   const asTab = (drag: DraggedPaths): DraggedTab => ({ workspaceId: drag.workspaceId, tabId: '', groupId: '', kind: 'editor' })
   const fileDropRef = filePathDrag.useDropTarget({
-    accepts: (drag) => (drag.files?.length ?? 0) > 0 && tabScope(drag.workspaceId) === tabScope(workspaceId),
+    accepts: (drag) => (drag.files?.length ?? 0) > 0 && layoutKeyOf(drag.workspaceId) === layoutKeyOf(workspaceId),
     over: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
@@ -209,10 +210,10 @@ export const TabGroupPane = memo(function TabGroupPane({
   // project here (docs/specs/project-drag-to-panes.md), in the window's panes only.
   const droppedChat = (item: DragItem) => {
     const session = item.sessionId ? getThread(item.sessionId) : undefined
-    return session && !session.sideOf && tabScope(placeOfThread(session).folderId) === tabScope(workspaceId) ? session : null
+    return session && !session.sideOf && layoutKeyOf(placeOfThread(session).folderId) === layoutKeyOf(workspaceId) ? session : null
   }
   const droppedProject = (item: DragItem): ProjectOnHost[] | null =>
-    item.kind === 'project' && !item.sessionId && tabScope(workspaceId) === WINDOW_TABS
+    item.kind === 'project' && !item.sessionId && layoutKeyOf(workspaceId) === WINDOW_TABS
       ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
       : null
   const chatAsTab = (workspace: string): DraggedTab => ({ workspaceId: workspace, tabId: '', groupId: '', kind: 'chat' })

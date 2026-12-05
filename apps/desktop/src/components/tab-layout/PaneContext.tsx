@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { allWorkspaces, useStore } from '@/session-store'
-import { tabScope, useTabLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { layoutKeyOf } from '@/lib/layout-key'
+import { useTabLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { leafGroupIds } from '@/stores/layout-tree'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import type { ProjectRef } from '@/features/projects'
@@ -34,7 +35,7 @@ export interface PaneValue {
  * (one folder each until plan leaves W4 and W6).
  */
 export function usePane(layoutKey: string, groupId: string, tabs: WorkspaceTab[], activeId: string | null): { pane: PaneValue; shown: WorkspaceTab[] } {
-  const scope = tabScope(layoutKey)
+  const scope = layoutKeyOf(layoutKey)
   const inWindow = scope === WINDOW_TABS
   const stored = useTabLayout((s) => (inWindow ? s.layouts[scope]?.groups[groupId]?.project : undefined))
   const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)

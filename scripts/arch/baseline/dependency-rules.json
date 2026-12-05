@@ -139,7 +139,6 @@
       "apps/desktop/src/lib/lsp/lsp-events.ts: onLspEvent",
       "apps/desktop/src/session-store.ts: handleSessionPicks",
       "apps/desktop/src/session-store.ts: onPoppedOutSelect",
-      "apps/desktop/src/stores/tab-layout-store.ts: setTabScopeResolver",
       "apps/desktop/src/stores/workflows-store.ts: setWorkflowsLeaveGuard",
       "packages/daemon/src/log.ts: setLogFilter"
     ]

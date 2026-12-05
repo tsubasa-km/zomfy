@@ -17,8 +17,8 @@ import {
   START_TAB,
   useStore,
   type EditorTab,
-  type StoreState
-} from '@/session-store'
+  type StoreState } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import {
   addBrowserTab,
@@ -42,7 +42,6 @@ import {
   removeTabsFromLayout,
   setTabMeta,
   showChat,
-  tabScope,
   useTabLayout,
   WINDOW_TABS,
   type ReopenSpec,
@@ -233,7 +232,7 @@ export function absoluteEditorPath(workspaceId: string, relative: string): strin
  * remembers it, and among the window's tabs that workspace becomes the active one.
  */
 export function syncWorkspaceFocus(workspaceId: string): void {
-  const layout = layoutFor(workspaceId)
+  const layout = layoutFor(layoutKeyOf(workspaceId))
   const active = layout.groups[layout.focusedGroupId]?.activeTabId ?? null
   // A window left with no tab at all has no workspace in front either, and offers a new chat.
   if (active || getState().activeWorkspaceId !== null) selectLayoutTab(active, workspaceId)
@@ -246,11 +245,11 @@ export function syncWorkspaceFocus(workspaceId: string): void {
  */
 export function selectLayoutTab(tabId: string | null, workspaceId: string): void {
   if (tabId) selectTab(tabId === START_TAB ? null : (workspaceOfTab(tabId) ?? workspaceId), tabId)
-  else if (tabScope(workspaceId) === WINDOW_TABS) selectTab(null, '')
+  else if (layoutKeyOf(workspaceId) === WINDOW_TABS) selectTab(null, '')
 }
 
 export function activateTab(workspaceId: string, groupId: string, tabId: string): void {
-  activateInGroup(workspaceId, groupId, tabId)
+  activateInGroup(layoutKeyOf(workspaceId), groupId, tabId)
   syncWorkspaceFocus(workspaceId)
 }
 
@@ -294,17 +293,17 @@ export function closeWorkspaceTabs(workspaceId: string, tabs: WorkspaceTab[], se
     if (!window.confirm(t('Discard unsaved changes?\n\n{names}', { names }))) return false
   }
 
-  const layout = layoutFor(workspaceId)
+  const layout = layoutFor(layoutKeyOf(workspaceId))
   for (const tab of [...tabs].reverse()) {
     const spec = reopenSpec(tab, meta[tab.id])
     const group = groupOfTab(layout, tab.id)
     if (spec && group) {
-      pushClosedTab(tabWorkspaceId(tab) ?? workspaceId, { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
+      pushClosedTab(layoutKeyOf(tabWorkspaceId(tab) ?? workspaceId), { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
     }
   }
 
   const ids = tabs.map((t) => t.id)
-  const next = removeTabsFromLayout(workspaceId, ids)
+  const next = removeTabsFromLayout(layoutKeyOf(workspaceId), ids)
   // A chat's tab goes but the chat stays, running or not; deleting it is the sidebar's, with a confirm.
   hideChats(tabs.filter((t) => t.kind === 'chat').map((t) => t.id))
   for (const tab of tabs) {
@@ -326,7 +325,7 @@ export function closeWorkspaceTabs(workspaceId: string, tabs: WorkspaceTab[], se
 
 /** Orca's Ctrl+Shift+T: a fresh shell, the same file, or the same page, back in its old slot. */
 export async function reopenClosedTab(scopeId: string): Promise<void> {
-  const closed = popClosedTab(scopeId)
+  const closed = popClosedTab(layoutKeyOf(scopeId))
   if (!closed) return
   const { spec } = closed
   // Back in the workspace it was closed in, which among the window's tabs is not the one asking.
@@ -351,7 +350,7 @@ export async function reopenClosedTab(scopeId: string): Promise<void> {
   } else {
     id = addBrowserTab(workspaceId, spec.url).id
   }
-  placeTab(workspaceId, id, closed.groupId, closed.index)
+  placeTab(layoutKeyOf(workspaceId), id, closed.groupId, closed.index)
   syncWorkspaceFocus(workspaceId)
 }
 
@@ -371,10 +370,10 @@ export function openPanelTab(workspaceId: string, panel: string): string {
 /** Orca's browser "Duplicate Tab": the copy opens right after the original. */
 export function duplicateBrowserTab(workspaceId: string, tabId: string): void {
   const source = getBrowserTabs().find((t) => t.id === tabId)
-  const group = groupOfTab(layoutFor(workspaceId), tabId)
+  const group = groupOfTab(layoutFor(layoutKeyOf(workspaceId)), tabId)
   if (!source || !group) return
   const copy = addBrowserTab(workspaceId, currentUrl(source))
-  placeTab(workspaceId, copy.id, group.id, group.tabOrder.indexOf(tabId) + 1)
+  placeTab(layoutKeyOf(workspaceId), copy.id, group.id, group.tabOrder.indexOf(tabId) + 1)
   syncWorkspaceFocus(workspaceId)
 }
 

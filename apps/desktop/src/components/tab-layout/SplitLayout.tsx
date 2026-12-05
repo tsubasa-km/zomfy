@@ -1,3 +1,4 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { setSplitRatio } from '@/stores/tab-layout-store'
 import { type LayoutNode } from '@/stores/layout-tree'
@@ -109,7 +110,7 @@ export function SplitLayout({
     (seam: SeamSlot) => {
       const done = dragged.current
       dragged.current = null
-      if (done && done.path === seam.path) setSplitRatio(workspaceId, seam.path, done.ratio)
+      if (done && done.path === seam.path) setSplitRatio(layoutKeyOf(workspaceId), seam.path, done.ratio)
     },
     [workspaceId]
   )

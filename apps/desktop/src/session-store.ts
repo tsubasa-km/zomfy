@@ -11,9 +11,7 @@ import {
   layoutFor,
   seedWindowLayout,
   setTabMeta,
-  setTabScopeResolver,
   showChat,
-  tabScope,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -414,7 +412,6 @@ export function inWindowTabs(workspaceId: string, s: StoreState = state): boolea
   return WINDOW_ROLE === 'main' && workspaceId !== floatingWorkspaceId(s) && !s.poppedOut.includes(workspaceId)
 }
 
-setTabScopeResolver((workspaceId) => (inWindowTabs(workspaceId) ? WINDOW_TABS : workspaceId))
 if (WINDOW_ROLE === 'main') seedWindowLayout(saved.activeWorkspaceId ?? null)
 
 /** The id of the "New thread" tab. */
@@ -703,7 +700,7 @@ export function setRightSidebar(change: Partial<StoreState['rightSidebar']>): vo
 
 /** The sidebar of the pane being worked in, in this window's tabs: the main window's, or a pop-out's. */
 export function focusedPaneSidebarKey(): string {
-  const scope = WINDOW_WORKSPACE_ID ? tabScope(WINDOW_WORKSPACE_ID) : WINDOW_TABS
+  const scope = WINDOW_WORKSPACE_ID ? (inWindowTabs(WINDOW_WORKSPACE_ID) ? WINDOW_TABS : WINDOW_WORKSPACE_ID) : WINDOW_TABS
   return paneSidebarKey(scope, layoutFor(scope).focusedGroupId)
 }
 

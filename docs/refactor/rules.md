@@ -191,8 +191,8 @@ are recorded in `scripts/arch/baseline/approvals.json` naming the decision. Coun
 | R12 | `R12-windows-not-fixed-to-a-folder` | the identifier `WINDOW_WORKSPACE_ID` in `apps/desktop/src` | **3** files (`window-role.ts`, `WorkspaceWindow.tsx`, `session-store.ts`) | W5 |
 | R12 | `R12-one-window-factory` | `new WebviewWindow(` in `apps/desktop/src` outside the one module that makes windows (today `lib/workspace-window.ts`, to-be `features/layout/windows`) | **1** file (`lib/dashboard-window.ts`); **0** and `error` since W1 | W1 (done) |
 
-Also planned, without a new rule: `R1-no-injected-callbacks` goes from 9 to 7 when `setTabScopeResolver`
-and `setTabSetResolver` go (leaves W3, P9).
+Also, without a new rule: `R1-no-injected-callbacks` went from 9 to 7 when `setTabSetResolver` (P9) and
+`setTabScopeResolver` (W3a) went.
 
 **One exception** (accepted by the person 2026-12-06, the decision's follow-up section):
 `R12-no-front-tab-context` does not count `apps/desktop/src/features/layout/model/layout-migration.ts` when

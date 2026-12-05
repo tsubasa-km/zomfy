@@ -68,6 +68,7 @@ g.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === 'start_wsl_dae
 ;(await import('../../src/app/host-events')).startHostEvents()
 const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
+const layoutKey = await import('../../src/lib/layout-key')
 const nav = await import('../../src/app/thread-navigation')
 const layoutStore = await import('../../src/stores/tab-layout-store')
 const layoutTree = await import('../../src/stores/layout-tree')
@@ -254,7 +255,7 @@ function readers() {
     focusedWorkspaceId: focusedWorkspaceId(),
     sidebarWorkspaceId: ss.sidebarWorkspaceId(),
     openPanes: { open: [...open.open].sort(), focused: open.focused },
-    scopes: { w1: layoutStore.tabScope('w1'), w3: layoutStore.tabScope('w3'), w9: layoutStore.tabScope('w9') }
+    scopes: { w1: layoutKey.layoutKeyOf('w1'), w3: layoutKey.layoutKeyOf('w3'), w9: layoutKey.layoutKeyOf('w9') }
   }
 }
 

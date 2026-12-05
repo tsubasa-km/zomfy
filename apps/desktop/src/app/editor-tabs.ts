@@ -4,6 +4,7 @@
 // in this coordinator rather than in session-store, which then needs no layout store.
 
 import { closeEditorTab, findEditorTab, getState, openEditorTab, writeEditorDirty, type EditorTab } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { groupOfTab, keepTab, layoutFor, placeTab, previewTabOf, removeTabsFromLayout, setPreviewTab } from '@/stores/tab-layout-store'
 import { nextUntitledName } from '@/lib/untitled-files'
 
@@ -20,18 +21,18 @@ export function previewEditorFile(workspaceId: string, path: string): void {
 export function previewEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
   const { workspaceId } = spec
   if (findEditorTab(spec)) return openEditorTab(spec)
-  const oldId = previewTabOf(workspaceId)
+  const oldId = previewTabOf(layoutKeyOf(workspaceId))
   const old = oldId ? getState().editorTabs.find((t) => t.id === oldId && !t.dirty) : undefined
-  const slot = old ? groupOfTab(layoutFor(workspaceId), old.id) : null
+  const slot = old ? groupOfTab(layoutFor(layoutKeyOf(workspaceId)), old.id) : null
   openEditorTab(spec)
   const opened = findEditorTab(spec)
   if (!opened) return
   if (old && slot) {
-    placeTab(workspaceId, opened.id, slot.id, slot.tabOrder.indexOf(old.id))
-    removeTabsFromLayout(workspaceId, [old.id])
+    placeTab(layoutKeyOf(workspaceId), opened.id, slot.id, slot.tabOrder.indexOf(old.id))
+    removeTabsFromLayout(layoutKeyOf(workspaceId), [old.id])
     closeEditorTab(old.id)
   }
-  setPreviewTab(workspaceId, opened.id)
+  setPreviewTab(layoutKeyOf(workspaceId), opened.id)
 }
 
 /** A double click on what opened a preview tab keeps that tab. */

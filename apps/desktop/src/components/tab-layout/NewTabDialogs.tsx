@@ -7,9 +7,10 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
-import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { openWorkflows } from '@/stores/workflows-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { sortedHosts } from '@/components/settings/HostsPane'
@@ -56,10 +57,10 @@ export function NewTabDialogs({ workspaceId }: { workspaceId: string }) {
   const request = requests.use((r) => r)
   if (!request) return null
   if (request.kind === 'workflow') {
-    if (tabScope(request.workspaceId) !== tabScope(workspaceId)) return null
+    if (layoutKeyOf(request.workspaceId) !== layoutKeyOf(workspaceId)) return null
     return <WorkflowRun request={request} />
   }
-  if (tabScope(request.workspaceId) !== tabScope(workspaceId)) return null
+  if (layoutKeyOf(request.workspaceId) !== layoutKeyOf(workspaceId)) return null
   return <NewTerminalDialog key={request.workspaceId} from={request.workspaceId} />
 }
 

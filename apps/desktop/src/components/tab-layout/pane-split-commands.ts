@@ -1,4 +1,5 @@
 import { getState } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
@@ -39,7 +40,7 @@ function activeTabContext(): TabContext | null {
   const shown = inWorkspace ?? document.querySelector(`[data-workspace-tabs="${WINDOW_TABS}"]`) ?? document.querySelector('[data-workspace-tabs]')
   const workspaceId = shown?.getAttribute('data-workspace-tabs') ?? null
   if (!workspaceId) return null
-  const layout = layoutFor(workspaceId)
+  const layout = layoutFor(layoutKeyOf(workspaceId))
   const groupId = focused ? focused.closest('[data-tab-group-id]')?.getAttribute('data-tab-group-id') : layout.focusedGroupId
   const tabId = groupId ? layout.groups[groupId]?.activeTabId : null
   return groupId && tabId ? { workspaceId, groupId, tabId } : null
@@ -52,7 +53,7 @@ function isChatTab(tabId: string): boolean {
 /** Orca's moveTabToNewPaneColumn: only a chat sharing its group with other tabs can move out. */
 export function canSplitActiveChat(): boolean {
   const context = activeTabContext()
-  return !!context && isChatTab(context.tabId) && (layoutFor(context.workspaceId).groups[context.groupId]?.tabOrder.length ?? 0) > 1
+  return !!context && isChatTab(context.tabId) && (layoutFor(layoutKeyOf(context.workspaceId)).groups[context.groupId]?.tabOrder.length ?? 0) > 1
 }
 
 export function splitActiveChat(direction: SplitDirection): boolean {

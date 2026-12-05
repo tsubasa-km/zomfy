@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Globe, Search } from 'lucide-react'
 import { openEditorTab } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { looksLikeSearchQuery, normalizeAddress } from '@/stores/browser-tab-store'
 import { groupOfTab, layoutFor, useTabLayout } from '@/stores/tab-layout-store'
 import { FileIcon } from '@/components/FileIcon'
@@ -54,7 +55,7 @@ export function useQueryRows(layoutKey: string, workspaceId: string | null, quer
             label: title,
             detail: t('Switch to tab'),
             run: () => {
-              const group = groupOfTab(layoutFor(layoutKey), tab.id)
+              const group = groupOfTab(layoutFor(layoutKeyOf(layoutKey)), tab.id)
               if (group) activateTab(layoutKey, group.id, tab.id)
             }
           }

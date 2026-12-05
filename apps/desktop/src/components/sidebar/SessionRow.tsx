@@ -2,6 +2,7 @@ import { memo, useRef, useState } from 'react'
 import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { previewSession, selectSession } from '@/app/thread-navigation'
 import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
@@ -48,7 +49,7 @@ function openChatId(): string | null {
 function closeChatTabs(ids: string[]): void {
   const sessions = getThreads().filter((s) => ids.includes(s.id))
   for (const folderId of new Set(sessions.map((s) => placeOfThread(s).folderId))) {
-    removeTabsFromLayout(folderId, sessions.filter((s) => placeOfThread(s).folderId === folderId).map((s) => s.id))
+    removeTabsFromLayout(layoutKeyOf(folderId), sessions.filter((s) => placeOfThread(s).folderId === folderId).map((s) => s.id))
   }
   hideChats(ids)
 }

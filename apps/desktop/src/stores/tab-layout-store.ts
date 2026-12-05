@@ -11,18 +11,6 @@ import { insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, ty
 /** The key of the main window's layout, where a workspace's own id would otherwise stand. */
 export const WINDOW_TABS = 'window'
 
-let scopeOf: (workspaceId: string) => string = (id) => id
-
-/** session-store says which workspaces share the window's layout; it cannot be imported from here. */
-export function setTabScopeResolver(resolve: (workspaceId: string) => string): void {
-  scopeOf = resolve
-}
-
-/** The layout a workspace's tabs live in: the window's, or its own. */
-export function tabScope(workspaceId: string): string {
-  return workspaceId === WINDOW_TABS ? WINDOW_TABS : scopeOf(workspaceId)
-}
-
 export interface TabGroup {
   id: string
   tabOrder: string[]
@@ -256,21 +244,22 @@ export function reconcileLayout(
 
 // ── Store actions ───────────────────────────────────────────────────────
 
-// Every action takes a workspace id (or WINDOW_TABS) and works on the layout that workspace's tabs live in.
+// Every action takes a layout key: WINDOW_TABS, or the folder of a pop-out window or the floating panel.
+// Callers find it from a workspace id with session-store's layoutKeyOf, which knows the windows (plan leaf W3a).
 
 export function layoutFor(workspaceId: string): WorkspaceLayout {
-  return state.layouts[tabScope(workspaceId)] ?? emptyLayout()
+  return state.layouts[workspaceId] ?? emptyLayout()
 }
 
 function setLayout(workspaceId: string, layout: WorkspaceLayout): void {
-  const scope = tabScope(workspaceId)
+  const scope = workspaceId
   if (state.layouts[scope] === layout) return
   commit({ ...state, layouts: { ...state.layouts, [scope]: layout } })
 }
 
 /** Commits a reconciled layout only when it actually changed, so render-time reconciles stay quiet. */
 export function storeReconciledLayout(workspaceId: string, layout: WorkspaceLayout): void {
-  const current = state.layouts[tabScope(workspaceId)]
+  const current = state.layouts[workspaceId]
   if (current && JSON.stringify(current) === JSON.stringify(layout)) return
   setLayout(workspaceId, layout)
 }
@@ -451,11 +440,11 @@ export function carriesOverOpenChats(): boolean {
 
 /** The preview tab among the tabs `workspaceId`'s live in, if there is one. */
 export function previewTabOf(workspaceId: string): string | null {
-  return state.preview[tabScope(workspaceId)] ?? null
+  return state.preview[workspaceId] ?? null
 }
 
 export function setPreviewTab(workspaceId: string, tabId: string | null): void {
-  const scope = tabScope(workspaceId)
+  const scope = workspaceId
   if ((state.preview[scope] ?? null) === tabId) return
   const { [scope]: _old, ...rest } = state.preview
   commit({ ...state, preview: tabId ? { ...rest, [scope]: tabId } : rest })
@@ -470,13 +459,13 @@ export function keepTab(tabId: string): void {
 }
 
 export function pushClosedTab(workspaceId: string, entry: ClosedTab): void {
-  const scope = tabScope(workspaceId)
+  const scope = workspaceId
   const list = [{ workspaceId, ...entry }, ...(state.closed[scope] ?? [])].slice(0, MAX_CLOSED)
   commit({ ...state, closed: { ...state.closed, [scope]: list } })
 }
 
 export function popClosedTab(workspaceId: string): ClosedTab | null {
-  const scope = tabScope(workspaceId)
+  const scope = workspaceId
   const [entry, ...rest] = state.closed[scope] ?? []
   if (!entry) return null
   commit({ ...state, closed: { ...state.closed, [scope]: rest } })
@@ -506,7 +495,7 @@ export function placeTab(workspaceId: string, tabId: string, preferredGroupId: s
 
 /** A terminal tab whose leader pane closed takes the next pane's id, keeping its slot, focus and title. */
 export function renameTab(workspaceId: string, oldId: string, newId: string): void {
-  const scope = tabScope(workspaceId)
+  const scope = workspaceId
   const layout = state.layouts[scope]
   const swap = (id: string) => (id === oldId ? newId : id)
   const layouts = layout
