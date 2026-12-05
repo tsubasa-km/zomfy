@@ -1,3 +1,4 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { toast } from 'sonner'
 import { getThread, overlayThread, placeOfThread, requestArchived, requestRename } from '@/features/threads'
 import { hideChats, removeTabsFromLayout, showChat } from '@/stores/tab-layout-store'
@@ -42,7 +43,7 @@ export async function setChatArchived(sessionId: string, archived: boolean): Pro
   overlayThread(sessionId, { archived })
   if (archived) {
     const { folderId } = placeOfThread(before)
-    const next = removeTabsFromLayout(folderId, [sessionId])
+    const next = removeTabsFromLayout(layoutKeyOf(folderId), [sessionId])
     hideChats([sessionId])
     selectLayoutTab(next, folderId)
   }

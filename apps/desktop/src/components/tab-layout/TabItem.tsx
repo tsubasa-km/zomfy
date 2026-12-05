@@ -1,3 +1,4 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { memo, useEffect, useRef, useState } from 'react'
 import { Bot, Pin, X } from 'lucide-react'
 import { AgentStateDot } from '@/components/AgentStateDot'
@@ -5,7 +6,7 @@ import { phaseOf, turnPhaseDot, turnPhaseLabel } from '@/lib/turn-phase'
 import { Input } from '@/components/ui/input'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { cn } from '@/lib/utils'
-import { keepTab, setTabMeta, tabScope, useTabLayout } from '@/stores/tab-layout-store'
+import { keepTab, setTabMeta, useTabLayout } from '@/stores/tab-layout-store'
 import { gestureOf, keepTextUnselected, tabSelection } from '@/stores/list-selection'
 import { TabContextMenu } from './TabContextMenu'
 import { TabKindIcon } from './TabKindIcon'
@@ -72,7 +73,7 @@ export const TabItem = memo(function TabItem({
   // Every tab names its project (and worktree branch) on a second line, whatever else is open.
   const place = useWorkspacePlace(tabWorkspaceId(tab))
   const meta = useTabLayout((s) => s.meta[tab.id])
-  const preview = useTabLayout((s) => s.preview[tabScope(workspaceId)] === tab.id)
+  const preview = useTabLayout((s) => s.preview[layoutKeyOf(workspaceId)] === tab.id)
   const title = meta?.customTitle ?? defaultTabTitle(tab)
   const pinned = meta?.pinned === true
   const [menu, setMenu] = useState<{ x: number; y: number; open: boolean } | null>(null)

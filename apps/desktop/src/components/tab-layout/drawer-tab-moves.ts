@@ -2,6 +2,7 @@
 // (docs/specs/drawer-tabs.md).
 
 import { selectTab } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { addBrowserTab } from '@/stores/browser-tab-store'
 import { removeTabsFromLayout, setTabMeta } from '@/stores/tab-layout-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
@@ -28,7 +29,7 @@ export function moveToTabStrip(workspaceId: string, tabId: string): void {
 export function placeInDrawer(workspaceId: string, order: string[], tabId: string, index: number): void {
   drawerOrderAfterDrop(order, tabId, index).forEach((id, drawerRank) => setTabMeta(id, id === tabId ? { drawer: true, drawerRank } : { drawerRank }))
   if (!order.includes(tabId)) {
-    selectLayoutTab(removeTabsFromLayout(workspaceId, [tabId]), workspaceId)
+    selectLayoutTab(removeTabsFromLayout(layoutKeyOf(workspaceId), [tabId]), workspaceId)
     requestDrawer(workspaceId, tabId, 'show')
   }
 }

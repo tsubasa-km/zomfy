@@ -11,6 +11,7 @@ import {
 } from '@/stores/tab-layout-store'
 import { type SplitSide } from '@/stores/layout-tree'
 import { allWorkspaces, getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { setStartProject } from '@/stores/sidebar-store'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
@@ -25,12 +26,12 @@ export function focusGroup(workspaceId: string, groupId: string): void {
 }
 
 export function splitTabTo(workspaceId: string, tabId: string, groupId: string, side: SplitSide): void {
-  splitWithTab(workspaceId, tabId, groupId, side)
+  splitWithTab(layoutKeyOf(workspaceId), tabId, groupId, side)
   syncWorkspaceFocus(workspaceId)
 }
 
 export function moveTabTo(workspaceId: string, tabId: string, groupId: string, index: number): void {
-  moveTab(workspaceId, tabId, groupId, index)
+  moveTab(layoutKeyOf(workspaceId), tabId, groupId, index)
   syncWorkspaceFocus(workspaceId)
 }
 
@@ -88,11 +89,11 @@ function placeTabsAt<T>(layoutWorkspaceId: string, target: TabDropTarget, open: 
     const tabId = open(item)
     if (!tabId) continue
     keepTab(tabId)
-    placeTab(layoutWorkspaceId, tabId, groupId, index)
+    placeTab(layoutKeyOf(layoutWorkspaceId), tabId, groupId, index)
     if (target.kind === 'split' && i === 0) {
-      splitWithTab(layoutWorkspaceId, tabId, groupId, target.side)
+      splitWithTab(layoutKeyOf(layoutWorkspaceId), tabId, groupId, target.side)
       // The rest follow the first into the new pane.
-      groupId = layoutFor(layoutWorkspaceId).focusedGroupId
+      groupId = layoutFor(layoutKeyOf(layoutWorkspaceId)).focusedGroupId
     }
     if (index !== Number.MAX_SAFE_INTEGER) index += 1
   }
@@ -102,6 +103,6 @@ function placeTabsAt<T>(layoutWorkspaceId: string, target: TabDropTarget, open: 
 /** Orca's "Close split pane": the pane's tabs close with it. */
 export function closeGroup(workspaceId: string, groupId: string, groupTabs: WorkspaceTab[]): void {
   if (groupTabs.length > 0 && !closeWorkspaceTabs(workspaceId, groupTabs)) return
-  closeGroupLayout(workspaceId, groupId)
+  closeGroupLayout(layoutKeyOf(workspaceId), groupId)
   syncWorkspaceFocus(workspaceId)
 }

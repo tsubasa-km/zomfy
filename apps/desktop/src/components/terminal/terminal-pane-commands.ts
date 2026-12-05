@@ -1,6 +1,7 @@
 import type { TerminalInfo } from '@zomfy/protocol'
 import { closeTerminal, createTerminal } from '@/daemon-connection'
 import { getState, inWindowTabs, selectTab } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { renameTab } from '@/stores/tab-layout-store'
 import {
   addPane,
@@ -40,7 +41,7 @@ export async function splitTerminalPane(workspaceId: string, terminalId: string,
 
 function followRename(workspaceId: string, oldTabId: string, newTabId: string | null): void {
   if (!newTabId || newTabId === oldTabId) return
-  renameTab(workspaceId, oldTabId, newTabId)
+  renameTab(layoutKeyOf(workspaceId), oldTabId, newTabId)
   if (getState().activeSessionByWorkspace[workspaceId] === oldTabId) selectTab(workspaceId, newTabId)
 }
 

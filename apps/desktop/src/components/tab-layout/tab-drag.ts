@@ -1,3 +1,4 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { useSyncExternalStore } from 'react'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
@@ -133,7 +134,7 @@ export function rowInsertion(
  * would go. A split divides the whole pane, so the zones are measured on it, sidebar included.
  */
 export function resolveTabDropTarget(drag: DraggedTab, groupId: string, pane: HTMLElement, point: DragPoint): TabDropTarget {
-  const layout = layoutFor(drag.workspaceId)
+  const layout = layoutFor(layoutKeyOf(drag.workspaceId))
   const order = layout.groups[groupId]?.tabOrder ?? []
   const strip = pane.querySelector('[data-tab-group-strip-id]')
   const body = pane.querySelector('[data-tab-group-body-id]')

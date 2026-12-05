@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { allWorkspaces, getState, useStore } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
 import {
   emptyLayout,
   layoutFor,
   reconcileLayout,
   storeReconciledLayout,
-  tabScope,
   useTabLayout,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
@@ -66,7 +66,7 @@ export function WorkspaceTabs({
     const hostId = allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId
     return hostId !== undefined && s.hosts[hostId]?.connection.kind === 'connected'
   })
-  const stored = useTabLayout((s) => s.layouts[tabScope(workspaceId)])
+  const stored = useTabLayout((s) => s.layouts[layoutKeyOf(workspaceId)])
   const liveIds = useMemo(() => tabs.map((t) => t.id), [tabs])
   const layout = useMemo(
     () => reconcileLayout(stored ?? emptyLayout(), liveIds, focusTabId, hostListed),
@@ -80,7 +80,7 @@ export function WorkspaceTabs({
   useEffect(() => {
     if (hostListed) reconcileWorkspacePanes(workspaceId === WINDOW_TABS ? null : workspaceId, getState().terminals)
     // Recomputed from the store, not the render's copy, so a move made since then is kept.
-    storeReconciledLayout(workspaceId, reconcileLayout(layoutFor(workspaceId), liveIds, focusTabId, hostListed))
+    storeReconciledLayout(layoutKeyOf(workspaceId), reconcileLayout(layoutFor(layoutKeyOf(workspaceId)), liveIds, focusTabId, hostListed))
     syncWorkspaceFocus(workspaceId)
   }, [workspaceId, layout, liveIds, focusTabId, hostListed])
 
@@ -96,7 +96,7 @@ export function WorkspaceTabs({
   // Panes that went away take their sidebars' state with them; until the hosts have listed their
   // tabs the layout may still change, so it waits for them.
   useEffect(() => {
-    if (sidebars && hostListed) syncPaneSidebars(tabScope(workspaceId), leafGroupIds(layout.root), layout.focusedGroupId)
+    if (sidebars && hostListed) syncPaneSidebars(layoutKeyOf(workspaceId), leafGroupIds(layout.root), layout.focusedGroupId)
   }, [sidebars, hostListed, workspaceId, layout])
 
   const rootRef = useRef<HTMLDivElement>(null)
