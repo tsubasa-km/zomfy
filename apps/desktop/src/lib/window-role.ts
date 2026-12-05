@@ -1,7 +1,8 @@
 /** Which window this webview is: the app, the agent dashboard or one workspace popped out into its own window. */
 export type WindowRole = 'main' | 'dashboard' | 'workspace'
 
-const params = new URLSearchParams(window.location.search)
+// Read from the window's URL; with no window (a test, a script), it is the main window.
+const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
 const requested = params.get('window')
 
 export const WINDOW_ROLE: WindowRole = requested === 'dashboard' || requested === 'workspace' ? requested : 'main'

@@ -128,12 +128,19 @@ const legacyHidden = readLegacyHidden()
 let state: TabLayoutState = { ...readSaved(), closed: {}, preview: {} }
 const listeners = new Set<() => void>()
 
-// A popped-out workspace window edits layouts too; each window takes the other's saves as they land.
-window.addEventListener('storage', (event) => {
-  if (event.key !== STORAGE_KEY) return
-  state = { ...readSaved(), closed: state.closed, preview: state.preview }
-  for (const listener of listeners) listener()
-})
+/**
+ * A popped-out workspace window edits layouts too; each window takes the other's saves as they land.
+ * Started with the window (main.tsx), not by importing this module.
+ */
+export function watchTabLayoutSaves(): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== STORAGE_KEY) return
+    state = { ...readSaved(), closed: state.closed, preview: state.preview }
+    for (const listener of listeners) listener()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
+}
 
 function commit(next: TabLayoutState): void {
   state = next
