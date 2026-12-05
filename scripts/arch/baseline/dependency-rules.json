@@ -373,8 +373,6 @@
       "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
       "apps/desktop/src/components/tab-layout/workspace-tab-model.ts",
       "apps/desktop/src/lib/bot-state.ts",
-      "apps/desktop/src/lib/chat-after-send.ts",
-      "apps/desktop/src/lib/chat-attachments.ts",
       "apps/desktop/src/lib/new-window-target.ts",
       "apps/desktop/src/lib/project-drop.ts",
       "apps/desktop/src/session-store.ts"
