@@ -3,7 +3,8 @@ import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
 import { previewSession, selectSession } from '@/app/thread-navigation'
-import { getThreads, type ThreadRecord } from '@/features/threads'
+import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
+import { listedProject } from '@/features/projects'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
@@ -46,17 +47,15 @@ function openChatId(): string | null {
 /** Takes the chats' tabs away; the chats stay in the sidebar, as a tab's close does. */
 function closeChatTabs(ids: string[]): void {
   const sessions = getThreads().filter((s) => ids.includes(s.id))
-  for (const workspaceId of new Set(sessions.map((s) => s.workspaceId))) {
-    removeTabsFromLayout(workspaceId, sessions.filter((s) => s.workspaceId === workspaceId).map((s) => s.id))
+  for (const folderId of new Set(sessions.map((s) => placeOfThread(s).folderId))) {
+    removeTabsFromLayout(folderId, sessions.filter((s) => placeOfThread(s).folderId === folderId).map((s) => s.id))
   }
   hideChats(ids)
 }
 
 /** The project the chat works in; null for a quick (floating) chat, which has none. */
 function chatProject(session: ThreadRecord) {
-  const workspace = allWorkspaces().find((w) => w.id === session.workspaceId)
-  if (!workspace?.projectId) return null
-  return allProjects().find((p) => p.id === workspace.projectId && p.hostId === workspace.hostId) ?? null
+  return listedProject(projectOfThread(session), allProjects()) ?? null
 }
 
 function deleteChats(sessions: ThreadRecord[]): void {
@@ -109,8 +108,9 @@ export const SessionRow = memo(function SessionRow({
   glow?: boolean
 }) {
   const glowing = useWaitingGlow(Boolean(glow))
-  const open = useStore((s) => Boolean(showActive) && s.activeWorkspaceId === session.workspaceId && s.activeSessionByWorkspace[session.workspaceId] === session.id)
-  const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === session.workspaceId)?.name ?? '')
+  const { folderId } = placeOfThread(session)
+  const open = useStore((s) => Boolean(showActive) && s.activeWorkspaceId === folderId && s.activeSessionByWorkspace[folderId] === session.id)
+  const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === folderId)?.name ?? '')
   // Most chats have no tab at any moment; clicking one opens it.
   const tabClosed = useTabLayout((s) => !s.open[session.id])
   const selected = chatSelection.use((s) => s.scope === SCOPE && s.ids.length > 1 && s.ids.includes(session.id))

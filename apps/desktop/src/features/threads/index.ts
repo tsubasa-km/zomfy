@@ -1,16 +1,20 @@
-export type { ChatImage, ThreadItem, ThreadRecord } from './model'
+export type { ChatImage, ThreadItem, ThreadPlace, ThreadRecord } from './model'
 export {
   applyChatUpdate,
   applyReplayedTranscript,
   getThread,
   getThreads,
   getTranscript,
+  isThreadInFolder,
   isTranscriptLoaded,
   latestTurnEnd,
+  placeOfThread,
   projectOfThread,
   subscribeThreads,
+  threadsInFolder,
   useThread,
   useThreads,
+  useThreadsInFolder,
   useThreadsWith,
   useTranscript,
   useTranscriptLoaded,

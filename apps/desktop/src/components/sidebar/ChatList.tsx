@@ -1,9 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
-import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, openStartTab, useStore, type HostedProject } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
-import { useThreads, type ThreadRecord } from '@/features/threads'
+import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostedWorkspace } from '@/session-store'
+import { placeOfThread, projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
+import { listedProject } from '@/features/projects'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { ProjectBadge, ProjectMark } from '@/components/sidebar/project-mark'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -38,8 +37,6 @@ import { t } from '@/i18n/i18n'
 // recent; nothing is grouped or ordered by whose turn it is. Each row keeps its turn mark, and a
 // chat that needs the person glows under its composer's rule, as does a folded card holding one
 // (docs/specs/threads-under-projects.md). Archived chats sit on their shelf below.
-
-type HostedWorkspace = Workspace & { hostId: HostId }
 
 const NO_PROJECT = 'none'
 
@@ -131,7 +128,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const workspaces: HostedWorkspace[] = ordered.flatMap((h) => h.harness?.workspaces.map((w) => ({ ...w, hostId: h.id })) ?? [])
   const workspaceById = new Map(workspaces.map((w) => [w.id, w]))
   const projects: HostedProject[] = ordered.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
-  const projectOf = (w: HostedWorkspace | undefined) => (w ? projects.find((p) => p.hostId === w.hostId && p.id === w.projectId) : undefined)
+  const projectOf = (chat: ThreadRecord) => listedProject(projectOfThread(chat), projects)
 
   const terminalCount = new Map<string, number>()
   for (const workspaceId of terminalWorkspaces ? terminalWorkspaces.split(' ') : []) {
@@ -141,30 +138,31 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A row names its host with a mark only in a card whose project (or threads) span hosts
   // (docs/specs/threads-under-projects.md, "Hosts are the threads', not the cards'").
   const cardOf = (session: ThreadRecord, hostMark = false): ChatCardInfo => {
-    const w = workspaceById.get(session.workspaceId)
-    const project = projectOf(w)
+    const place = placeOfThread(session)
+    const w = workspaceById.get(place.folderId)
+    const project = projectOf(session)
     return {
       project: project ? projectLabel(project) : w?.scratch ? t('Quick thread') : w ? workspaceLabel(w) : '',
       quick: !project && Boolean(w?.scratch),
       // Inside its project's card a row need not repeat the project.
       foldered: !session.archived,
-      workspaceId: session.workspaceId,
+      workspaceId: place.folderId,
       branch: w?.branch,
       worktree: Boolean(w && project && !w.isPrimary),
       path: w?.path,
-      terminals: terminalCount.get(session.workspaceId) ?? 0,
-      host: session.hostId !== defaultHost ? (names[session.hostId] ?? session.hostId) : undefined,
+      terminals: terminalCount.get(place.folderId) ?? 0,
+      host: place.hostId !== defaultHost ? (names[place.hostId] ?? place.hostId) : undefined,
       hostMark: hostMark
-        ? { id: session.hostId, name: names[session.hostId] ?? session.hostId, platform: hosts[session.hostId]?.harness?.host.platform }
+        ? { id: place.hostId, name: names[place.hostId] ?? place.hostId, platform: hosts[place.hostId]?.harness?.host.platform }
         : undefined,
       pinned: pinned.includes(session.id),
       unread: Boolean(unread[session.id]),
-      summary: summaries[session.workspaceId]
+      summary: summaries[place.folderId]
     }
   }
 
   // The floating panel's chats are that panel's, and a chat whose workspace this window has not heard of has no row to draw.
-  const known = allSessions.filter((s) => s.workspaceId !== floating && workspaceById.has(s.workspaceId))
+  const known = allSessions.filter((s) => placeOfThread(s).folderId !== floating && workspaceById.has(placeOfThread(s).folderId))
   // A workflow run's step chats stay folded under the chat the run was started from. One with no
   // such chat to sit under is left out (the Workflows page has it), unless it waits for the person.
   const parents = new Set(known.map((s) => s.id))
@@ -190,7 +188,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     const { chat, children } = node
     const open = expanded.includes(chat.id)
     const under = open ? children : (node.hits ?? [])
-    const w = workspaceById.get(chat.workspaceId)
+    const w = workspaceById.get(placeOfThread(chat).folderId)
     const dragOf = (s: ThreadRecord) => (w ? { kind: 'workspace' as const, id: w.id, hostId: w.hostId, projectId: w.projectId, sessionId: s.id } : undefined)
     // What the chats under it are doing that lifts the row: a child's own Your turn or Quiet does not.
     const childPhase = foldedTurnPhase('quiet', children.map(phase))
@@ -252,8 +250,8 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     nodes,
     pinned,
     (chat) => {
-      const w = workspaceById.get(chat.workspaceId)
-      return w?.projectId ? (entryOfProject.get(`${w.hostId}:${w.projectId}`) ?? null) : null
+      const ref = projectOfThread(chat)
+      return ref ? (entryOfProject.get(`${ref.hostId}:${ref.projectId}`) ?? null) : null
     },
     entries.map(entryKey)
   )
@@ -274,7 +272,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     ...entries.map((entry) => ({ entry, nodes: inProject.get(entryKey(entry)) ?? [] })),
     ...(loose.length > 0 ? [{ entry: null, nodes: loose }] : [])
   ])
-  const looseHosts = new Set(loose.flatMap((n) => [n.chat, ...n.children]).map((s) => s.hostId)).size > 1
+  const looseHosts = new Set(loose.flatMap((n) => [n.chat, ...n.children]).map((s) => placeOfThread(s).hostId)).size > 1
   const looseCard = (
     <ProjectCard
       key={NO_PROJECT}

@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { CatalogProject } from '@zomfy/protocol'
-import { sameProject } from '../src/features/projects'
+import { listedProject, sameProject } from '../src/features/projects'
 
 const local = { hostId: 'local', projectId: 'p1' }
 const wsl = { hostId: 'wsl:Ubuntu', projectId: 'q7' }
@@ -22,4 +22,12 @@ test('No project is only the same as No project', () => {
   expect(sameProject(null, null, [])).toBe(true)
   expect(sameProject(null, local, [])).toBe(false)
   expect(sameProject(local, null, [])).toBe(false)
+})
+
+test('a ref names the host project its host lists, and nothing for No project or one not listed', () => {
+  const projects = [{ hostId: 'local', id: 'p1', name: 'one' }, { hostId: 'wsl:Ubuntu', id: 'p1', name: 'other host' }]
+  expect(listedProject(local, projects)?.name).toBe('one')
+  expect(listedProject({ hostId: 'wsl:Ubuntu', projectId: 'p1' }, projects)?.name).toBe('other host')
+  expect(listedProject(other, projects)).toBeUndefined()
+  expect(listedProject(null, projects)).toBeUndefined()
 })

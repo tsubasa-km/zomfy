@@ -5,9 +5,11 @@ export {
   getTranscript,
   isTranscriptLoaded,
   projectOfThread,
+  threadsInFolder,
   subscribeThreads,
   useThread,
   useThreads,
+  useThreadsInFolder,
   useThreadsWith,
   useTranscript,
   useTranscriptLoaded,
@@ -27,4 +29,5 @@ export {
   updateTranscript,
 } from './thread-writes'
 export { latestTurnEnd, workspaceStatus } from './status'
+export { isThreadInFolder, placeOfThread, type ThreadPlace } from './thread-place'
 export { applyChatUpdate, applyReplayedTranscript } from './transcript-updates'

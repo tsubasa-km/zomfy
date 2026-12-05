@@ -10,6 +10,11 @@ import { entryHolding } from './catalog'
  */
 export type ProjectRef = Readonly<ProjectLocation>
 
+/** The host project `ref` names, among `projects` as their hosts list them; undefined for none or one not listed. */
+export function listedProject<P extends { id: string; hostId: string }>(ref: ProjectRef | null, projects: readonly P[]): P | undefined {
+  return ref ? projects.find((p) => p.id === ref.projectId && p.hostId === ref.hostId) : undefined
+}
+
 /** Whether two refs name the same project (the same catalog project); two No projects are the same. */
 export function sameProject(a: ProjectRef | null, b: ProjectRef | null, catalog: readonly CatalogProject[]): boolean {
   if (a === null || b === null) return a === b

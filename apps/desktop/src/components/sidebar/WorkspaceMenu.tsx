@@ -28,7 +28,7 @@ import {
 import { closeTerminal, harnessRequest, isSshHost } from '@/daemon-connection'
 import { getState, markSeen, useStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
-import { getThreads, cancelTurn } from '@/features/threads'
+import { threadsInFolder, cancelTurn } from '@/features/threads'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { canPopOutWorkspace, popOutWorkspace } from '@/lib/workspace-window'
 import {
@@ -122,14 +122,13 @@ const update = (workspaceId: string, patch: WorkspacePatch) => void updateWorksp
 /** Mark Read also clears the window's per-session unread marks. */
 export function markWorkspaceRead(workspaceId: string, read: boolean): void {
   update(workspaceId, { unread: !read })
-  if (read) for (const s of getThreads()) if (s.workspaceId === workspaceId) markSeen(s.id)
+  if (read) for (const s of threadsInFolder(workspaceId)) markSeen(s.id)
 }
 
 /** Stops what runs in a workspace (agent turns, shells) without deleting anything, like Orca's sleep. */
 export function sleepWorkspace(workspaceId: string): void {
   const state = getState()
-  const threads = getThreads()
-  for (const s of threads) if (s.workspaceId === workspaceId && s.status !== 'idle') cancelTurn(s.id)
+  for (const s of threadsInFolder(workspaceId)) if (s.status !== 'idle') cancelTurn(s.id)
   for (const t of state.terminals) if (t.workspaceId === workspaceId) closeTerminal(t.id)
 }
 
