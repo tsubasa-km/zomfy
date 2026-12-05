@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-05
+* **Update**: [Project panes](specs/project-panes.md), [pane sidebars](specs/pane-sidebars.md), [new tab menu and pins](specs/new-tab-menu-and-pins.md), [open in new window](specs/open-in-new-window.md) and the [project panes plan](refactor/plan/project-panes.md) agreed with the decision's follow-up decisions (the tools act on the folder of the project's thread last in front; no shortcuts slot); [R12](refactor/rules.md) accepted and in `bun run arch:check`.
 * **Creation**: [Project panes](specs/project-panes.md), draft, replacing [panes-as-workspaces](specs/panes-as-workspaces.md) once built; [pane sidebars](specs/pane-sidebars.md), [new tab menu and pins](specs/new-tab-menu-and-pins.md) and [open in new window](specs/open-in-new-window.md) rewritten as drafts for project panes.
 * **Creation**: [Panes and windows (as-is)](refactor/as-is/panes-and-windows.md), the [project panes plan](refactor/plan/project-panes.md), draft, and proposed rule R12 in [refactor rules](refactor/rules.md).
 * **Creation**: [Projects open as panes: a project has its threads, a pane opens a project, and the word workspace goes away](decisions/projects-open-as-panes.md), accepted with every recommendation.

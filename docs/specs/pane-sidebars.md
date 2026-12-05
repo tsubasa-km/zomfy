@@ -1,11 +1,11 @@
 ---
 type: Spec
 title: One right sidebar per project pane
-description: Each project pane of every window has its own right sidebar showing the pane's project at its place, whatever tab is in front; its buttons sit at the right end of the pane's header row.
-status: draft
+description: Each project pane of every window has its own right sidebar showing the pane's project at the tools' folder (the folder of the project's thread last in front), not whatever tab is in front; its buttons sit at the right end of the pane's header row.
+status: stable
 x-zomfy-implementation: planned
 tags: [ui, tabs, sidebar, panes]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
 sources:
   - { id: decision, resource: "/decisions/projects-open-as-panes.md", title: "Decision: projects open as panes" }
   - { id: panes, resource: "/specs/project-panes.md", title: "Spec: project panes" }
@@ -24,10 +24,11 @@ tab of another project or host turns the sidebar to that folder.[^as-is] With
 - **A sidebar per pane.** Every leaf of every window's split tree has its own right sidebar at its own
   right edge, beside its tabs and body, under the right end of its header row. Pop-out windows
   included.
-- **What it shows.** The pane's **project at the pane's place** (its host and folder, see
-  [project panes](project-panes.md) Q1): files, changes, checks, ports and the other panels of that
-  folder. It does not follow the front tab: a billing-api thread or a WSL terminal in front of a
-  storefront pane leaves the sidebar on storefront.[^panes]
+- **What it shows.** The pane's project at **the tools' folder**
+  ([project panes](project-panes.md#the-tools-folder)): the folder of the pane's project's thread in
+  front, else of the one last in front, else the project's main checkout on the last used host. Files,
+  changes, checks, ports and the other panels of that folder. A billing-api thread or a WSL terminal in
+  front of a storefront pane leaves the sidebar where it was, on storefront.[^panes]
 - **No project.** A No project pane has no sidebar and its header row has no sidebar buttons, as a
   pane with context none has today.
 - **Its own state.** Open or closed, the panel shown and the width are kept per pane
@@ -51,21 +52,22 @@ tab of another project or host turns the sidebar to that folder.[^as-is] With
 
 | | Today | With project panes |
 |---|---|---|
-| What it shows | the front tab's workspace (the New thread tab: where it starts) | the pane's project at its place |
+| What it shows | the front tab's workspace (the New thread tab: where it starts) | the pane's project at the tools' folder: follows only threads of the pane's project |
 | Its buttons | the trailing end of the tab strip | the right end of the header row |
 | Pop-out window | the window's one workspace | each pane its own, as in the main window |
-| Floating panel | no sidebar | see [project panes](project-panes.md) Q5 |
+| Floating panel | no sidebar | one project pane; no sidebar, as today |
 | Storage key | layout scope (`'window'` or a workspace id) and group id | window and pane; migrated once |
 
 # Performance
 
-Each pane reads its own sidebar entry and its own project and place; switching a tab in any pane
-redraws no sidebar.
+Each pane reads its own sidebar entry and its own tools' folder; switching to a tab that is not a
+thread of the pane's project redraws no sidebar.
 
 # Acceptance
 
 - Two panes, storefront and billing-api: each sidebar shows its project; bringing a billing-api tab to
-  the front of the storefront pane leaves its sidebar on storefront.
+  the front of the storefront pane leaves its sidebar on storefront; bringing a storefront thread in a
+  worktree to the front turns it to that worktree.
 - The sidebar buttons are at the right end of the header row; the tab strip has none.
 - The shortcut toggles the focused pane's sidebar only, in the main window and in a pop-out window.
 - A No project pane has no sidebar and no sidebar buttons.
