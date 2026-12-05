@@ -196,8 +196,17 @@ export class FakeHub {
   }
 }
 
-/** Polls until `check` passes or `ms` runs out. */
-export async function eventually(check: () => boolean | Promise<boolean>, ms = 5000, label = 'condition'): Promise<void> {
+/**
+ * Polls until `check` passes. Without `ms` it waits up to 20 s: that bound only turns a hang into a
+ * named failure before the test's own timeout, and says nothing about speed, so a busy machine (or a
+ * parallel run) does not fail it. Pass `ms` only where the deadline is the behaviour under test
+ * ("closes within 1 s").
+ */
+export async function eventually(check: () => boolean | Promise<boolean>, label?: string): Promise<void>
+export async function eventually(check: () => boolean | Promise<boolean>, ms: number, label?: string): Promise<void>
+export async function eventually(check: () => boolean | Promise<boolean>, msOrLabel?: number | string, maybeLabel?: string): Promise<void> {
+  const ms = typeof msOrLabel === 'number' ? msOrLabel : 20_000
+  const label = (typeof msOrLabel === 'string' ? msOrLabel : maybeLabel) ?? 'condition'
   const deadline = Date.now() + ms
   while (!(await check())) {
     if (Date.now() > deadline) throw new Error(`timed out waiting for ${label}`)

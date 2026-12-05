@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import { connectHost } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import type { HostPill } from '@/lib/add-project-form'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'

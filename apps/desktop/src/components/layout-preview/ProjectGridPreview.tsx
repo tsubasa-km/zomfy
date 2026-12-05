@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
-import { ensureSessionLoaded } from '@/daemon-connection'
+import { getThreads, useThreads, ensureSessionLoaded } from '@/features/threads'
 import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
 import { ThreadView } from '@/components/ThreadView'
 import { ToolDrawer } from '@/components/tab-layout/ToolDrawer'
 import { useDrawerEdge } from '@/stores/drawer-dock-store'
-import { createExternalStore } from '@/stores/external-store'
+import { createExternalStore, shallowEqual } from '@/stores/external-store'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
@@ -32,8 +32,9 @@ export const useProjectGridPreview = () => preview.use((s) => s.open)
 /** Busiest workspace of each project first, so the grid starts with four different projects. */
 function initialPanes(): (string | null)[] {
   const s = getState()
+  const threads = getThreads()
   const chats = new Map<string, number>()
-  for (const session of s.sessions) chats.set(session.workspaceId, (chats.get(session.workspaceId) ?? 0) + 1)
+  for (const session of threads) chats.set(session.workspaceId, (chats.get(session.workspaceId) ?? 0) + 1)
   const ranked = allWorkspaces(s)
     .filter((w) => w.projectId && (chats.get(w.id) ?? 0) > 0)
     .sort((a, b) => (chats.get(b.id) ?? 0) - (chats.get(a.id) ?? 0))
@@ -145,8 +146,7 @@ function PreviewPane({ index, workspaceId }: { index: number; workspaceId: strin
 
 function WorkspacePane({ index, workspaceId }: { index: number; workspaceId: string }) {
   // Every chat of the workspace, including ones whose tab was closed: the pane is the session list.
-  const sessions = useStore((s) => s.sessions)
-  const chats = sessions.filter((c) => c.workspaceId === workspaceId && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt)
+  const chats = useThreads((threads) => threads.filter((c) => c.workspaceId === workspaceId && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt), shallowEqual)
   const drawerEdge = useDrawerEdge()
   const [chatId, setChatId] = useState<string | null>(null)
   const chat = chats.find((c) => c.id === chatId) ?? chats[0]

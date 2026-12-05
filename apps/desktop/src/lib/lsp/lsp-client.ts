@@ -7,7 +7,8 @@ import {
   type LspSessionInfo
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace, LOCAL_HOST, type HostId } from '@/session-store'
+import { findWorkspace } from '@/session-store'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { onLspEvent } from './lsp-events'
 
 // This window's end of the language-server relay. A session is one server the daemon runs for this

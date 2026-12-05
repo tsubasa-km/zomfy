@@ -1,6 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { ChatImage } from '@/session-store'
-
+import type { ChatImage } from '@/features/threads'
 // Files dropped on a chat composer from the OS arrive as paths (Tauri owns OS drags); images are
 // read here and attached like pasted ones, other files go in as their paths.
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Session } from '../src/session-store.ts'
+import type { ThreadRecord } from '@/features/threads'
 import { cacheWarm, nextExpiry } from '../src/lib/glow-expiry.ts'
 import { rowGlowWarm, rowGlows } from '../src/lib/chat-list.ts'
 import { threadNeedsPerson } from '../src/lib/turn-phase.ts'
@@ -10,9 +10,9 @@ import { waitingGlowTarget } from '../src/components/native-chat/waiting-glow-ta
 const ENDED = 1_000_000
 const TTL = 5 * 60_000
 
-const chat = (id: string, extra: Partial<Session> = {}): Session =>
+const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the rule reads.
-  ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, hostId: 'local', workspaceId: 'w', items: [], loaded: true, ...extra }) as Session
+  ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, hostId: 'local', workspaceId: 'w', items: [], loaded: true, ...extra }) as ThreadRecord
 
 describe('the glow ends with the prompt cache', () => {
   test('warm before the TTL passes, cold at and after it', () => {

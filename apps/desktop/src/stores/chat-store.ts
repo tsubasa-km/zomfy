@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { ChatCatalog } from '@zomfy/protocol'
-import type { ChatImage } from '@/session-store'
+import type { ChatImage } from '@/features/threads'
 
 /** Context-window use the daemon reported after the session's latest turn. */
 export interface ContextUsage {

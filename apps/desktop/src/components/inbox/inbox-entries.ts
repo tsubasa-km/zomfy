@@ -1,4 +1,5 @@
-import type { Session, StoreState, ThreadItem } from '@/session-store'
+import type { StoreState } from '@/session-store'
+import type { ThreadItem, ThreadRecord } from '@/features/threads'
 
 // What waits on the person, derived from the hosts' session status (daemon-owned) plus this
 // window's pending approvals and unread marks. Presentation only: nothing here decides status.
@@ -7,20 +8,21 @@ export type Approval = Extract<ThreadItem, { kind: 'permission' }>
 
 export type InboxEntry =
   /** An approval or question this window can answer inline. */
-  | { kind: 'approval'; session: Session; approval: Approval }
+  | { kind: 'approval'; session: ThreadRecord; approval: Approval }
   /** Needs the person, but the request is held elsewhere (another window) or not loaded here. */
-  | { kind: 'needs-you'; session: Session }
+  | { kind: 'needs-you'; session: ThreadRecord }
   /** A turn ended (or failed) and the person has not looked yet. */
-  | { kind: 'finished'; session: Session }
+  | { kind: 'finished'; session: ThreadRecord }
 
-export function pendingApprovals(session: Session): Approval[] {
-  return session.items.filter((i): i is Approval => i.kind === 'permission' && i.chosen === null)
+export function pendingApprovals(items: ThreadItem[]): Approval[] {
+  return items.filter((i): i is Approval => i.kind === 'permission' && i.chosen === null)
 }
 
-export function inboxEntries(sessions: Session[], unread: StoreState['unread']): InboxEntry[] {
+/** `transcriptOf` gives a thread's transcript (the threads API's getTranscript; a test passes its own). */
+export function inboxEntries(sessions: ThreadRecord[], unread: StoreState['unread'], transcriptOf: (id: string) => ThreadItem[]): InboxEntry[] {
   const entries: InboxEntry[] = []
   for (const session of sessions) {
-    const approvals = pendingApprovals(session)
+    const approvals = pendingApprovals(transcriptOf(session.id))
     for (const approval of approvals) entries.push({ kind: 'approval', session, approval })
     if (approvals.length === 0 && session.status === 'needs-you') entries.push({ kind: 'needs-you', session })
   }

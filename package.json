@@ -8,6 +8,13 @@
     "typecheck": "bun --filter '*' typecheck",
     "relay:vendor": "bun scripts/relay-vendor.ts",
     "relay:local": "bun run --cwd apps/relay local",
-    "mobile:apk": "bun --cwd apps/mobile run apk"
+    "mobile:apk": "bun --cwd apps/mobile run apk",
+    "arch:check": "bun scripts/arch/rules.ts && bun scripts/arch/size-budget.ts && bun scripts/arch/ratchet.ts",
+    "arch:baseline": "bun scripts/arch/rules.ts --update && bun scripts/arch/size-budget.ts --update"
+  },
+  "devDependencies": {
+    "dependency-cruiser": "^18.9.0",
+    "ts-morph": "^28.0.0",
+    "typescript": "~6.0.3"
   }
 }

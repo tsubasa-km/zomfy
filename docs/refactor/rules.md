@@ -1,0 +1,191 @@
+---
+type: Research
+title: "Refactor rules in CI: R1–R10 and their baselines"
+description: "How the to-be dependency rules R1–R10 are checked (dependency-cruiser, identifier scans, size budget), today's violation count per rule that the refactor drives to zero, how to run the check locally, and how to turn a rule into an error."
+status: stable
+tags: [architecture, refactoring, ci]
+generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
+sources:
+  - { id: design, resource: "to-be/design.md", title: "Zomfy's target structure, section 6: dependency rules" }
+  - { id: enforcement, resource: "../decisions/refactor-enforcement.md", title: "Decision: how the dependency rules are enforced" }
+---
+
+# Refactor rules in CI
+
+These rules carry the accepted design; passing them is not the goal. Never make the check green
+without meeting a rule's intent (no baseline raised to let a violation in, no dependency hidden, no
+arbitrary split): when a rule blocks the right change, stop and report it to the person. Why, and the
+list of dodges, is in [AGENTS.md](../../AGENTS.md) under "The architecture rules".
+
+Phase 3 of the refactor: the rules of the [to-be design](to-be/design.md) (section 6) run in CI before
+any code moves ([decision](../decisions/refactor-enforcement.md)). Every rule starts at severity
+`warn` with today's violations recorded as a baseline, so only **new** violations fail. Each failure
+prints the rule's fix and links the decision.
+
+| Piece | File |
+|---|---|
+| Module rules R1–R8 (dependency-cruiser) | `.dependency-cruiser.cjs` |
+| Runner and baseline compare | `scripts/arch/rules.ts` |
+| Source rules (identifiers and syntax: R6 today, R7 `export *`, R8 selectors, R9) | `scripts/arch/source-rules.ts` |
+| Size budget R10, its exceptions | `scripts/arch/size-budget.ts`, `scripts/arch/baseline/size-exceptions.json` |
+| Baselines | `scripts/arch/baseline/dependency-rules.json`, `scripts/arch/baseline/size-budget.json` |
+| Baselines only go down; approved raises | `scripts/arch/ratchet.ts`, `scripts/arch/baseline/approvals.json` |
+| What counts as an accepted decision | `scripts/arch/decisions.ts` |
+
+# Baseline (commit of this page)
+
+The table the refactor drives to zero. Module rules count violating import edges ("from → to"); the
+identifier rules and R10 count files. Rules for folders that do not exist yet (daemon `contexts/`,
+`adapters/`; desktop `features/`, `daemon/`) are written for the to-be paths and start applying as code
+moves there; where today's code has an equivalent, a rule for it is listed with "today".
+
+| # | Rule (name in the output) | Checks | Baseline |
+|---|---|---|---|
+| R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **18** (desktop 16, daemon 1, protocol 1; was 23 before L16c) |
+| R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
+| R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
+| — | `arch-exception-names-accepted-decision` (error) | an `// arch-exception:` comment naming a missing or not accepted decision | 0 |
+| R2 | `R2-protocol-imports-nothing`
+ | `packages/protocol` importing `apps/`, `scripts/` or another package | 0 |
+| R3 | `R3-claude-sdk-only-in-adapter` | `@anthropic-ai/claude-agent-sdk` imported outside `daemon/src/adapters/claude/`; today's adapter files allowed: `claude-*.ts` (catalog, control, executable, history, turn, …) and `live-claude-queries.ts` | **7** (`ask-user-question`, `commit-message-generator`, `handlers/chat-status-handlers`, `step-path-guard`, `thread-title`, `usage-limits`, `workflow-suggestions`) |
+| R3 | `R3-adapters-keep-sdk-types-inside` | an adapter (`adapters/`, today's adapter files) re-exporting the SDK, exporting a name imported from it, or exporting a type or interface built from its types | 0 (the two leaks, `ControlLaunch` and `StepOptions`, were fixed first: [decision](../decisions/refactor-rule-baselines.md)) |
+| R3 | `R3-codex-app-server-only-in-adapter`
+ | the Codex app-server client (`codex-app-server-rpc.ts`, `-events.ts`; to-be `adapters/codex/` internals) used outside `codex-app-server*.ts` / `adapters/codex/` | 0 |
+| R4 | `R4-contexts-not-into-app-or-transport` | `daemon/src/contexts/*` importing `app/` or `transport/` | 0 (no `contexts/` yet) |
+| R4 | `R4-contexts-through-index` | a context importing another context other than through its `index.ts` | 0 (no `contexts/` yet) |
+| R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **8** (`session-store` and 7 stores; was 9 before L16) |
+| R6 | `R6-only-feature-api-requests` | importing the to-be `desktop/src/daemon/request.ts` outside `features/*/api/` | 0 (no `daemon/` yet) |
+| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
+| R4 | `R4-outside-contexts-through-index` | daemon code outside `contexts/` importing a context other than through its `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
+| R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
+| R7 | `R7-outside-features-through-index` | code in `apps/desktop/src` outside `features/` importing a feature other than through its top-level `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
+| R7 | `R7-shared-imports-no-feature` | `desktop/src/shared/` importing `features/`, `components/` or a store | 0 |
+| R7 | `R7-no-export-star-in-index` | `export *` (or `export * as`) in an `index.ts` under `features/`, `contexts/` or `shared/` | 0 |
+| R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **23** |
+| R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
+| R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
+| R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
+| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **37** files (may not grow); exceptions: 0 |
+
+The exact entries are in the baseline files. `bun run arch:check` prints the current count next to the
+baseline for every rule.
+
+# Run it locally
+
+```bash
+bun run arch:check      # all checks, about 12 s; the same step CI runs after typecheck
+bun scripts/arch/rules.ts          # dependency and source rules only
+bun scripts/arch/size-budget.ts    # R10 only
+bun scripts/arch/ratchet.ts        # baselines against development only
+```
+
+A failure lists each new violation with the rule's fix. Fix the code; never add a new violation to a
+baseline to get past the check (AGENTS.md, "The architecture rules").
+
+# Baselines only go down
+
+[Decision](../decisions/refactor-rule-tightening.md). `scripts/arch/ratchet.ts` (part of `arch:check`)
+compares the baselines in the working tree with those at the branch's merge base on `development`
+(`github/development` or `origin/development`; on `development` itself, the previous commit; `ARCH_BASE`
+overrides). It fails when:
+
+- a rule gains an entry, disappears from the baseline, or drops from `error` to `warn`;
+- a file enters the size baseline or its recorded line count grows.
+
+When a change removes known violations, the check says so ("N fixed"). Lock the gain in, in the same
+change:
+
+```bash
+bun run arch:baseline   # rewrites both baseline files from today's code; refuses to add anything
+```
+
+Update the table above when a count changes.
+
+**Raising a baseline needs the person's approval**, and only for a rule: the agent stops and asks, and
+if the person agrees, the approval is recorded in `scripts/arch/baseline/approvals.json` as one entry
+naming the rule, exactly what it allows (`keys` to add, `initial` with a `count` for a new rule's first baseline,
+`removed` to delete a rule, `severity` to drop to `warn`), an accepted decision and the reason. A
+decision is accepted when its file in `docs/decisions/` has `type: Decision`, `status: stable` and a
+"# Decision" section starting with `Accepted <YYYY-MM-DD>`. The size baseline is never raised; a file
+over budget goes through the exceptions list (R10 below).
+
+# Exceptions in code
+
+A dynamic `import()` or an injected callback is allowed in a file that carries
+
+```ts
+// arch-exception: docs/decisions/<file>.md
+```
+
+naming an accepted decision (as for approvals above). The check reads every such comment: one that names
+a missing or not accepted decision fails at severity `error`. Adding one needs the person's decision
+first.
+
+# Turn a rule into an error
+
+When a rule's baseline reaches 0:
+
+1. In `.dependency-cruiser.cjs` (module rules) or in `SOURCE_RULES` of `scripts/arch/source-rules.ts`
+   (source rules), change the rule's `severity` from `'warn'` to `'error'`.
+2. Run `bun run arch:check`. A rule at `error` fails on every violation, baseline or not, and
+   `--update` refuses to record violations of it.
+3. Mark the rule "error" in the table above.
+
+A "today" rule (R3's allow-list, R5 on `daemon-connection.ts`, R6 on `harnessRequest`) is deleted once
+the code it guards has moved to the to-be folder and the to-be rule covers it. R10 has no severity: it always fails
+on a breach. A file leaves its baseline when it is split under budget (along a real seam, never at an
+arbitrary line) and `arch:baseline` is run. The only other way past the budget is an entry in
+`scripts/arch/baseline/size-exceptions.json` (`file`, `maxLines`, `decision`, `reason`) naming an accepted
+decision, added only with the person's approval; an entry whose decision is missing or not accepted
+fails the check.
+
+# R11: the desktop event bus is typed
+
+**R11** ([decision](../decisions/refactor-rule-tightening.md), item 4). The bus plan step L15 built
+(`apps/desktop/src/daemon/events.ts`) must satisfy:
+
+- one event map, `DaemonEvents`, from event name to payload type, derived from the protocol's
+  notification types in `packages/protocol` (no hand-copied shapes);
+- subscribing is `on<E extends keyof DaemonEvents>(event: E, handler: (payload: DaemonEvents[E]) => void): () => void`;
+  no `string` event names, no `any` or `unknown` payloads, no untyped `emit(name, ...args)`;
+- publishing is reachable only from `apps/desktop/src/daemon/`;
+- no second bus: no `EventTarget`, emitter library or string-keyed listener map for daemon events
+  elsewhere.
+
+Checked since L15 (both source rules at severity `error`, baseline 0):
+
+| Check | Where |
+|---|---|
+| An unknown event name, a string that is not an event name, another event's payload, a handler typed for another payload, and a handler whose payload is `any` or `unknown` do not compile | `apps/desktop/src/daemon/events.typecheck.ts` (`@ts-expect-error` lines), run by `bun run typecheck` |
+| `R11-publish-only-from-daemon`: `publish` imported (named, aliased, namespace, re-exported) from `daemon/events.ts` outside the daemon layer (`daemon/`, today also `daemon-connection.ts`) | `scripts/arch/source-rules.ts` |
+| `R11-one-daemon-event-bus`: `new EventTarget`, a class extending `EventTarget`, or an emitter package (`events`, `mitt`, `eventemitter3`, `nanoevents`, `tiny-emitter`) outside `daemon/events.ts` | `scripts/arch/source-rules.ts` |
+
+Not seen by the rule: a string-keyed listener map written by hand. Today `daemon-connection.ts` keeps one
+for terminal output (`terminalOutputListeners`); it moves onto the bus with the terminals' events.
+
+# What is not encoded
+
+- **Source rules read syntax, not types.** R6 (today) catches named, aliased and namespace imports and
+  re-exports of `harnessRequest` from `daemon-connection.ts`; R9 catches the identifier or string
+  `localStorage`. A known file that adds more uses does not fail; the count is per file.
+- **R8 tells a reader from a writer by its name.** A selector module may import `get*`/`use*`/… from a
+  store; a writer named like a reader would pass. Name writers as writers.
+- **R6's to-be rule assumes the request function lives in `apps/desktop/src/daemon/request.ts`.**
+  Rename the path in `.dependency-cruiser.cjs` if the reference implementation picks another file.
+- **R10 leaves translation tables out** (`apps/desktop/src/i18n/`) through the `exemptPaths` entry in
+  `size-exceptions.json`, which names the person's [decision](../decisions/refactor-rule-baselines.md):
+  until they are split per feature under `features/`, then they come back under R10. Tests, fixtures and
+  `.d.ts` files are not source and are not counted.
+- **Hidden dependencies are found by shape.** `R1-no-injected-callbacks` sees a function-typed parameter
+  (a function type, a union with one, or a local alias or interface of callbacks) stored in a
+  module-level `let`. A callback type imported from another file, a slot that is an object property, or
+  a registry `Map` is not detected; reviewers look for them.
+- **SDK types can still leave an adapter through a function's signature.** R3 catches the files that
+  name the type to use it; the adapter boundary types come with the `AgentPort` work.
+- **The ratchet sees counts, not rule definitions.**
+ Narrowing a rule's pattern lowers its count without
+  tripping the ratchet. Rule definitions change only with the person's agreement and are reviewed as such.
+- **R1 baselines edges, not cycles.** A known edge stays allowed even if the cycle around it changes; a
+  new edge that closes a cycle fails.
+- dependency-cruiser parses with TypeScript 6 (root dev dependency): it does not support TypeScript 7,
+  which the packages use for typechecking.

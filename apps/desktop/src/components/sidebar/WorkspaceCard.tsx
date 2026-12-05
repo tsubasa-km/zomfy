@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { AppWindow, GitBranch, MoreHorizontal, Pin } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
-import { getState, selectWorkspace, workspaceStatus, useStore, type HostId, type Session } from '@/session-store'
+import { getState, useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
+import { selectWorkspace } from '@/app/thread-navigation'
+import { workspaceStatus, type ThreadRecord } from '@/features/threads'
 import {
   selectSingle,
   selectWithGesture,
@@ -63,7 +66,7 @@ export function WorkspaceCard({
   /** The host's short name when the card sits in a project merged across hosts. */
   hostBadge?: string
   projectName?: string
-  sessions: Session[]
+  sessions: ThreadRecord[]
   active: boolean
   depth?: number
   drop?: WorkspaceDropHandlers

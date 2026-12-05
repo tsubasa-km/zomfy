@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { canLeaveForNewThread, leaveChatForNewChat } from '@/lib/chat-after-send'
-import type { Session } from '@/session-store'
-import { useChatSession, useChatStore } from '@/stores/chat-store'
+import { useChatSession } from '@/stores/chat-store'
+import { useComposerCatalog } from './use-composer-catalog'
 import {
   appendToDraft,
   isWorking,
@@ -41,11 +41,12 @@ import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
-import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/session-store'
+import { allWorkspaces, getState, hostLabel, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { getTranscript, type ThreadRecord } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
-import { getBots, startBotChat } from '@/stores/bots-store'
-import { parseBotMention } from '@/lib/bot-mention'
+import { askMentionedBot } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 
@@ -53,7 +54,7 @@ import { projectLabel } from '@/components/sidebar/workspace-visibility'
 // box (NativeChatComposerBox). The "New thread" tab's is NewThreadComposer.
 
 type ComposerProps = {
-  session: Session
+  session: ThreadRecord
   editorRef: React.RefObject<MarkdownEditorHandle | null>
   /** It is simply the person's turn: the box glows until they start typing (composer-waiting-glow.md). */
   glow?: boolean
@@ -76,20 +77,7 @@ export const NativeChatComposer = memo(
 
 function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const { usage, queue } = useChatSession(session.id)
-  const catalog = useChatStore((s) => s.catalogs[session.workspaceId])
-  // Models are the account's, not the folder's: when this folder's probe failed, another folder's list on the host serves.
-  const hostWorkspaces = useStore((s) => allWorkspaces(s).filter((w) => w.hostId === session.hostId).map((w) => w.id).join(','))
-  const fallbackModels = useChatStore(
-    (s) =>
-      hostWorkspaces
-        .split(',')
-        .map((id) => s.catalogs[id]?.value?.models)
-        .find((m) => m && m.length > 0) ??
-      Object.values(s.catalogs)
-        .map((c) => c.value?.models)
-        .find((m) => m && m.length > 0) ??
-      null
-  )
+  const { catalog, fallbackModels } = useComposerCatalog(session)
   const working = isWorking(session)
   // Stop was pressed and the agent is still winding down: the button says so instead of seeming dead.
   const stopping = useStopping(session.id)
@@ -115,7 +103,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const memos = useSetting('chatMemosEnabled') && !session.sideOf
   const memoOpen = useChatMemo(session.id)?.open === true
   useEffect(() => {
-    if (memos) loadChatMemo(session.id)
+    if (memos) loadChatMemo(session.id, session.hostId)
   }, [memos, session.id])
 
   useEffect(() => {
@@ -138,7 +126,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     // Claude's guess at the next prompt shows in the empty composer.
     suggestion: working ? null : (session.promptSuggestion ?? null),
     // Read when asked: the composer does not render with each streamed chunk of the transcript.
-    history: () => sentPrompts(getState().sessions.find((s) => s.id === session.id)?.items ?? []),
+    history: () => sentPrompts(getTranscript(session.id)),
     onSubmit: submit
   })
   const { draft, draftImages, sendKey, suggestion } = composer
@@ -153,14 +141,8 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     if (offline || (!draft.trim() && draftImages.length === 0)) return
     // `@handle …` at the start asks that bot in a new bot chat, linked back to this one.
-    const mention = workflow ? null : parseBotMention(draft, getBots().bots ?? [])
-    if (mention) {
-      const asked = draft
-      composer.clear()
-      void startBotChat(mention.bot.id, mention.text || undefined, session.hostId === LOCAL_HOST ? session.id : undefined).catch((error: unknown) => {
-        appendToDraft(session.id, asked)
-        toast.error(t('{name} could not take it', { name: mention.bot.name }), { description: error instanceof Error ? error.message : String(error) })
-      })
+    const fromSessionId = session.hostId === LOCAL_HOST ? session.id : undefined
+    if (!workflow && askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(session.id, asked), fromSessionId })) {
       return
     }
     if (workflow && workflowHome.projectId) {

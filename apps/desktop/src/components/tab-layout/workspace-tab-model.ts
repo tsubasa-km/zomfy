@@ -2,7 +2,7 @@ import { settleUntitledBeforeClose } from '@/components/editor/untitled-save'
 import { forgetUntitledText } from '@/lib/untitled-files'
 import { useMemo, useRef } from 'react'
 import { keepUnchangedTabs } from './keep-unchanged-tabs'
-import { compareDrawerTabs, drawerOrderAfterDrop } from './drawer-order'
+import { compareDrawerTabs } from './drawer-order'
 import type { TerminalInfo } from '@zomfy/protocol'
 import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
@@ -17,9 +17,9 @@ import {
   START_TAB,
   useStore,
   type EditorTab,
-  type Session,
   type StoreState
 } from '@/session-store'
+import { getThreads, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import {
   addBrowserTab,
   browserTabTitle,
@@ -50,7 +50,6 @@ import {
 } from '@/stores/tab-layout-store'
 import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
-import { requestDrawer } from '@/stores/drawer-request-store'
 import { panelLabel } from './workspace-panels'
 import { tabPaneTerminalIds } from '@/components/terminal/terminal-pane-commands'
 import { t } from '@/i18n/i18n'
@@ -61,7 +60,7 @@ import { useProjectCatalog } from '@/stores/project-catalog-store'
 export type WorkspaceTab =
   /** The "New thread" tab: the quick start, which belongs to no workspace. */
   | { kind: 'start'; id: string; createdAt: number }
-  | { kind: 'chat'; id: string; createdAt: number; session: Session }
+  | { kind: 'chat'; id: string; createdAt: number; session: ThreadRecord }
   | { kind: 'terminal'; id: string; createdAt: number; terminal: TerminalInfo }
   | { kind: 'editor'; id: string; createdAt: number; editor: EditorTab }
   | { kind: 'browser'; id: string; createdAt: number; browser: BrowserTab }
@@ -103,8 +102,9 @@ export function useWorkspacePlace(workspaceId: string | null): string {
 /** The same, from the tab's id alone. */
 export function workspaceOfTab(tabId: string): string | null {
   const s = getState()
+  const threads = getThreads()
   return (
-    s.sessions.find((x) => x.id === tabId)?.workspaceId ??
+    threads.find((x) => x.id === tabId)?.workspaceId ??
     s.terminals.find((x) => x.id === tabId)?.workspaceId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
@@ -122,7 +122,7 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
   const inScope = (id: string, s: StoreState) => (workspaceId === WINDOW_TABS ? inWindowTabs(id, s) : id === workspaceId)
-  const sessions = useStableList((s) => s.sessions.filter((x) => !x.sideOf && inScope(x.workspaceId, s)))
+  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(x.workspaceId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.workspaceId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
   const browserTabs = useBrowserTabs()
@@ -170,10 +170,10 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
 }
 
 /** A list from the store that keeps its identity while its items do, so an unrelated change re-renders nothing. */
-function useStableList<T>(select: (s: StoreState) => T[]): T[] {
+function useStableList<T>(select: (s: StoreState, threads: ThreadRecord[]) => T[]): T[] {
   const last = useRef<T[]>([])
-  return useStore((s) => {
-    const list = select(s)
+  return useThreadsWith((threads, s) => {
+    const list = select(s, threads)
     const before = last.current
     if (list.length === before.length && list.every((item, i) => item === before[i])) return before
     last.current = list
@@ -340,7 +340,7 @@ export async function reopenClosedTab(scopeId: string): Promise<void> {
     if (!opened) return
     id = opened.id
   } else if (spec.kind === 'chat') {
-    if (!getState().sessions.some((s) => s.id === spec.sessionId)) return
+    if (!getThreads().some((s) => s.id === spec.sessionId)) return
     showChat(spec.sessionId)
     id = spec.sessionId
   } else if (spec.kind === 'panel') {
@@ -390,41 +390,4 @@ export async function newTerminalTab(
     // Normally the new terminal took it; a failed create must not hand the next one to the drawer.
     unclaimed?.()
   }
-}
-
-/** A browser tab kept in the pull-down drawer. */
-export function newDrawerBrowser(workspaceId: string): string {
-  const tab = addBrowserTab(workspaceId)
-  setTabMeta(tab.id, { drawer: true })
-  return tab.id
-}
-
-/** A drawer terminal or browser becomes a tab of the strip, in front. */
-export function moveToTabStrip(workspaceId: string, tabId: string): void {
-  setTabMeta(tabId, { drawer: undefined, drawerRank: undefined })
-  selectTab(workspaceId, tabId)
-}
-
-/**
- * Puts a terminal or browser at `index` among a drawer's tabs, `order` being their ids as the drawer
- * shows them; one from the strip moves into the drawer, which then shows it (docs/specs/drawer-tabs.md).
- */
-export function placeInDrawer(workspaceId: string, order: string[], tabId: string, index: number): void {
-  drawerOrderAfterDrop(order, tabId, index).forEach((id, drawerRank) => setTabMeta(id, id === tabId ? { drawer: true, drawerRank } : { drawerRank }))
-  if (!order.includes(tabId)) {
-    selectLayoutTab(removeTabsFromLayout(workspaceId, [tabId]), workspaceId)
-    requestDrawer(workspaceId, tabId, 'show')
-  }
-}
-
-/** A strip's panel tab dropped on a drawer: the tab closes and the drawer shows the panel. */
-export function movePanelToDrawer(workspaceId: string, tab: Extract<WorkspaceTab, { kind: 'panel' }>): void {
-  if (!closeWorkspaceTabs(workspaceId, [tab])) return
-  requestDrawer(workspaceId, tab.panel.panel, 'show')
-}
-
-/** A strip terminal or browser goes into the pull-down drawer, which then shows it. */
-export function moveToDrawer(workspaceId: string, tabId: string): void {
-  setTabMeta(tabId, { drawer: true })
-  requestDrawer(workspaceId, tabId, 'show')
 }

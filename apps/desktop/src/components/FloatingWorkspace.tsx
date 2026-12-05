@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { allWorkspaces, floatingWorkspaceId, getState, setFloating, useStore } from '@/session-store'
+import { useThreadsWith } from '@/features/threads'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { useWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
@@ -146,7 +147,7 @@ function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId:
 export function FloatingWorkspace() {
   const floatingId = useStore((s) => floatingWorkspaceId(s))
   const { open, maximized } = useStore((s) => s.floating)
-  const unread = useStore((s) => s.sessions.some((x) => x.workspaceId === floatingId && (x.status === 'needs-you' || s.unread[x.id] === true)))
+  const unread = useThreadsWith((threads, s) => threads.some((x) => x.workspaceId === floatingId && (x.status === 'needs-you' || s.unread[x.id] === true)))
   const tabCount = useWorkspaceTabs(floatingId ?? '').length
   const trigger = useFloatingWorkspaceTrigger()
   const available = trigger.enabled && floatingId !== null

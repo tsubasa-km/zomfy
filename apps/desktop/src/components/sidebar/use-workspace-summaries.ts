@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, useStore } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { setSizes, setSummaries } from '@/stores/sidebar-store'
 
 // Each workspace costs several git processes, so the timer stays slow; state changes refresh sooner.
@@ -19,7 +20,7 @@ export function useWorkspaceSummaries(): void {
       .join('|')
   )
   // A finished turn usually changed files.
-  const working = useStore((s) => s.sessions.filter((x) => x.status === 'working').length)
+  const working = useThreads((threads) => threads.filter((x) => x.status === 'working').length)
 
   useEffect(() => {
     let cancelled = false

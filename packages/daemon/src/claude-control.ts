@@ -1,4 +1,5 @@
-import { query, type McpServerStatus, type Options, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { query, type McpServerStatus, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { McpServerLaunches } from "./claude-launch-types.ts";
 import type { ChatMcpAuthStart, ChatMcpServer } from "@zomfy/protocol";
 import { CLAUDE_CHROME_ARGS, resolveClaudeExecutable } from "./claude-executable.ts";
 import { log } from "./log.ts";
@@ -17,7 +18,7 @@ const SIGN_IN_MS = 10 * 60_000;
 export interface ControlLaunch {
   cwd: string;
   env: Record<string, string>;
-  mcpServers?: Options["mcpServers"];
+  mcpServers?: McpServerLaunches;
   /** Connect no MCP server at all (a process that only reads the account's limits). */
   noMcp?: boolean;
   /** Start with Claude in Chrome, like the chat's turns, so its server is listed. */

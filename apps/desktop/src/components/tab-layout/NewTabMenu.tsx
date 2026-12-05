@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Bot, ChevronRight, FilePlus, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
-import { LOCAL_HOST, allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
+import { allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { toast } from 'sonner'
 import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
 import { useAllHostSettings } from '@/stores/host-settings-store'
@@ -23,6 +24,7 @@ import { focusGroup } from './tab-group-commands'
 import { matchFiles, workspaceFiles } from './workspace-file-index'
 import { activateTab, newTerminalTab, openBrowserTab, tabTitle, useWorkspaceTabs } from './workspace-tab-model'
 import { requestNewTerminal } from './NewTabDialogs'
+import { Marked } from './MarkedText'
 import {
   toggleNewTabPin,
   useBrowserItems,
@@ -383,24 +385,6 @@ function PinButton({ id, pinned, label, shown }: { id: string; pinned: boolean; 
         <Pin className="size-3.5" />
       )}
     </button>
-  )
-}
-
-function Marked({ text, marks }: { text: string; marks?: number[] }) {
-  if (!marks || marks.length === 0) return <>{text}</>
-  const set = new Set(marks)
-  return (
-    <>
-      {Array.from(text).map((char, i) =>
-        set.has(i) ? (
-          <span key={i} className="font-semibold text-foreground">
-            {char}
-          </span>
-        ) : (
-          char
-        )
-      )}
-    </>
   )
 }
 

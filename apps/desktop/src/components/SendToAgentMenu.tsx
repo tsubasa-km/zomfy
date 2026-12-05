@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Plus, Send } from 'lucide-react'
-import { createSession, sendPrompt } from '@/daemon-connection'
-import { selectSession, useStore } from '@/session-store'
+import { sendPrompt } from '@/app/thread-actions'
+import { selectSession } from '@/app/thread-navigation'
+import { useThreads, createSession } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { submitPrompt } from '@/chat-actions'
 import { ClaudeIcon } from '@/components/agent-icons'
 import { AgentStateDot } from '@/components/AgentStateDot'
@@ -54,8 +56,7 @@ export function SendToAgentMenu({
   onSent?: () => void
   className?: string
 }) {
-  const all = useStore((s) => s.sessions)
-  const sessions = useMemo(() => all.filter((x) => x.workspaceId === workspaceId), [all, workspaceId])
+  const sessions = useThreads((threads) => threads.filter((x) => x.workspaceId === workspaceId), shallowEqual)
   const [error, setError] = useState<string | null>(null)
   const disabled = count === 0
 

@@ -39,6 +39,9 @@ merges cheap:
 - Add dependencies only when the task asks for them, in a commit of their own, so `bun.lock` changes
   in one place only.
 - Commit on your own branch; do not merge, rebase or switch branches unless asked.
+- While you work, run `bun run test:fast` in `packages/daemon`: it leaves out the files listed in
+  `packages/daemon/slow-tests.txt` (real git and processes, minutes). A file goes into that list
+  only with its reason on its line.
 - Before you say the work is done, run what CI runs: `bun run typecheck`, then `bun test` in
   `packages/daemon`, `apps/desktop` and `packages/relay-contract`, and `bun run test` in `apps/relay`
   when you touched the relay. Run them in the foreground: in a Zomfy chat a background command does
@@ -58,6 +61,43 @@ shape, position and motion, and keep text to content. The `human-first-ui` skill
 A change that restructures more than one module (a refactor, a split, a move, new boundaries) follows
 the `structured-refactor` skill (`.claude/skills/`): map and measure first, let the person decide the
 design in ADRs, encode the rules before moving code, and move in small, named, scripted steps.
+The dependency rules and size budget run as `bun run arch:check` (in CI after typecheck); a failure
+prints the fix. The rules, their baselines and how to lower them are in
+[docs/refactor/rules.md](docs/refactor/rules.md).
+
+# The architecture rules: why they exist, and why gaming them is the worst move
+
+Zomfy is one long-lived app that agents will keep changing for years, mostly through many small
+requests. That is exactly how it drifted into a pile of local fixes: each change was fine on its own,
+and each one copied the shape of the code around it. Agents imitate what they see, so every change
+either teaches the next agent a good pattern or a bad one. The rules in `bun run arch:check` (no import
+cycles, one owner per piece of state, agents' SDKs only in adapters, features and contexts reached only
+through their `index.ts`, no direct daemon calls from components, size budgets) are the accepted design
+([docs/refactor/to-be/design.md](docs/refactor/to-be/design.md) and the `refactor-*` decisions in
+`docs/decisions/`) made checkable, so the structure gets better with each change instead of worse.
+
+The rules serve that goal; passing them is not the goal. Making the check green without meeting its
+intent is worse than failing it: a failure is visible and gets fixed, while a dodge ships the damage
+and hides it from review, and the next agent copies it. These are dodges, never do them:
+
+- raising or regenerating a baseline (`bun run arch:baseline`) to let a new violation in;
+- hiding a dependency so the graph can't see it: a callback or registry passed around at run time, a
+  dynamic `import()`, a re-export or `export *` through an `index.ts`, a type-only import that is really
+  a runtime need;
+- moving code into `shared/`, `utils` or `protocol` only to get it past a boundary;
+- splitting a file at an arbitrary line, squeezing lines together or deleting comments to fit a size
+  budget;
+- copying state into a second store, or syncing two stores in an effect, to avoid a store importing
+  another;
+- renaming or wrapping a call (an alias of `harnessRequest`, a `localStorage` wrapper outside the
+  persistence module) so a pattern stops matching;
+- adding an exception, an ignore comment or a lower severity without a reason the person agreed to.
+
+When a rule stands in the way of the right change, stop and say so. Tell the person which rule, what
+you were trying to do, and why the rule's intent and the change conflict (in a helper chat, through
+`ask_requester`), and propose what should change: the code's design, the rule, or the ADR behind it.
+Rules and baselines change only with the person's agreement, and baselines only ever go down. A
+reported conflict is useful work; a quiet workaround is the one outcome that is never acceptable.
 
 # Branches
 

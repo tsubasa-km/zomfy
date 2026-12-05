@@ -1,6 +1,15 @@
 # Directory Update Log
 
+## 2026-12-04
+* **Update**: [Fork a Codex thread](specs/codex-thread-fork.md), done. The tab menu and the prompt row fork a saved Codex conversation over Direct or ACP.
+* **Creation**: [Fork a Codex thread](specs/codex-thread-fork.md), draft.
+* **Creation**: [Project defaults for new threads](specs/project-thread-defaults.md), done. Each project location can set the starting model and effort for Claude and Codex, and an explicit draft choice applies to its first message.
+
 ## 2026-12-03
+* **Update**: the seven `refactor-*` decisions are accepted as recommended, and the [to-be design](refactor/to-be/design.md) is stable.
+* **Creation**: [To-be design](refactor/to-be/design.md), draft, with seven draft `refactor-*` decisions (vocabulary, daemon structure, desktop structure, client state, protocol, enforcement, order) for the person to decide.
+* **Creation**: [As-is maps](refactor/as-is/), draft: [measurements](refactor/as-is/measurements.md), [C4 context and containers](refactor/as-is/c4-context-container.md), [daemon components](refactor/as-is/daemon-components.md), [event catalogue](refactor/as-is/event-catalogue.md) and [glossary candidates](refactor/as-is/glossary-candidates.md) for the daemon, protocol, relay and phone app, generated with the new `scripts/arch/` measuring scripts.
+* **Creation**: desktop as-is maps, draft: [measurements](refactor/as-is/desktop-measurements.md) (import graph, 4 cycles, hotspots, change coupling), [components](refactor/as-is/desktop-components.md) (areas and their dependencies), [client state](refactor/as-is/desktop-state.md) (every store, its writers, readers and daemon events) and [daemon-connection and chat-actions](refactor/as-is/desktop-daemon-connection.md).
 * **Creation**: [Refactoring Zomfy as a whole](research/refactoring-approach.md), draft: measured hotspots and central modules, the human techniques for mapping and restructuring a codebase, the evidence on coding agents and refactoring, and the phased process (baseline, map, design with ADRs, rules first, Mikado plan, small steps, lock in) the `structured-refactor` skill carries.
 
 ## 2026-12-02
@@ -99,3 +108,5 @@
 * **Creation**: [Workflows and their runs, handled from the chat](specs/workflows-in-chat.md), done: `@workflow:` and `@run:` mentions in the `@` menu and in agent replies (a run chip shows its state live and opens its card with Answer, Stop and Resume), the chat's live runs above its composer, MENTION_HINT in every chat's instructions, and the list_workflow_runs, answer_workflow_run, stop_workflow_run and resume_workflow_run harness tools with a fuller get_workflow_run.
 * **Creation**: [Mentions split by sigil](specs/mention-sigils.md), done: `/` commands, `$` skills and connectors, `@` files and folders, `#` threads, projects, workflows, runs, worktrees and branches; every pick is a `[label](zomfy://kind/ref)` chip the daemon translates per agent (Claude `/skill` and `@path`, Codex `$skill` plus its skill input item, ACP `/skill` and resource links); the + menu shows each sigil. **Update**: [workflows-in-chat](specs/workflows-in-chat.md) and [thread-and-project-mentions](specs/thread-and-project-mentions.md) mentions are now written in the link form; their tokens still parse.
 * **Creation**: [A new untitled file from the "+" menu, saved where the person picks](specs/new-untitled-file.md), done: "+" › File opens Untitled-N; Ctrl+S saves through the system dialog on this computer or Zomfy's path dialog elsewhere and turns the tab into the file's; closing one with text asks Save / Don't Save / Cancel; its text is kept across a restart.
+* **Creation**: [Test suite audit: time, flakiness and overlap](research/test-suite-audit.md), draft: the daemon's slow files and flaky tests measured and their causes fixed, `bun run test:fast` added in `packages/daemon` (CI unchanged), duplicate and implementation-detail tests listed as candidates.
+* **Creation**: [A turn's reply comes after the turn's last update](specs/turn-reply-after-its-updates.md), done: the daemon answers `session/prompt` only once every update the turn emitted has been recorded and sent; the protocol-stream baseline's prompt replies move after their turn's last chunk.

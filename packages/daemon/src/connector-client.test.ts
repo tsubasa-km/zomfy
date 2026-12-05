@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -10,6 +10,10 @@ import { ReceiptStore, receiptsPath } from './connector-receipts'
 import { backoffDelay } from './relay-link'
 import { eventually, FakeHub } from './relay-fake-hub.fixture'
 import { loadOrCreateHostKey, pairWithRelay, readRelayConfig, RelayPairingError, relayDir, unpairRelay } from './relay-pairing'
+
+// Every test pairs over HTTP and links over a WebSocket with an in-process fake relay; on a busy
+// machine that can pass bun's 5 s (the preload's default reaches only the first file of a run).
+setDefaultTimeout(30_000)
 
 const cleanups: Array<() => unknown> = []
 afterEach(async () => {
@@ -80,7 +84,7 @@ async function setup(
 
 async function online(s: Setup, connections = 1) {
   s.client.start()
-  await eventually(() => s.hub.connections >= connections && s.client.rev > 0, 5000, 'hello-ok')
+  await eventually(() => s.hub.connections >= connections && s.client.rev > 0, 'hello-ok')
 }
 
 describe('pairing', () => {
@@ -118,7 +122,7 @@ describe('the link', () => {
     await online(s)
     expect(s.hub.hellos).toHaveLength(1)
     expect(s.hub.hellos[0]).toMatchObject({ contract: 1, bots: [{ id: fixtureBot.id }], pages: 1 })
-    await eventually(() => s.client.status().sources.includes('discord'), 2000, 'sources')
+    await eventually(() => s.client.status().sources.includes('discord'), 'sources')
     expect(s.client.status()).toMatchObject({ state: 'online', relayUrl: s.hub.url, hostId: expect.stringMatching(/^h_/) })
   })
 
@@ -126,8 +130,8 @@ describe('the link', () => {
     const s = await setup()
     await online(s)
     s.hub.dropAll()
-    await eventually(() => s.statuses.some((st) => st.state === 'offline' && st.retryAt !== null), 2000, 'offline')
-    await eventually(() => s.hub.connections === 2 && s.hub.hellos.length === 2, 5000, 'second hello')
+    await eventually(() => s.statuses.some((st) => st.state === 'offline' && st.retryAt !== null), 'offline')
+    await eventually(() => s.hub.connections === 2 && s.hub.hellos.length === 2, 'second hello')
     expect(s.client.status().state).toBe('online')
   })
 
@@ -135,18 +139,21 @@ describe('the link', () => {
     const s = await setup()
     await online(s)
     s.hub.revokeAll()
-    await eventually(() => s.client.status().state === 'unauthorized', 2000, 'unauthorized')
+    await eventually(() => s.client.status().state === 'unauthorized', 'unauthorized')
     await Bun.sleep(150)
     expect(s.hub.connections).toBe(1)
   })
 
   test('drops a link that stops answering pings, and comes back', async () => {
-    const s = await setup({ pingIntervalMs: 40 })
+    // The link also wants its challenge within two intervals: at 40 ms a busy machine missed that
+    // and the link never came up. 250 ms leaves room; only drops after the silence count.
+    const s = await setup({ pingIntervalMs: 250 })
     await online(s)
+    const from = s.statuses.length
     s.hub.silent = true
-    await eventually(() => s.statuses.some((st) => st.error === 'no answer to ping'), 3000, 'ping timeout')
+    await eventually(() => s.statuses.slice(from).some((st) => st.error === 'no answer to ping'), 10_000, 'ping timeout')
     s.hub.silent = false
-    await eventually(() => s.hub.connections >= 2, 5000, 'reconnect')
+    await eventually(() => s.hub.connections >= 2, 'reconnect')
   })
 
   test('announces more than 20 bots in hello-bots pages', async () => {
@@ -167,11 +174,11 @@ describe('the link', () => {
     const s = await setup({ bots })
     await online(s)
     s.hub.send({ ch: 'bots', type: 'error', code: 'hello_required', message: 'again' })
-    await eventually(() => s.hub.hellos.length === 2, 2000, 'second hello')
-    await eventually(() => s.client.rev === 2, 2000, 'second hello-ok')
+    await eventually(() => s.hub.hellos.length === 2, 'second hello')
+    await eventually(() => s.client.rev === 2, 'second hello-ok')
     bots.push({ ...fixtureBot, id: 'bot-2', handle: 'second' })
     s.client.botsChanged()
-    await eventually(() => s.hub.hellos.length === 3, 2000, 'third hello')
+    await eventually(() => s.hub.hellos.length === 3, 'third hello')
   })
 
   test('says no hello when nothing a hello carries changed', async () => {
@@ -192,7 +199,7 @@ describe('the link', () => {
     bots.push({ ...fixtureBot, id: 'bot-3', handle: 'third' })
     s.client.botsChanged()
     s.client.botsChanged()
-    await eventually(() => s.hub.hellos.length === 3, 2000, 'the hello after hello-ok')
+    await eventually(() => s.hub.hellos.length === 3, 'the hello after hello-ok')
     await Bun.sleep(200)
     expect(s.hub.hellos.length).toBe(3)
     expect(s.hub.hellos.at(-1)!.bots.map((b) => b.handle)).toContain('third')
@@ -204,14 +211,14 @@ describe('deliveries', () => {
     const s = await setup()
     await online(s)
     s.hub.push(start('dl-1'))
-    await eventually(() => s.hub.acksFor('dl-1').length === 2, 2000, 'acks')
+    await eventually(() => s.hub.acksFor('dl-1').length === 2, 'acks')
     expect(s.hub.acksFor('dl-1')).toEqual(['received', 'done:accepted'])
     expect(s.handled).toEqual(['dl-1'])
     expect(s.receipts.get('dl-1')).toMatchObject({ kind: 'start', outcome: 'accepted' })
 
     // The Hub re-sends it (a lost ack): acked again from the receipt, not run again.
     s.hub.resend('dl-1')
-    await eventually(() => s.hub.acksFor('dl-1').length === 4, 2000, 'second acks')
+    await eventually(() => s.hub.acksFor('dl-1').length === 4, 'second acks')
     expect(s.hub.acksFor('dl-1')).toEqual(['received', 'done:accepted', 'received', 'done:accepted'])
     expect(s.handled).toEqual(['dl-1'])
   })
@@ -222,14 +229,14 @@ describe('deliveries', () => {
     const first = await setup({ hub, home, handle: () => new Promise<DeliveryResult>(() => {}) })
     await online(first)
     hub.push(start('dl-crash'))
-    await eventually(() => hub.acksFor('dl-crash').includes('received'), 2000, 'received')
+    await eventually(() => hub.acksFor('dl-crash').includes('received'), 'received')
     // Crash: the turn never finished, the process goes away.
     first.client.stop()
     first.receipts.close()
 
     const second = await setup({ hub, home })
     await online(second, 2)
-    await eventually(() => hub.acksFor('dl-crash').length === 2, 2000, 'replayed ack')
+    await eventually(() => hub.acksFor('dl-crash').length === 2, 'replayed ack')
     await Bun.sleep(50)
     expect(hub.acksFor('dl-crash')).toEqual(['received', 'received'])
     expect(second.handled).toEqual([])
@@ -239,11 +246,11 @@ describe('deliveries', () => {
     const s = await setup()
     await online(s)
     s.hub.push(start('dl-a'))
-    await eventually(() => s.hub.acksFor('dl-a').length === 2, 2000, 'acks')
+    await eventually(() => s.hub.acksFor('dl-a').length === 2, 'acks')
     s.hub.push(start('dl-b'))
-    await eventually(() => s.hub.acksFor('dl-b').length === 2, 2000, 'acks b')
+    await eventually(() => s.hub.acksFor('dl-b').length === 2, 'acks b')
     s.hub.dropAll()
-    await eventually(() => s.hub.hellos.length === 2, 5000, 'second hello')
+    await eventually(() => s.hub.hellos.length === 2, 'second hello')
     expect(s.handled).toEqual(['dl-a', 'dl-b'])
   })
 
@@ -252,7 +259,7 @@ describe('deliveries', () => {
     await online(s)
     s.hub.push({ ...start('dl-new'), kind: 'teleport' } as unknown as Delivery)
     s.hub.push(start('dl-old', { expiresAt: Date.now() - 1 }))
-    await eventually(() => s.hub.acksFor('dl-new').length === 2 && s.hub.acksFor('dl-old').length === 2, 2000, 'acks')
+    await eventually(() => s.hub.acksFor('dl-new').length === 2 && s.hub.acksFor('dl-old').length === 2, 'acks')
     expect(s.hub.acksFor('dl-new')).toEqual(['received', 'done:unsupported'])
     expect(s.hub.acksFor('dl-old')).toEqual(['received', 'done:expired'])
     expect(s.handled).toEqual([])
@@ -266,7 +273,7 @@ describe('deliveries', () => {
     })
     await online(s)
     s.hub.push(start('dl-x'))
-    await eventually(() => s.hub.acksFor('dl-x').length === 2, 2000, 'acks')
+    await eventually(() => s.hub.acksFor('dl-x').length === 2, 'acks')
     expect(s.hub.acks.find((a) => a.deliveryId === 'dl-x' && a.step === 'done')).toMatchObject({
       outcome: 'refused',
       failure: { category: 'agent_error' }

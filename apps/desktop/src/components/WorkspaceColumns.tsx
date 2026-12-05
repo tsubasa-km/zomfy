@@ -1,4 +1,5 @@
-import { allProjects, allWorkspaces, getState, selectSession, selectWorkspace, useStore } from '@/session-store'
+import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'

@@ -39,3 +39,5 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Claude Code's own scratch worktrees; .claude/skills is part of the repo
 .claude/worktrees
 .claude/settings.local.json
+.arch-out/
+.audit/

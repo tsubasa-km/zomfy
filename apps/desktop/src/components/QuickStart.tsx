@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Folder, GitBranchPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
-import { createSession, harnessRequest } from '@/daemon-connection'
+import { harnessRequest } from '@/daemon-connection'
+import { createSession, type ChatImage } from '@/features/threads'
 import {
   allProjects,
   allWorkspaces,
@@ -10,10 +11,9 @@ import {
   getState,
   setStartWorkspace,
   START_TAB,
-  useStore,
-  type ChatImage,
-  type HostId
+  useStore
 } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { groupOfTab, layoutFor, placeTab, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { setStartProject, useSidebarStore } from '@/stores/sidebar-store'
 import { patchChatSession } from '@/stores/chat-store'
@@ -134,7 +134,7 @@ export function QuickStart() {
   )
 
   async function start(text: string, images: ChatImage[], choice: NewThreadStart, again: boolean) {
-    if (busy) return
+    if (busy) return false
     setBusy(true)
     // The words leave the box at once; a start that fails gives them back.
     patchChatSession(NEW_THREAD_DRAFT, { draft: '', draftImages: [] })
@@ -160,10 +160,10 @@ export function QuickStart() {
         const scratch = await harnessRequest(HARNESS_METHODS.workspaceCreateScratch, {}, target)
         place = { id: scratch.id, hostId: target }
       }
-      const { agent, options } = choice
-      const sessionId = await createSession(place.id, agent, { hostId: place.hostId, focus: !stay, permissionMode: options.permissionMode })
+      const { agent, options, threadOptions } = choice
+      const sessionId = await createSession(place.id, agent, { hostId: place.hostId, focus: !stay, permissionMode: options.permissionMode, threadOptions })
       // The session's options are what its next turn launches with: set before the prompt goes, they are the first turn's.
-      if (agent === 'claude' && (options.model !== null || options.effort !== null)) {
+      if (!threadOptions && agent === 'claude' && (options.model !== null || options.effort !== null)) {
         await setSessionOptions(sessionId, { model: options.model, effort: options.effort })
       }
       submitPrompt(sessionId, text, images)
@@ -173,12 +173,14 @@ export function QuickStart() {
         if (slot && index !== -1) placeTab(WINDOW_TABS, sessionId, slot.id, index)
         closeStartTab()
       }
+      return true
     } catch (error) {
       patchChatSession(NEW_THREAD_DRAFT, (c) => ({
         draft: c.draft.trim() ? `${text}\n\n${c.draft}` : text,
         draftImages: [...images, ...c.draftImages]
       }))
       toast.error(t('Could not start the thread'), { description: error instanceof Error ? error.message : String(error) })
+      return false
     } finally {
       setBusy(false)
     }
@@ -191,8 +193,10 @@ export function QuickStart() {
         <NewThreadComposer
           hostId={workspace?.hostId ?? project?.hostId ?? target}
           workspaceId={workspace?.id ?? projectFolder}
+          projectId={shownProject?.id ?? null}
+          threadDefaults={shownProject?.threadDefaults}
           busy={busy}
-          onStart={(text, images, choice, again) => void start(text, images, choice, again)}
+          onStart={start}
         />
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1" data-quick-start-strip>
           <div className="flex min-w-0 items-center gap-1">

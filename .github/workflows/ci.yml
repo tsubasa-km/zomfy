@@ -21,6 +21,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The baseline ratchet compares with the merge base on development (scripts/arch/ratchet.ts).
+          fetch-depth: 0
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
@@ -28,9 +31,16 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Typecheck
         run: bun run typecheck
+      # The refactor's dependency rules and size budget: only violations missing from the baselines fail,
+      # and the baselines may not go up against development (docs/refactor/rules.md).
+      - name: Architecture rules
+        run: bun run arch:check
+      # Four worker processes (the runner has four cores), the slowest files first from
+      # test-timings.json. Each file runs in a fresh global (--parallel implies --isolate).
+      # docs/research/test-suite-audit.md, "Parallel run".
       - name: Test the daemon
         working-directory: packages/daemon
-        run: bun test
+        run: bun test --parallel=4 --timings=test-timings.json
       - name: Test the desktop app
         working-directory: apps/desktop
         run: bun test

@@ -3,13 +3,13 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import type { ContextUsage } from '@/stores/chat-store'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { useUsageLimits } from '@/stores/usage-limits-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { ProviderLimits } from '@/components/right-sidebar/session-panel/UsageLimitsSection'
 import { signInToClaude } from '@/chat-actions'
 import { Loader2, PanelRight, Shrink } from 'lucide-react'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { useCompact } from './use-compact'
 import { t } from '@/i18n/i18n'
 
@@ -105,7 +105,7 @@ function ContextCardUsageLimits({ chat, onOpenPanel }: { chat: ContextRingChat; 
 }
 
 /** Compacts the conversation from the context card: the Session panel's Compact, at hand where the window fills up. */
-function ContextCardCompact({ session }: { session: Session }) {
+function ContextCardCompact({ session }: { session: ThreadRecord }) {
   const compact = useCompact(session)
   return (
     <button
@@ -124,7 +124,7 @@ function ContextCardCompact({ session }: { session: Session }) {
 }
 
 /** Composer ring for context-window usage; hover, click, or Enter shows the breakdown, Compact and the account's limits. */
-export function NativeChatContextUsageRing({ usage, chat, session }: { usage: ContextUsage; chat?: ContextRingChat; session?: Session }) {
+export function NativeChatContextUsageRing({ usage, chat, session }: { usage: ContextUsage; chat?: ContextRingChat; session?: ThreadRecord }) {
   const percentage = usage.size > 0 ? Math.round((usage.used / usage.size) * 100) : 0
   const filled = Math.min(Math.max(percentage, 0), 100)
   const critical = percentage >= CRITICAL_PERCENTAGE

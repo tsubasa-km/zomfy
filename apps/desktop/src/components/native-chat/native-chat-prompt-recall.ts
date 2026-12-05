@@ -1,4 +1,4 @@
-import type { ThreadItem } from '@/session-store'
+import type { ThreadItem } from '@/features/threads'
 import { splitTaskNotifications } from './native-chat-task-notification'
 
 // ArrowUp in an empty composer brings back the last prompt sent in the chat, again the one before;

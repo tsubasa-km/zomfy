@@ -2,8 +2,10 @@ import { afterAll, beforeAll, expect, mock, test } from 'bun:test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_METHODS, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type SessionInfo } from '@zomfy/protocol'
+import type { Options, query, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import { HARNESS_METHODS, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type ProjectThreadCatalog, type SessionInfo } from '@zomfy/protocol'
 import * as launchSpecs from './chat-agent-launch-specs.ts'
+import * as claudeCatalog from './claude-catalog.ts'
 import { git } from './git-cli.ts'
 
 // harness-agent's prompt() with Codex over ACP and Direct, and another ACP agent, run as fake
@@ -15,20 +17,31 @@ const home = process.env.ZOMFY_HOME
 if (!home || !process.env.ZOMFY_SCENARIO) throw new Error('Run through harness-agent-external.test.ts, which gives it its own ZOMFY_HOME')
 
 let connection: CodexConnection = 'acp'
+let forkHistory: string | null = null
 mock.module('./chat-agent-launch-specs.ts', () => ({
   ...launchSpecs,
   codexConnection: async () => connection,
   resolveChatAgent: async (agent: ChatAgentId) => ({
     status: 'ready',
-    argv: [process.execPath, join(import.meta.dir, agent === 'codex' && connection === 'app-server' ? 'codex-app-server.fixture.ts' : 'acp-fake-agent.fixture.ts')],
+    argv: agent === 'codex' && forkHistory
+      ? [process.execPath, join(import.meta.dir, 'codex-fork.fixture.ts'), connection, forkHistory]
+      : [process.execPath, join(import.meta.dir, agent === 'codex' && connection === 'app-server' ? 'codex-app-server.fixture.ts' : 'acp-fake-agent.fixture.ts')],
     // Codex offers codex-acp's modes; the other agent (Goose here) offers none.
-    env: agent === 'codex' ? { FAKE_ACP_CODEX_MODES: '1' } : {},
+    env: agent === 'codex' ? { FAKE_ACP_CODEX_MODES: '1', FAKE_ACP_CODEX_MODELS: '1' } : {},
     display: 'fake',
     ...(agent === 'codex' ? { codexConnection: connection } : {})
   })
 }))
+mock.module('./claude-catalog.ts', () => ({
+  ...claudeCatalog,
+  claudeProjectModels: async () => [
+    { value: 'default', displayName: 'Default', description: '', efforts: ['low'], supportsAutoMode: true },
+    { value: 'test-claude', displayName: 'Test Claude', description: '', efforts: ['medium', 'high'] }
+  ]
+}))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
+const { releaseFinishedTurn, useQueryForTests } = await import('./claude-turn.ts')
 const { WorkspaceManager } = await import('./workspace-manager.ts')
 const { SessionRegistry } = await import('./session-registry.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
@@ -107,6 +120,176 @@ async function say(sessionId: string, text: string): Promise<{ stopReason: strin
 
 const setMode = (sessionId: string, permissionMode: ChatPermissionMode) =>
   request(HARNESS_METHODS.sessionSetOptions, { sessionId, options: { permissionMode } })
+
+const fork = (sessionId: string, fromMessageId?: string) =>
+  request<SessionInfo>(HARNESS_METHODS.sessionFork, { sessionId, ...(fromMessageId ? { fromMessageId } : {}) })
+
+for (const transport of ['acp', 'app-server'] as const) {
+  test(`Codex ${transport} forks the whole conversation or its selected exchange`, async () => {
+    connection = transport
+    forkHistory = join(home, `fork-${transport}.json`)
+    try {
+      const id = await chat('codex', 'acceptEdits')
+      for (const prompt of ['first fact', 'second fact', 'third fact']) await say(id, prompt)
+      if (transport === 'app-server') {
+        await request(HARNESS_METHODS.sessionMove, { sessionId: id, workspaceId: second })
+      } else {
+        // Imported rollouts can predate recorded reply IDs. Their text can still identify a cutoff.
+        const imported = (await sessions.transcript(id)).map((row) =>
+          row.sessionUpdate === 'agent_message_chunk' ? { ...row, messageId: undefined } : row)
+        await sessions.replaceTranscript(id, imported)
+      }
+      const original = await sessions.transcript(id)
+      const selected = original.filter((row) => row.sessionUpdate === 'user_message_chunk')[1]!.messageId!
+
+      const partial = await fork(id, selected)
+      const whole = await fork(id)
+      expect(partial).toMatchObject({
+        agent: 'codex',
+        cwd: sessions.get(id)?.cwd,
+        workspaceId: transport === 'app-server' ? second : first
+      })
+      expect(sessions.get(partial.id)?.options.permissionMode).toBe('acceptEdits')
+      expect(await sessions.transcript(id)).toEqual(original)
+      const copied = await sessions.transcript(partial.id)
+      expect(copied.filter((row) => row.sessionUpdate === 'user_message_chunk')).toHaveLength(2)
+      expect(copied).not.toContainEqual(expect.objectContaining({ content: { type: 'text', text: 'third fact' } }))
+
+      await sessions.flushed()
+      const restored = new SessionRegistry()
+      await restored.load()
+      const ids = [id, partial.id, whole.id].map((id) => restored.get(id)?.agentSessionIds?.codex)
+      expect(ids.every(Boolean)).toBe(true)
+      expect(new Set(ids).size).toBe(3)
+      expect((await say(partial.id, 'recall')).said).toBe('first fact, second fact')
+      expect((await say(whole.id, 'recall')).said).toBe('first fact, second fact, third fact')
+      expect((await say(id, 'recall')).said).toBe('first fact, second fact, third fact')
+    } finally {
+      forkHistory = null
+    }
+  }, 25_000)
+}
+
+test('Direct refuses to publish a fork when the server ignores the cutoff', async () => {
+  connection = 'app-server'
+  const path = join(home, 'fork-old-direct.json')
+  forkHistory = path
+  try {
+    const id = await chat('codex', 'acceptEdits')
+    await say(id, 'ignore cutoff')
+    await say(id, 'later turn')
+    const original = await sessions.transcript(id)
+    const first = original.find((row) => row.sessionUpdate === 'user_message_chunk')!.messageId!
+    const count = sessions.all().length
+    await expect(fork(id, first)).rejects.toThrow('could not fork at the selected exchange')
+    expect(sessions.all()).toHaveLength(count)
+    expect(await sessions.transcript(id)).toEqual(original)
+    expect(Object.keys(await Bun.file(path).json())).toEqual([sessions.get(id)!.agentSessionIds!.codex!])
+
+    sessions.update(id, { status: 'working', turnStartedAt: Date.now() })
+    await expect(fork(id)).rejects.toThrow('Wait for the Codex turn to end')
+    expect(sessions.all()).toHaveLength(count)
+    sessions.update(id, { status: 'idle', turnStartedAt: null })
+  } finally {
+    forkHistory = null
+  }
+}, 15_000)
+
+test('a fork from before an agent switch ends at the selected Codex reply', async () => {
+  connection = 'acp'
+  forkHistory = join(home, 'fork-switch.json')
+  try {
+    const id = await chat('codex', 'acceptEdits')
+    await say(id, 'Codex fact')
+    await request(HARNESS_METHODS.sessionSetAgent, { sessionId: id, agent: 'goose' })
+    await say(id, 'Goose fact')
+    await request(HARNESS_METHODS.sessionSetAgent, { sessionId: id, agent: 'codex' })
+    const [firstPrompt, secondPrompt] = (await sessions.transcript(id)).filter((row) => row.sessionUpdate === 'user_message_chunk')
+    if (!firstPrompt?.messageId || !secondPrompt?.messageId) throw new Error('Expected two recorded prompts')
+    await expect(fork(id, secondPrompt.messageId)).rejects.toThrow('could not identify that exchange')
+    const partial = await fork(id, firstPrompt.messageId)
+    expect((await sessions.transcript(partial.id)).filter((row) => row.sessionUpdate === 'user_message_chunk')).toEqual([firstPrompt])
+    expect((await say(partial.id, 'recall')).said).toBe('Codex fact')
+  } finally {
+    forkHistory = null
+  }
+}, 20_000)
+
+test('an ACP adapter without fork support leaves the source open and creates no thread', async () => {
+  connection = 'acp'
+  const id = await chat('codex', 'acceptEdits')
+  await say(id, 'first fact')
+  const count = sessions.all().length
+  await expect(fork(id)).rejects.toThrow('does not support thread forks')
+  expect(sessions.all()).toHaveLength(count)
+  expect((await say(id, 'still here')).said).toBe('echo: still here')
+}, 15_000)
+test('a new Claude turn launches with the project defaults and validates the permission mode', async () => {
+  const project = workspaces.requireWorkspace(second).project
+  const patch = (threadDefaults: typeof project.threadDefaults | null) =>
+    request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults } })
+  let launchOptions: Options | undefined
+  useQueryForTests(((params: Parameters<typeof query>[0]) => {
+    launchOptions = params.options
+    async function* messages(): AsyncGenerator<SDKMessage> {
+      yield { type: 'system', subtype: 'init', session_id: 'test-claude-session', slash_commands: [], permissionMode: 'default' } as unknown as SDKMessage
+      yield { type: 'result', subtype: 'success', result: 'ok', is_error: false, usage: {}, total_cost_usd: 0, modelUsage: {} } as SDKMessage
+    }
+    return Object.assign(messages(), { getContextUsage: async () => { throw new Error('Not provided by the fixture') } })
+  }) as unknown as typeof query)
+  try {
+    await patch({ claude: { model: 'test-claude', effort: 'high' } })
+    await expect(request(HARNESS_METHODS.sessionCreate, { workspaceId: second, permissionMode: 'auto' })).rejects.toThrow(/does not support Auto/)
+    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId: second, permissionMode: 'default' })
+    expect((await say(id, 'start with the project defaults')).stopReason).toBe('end_turn')
+    expect(launchOptions).toMatchObject({ model: 'test-claude', effort: 'high', permissionMode: 'default' })
+    await releaseFinishedTurn(id)
+  } finally {
+    useQueryForTests(null)
+    await patch(null)
+  }
+}, 15_000)
+
+test('project defaults apply to the first Codex turn through ACP and Direct', async () => {
+  const project = workspaces.requireWorkspace(first).project
+  const defaults = { codex: { model: 'second-model', effort: 'high' }, claude: { model: null, effort: 'medium' } }
+  await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: defaults } })
+  const saved = new WorkspaceManager(join(home, 'state.json'))
+  await saved.load()
+  expect(saved.requireWorkspace(first).project.threadDefaults).toEqual(defaults)
+
+  for (const path of ['acp', 'app-server'] as const) {
+    connection = path
+    const catalog = await request<ProjectThreadCatalog>(HARNESS_METHODS.projectThreadCatalog, {
+      projectId: project.id, agent: 'codex', model: 'second-model'
+    })
+    expect(catalog.efforts.map(({ value }) => value)).toEqual(['medium', 'high'])
+    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId: first, agent: 'codex' })
+    if (connection === 'acp') {
+      expect(await say(id, 'model settings')).toEqual({ stopReason: 'end_turn', said: 'second-model · high' })
+    } else {
+      expect(JSON.parse((await say(id, 'params')).said).turn).toMatchObject({ model: 'second-model', effort: 'high' })
+    }
+    const explicit = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, {
+      workspaceId: first, agent: 'codex', threadOptions: { model: null, effort: null }
+    })
+    if (connection === 'acp') {
+      expect((await say(explicit.id, 'model settings')).said).toBe('test-model · low')
+    } else {
+      const { turn } = JSON.parse((await say(explicit.id, 'params')).said)
+      expect(turn.model).toBeUndefined()
+      expect(turn.effort).toBeUndefined()
+    }
+  }
+
+  const count = sessions.all().length
+  await expect(request(HARNESS_METHODS.sessionCreate, {
+    workspaceId: first, agent: 'codex', threadOptions: { model: 'second-model', effort: 'low' }
+  })).rejects.toThrow(/does not offer effort/)
+  expect(sessions.all()).toHaveLength(count)
+  await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: null } })
+  expect(workspaces.requireWorkspace(first).project.threadDefaults).toBeUndefined()
+}, 30_000)
 
 test('Codex over ACP starts in the chat’s mode and follows a change to plan', async () => {
   connection = 'acp'

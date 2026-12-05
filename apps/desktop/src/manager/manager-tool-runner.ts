@@ -10,22 +10,17 @@ import {
   type Workflow
 } from '@zomfy/protocol'
 import {
-  answerPermission,
-  createSession,
-  ensureSessionLoaded,
-  harnessRequest,
-  sendPrompt
+  harnessRequest
 } from '@/daemon-connection'
+import { sendPrompt } from '@/app/thread-actions'
 import {
   allProjects,
   allWorkspaces,
   floatingWorkspaceId,
-  getState,
-  workspaceStatus,
-  type HostId,
-  type Session,
-  type ThreadItem
+  getState
 } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
+import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
 import { projectOfSession } from '@/lib/session-project'
@@ -36,6 +31,7 @@ import { copyOfWorkflow, workflowFromSpec } from './workflow-tools'
 import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMentionOf, workflowMentionOf } from './workflow-run-views'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
+import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
 
 // Runs the manager agent's tool calls in this window, which is linked to every host. Status is
 // the hosts' (broadcast into the session store); this file only reads it and presents it, and a
@@ -43,8 +39,6 @@ import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 
 /** Turns a manager started here, so wait_for_session waits for that turn rather than a stale idle. */
 const managerTurns = new Map<string, Promise<boolean>>()
-
-class ToolError extends Error {}
 
 export async function runManagerTool(params: ManagerCallParams): Promise<ManagerCallResult> {
   try {
@@ -142,12 +136,12 @@ async function askRequester(callerSessionId: string, question: string): Promise<
 }
 
 /** The Claude chat that started the workflow run `session` is a step of, if it was started from one. */
-async function requesterOf(session: Session): Promise<Session | null> {
+async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> {
   const project = projectOfSession(session)
   if (!project) return null
   const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.id }, session.hostId).catch(() => [])
   const run = runs.find((r) => (r.status === 'running' || r.status === 'waiting') && r.steps.some((s) => s.sessionIds.includes(session.id)))
-  const origin = run?.originSessionId ? getState().sessions.find((s) => s.id === run.originSessionId) : undefined
+  const origin = run?.originSessionId ? getThread(run.originSessionId) : undefined
   return origin && origin.id !== session.id && (origin.agent ?? 'claude') === 'claude' && !origin.localOnly ? origin : null
 }
 
@@ -299,7 +293,7 @@ function hostConnected(hostId: HostId): boolean {
   return getState().hosts[hostId]?.connection.kind === 'connected'
 }
 
-function statusOf(session: Session): ManagedSessionStatus {
+function statusOf(session: ThreadRecord): ManagedSessionStatus {
   return hostConnected(session.hostId) ? session.status : 'unverifiable'
 }
 
@@ -315,11 +309,11 @@ function listHosts(): unknown {
 }
 
 function listWorkspaces(hostId?: string): unknown {
-  const state = getState()
+  const threads = getThreads()
   const workspaces = allWorkspaces().filter((w) => !hostId || w.hostId === hostId)
   const floating = floatingWorkspaceId()
   const describe = (w: (typeof workspaces)[number]) => {
-    const sessions = state.sessions.filter((s) => s.workspaceId === w.id)
+    const sessions = threads.filter((s) => s.workspaceId === w.id)
     return {
       workspaceId: w.id,
       name: w.displayName ?? w.name,
@@ -351,7 +345,7 @@ function listWorkspaces(hostId?: string): unknown {
   }
 }
 
-function sessionSummary(s: Session, callerSessionId: string): Record<string, unknown> {
+function sessionSummary(s: ThreadRecord, callerSessionId: string): Record<string, unknown> {
   const state = getState()
   const workspace = allWorkspaces().find((w) => w.id === s.workspaceId)
   const project = allProjects().find((p) => p.id === workspace?.projectId)
@@ -367,7 +361,7 @@ function sessionSummary(s: Session, callerSessionId: string): Record<string, unk
     status: statusOf(s),
     ...(s.turnStartedAt ? { workingForSeconds: Math.round((Date.now() - s.turnStartedAt) / 1000) } : {}),
     unseenResult: Boolean(state.unread[s.id]),
-    pendingApprovals: pendingApprovalsOf(s).length,
+    pendingApprovals: pendingApprovalsOf(getTranscript(s.id)).length,
     ...(s.id === callerSessionId ? { isYou: true } : {})
   }
 }
@@ -376,19 +370,18 @@ function listSessions(args: Record<string, unknown>, callerSessionId: string): u
   const hostId = optString(args, 'hostId')
   const workspaceId = optString(args, 'workspaceId')
   const status = optString(args, 'status')
-  return getState()
-    .sessions.filter((s) => (!hostId || s.hostId === hostId) && (!workspaceId || s.workspaceId === workspaceId))
+  return getThreads().filter((s) => (!hostId || s.hostId === hostId) && (!workspaceId || s.workspaceId === workspaceId))
     .filter((s) => !status || statusOf(s) === status)
     .map((s) => sessionSummary(s, callerSessionId))
 }
 
-function requireSession(sessionId: string): Session {
-  const session = getState().sessions.find((s) => s.id === sessionId)
+function requireSession(sessionId: string): ThreadRecord {
+  const session = getThread(sessionId)
   if (!session) throw new ToolError(`Unknown session ${sessionId}; use list_sessions for ids.`)
   return session
 }
 
-function requireReachable(session: Session): void {
+function requireReachable(session: ThreadRecord): void {
   if (!hostConnected(session.hostId)) {
     throw new ToolError(`${session.hostId} is out of contact, so this session is unverifiable (it may still be running). Try again later.`)
   }
@@ -402,7 +395,7 @@ async function readSession(sessionId: string, limit: number): Promise<unknown> {
   const current = requireSession(sessionId)
   return {
     ...sessionSummary(current, ''),
-    items: current.items.slice(-limit).flatMap(describeItem)
+    items: getTranscript(current.id).slice(-limit).flatMap(describeItem)
   }
 }
 
@@ -423,15 +416,14 @@ function describeItem(item: ThreadItem): unknown[] {
   }
 }
 
-function pendingApprovalsOf(session: Session): Extract<ThreadItem, { kind: 'permission' }>[] {
-  return session.items.filter((i): i is Extract<ThreadItem, { kind: 'permission' }> => i.kind === 'permission' && !i.chosen)
+function pendingApprovalsOf(items: ThreadItem[]): Extract<ThreadItem, { kind: 'permission' }>[] {
+  return items.filter((i): i is Extract<ThreadItem, { kind: 'permission' }> => i.kind === 'permission' && !i.chosen)
 }
 
 function listApprovals(sessionId?: string): unknown {
-  return getState()
-    .sessions.filter((s) => !sessionId || s.id === sessionId)
+  return getThreads().filter((s) => !sessionId || s.id === sessionId)
     .flatMap((s) =>
-      pendingApprovalsOf(s).map((p) => ({
+      pendingApprovalsOf(getTranscript(s.id)).map((p) => ({
         requestId: p.requestId,
         sessionId: s.id,
         session: s.title,
@@ -546,7 +538,7 @@ async function startSessionOn(hostId: HostId, workspaceId: string, agent?: strin
 
 /** A session settles when it stops working (or, for a turn started here, when that turn ends). */
 function settledStatus(sessionId: string): ManagedSessionStatus | 'gone' | null {
-  const session = getState().sessions.find((s) => s.id === sessionId)
+  const session = getThread(sessionId)
   if (!session) return 'gone'
   const status = statusOf(session)
   if (status === 'unverifiable' || status === 'needs-you') return status
@@ -566,12 +558,15 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
   const report = await Promise.all(
     sessionIds.map(async (id) => {
       const status = settledStatus(id)
-      const session = getState().sessions.find((s) => s.id === id)
+      const session = getThread(id)
       if (!session) return { sessionId: id, status: 'gone' }
+      // Kept in case the chat goes while it loads: its last known transcript still answers.
+      const known = getTranscript(id)
       if (status !== 'unverifiable') await ensureSessionLoaded(id).catch(() => undefined)
-      const current = getState().sessions.find((s) => s.id === id) ?? session
-      const lastReply = current.items.findLast((i) => i.kind === 'agent')
-      const approvals = pendingApprovalsOf(current)
+      const current = getThread(id) ?? session
+      const items = getThread(id) ? getTranscript(id) : known
+      const lastReply = items.findLast((i) => i.kind === 'agent')
+      const approvals = pendingApprovalsOf(items)
       return {
         sessionId: id,
         title: current.title,
@@ -586,8 +581,8 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
 }
 
 function answerApproval(requestId: string, optionId: string): unknown {
-  for (const session of getState().sessions) {
-    const pending = pendingApprovalsOf(session).find((p) => p.requestId === requestId)
+  for (const session of getThreads()) {
+    const pending = pendingApprovalsOf(getTranscript(session.id)).find((p) => p.requestId === requestId)
     if (!pending) continue
     if (questionsToAnswer(pending).length > 0 && optionId !== QUESTION_OPTION_IDS.skip) {
       throw new ToolError('These are questions for the person, answered in its thread; forward_to_person, or skip them with optionId "reject".')
@@ -602,42 +597,14 @@ function answerApproval(requestId: string, optionId: string): unknown {
 }
 
 async function forward(text: string, sessionId: string | undefined, workspaceId: string | undefined, callerSessionId: string): Promise<unknown> {
-  const state = getState()
-  const target = sessionId ? state.sessions.find((s) => s.id === sessionId) : undefined
+  const threads = getThreads()
+  const target = sessionId ? threads.find((s) => s.id === sessionId) : undefined
   const workspace = allWorkspaces().find((w) => w.id === (workspaceId ?? target?.workspaceId))
   const hostId = target?.hostId ?? workspace?.hostId
   const link: TodoLink | undefined = hostId
     ? { hostId, ...(workspace ? { workspaceId: workspace.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined
-  const caller = state.sessions.find((s) => s.id === callerSessionId)
+  const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')
   return { forwarded: true, todoId: item.id }
-}
-
-// ── Argument checks ──────────────────────────────────────────────────────
-
-function optString(args: Record<string, unknown>, key: string): string | undefined {
-  const value = args[key]
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined
-}
-
-function reqString(args: Record<string, unknown>, key: string): string {
-  const value = optString(args, key)
-  if (!value) throw new ToolError(`${key} is required`)
-  return value
-}
-
-function reqStringArray(args: Record<string, unknown>, key: string): string[] {
-  const value = args[key]
-  const list = Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : typeof value === 'string' ? [value] : []
-  if (list.length === 0) throw new ToolError(`${key} needs at least one id`)
-  return list
-}
-
-function clamp(value: unknown, fallback: number, min: number, max: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback
-}
-
-function clip(text: string, max: number): string {
-  return text.length > max ? `${text.slice(0, max)}… (${text.length - max} more chars)` : text
 }

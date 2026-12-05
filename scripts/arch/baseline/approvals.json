@@ -1,0 +1,18 @@
+{
+  "approvals": [
+    {
+      "rule": "R1-no-dynamic-import",
+      "initial": true,
+      "count": 23,
+      "decision": "docs/decisions/refactor-rule-baselines.md",
+      "reason": "The person approved today's 23 dynamic imports as the first baseline, to be reduced by later steps."
+    },
+    {
+      "rule": "R1-no-injected-callbacks",
+      "initial": true,
+      "count": 9,
+      "decision": "docs/decisions/refactor-rule-baselines.md",
+      "reason": "The person approved today's 9 run-time callback slots as the first baseline, to be reduced by L13, L14 and later steps."
+    }
+  ]
+}

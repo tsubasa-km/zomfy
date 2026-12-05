@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Bot as BotIcon, MessageSquarePlus, Plus, Settings2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Bot } from '@zomfy/protocol'
-import { useStore } from '@/session-store'
+import { useThreads } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { botActivity, botBadges, botChats } from '@/lib/bot-state'
-import { openBot, selectBot, setBotsPageOpen, startBotChat, useBots } from '@/stores/bots-store'
+import { selectBot, setBotsPageOpen, useBots } from '@/stores/bots-store'
+import { openBot, startBotChat } from '@/app/bot-chats'
 import { openSettings } from '@/stores/app-overlay-store'
 import { showThread } from '@/chat-actions'
 import { PageCloseButton } from '@/components/PageCloseButton'
@@ -31,9 +33,8 @@ function relative(at: number): string {
 }
 
 function BotRow({ bot }: { bot: Bot }) {
-  const sessions = useStore((s) => s.sessions)
-  const chats = useMemo(() => botChats(sessions, bot.id), [sessions, bot.id])
-  const activity = useMemo(() => botActivity(bot, sessions), [bot, sessions])
+  const chats = useThreads((threads) => botChats(threads, bot.id), shallowEqual)
+  const activity = useThreads((threads) => botActivity(bot, threads))
   return (
     <div className="rounded-lg border border-border/60 bg-card/40 px-3 py-2.5" data-bot-row={bot.handle}>
       <div className="flex items-center gap-3">

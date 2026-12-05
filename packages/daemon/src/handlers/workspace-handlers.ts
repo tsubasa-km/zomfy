@@ -15,6 +15,7 @@ import { WorktreeCleanup } from "../worktree-cleanup.ts";
 import { sanitizeWorkspaceName } from "../worktree-naming.ts";
 import { folderAfterMove } from "../folder-paths.ts";
 import { existsSync } from "node:fs";
+import { projectThreadCatalog } from "../project-thread-catalog.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
 export function registerWorkspaceHandlers(ctx: HandlerContext): void {
@@ -45,6 +46,12 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
   if (process.env.NODE_ENV !== "test") cleanup.start();
 
   handle(HARNESS_METHODS.stateGet, () => workspaces.snapshot());
+  handle(HARNESS_METHODS.projectThreadCatalog, async ({ projectId, agent, model }) => {
+    if (agent !== "claude" && agent !== "codex") throw new Error("This agent has no project thread defaults.");
+    const project = (await workspaces.snapshot()).projects.find((entry) => entry.id === projectId);
+    if (!project) throw new Error(`Unknown project ${projectId}`);
+    return projectThreadCatalog(project, agent, typeof model === "string" ? model : null);
+  });
   handle(HARNESS_METHODS.projectAdd, async (p) => {
     const project = await workspaces.addProject(expandHome(p.path), { requireGit: p.requireGit === true, displayName: p.displayName, repos: p.repos });
     return giveAccount(workspaces, hostingAccounts(), project, p.hostingAccount);

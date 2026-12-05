@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { getState, updateSession } from '@/session-store'
+import { getThread, overlayThread } from '@/features/threads'
 import { hideChats, removeTabsFromLayout, showChat } from '@/stores/tab-layout-store'
 import { selectLayoutTab } from '@/components/tab-layout/workspace-tab-model'
 import { t } from '@/i18n/i18n'
@@ -21,16 +21,16 @@ function describe(error: unknown): string {
  * older daemon, where a caller may fall back to a name kept in this window.
  */
 export async function renameChat(sessionId: string, title: string): Promise<'ok' | 'unsupported' | 'failed'> {
-  const before = getState().sessions.find((s) => s.id === sessionId)
+  const before = getThread(sessionId)
   const next = title.replace(/\s+/g, ' ').trim()
   if (!before || !next) return 'failed'
   if (next === before.title) return 'ok'
-  updateSession(sessionId, (s) => ({ ...s, title: next }))
+  overlayThread(sessionId, { title: next })
   try {
     await harnessRequest(HARNESS_METHODS.sessionRename, { sessionId, title: next }, before.hostId)
     return 'ok'
   } catch (error) {
-    updateSession(sessionId, (s) => ({ ...s, title: before.title }))
+    overlayThread(sessionId, { title: before.title })
     if (isUnsupported(error)) return 'unsupported'
     toast.error(t("Couldn't rename the thread"), { description: describe(error) })
     return 'failed'
@@ -39,9 +39,9 @@ export async function renameChat(sessionId: string, title: string): Promise<'ok'
 
 /** Archiving takes the chat out of the sidebar and closes its tab; the chat and its transcript stay. */
 export async function setChatArchived(sessionId: string, archived: boolean): Promise<void> {
-  const before = getState().sessions.find((s) => s.id === sessionId)
+  const before = getThread(sessionId)
   if (!before || Boolean(before.archived) === archived) return
-  updateSession(sessionId, (s) => ({ ...s, archived }))
+  overlayThread(sessionId, { archived })
   if (archived) {
     const next = removeTabsFromLayout(before.workspaceId, [sessionId])
     hideChats([sessionId])
@@ -50,7 +50,7 @@ export async function setChatArchived(sessionId: string, archived: boolean): Pro
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetArchived, { sessionId, archived }, before.hostId)
   } catch (error) {
-    updateSession(sessionId, (s) => ({ ...s, archived: before.archived }))
+    overlayThread(sessionId, { archived: before.archived })
     if (archived) showChat(sessionId)
     toast.error(archived ? t("Couldn't archive the thread") : t("Couldn't unarchive the thread"), { description: describe(error) })
   }

@@ -1,4 +1,6 @@
-import { allWorkspaces, floatingWorkspaceId, getState, selectSession, selectWorkspace, setDashboardOpen } from '@/session-store'
+import { allWorkspaces, floatingWorkspaceId, getState, setDashboardOpen } from '@/session-store'
+import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { getThreads } from '@/features/threads'
 import { closeSettings } from '@/stores/app-overlay-store'
 
 // Orca's worktree navigation (Cmd+1–9, Cmd+Shift+↑/↓): numbers follow the sidebar as the user
@@ -47,7 +49,8 @@ export function stepWorkspace(delta: 1 | -1): boolean {
 /** Cycles through agents waiting on the user, oldest tab first, starting after the one on screen. */
 export function jumpToAgentNeedingYou(): boolean {
   const state = getState()
-  const waiting = state.sessions.filter((s) => s.status === 'needs-you')
+  const threads = getThreads()
+  const waiting = threads.filter((s) => s.status === 'needs-you')
   if (waiting.length === 0) return false
   const onScreen = state.activeWorkspaceId ? state.activeSessionByWorkspace[state.activeWorkspaceId] : undefined
   const at = waiting.findIndex((s) => s.id === onScreen)

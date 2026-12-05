@@ -2,6 +2,7 @@ import { memo, type ReactNode } from 'react'
 import { BookOpen, BotMessageSquare, CalendarClock, Folders, Github, Gitlab, LayoutDashboard, List, Search, SquarePen, Workflow, type LucideIcon } from 'lucide-react'
 import type { HostingProviderId } from '@zomfy/protocol'
 import { allProjects, getState, setDashboardOpen, showQuickStart, START_TAB, useStore } from '@/session-store'
+import { useThreads } from '@/features/threads'
 import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { setBoardOpen, useSidebarStore } from '@/stores/sidebar-store'
 import { setAutomationsPageOpen, useAutomationState } from '@/stores/automation-store'
@@ -171,7 +172,7 @@ function TasksRow() {
  * and the status bar; a third tally here only competed with the one count that needs the person.
  */
 function DashboardCounts() {
-  const attention = useStore((s) => s.sessions.filter((session) => phaseOf(session) === 'needs-answer').length)
+  const attention = useThreads((threads) => threads.filter((session) => phaseOf(session) === 'needs-answer').length)
   if (attention === 0) return null
   return (
     <span
@@ -187,7 +188,7 @@ function DashboardCounts() {
 /** How many bots are waiting on the person, beside the Bots row. */
 function BotsWaiting() {
   const bots = useBots((s) => s.bots)
-  const waiting = useStore((s) => (bots ?? []).filter((bot) => botActivity(bot, s.sessions) === 'waiting').length)
+  const waiting = useThreads((threads) => (bots ?? []).filter((bot) => botActivity(bot, threads) === 'waiting').length)
   const requests = useBots((s) => s.accessRequests.length + s.notices.length)
   const count = waiting + requests
   if (count === 0) return null

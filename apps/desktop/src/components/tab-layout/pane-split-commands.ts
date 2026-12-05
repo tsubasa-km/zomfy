@@ -1,4 +1,5 @@
 import { getState } from '@/session-store'
+import { getThreads } from '@/features/threads'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
 import { layoutFor } from '@/stores/tab-layout-store'
@@ -44,7 +45,7 @@ function activeTabContext(): TabContext | null {
 }
 
 function isChatTab(tabId: string): boolean {
-  return getState().sessions.some((s) => s.id === tabId)
+  return getThreads().some((s) => s.id === tabId)
 }
 
 /** Orca's moveTabToNewPaneColumn: only a chat sharing its group with other tabs can move out. */

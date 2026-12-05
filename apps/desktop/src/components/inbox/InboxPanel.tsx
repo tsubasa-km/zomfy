@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
-import { answerPermission } from '@/daemon-connection'
-import { allWorkspaces, getState, markSeen, selectSession, selectWorkspace, useStore, type Session } from '@/session-store'
+import { allWorkspaces, getState, markSeen, useStore } from '@/session-store'
+import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { getThreads, getTranscript, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -40,23 +41,23 @@ export function InboxPanel() {
 }
 
 function InboxSurface() {
-  const sessions = useStore((s) => s.sessions)
+  const sessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
   const hosts = useStore((s) => s.hosts)
   const todos = useInbox((s) => s.todos)
   const accessRequests = useBots((s) => s.accessRequests)
   const notices = useBots((s) => s.notices)
   const bots = useBots((s) => s.bots)
-  const entries = useMemo(() => inboxEntries(sessions, unread), [sessions, unread])
+  const entries = useMemo(() => inboxEntries(sessions, unread, getTranscript), [sessions, unread])
   const managerShortcut = useShortcutLabel('manager.open')
   const waiting = entries.filter((e) => e.kind !== 'finished')
   const finished = entries.filter((e) => e.kind === 'finished')
   const openTodos = todos.filter((t) => !t.done)
-  const where = (session: Session) => {
+  const where = (session: ThreadRecord) => {
     const workspace = allWorkspaces({ hosts }).find((w) => w.id === session.workspaceId)
     return `${hosts[session.hostId]?.label ?? session.hostId} · ${workspace ? (workspace.displayName ?? workspace.name) : ''}`
   }
-  const offline = (session: Session) => hosts[session.hostId]?.connection.kind !== 'connected'
+  const offline = (session: ThreadRecord) => hosts[session.hostId]?.connection.kind !== 'connected'
 
   return (
     <div
@@ -170,7 +171,7 @@ function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string;
   const { session } = entry
   // A bot chat's entry wears the bot's avatar, as Orca's Needs you does.
   const bot = useBots((s) => (session.origin === 'bot' && session.botId ? s.bots?.find((b) => b.id === session.botId) : undefined))
-  const lastReply = entry.kind === 'finished' ? session.items.findLast((i) => i.kind === 'agent') : undefined
+  const lastReply = useTranscriptWith(session.id, (items) => (entry.kind === 'finished' ? items.findLast((i) => i.kind === 'agent') : undefined))
   return (
     <div
       data-inbox-entry={entry.kind}
@@ -273,11 +274,12 @@ function ApprovalBody({ approval, sessionId }: { approval: Approval; sessionId: 
 /** The active tab (or workspace) as a link target for a new todo. */
 function currentLink(): { link: TodoLink; label: string } | null {
   const state = getState()
+  const threads = getThreads()
   const workspaceId = state.activeWorkspaceId
   const workspace = workspaceId ? allWorkspaces().find((w) => w.id === workspaceId) : undefined
   if (!workspace) return null
   const tab = state.activeSessionByWorkspace[workspace.id]
-  const session = state.sessions.find((s) => s.id === tab)
+  const session = threads.find((s) => s.id === tab)
   return {
     link: { hostId: workspace.hostId, workspaceId: workspace.id, ...(session ? { sessionId: session.id } : {}) },
     label: session ? session.title : (workspace.displayName ?? workspace.name)
@@ -350,7 +352,7 @@ function TodoSection({ todos }: { todos: TodoItem[] }) {
 }
 
 function TodoRow({ todo }: { todo: TodoItem }) {
-  const session = useStore((s) => (todo.link?.sessionId ? s.sessions.find((x) => x.id === todo.link?.sessionId) : undefined))
+  const session = useThreads((threads) => (todo.link?.sessionId ? threads.find((x) => x.id === todo.link?.sessionId) : undefined))
   const workspace = todo.link?.workspaceId ? allWorkspaces().find((w) => w.id === todo.link?.workspaceId) : undefined
   const linkLabel = session?.title ?? (workspace ? (workspace.displayName ?? workspace.name) : null)
   return (
