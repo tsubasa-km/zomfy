@@ -81,7 +81,7 @@ function MessageRail({ items, scrollRef, onJump }: RailProps) {
   useEffect(() => {
     const rail = railRef.current
     const index = itemsRef.current.findIndex((item) => item.id === activeId)
-    const tick = index >= 0 ? rail?.querySelectorAll<HTMLElement>('button')[index] : undefined
+    const tick = index >= 0 ? (rail?.children[index] as HTMLElement | undefined) : undefined
     if (!rail || !tick || rail.scrollHeight <= rail.clientHeight) return
     const top = tick.offsetTop - rail.clientHeight / 2 + tick.offsetHeight / 2
     rail.scrollTop = Math.max(0, Math.min(top, rail.scrollHeight - rail.clientHeight))
@@ -93,8 +93,6 @@ function MessageRail({ items, scrollRef, onJump }: RailProps) {
     let frame = 0
     // The user rows, looked up again only when rows came or went, not on every scroll.
     let rows: HTMLElement[] | null = null
-    const changed = new MutationObserver(() => (rows = null))
-    changed.observe(scroller, { childList: true, subtree: true })
     const update = () => {
       if (frame) return
       frame = requestAnimationFrame(() => {
@@ -104,6 +102,13 @@ function MessageRail({ items, scrollRef, onJump }: RailProps) {
         setActiveId((current) => (current === next ? current : next))
       })
     }
+    // Rows that came or went (blocks rendered as the view moves) are read again, and the active
+    // prompt with them: a scroll may land before the rows it lands on are rendered.
+    const changed = new MutationObserver(() => {
+      rows = null
+      update()
+    })
+    changed.observe(scroller, { childList: true, subtree: true })
     update()
     scroller.addEventListener('scroll', update, { passive: true })
     return () => {
@@ -152,7 +157,7 @@ function MessageRail({ items, scrollRef, onJump }: RailProps) {
           const item = items[next]
           if (!item) return
           jump(item.row)
-          railRef.current?.querySelectorAll('button')[next]?.focus()
+          ;(railRef.current?.children[next] as HTMLElement | undefined)?.focus()
         }}
         onWheel={(event) => {
           // The rail overlays the transcript without being inside it; pass the wheel through.

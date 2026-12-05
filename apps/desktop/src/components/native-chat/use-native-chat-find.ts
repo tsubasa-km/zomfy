@@ -117,7 +117,8 @@ export function useNativeChatFind(
       registry?.delete(ACTIVE)
       return
     }
-    if (active && reveal !== revealed.current) {
+    const revealing = Boolean(active) && reveal !== revealed.current
+    if (active && revealing) {
       revealed.current = reveal
       revealRow(active.row)
     }
@@ -136,6 +137,8 @@ export function useNativeChatFind(
       const range = active ? ranges[Math.min(active.nth, ranges.length - 1)] : undefined
       if (range) registry?.set(ACTIVE, new Highlight(range))
       else registry?.delete(ACTIVE)
+      // The match itself in the middle of the view, as before (its row may be taller than the view).
+      if (range && revealing) range.startContainer.parentElement?.scrollIntoView({ block: 'center' })
     }
     paint()
     return () => cancelAnimationFrame(frame)

@@ -2,7 +2,10 @@
 // Adds one thread with a very long transcript (id long-storefront-checkout-<turns>) to a stopped preview's home (no agent runs), to measure
 // and check what long threads cost (docs/specs/light-long-threads.md).
 //
-//   bun scripts/seed-long-thread.ts <preview home> [turns]     default: 1000 turns
+//   bun scripts/seed-long-thread.ts <preview home> [turns] [tools per turn]     default: 1000 turns
+//
+// Real long threads hold many tool calls per prompt: the person's longest (45.7 MB, 48,083 updates) has
+// about 900 prompts, which `900 25` approximates (about 48,600 updates).
 //
 // The preview must have been seeded (`bun scripts/preview.ts start <slot> --seed`): the thread copies
 // seed-storefront-2's record. A turn is a prompt (every tenth a long one), a thought, one or three tool
@@ -12,7 +15,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** The updates of a `turns`-turn thread, as its transcript file holds them. */
-export function longThreadUpdates(id: string, turns: number): object[] {
+/** `toolsPerTurn`: tool calls in every turn; by default one, three in every third (a light turn). */
+export function longThreadUpdates(id: string, turns: number, toolsPerTurn?: number): object[] {
   const files = ["src/cart.ts", "src/checkout/flow.ts", "src/checkout/payment.ts", "src/router.ts", "src/cache.ts", "src/api/client.ts", "src/pages/product.tsx", "src/hooks/useCart.ts"];
   const asks = [
     "tighten the types", "add a test for the empty case", "remove the duplicated branch", "explain the retry logic",
@@ -31,7 +35,7 @@ export function longThreadUpdates(id: string, turns: number): object[] {
       : `Step ${t + 1}: look at \`${file}\` and ${ask}.`;
     lines.push({ sessionUpdate: "user_message_chunk", messageId: `${id}-h${t}u`, content: { type: "text", text: prompt } });
     lines.push({ sessionUpdate: "agent_thought_chunk", messageId: `${id}-h${t}t`, content: { type: "text", text: `I should read ${file} first, see where it is called from, and check which test covers ${ask.split(" ").slice(-2).join(" ")}.` } });
-    const tools = t % 3 === 0 ? 3 : 1;
+    const tools = toolsPerTurn ?? (t % 3 === 0 ? 3 : 1);
     for (let k = 0; k < tools; k++) {
       const call = `${id}-h${t}c${k}`;
       const kind = (t + k) % 3; // 0 read, 1 execute, 2 edit
@@ -71,17 +75,18 @@ if (import.meta.main) {
   const home = process.argv[2];
   if (!home) throw new Error("usage: bun scripts/seed-long-thread.ts <preview home> [turns]");
   const turns = Number(process.argv[3] ?? 1000);
-  const id = `long-storefront-checkout-${turns}`;
+  const toolsPerTurn = process.argv[4] ? Number(process.argv[4]) : undefined;
+  const id = toolsPerTurn ? `long-storefront-checkout-${turns}x${toolsPerTurn}` : `long-storefront-checkout-${turns}`;
   const HOUR = 3_600_000;
   const now = Date.now();
   const indexPath = join(home, "sessions", "index.json");
   const index = JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, unknown>[];
   const base = index.find((r) => r.id === "seed-storefront-2");
   if (!base) throw new Error("seed-storefront-2 not found; seed the preview first");
-  const lines = longThreadUpdates(id, turns);
+  const lines = longThreadUpdates(id, turns, toolsPerTurn);
   writeFileSync(join(home, "sessions", `${id}.jsonl`), lines.map((l) => JSON.stringify(l)).join("\n") + "\n");
   const at = now - 0.5 * HOUR;
-  const record: Record<string, unknown> = { ...base, id, title: `Long conversation: harden the checkout flow (${turns} turns)`, createdAt: at - 30 * HOUR, lastActivityAt: at, yourTurnSince: at, seenAt: null, status: "idle", turnStartedAt: null };
+  const record: Record<string, unknown> = { ...base, id, title: `Long conversation: harden the checkout flow (${turns} turns${toolsPerTurn ? `, ${toolsPerTurn} tools each` : ''})`, createdAt: at - 30 * HOUR, lastActivityAt: at, yourTurnSince: at, seenAt: null, status: "idle", turnStartedAt: null };
   delete record.archived;
   delete record.background;
   writeFileSync(indexPath, JSON.stringify([...index.filter((r) => r.id !== id), record], null, 2));

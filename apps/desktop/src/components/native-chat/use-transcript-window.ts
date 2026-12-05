@@ -32,6 +32,7 @@ export interface TranscriptWindow {
 
 function initial(count: number): Set<number> {
   const out = new Set<number>()
+  if (count === 0) return out
   for (let start = lastBlock(count), n = 0; start >= 0 && n < FIRST_BLOCKS; start -= BLOCK_ROWS, n++) out.add(start)
   return out
 }
@@ -90,7 +91,9 @@ export function useTranscriptWindow(
   const view = useRef<BlockRange | null>(null)
   const selected = useRef<BlockRange | null>(null)
   const reveal = useRef<number | null>(null)
-  const anchor = useRef<{ start: number; top: number } | null>(null)
+  // The block at the view's top before the blocks change, and the scroll position it was taken at.
+  const anchor = useRef<{ start: number; top: number; scrollTop: number } | null>(null)
+  const lastCount = useRef(count)
   const countRef = useRef(count)
   countRef.current = count
   const focusRef = useRef(focusRow)
@@ -116,12 +119,13 @@ export function useTranscriptWindow(
       const focus = focusRef.current >= 0 ? { from: blockOf(focusRef.current), to: blockOf(focusRef.current) } : null
       const revealing = reveal.current !== null ? { from: blockOf(reveal.current), to: blockOf(reveal.current) } : null
       if (!force && view.current && covers(view.current, next) && !revealing) return
-      // What is at the view's top now, to keep it there once the blocks change.
+      // The first rendered block in view, to keep it where it is on screen once the blocks change. Not an
+      // empty box: the part of one above the view may turn into blocks of other heights.
       const top = scroller.getBoundingClientRect().top
-      for (const element of scroller.querySelectorAll<HTMLElement>(`[${BLOCK_AT}]`)) {
+      for (const element of scroller.querySelectorAll<HTMLElement>(`[${BLOCK_AT}]:not([data-native-chat-block-space])`)) {
         const rect = element.getBoundingClientRect()
         if (rect.bottom > top) {
-          anchor.current = { start: Number(element.getAttribute(BLOCK_AT)), top: rect.top }
+          anchor.current = { start: Number(element.getAttribute(BLOCK_AT)), top: rect.top, scrollTop: scroller.scrollTop }
           break
         }
       }
@@ -137,7 +141,9 @@ export function useTranscriptWindow(
     const scroller = scrollRef.current
     const kept = anchor.current
     anchor.current = null
-    if (scroller && kept) {
+    // Unless something else scrolled meanwhile (a transcript followed to its bottom, a jump): then that
+    // position stands.
+    if (scroller && kept && Math.abs(scroller.scrollTop - kept.scrollTop) <= 1) {
       const element = scroller.querySelector(`[${BLOCK_AT}="${kept.start}"]`)
       if (element) scroller.scrollTop += element.getBoundingClientRect().top - kept.top
     }
@@ -172,8 +178,13 @@ export function useTranscriptWindow(
     }
   }, [scrollRef, shown, update])
 
-  // New rows (a load, a streamed turn) or a new active match: the view is computed again.
-  useLayoutEffect(() => update(true), [count, focusRow, update])
+  // New rows (a streamed turn) or a new active match: the view is computed again. A transcript that has
+  // just loaded keeps its last blocks: it is about to be taken to its bottom, where the view is computed.
+  useLayoutEffect(() => {
+    const loaded = lastCount.current === 0 && count > 0
+    lastCount.current = count
+    if (!loaded) update(true)
+  }, [count, focusRow, update])
 
   useEffect(() => {
     const onSelection = () => {
