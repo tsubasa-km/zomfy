@@ -20,7 +20,7 @@ import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { SOURCE_RULES, parse, type Severity } from './source-rules.ts'
 import { TYPE_RULES, typeRuleKeys } from './type-rules.ts'
-import { readApprovals, readRulesBaseline, unapprovedRaises, type RulesBaseline } from './ratchet.ts'
+import { branchRenames, followRenames, readApprovals, readRulesBaseline, unapprovedRaises, type RulesBaseline } from './ratchet.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
 const BASELINE_FILE = join(ROOT, 'scripts/arch/baseline/dependency-rules.json')
@@ -141,7 +141,8 @@ function main() {
     const keys = violations.filter((v) => v.rule === n).map((v) => v.key)
     current[n] = { severity: severities.get(n)!, entries: [...new Set(keys)].sort() }
   }
-  const baseline = readRulesBaseline(readFileSync(BASELINE_FILE, 'utf8'))
+  // A file moved on this branch keeps its known entries under its new path (docs/refactor/rules.md).
+  const baseline = followRenames(readRulesBaseline(readFileSync(BASELINE_FILE, 'utf8')), branchRenames())
 
   if (update) {
     const errorRules = violations.filter((v) => v.severity === 'error')

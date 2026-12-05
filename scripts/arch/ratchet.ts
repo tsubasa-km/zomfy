@@ -5,6 +5,11 @@
 //   in scripts/arch/baseline/approvals.json allows exactly that and names an accepted decision;
 // - the size-budget baseline may not gain a file or a line (a file over budget goes through
 //   scripts/arch/baseline/size-exceptions.json instead, see size-budget.ts).
+//
+// A file git sees as renamed between the base and the working tree (`git diff --find-renames`, git's
+// default similarity threshold) keeps its known entries under its new path: the base's paths are mapped
+// before comparing, so a move is not a raise. A copy, or a move rewritten past the threshold, is a new
+// file and its entries are new (accepted by the person 2026-12-06, docs/refactor/rules.md).
 
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -92,9 +97,72 @@ export function sizeRaises(base: Record<string, number>, head: Record<string, nu
   return out
 }
 
-function git(args: string[]): string | null {
-  const proc = Bun.spawnSync(['git', ...args], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' })
+function git(args: string[], cwd = ROOT): string | null {
+  const proc = Bun.spawnSync(['git', ...args], { cwd, stdout: 'pipe', stderr: 'pipe' })
   return proc.exitCode === 0 ? proc.stdout.toString().trim() : null
+}
+
+/** What `git diff -z` separates its fields with. */
+const NUL = String.fromCharCode(0)
+
+/** Old path -> new path for every rename in `git diff --name-status -z` output (R lines only). */
+export function parseRenames(nameStatus: string): Map<string, string> {
+  const renames = new Map<string, string>()
+  const fields = nameStatus.split(NUL).filter((f) => f !== '')
+  for (let i = 0; i < fields.length; ) {
+    const status = fields[i]!
+    if (status.startsWith('R') || status.startsWith('C')) {
+      if (status.startsWith('R')) renames.set(fields[i + 1]!, fields[i + 2]!)
+      i += 3
+    } else {
+      i += 2
+    }
+  }
+  return renames
+}
+
+/** The renames from `base` to the working tree (tracked files: a move made with git mv or staged). */
+export function renamesSince(base: string, cwd = ROOT): Map<string, string> {
+  return parseRenames(git(['diff', '--find-renames', '--name-status', '-z', base], cwd) ?? '')
+}
+
+const DESKTOP_SRC = 'apps/desktop/src/'
+/** The desktop's `@/` specifier for a source file: its path under src without the extension. */
+const aliasOf = (path: string) => `@/${path.slice(DESKTOP_SRC.length).replace(/\.tsx?$/, '')}`
+
+/**
+ * An entry with its paths moved: entries are "path", "path: detail" or "from -> to", so a path is what
+ * starts the entry or follows "-> ", up to a colon or a space. A detail naming a moved desktop module by
+ * its `@/` specifier (R1-no-dynamic-import's `import(@/…)`) is moved with it: it is the same import.
+ */
+export function movedEntry(entry: string, renames: ReadonlyMap<string, string>): string {
+  const moved = entry.replace(/(^|-> )([^\s:]+)/g, (_m, before: string, path: string) => before + (renames.get(path) ?? path))
+  return moved.replace(/import\((@\/[^)]+)\)/g, (whole, specifier: string) => {
+    for (const [from, to] of renames) {
+      if (from.startsWith(DESKTOP_SRC) && to.startsWith(DESKTOP_SRC) && aliasOf(from) === specifier) return `import(${aliasOf(to)})`
+    }
+    return whole
+  })
+}
+
+/** The renames on this branch: from the ratchet's base to the working tree (none without a base). */
+export function branchRenames(): Map<string, string> {
+  const base = ratchetBase()
+  return base ? renamesSince(base.ref) : new Map()
+}
+
+/** `base` with its entries' paths mapped through `renames`. */
+export function followRenames(base: RulesBaseline, renames: ReadonlyMap<string, string>): RulesBaseline {
+  if (renames.size === 0) return base
+  return Object.fromEntries(
+    Object.entries(base).map(([rule, v]) => [rule, { ...v, entries: v.entries.map((e) => movedEntry(e, renames)) }]),
+  )
+}
+
+/** The size baseline with moved files under their new paths. */
+export function followSizeRenames(base: Record<string, number>, renames: ReadonlyMap<string, string>): Record<string, number> {
+  if (renames.size === 0) return base
+  return Object.fromEntries(Object.entries(base).map(([file, lines]) => [renames.get(file) ?? file, lines]))
 }
 
 /**
@@ -146,8 +214,9 @@ export function checkRatchet(headRules: RulesBaseline, headSizes: Record<string,
     console.warn(`warning: ${msg}; the ratchet was skipped.`)
     return { failures: [], label: 'skipped' }
   }
-  const baseRules = readRulesBaseline(fileAt(base.ref, RULES_BASELINE))
-  const baseSizes = JSON.parse(fileAt(base.ref, SIZE_BASELINE) ?? '{}') as Record<string, number>
+  const renames = renamesSince(base.ref)
+  const baseRules = followRenames(readRulesBaseline(fileAt(base.ref, RULES_BASELINE)), renames)
+  const baseSizes = followSizeRenames(JSON.parse(fileAt(base.ref, SIZE_BASELINE) ?? '{}') as Record<string, number>, renames)
   return {
     failures: [...unapprovedRaises(baseRules, headRules, readApprovals()), ...sizeRaises(baseSizes, headSizes)],
     label: base.label,
