@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Long threads stay light
-description: "Draft: what a 1000-turn thread costs today, measured, and the options for keeping long threads light (fix the measured waste, render only the rows near the view, load only the tail from the daemon, or fold old turns), with a recommendation."
+description: "Draft: what long threads cost, measured at 1000 turns and at the size of the person's longest real thread, the waste fixed first (option A, on its own branch), and the options for keeping long threads light (render only the rows near the view, load only the tail from the daemon, or fold old turns), with a recommendation."
 status: draft
 x-zomfy-implementation: planned
 tags: [desktop, chat, performance, transcript]
@@ -24,6 +24,15 @@ reply with code and sometimes a table) and one 60-turn thread of the same shape
 (`bun scripts/seed-long-thread.ts <home> <turns>`). Data-path numbers without a browser come from
 `bun scripts/bench/long-thread.ts`.
 
+## Real threads are larger than the seed
+
+The person's own data (`~/.zomfy/sessions`, 285 threads, 2026-12-05): the longest thread is 45.7 MB
+with 48,083 updates (about 900 prompts); the next are 18 MB (29,499 updates), 14 MB and 13 MB. A real
+turn holds many more updates than the seed's (about 53 per prompt against 6.3), so the longest real
+thread has about as many prompts as the 1000-turn seed (the message rail's ticks) and about as many
+updates and items as a 7600-turn seed (`seed-long-thread.ts <home> 7600`: 44.7 MB, 48,138 updates,
+35,470 items), which is the "real size" below.
+
 ## The data path is not where the time goes
 
 | Turns | File | Daemon: parse | Daemon: serialize reply | Window: parse reply | Window: write to store | Window: group rows |
@@ -32,8 +41,14 @@ reply with code and sometimes a table) and one 60-turn thread of the same shape
 | 500 | 2.9 MB | 9.4 ms | 2.9 ms | 2.8 ms | 24.7 ms | 2.9 ms |
 | 1000 | 5.9 MB | 11–16 ms | 5–6 ms | 4–6 ms | 75–95 ms | 5–6 ms |
 | 2000 | 11.8 MB | 18 ms | 9 ms | 8 ms | 273 ms | 11 ms |
+| 7600 (real size) | 44.7 MB | 59–116 ms | 40–79 ms | 29–75 ms | **7,825 ms** | 35–53 ms |
 
-Reading, sending and parsing the whole transcript costs about 30 ms at 1000 turns. Writing it into the
+After option A (below) the store write is 3–6 ms at 1000 turns and 14–25 ms at real size. A loaded
+transcript keeps 7.4 MB of the window's heap at 1000 turns and 52 MB at real size (`transcriptMB`).
+
+Reading, serializing and parsing the whole transcript costs about 30 ms at 1000 turns and 0.13–0.27 s
+at real size, plus carrying 45 MB from the daemon to the window (one local socket message; over an SSH
+host's link it is that much network on every open). Writing it into the
 transcript store grows with the square of its length, because each of the 6338 updates copies the
 whole item list, and **one replay notifies the transcript store's subscribers 6339 times** instead of
 once: since the threads' stores left session-store (refactor step L18), the replay's `batchUpdates`
@@ -64,6 +79,23 @@ Where the time goes (CPU profiles):
 
 Typing and switching kept chats are not affected.
 
+## After option A (`fix/one-write-per-transcript-load`)
+
+Same preview, same seed, the same steps on `development` and on the fix (median of three opens after a
+reload and a 3 s settle; scrolling after the background mounting finished):
+
+| 1000 turns | Before | After |
+|---|---|---|
+| Click to the last message shown | 630–775 ms (median 667), one long task of 526–594 ms | 316–376 ms (median 341), one long task of ~250 ms |
+| Store notifications per load | 6,339 | 1 |
+| Scrolling up, 120 frames: median / p95 frame, frames over 33 ms | 49–68 / 103–186 ms, 73–85 | 19–20 / 41–47 ms, 13–14 |
+| Jump to the top | 87–2,246 ms | 31–147 ms |
+
+At real size the fix opens the thread with its last message shown in 1.46 s (one long task of ~1.0 s,
+heap 324 MB right after opening, before the older rows mount). Before it, the 48,138 store writes
+alone take 7.8 s without a screen, each followed by every subscriber scanning up to 35k items; that run
+was not repeated in a preview. The DOM, the heap and the background mounting are unchanged by A.
+
 # Options
 
 ## A. Fix the measured waste (no change to what the person sees)
@@ -75,8 +107,11 @@ Typing and switching kept chats are not affected.
   ticks render again only when the active one changes.
 - Scroll handlers read layout at most once per frame.
 
-Costs: small, local changes; no protocol change. Fixes: opening drops toward the 60-turn time (the
-store write becomes linear, ~0.6 s → est. ~0.2 s at 1000 turns), most scroll jank. Does not fix: the
+Costs: small, local changes; no protocol change. Done on `fix/one-write-per-transcript-load`: a load is
+one write and one notification (a fold over a list it owns, tool calls indexed), and the rail looks
+its rows up again only when the transcript's children change, finds the active one by a binary search
+and redraws only the ticks whose state changed. Fixes: measured above (opening halved, scrolling at
+about the 60-turn frame time). Does not fix: the
 174k-node DOM, ~290 MB heap, 17 s of background mounting, the jump to the top. The person sees the
 same app, smoother.
 
@@ -114,9 +149,10 @@ a transcript store that knows it holds only part of a thread.
 
 Costs: protocol, daemon and window changes, plus everything that reads the whole transcript today
 (pending approvals asked before the window opened, rewind and fork by message, the rail, find, "how
-the last turn ended") must work on a partial one or ask for more. Fixes: the wire and parse time (~30
-ms at 1000 turns, measured above) and the transcript's items in memory. Alone it does not keep the
-DOM small once the person scrolls up. The person sees a short pause while older turns load at the top.
+the last turn ended") must work on a partial one or ask for more. Fixes, at real size: 0.13–0.27 s of
+parsing and serializing, 45 MB carried per open (which matters most over an SSH host's link), and up to
+52 MB of transcript in the window's heap. Alone it does not keep the DOM small once the person scrolls
+up. The person sees a short pause while older turns load at the top.
 
 ## D. Fold old turns
 
@@ -127,12 +163,14 @@ back, and find and the rail must decide whether folded turns count.
 
 # Recommendation
 
-**A now, then B.** A removes waste the measurements found (two of them regressions of scale, not of
-behaviour) at little cost and makes every thread faster. B is what keeps a long thread light by
-construction: what the window holds stops depending on the thread's length, with no new control for the
-person. C is not where the cost is today (the whole data path is ~30 ms at 1000 turns once A lands); it
-becomes worth it only for transcripts several times larger, and can come after B, which it does not
-replace. D trades the person's ease of reading back for a smaller DOM, which B gives without the trade.
+**A (done on its branch), then B, and C after B for remote hosts.** A removed waste the measurements
+found (regressions of scale, not of behaviour): at real size it turns a load from many seconds into
+one write. B is what keeps a long thread light by construction: what the window holds stops depending
+on the thread's length (today ~290 MB of heap and 174k DOM nodes at 1000 turns, against 7–52 MB for the
+transcript data itself), with no new control for the person. C saves 0.13–0.27 s and ~50 MB at real
+size, small next to B locally, but it carries 45 MB on every open of the longest thread, which over an
+SSH host's link is the slowest part: worth doing after B, which it does not replace. D trades the
+person's ease of reading back for a smaller DOM, which B gives without the trade.
 
 Architecture: A and B are window-side. The transcript's shape stays in `features/threads/model`
 (transcript-store, selectors); a selector that finds matches over items for find lives there too;
@@ -144,8 +182,10 @@ store. C, if ever, adds its protocol messages in their own commit, the request i
 
 Measured with `bun scripts/seed-long-thread.ts` (1000 turns) on a `--profile` preview:
 
-- A: one store notification per replay; opening the 1000-turn thread shows its last message within
-  300 ms with no task over 200 ms; scrolling it shows median frames under 20 ms.
+- A: one store notification per replay (met); scrolling the 1000-turn thread shows median frames
+  under 20 ms (met: 19–20 ms); opening it shows its last message within 300 ms with no task over 200 ms
+  (not yet: 341 ms, one ~250 ms task, spent on the first rows' markdown and code highlighting and on
+  mounting the rail's tick per prompt; B's first window and a lighter rail are where the rest goes).
 - B: the transcript holds under 10,000 DOM nodes whatever the thread's length; the JS heap with the
   1000-turn thread open stays within 1.5x of the 60-turn one; scrolling up through the whole thread
   shows no frame over 50 ms; the jump to the top under 100 ms; every check of
@@ -158,4 +198,5 @@ Measured with `bun scripts/seed-long-thread.ts` (1000 turns) on a `--profile` pr
 1. A and B, in that order, as recommended?
 2. B: should a selection that reaches rows outside the window keep them rendered while it lasts
    (more work), or may it stop at the window's edge (the app has no "copy whole thread" today)?
-3. How large do threads get in practice? If some reach many thousands of turns, C moves up after B.
+3. Answered 2026-12-05 by the person's data: the longest real thread is 45.7 MB / 48,083 updates (about
+   900 prompts), the next 18 MB, 14 MB and 13 MB. C is kept after B, for remote hosts.
