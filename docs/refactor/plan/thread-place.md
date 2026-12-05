@@ -1,8 +1,8 @@
 ---
 type: Research
 title: "Plan: a thread states its project, host and folder; Workspace is renamed"
-description: "Data side of the projects-open-as-panes decision (points 1 and 7): how a thread reaches its host, folder and project today with every reader measured, the design for a thread record that states them (protocol expand/contract, project ids across hosts, No project, migration of the stored records), the sizing and order of the Workspace rename, and the rules proposed for the new boundary."
-status: draft
+description: "Data side of the projects-open-as-panes decision (points 1 and 7): how a thread reaches its host, folder and project today with every reader measured, the design for a thread record that states them (protocol expand/contract, project ids across hosts, No project, migration of the stored records), the sizing and order of the Workspace rename, and the rules for the new boundary (TP1-TP3). Agreed by the person 2026-12-05."
+status: stable
 tags: [refactoring, threads, projects, hosts, protocol, vocabulary, plan]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
 sources:
@@ -26,7 +26,9 @@ From the [decision](../../decisions/projects-open-as-panes.md), points 1 and 7:
 Out of scope: moving a thread to another host; the pane side (the project panes plan,
 `project-panes.md`, and the pane and window specs).
 
-This page is the plan for the person to decide on. No code changes in this round.
+**Agreed by the person on 2026-12-05**, every choice as recommended below (recorded in the
+[decision's follow-up](../../decisions/projects-open-as-panes.md), "Follow-up decisions (2026-12-05)").
+The first leaf is E1.
 
 # As-is (measured at 7228b398, 2026-12-05)
 
@@ -127,13 +129,13 @@ Project lookups: `projectOfSession` 4 calls in 3 files (`NativeChatComposer`, `T
 `handlers/session-handlers.ts` 19, `split-coordinator.ts` 11, `session-move.ts` 6,
 `automation-service.ts` 4, ten others 1–3.
 
-# Design (for the person to decide)
+# Design (agreed)
 
 ## D1. What the thread record states
 
 | | Project stated as | Costs | Buys |
 |---|---|---|---|
-| **A** | **The host project id on the wire (`projectId: string \| null`); the window's record adds the host from the connection; the project across hosts stays a selector over the catalog** (recommended) | One field; the catalog lookup stays (it is what a project across hosts *is*) | The host's daemon can state it (it knows its projects); no copy of catalog state to keep in step; every computer reading the host agrees |
+| **A** | **The host project id on the wire (`projectId: string \| null`); the window's record adds the host from the connection; the project across hosts stays a selector over the catalog** (**chosen**) | One field; the catalog lookup stays (it is what a project across hosts *is*) | The host's daemon can state it (it knows its projects); no copy of catalog state to keep in step; every computer reading the host agrees |
 | B | The catalog project id on the record | The daemon cannot know it (the catalog is on one computer); records must be rewritten on every `Place` / `Detach` | Nothing over A: the catalog id is one lookup from A |
 | C | Both | B's costs | — |
 
@@ -173,7 +175,7 @@ it", 28 places in `sessions.ts`).
 | **E1** expand | `SessionInfo.projectId?: string \| null`; the daemon writes it (D3) and migrates its records (D5) | ignore it |
 | **E2** | The threads feature reads `projectId` when present, else the folder lookup, in one place (`threadProject`); a consumer contract test pins both paths | a window on an old daemon keeps working |
 | **E3** | Every reader outside the threads feature goes through its API (D6); `projectOfSession` is deleted | — |
-| **C1** contract | `projectId` required (`string \| null`); the fallback in `threadProject` is removed | after a release in which every host the app installs (local, WSL) runs E1; an SSH host older than that is refused with an update prompt (decision needed) |
+| **C1** contract | `projectId` required (`string \| null`); the fallback in `threadProject` is removed | after a release in which every host the app installs (local, WSL) runs E1; an older daemon is asked to update |
 
 ## D5. Migrating the stored records
 
@@ -246,7 +248,7 @@ are moved by the same script with their imports (`move-named-imports.ts` pattern
 | Step | Change |
 |---|---|
 | **W0** | The rename table, every name classified (1, 2 or 3) and its new name; the person reviews it |
-| **W1** expand (wire) | The daemon answers the new method names as well as the old; it accepts and sends the new field names beside the old (`folderId` beside `workspaceId`); agent tools get new names with the old kept as aliases |
+| **W1** expand (wire) | The daemon answers the new method names as well as the old; it accepts and sends the new field names beside the old (`folderId` beside `workspaceId`, `_harness/folders/*` beside `_harness/workspaces/*`); agent tools get new names with the old kept as aliases |
 | **W2** | Clients switch to the new names: desktop, relay contract, phone |
 | **W3** | Identifiers by codemod, one package per branch: protocol types (old names kept as deprecated aliases for one step), then daemon, then desktop, in feature-sized batches |
 | **W4** | Translations and UI strings reworded (meaning 1 here; meaning 2 with the panes work) |
@@ -256,10 +258,10 @@ are moved by the same script with their imports (`move-named-imports.ts` pattern
 G1 goes first: it adds one field and moves readers behind the threads feature, which shrinks the
 desktop part of G2 (the readers it moved are renamed in one place).
 
-# Proposed rules
+# Rules
 
-In [rules.md](../rules.md), section "Proposed: thread place (TP1–TP3)", separate from the pane rules.
-Short form:
+Accepted with these baselines; in [rules.md](../rules.md), section "TP1–TP3: thread place". TP1 and
+TP2 run in `arch:check`; TP3 lands with W0. Short form:
 
 | # | Rule | Baseline |
 |---|---|---|
@@ -267,17 +269,14 @@ Short form:
 | TP2 | A thread's project, host project or catalog project, comes only from the threads feature (`threadProject`): no `projectOfSession` outside it | 3 files (4 calls: the composer, `ThreadView` and the manager ×2) |
 | TP3 | The retired `Workspace` names (G2 table) do not grow | counted at W0 |
 
-# Decisions needed
+# Decisions (agreed 2026-12-05)
 
-1. **D1:** the record states the host project id (A, recommended) rather than a catalog id.
+1. **D1:** the record states the host project id (A), not a catalog id.
 2. **D1:** no host field on the wire; the window's record keeps the host from the connection.
-3. **D2:** threads of outside ACP clients stay out of the window (recommended), or show under No
-   project.
-4. **D4 / C1:** when the fallback goes, an SSH host older than E1 is refused with an update prompt, or
-   kept on the fallback indefinitely.
-5. **G2:** the type name for the folder record: **`Folder`** (covers worktrees, the main checkout,
-   scratch and plain folders; recommended) or **`Worktree`** (with scratch and plain folders as kinds
-   of it).
-6. **G2:** rename the wire names too (W1/W6, as decision 7 says; 12 methods and about 75 field declarations
-   sent twice for a while), or rename only the code and keep the wire's `workspace*` names.
-7. The proposed rules TP1–TP3 and their baselines.
+3. **D2:** threads of outside ACP clients stay out of the window.
+4. **D4 / C1:** when the fallback goes, an older daemon is asked to update.
+5. **G2:** the folder record is renamed **`Folder`** (git worktrees, the main checkout, scratch and
+   plain folders).
+6. **G2:** the wire is renamed too (W1/W6), old and new names accepted during the change, agent tool
+   names such as `create_workspace` included.
+7. Rules TP1–TP3 accepted with the baselines above.
