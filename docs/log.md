@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-05
+* **Creation**: [Projects open as panes: a project has its threads, a pane opens a project, and the word workspace goes away](decisions/projects-open-as-panes.md), accepted with every recommendation.
+
 ## 2026-12-04
 * **Update**: [Fork a Codex thread](specs/codex-thread-fork.md), done. The tab menu and the prompt row fork a saved Codex conversation over Direct or ACP.
 * **Creation**: [Fork a Codex thread](specs/codex-thread-fork.md), draft.

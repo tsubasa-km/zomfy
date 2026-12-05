@@ -33,3 +33,7 @@ Accepted 2026-12-03: A, with the renames done last (phase 5 tail), by codemod, o
   ubiquitous language; AGENTS.md points to it.
 - Protocol method names change through expand/contract; persisted data keeps its keys or gets a
   migration.
+
+# Amended
+
+2026-12-05: [Projects open as panes](projects-open-as-panes.md) retires "workspace" altogether: the person and the UI say project, the code calls a split area a pane, and a place on disk is a worktree or folder.
