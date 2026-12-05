@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import type { ThreadRecord } from '@/features/threads'
-import { isThreadInFolder, placeOfThread } from '../src/features/threads/model/thread-place.ts'
+import { isThreadInFolder, placeOfThread, threadOfInfo } from '../src/features/threads/model/thread-place.ts'
 
 const thread = (fields: Partial<ThreadRecord> = {}) =>
   ({ id: 't', hostId: 'wsl:Ubuntu', workspaceId: 'w1', cwd: '/work/w1', title: 't', status: 'idle', createdAt: 0, turnStartedAt: null, ...fields }) as ThreadRecord
@@ -21,4 +21,10 @@ test('the same record gives the same place object; a record moved to another fol
 test('a thread is in the folder it runs in, and in no other', () => {
   expect(isThreadInFolder(thread(), 'w1')).toBe(true)
   expect(isThreadInFolder(thread(), 'w2')).toBe(false)
+})
+
+test('a host’s thread joins the window with the host it came from; an outside client’s session does not', () => {
+  const info = { id: 'n', workspaceId: 'w1', cwd: '/work/w1', title: 'n', status: 'idle', createdAt: 0, turnStartedAt: null } as const
+  expect(threadOfInfo('ssh:box', info)).toEqual({ ...info, hostId: 'ssh:box' })
+  expect(threadOfInfo('local', { ...info, workspaceId: null })).toBeNull()
 })

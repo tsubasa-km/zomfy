@@ -153,7 +153,6 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/chat-actions.ts",
-      "apps/desktop/src/chat-rename-archive.ts",
       "apps/desktop/src/chat-seen.ts",
       "apps/desktop/src/components/EditorTabViews.tsx",
       "apps/desktop/src/components/QuickOpen.tsx",
@@ -245,7 +244,6 @@
       "apps/desktop/src/lib/terminal-screen-text.ts",
       "apps/desktop/src/manager/manager-tool-runner.ts",
       "apps/desktop/src/plugins/plugin-registry.ts",
-      "apps/desktop/src/side-chat-actions.ts",
       "apps/desktop/src/stores/automation-store.ts",
       "apps/desktop/src/stores/bots-store.ts",
       "apps/desktop/src/stores/chat-memo-store.ts",
@@ -366,8 +364,6 @@
       "apps/desktop/src/app/thread-actions.ts",
       "apps/desktop/src/app/thread-navigation.ts",
       "apps/desktop/src/app/thread-reactions.ts",
-      "apps/desktop/src/chat-actions.ts",
-      "apps/desktop/src/chat-rename-archive.ts",
       "apps/desktop/src/chat-seen.ts",
       "apps/desktop/src/components/AgentDashboard.tsx",
       "apps/desktop/src/components/CommandPalette.tsx",
@@ -388,8 +384,7 @@
       "apps/desktop/src/lib/project-drop.ts",
       "apps/desktop/src/manager/manager-tool-runner.ts",
       "apps/desktop/src/manager/open-manager.ts",
-      "apps/desktop/src/session-store.ts",
-      "apps/desktop/src/side-chat-actions.ts"
+      "apps/desktop/src/session-store.ts"
     ]
   }
 }
