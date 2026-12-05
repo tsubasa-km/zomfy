@@ -1,4 +1,5 @@
 import { HARNESS_METHODS, locationKey, type CatalogProject, type ProjectLocation } from '@zomfy/protocol'
+import { entryHolding, sameLocation } from '@/features/projects'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, subscribeStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
@@ -24,11 +25,9 @@ export function useProjectCatalog(): CatalogProject[] {
   return store.use((catalog) => catalog)
 }
 
-const sameLocation = (a: ProjectLocation, b: ProjectLocation) => a.hostId === b.hostId && a.projectId === b.projectId
-
 /** The entry holding `location`; one of its own until the catalog has heard of it. */
 export function catalogEntryOf(location: ProjectLocation, catalog: CatalogProject[] = store.get()): CatalogProject {
-  return catalog.find((p) => p.locations.some((l) => sameLocation(l, location))) ?? { id: locationKey(location), locations: [location] }
+  return entryHolding(location, catalog)
 }
 
 const hostProject = (location: ProjectLocation) =>
