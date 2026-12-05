@@ -1,0 +1,2068 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`panes baseline 01 connect this computer: one pane: 01 connect 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": null,
+          "id": "group:<uuid:1>",
+          "recentTabIds": [],
+          "tabOrder": [],
+        },
+      },
+      "root": {
+        "groupId": "group:<uuid:1>",
+        "type": "leaf",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": null,
+      "context": null,
+      "drawer": null,
+      "empty": "window",
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [],
+      "sidebar": null,
+      "tabs": [],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {},
+    "activeWorkspaceId": null,
+    "focusedWorkspaceId": null,
+    "openPanes": {
+      "focused": null,
+      "open": [],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": null,
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "initialize",
+        "params": {
+          "clientCapabilities": {
+            "_meta": {
+              "harness/managerRouting": true,
+            },
+          },
+          "protocolVersion": 1,
+        },
+      },
+      {
+        "method": "_harness/state/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/sessions/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/shells",
+        "params": {},
+      },
+      {
+        "method": "_harness/todos/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/workflowRuns/interrupted",
+        "params": {},
+      },
+      {
+        "method": "_harness/projectCatalog/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/bots/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/bots/connectorStatus",
+        "params": {},
+      },
+      {
+        "method": "_harness/bots/accessRequests",
+        "params": {},
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 02 open an app thread from the sidebar: the pane works in app: 02 app thread 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s1",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+          ],
+          "tabOrder": [
+            "s1",
+          ],
+        },
+      },
+      "root": {
+        "groupId": "group:<uuid:1>",
+        "type": "leaf",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s1",
+      "context": "w1",
+      "drawer": "w1",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "s1",
+      ],
+      "sidebar": "w1",
+      "tabs": [
+        "s1",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "s1",
+      "window": "s1",
+    },
+    "activeWorkspaceId": "w1",
+    "focusedWorkspaceId": "w1",
+    "openPanes": {
+      "focused": "w1",
+      "open": [
+        "w1",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w1",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 03 open a docs thread in the same pane: the pane turns to docs and hides app: 03 docs thread 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "s3",
+          ],
+          "tabOrder": [
+            "s1",
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "groupId": "group:<uuid:1>",
+        "type": "leaf",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s1",
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "s1",
+      "w3": "s3",
+      "window": "s3",
+    },
+    "activeWorkspaceId": "w3",
+    "focusedWorkspaceId": "w3",
+    "openPanes": {
+      "focused": "w3",
+      "open": [
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w3",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "session/load",
+        "params": {
+          "_meta": {
+            "harness/replayInResponse": true,
+          },
+          "cwd": "C:/src/w1",
+          "mcpServers": [],
+          "sessionId": "s1",
+        },
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 04 open the app thread again: app comes back as it was: 04 app again 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s1",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s3",
+            "s1",
+          ],
+          "tabOrder": [
+            "s1",
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "groupId": "group:<uuid:1>",
+        "type": "leaf",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s1",
+      "context": "w1",
+      "drawer": "w1",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "s1",
+      ],
+      "sidebar": "w1",
+      "tabs": [
+        "s1",
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "s1",
+      "w3": "s3",
+      "window": "s1",
+    },
+    "activeWorkspaceId": "w1",
+    "focusedWorkspaceId": "w1",
+    "openPanes": {
+      "focused": "w1",
+      "open": [
+        "w1",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w1",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "session/load",
+        "params": {
+          "_meta": {
+            "harness/replayInResponse": true,
+          },
+          "cwd": "C:/src/w3",
+          "mcpServers": [],
+          "sessionId": "s3",
+        },
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 05 split the docs thread to the right: two panes, two workspaces: 05 split 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s1",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+          ],
+          "tabOrder": [
+            "s1",
+          ],
+        },
+        "group:<uuid:2>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:2>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:2>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s1",
+      "context": "w1",
+      "drawer": "w1",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "s1",
+      ],
+      "sidebar": "w1",
+      "tabs": [
+        "s1",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:2>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "s1",
+      "w3": "s3",
+      "window": "s1",
+    },
+    "activeWorkspaceId": "w1",
+    "focusedWorkspaceId": "w1",
+    "openPanes": {
+      "focused": "w1",
+      "open": [
+        "w1",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w1",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 06 focus the left pane and press the default terminal pin: a shell in app: 06 default terminal 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "t1",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+          ],
+        },
+        "group:<uuid:2>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:2>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:2>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "t1",
+      "context": "w1",
+      "drawer": "w1",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "s1",
+        "t1",
+      ],
+      "sidebar": "w1",
+      "tabs": [
+        "s1",
+        "t1",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:2>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w3": "s3",
+      "window": "t1",
+    },
+    "activeWorkspaceId": "w1",
+    "focusedWorkspaceId": "w1",
+    "openPanes": {
+      "focused": "w1",
+      "open": [
+        "w1",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w1",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "_harness/chatAgents/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/settings/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/quickCommands/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/sshConnections/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/agents",
+        "params": {},
+      },
+      {
+        "method": "_harness/workflows/list",
+        "params": {
+          "projectId": "p1",
+        },
+      },
+      {
+        "method": "_harness/terminals/create",
+        "params": {
+          "cols": 120,
+          "rows": 30,
+          "shellId": "pwsh",
+          "workspaceId": "w1",
+        },
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 07 connect WSL and press its shell pin in the app pane: the pane turns to the WSL folder: 07 wsl terminal 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "t2",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+          ],
+        },
+        "group:<uuid:2>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:2>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:2>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "t2",
+      "context": "w9",
+      "drawer": "w9",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "t2",
+      ],
+      "sidebar": "w9",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:2>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w3": "s3",
+      "w9": "t2",
+      "window": "t2",
+    },
+    "activeWorkspaceId": "w9",
+    "focusedWorkspaceId": "w9",
+    "openPanes": {
+      "focused": "w9",
+      "open": [
+        "w3",
+        "w9",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w9",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "_harness/chatAgents/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/settings/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/quickCommands/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/agents",
+        "params": {},
+      },
+      {
+        "method": "_harness/workflows/list",
+        "params": {
+          "projectId": "p1",
+        },
+      },
+    ],
+    "wsl": [
+      {
+        "method": "initialize",
+        "params": {
+          "clientCapabilities": {
+            "_meta": {
+              "harness/managerRouting": true,
+            },
+          },
+          "protocolVersion": 1,
+        },
+      },
+      {
+        "method": "_harness/state/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/sessions/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/shells",
+        "params": {},
+      },
+      {
+        "method": "_harness/workflowRuns/interrupted",
+        "params": {},
+      },
+      {
+        "method": "_harness/settings/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/create",
+        "params": {
+          "cols": 120,
+          "rows": 30,
+          "shellId": "bash",
+          "workspaceId": "w9",
+        },
+      },
+    ],
+  },
+}
+`;
+
+exports[`panes baseline 08 a browser tab in front keeps the last workspace the pane had: 08 browser tab 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "browser:<uuid:2>",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "browser:<uuid:2>",
+      "context": "w9",
+      "drawer": "w9",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "t2",
+        "browser:<uuid:2>",
+      ],
+      "sidebar": "w9",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "browser:<uuid:2>",
+    },
+    "activeWorkspaceId": "w9",
+    "focusedWorkspaceId": "w9",
+    "openPanes": {
+      "focused": "w9",
+      "open": [
+        "w3",
+        "w9",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w9",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 09 open a quick thread: the focused pane shows the no-project set: 09 quick thread 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s6",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s6",
+      "context": null,
+      "drawer": "wq",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+        "s6",
+      ],
+      "sidebar": null,
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "s6",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "wq",
+    "focusedWorkspaceId": "wq",
+    "openPanes": {
+      "focused": "~no-project",
+      "open": [
+        "w3",
+        "~no-project",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "wq",
+    "startTab": {
+      "open": false,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 10 the New thread tab from docs, then with No project: 10a new thread from docs 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "start",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "start",
+      "context": "w3",
+      "drawer": null,
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+        "start",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "start",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": null,
+    "focusedWorkspaceId": null,
+    "openPanes": {
+      "focused": "w3",
+      "open": [
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w3",
+    "startTab": {
+      "open": true,
+      "workspaceId": "w3",
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "session/load",
+        "params": {
+          "_meta": {
+            "harness/replayInResponse": true,
+          },
+          "cwd": "C:/src/wq",
+          "mcpServers": [],
+          "sessionId": "s6",
+        },
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 10 the New thread tab from docs, then with No project: 10b new thread no project 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "start",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "start",
+      "context": null,
+      "drawer": null,
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+      ],
+      "sidebar": null,
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "start",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": null,
+    "focusedWorkspaceId": null,
+    "openPanes": {
+      "focused": "~no-project",
+      "open": [
+        "w3",
+        "~no-project",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": null,
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 11 preview a worktree thread: it takes the pane, as a preview tab: 11 preview worktree thread 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s2",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+            "s2",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+            "s2",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s2",
+      "context": "w2",
+      "drawer": "w2",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+        "s2",
+      ],
+      "sidebar": "w2",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+        "s2",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w2": "s2",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "s2",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w2",
+    "focusedWorkspaceId": "w2",
+    "openPanes": {
+      "focused": "w2",
+      "open": [
+        "w2",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w2",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 11b the default terminal pin in the worktree pane: a shell in the worktree: 11b default terminal in worktree 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "t3",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+            "s2",
+            "t3",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+            "s2",
+            "t3",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "t3",
+      "context": "w2",
+      "drawer": "w2",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+        "s2",
+        "t3",
+      ],
+      "sidebar": "w2",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+        "s2",
+        "t3",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w2": "t3",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "t3",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w2",
+    "focusedWorkspaceId": "w2",
+    "openPanes": {
+      "focused": "w2",
+      "open": [
+        "w2",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w2",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "session/load",
+        "params": {
+          "_meta": {
+            "harness/replayInResponse": true,
+          },
+          "cwd": "C:/src/w2",
+          "mcpServers": [],
+          "sessionId": "s2",
+        },
+      },
+      {
+        "method": "_harness/chatAgents/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/settings/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/quickCommands/list",
+        "params": {},
+      },
+      {
+        "method": "_harness/terminals/agents",
+        "params": {},
+      },
+      {
+        "method": "_harness/workflows/list",
+        "params": {
+          "projectId": "p1",
+        },
+      },
+      {
+        "method": "_harness/terminals/create",
+        "params": {
+          "cols": 120,
+          "rows": 30,
+          "shellId": "pwsh",
+          "workspaceId": "w2",
+        },
+      },
+    ],
+    "wsl": [
+      {
+        "method": "_harness/settings/get",
+        "params": {},
+      },
+    ],
+  },
+}
+`;
+
+exports[`panes baseline 12 close the front tab: the pane falls back within its set: 12 close front tab 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "s2",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+            "s2",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+            "s2",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "s2",
+      "context": "w2",
+      "drawer": "w2",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+        "s2",
+      ],
+      "sidebar": "w2",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+        "s2",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w2": "s2",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "s2",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w2",
+    "focusedWorkspaceId": "w2",
+    "openPanes": {
+      "focused": "w2",
+      "open": [
+        "w2",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w2",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "_harness/terminals/close",
+        "params": {
+          "terminalId": "t3",
+        },
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 12b close the worktree thread too: a browser tab in front keeps the worktree, not the WSL folder shown before it: 12b close the worktree thread 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "browser:<uuid:2>",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s3",
+          "id": "group:<uuid:3>",
+          "recentTabIds": [
+            "s3",
+          ],
+          "tabOrder": [
+            "s3",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "browser:<uuid:2>",
+      "context": "w2",
+      "drawer": "w9",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+      ],
+      "sidebar": "w2",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+      ],
+    },
+    {
+      "active": "s3",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w2": "s2",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "browser:<uuid:2>",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w9",
+    "focusedWorkspaceId": "w9",
+    "openPanes": {
+      "focused": "w2",
+      "open": [
+        "w2",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w9",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 13 docs popped out into a window of its own: it leaves the window: 13 docs popped out 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "browser:<uuid:2>",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+        },
+      },
+      "root": {
+        "groupId": "group:<uuid:1>",
+        "type": "leaf",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "browser:<uuid:2>",
+      "context": "w2",
+      "drawer": "w9",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+      ],
+      "sidebar": "w2",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s6",
+        "start",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w2": "s2",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "browser:<uuid:2>",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w9",
+    "focusedWorkspaceId": "w9",
+    "openPanes": {
+      "focused": "w2",
+      "open": [
+        "w2",
+        "w3",
+      ],
+    },
+    "poppedOut": [
+      "w3",
+    ],
+    "scopes": {
+      "w1": "window",
+      "w3": "w3",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w9",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
+
+exports[`panes baseline 13 docs popped out into a window of its own: it leaves the window: 13b docs back 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "browser:<uuid:2>",
+          "id": "group:<uuid:1>",
+          "recentTabIds": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s6",
+            "start",
+          ],
+          "tabOrder": [
+            "s1",
+            "t1",
+            "t2",
+            "browser:<uuid:2>",
+            "s3",
+            "s6",
+            "start",
+          ],
+        },
+      },
+      "root": {
+        "groupId": "group:<uuid:1>",
+        "type": "leaf",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "browser:<uuid:2>",
+      "context": "w2",
+      "drawer": "w9",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "browser:<uuid:2>",
+      ],
+      "sidebar": "w2",
+      "tabs": [
+        "s1",
+        "t1",
+        "t2",
+        "browser:<uuid:2>",
+        "s3",
+        "s6",
+        "start",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t1",
+      "w2": "s2",
+      "w3": "s3",
+      "w9": "browser:<uuid:2>",
+      "window": "browser:<uuid:2>",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w9",
+    "focusedWorkspaceId": "w9",
+    "openPanes": {
+      "focused": "w2",
+      "open": [
+        "w2",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w9",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [],
+    "wsl": [],
+  },
+}
+`;
