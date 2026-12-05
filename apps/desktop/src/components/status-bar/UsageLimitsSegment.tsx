@@ -3,11 +3,11 @@ import { findWorkspace, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { useUsageLimits } from '@/stores/usage-limits-store'
-import { busiestWindow } from './usage-windows'
+import { busiestWindow } from '@/components/right-sidebar/session-panel/usage-windows'
 import { Segment } from '@/components/status-bar/status-bar-segments'
 import { registerStatusBarItem } from '@/components/status-bar/status-bar-registry'
 import { cn } from '@/lib/utils'
-import { resetLabel, windowLabel } from './UsageLimitsSection'
+import { resetLabel, windowLabel } from '@/components/right-sidebar/session-panel/UsageLimitsSection'
 import { t } from '@/i18n/i18n'
 
 // The status bar's usage meter: the front workspace's host's Claude 5-hour and weekly use at a

@@ -1041,7 +1041,7 @@ export const SHELL: Record<string, string> = {
   'If the browser ends on a page that does not load, paste that page’s address here:': 'ブラウザーが最後に開けないページで止まったら、そのページのアドレスをここに貼り付けてください:',
   'Connect it on the claude.ai page that opened, then press Reconnect.': '開いた claude.ai のページで接続してから、「再接続」を押してください。',
 
-  // components/right-sidebar/session-panel/UsageLimitsSegment.tsx
+  // components/status-bar/UsageLimitsSegment.tsx
   '5h': '5時間',
   Week: '週',
 
