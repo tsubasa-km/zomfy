@@ -1,8 +1,8 @@
 ---
 type: Decision
 title: "Projects open as panes: a project has its threads, a pane opens a project, and the word workspace goes away"
-description: "Draft: a thread belongs to a project (or No project) and keeps its host and folder; a split area of a window is a project pane whose header row, +, commands, pins, shortcuts and right sidebar act on its project while its tabs may come from any project; every window has the same panes; 'workspace' is retired from the UI and the code."
-status: draft
+description: "A thread belongs to a project (or No project) and keeps its host and folder; a split area of a window is a project pane whose header row, +, commands, pins, shortcuts and right sidebar act on its project while its tabs may come from any project; every window has the same panes; 'workspace' is retired from the UI and the code."
+status: stable
 tags: [architecture, panes, threads, projects, hosts, windows, vocabulary]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
 ---
@@ -44,7 +44,9 @@ flowchart LR
   end
 ```
 
-# Decision (draft: each point needs the person's choice)
+# Decision
+
+Accepted 2026-12-05 by the person, with every recommendation below; recorded by the agent.
 
 ## 1. A project has its threads
 
@@ -76,7 +78,7 @@ sidebar stay the pane's project.
 ## 4. Opening a thread from the sidebar
 
 - If its tab is open in the window, that tab comes to the front.
-- Otherwise, recommended: if a pane of its project is open, it opens there; else **the focused pane
+- Otherwise: if a pane of its project is open, it opens there; else **the focused pane
   opens that project** (its header changes to it) and the thread opens in it, while the tabs it had
   stay as tabs of another project, so nothing is hidden.
 - Alternatives: open it as another project's tab in the focused pane without changing the pane; or
