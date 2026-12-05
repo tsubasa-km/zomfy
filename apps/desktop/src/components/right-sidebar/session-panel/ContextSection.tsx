@@ -1,6 +1,6 @@
 import { Loader2, Shrink } from 'lucide-react'
 import { chatAgentLabel, MANAGER_MCP_SERVER_NAME } from '@zomfy/protocol'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import type { ContextUsage } from '@/stores/chat-store'
 import { canCompact, useCompact } from '@/components/native-chat/use-compact'
 import { formatContextTokenCount } from '@/components/native-chat/NativeChatContextUsageRing'
@@ -47,7 +47,7 @@ function share(tokens: number, size: number): string {
   return `${percent < 10 ? percent.toFixed(1) : Math.round(percent)}%`
 }
 
-export function ContextSection({ session, usage, used }: { session: Session; usage: ContextUsage | null; used: ChatUse }) {
+export function ContextSection({ session, usage, used }: { session: ThreadRecord; usage: ContextUsage | null; used: ChatUse }) {
   const agent = session.agent ?? 'claude'
   const compact = canCompact(session) ? <CompactButton session={session} /> : null
   if (!usage) {
@@ -195,7 +195,7 @@ function LoadedItems({ usage, used }: { usage: ContextUsage; used: ChatUse }) {
 }
 
 /** Sends /compact; says it is compacting while the turn runs and that it is done after. */
-function CompactButton({ session }: { session: Session }) {
+function CompactButton({ session }: { session: ThreadRecord }) {
   const compact = useCompact(session)
   return (
     <Button

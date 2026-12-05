@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { diffFromToolCall } from '@/shared/native-chat-diff'
 import { cn } from '@/lib/utils'
-import type { ChatImage } from '@/session-store'
+import type { ChatImage } from '@/features/threads'
 import { chatImageSrc, openChatLightbox } from './ChatLightbox'
 import { t } from '@/i18n/i18n'
 import { STOPPED_TOOL } from '@/stopped-tools'

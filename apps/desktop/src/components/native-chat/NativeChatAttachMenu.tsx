@@ -17,8 +17,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
-import { allWorkspaces, useStore, type HostId, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allWorkspaces, useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
+import { useThreads, type ThreadRecord } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'
 
 /** Chats and terminals offered, newest first; the rest stay reachable by dragging their tabs in. */
@@ -39,7 +41,7 @@ export function NativeChatAttachMenu({
   connectors = null,
   onPickConnector
 }: {
-  session: Session | null
+  session: ThreadRecord | null
   onPickImages: () => void
   /** Absent where no workspace's files can be listed. */
   onMentionFile?: () => void
@@ -204,8 +206,8 @@ function ConnectorItems({
 }
 
 /** Other chats and terminals, each attached as a snapshot. */
-function SnapshotItems({ session }: { session: Session }) {
-  const sessions = useThreads((threads) => threads)
+function SnapshotItems({ session }: { session: ThreadRecord }) {
+  const others = useThreads((threads) => threads.filter((s) => s.id !== session.id && !s.sideOf), shallowEqual)
   const terminals = useStore((s) => s.terminals)
   const hosts = useStore((s) => s.hosts)
   const workspaceName = useMemo(() => {
@@ -217,7 +219,7 @@ function SnapshotItems({ session }: { session: Session }) {
     list
       .toSorted((a, b) => Number(b.workspaceId === session.workspaceId) - Number(a.workspaceId === session.workspaceId) || b.createdAt - a.createdAt)
       .slice(0, MENU_LIMIT)
-  const chats = order(sessions.filter((s) => s.id !== session.id && !s.sideOf))
+  const chats = order(others)
   // Run terminals under code blocks count too; often they are the only ones open.
   const shells = order(terminals)
   const attach = (run: () => Promise<void>) => void run().catch(() => undefined)

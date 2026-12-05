@@ -1,7 +1,6 @@
 import type * as acp from '@agentclientprotocol/sdk'
 import type { PromptOrigin, SessionInfo, TurnEndMeta, TurnResumeKind } from '@zomfy/protocol'
-import type { HostId } from '@/features/projects'
-
+import type { HostId } from '@/daemon/hosts'
 export type ChatImage = { mimeType: string; data: string }
 
 export type ThreadItem =

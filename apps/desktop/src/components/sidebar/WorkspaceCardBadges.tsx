@@ -1,6 +1,8 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { WorkspaceSummary } from '@zomfy/protocol'
-import { selectWorkspace, setRightSidebar, type Session } from '@/session-store'
+import { setRightSidebar } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
+import { selectWorkspace } from '@/app/thread-navigation'
 import { useCardReview } from '@/stores/hosting-store'
 import {
   HostedReviewIcon,
@@ -19,7 +21,7 @@ import { t } from '@/i18n/i18n'
 // Small right-aligned card badges, in the source-control panel's +/- colours.
 
 // A stopped chat is not "done" (docs/specs/turn-taking-states.md): an idle one draws the plain grey dot.
-export const SESSION_DOT: Record<Session['status'], AgentDotState> = {
+export const SESSION_DOT: Record<ThreadRecord['status'], AgentDotState> = {
   'needs-you': 'waiting',
   working: 'working',
   error: 'failed',
@@ -83,9 +85,9 @@ export function SyncBadge({ summary }: { summary: WorkspaceSummary | undefined }
 }
 
 /** Compact cards fold the agent rows into one glyph with the most urgent state. */
-export function AgentBadge({ sessions }: { sessions: Session[] }) {
+export function AgentBadge({ sessions }: { sessions: ThreadRecord[] }) {
   if (sessions.length === 0) return null
-  const order: Session['status'][] = ['needs-you', 'working', 'error', 'idle']
+  const order: ThreadRecord['status'][] = ['needs-you', 'working', 'error', 'idle']
   const top = order.find((status) => sessions.some((s) => s.status === status)) ?? 'idle'
   const lead = sessions.find((s) => s.status === top) ?? sessions[0]!
   return (

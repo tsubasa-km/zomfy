@@ -9,8 +9,7 @@ import {
   thoughtHoldsAnswer,
   type TranscriptRowModel
 } from '../src/components/native-chat/native-chat-transcript-model.ts'
-import type { ThreadItem } from '../src/session-store.ts'
-
+import type { ThreadItem } from '@/features/threads'
 const CWD = '/repo'
 const LONG = 'x'.repeat(LONG_THOUGHT_CHARS)
 const FENCED = `Here is the fix:\n\n\`\`\`ts\nconst a = 1\n\`\`\`\n${'y'.repeat(FENCED_THOUGHT_CHARS)}`

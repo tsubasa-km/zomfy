@@ -3,21 +3,13 @@ import { useSyncExternalStore } from 'react'
 import type {
   HarnessState,
   Project,
-  SessionInfo,
-  SessionStatus,
   ShellOption,
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { LEGACY_NEW_CHAT_TITLE, NEW_CHAT_TITLE, mentionsToPlainText } from '@zomfy/protocol'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import { SendsInFlight } from '@/lib/sends-in-flight'
 import {
-  carriesOverOpenChats,
-  carryOverOpenChats,
-  getTabLayoutState,
   groupOfTab,
-  hideChats,
   keepTab,
   layoutFor,
   placeTab,
@@ -27,7 +19,6 @@ import {
   setPreviewTab,
   setTabMeta,
   setTabScopeResolver,
-  setTabSetResolver,
   showChat,
   tabScope,
   WINDOW_TABS
@@ -35,7 +26,7 @@ import {
 import { openWorkflows } from '@/stores/workflows-store'
 import { getSidebarState, useSidebarStore } from '@/stores/sidebar-store'
 import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
-import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot, saveSessionsSnapshot, sessionsSnapshot } from '@/lib/host-snapshots'
+import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import {
   appendPane,
   insertPane,
@@ -47,7 +38,6 @@ import {
   readPaneTree,
   removePane,
   replacePane,
-  resizePanes,
   swapPanes,
   type PaneNode,
   type PaneSide
@@ -55,23 +45,9 @@ import {
 import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
-import { marksUnread } from '@/lib/child-threads'
-import { getSetting } from '@/stores/settings-store'
 import { startTabSet, workspaceSet } from '@/lib/pane-context'
-
-export type { SessionStatus }
-
-export type { HostId } from '@/features/projects'
-export type { ChatImage, ThreadItem } from '@/features/threads'
-import type { HostId } from '@/features/projects'
-import type { ThreadItem, ThreadRecord } from '@/features/threads'
-
-/** The daemon owns status, title and timing; the window adds the transcript it has loaded. */
-export interface Session extends ThreadRecord {
-  items: ThreadItem[]
-  /** Whether this window has the transcript (created here, or replayed with session/load). */
-  loaded: boolean
-}
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import type { ThreadRecord } from '@/features/threads'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
@@ -134,7 +110,6 @@ export type RightSidebarTab =
 
 export interface StoreState {
   hosts: Record<HostId, HostEntry>
-  sessions: Session[]
   terminals: HostedTerminal[]
   activeWorkspaceId: string | null
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
@@ -160,16 +135,6 @@ export interface StoreState {
   startTab: { open: boolean; workspaceId: string | null }
 }
 
-export type SessionTransition = { session: Session; from: SessionStatus; to: SessionStatus }
-const transitionListeners = new Set<(t: SessionTransition) => void>()
-
-/** Status changes the host reports, for notifications; fired after the store updates. */
-export function onSessionTransition(listener: (t: SessionTransition) => void): () => void {
-  transitionListeners.add(listener)
-  return () => transitionListeners.delete(listener)
-}
-
-export const LOCAL_HOST: HostId = 'local'
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
 type SavedLayout = Pick<
@@ -205,27 +170,20 @@ const initialTree =
       ? readPaneTree(saved.paneTree)
       : panesFromColumns(saved.columns ?? [], saved.columnWidths)
 /** Chats shown from the last session's snapshot until their host lists them again. */
-const restoredSessions = new Set<string>()
-
 /**
- * Each host this window shows, as it was when the window last closed, so the first frame already
- * has the sidebar, tabs and threads in place; connecting replaces it with what the host says now.
+ * Each host this window shows, as it was when the window last closed, so the first frame already has
+ * the sidebar and tabs in place (its threads are restored by features/threads: app/thread-events);
+ * connecting replaces it with what the host says now.
  */
-function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts' | 'sessions'> {
+function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts'> {
   const hosts: StoreState['hosts'] = {}
-  const sessions: Session[] = []
   for (const id of hostIds) {
     const harness = hostSnapshot(id)
     if (!harness || hosts[id]) continue
     const label = harness.host.id === id ? harness.host.label : hostLabel(id)
     hosts[id] = { id, label, connection: { kind: 'connecting' }, harness, shells: [] }
-    for (const info of sessionsSnapshot(id)) {
-      if (info.workspaceId === null) continue
-      restoredSessions.add(info.id)
-      sessions.push({ ...info, title: shownTitle(info.title), hostId: id, workspaceId: info.workspaceId, items: [], loaded: false })
-    }
   }
-  return { hosts, sessions: sessions.sort((a, b) => a.createdAt - b.createdAt) }
+  return { hosts }
 }
 
 let state: StoreState = {
@@ -246,6 +204,11 @@ let state: StoreState = {
 }
 /** The workspaces the window showed when it last closed, whose chats keep their tabs across the update to window tabs. */
 const shownBefore = new Set([saved.activeWorkspaceId, ...paneLeaves(saved.paneTree !== undefined ? readPaneTree(saved.paneTree) : null)].filter(Boolean))
+
+/** Whether the window showed `workspaceId` when it last closed (see shownBefore). */
+export function wasShownBefore(workspaceId: string): boolean {
+  return shownBefore.has(workspaceId)
+}
 const listeners = new Set<() => void>()
 let batchDepth = 0
 let batchDirty = false
@@ -263,7 +226,7 @@ function set(next: StoreState): void {
   publish(next)
 }
 
-/** Applies many changes with one render and one layout save, e.g. a transcript replay. */
+/** Applies many changes to this store with one render and one layout save. */
 export function batchUpdates(apply: () => void): void {
   batchDepth++
   try {
@@ -383,8 +346,8 @@ export function hostLabel(id: HostId): string {
   return id.replace(/^wsl:/, 'WSL: ').replace(/^ssh:/, 'SSH: ')
 }
 
-/** Drops a disconnected host and everything of its from this window; reconnecting brings it back. */
-export function forgetHost(id: HostId): void {
+/** Drops a disconnected host, its terminals and its saved state from this window; app/host-reactions drops its threads. */
+export function removeHostEntry(id: HostId): void {
   if (id === LOCAL_HOST) return
   const { [id]: gone, ...hosts } = state.hosts
   if (!gone) return
@@ -393,7 +356,6 @@ export function forgetHost(id: HostId): void {
   set({
     ...state,
     hosts,
-    sessions: state.sessions.filter((s) => s.hostId !== id),
     terminals: state.terminals.filter((t) => t.hostId !== id),
     activeWorkspaceId: state.activeWorkspaceId && workspaceIds.has(state.activeWorkspaceId) ? null : state.activeWorkspaceId
   })
@@ -404,7 +366,8 @@ export function rememberHost(id: HostId, remember: boolean): void {
   set({ ...state, rememberedHosts: remember ? [...others, id] : others })
 }
 
-export function setHarnessState(hostId: HostId, harness: HarnessState): void {
+/** A host's state (projects, workspaces) arrived; app/host-reactions drops the threads of a deleted workspace. */
+export function updateHarnessState(hostId: HostId, harness: HarnessState): void {
   // An SSH daemon cannot tell it is remote and calls itself "This computer"; the client knows better.
   const label = harness.host.id === hostId ? harness.host.label : hostLabel(hostId)
   const hosts = { ...state.hosts, [hostId]: { ...state.hosts[hostId]!, label, harness } }
@@ -415,10 +378,8 @@ export function setHarnessState(hostId: HostId, harness: HarnessState): void {
   const allListed = Object.values(hosts).every((h) => h.harness || h.connection.kind === 'offline')
   const keep = (id: string) => known.has(id) || !allListed
   const activeWorkspaceId = state.activeWorkspaceId && keep(state.activeWorkspaceId) ? state.activeWorkspaceId : null
-  // Tabs of a deleted workspace go with it; their daemon sessions are left idle.
-  const sessions = state.sessions.filter((s) => s.hostId !== hostId || known.has(s.workspaceId))
   const editorTabs = state.editorTabs.filter((t) => keep(t.workspaceId))
-  set(withPanes({ ...state, hosts, activeWorkspaceId, sessions, editorTabs }, keepPanes(state.paneTree, keep)))
+  set(withPanes({ ...state, hosts, activeWorkspaceId, editorTabs }, keepPanes(state.paneTree, keep)))
 }
 
 /** Every project, tagged with the host whose daemon owns it. */
@@ -450,6 +411,13 @@ export function onPoppedOutSelect(handler: (workspaceId: string) => void): void 
   focusPoppedOut = handler
 }
 
+/** Brings forward the window of its own that shows `workspaceId`, if it has one; whether it did. */
+export function focusPoppedOutWindow(workspaceId: string): boolean {
+  if (!state.poppedOut.includes(workspaceId) || !focusPoppedOut) return false
+  focusPoppedOut(workspaceId)
+  return true
+}
+
 /** Whether a workspace's tabs are among the main window's, rather than the floating panel's or a pop-out window's. */
 export function inWindowTabs(workspaceId: string, s: StoreState = state): boolean {
   return WINDOW_ROLE === 'main' && workspaceId !== floatingWorkspaceId(s) && !s.poppedOut.includes(workspaceId)
@@ -461,18 +429,8 @@ if (WINDOW_ROLE === 'main') seedWindowLayout(saved.activeWorkspaceId ?? null)
 /** The id of the "New thread" tab. */
 export const START_TAB = 'start'
 
-/** The workspace a tab of the window belongs to, for the kinds of tab this store knows. */
-function workspaceOfKnownTab(tabId: string, s: StoreState = state): string | null {
-  return (
-    s.sessions.find((x) => x.id === tabId)?.workspaceId ??
-    s.terminals.find((x) => x.id === tabId)?.workspaceId ??
-    s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
-    null
-  )
-}
-
 /** The pane set (docs/specs/panes-as-workspaces.md) the tabs of workspace `id` belong to. */
-function setOfWorkspace(id: string | null, s: StoreState): string | null {
+export function setOfWorkspace(id: string | null, s: StoreState = state): string | null {
   const w = id ? allWorkspaces(s).find((x) => x.id === id) : undefined
   return workspaceSet(w, w ? inWindowTabs(w.id, s) : false)
 }
@@ -486,36 +444,6 @@ export function startTabSetOf(s: StoreState, startProject: string | null): strin
   const project = startProject ? allProjects(s.hosts).find((p) => `${p.hostId}:${p.id}` === startProject) : undefined
   const primary = project ? allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary) : undefined
   return startTabSet(undefined, project !== undefined, primary ? setOfWorkspace(primary.id, s) : null)
-}
-
-// A pane's set is a project's workspace, or the set of no project; browser tabs belong to every set
-// (docs/specs/panes-as-workspaces.md).
-setTabSetResolver((tabId) =>
-  tabId === START_TAB ? startTabSetOf(state, getSidebarState().startProject) : setOfWorkspace(workspaceOfKnownTab(tabId), state)
-)
-
-/**
- * Brings a workspace to the front. In the main window that means one of its tabs: the one it last
- * had in front, else any it has open, else its latest chat; a workspace with nothing to show gets
- * the "New thread" tab, set to start the chat there.
- */
-export function selectWorkspace(workspaceId: string): void {
-  if (state.poppedOut.includes(workspaceId) && focusPoppedOut) return focusPoppedOut(workspaceId)
-  if (!inWindowTabs(workspaceId)) return set({ ...state, activeWorkspaceId: workspaceId })
-  const layout = layoutFor(WINDOW_TABS)
-  const open = Object.values(layout.groups).flatMap((g) => g.tabOrder)
-  const last = state.activeSessionByWorkspace[workspaceId]
-  const tab = last && open.includes(last) ? last : open.find((id) => workspaceOfKnownTab(id) === workspaceId)
-  if (tab) {
-    return set(withTabFocus(state, workspaceId, tab))
-  }
-  // A chat of its own first; a workspace another chat made may hold only that chat's child.
-  const live = state.sessions.filter((s) => s.workspaceId === workspaceId && !s.sideOf && !s.archived)
-  const chat = live.findLast((s) => !s.parentId) ?? live.findLast((s) => s.origin !== 'workflow')
-  if (chat) {
-    return focusTab(workspaceId, chat.id)
-  }
-  openStartTab(workspaceId)
 }
 
 /** `tabId` in front of its workspace's tabs: in the window when they live there, taking the window's focus with it. */
@@ -564,42 +492,30 @@ function currentPanes(): PaneNode | null {
   return state.paneTree ?? (state.activeWorkspaceId ? { leaf: state.activeWorkspaceId } : null)
 }
 
-/** Shows `workspaceId` in a pane of its own at the right end, or focuses its pane. */
-export function openInColumn(workspaceId: string): void {
-  if (state.poppedOut.includes(workspaceId) || WINDOW_ROLE === 'main') return selectWorkspace(workspaceId)
+/** Shows `workspaceId` in a pane of its own at the right end, or focuses its pane (app/thread-navigation openInColumn). */
+export function openPaneColumn(workspaceId: string): void {
   if (state.columns.includes(workspaceId)) return set({ ...state, activeWorkspaceId: workspaceId, dashboardOpen: false })
   const base = currentPanes()
   const tree = base && !(isLeaf(base) && base.leaf === workspaceId) ? appendPane(base, workspaceId) : null
   set(withPanes({ ...state, activeWorkspaceId: workspaceId, dashboardOpen: false }, keepPanes(tree, () => true)))
 }
 
-/** Puts `workspaceId` on `side` of the pane showing `target`, taking it from its old place if it had one. */
-export function placePane(workspaceId: string, target: string, side: PaneSide): void {
-  if (state.poppedOut.includes(workspaceId) || workspaceId === target || WINDOW_ROLE === 'main') return selectWorkspace(workspaceId)
+/**
+ * Puts `workspaceId` on `side` of the pane showing `target`, taking it from its old place if it had one;
+ * false, changing nothing, while no workspace is shown (app/thread-navigation placePane).
+ */
+export function placePaneBeside(workspaceId: string, target: string, side: PaneSide): boolean {
   const base = currentPanes()
-  if (!base) return selectWorkspace(workspaceId)
+  if (!base) return false
   const tree = paneLeaves(base).includes(workspaceId) ? movePane(base, workspaceId, target, side) : insertPane(base, target, workspaceId, side)
   set(withPanes({ ...state, activeWorkspaceId: workspaceId, dashboardOpen: false }, keepPanes(tree, () => true)))
+  return true
 }
 
 /** Two panes trade places. */
 export function swapPanePlaces(a: string, b: string): void {
   if (!state.paneTree || !state.columns.includes(a) || !state.columns.includes(b)) return
   set(withPanes({ ...state, activeWorkspaceId: a }, swapPanes(state.paneTree, a, b)))
-}
-
-export function closeColumn(workspaceId: string): void {
-  const at = state.columns.indexOf(workspaceId)
-  if (at === -1) return
-  const tree = removePane(state.paneTree, workspaceId)
-  const rest = state.columns.filter((id) => id !== workspaceId)
-  const active = state.activeWorkspaceId === workspaceId ? (rest[Math.max(0, at - 1)] ?? null) : state.activeWorkspaceId
-  set(withPanes({ ...state, activeWorkspaceId: active }, tree))
-}
-
-/** The split at `path` in the pane tree takes new relative sizes (its dividers were dragged). */
-export function setPaneSizes(path: number[], sizes: number[]): void {
-  if (state.paneTree) set(withPanes(state, resizePanes(state.paneTree, path, sizes)))
 }
 
 /** Takes a workspace out of this window's view while another window shows it. */
@@ -624,145 +540,14 @@ export function showQuickStart(): void {
 
 // ── Sessions ─────────────────────────────────────────────────────────────
 
-/** A chat's name as this window shows it: one that has not been named yet says so in the window's language. */
-function shownTitle(title: string): string {
-  if (title === NEW_CHAT_TITLE || title === LEGACY_NEW_CHAT_TITLE) return t('New thread')
-  // A title made before the daemon spelled mentions out still shows them as sigil and label (mention-sigils.md).
-  return mentionsToPlainText(title)
-}
-
-/** Applies one host's session list, keeping transcripts this window already has. */
-export function mergeSessions(hostId: HostId, list: SessionInfo[]): void {
-  saveSessionsSnapshot(hostId, list)
-  // A chat restored from the snapshot changed while the window was closed, not just now: no
-  // notification or unread mark for that.
-  const previous = new Map(state.sessions.filter((s) => !(s.hostId === hostId && restoredSessions.has(s.id))).map((s) => [s.id, s]))
-  const restoredItems = new Map(state.sessions.filter((s) => s.hostId === hostId && restoredSessions.has(s.id)).map((s) => [s.id, s]))
-  for (const id of restoredItems.keys()) restoredSessions.delete(id)
-  const sessions: Session[] = state.sessions.filter((s) => s.hostId !== hostId)
-  const unread = { ...state.unread }
-  const transitions: SessionTransition[] = []
-  let activeWorkspaceId = state.activeWorkspaceId
-  const activeSessionByWorkspace = { ...state.activeSessionByWorkspace }
-  for (const info of list) {
-    if (info.workspaceId === null) continue
-    const old = previous.get(info.id)
-    // A chat that moved to another workspace (its agent's move_chat) takes the view along when it was in front.
-    if (old && old.workspaceId !== info.workspaceId) {
-      if (activeSessionByWorkspace[old.workspaceId] === info.id) {
-        delete activeSessionByWorkspace[old.workspaceId]
-        activeSessionByWorkspace[info.workspaceId] = info.id
-        if (activeWorkspaceId === old.workspaceId) activeWorkspaceId = info.workspaceId
-      }
-    }
-    // A prompt this window sent is working before the host says so (lib/sends-in-flight).
-    const turn = sendsInFlight.shown(info.id, { status: info.status, turnStartedAt: info.turnStartedAt })
-    // A restored chat may have had its transcript loaded while it waited for this list.
-    const kept = old ?? restoredItems.get(info.id)
-    let items = kept?.items ?? []
-    // The turn just ended: draw Orca's settled status line under it.
-    if (old?.loaded && old.turnStartedAt !== null && turn.turnStartedAt === null) {
-      const seconds = Math.max(1, Math.round((Date.now() - old.turnStartedAt) / 1000))
-      items = [...items, { kind: 'notice', text: t('Worked for {seconds}s', { seconds }) }]
-    }
-    const session: Session = { ...info, ...turn, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId, items, loaded: kept?.loaded ?? false }
-    sessions.push(session)
-    if (old && old.status !== session.status) {
-      transitions.push({ session, from: old.status, to: session.status })
-      // Orca marks a workspace unread when its agent finishes or asks, until the user looks. A
-      // thread another thread started reports to that one instead (lib/child-threads).
-      const changed = session.status === 'needs-you' || (old.status === 'working' && session.status !== 'working')
-      if (changed && marksUnread(session, getSetting('notifyHelperThreads'))) {
-        unread[info.id] = true
-      }
-    }
-  }
-  if (carriesOverOpenChats()) {
-    const floating = floatingWorkspaceId()
-    carryOverOpenChats(
-      list.flatMap((s) => (s.workspaceId && !s.sideOf && !s.archived && (shownBefore.has(s.workspaceId) || s.workspaceId === floating) ? [s.id] : []))
-    )
-  }
-  set({
-    ...state,
-    unread,
-    activeWorkspaceId,
-    activeSessionByWorkspace,
-    sessions: sessions.sort((a, b) => a.createdAt - b.createdAt)
-  })
-  for (const t of transitions) for (const listener of transitionListeners) listener(t)
-}
-
-/** Adds a chat this window just started. With `focus` it gets a tab, in front; without, it only joins the sidebar. */
-export function addSession(session: Session, focus = true): void {
-  const next = { ...state, sessions: [...state.sessions.filter((s) => s.id !== session.id), { ...session, title: shownTitle(session.title) }] }
-  // A side chat lives in its main chat's drawer and never has a tab.
-  if (!focus || session.sideOf) return set(next)
-  showChat(session.id)
-  set(withTabFocus(next, session.workspaceId, session.id))
-}
-
-export function removeSession(sessionId: string): void {
-  const session = state.sessions.find((s) => s.id === sessionId)
-  if (!session) return
-  const sessions = state.sessions.filter((s) => s.id !== sessionId)
-  const activeSessionByWorkspace = { ...state.activeSessionByWorkspace }
-  if (activeSessionByWorkspace[session.workspaceId] === sessionId) {
-    const next = sessions.findLast((s) => s.workspaceId === session.workspaceId)
-    if (next) activeSessionByWorkspace[session.workspaceId] = next.id
-    else delete activeSessionByWorkspace[session.workspaceId]
-  }
-  set({ ...state, sessions, activeSessionByWorkspace })
-}
-
-const sendsInFlight = new SendsInFlight()
-
-/** The window sent a prompt: the chat reads as working until the host reports its turn (lib/sends-in-flight). */
-export function beginSend(id: string): symbol {
-  const now = Date.now()
-  const token = sendsInFlight.start(id, now)
-  updateThreadRecord(id, { status: 'working', turnStartedAt: now })
-  return token
-}
-
 /**
- * The prompt's request settled. With `apply`, what the host last reported while it was in flight
- * takes effect now, as a status change; without, the caller puts the chat back itself.
+ * A chat this window just started (features/threads has added it): with `focus` it gets a tab, in
+ * front; without, it only joins the sidebar. A side chat lives in its main chat's drawer and never has a tab.
  */
-export function endSend(id: string, token: symbol, apply: boolean): void {
-  const held = sendsInFlight.finish(id, token)
-  const session = state.sessions.find((s) => s.id === id)
-  if (!apply || !held || !session) return
-  const next: Session = { ...session, ...held }
-  set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? next : s)) })
-  if (session.status !== next.status) for (const listener of transitionListeners) listener({ session: next, from: session.status, to: next.status })
-}
-
-function changeSession(id: string, change: (s: Session) => Session): void {
-  set({ ...state, sessions: state.sessions.map((s) => (s.id === id ? change(s) : s)) })
-}
-
-/** Changes fields of a thread's record (status, title, options…); never its transcript. */
-export function updateThreadRecord(id: string, patch: Partial<ThreadRecord>): void {
-  changeSession(id, (s) => ({ ...s, ...patch }))
-}
-
-/** Changes a thread's transcript; never its record. */
-export function updateTranscript(id: string, change: (items: ThreadItem[]) => ThreadItem[]): void {
-  changeSession(id, (s) => ({ ...s, items: change(s.items) }))
-}
-
-/** A replay rebuilds the transcript; an approval asked before it (a workflow or automation turn) must survive it. */
-export function markLoaded(id: string): void {
-  changeSession(id, (s) => ({ ...s, loaded: true, items: s.items.filter((i) => i.kind === 'permission' && i.chosen === null) }))
-}
-
-/** Highest-priority status across a workspace's sessions, ordered like Orca's card overlay. */
-export function workspaceStatus(sessions: Session[]): SessionStatus | 'none' {
-  if (sessions.some((s) => s.status === 'needs-you')) return 'needs-you'
-  if (sessions.some((s) => s.status === 'working')) return 'working'
-  if (sessions.some((s) => s.status === 'error')) return 'error'
-  return sessions.length > 0 ? 'idle' : 'none'
+export function showNewChat(chat: Pick<ThreadRecord, 'id' | 'workspaceId' | 'sideOf'>, focus = true): void {
+  if (!focus || chat.sideOf) return
+  showChat(chat.id)
+  set(withTabFocus(state, chat.workspaceId, chat.id))
 }
 
 let sessionPickHandler: ((sessionId: string) => void) | null = null
@@ -772,49 +557,16 @@ export function handleSessionPicks(handler: (sessionId: string) => void): void {
   sessionPickHandler = handler
 }
 
-/**
- * Opens a chat picked from the sidebar's list as an editor opens a file picked from its tree: in a
- * preview tab, which the next chat picked there takes the place of. A chat that already has a tab
- * just comes to the front, and a preview tab the person works in (selectSession, a sent message, a
- * move) stays for good.
- */
-export function previewSession(sessionId: string): void {
-  const session = state.sessions.find((s) => s.id === sessionId)
-  if (sessionPickHandler || !session || session.sideOf || !inWindowTabs(session.workspaceId) || getTabLayoutState().open[sessionId]) {
-    const preview = previewTabOf(WINDOW_TABS)
-    selectSession(sessionId)
-    // Coming back to the preview tab from the sidebar is still looking, not working in it.
-    if (preview === sessionId) setPreviewTab(WINDOW_TABS, sessionId)
-    return
-  }
-  const old = previewTabOf(WINDOW_TABS)
-  const slot = old ? groupOfTab(layoutFor(WINDOW_TABS), old) : null
-  showChat(sessionId)
-  if (old && slot) {
-    placeTab(WINDOW_TABS, sessionId, slot.id, slot.tabOrder.indexOf(old))
-    removeTabsFromLayout(WINDOW_TABS, [old])
-    hideChats([old])
-  }
-  focusTab(session.workspaceId, sessionId)
-  setPreviewTab(WINDOW_TABS, sessionId)
-  if (state.dashboardOpen) set({ ...state, dashboardOpen: false })
+/** Whether this window hands the chats picked in it to another window (handleSessionPicks). */
+export function handsOffSessionPicks(): boolean {
+  return sessionPickHandler !== null
 }
 
-/** Focuses a session wherever it lives: its workspace in the main area, or the floating panel. Its tab stays. */
-export function selectSession(sessionId: string): void {
-  if (sessionPickHandler) return sessionPickHandler(sessionId)
-  keepTab(sessionId)
-  const session = state.sessions.find((s) => s.id === sessionId)
-  // A side chat has no tab; it shows in its workspace's drawer, beside the chat it was opened from.
-  if (session?.sideOf) {
-    const main = state.sessions.find((s) => s.id === session.sideOf)
-    if (main) focusTab(main.workspaceId, main.id)
-    else selectWorkspace(session.workspaceId)
-    setRightSidebar({ open: true, tab: 'side-chat' })
-  } else if (session) {
-    focusTab(session.workspaceId, sessionId)
-  }
-  if (state.dashboardOpen) set({ ...state, dashboardOpen: false })
+/** Hands a picked chat to the window that shows chats, if this one does not; whether it did. */
+export function handOffSessionPick(sessionId: string): boolean {
+  if (!sessionPickHandler) return false
+  sessionPickHandler(sessionId)
+  return true
 }
 
 // ── Terminals ────────────────────────────────────────────────────────────
@@ -984,8 +736,13 @@ export function selectTab(workspaceId: string | null, tabId: string): void {
   set(next)
 }
 
-function focusTab(workspaceId: string, tabId: string): void {
-  if (state.sessions.some((s) => s.id === tabId)) showChat(tabId)
+/** Puts `workspaceId` in front of a window that shows workspaces rather than one set of tabs. */
+export function setActiveWorkspace(workspaceId: string): void {
+  set({ ...state, activeWorkspaceId: workspaceId })
+}
+
+/** `tabId` in front of `workspaceId`'s tabs, wherever they live; a chat's tab is shown first (app/thread-navigation). */
+export function focusTab(workspaceId: string, tabId: string): void {
   // A chat or terminal picked anywhere (sidebar, inbox, a card) must not stay hidden behind the Workflows page.
   openWorkflows(null)
   const focused = withTabFocus(state, workspaceId, tabId)
@@ -1040,12 +797,6 @@ export function sidebarWorkspaceId(s: StoreState = state, startProject: string |
   return live(lastActiveWorkspaceId) ? lastActiveWorkspaceId : null
 }
 
-/** sidebarWorkspaceId, re-rendering also when the "New thread" tab's project changes. */
-export function useSidebarWorkspaceId(): string | null {
-  const startProject = useSidebarStore((s) => s.startProject)
-  return useStore((s) => sidebarWorkspaceId(s, startProject))
-}
-
 /**
  * The workspace one pane's sidebar shows. A pop-out window's or the floating panel's tabs are one
  * workspace's. Among the window's, the workspace of the pane's front tab (`front`: its workspace,
@@ -1073,6 +824,26 @@ export function usePaneSidebarWorkspaceId(scope: string, front: string | 'start'
 /** The focused pane's sidebar on `tab`, or closed when it already shows that (or, without `tab`, anything). */
 export function toggleActivePaneSidebar(tab?: RightSidebarTab): void {
   togglePaneSidebar(focusedPaneSidebarKey(), tab ? panelOf(tab) : undefined)
+}
+
+/** A chat's latest turn ended, or asked for approval, while the person was not looking. */
+export function markUnread(sessionId: string): void {
+  set({ ...state, unread: { ...state.unread, [sessionId]: true } })
+}
+
+/** A chat moved from workspace `from` to `to`: when it was `from`'s front tab, the front goes with it. */
+export function followMovedChat(sessionId: string, from: string, to: string): void {
+  if (state.activeSessionByWorkspace[from] !== sessionId) return
+  const { [from]: _, ...activeSessionByWorkspace } = state.activeSessionByWorkspace
+  activeSessionByWorkspace[to] = sessionId
+  set({ ...state, activeSessionByWorkspace, activeWorkspaceId: state.activeWorkspaceId === from ? to : state.activeWorkspaceId })
+}
+
+/** The tab `workspaceId` remembers in front, or none. */
+export function setFrontTab(workspaceId: string, tabId: string | null): void {
+  const { [workspaceId]: _, ...rest } = state.activeSessionByWorkspace
+  const activeSessionByWorkspace = tabId === null ? rest : { ...state.activeSessionByWorkspace, [workspaceId]: tabId }
+  set({ ...state, activeSessionByWorkspace })
 }
 
 export function markSeen(sessionId: string): void {

@@ -2,18 +2,15 @@ import { useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type SessionInfo, type SessionOptions, type TurnResumeKind } from '@zomfy/protocol'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
 import { keepTab } from '@/stores/tab-layout-store'
-import { cancelTurn, continueChatInTerminal, ensureSessionLoaded, harnessRequest, openClaudeSignIn, reloadSessionTranscript, sendPrompt } from '@/daemon-connection'
+import { continueChatInTerminal, harnessRequest, openClaudeSignIn } from '@/daemon-connection'
+import { sendPrompt } from '@/app/thread-actions'
 import {
-  addSession,
-  batchUpdates,
-  onSessionTransition,
-  selectSession,
-  updateThreadRecord,
-  updateTranscript,
-  type ChatImage,
-  type Session
+  showNewChat,
+  batchUpdates
 } from '@/session-store'
-import { getThread, getThreads } from '@/features/threads'
+import { selectSession } from '@/app/thread-navigation'
+import { addThread, beginSend, cancelTurn, ensureSessionLoaded, getThread, getThreads, overlayThread, reloadSessionTranscript, updateTranscript, type ChatImage, type ThreadRecord } from '@/features/threads'
+import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {
   chatSession,
   getChatState,
@@ -26,11 +23,11 @@ import { queueOnStatus } from '@/stores/prompt-queue'
 import { getSetting } from '@/stores/settings-store'
 import { t } from '@/i18n/i18n'
 
-function session(sessionId: string): Session | undefined {
+function session(sessionId: string): ThreadRecord | undefined {
   return getThread(sessionId)
 }
 
-export function isWorking(s: Pick<Session, 'status'>): boolean {
+export function isWorking(s: Pick<ThreadRecord, 'status'>): boolean {
   return s.status === 'working' || s.status === 'needs-you'
 }
 
@@ -165,11 +162,11 @@ export async function setSessionOptions(sessionId: string, options: Partial<Sess
   if (!target?.options) return
   const previous = target.options
   // The pick shows at once; the daemon's broadcast confirms or reverts it.
-  updateThreadRecord(sessionId, { options: { ...previous, ...options } })
+  overlayThread(sessionId, { options: { ...previous, ...options } })
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetOptions, { sessionId, options }, target.hostId)
   } catch {
-    updateThreadRecord(sessionId, { options: previous })
+    overlayThread(sessionId, { options: previous })
   }
 }
 
@@ -178,13 +175,13 @@ export async function setAgentOption(sessionId: string, optionId: string, value:
   const target = session(sessionId)
   const previous = target?.agentState
   if (!target || !previous) return
-  updateThreadRecord(sessionId, { agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) } })
+  overlayThread(sessionId, { agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) } })
   try {
     await harnessRequest(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value }, target.hostId)
   } catch (error) {
     const text = t("Couldn't change that option: {error}", { error: String(error) })
     batchUpdates(() => {
-      updateThreadRecord(sessionId, { agentState: previous })
+      overlayThread(sessionId, { agentState: previous })
       updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
     })
   }
@@ -239,19 +236,21 @@ export async function loadMentionFiles(workspaceId: string): Promise<void> {
 function openSession(info: SessionInfo, hostId: string): void {
   if (info.workspaceId === null) return
   if (!getThreads().some((s) => s.id === info.id)) {
-    addSession({ ...info, hostId, workspaceId: info.workspaceId, items: [], loaded: false })
+    const record = { ...info, hostId, workspaceId: info.workspaceId }
+    addThread(record, false)
+    showNewChat(record)
   }
   selectSession(info.id)
   void ensureSessionLoaded(info.id)
 }
 
 /** Why a chat cannot fork, or null: ACP has no stable fork, so other agents' chats go without (as in Orca). */
-export function forkUnavailableReason(s: Pick<Session, 'agent'>): string | null {
+export function forkUnavailableReason(s: Pick<ThreadRecord, 'agent'>): string | null {
   return isExternalAgentSession(s) ? t('Forking works in Claude threads only') : null
 }
 
 /** Why a thread cannot continue in the `claude` CLI right now, or null when it can. */
-export function continueInTerminalUnavailableReason(s: Pick<Session, 'agent' | 'status'>): string | null {
+export function continueInTerminalUnavailableReason(s: Pick<ThreadRecord, 'agent' | 'status'>): string | null {
   if (isExternalAgentSession(s)) return t('Claude only')
   if (isWorking(s)) return t('While it is idle')
   return null
@@ -324,7 +323,7 @@ export async function importThread(
     hostId
   )
   if (info.workspaceId !== null && !getThreads().some((s) => s.id === info.id)) {
-    addSession({ ...info, hostId, workspaceId: info.workspaceId, items: [], loaded: false }, false)
+    addThread({ ...info, hostId, workspaceId: info.workspaceId }, false)
   }
   return info.id
 }
@@ -369,11 +368,11 @@ export async function resumeTurn(sessionId: string, kind: Exclude<TurnResumeKind
   const target = session(sessionId)
   if (!target) return
   // Shown at once; the daemon's broadcast confirms (or the failure below reverts) it.
-  updateThreadRecord(sessionId, { status: 'working', turnStartedAt: Date.now() })
+  const resume = beginSend(sessionId, 'resume')
   try {
     await harnessRequest(HARNESS_METHODS.sessionResumeTurn, { sessionId, kind }, target.hostId)
   } catch (error) {
-    updateThreadRecord(sessionId, { status: target.status, turnStartedAt: null })
+    finishSend(sessionId, resume, 'not-sent')
     noteFailure(sessionId, t("Couldn't pick this thread back up"), error)
   }
 }

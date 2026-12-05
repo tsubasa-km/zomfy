@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { floatingWorkspaceId, type Session } from '@/session-store'
-import { useThreadsWith } from '@/features/threads'
+import { floatingWorkspaceId } from '@/session-store'
+import { useThreadsWith, type ThreadRecord } from '@/features/threads'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
 
@@ -22,7 +22,7 @@ export function useChatListCounts(): { total: number; matched: number } {
         where.set(w.id, `${project ? projectLabel(project) : ''} ${w.branch ?? ''} ${workspaceLabel(w)}`.toLowerCase())
       }
     }
-    const hit = (x: Session) => x.title.toLowerCase().includes(needle) || (where.get(x.workspaceId) ?? '').includes(needle)
+    const hit = (x: ThreadRecord) => x.title.toLowerCase().includes(needle) || (where.get(x.workspaceId) ?? '').includes(needle)
     // A chat counts as found when a chat under it is: the search shows it, with that one beneath.
     const childHit = new Set(threads.filter((x) => x.parentId && !x.archived && hit(x)).map((x) => x.parentId))
     const matched = listed.filter((x) => hit(x) || childHit.has(x.id))

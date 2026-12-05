@@ -312,20 +312,21 @@ async function live(): Promise<void> {
     });
   }
   // Applied again whenever the host reports its threads, until it reports one working for real.
-  // After a hot reload of session-store the app runs the newest copy (`?t=…`); patching the first
-  // copy would leave the window showing two states for one thread.
+  // Goes through the threads feature's API (features/threads/index.ts), as the app does. After a hot
+  // reload the app runs the newest copy of a module (`?t=…`); patching an older copy would leave the
+  // window showing two states for one thread, so the URL is the one the app loaded last.
   const script = `(async () => {
-    const copies = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => new URL(n).pathname === '/src/session-store.ts')
-    const m = await import(copies.at(-1) ?? '/src/session-store.ts')
+    const copies = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => new URL(n).pathname === '/src/features/threads/index.ts')
+    const m = await import(copies.at(-1) ?? '/src/features/threads/index.ts')
     const patches = ${JSON.stringify(patches)}
     const released = new Set()
     const apply = () => {
-      const s = m.getState()
-      const seeded = s.sessions.find((x) => patches[x.id])
+      const threads = m.getThreads()
+      const seeded = threads.find((x) => patches[x.id])
       if (!seeded) return 'no seeded threads'
       const host = seeded.hostId
       let changed = false
-      const list = s.sessions.filter((x) => x.hostId === host).map(({ items, loaded, hostId, ...info }) => {
+      const list = threads.filter((x) => x.hostId === host).map(({ hostId, ...info }) => {
         const patch = patches[info.id]
         if (!patch || released.has(info.id)) return info
         if (info.status === 'working' && info.turnStartedAt !== patch.turnStartedAt) { released.add(info.id); return info }
@@ -333,11 +334,11 @@ async function live(): Promise<void> {
         changed = true
         return { ...info, ...patch }
       })
-      if (changed) m.mergeSessions(host, list)
+      if (changed) m.applyThreadList(host, list)
       return 'ok'
     }
     window.__seedLive?.()
-    window.__seedLive = m.subscribeStore(() => queueMicrotask(apply))
+    window.__seedLive = m.subscribeThreads(() => queueMicrotask(apply))
     return apply()
   })()`;
   const result = spawnSync("bun", ["scripts/cdp.ts", "eval", script], {

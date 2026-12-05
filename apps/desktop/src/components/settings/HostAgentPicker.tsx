@@ -1,5 +1,6 @@
 import type { ChatAgentInfo } from '@zomfy/protocol'
-import { LOCAL_HOST, useStore, type HostEntry } from '@/session-store'
+import { useStore, type HostEntry } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { setSetting, useSetting } from '@/stores/settings-store'
 import { useChatAgents } from '@/lib/chat-agents'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'

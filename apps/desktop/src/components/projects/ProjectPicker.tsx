@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronsUpDown, Folder, FolderPlus, GitBranch, Plus } from 'lucide-react'
-import { useStore, type HostedProject, type HostId } from '@/session-store'
+import { useStore, type HostedProject } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'

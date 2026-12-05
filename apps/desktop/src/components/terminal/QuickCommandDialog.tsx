@@ -11,7 +11,8 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { saveQuickCommand } from '@/lib/quick-commands'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
 import { cn } from '@/lib/utils'
-import { allWorkspaces, useStore, type HostId } from '@/session-store'
+import { allWorkspaces, useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { t, tc } from '@/i18n/i18n'
 
 // Ported from Orca's TerminalQuickCommandDialog and its field components.

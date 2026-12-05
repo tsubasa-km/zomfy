@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
-import { allWorkspaces, markSeen, openEditorTab, useStore, type Session } from '@/session-store'
-import { useTranscript, useTranscriptLoaded } from '@/features/threads'
+import { allWorkspaces, markSeen, openEditorTab, useStore } from '@/session-store'
+import { useTranscript, useTranscriptLoaded, latestTurnEnd, type ThreadRecord } from '@/features/threads'
 import { usePendingApproval } from '@/components/thread-approval'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { projectOfSession } from '@/lib/session-project'
@@ -22,7 +22,6 @@ import {
 } from '@/chat-actions'
 import { addTodo } from '@/stores/inbox-store'
 import { chatAgentLabel, mentionsToPlainText } from '@zomfy/protocol'
-import { latestTurnEnd } from '@/chat-transcript'
 import { askInSideChat } from '@/side-chat-actions'
 import { NativeChatUsageLimitBanner } from '@/components/native-chat/NativeChatTurnRecovery'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
@@ -79,7 +78,7 @@ const TRANSCRIPT_COLUMN_CLASS = 'mx-auto flex w-full max-w-(--chat-content-max-w
 const isMac = navigator.userAgent.includes('Mac')
 
 /** `onSendToMain`: a side chat's hand-off of a message or selection to the main chat's composer. */
-export function ThreadView({ session, onSendToMain }: { session: Session; onSendToMain?: (text: string) => void }) {
+export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; onSendToMain?: (text: string) => void }) {
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const columnRef = useRef<HTMLDivElement>(null)

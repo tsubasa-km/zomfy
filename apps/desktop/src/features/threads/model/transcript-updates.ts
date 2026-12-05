@@ -1,3 +1,7 @@
+// What a streamed ACP session update does to a thread's transcript (plan steps L8, L8b): called by the
+// coordinator app/thread-events.ts for the daemon link's events; it writes only the threads' own
+// transcript store.
+
 import type * as acp from '@agentclientprotocol/sdk'
 import { WORKFLOW_META,
   CHAT_META,
@@ -5,19 +9,17 @@ import { WORKFLOW_META,
   chatAgentLabel,
   isChatAgentId,
   promptOrigin,
-  type ContextUsageMeta,
-  type TurnEndMeta,
   type PromptOrigin,
   type TurnResumeKind
 } from '@zomfy/protocol'
-import { updateTranscript, type ChatImage, type ThreadItem } from '@/session-store'
-import { getThreads, isTranscriptLoaded } from '@/features/threads'
+import type { ChatImage, ThreadItem } from './types'
+import { getThreads, isTranscriptLoaded } from './selectors'
+import { updateTranscript } from './thread-writes'
 import { stopOpenTools, updatedToolStatus } from '@/stopped-tools'
 import { turnEndMeta } from '@/turn-end-meta'
-import { patchChatSession } from '@/stores/chat-store'
 import { t } from '@/i18n/i18n'
 
-/** Folds one ACP session update into the window's transcript and chat state. */
+/** Folds one ACP session update into the window's transcript (a usage update is app/chat-usage-events'). */
 export function applyChatUpdate({ sessionId, update }: acp.SessionNotification): void {
   // A tab that has not replayed its transcript would get a fragment; load fills it in later.
   if (!getThreads().some((s) => s.id === sessionId && isTranscriptLoaded(s.id))) return
@@ -52,22 +54,6 @@ export function applyChatUpdate({ sessionId, update }: acp.SessionNotification):
         ...(update.content ? { output: toolOutputText(update.content), images: toolOutputImages(update.content) } : {})
       })
       break
-    case 'usage_update': {
-      const meta = contextUsageMeta(update._meta)
-      patchChatSession(sessionId, {
-        usage: {
-          used: update.used,
-          size: update.size,
-          costUsd: update.cost?.currency === 'USD' ? update.cost.amount : null,
-          estimated: meta?.estimated ?? true,
-          categories: meta?.categories ?? [],
-          items: meta?.items ?? [],
-          mcpTools: meta?.mcpTools ?? [],
-          memoryFiles: meta?.memoryFiles ?? []
-        }
-      })
-      break
-    }
     case 'plan':
       // An ACP plan is the whole list each time, as a TodoWrite call is; it reads as one.
       updateTranscript(sessionId, (items) => [
@@ -207,51 +193,6 @@ function metaString(meta: Record<string, unknown> | null | undefined, key: strin
   return typeof value === 'string' ? value : null
 }
 
-function contextUsageMeta(meta: Record<string, unknown> | null | undefined): ContextUsageMeta | null {
-  const value = meta?.[CHAT_META.contextUsage]
-  if (typeof value !== 'object' || value === null || !('estimated' in value) || !('categories' in value)) return null
-  const { estimated, categories } = value
-  if (typeof estimated !== 'boolean' || !Array.isArray(categories)) return null
-  const items = 'items' in value && Array.isArray(value.items) ? value.items : []
-  return {
-    estimated,
-    categories: categories.flatMap((c: unknown) =>
-      typeof c === 'object' && c !== null && 'name' in c && 'tokens' in c && typeof c.name === 'string' && typeof c.tokens === 'number'
-        ? [
-            {
-              name: c.name,
-              tokens: c.tokens,
-              ...('id' in c && typeof c.id === 'string' ? { id: c.id } : {}),
-              ...('kind' in c && (c.kind === 'used' || c.kind === 'free' || c.kind === 'buffer' || c.kind === 'deferred') ? { kind: c.kind } : {})
-            }
-          ]
-        : []
-    ),
-    mcpTools: ('mcpTools' in value && Array.isArray(value.mcpTools) ? value.mcpTools : []).flatMap((m: unknown) =>
-      typeof m === 'object' && m !== null && 'name' in m && 'server' in m && 'tokens' in m && typeof m.name === 'string' && typeof m.server === 'string' && typeof m.tokens === 'number'
-        ? [{ name: m.name, server: m.server, tokens: m.tokens, loaded: !('loaded' in m) || m.loaded !== false }]
-        : []
-    ),
-    memoryFiles: ('memoryFiles' in value && Array.isArray(value.memoryFiles) ? value.memoryFiles : []).flatMap((f: unknown) =>
-      typeof f === 'object' && f !== null && 'path' in f && 'tokens' in f && typeof f.path === 'string' && typeof f.tokens === 'number'
-        ? [{ path: f.path, type: 'type' in f && typeof f.type === 'string' ? f.type : '', tokens: f.tokens }]
-        : []
-    ),
-    items: items.flatMap((i: unknown) =>
-      typeof i === 'object' &&
-      i !== null &&
-      'kind' in i &&
-      'name' in i &&
-      'tokens' in i &&
-      (i.kind === 'skill' || i.kind === 'mcp' || i.kind === 'memory' || i.kind === 'agent') &&
-      typeof i.name === 'string' &&
-      typeof i.tokens === 'number'
-        ? [{ kind: i.kind, name: i.name, tokens: i.tokens }]
-        : []
-    )
-  }
-}
-
 function toolOutputImages(content: acp.ToolCallContent[]): ChatImage[] {
   return content.flatMap((part) =>
     part.type === 'content' && part.content.type === 'image' ? [{ mimeType: part.content.mimeType, data: part.content.data }] : []
@@ -262,19 +203,4 @@ function toolOutputText(content: acp.ToolCallContent[]): string {
   return content
     .map((part) => (part.type === 'content' && part.content.type === 'text' ? part.content.text : ''))
     .join('\n')
-}
-
-/**
- * How the chat's latest turn ended short, if it did and nothing came after: the newest item that
- * is not a status line ("Worked for 3s", warnings) is a notice carrying a turn end.
- */
-export function latestTurnEnd(items: readonly ThreadItem[]): TurnEndMeta | null {
-  for (let i = items.length - 1; i >= 0; i--) {
-    const item = items[i]
-    if (item.kind === 'compaction') continue
-    if (item.kind !== 'notice') return null
-    if (item.turnEnd) return item.turnEnd
-    if (item.severity === 'error') return null
-  }
-  return null
 }
