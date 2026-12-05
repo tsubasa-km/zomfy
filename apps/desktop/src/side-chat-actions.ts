@@ -29,7 +29,7 @@ export async function startSideChat(main: ThreadRecord, agent: ChatAgentId, cont
     // showNewChat makes it the workspace's active tab; a side chat has none, so the old one returns.
     const activeTab = getState().activeSessionByWorkspace[folderId]
     addThread(record, false)
-    showNewChat(record)
+    showNewChat(record, folderId)
     if (activeTab) selectTab(folderId, activeTab)
   }
   if (previous) closeSession(previous.id)

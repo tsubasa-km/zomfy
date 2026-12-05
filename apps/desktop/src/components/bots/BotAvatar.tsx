@@ -1,5 +1,5 @@
 import type { Bot } from '@zomfy/protocol'
-import type { BotActivity } from '@/lib/bot-state'
+import { type BotActivity } from '@/lib/bot-threads'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 

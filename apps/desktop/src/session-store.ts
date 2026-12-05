@@ -40,7 +40,6 @@ import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
 import { startTabSet, workspaceSet } from '@/lib/pane-context'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
-import type { ThreadRecord } from '@/features/threads'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
@@ -534,13 +533,14 @@ export function showQuickStart(): void {
 // ── Sessions ─────────────────────────────────────────────────────────────
 
 /**
- * A chat this window just started (features/threads has added it): with `focus` it gets a tab, in
- * front; without, it only joins the sidebar. A side chat lives in its main chat's drawer and never has a tab.
+ * A chat this window just started (features/threads has added it), in folder `folderId`: with `focus`
+ * it gets a tab, in front; without, it only joins the sidebar. A side chat lives in its main chat's
+ * drawer and never has a tab.
  */
-export function showNewChat(chat: Pick<ThreadRecord, 'id' | 'workspaceId' | 'sideOf'>, focus = true): void {
+export function showNewChat(chat: { id: string; sideOf?: string }, folderId: string, focus = true): void {
   if (!focus || chat.sideOf) return
   showChat(chat.id)
-  set(withTabFocus(state, chat.workspaceId, chat.id))
+  set(withTabFocus(state, folderId, chat.id))
 }
 
 let sessionPickHandler: ((sessionId: string) => void) | null = null

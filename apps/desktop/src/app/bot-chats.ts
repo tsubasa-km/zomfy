@@ -6,7 +6,7 @@ import type { Bot } from '@zomfy/protocol'
 import { openEditorTab } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { getThread, getThreads, subscribeThreads, ensureSessionLoaded } from '@/features/threads'
-import { botChats } from '@/lib/bot-state'
+import { botChats } from '@/lib/bot-threads'
 import { createBotChat } from '@/stores/bots-store'
 import { closeSettings } from '@/stores/app-overlay-store'
 

@@ -10,6 +10,7 @@ export {
   latestTurnEnd,
   placeOfThread,
   projectOfThread,
+  projectOfThreadIn,
   threadOfInfo,
   subscribeThreads,
   threadsInFolder,
