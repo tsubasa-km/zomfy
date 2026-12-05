@@ -19,7 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
 import { allWorkspaces, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { useThreads, type ThreadRecord } from '@/features/threads'
+import { placeOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'
 
@@ -215,13 +215,14 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
     return (id: string) => names.get(id) ?? ''
   }, [hosts])
   // This workspace's first, then the newest.
-  const order = <T extends { workspaceId: string; createdAt: number }>(list: T[]) =>
+  const here = placeOfThread(session).folderId
+  const order = <T extends { createdAt: number }>(list: T[], folderOf: (item: T) => string) =>
     list
-      .toSorted((a, b) => Number(b.workspaceId === session.workspaceId) - Number(a.workspaceId === session.workspaceId) || b.createdAt - a.createdAt)
+      .toSorted((a, b) => Number(folderOf(b) === here) - Number(folderOf(a) === here) || b.createdAt - a.createdAt)
       .slice(0, MENU_LIMIT)
-  const chats = order(others)
+  const chats = order(others, (chat) => placeOfThread(chat).folderId)
   // Run terminals under code blocks count too; often they are the only ones open.
-  const shells = order(terminals)
+  const shells = order(terminals, (terminal) => terminal.workspaceId)
   const attach = (run: () => Promise<void>) => void run().catch(() => undefined)
 
   return (
@@ -237,7 +238,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
           {chats.map((chat) => (
             <DropdownMenuItem key={chat.id} data-attach-chat={chat.id} onSelect={() => mentionThread(session, chat.id)}>
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{workspaceName(chat.workspaceId)}</span>
+              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{workspaceName(placeOfThread(chat).folderId)}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuSubContent>

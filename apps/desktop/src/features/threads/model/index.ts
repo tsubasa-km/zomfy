@@ -10,6 +10,7 @@ export {
   useThread,
   useThreads,
   useThreadsInFolder,
+  useThreadFolderBelow,
   useThreadsWith,
   useTranscript,
   useTranscriptLoaded,

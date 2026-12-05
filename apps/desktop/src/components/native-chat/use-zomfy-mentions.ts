@@ -3,7 +3,7 @@ import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allWorkspaces, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { useThreads } from '@/features/threads'
+import { placeOfThread, useThreads } from '@/features/threads'
 import type { ZomfySources } from './composer-menu-items'
 import { useMentionWorkflows } from './use-mention-workflows'
 
@@ -57,9 +57,9 @@ export function useZomfyMentions({
     const inProject = new Set(workspaces.filter((w) => projectId && w.projectId === projectId).map((w) => w.id))
     const threads = sessions
       .filter((s) => s.id !== sessionId && !s.sideOf && !s.archived)
-      .toSorted((a, b) => Number(inProject.has(b.workspaceId)) - Number(inProject.has(a.workspaceId)) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
+      .toSorted((a, b) => Number(inProject.has(placeOfThread(b).folderId)) - Number(inProject.has(placeOfThread(a).folderId)) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
       .slice(0, MAX_THREADS)
-      .map((s) => ({ id: s.id, title: s.title, place: placeOf.get(s.workspaceId) ?? '' }))
+      .map((s) => ({ id: s.id, title: s.title, place: placeOf.get(placeOfThread(s).folderId) ?? '' }))
     const trees = workspaces.filter((w) => projectId && w.projectId === projectId && w.hostId === hostId)
     const worktrees = trees.map((w) => ({ id: w.id, name: w.displayName || w.name, branch: w.branch }))
     const checkedOut = new Map(trees.filter((w) => w.branch).map((w) => [w.branch!, w.displayName || w.name]))

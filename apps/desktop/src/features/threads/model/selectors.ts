@@ -6,7 +6,7 @@
 // (lib/thread-overlay).
 
 import { useRef, useSyncExternalStore } from 'react'
-import { allWorkspaces, getState, subscribeStore, type StoreState } from '@/session-store'
+import { allWorkspaces, getState, subscribeStore, useStore, type StoreState } from '@/session-store'
 import type { ProjectRef } from '@/features/projects'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
@@ -16,6 +16,7 @@ import { getTranscriptEntry, getTranscriptItems, subscribeTranscripts, useTransc
 import type { ThreadItem, ThreadRecord } from './types'
 import { projectOf } from './thread-project'
 import { isThreadInFolder } from './thread-place'
+import { chatFolderBelow } from '@/lib/link-targets'
 
 // Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
 const shownThread = new WeakMap<ThreadRecord, { pending?: PendingSend; overlay?: ThreadOverlay; thread: ThreadRecord }>()
@@ -75,6 +76,14 @@ export function threadsInFolder(folderId: string): ThreadRecord[] {
 /** Subscribes to the threads in folder `folderId`; a new list only when one of them changed. */
 export function useThreadsInFolder(folderId: string): ThreadRecord[] {
   return useThreads((threads) => threads.filter((thread) => isThreadInFolder(thread, folderId)), shallowEqual)
+}
+
+/**
+ * Where the thread runs below its folder's root, `/` between parts; null at the root itself
+ * (docs/specs/import-keeps-its-folder.md).
+ */
+export function useThreadFolderBelow(thread: ThreadRecord): string | null {
+  return useStore((s) => chatFolderBelow(thread.cwd, allWorkspaces(s).find((w) => w.id === thread.workspaceId)?.path))
 }
 
 export function getThread(id: string): ThreadRecord | undefined {
