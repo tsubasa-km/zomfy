@@ -4,7 +4,7 @@ title: "Panes and windows (as-is): how a split area finds its workspace"
 description: "Map of the desktop's split areas, tabs, right sidebars, + menu and pins, pop-out windows and the floating panel at development 7228b398: where a pane's workspace is worked out from its front tab (resolvePaneContext and the sets), how layouts are stored, how windows are made, and every file that reads the pane's or the window's workspace, with counts."
 status: stable
 tags: [refactoring, desktop, panes, tabs, windows, as-is]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 sources:
   - { id: decision, resource: "/decisions/projects-open-as-panes.md", title: "Decision: projects open as panes" }
   - { id: spec-panes, resource: "/specs/panes-as-workspaces.md", title: "Spec: a split pane shows one workspace's tabs at a time" }
@@ -178,6 +178,50 @@ from going deeper; the readers table above is the fuller measure of what follows
 `tests/panes-as-workspaces.test.ts`, `pane-sidebars.test.ts`, `pane-tree.test.ts`, `new-tab-pins.test.ts`
 and `new-window-target.test.ts` in `apps/desktop`. The replay baseline (`tests/baseline/desktop-replay.scenario.ts`)
 covers threads and runs, not panes.
+
+# The window's front workspace (plan leaf A1)
+
+Measured on `refactor/integration` at `3ae6700d`, after P9 (`grep -rnw activeWorkspaceId apps/desktop/src`):
+36 reads in 26 files outside session-store, and 43 inside it. session-store writes it whenever a tab
+comes to the front (`withTabFocus`, through `workspace-tab-model`'s `syncWorkspaceFocus`), so every reader
+follows the focused pane's front tab, or the floating panel's while it is in front. Each reader means one
+of three things by it:
+
+| Meaning | Replacement (leaf A2) |
+|---|---|
+| **S: what is on screen**: the front tab or thread, or the folder it is in | `frontTab()` / `useFrontTab()`: the focused pane's front tab (the floating panel's while it is in front), with its id and folder |
+| **F: where something new goes**: a default place for a dialog, a link, a new item | `focusedPaneToolsFolder()` (P8c): the focused pane's tools' folder |
+| **B: the window's own bookkeeping**: the writer, pop-out windows, the old pane tree | none: each goes with the leaf named |
+
+| Reader | Reads it for | Meaning | Goes with |
+|---|---|---|---|
+| `agent-notifications.ts:18` | whether a finished thread's folder is the one on screen (no toast then) | S (folder) | A3 |
+| `App.tsx:78` | the front tab changed: leave the pages beside the sidebar | S (tab) | A3 |
+| `components/sidebar/SessionRow.tsx:44,45,113` | the row of the thread on screen (open mark, keyboard) | S (tab) | A3 |
+| `components/sidebar/SidebarNav.tsx:217` | whether the New thread tab is on screen | S (tab) | A3 |
+| `components/native-chat/native-chat-commands.ts:22` | the chat tab a chat command acts on | S (tab) | A3 |
+| `lib/workspace-navigation.ts:55` | the thread on screen, to jump to the next one needing the person | S (tab) | A3 |
+| `components/inbox/InboxPanel.tsx:279` | the tab on screen as a todo's link | S (tab) | A3 |
+| `components/status-bar/status-bar-segments.tsx:71,133`, `components/status-bar/UsageLimitsSegment.tsx:17` | the branch, host and usage of the folder on screen | S (folder) | A3 |
+| `components/CommandPalette.tsx:30,81` | marks the workspace on screen in the list | S (folder) | A3 |
+| `components/sidebar/WorkspaceBoard.tsx:202,233`, `components/sidebar/WorkspaceCard.tsx:120` | the board card on screen; the anchor of a range selection | S (folder) | A3 |
+| `components/automations/AutomationsPage.tsx:66,197` | a new automation's default folder; where a manual run goes | F | A3 |
+| `components/import/ImportDialog.tsx:49` | the import's default folder | F | A3 |
+| `components/sidebar/AddRepoDialog.tsx:47,48` | the default host for a new project | F | A3 |
+| `components/skills/SkillsPage.tsx:47` | the host whose skills show first | F | A3 |
+| `components/tasks/TasksPage.tsx:60` | a new task's default folder | F | A3 |
+| `lib/link-routing.ts:117,132` | the folder a link with none of its own opens in | F | A3 |
+| `lib/project-dialogs.ts:87`, `lib/ssh-connections.ts:19`, `lib/workflows-entry.ts:12` | a dialog's default folder or project | F | A3 |
+| `lib/workspace-navigation.ts:43,66` | stepping to the next workspace; the keyboard's target outside the panes | F | A3 |
+| `app/pane-projects.ts:151` | a pop-out window's folder for the keyboard | B | W4 |
+| `components/WorkspaceWindow.tsx:61` | a pop-out window puts its folder in front | B | W4 |
+| `components/pane-drop.ts:39` | the target of the old pane tree's drop (`paneTree`, `columns`) | B | W3b |
+| `components/tab-layout/workspace-tab-model.ts:238` | the writer's guard (a window with no tab has no front workspace) | B | A4 |
+| session-store (43 reads) | writing it (`withTabFocus`, `selectTab`, `setActiveWorkspace`), the old pane tree (`openPaneColumn`, `placeInColumns`, `placePaneBeside`, `swapPanePlaces`, `currentPanes`, `setPoppedOut`), hosts coming and going (`updateHarnessState`, `removeHostEntry`, `restoredHosts`), the sidebar's workspace (`sidebarWorkspaceId`), saving it (`publish`) | B | A4, W3b |
+
+A reader in group S may differ from `useFrontTab()` in one corner today: with no tab in front, the
+window's front workspace is null, and so is the front tab; with the floating panel in front, both are the
+panel's. A3 checks each such corner on the replay and panes baselines before moving the reader.
 
 # How it was measured
 
