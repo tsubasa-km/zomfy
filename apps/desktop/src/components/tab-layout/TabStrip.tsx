@@ -14,6 +14,7 @@ import { QuickCommandsButton } from '@/components/terminal/QuickCommandsButton'
 import { TabItem } from './TabItem'
 import { closeGroup } from './tab-group-commands'
 import type { WorkspaceTab } from './workspace-tab-model'
+import type { PaneValue } from './PaneContext'
 import { t } from '@/i18n/i18n'
 
 // Orca's tab-bar-surface.tsx + tab-strip-overflow-navigation.ts: tabs keep one fixed width, and
@@ -118,26 +119,22 @@ function PaneActionsMenu({ onCloseGroup }: { onCloseGroup: () => void }) {
 }
 
 export function TabStrip({
-  workspaceId,
-  context,
-  groupId,
+  pane,
   tabs,
   activeId,
   isFocused,
   hasSplit,
   trailing
 }: {
-  /** The tab layout's workspace argument (WINDOW_TABS for the main window). */
-  workspaceId: string
-  /** The workspace the pane works in, null for none (docs/specs/panes-as-workspaces.md). */
-  context: string | null
-  groupId: string
+  /** What the pane's tools act on (PaneContext.tsx). */
+  pane: PaneValue
   tabs: WorkspaceTab[]
   activeId: string | null
   isFocused: boolean
   hasSplit: boolean
   trailing?: React.ReactNode
 }) {
+  const { layoutKey: workspaceId, groupId } = pane
   const { ref, overflow, scrollBy } = useStripOverflow(tabs.length)
   // Read by the tabs when clicked or right-clicked, so a change to one tab does not redraw the others.
   const groupTabs = useRef(tabs)
@@ -183,9 +180,9 @@ export function TabStrip({
           sidebar's toggle) stay in reach; but only after the tabs have scrolled down to their
           minimum, so a long row of tabs never clips a button in half. */}
       <div className="flex min-w-0 shrink-[0.001] items-stretch overflow-hidden">
-        <NewTabMenu layoutKey={workspaceId} workspaceId={context} groupId={groupId} />
-        <PinnedTabButtons layoutKey={workspaceId} workspaceId={context} groupId={groupId} />
-        {context && <QuickCommandsButton workspaceId={context} />}
+        <NewTabMenu pane={pane} />
+        <PinnedTabButtons pane={pane} />
+        {pane.toolsFolder && <QuickCommandsButton workspaceId={pane.toolsFolder} />}
       </div>
       <div className="min-w-0 flex-1" />
       {hasSplit && (

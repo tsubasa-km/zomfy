@@ -1,15 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronRight, FilePlus, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
+import { Bot, ChevronRight, FilePlus, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, SquareTerminal } from 'lucide-react'
 import { allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
-import { toast } from 'sonner'
-import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
-import { useAllHostSettings } from '@/stores/host-settings-store'
-import { sortedHosts } from '@/components/settings/HostsPane'
-import { openSshConnectionsDialog } from '@/lib/ssh-connections'
 import { loadDetectedAgents } from '@/lib/detected-agents'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
-import { cascadeKey, cascadeNodes, defaultShellFirst, pushRecent, searchRows, type CascadeLevel, type PickNode, type PickRow, type PickScope } from '@/lib/new-tab-pick'
+import { cascadeKey, cascadeNodes, pushRecent, searchRows, type CascadeLevel, type PickRow, type PickScope } from '@/lib/new-tab-pick'
 import { cn } from '@/lib/utils'
 import { createExternalStore } from '@/stores/external-store'
 import { looksLikeSearchQuery, normalizeAddress } from '@/stores/browser-tab-store'
@@ -18,22 +13,20 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { FileIcon } from '@/components/FileIcon'
 import { requestAgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { HostIcon, ShellIcon } from '@/components/terminal/ShellIcon'
 import { TabKindIcon } from './TabKindIcon'
 import { focusGroup } from './tab-group-commands'
 import { matchFiles, workspaceFiles } from './workspace-file-index'
-import { activateTab, newTerminalTab, openBrowserTab, tabTitle, useWorkspaceTabs } from './workspace-tab-model'
-import { requestNewTerminal } from './NewTabDialogs'
+import { activateTab, openBrowserTab, tabTitle, useWorkspaceTabs } from './workspace-tab-model'
+import type { PaneValue } from './PaneContext'
 import { Marked } from './MarkedText'
+import { leaf, useTerminalBranch, type Node } from './new-tab-terminal'
 import {
   toggleNewTabPin,
   useBrowserItems,
   useChatItems,
-  useCommandItems,
   useNewThreadItem,
   useNewTabPins,
   usePanelItems,
-  useSshItems,
   useTuiAgentItems,
   useWorkflowItems,
   type NewTabItem
@@ -70,89 +63,7 @@ const recentItems = createExternalStore<string[]>(readRecent(), (list) => {
 })
 
 // ── Items ────────────────────────────────────────────────────────────────
-
-/** A node of the tree: an item to run, or a branch with an icon of its own. */
-type Node = PickNode<NewTabItem> & { icon?: React.ReactNode }
-
-const leaf = (item: NewTabItem, id = item.id, label = item.label): Node => ({ id, label, entry: item })
-
-const failedTerminal = (error: unknown) =>
-  toast.error(t("Couldn't open a terminal"), { description: error instanceof Error ? error.message : String(error) })
-
-/**
- * The Terminal branch (docs/specs/panes-as-workspaces.md): each connected host's shells, the default
- * first (a branch per host when there are several, the pane's host first), then the quick commands,
- * the SSH logins, `SSH connections…` and `Other folder…`. A shell opens in the pane's workspace when
- * it is on that host, else in the host's default folder. `defaultShell` is the pane's host's default.
- */
-function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaultShell: Node | null } {
-  const hosts = useStore((s) => s.hosts)
-  const workspaces = useStore((s) => allWorkspaces(s))
-  const paneHost = workspaces.find((w) => w.id === workspaceId)?.hostId ?? null
-  const connected = useMemo(() => {
-    const list = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
-    return paneHost ? [...list.filter((h) => h.id === paneHost), ...list.filter((h) => h.id !== paneHost)] : list
-  }, [hosts, paneHost])
-  const settings = useAllHostSettings(connected.map((h) => h.id))
-  const commands = useCommandItems(workspaceId)
-  const ssh = useSshItems(workspaceId)
-  return useMemo(() => {
-    const several = connected.length > 1
-    let defaultShell: Node | null = null
-    const hostNodes: Node[] = []
-    for (const host of connected) {
-      const folder = host.id === paneHost && workspaceId ? workspaceId : defaultTerminalWorkspace(workspaces, host.id, workspaceId)
-      if (!folder || host.shells.length === 0) continue
-      const theDefault: boolean = !defaultShell && (host.id === paneHost || !paneHost)
-      const shells: Node[] = defaultShellFirst(host.shells, settings[host.id]?.defaultShellId).map((shell, at): Node => {
-        // The pane's host's default shell is the default terminal; every other row pins its own host and shell.
-        const pin: string = theDefault && at === 0 ? DEFAULT_SHELL_PIN : shellPin(host.id, shell.id)
-        return leaf(
-          {
-            pin,
-            id: pin,
-            scope: 'terminal',
-            keywords: `terminal shell ${shell.label} ${host.label}`,
-            icon: <ShellIcon shellId={shell.id} label={shell.label} />,
-            label: several ? `${shell.label} · ${host.label}` : shell.label,
-            run: () => void newTerminalTab(folder, shell.id).catch(failedTerminal)
-          },
-          pin,
-          shell.label
-        )
-      })
-      if (theDefault) defaultShell = shells[0]!
-      if (several) hostNodes.push({ id: `host:${host.id}`, label: host.label, icon: <HostIcon hostId={host.id} platform={host.harness?.host.platform} />, children: shells })
-      else hostNodes.push(...shells)
-    }
-    const rest: Node[] = [...commands, ...ssh].map((item) => leaf(item))
-    if (workspaceId) {
-      rest.push(
-        leaf({
-          pin: 'ssh-connections',
-          id: 'ssh-connections',
-          scope: 'terminal',
-          keywords: 'ssh connections remote',
-          icon: <Server className="size-4" />,
-          label: t('SSH connections…'),
-          run: () => openSshConnectionsDialog(workspaceId)
-        })
-      )
-    }
-    rest.push(
-      leaf({
-        pin: 'terminal-dialog',
-        id: 'terminal-dialog',
-        scope: 'terminal',
-        keywords: 'new terminal other folder host shell dialog',
-        icon: <FolderOpen className="size-4" />,
-        label: t('Other folder…'),
-        run: () => requestNewTerminal(workspaceId)
-      })
-    )
-    return { branch: [...hostNodes, ...rest], defaultShell }
-  }, [connected, settings, workspaces, paneHost, workspaceId, commands, ssh])
-}
+/** A node of the tree and the Terminal branch: new-tab-terminal.tsx. */
 
 /** Every leaf under `nodes`, at any depth. */
 function leavesOf(nodes: readonly Node[]): NewTabItem[] {
@@ -731,7 +642,8 @@ function QuickPick({
   )
 }
 
-export function NewTabMenu({ layoutKey, workspaceId, groupId }: { layoutKey: string; workspaceId: string | null; groupId: string }) {
+export function NewTabMenu({ pane }: { pane: PaneValue }) {
+  const { layoutKey, toolsFolder: workspaceId, groupId } = pane
   const [open, setOpen] = useState(false)
   return (
     <Popover

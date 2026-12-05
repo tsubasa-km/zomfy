@@ -8,13 +8,14 @@ import { focusGroup } from './tab-group-commands'
 import { usePinnedLeaves } from './NewTabMenu'
 import { unpinNewTabItem, type NewTabItem } from './new-tab-items'
 import { t } from '@/i18n/i18n'
+import type { PaneValue } from './PaneContext'
 
 // The "+" menu's pinned leaves as buttons beside it, in pin order (docs/specs/panes-as-workspaces.md,
 // "Pins: any leaf"). Each runs its exact leaf for the pane's workspace; a pin whose target is not
 // there now shows greyed with its kind's icon, and stays until unpinned.
 
 /** `layoutKey` is the tab layout's workspace argument; `workspaceId` the pane's, null for none. */
-type Props = { layoutKey: string; workspaceId: string | null; groupId: string }
+type Props = { pane: PaneValue }
 
 const SHELL_NAMES: Record<string, string> = { pwsh: 'PowerShell 7', powershell: 'Windows PowerShell', cmd: 'Command Prompt', 'git-bash': 'Git Bash' }
 
@@ -92,7 +93,8 @@ function PinnedButton({ layoutKey, groupId, pin, item }: { layoutKey: string; gr
   )
 }
 
-export function PinnedTabButtons({ layoutKey, workspaceId, groupId }: Props) {
+export function PinnedTabButtons({ pane }: Props) {
+  const { layoutKey, toolsFolder: workspaceId, groupId } = pane
   const pinned = usePinnedLeaves(workspaceId)
   return (
     <>

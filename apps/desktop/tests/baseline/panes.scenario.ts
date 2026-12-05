@@ -229,7 +229,7 @@ function panes() {
       focused: leaf.props.isFocused,
       tabs: (leaf.props.tabs as { id: string }[]).map((t) => t.id),
       active: leaf.props.activeId,
-      context: strip.props.context,
+      context: (strip.props.pane as { toolsFolder: string | null }).toolsFolder,
       shown: (strip.props.tabs as { id: string }[]).map((t) => t.id),
       sidebar: sidebar ? sidebar.props.workspaceId : null,
       empty: empty ? empty.props.workspaceId : find(pane, 'WindowEmptyPane') ? 'window' : null,

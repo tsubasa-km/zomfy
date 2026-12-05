@@ -5,6 +5,7 @@ import { createExternalStore } from '@/stores/external-store'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { contextOfSet, NO_PROJECT_SET, paneTabSet, resolvePaneContext, workspaceSet } from '@/lib/pane-context'
 import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
+import type { ProjectRef } from '@/features/projects'
 
 // The set a split pane shows and the workspace it works in (docs/specs/panes-as-workspaces.md): the
 // set of the tab it has in front (a project's workspace, or no project), else the last one it had.
@@ -85,6 +86,40 @@ export function usePaneSet(
   )
   const context = scope === WINDOW_TABS ? contextOfSet(set) : set
   return useMemo(() => ({ set, context, shown }), [set, context, shown])
+}
+
+/**
+ * What a pane's tools act on, as one value (docs/refactor/plan/project-panes.md, leaf P3): the layout and
+ * group it is, its project, the folder its tools use and the set it shows. Today it is worked out from the
+ * pane's tabs (usePaneSet); leaf P6c stores the project instead and keeps this shape.
+ */
+export interface PaneValue {
+  /** The tab layout's workspace argument (WINDOW_TABS for the main window). */
+  layoutKey: string
+  groupId: string
+  /** The project of the folder the tools use; null for none or no project. */
+  project: ProjectRef | null
+  /** The folder (workspace id) the pane's `+`, pins, commands and sidebar act on; null for none. */
+  toolsFolder: string | null
+  /** The set the pane shows: a workspace id, NO_PROJECT_SET, or null. */
+  set: string | null
+}
+
+/** The pane's value and the tabs it shows (docs/specs/panes-as-workspaces.md until project panes are built). */
+export function usePane(
+  layoutKey: string,
+  groupId: string,
+  tabs: WorkspaceTab[],
+  activeId: string | null
+): { pane: PaneValue; shown: WorkspaceTab[] } {
+  const { set, context, shown } = usePaneSet(layoutKey, groupId, tabs, activeId)
+  const hostId = useStore((s) => (context ? (allWorkspaces(s).find((w) => w.id === context)?.hostId ?? null) : null))
+  const projectId = useStore((s) => (context ? (allWorkspaces(s).find((w) => w.id === context)?.projectId ?? null) : null))
+  const pane = useMemo<PaneValue>(
+    () => ({ layoutKey, groupId, project: hostId && projectId ? { hostId, projectId } : null, toolsFolder: context, set }),
+    [layoutKey, groupId, hostId, projectId, context, set]
+  )
+  return { pane, shown }
 }
 
 /** The set each pane of the window shows (a workspace id or NO_PROJECT_SET), by group id, for the sidebar's open-project marks. */

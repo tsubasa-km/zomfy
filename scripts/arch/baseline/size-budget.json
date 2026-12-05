@@ -14,7 +14,7 @@
   "apps/desktop/src/components/sidebar/NewWorkspaceDialog.tsx": 451,
   "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 518,
   "apps/desktop/src/components/skills/SkillsPage.tsx": 409,
-  "apps/desktop/src/components/tab-layout/NewTabMenu.tsx": 768,
+  "apps/desktop/src/components/tab-layout/NewTabMenu.tsx": 680,
   "apps/desktop/src/components/tab-layout/ToolDrawer.tsx": 636,
   "apps/desktop/src/components/workflows/WorkflowInspector.tsx": 610,
   "apps/desktop/src/components/workflows/WorkflowsPage.tsx": 1002,
