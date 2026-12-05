@@ -41,6 +41,20 @@
       "count": 1,
       "decision": "docs/decisions/projects-open-as-panes.md",
       "reason": "The person accepted R12 on 2026-12-05 (follow-up decisions) starting from the 1 file the project panes plan measured; it goes to 0 at plan leaf W1."
+    },
+    {
+      "rule": "TP1-thread-place-only-in-threads",
+      "initial": true,
+      "count": 43,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted TP1 on 2026-12-05 starting from the 43 files the thread place plan measured, to go down as readers move behind the threads feature (plan step E3)."
+    },
+    {
+      "rule": "TP2-thread-project-only-from-threads",
+      "initial": true,
+      "count": 3,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted TP2 on 2026-12-05 starting from the 3 files the thread place plan measured; projectOfSession is deleted at plan step E3."
     }
   ]
 }

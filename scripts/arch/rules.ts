@@ -6,7 +6,7 @@
 //   bun scripts/arch/rules.ts --update   rewrite the baseline from today's code (after fixing violations)
 //
 // Module rules come from .dependency-cruiser.cjs; rules about identifiers and syntax from
-// scripts/arch/source-rules.ts.
+// scripts/arch/source-rules.ts; rules that need types from scripts/arch/type-rules.ts.
 //
 // The baseline is scripts/arch/baseline/dependency-rules.json: per rule, its severity and the sorted list
 // of known violations ("from -> to" for module rules, "path" or "path: detail" for source rules). It only
@@ -19,6 +19,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { createRequire } from 'node:module'
 import { SOURCE_RULES, parse, type Severity } from './source-rules.ts'
+import { TYPE_RULES, typeRuleKeys } from './type-rules.ts'
 import { readApprovals, readRulesBaseline, unapprovedRaises, type RulesBaseline } from './ratchet.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
@@ -109,17 +110,29 @@ function sourceViolations(): Violation[] {
   return out
 }
 
+function typeViolations(): Violation[] {
+  const isSource = (path: string) => /\.tsx?$/.test(path) && !/\.d\.ts$/.test(path) && !TEST_FILE.test(path)
+  return typeRuleKeys(ROOT, isSource).map(({ rule, key }) => ({
+    rule: rule.name,
+    key,
+    severity: rule.severity,
+    message: `${key}
+      fix: ${rule.comment}`,
+  }))
+}
+
 function ruleSeverities(): Map<string, Severity> {
   return new Map<string, Severity>([
     ...loadConfig().map((r): [string, Severity] => [r.name, r.severity === 'error' ? 'error' : 'warn']),
     ...SOURCE_RULES.map((r): [string, Severity] => [r.name, r.severity]),
+    ...TYPE_RULES.map((r): [string, Severity] => [r.name, r.severity]),
   ])
 }
 
 function main() {
   const started = performance.now()
   const update = process.argv.includes('--update')
-  const violations = [...moduleViolations(), ...sourceViolations()]
+  const violations = [...moduleViolations(), ...sourceViolations(), ...typeViolations()]
   const severities = ruleSeverities()
   const names = [...severities.keys()]
 
