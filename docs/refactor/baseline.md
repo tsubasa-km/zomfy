@@ -1,10 +1,10 @@
 ---
 type: Research
 title: "Refactor baseline: characterization tests"
-description: "Phase 0: the golden-master suites that pin today's behaviour of the desktop stores and selectors and of the daemon's protocol stream, how to run and update them, and the deliberate breaks each one caught."
+description: "Phase 0: the golden-master suites that pin today's behaviour of the desktop stores and selectors, of the window's split panes, and of the daemon's protocol stream, how to run and update them, and the deliberate breaks each one caught."
 status: stable
 tags: [refactoring, testing, baseline]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-03T12:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-05T18:00:00Z" }
 ---
 
 # Refactor baseline (phase 0)
@@ -22,6 +22,7 @@ in that feature's commit, never in a refactor step.
 |---|---|---|---|
 | 1. Desktop store replay | the stores' state and the requests the window makes, after each step of a scripted daemon conversation | `apps/desktop/tests/baseline/desktop-replay.scenario.ts` (+ `fake-daemon.ts`, `normalise.ts`, `browser-globals.ts`) | `bun test` in `apps/desktop`, through `tests/desktop-baseline.test.ts` |
 | 2. Desktop selectors | what the sidebar, tabs and page switcher read from those states | same scenario, the `— selectors` snapshots | same |
+| 4. Panes | what each split pane of the window hands its strip, sidebar, drawer and empty pane (its context, the tabs it shows), the tab layout, the window's "current workspace" readers and the requests, after each step on two hosts | `apps/desktop/tests/baseline/panes.scenario.ts` | `bun test` in `apps/desktop`, through `tests/panes-baseline.test.ts` |
 | 3. Daemon protocol stream | every message the daemon sends a connected client in scripted scenarios with the fake ACP agent | `packages/daemon/src/protocol-stream.scenario.ts` | `bun test` in `packages/daemon`, through `src/protocol-stream.test.ts` |
 
 # How to run and update
@@ -33,10 +34,12 @@ cd packages/daemon && bun test
 
 # one suite alone, with readable diffs
 cd apps/desktop && ZOMFY_BASELINE=1 bun test ./tests/baseline/desktop-replay.scenario.ts
+cd apps/desktop && ZOMFY_BASELINE=1 bun test ./tests/baseline/panes.scenario.ts
 cd packages/daemon && bun test ./src/protocol-stream.test.ts
 
 # rewrite the snapshots (only for a behaviour change that has its own spec)
 cd apps/desktop && BASELINE_UPDATE=1 bun test ./tests/desktop-baseline.test.ts
+cd apps/desktop && BASELINE_UPDATE=1 bun test ./tests/panes-baseline.test.ts
 cd packages/daemon && BASELINE_UPDATE=1 bun test ./src/protocol-stream.test.ts
 ```
 
@@ -177,11 +180,60 @@ quiet and until each thread's last recorded `seq` reached the client. Workflow p
 D4 was missed while the snapshot held only `stream` and `broadcasts` (two orders, nothing across
 them); `order` was added for it. D3 was also re-run independently before commit.
 
+# Suite 4: panes
+
+Added for the [project panes plan](plan/project-panes.md) (leaf P0), before any of its steps.
+
+## How it drives the real path
+
+Two fake daemons: this computer (projects app with a worktree, docs, a quick-thread folder) and a
+WSL host (an app checkout), the second reached through a stand-in for the desktop app's
+`start_wsl_daemon`. The real `WorkspaceTabs` and `TabGroupPane` run under a stand-in hook dispatcher
+that answers stores with their snapshot and runs effects after each render (cleanups are not run), with
+no DOM: the scenario reads the elements they return and records, per pane, the props handed to
+`TabStrip` (`context`, the tabs shown), `PaneSidebar`, `ToolDrawer` and `EmptyPane`. A pin is run the way
+its button runs it: `usePinnedLeaves(context)`, then the leaf's `run`.
+
+## Steps and what each pins
+
+| Step | Does | Pins today's |
+|---|---|---|
+| 01–04 | connect; open an app thread, a docs thread, the app thread again in one pane | a pane following its front tab's workspace and hiding the other set |
+| 05 | split the docs thread to the right | two panes, each with its own context and sidebar |
+| 06 | default terminal pin in the app pane | the shell request (`workspaceId: w1`) and the new tab in the pane |
+| 07 | connect WSL; its shell pin in the app pane | the request to WSL (`w9`) and the pane turning to the WSL folder (problem 1 of the [decision](../decisions/projects-open-as-panes.md)) |
+| 08 | a browser tab in front | the pane keeping its last set |
+| 09–10 | a quick thread; the New thread tab from docs, then with No project | the no-project set, the New thread tab's set |
+| 11–11b | preview a worktree thread; the default terminal pin there | the preview tab; the shell opening in the worktree (`w2`) |
+| 12–12b | close the front tab twice | falling back within the set; a browser tab keeping the worktree's set rather than the WSL tab shown before it |
+| 13 | docs popped out, then back | its tabs leaving the window, the tab scope |
+
+## Breaks it caught
+
+| # | Break | File | First failing step |
+|---|---|---|---|
+| P-B1 | a front tab with no set no longer keeps the pane's last set | `lib/pane-context.ts` | 12b |
+| P-B2 | a shell opens in the host's default folder, not the pane's | `components/tab-layout/NewTabMenu.tsx` | 11b |
+| P-B3 | the last set wins over the front tab's | `lib/pane-context.ts` | 03 |
+| P-B4 | a popped-out workspace stays in the window's tabs | `session-store.ts` | 13 |
+
+P-B1 and P-B2 were missed by the first version: the pane was on a main checkout, where the host's
+default folder is the same, and the last set equalled the most recent tab's. Steps 11b and 12b were
+added for them.
+
+## Gaps
+
+- No pop-out window or floating panel is rendered (`WINDOW_ROLE` other than `main`); step 13 pins only
+  what the main window does. Dragging tabs, the `+` quick pick's tree and dialogs, restoring a saved
+  layout, the pane sidebars' own state and the keyboard are not driven.
+- Effect cleanups are not run, so a pane that goes away keeps its entry in the module-level last-set and
+  published-set maps for the rest of the scenario.
+
 # Time added
 
 | Package | Before | After |
 |---|---|---|
-| `apps/desktop` `bun test` | 4.8 s | 6.7 s (the scenario itself ≈1.1 s, plus the child process) |
+| `apps/desktop` `bun test` | 4.8 s | 6.7 s (the scenario itself ≈1.1 s, plus the child process); 5.2 s on 2026-12-05 with suite 4 (its scenario ≈1.2 s) |
 | `packages/daemon` `bun test` | 290.7 s | 304.7 s (the runner alone 12–17 s; both runs on a loaded machine) |
 
 # Gaps
