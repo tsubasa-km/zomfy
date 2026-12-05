@@ -2,8 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { AlarmClock, ExternalLink, Repeat } from 'lucide-react'
 import { chatAgentLabel, workflowScorecard } from '@zomfy/protocol'
 import { allProjects, allWorkspaces, useStore } from '@/session-store'
-import { type ThreadItem, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
-import { shallowEqual } from '@/stores/external-store'
+import { type ThreadItem, placeOfThread, useThreadsInFolder, useTranscript, type ThreadRecord } from '@/features/threads'
 import { useChatSession } from '@/stores/chat-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -28,7 +27,7 @@ import { t } from '@/i18n/i18n'
 function useFrontChat(workspaceId: string): ThreadRecord | null {
   const activeId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
   const last = useRef<string | null>(null)
-  const inWorkspace = useThreads((threads) => threads.filter((s) => s.workspaceId === workspaceId), shallowEqual)
+  const inWorkspace = useThreadsInFolder(workspaceId)
   const front = inWorkspace.find((s) => s.id === activeId) ?? inWorkspace.find((s) => s.id === last.current) ?? null
   if (front) last.current = front.id
   return front ?? [...inWorkspace].sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
@@ -135,9 +134,9 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
 
       <ContextSection session={session} usage={usage} used={activity.used} />
 
-      <UsageLimitsSection hostId={session.hostId} sessionId={session.id} />
+      <UsageLimitsSection hostId={placeOfThread(session).hostId} sessionId={session.id} />
 
-      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={session.hostId} />}
+      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={placeOfThread(session).hostId} />}
 
       <Section title={t('This thread')}>
         <div className="grid grid-cols-3 gap-2">

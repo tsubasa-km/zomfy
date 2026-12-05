@@ -1,7 +1,7 @@
 import { CornerDownLeft, FolderGit2, PanelBottomClose, PanelRightClose, Terminal } from 'lucide-react'
 import { allWorkspaces, floatingWorkspaceId, setDashboardOpen, useStore } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
-import { useThreads, workspaceStatus, type ThreadRecord } from '@/features/threads'
+import { isThreadInFolder, useThreads, workspaceStatus, type ThreadRecord } from '@/features/threads'
 import { closeSettings, setCommandPalette, useAppOverlays } from '@/stores/app-overlay-store'
 import { keybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { effectiveBindings, hasCommandHandler, runCommand, useCommandRegistryVersion } from '@/keybindings/keybinding-registry'
@@ -56,7 +56,7 @@ export function CommandPalette() {
           <CommandGroup heading={t('Workspaces')}>
             {workspaces.map((workspace) => {
               const name = workspace.displayName ?? workspace.name
-              const status = workspaceStatus(sessions.filter((s) => s.workspaceId === workspace.id))
+              const status = workspaceStatus(sessions.filter((s) => isThreadInFolder(s, workspace.id)))
               const host = hosts[workspace.hostId]?.label
               return (
                 <CommandItem

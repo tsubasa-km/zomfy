@@ -4,6 +4,7 @@ export {
   requestArchived,
   requestAutoResume,
   requestFork,
+  requestMarkSeen,
   requestRename,
   requestResumeTurn,
   requestRewind,

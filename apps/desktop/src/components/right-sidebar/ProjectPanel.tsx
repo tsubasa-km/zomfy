@@ -3,7 +3,7 @@ import { FolderGit2, Folder, Settings2 } from 'lucide-react'
 import { HARNESS_METHODS, type ProjectHookInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allWorkspaces, useStore, type HostedProject } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { catalogEntryOf, useProjectCatalog } from '@/stores/project-catalog-store'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
 import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
@@ -56,8 +56,8 @@ export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
   // Counted in the selector, so a change to another thread does not redraw the panel.
   const threads = useThreads((all) => {
     if (!project) return 0
-    const ids = new Set(projectWorkspaces.map((w) => w.id))
-    return all.filter((s) => s.hostId === project.hostId && ids.has(s.workspaceId) && s.role !== 'manager').length
+    const ofProject = (s: ThreadRecord) => projectOfThread(s)?.projectId === project.id && projectOfThread(s)?.hostId === project.hostId
+    return all.filter((s) => ofProject(s) && s.role !== 'manager').length
   })
   const [hooks, setHooks] = useState<ProjectHookInfo | null>(null)
 
