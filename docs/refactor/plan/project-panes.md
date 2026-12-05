@@ -4,7 +4,7 @@ title: "Mikado graph: a split area opens a project (panes and windows side)"
 description: "Agreed phase 4 plan for points 2-6 of the projects-open-as-panes decision: the goal, what the naive try showed, the graph down to small named leaves (behaviour-preserving steps first, then the behaviour changes behind the project-panes, pane-sidebars, new-tab-menu-and-pins and open-in-new-window specs), each with its check, the rules that ratchet it, and what it needs from the thread-place plan."
 status: stable
 tags: [refactoring, desktop, panes, tabs, windows, mikado]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-06T12:00:00Z" }
 sources:
   - { id: decision, resource: "/decisions/projects-open-as-panes.md", title: "Decision: projects open as panes, with its follow-up decisions" }
   - { id: as-is, resource: "/refactor/as-is/panes-and-windows.md", title: "Panes and windows (as-is)" }
@@ -77,13 +77,16 @@ graph TD
   P6c["P6c Branch by Abstraction 3: usePane reads the stored project"] --> N1
   N1 --> P6a["P6a Parallel Change (expand): layout v2 + migration"]
   N1 --> P6b["P6b project memory store"]
-  N1 --> P4["P4 Replace window-level reads in pane tools with the focused pane's value"]
+  N1 --> P4["P4 Move Module: UsageLimitsSegment to status-bar"]
   P6a --> I1(["ProjectRef (projects context)"])
   P6a --> P0
+  P6a --> X1(["R12 exception for the migration file (accepted 2026-12-06)"])
   P4 --> P3["P3 Introduce Parameter Object: one pane value (Branch by Abstraction 1)"]
-  P3 --> P1["P1 Move Module (codemod): layout stores into features/layout"]
-  P1 --> P0["P0 Characterization tests"]
-  P1 --> P2["P2 Remove Dead Code: session-store paneTree/columns (if unused)"]
+  N1 --> P1b["P1b Move Module (codemod): the layout stores into features/layout"]
+  P1b --> P1a["P1a Move Function: session-store's layout operations out (it stops importing the layout stores)"]
+  P1a --> P0["P0 Characterization tests"]
+  P3 --> P0
+  W3 --> P2["P2 session-store paneTree/columns (still read: a prerequisite of W3)"]
   P10["P10 header project menu and New thread tab per pane"] --> P8a
   G --> P10
 
@@ -107,9 +110,28 @@ The person agreed the plan and its specs on 2026-12-05 with the decision's follo
 accepted R12 at the baselines below; R12 is in `bun run arch:check` from the rules commit, before any
 leaf moves code ([rules](../rules.md#r12-a-pane-acts-on-its-project)).
 
+# Changed on 2026-12-06
+
+Accepted by the person after trying P1 and P4 (the decision's follow-up section and
+[rules](../rules.md#r12-a-pane-acts-on-its-project)):
+
+- **P1 is split.** Moving the layout stores behind `features/layout/index.ts` would hide session-store's two
+  store-to-store imports from R8 (a re-export through an index), and importing their inner paths would
+  break R7. So **P1a** first moves session-store's layout operations out, until session-store imports
+  neither layout store; then **P1b** moves the stores. No rule changes. The pure model modules
+  (`pane-context`, `pane-tree`) do not move: they are deleted at P9 and W3.
+- **P4 no longer replaces the six readers**: each differs from today in a corner (a quick thread or the
+  New thread tab in front, an empty pane), so each moves to the leaf whose spec defines it: `TabGroupPane`'s
+  empty-pane fallback and `workspace-tab-model`'s `activeWorkspaceId` to P6c and P9, `terminal-commands`,
+  `use-tab-keyboard` and `pane-split-commands` to P8c (the keyboard acts on the focused pane). P4 is now
+  the move of `UsageLimitsSegment`, the status bar's usage meter, from `components/right-sidebar/` to
+  `components/status-bar/`, where it belongs; its R12 entry goes with it.
+- **P6a's migration may read the old front tab.** R12 accepts an `// arch-exception:` naming the accepted
+  decision in the saved-layout migration file only.
+
 # Leaves
 
-Behaviour-preserving steps first (P0–P4, W1); the behaviour changes after them are each behind a
+Behaviour-preserving steps first (P0, P1a, P1b, P3, P4, W1); the behaviour changes after them are each behind a
 draft spec, which turns `in-progress` with its first leaf. "Preview" is a seeded preview in slot 7
 compared with `development` the way the threads goal was checked (screenshots, pixel diff where the
 change should show nothing).
@@ -117,23 +139,24 @@ change should show nothing).
 | Leaf | Named step | What | Check | Rules |
 |---|---|---|---|---|
 | **P0** | Characterization tests (**done on `refactor/p0-pane-characterization`**: suite 4 of the [baseline](../baseline.md#suite-4-panes)) | Pin today's pane behaviour: for fixture layouts (one pane; two panes of two projects; a browser tab in front; a quick thread; hidden sets), the set and shown tabs of each pane; where each `+` leaf opens; what `previewSession`/`selectSession` do. Prove each fails on an injected break. The fixtures are reused by P6a's migration tests | new tests fail on the break, pass on `development` | — |
-| **P1** | Move Module (ts-morph codemod, committed in `scripts/codemods/`) | `stores/tab-layout-store.ts`, `stores/pane-sidebar-store.ts`, `lib/pane-context.ts`, `lib/pane-tree.ts`, `components/tab-layout/PaneContext.tsx` into `features/layout/{model,ui}` behind `features/layout/index.ts` | typecheck, desktop tests, arch:check (R7, R8 baselines unchanged), replay suite byte-identical | R7, R8 |
-| **P2** | Remove Dead Code | session-store's `paneTree`, `columns` and their part of `zomfy.layout.v1`, if the try shows nothing reads them (15 references of `paneTree`, all in session-store); else becomes a prerequisite of W3 | tests, preview unchanged | — |
-| **P3** | Introduce Parameter Object (Branch by Abstraction 1) | `usePane(windowKey, groupId)` returns one `PaneValue` (`{ key, project, toolsFolder, set }`), still computed by today's `usePaneSet` (`toolsFolder` is today's context); `TabStrip`, `NewTabMenu`, `PinnedTabButtons`, `PaneSidebar`, `EmptyPane` take `pane` instead of `workspaceId` / `context` strings | tests, P0, preview pixel diff = 0 | — (R12 is in CI from the rules commit) |
-| **P4** | Replace Query with Parameter | the six pane tools reading a window-level workspace (`terminal-commands`, `use-tab-keyboard`, `pane-split-commands`, `workspace-tab-model`, `UsageLimitsSegment`, `TabGroupPane`'s `sidebarWorkspaceId`) read the focused pane's `PaneValue`. A site where that differs from today (a browser tab in front) is reverted and moved after P6c, Mikado-style | P0, tests | `R12-pane-tools-read-pane-project` 6 → 0 |
+| **P1a** | Move Function, one commit per group | session-store's layout operations move to `app/` coordinators, so session-store imports neither layout store: the right sidebar's (`setRightSidebar`, `toggleActivePaneSidebar`, `focusedPaneSidebarKey`); the editor preview tab's (`previewEditorTab`, `keepEditorTab`, `openUntitledEditor`, `setEditorDirty`); the tab-layout writes inside `showNewChat` (`showChat`) and `setTerminals` (`setTabMeta` for drawer terminals); and the window's start-up wiring (`setTabScopeResolver`, `seedWindowLayout`). Callers' imports by codemod | panes and replay baselines byte-identical, tests | `R8-stores-do-not-import-stores` 11 → 9 |
+| **P1b** | Move Module (ts-morph codemod, committed in `scripts/codemods/`) | `stores/tab-layout-store.ts` and `stores/pane-sidebar-store.ts` into `features/layout/model/`; outside imports through `features/layout/index.ts` (no store imports them by then); `components/tab-layout/PaneContext.tsx` stays (it imports session-store, which would reach it back through the index) | typecheck, tests, both baselines byte-identical; the ratchet follows the moves | R7 |
+| **P2** | (tried 2026-12-06) | `paneTree` and `columns` are still read: a project card dropped on a pane (`pane-drop.ts`), a window coming back (`workspace-window.ts`) and `setPoppedOut`'s choice of the next workspace. They go with W3, not before | — | — |
+| **P3** | Introduce Parameter Object (Branch by Abstraction 1) (**done on `refactor/p3-pane-value`**, with an Extract Module of `new-tab-terminal.tsx` to keep `NewTabMenu.tsx` in its size baseline) | `usePane(windowKey, groupId)` returns one `PaneValue` (`{ key, project, toolsFolder, set }`), still computed by today's `usePaneSet` (`toolsFolder` is today's context); `TabStrip`, `NewTabMenu`, `PinnedTabButtons`, `PaneSidebar`, `EmptyPane` take `pane` instead of `workspaceId` / `context` strings | tests, P0, preview pixel diff = 0 | — (R12 is in CI from the rules commit) |
+| **P4** | Move Module (codemod) | `components/right-sidebar/session-panel/UsageLimitsSegment.tsx` to `components/status-bar/`: it is the status bar's usage meter and reads the window's front workspace on purpose; its R12 entry goes with it (the other five readers move to P6c, P8c and P9) | tests, both baselines | `R12-pane-tools-read-pane-project` 6 → 5 |
 | **W1** | Move Function (**done on `refactor/w1-window-factory`**: `openAppWindow` in `features/layout/windows.ts`; the rule is at 0 and `error`) | the two `new WebviewWindow(` calls (`lib/workspace-window.ts`, `lib/dashboard-window.ts`) into one window factory in `features/layout/windows` | tests, `new-window-target.test.ts` | `R12-one-window-factory` 1 → 0 |
-| **P6a** | Parallel Change, expand | layout v2: `PaneLayout.project` (`ProjectRef \| null`), read from v2, else migrated from v1 by a pure function (spec: [migration](../../specs/project-panes.md#migration-of-saved-layouts)); nothing reads it yet | migration unit tests on P0's fixtures, including hidden sets and a browser tab in front | — |
+| **P6a** | Parallel Change, expand | layout v2: `PaneLayout.project` (`ProjectRef \| null`), read from v2, else migrated from v1 by a pure function (spec: [migration](../../specs/project-panes.md#migration-of-saved-layouts)) in `features/layout/model/layout-migration.ts`, the one file where R12 accepts an `// arch-exception: docs/decisions/projects-open-as-panes.md` (it reads the front tab once, as the spec says); nothing reads it yet | migration unit tests on P0's fixtures, including hidden sets and a browser tab in front | — |
 | **P6b** | Introduce store | `features/layout/model/project-memory`: last tabs per project, filled by the migration (hidden sets) and when a pane leaves a project or closes | unit tests | R8 (no store imports a store) |
-| **P6c** | Branch by Abstraction 3 (switch) | `usePane` returns the stored project and the tools' folder (the pane's project's thread last in front, from `recentTabIds`, else the main checkout on the last used host); the pane shows all its tabs; new tabs from `+` join the pane. Ships with P7 in one release, so opening a thread keeps working | P0 updated where the spec says so, preview of two and three panes | — |
+| **P6c** | Branch by Abstraction 3 (switch) | `usePane` returns the stored project and the tools' folder (the pane's project's thread last in front, from `recentTabIds`, else the main checkout on the last used host); the pane shows all its tabs; new tabs from `+` join the pane; the empty pane offers the pane's project instead of the window's last workspace (`TabGroupPane`'s `sidebarWorkspaceId`). Ships with P7 in one release, so opening a thread keeps working | P0 updated where the spec says so, preview of two and three panes | — |
 | **P7** | spec: open a thread | `previewSession`, `selectSession` and the Inbox/search/notification paths: its tab → a pane of its project → the focused pane opens its project, keeping its tabs | unit tests of the three cases, preview | — |
 | **P8a** | Extract Component + new | `PaneHeader`: mark and name with the project menu, pins, `コマンド`, sidebar buttons (no shortcuts slot); `TabStrip` keeps tabs and `+`; narrow-pane order per spec. The `human-first-ui` review on screenshots decides whether the tools' folder needs a quiet mark (never a control) | preview: one, two, three panes, a narrow pane, a No project pane | R10 |
 | **P8b** | spec: other-project tabs | `TabItem` shows the tab's project mark when it is not the pane's | preview | — |
-| **P8c** | spec: `+` and pins | `new-tab-items` leaves open in this pane for the pane's project at the tools' folder; a shell of another host is a tab of this pane; pins render in the header | `new-tab-pins.test.ts`, new leaf tests, preview (a WSL terminal in a storefront pane keeps the header) | — |
+| **P8c** | spec: `+` and pins | `new-tab-items` leaves open in this pane for the pane's project at the tools' folder; a shell of another host is a tab of this pane; pins render in the header | `new-tab-pins.test.ts`, new leaf tests, preview (a WSL terminal in a storefront pane keeps the header); also `terminal-commands`, `use-tab-keyboard` and `pane-split-commands` act on the focused pane and its tools' folder (spec: keyboard) | `R12-pane-tools-read-pane-project` −3 |
 | **P8d** | spec: pane sidebars | `PaneSidebar` shows the tools' folder; sidebar keys migrated | `pane-sidebars.test.ts`, preview | — |
-| **P9** | Remove Dead Code (contract) | delete the sets (`resolvePaneContext`, `paneTabSet`, `workspaceSet`, `startTabSet[Of]`, `NO_PROJECT_SET`), `usePaneSet`, `setTabSetResolver` (closing picks the pane's most recent tab), and the `paneWorkspaces` copy (the sidebar's open-project marks become a selector over the stored panes) | tests, arch:check | `R12-no-front-tab-context` → 0; `R1-no-injected-callbacks` 8 |
+| **P9** | Remove Dead Code (contract) | delete the sets (`resolvePaneContext`, `paneTabSet`, `workspaceSet`, `startTabSet[Of]`, `NO_PROJECT_SET`), `usePaneSet`, `setTabSetResolver` (closing picks the pane's most recent tab), and the `paneWorkspaces` copy (the sidebar's open-project marks become a selector over the stored panes); `workspace-tab-model` stops writing `activeWorkspaceId` from the front tab | tests, arch:check | `R12-no-front-tab-context` → 0 (the migration file keeps its exception until the old key is removed); `R12-pane-tools-read-pane-project` → 0; `R1-no-injected-callbacks` 8 |
 | **P10** | spec: header menu, New thread tab | the header's project menu swaps tabs through project memory; one New thread tab per pane | tests, preview | — |
 | **W2** | spec: open in new window | every pane window draws `TitleBar.tsx`; `title_bar::install` for every window the factory makes | a Tauri build (the browser preview has no windows): the person or a Tauri preview | — |
-| **W3** | Parallel Change | layouts keyed by window id (`WINDOW_ID` from the URL), pop-out layouts migrated; `tabScope`'s callback slot `setTabScopeResolver` goes | migration tests, tests | `R1-no-injected-callbacks` 7 |
+| **W3** | Parallel Change | layouts keyed by window id (`WINDOW_ID` from the URL), pop-out layouts migrated; `tabScope`'s callback slot `setTabScopeResolver` goes; session-store's `paneTree`/`columns` (P2) go with the workspace pop-outs they serve | migration tests, tests | `R1-no-injected-callbacks` 7 |
 | **W4** | spec: open in new window | `WorkspaceWindow` becomes a pane window (the same `SplitLayout` and panes); drag-out sources per the spec; a thread's tab in one window; closing a window returns its tabs | `new-window-target.test.ts` extended, Tauri check | — |
 | **W5** | Remove Dead Code (contract) | `WINDOW_WORKSPACE_ID`, `?window=workspace`, `poppedOut` and `inWindowTabs`'s popped-out branch | tests, arch:check | `R12-windows-not-fixed-to-a-folder` → 0 |
 | **W6** | spec: the floating panel | the floating panel becomes one project pane (header row, tabs, `+`), not split | tests, preview | — |
@@ -144,8 +167,8 @@ change should show nothing).
 | Wave | Leaves | Can run side by side |
 |---|---|---|
 | 1 | P0, W1 | yes (different files) |
-| 2 | P1, P2 | P2 only after P1 merges (both touch session-store's layout code) |
-| 3 | P3, then P4 | no |
+| 2 | P3 (done), P4, the R12 exception | yes |
+| 3 | P1a (its groups one after another), then P1b | no: both touch session-store |
 | 4 | P6a, P6b | yes |
 | 5 | P6c + P7 (one release) | no |
 | 6 | P8a, P8b, P8c, P8d | P8b with P8c; P8a and P8d both touch `TabGroupPane` and go one after the other |

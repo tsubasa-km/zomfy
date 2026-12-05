@@ -4,7 +4,7 @@ title: "Refactor rules in CI: R1–R10 and their baselines"
 description: "How the to-be dependency rules R1–R10 are checked (dependency-cruiser, identifier scans, size budget), today's violation count per rule that the refactor drives to zero, how to run the check locally, and how to turn a rule into an error."
 status: stable
 tags: [architecture, refactoring, ci]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-06T12:00:00Z" }
 sources:
   - { id: design, resource: "to-be/design.md", title: "Zomfy's target structure, section 6: dependency rules" }
   - { id: enforcement, resource: "../decisions/refactor-enforcement.md", title: "Decision: how the dependency rules are enforced" }
@@ -193,6 +193,14 @@ are recorded in `scripts/arch/baseline/approvals.json` naming the decision. Coun
 
 Also planned, without a new rule: `R1-no-injected-callbacks` goes from 9 to 7 when `setTabScopeResolver`
 and `setTabSetResolver` go (leaves W3, P9).
+
+**One exception** (accepted by the person 2026-12-06, the decision's follow-up section):
+`R12-no-front-tab-context` does not count `apps/desktop/src/features/layout/model/layout-migration.ts` when
+that file carries `// arch-exception: docs/decisions/projects-open-as-panes.md` and the decision is accepted.
+The saved-layout migration reads the old front tab once, as the spec says. The comment has no effect on R12
+in any other file, and an exception naming a missing or unaccepted decision still fails
+(`arch-exception-names-accepted-decision`) and does not exempt the file. Tests:
+`scripts/arch/source-rules.test.ts`.
 
 All four are identifier scans in `scripts/arch/source-rules.ts` (any identifier: a name, a property
 name, a declaration), counted per file, at severity `warn` with the baseline, to be flipped to `error`
