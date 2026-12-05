@@ -4,7 +4,7 @@ title: "Refactor rules in CI: R1–R10 and their baselines"
 description: "How the to-be dependency rules R1–R10 are checked (dependency-cruiser, identifier scans, size budget), today's violation count per rule that the refactor drives to zero, how to run the check locally, and how to turn a rule into an error."
 status: stable
 tags: [architecture, refactoring, ci]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
 sources:
   - { id: design, resource: "to-be/design.md", title: "Zomfy's target structure, section 6: dependency rules" }
   - { id: enforcement, resource: "../decisions/refactor-enforcement.md", title: "Decision: how the dependency rules are enforced" }
@@ -162,6 +162,31 @@ Checked since L15 (both source rules at severity `error`, baseline 0):
 
 Not seen by the rule: a string-keyed listener map written by hand. Today `daemon-connection.ts` keeps one
 for terminal output (`terminalOutputListeners`); it moves onto the bus with the terminals' events.
+
+# Proposed: R12, a pane acts on its project
+
+**Status: proposed, not in CI.** For the [projects open as panes](../decisions/projects-open-as-panes.md)
+decision ("a pane's tools read its project, never the front tab's folder"); the
+[project panes plan](plan/project-panes.md) adds each rule when its first leaf starts, at the baseline
+below, and lowers it as leaves merge. The data side's rule, "only the threads feature reads a thread's
+host and folder", is proposed in `plan/thread-place.md` by the other lane. Counts measured on
+`development` at `7228b398` ([as-is map](as-is/panes-and-windows.md)).
+
+| # | Rule (name in the output) | Checks | Baseline | Goes to 0 at |
+|---|---|---|---|---|
+| R12 | `R12-no-front-tab-context` | the identifiers `resolvePaneContext`, `usePaneSet`, `usePaneContext`, `paneTabSet`, `startTabSetOf`, `startTabSet`, `workspaceSet`, `NO_PROJECT_SET`, `setTabSetResolver`, `usePublishPaneWorkspace`, `useOpenPaneWorkspaces` anywhere in `apps/desktop/src`: the pane's project worked out from its tabs, and its copy kept in sync by an effect | **8** files | plan leaf P9 (contract) |
+| R12 | `R12-pane-tools-read-pane-project` | in `components/tab-layout/`, `components/right-sidebar/` and the to-be `features/layout/`: the window-level "current workspace" readers `activeWorkspaceId`, `sidebarWorkspaceId`, `focusedWorkspaceId`, `paneSidebarWorkspaceId`, `focusedPaneSidebarKey` (a tab's own folder, `tabWorkspaceId`, stays allowed: the tab and the drawer use it) | **6** files (`TabGroupPane`, `pane-split-commands`, `terminal-commands`, `use-tab-keyboard`, `workspace-tab-model`, `UsageLimitsSegment`) | P4 |
+| R12 | `R12-windows-not-fixed-to-a-folder` | the identifier `WINDOW_WORKSPACE_ID` or the URL parameter `window=workspace` | **3** files (`window-role.ts`, `WorkspaceWindow.tsx`, `session-store.ts`) | W5 |
+| R12 | `R12-one-window-factory` | `new WebviewWindow(` outside the one module that makes windows (today `lib/workspace-window.ts`, to-be `features/layout/windows`), so every window gets the same title bar and layout | **1** file (`lib/dashboard-window.ts`) | W1 |
+
+Also planned, without a new rule: `R1-no-injected-callbacks` goes from 9 to 7 when `setTabScopeResolver`
+and `setTabSetResolver` go (leaves W3, P9).
+
+Each is an identifier or pattern scan of the kind `scripts/arch/source-rules.ts` already runs, counted
+per file, warning with a baseline, flipped to error at 0. What they do not see: a pane tool that gets
+the front tab's folder through a prop of another name. Reviewers check the props of the header, `+`,
+pins and sidebar against the spec; the pane's project reaches them as one `pane` value
+([plan](plan/project-panes.md), leaf P3).
 
 # What is not encoded
 

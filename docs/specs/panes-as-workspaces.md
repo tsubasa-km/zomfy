@@ -8,6 +8,8 @@ tags: [desktop, tabs, panes, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T12:00:00Z" }
 ---
 
+> Being replaced by [project panes](project-panes.md) (draft, planned), after the [projects open as panes](../decisions/projects-open-as-panes.md) decision. This page describes the app until that is built.
+
 # Problem
 
 The main window holds the tabs of every workspace in one split tree of panes. What a pane's `+`,
