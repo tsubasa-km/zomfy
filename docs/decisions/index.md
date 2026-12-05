@@ -11,3 +11,4 @@
 * [Refactor: what to restructure first](refactor-order.md) - desktop state first, then the daemon API, the daemon root and ports, the protocol and renames
 * [Refactor: stricter architecture rules](refactor-rule-tightening.md) - baselines only go down, cross-store reads only in selectors, no export *, no SDK types out of adapters, exceptions only through accepted decisions
 * [Refactor: first baselines of the hidden-dependency rules, translation tables outside R10, and R7 for code outside features](refactor-rule-baselines.md) - the person approved 23 dynamic imports and 9 run-time callbacks as first baselines; SDK type leaks fixed; i18n exempt from R10 until split per feature; R7 covers code outside features
+* [A workspace belongs to a project; a thread holds its host and folder](workspace-belongs-to-project.md) - draft: a split area is tied to a project, a thread keeps its host and folder, every window is splittable
