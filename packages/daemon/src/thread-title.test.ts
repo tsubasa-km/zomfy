@@ -24,7 +24,7 @@ function thread(agent: ChatAgentId = 'codex', title = 'First message') {
     options: { model: null, permissionMode: 'default', effort: null },
     agent, autoTitle: title, autoTitleSource: 'prompt'
   }
-  const sessions = new SessionRegistry()
+  const sessions = new SessionRegistry({ projectIdOf: () => null })
   const listeners = new Set<Parameters<SessionRegistry['onChange']>[0]>()
   sessions.get = (id) => id === record.id ? record : undefined
   sessions.update = (id, patch) => {

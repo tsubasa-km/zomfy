@@ -4,6 +4,7 @@ import { createHarnessAgent } from "./harness-agent.ts";
 import { serveWebSocket } from "./websocket-server.ts";
 import { WorkspaceManager } from "./workspace-manager.ts";
 import { SessionRegistry } from "./session-registry.ts";
+import { folderProjects } from "./thread-project.ts";
 import { TerminalManager } from "./terminal-manager.ts";
 import { log } from "./log.ts";
 import { runManagerMcpBridge } from "./manager-mcp-bridge.ts";
@@ -24,7 +25,7 @@ for (const line of takeHomeMigrationLog()) log(line);
 await retireLegacyHomeAtStart(log).catch((error) => log(`retiring the legacy home failed: ${error}`));
 const workspaces = new WorkspaceManager();
 await workspaces.load();
-const sessions = new SessionRegistry();
+const sessions = new SessionRegistry(folderProjects(workspaces));
 await sessions.load();
 void pruneChatAttachments().catch((error) => log(`attachment cleanup failed: ${error}`));
 // The person's environment as the daemon starts, so a variable removed later is told from one the launcher set.
