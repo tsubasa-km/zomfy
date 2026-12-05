@@ -4,11 +4,13 @@
 // opens in. It reads the threads, the folders and the catalog, and writes the layout and the projects'
 // remembered tabs.
 
-import { allWorkspaces, getState, inWindowTabs } from '@/session-store'
-import { getThread, placeOfThread, projectOfThread } from '@/features/threads'
+import { allWorkspaces, floatingWorkspaceId, getState, inWindowTabs } from '@/session-store'
+import { getThread, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
 import { getProjectCatalog } from '@/stores/project-catalog-store'
+import { WINDOW_ROLE } from '@/lib/window-role'
+import type { CatalogProject, Workspace } from '@zomfy/protocol'
 import { groupOfTab, layoutFor, placeTab, setPaneProject, storeReconciledLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { leafGroupIds } from '@/stores/layout-tree'
 
@@ -107,4 +109,45 @@ export function switchPaneProject(groupId: string, project: ProjectRef | null): 
   const recentTabIds = [...group.recentTabIds.filter((id) => !gone.has(id) && !back?.tabOrder.includes(id)), ...(back?.activeTabId ? [back.activeTabId] : [])]
   const activeTabId = back?.activeTabId ?? (group.activeTabId !== null && !gone.has(group.activeTabId) ? group.activeTabId : (recentTabIds.at(-1) ?? null))
   storeReconciledLayout(WINDOW_TABS, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: { ...group, tabOrder, recentTabIds, activeTabId, project } } })
+}
+
+/**
+ * What a project pane's tools act on (docs/specs/project-panes.md, "The tools' folder"): the folder of the
+ * pane's project's thread in front, else of the one last in front (`ids`: the front tab, then the pane's
+ * tabs from the most recently shown), else the project's main checkout on the host the pane names it by.
+ * Only threads of the pane's project move it; No project has none.
+ */
+export function toolsFolderFrom(
+  project: ProjectRef | null,
+  ids: readonly (string | null)[],
+  threadOf: (id: string) => ThreadRecord | undefined,
+  catalog: readonly CatalogProject[],
+  workspaces: readonly (Workspace & { hostId: string })[]
+): string | null {
+  if (project === null) return null
+  for (const id of ids) {
+    const thread = id ? threadOf(id) : undefined
+    if (thread && sameProject(projectOfThread(thread), project, catalog)) return placeOfThread(thread).folderId
+  }
+  const here = workspaces.filter((w) => w.hostId === project.hostId && w.projectId === project.projectId)
+  return (here.find((w) => w.isPrimary) ?? here[0])?.id ?? null
+}
+
+/** The tools' folder of a pane of the main window that has a project; null for none. */
+export function paneToolsFolder(groupId: string): string | null {
+  const group = layoutFor(WINDOW_TABS).groups[groupId]
+  if (!group || group.project === undefined) return null
+  return toolsFolderFrom(group.project, [group.activeTabId, ...group.recentTabIds.slice().reverse()], getThread, getProjectCatalog(), allWorkspaces())
+}
+
+/**
+ * Where the keyboard's pane commands act (docs/specs/project-panes.md, "What the pane's project does",
+ * Keyboard): the focused pane's tools' folder in the main window; in the floating panel while focus is in
+ * it, and in a pop-out window (one folder each until plan leaves W4 and W6), that folder.
+ */
+export function focusedPaneToolsFolder(): string | null {
+  const floating = floatingWorkspaceId()
+  if (floating && getState().floating.open && document.activeElement?.closest('[data-floating-workspace]')) return floating
+  if (WINDOW_ROLE !== 'main') return getState().activeWorkspaceId
+  return paneToolsFolder(layoutFor(WINDOW_TABS).focusedGroupId)
 }

@@ -214,6 +214,7 @@ changed in that commit, by design. What each step pinned before is in the table'
 | 12–12b | close the front tab twice | the tools folder going back to the app thread last in front (`w1`) | a browser tab keeping the worktree's set |
 | 13 | docs popped out, then back | its tabs leaving the window and coming back into the focused pane | the same |
 | 14 | split docs to the right, focus the app pane, open another docs thread | the thread opening in the docs pane, which takes the focus (step 2) | (added at P6c) |
+| 15 | a WSL terminal in front of the app pane, then `terminal.new` | a shell in the pane's tools folder (`w1`, this computer), not the WSL folder | (added at P8c; the window's front workspace would give `w9`) |
 
 ## Breaks it caught
 

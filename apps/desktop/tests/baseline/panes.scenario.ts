@@ -79,6 +79,9 @@ const { usePinnedLeaves } = await import('../../src/components/tab-layout/NewTab
 const { focusedWorkspaceId } = await import('../../src/lib/workspace-navigation')
 const { setSetting } = await import('../../src/stores/settings-store')
 const { DEFAULT_SHELL_PIN, shellPin } = await import('../../src/lib/new-tab-pins')
+const { installTerminalCommands } = await import('../../src/components/tab-layout/terminal-commands')
+const { runCommand } = await import('../../src/keybindings/keybinding-registry')
+installTerminalCommands()
 
 // ── The daemons' world ───────────────────────────────────────────────────
 
@@ -391,5 +394,14 @@ describe('panes baseline', () => {
     layoutStore.focusGroup(WINDOW_TABS, left)
     nav.selectSession('s8')
     await pin('14 a pane of its project')
+  })
+
+  test('15 a WSL terminal in front of the app pane, then terminal.new: a shell in the pane tools folder, not the WSL folder', async () => {
+    const left = layoutTree.leafGroupIds(layoutStore.layoutFor(WINDOW_TABS).root)[0]!
+    model.activateTab(WINDOW_TABS, left, 't2')
+    await settle()
+    panes()
+    runCommand('terminal.new')
+    await pin('15 terminal.new follows the focused pane')
   })
 })

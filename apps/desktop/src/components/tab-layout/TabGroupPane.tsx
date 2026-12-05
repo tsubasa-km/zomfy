@@ -1,7 +1,7 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { sidebarWorkspaceId, usePaneSidebarWorkspaceId, useStore } from '@/session-store'
-import { getThread, ensureSessionLoaded } from '@/features/threads'
+import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
 import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { paneSidebarKey } from '@/stores/pane-sidebar-store'
 import { QuickStart } from '@/components/QuickStart'
@@ -214,14 +214,17 @@ export const TabGroupPane = memo(function TabGroupPane({
   // project here (docs/specs/project-drag-to-panes.md), in the window's panes only.
   const droppedChat = (item: DragItem) => {
     const session = item.sessionId ? getThread(item.sessionId) : undefined
-    return session && !session.sideOf && tabScope(session.workspaceId) === tabScope(workspaceId) ? session : null
+    return session && !session.sideOf && tabScope(placeOfThread(session).folderId) === tabScope(workspaceId) ? session : null
   }
   const droppedProject = (item: DragItem): ProjectOnHost[] | null =>
     item.kind === 'project' && !item.sessionId && tabScope(workspaceId) === WINDOW_TABS
       ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
       : null
   const chatAsTab = (workspace: string): DraggedTab => ({ workspaceId: workspace, tabId: '', groupId: '', kind: 'chat' })
-  const droppedAsTab = (item: DragItem): DraggedTab => chatAsTab(droppedChat(item)?.workspaceId ?? workspaceId)
+  const droppedAsTab = (item: DragItem): DraggedTab => {
+    const chat = droppedChat(item)
+    return chatAsTab(chat ? placeOfThread(chat).folderId : workspaceId)
+  }
   const chatDropRef = sidebarDrag.useDropTarget({
     accepts: (item) => droppedChat(item) !== null || droppedProject(item) !== null,
     over: (item, { point, element }) => {

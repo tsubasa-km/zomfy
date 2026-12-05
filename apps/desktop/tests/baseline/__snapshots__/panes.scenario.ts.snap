@@ -2343,3 +2343,168 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
   },
 }
 `;
+
+exports[`panes baseline 15 a WSL terminal in front of the app pane, then terminal.new: a shell in the pane tools folder, not the WSL folder: 15 terminal.new follows the focused pane 1`] = `
+{
+  "layouts": {
+    "window": {
+      "focusedGroupId": "group:<uuid:1>",
+      "groups": {
+        "group:<uuid:1>": {
+          "activeTabId": "t4",
+          "id": "group:<uuid:1>",
+          "project": {
+            "hostId": "local",
+            "projectId": "p1",
+          },
+          "recentTabIds": [
+            "s1",
+            "s6",
+            "start",
+            "t2",
+            "t4",
+          ],
+          "tabOrder": [
+            "s1",
+            "t2",
+            "t4",
+            "s6",
+            "start",
+            "t1",
+            "browser:<uuid:2>",
+          ],
+        },
+        "group:<uuid:3>": {
+          "activeTabId": "s8",
+          "id": "group:<uuid:3>",
+          "project": {
+            "hostId": "local",
+            "projectId": "p2",
+          },
+          "recentTabIds": [
+            "s3",
+            "s8",
+          ],
+          "tabOrder": [
+            "s3",
+            "s8",
+          ],
+        },
+      },
+      "root": {
+        "direction": "horizontal",
+        "first": {
+          "groupId": "group:<uuid:1>",
+          "type": "leaf",
+        },
+        "ratio": 0.5,
+        "second": {
+          "groupId": "group:<uuid:3>",
+          "type": "leaf",
+        },
+        "type": "split",
+      },
+    },
+  },
+  "panes": [
+    {
+      "active": "t4",
+      "context": "w1",
+      "drawer": "w1",
+      "empty": null,
+      "focused": true,
+      "groupId": "group:<uuid:1>",
+      "shown": [
+        "s1",
+        "t2",
+        "t4",
+        "s6",
+        "start",
+        "t1",
+        "browser:<uuid:2>",
+      ],
+      "sidebar": "w1",
+      "tabs": [
+        "s1",
+        "t2",
+        "t4",
+        "s6",
+        "start",
+        "t1",
+        "browser:<uuid:2>",
+      ],
+    },
+    {
+      "active": "s8",
+      "context": "w3",
+      "drawer": "w3",
+      "empty": null,
+      "focused": false,
+      "groupId": "group:<uuid:3>",
+      "shown": [
+        "s3",
+        "s8",
+      ],
+      "sidebar": "w3",
+      "tabs": [
+        "s3",
+        "s8",
+      ],
+    },
+  ],
+  "readers": {
+    "activeSessionByWorkspace": {
+      "w1": "t4",
+      "w2": "s2",
+      "w3": "s8",
+      "w9": "t2",
+      "window": "t4",
+      "wq": "s6",
+    },
+    "activeWorkspaceId": "w1",
+    "focusedWorkspaceId": "w1",
+    "openPanes": {
+      "focused": "w1",
+      "open": [
+        "w1",
+        "w3",
+      ],
+    },
+    "poppedOut": [],
+    "scopes": {
+      "w1": "window",
+      "w3": "window",
+      "w9": "window",
+    },
+    "sidebarWorkspaceId": "w1",
+    "startTab": {
+      "open": true,
+      "workspaceId": null,
+    },
+  },
+  "requests": {
+    "local": [
+      {
+        "method": "session/load",
+        "params": {
+          "_meta": {
+            "harness/replayInResponse": true,
+          },
+          "cwd": "C:/src/w3",
+          "mcpServers": [],
+          "sessionId": "s8",
+        },
+      },
+      {
+        "method": "_harness/terminals/create",
+        "params": {
+          "cols": 120,
+          "rows": 30,
+          "workspaceId": "w1",
+        },
+      },
+    ],
+    "wsl": [],
+  },
+}
+`;
