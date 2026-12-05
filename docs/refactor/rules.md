@@ -4,7 +4,7 @@ title: "Refactor rules in CI: R1–R10 and their baselines"
 description: "How the to-be dependency rules R1–R10 are checked (dependency-cruiser, identifier scans, size budget), today's violation count per rule that the refactor drives to zero, how to run the check locally, and how to turn a rule into an error."
 status: stable
 tags: [architecture, refactoring, ci]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-06T00:00:00Z" }
 sources:
   - { id: design, resource: "to-be/design.md", title: "Zomfy's target structure, section 6: dependency rules" }
   - { id: enforcement, resource: "../decisions/refactor-enforcement.md", title: "Decision: how the dependency rules are enforced" }
@@ -91,6 +91,15 @@ overrides). It fails when:
 
 - a rule gains an entry, disappears from the baseline, or drops from `error` to `warn`;
 - a file enters the size baseline or its recorded line count grows.
+
+**Moves are followed** (accepted by the person 2026-12-06). A file git sees as renamed between the base
+and the working tree (`git diff --find-renames`, git's default 50% similarity) keeps its known entries
+and its size count under its new path: the ratchet, `rules.ts` (check and `--update`) and
+`size-budget.ts` map the baseline's old paths to the new ones before comparing, including a dynamic
+import's `@/` specifier of the moved module. Counts and new keys still fail as before: a moved file that
+gains a violation fails, and so does an importer that now reaches the moved file in a way a rule forbids.
+A copy (the original stays) or a move rewritten past the threshold is a new file, and its entries are new.
+Git sees a move once the new path is tracked (`git mv`, or staged). Tests: `scripts/arch/ratchet.test.ts`.
 
 When a change removes known violations, the check says so ("N fixed"). Lock the gain in, in the same
 change:
