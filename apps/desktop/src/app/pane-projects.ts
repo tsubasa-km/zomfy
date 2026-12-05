@@ -1,0 +1,84 @@
+// Which project each pane of the main window opens (docs/specs/project-panes.md; plan leaves P6c, P7).
+// A pane keeps its project with the layout; this coordinator gives one to a pane that has none yet (a v1
+// layout, a new split) by the saved-layout migration, and finds or makes the pane a thread or a project
+// opens in. It reads the threads, the folders and the catalog, and writes the layout and the projects'
+// remembered tabs.
+
+import { allWorkspaces, getState, inWindowTabs } from '@/session-store'
+import { getThread, placeOfThread, projectOfThread } from '@/features/threads'
+import { sameProject, type ProjectRef } from '@/features/projects'
+import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
+import { getProjectCatalog } from '@/stores/project-catalog-store'
+import { groupOfTab, layoutFor, leafGroupIds, placeTab, setPaneProject, storeReconciledLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
+
+const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
+
+/** A folder's project: a ref, null for a folder of no project, undefined for one not in this window now. */
+function projectOfFolder(folderId: string): ProjectRef | null | undefined {
+  const folder = allWorkspaces().find((w) => w.id === folderId)
+  if (!folder || !inWindowTabs(folderId)) return undefined
+  return folder.projectId ? { hostId: folder.hostId, projectId: folder.projectId } : null
+}
+
+/**
+ * Gives every pane of the window that has no project yet the project of the tab it shows in front, as the
+ * saved-layout migration does (`folderOfTab`: the folder each of the window's tabs is in); the tabs of
+ * other projects it holds go into their projects' memory. Called once the hosts have listed their tabs.
+ */
+export function adoptPaneProjects(folderOfTab: (tabId: string) => string | null): void {
+  const layout = layoutFor(WINDOW_TABS)
+  const missing = Object.values(layout.groups).filter((g) => g.project === undefined)
+  if (missing.length === 0) return
+  const { layouts, memory } = migrateLayouts({
+    layouts: { [WINDOW_TABS]: { ...layout, groups: Object.fromEntries(missing.map((g) => [g.id, g])) } },
+    windowScope: WINDOW_TABS,
+    folderOfTab,
+    projectOfFolder,
+    sameProject: same
+  })
+  for (const entry of memory) rememberProjectTabs(entry, same, true)
+  storeReconciledLayout(WINDOW_TABS, { ...layout, groups: { ...layout.groups, ...layouts[WINDOW_TABS]!.groups } })
+}
+
+/** The folder of a tab the window knows by id: a thread's, a terminal's, an editor tab's. */
+function folderOfKnownTab(tabId: string): string | null {
+  const s = getState()
+  const thread = getThread(tabId)
+  if (thread) return placeOfThread(thread).folderId
+  return s.terminals.find((t) => t.id === tabId)?.workspaceId ?? s.editorTabs.find((t) => t.id === tabId)?.workspaceId ?? null
+}
+
+/**
+ * Where a thread or a project opened from the sidebar goes (docs/specs/project-panes.md, "Opening a thread
+ * from the sidebar"): a tab already in a pane stays there (the layout focuses it); else a pane of its
+ * project takes the focus; else the focused pane opens the project, keeping its tabs, and when it has none
+ * of the project's tabs the project's remembered tabs come back into it.
+ */
+export function openProjectPane(project: ProjectRef | null, tabId?: string): void {
+  const layout = layoutFor(WINDOW_TABS)
+  if (tabId && groupOfTab(layout, tabId)) return
+  const own = leafGroupIds(layout.root)
+    .map((id) => layout.groups[id])
+    .find((g) => g !== undefined && g.project !== undefined && same(g.project, project))
+  if (own) {
+    if (layout.focusedGroupId !== own.id) storeReconciledLayout(WINDOW_TABS, { ...layout, focusedGroupId: own.id })
+    return
+  }
+  const focused = layout.groups[layout.focusedGroupId]
+  if (!focused) return
+  setPaneProject(WINDOW_TABS, focused.id, project)
+  const holds = focused.tabOrder.some((id) => {
+    const folder = folderOfKnownTab(id)
+    const of = folder === null ? undefined : projectOfFolder(folder)
+    return of !== undefined && same(of, project)
+  })
+  if (holds) return
+  const back = takeRememberedTabs(project, same)
+  for (const id of back?.tabOrder ?? []) placeTab(WINDOW_TABS, id, focused.id, Number.MAX_SAFE_INTEGER)
+}
+
+/** openProjectPane for a thread of the main window. */
+export function openThreadPane(threadId: string): void {
+  const thread = getThread(threadId)
+  if (thread) openProjectPane(projectOfThread(thread), threadId)
+}

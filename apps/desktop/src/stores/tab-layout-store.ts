@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { nextFrontTab } from '@/lib/pane-context'
+import type { ProjectRef } from '@/features/projects'
+import { readStored, writeStored } from '@/shared/persistence'
 
 // Orca's tab-group model (shared/tab-types.ts, store/slices/tabs): a split tree whose leaves are tab
 // groups, each group its own tab order, active tab and MRU stack. The main window keeps one such
@@ -52,6 +54,11 @@ export interface TabGroup {
   activeTabId: string | null
   /** Oldest → most recent; closing the active tab returns to the previous one. */
   recentTabIds: string[]
+  /**
+   * The project the pane opens (docs/specs/project-panes.md), null for No project; missing until it is
+   * given one (a v1 layout, a pane made by a split), when it takes its front tab's (WorkspaceTabs).
+   */
+  project?: ProjectRef | null
 }
 
 export interface WorkspaceLayout {
@@ -101,27 +108,25 @@ interface TabLayoutState {
   preview: Record<string, string>
 }
 
-const STORAGE_KEY = 'zomfy.tab-layout.v1'
+/** v2 adds each pane's project; v1 is read once when there is no v2 yet, and left as it was. */
+const STORAGE_KEY = 'zomfy.tab-layout.v2'
+const V1_KEY = 'zomfy.tab-layout.v1'
 const MAX_CLOSED = 20
 const MAX_RECENT = 30
 
+type Saved = Partial<Pick<TabLayoutState, 'layouts' | 'meta' | 'open'>> & { hidden?: Record<string, true> }
+
+const readRaw = (): Saved => readStored<Saved | null>(STORAGE_KEY, null) ?? readStored<Saved | null>(V1_KEY, null) ?? {}
+
 function readSaved(): Pick<TabLayoutState, 'layouts' | 'meta' | 'open'> {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    return { layouts: raw.layouts ?? {}, meta: raw.meta ?? {}, open: raw.open ?? {} }
-  } catch {
-    return { layouts: {}, meta: {}, open: {} }
-  }
+  const raw = readRaw()
+  return { layouts: raw.layouts ?? {}, meta: raw.meta ?? {}, open: raw.open ?? {} }
 }
 
 /** What storage held before chats were opened one by one: every chat had a tab unless it was listed here. */
 function readLegacyHidden(): Record<string, true> | null {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    return raw.open === undefined ? (raw.hidden ?? {}) : null
-  } catch {
-    return null
-  }
+  const raw = readRaw()
+  return raw.open === undefined ? (raw.hidden ?? {}) : null
 }
 
 const legacyHidden = readLegacyHidden()
@@ -138,11 +143,7 @@ window.addEventListener('storage', (event) => {
 function commit(next: TabLayoutState): void {
   state = next
   for (const listener of listeners) listener()
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ layouts: next.layouts, meta: next.meta, open: next.open }))
-  } catch {
-    // Storage can be unavailable; the layout then starts fresh next time.
-  }
+  writeStored(STORAGE_KEY, { layouts: next.layouts, meta: next.meta, open: next.open })
 }
 
 export function useTabLayout<T>(select: (s: TabLayoutState) => T): T {
@@ -350,6 +351,14 @@ export function activateInGroup(workspaceId: string, groupId: string, tabId: str
   const group = layout.groups[groupId]
   if (!group) return
   setLayout(workspaceId, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: touch(group, tabId) } })
+}
+
+/** The pane opens `project` (docs/specs/project-panes.md); its tabs stay as they are. */
+export function setPaneProject(workspaceId: string, groupId: string, project: ProjectRef | null): void {
+  const layout = layoutFor(workspaceId)
+  const group = layout.groups[groupId]
+  if (!group || (group.project !== undefined && JSON.stringify(group.project) === JSON.stringify(project))) return
+  setLayout(workspaceId, { ...layout, groups: { ...layout.groups, [groupId]: { ...group, project } } })
 }
 
 export function focusGroup(workspaceId: string, groupId: string): void {

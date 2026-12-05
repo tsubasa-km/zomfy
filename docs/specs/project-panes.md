@@ -3,7 +3,7 @@ type: Spec
 title: "A split area opens a project: its header row, +, pins, commands and sidebar act on that project"
 description: "Every split area of every window is a project pane: it opens one project (or No project), stored with the window's layout; a header row above the tabs shows the project's mark and name with a menu to open another, its pins, its commands and the right sidebar's buttons; its tools act on the folder of the project's thread last in front; its tabs may come from any project, marked with their project; opening a thread from the sidebar finds or makes a pane of its project; each project remembers its last pane's tabs; saved layouts are migrated."
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [desktop, panes, tabs, projects, sidebar, windows]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
 sources:
