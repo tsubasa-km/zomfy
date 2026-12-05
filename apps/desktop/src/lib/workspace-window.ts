@@ -58,7 +58,7 @@ export async function popOutWorkspace(workspaceId: string, at?: DragPoint, sessi
     minWidth: 560,
     minHeight: 360,
     ...(at ? { x: Math.max(0, Math.round(at.x - 120)), y: Math.max(0, Math.round(at.y - 16)) } : {})
-  })
+  }, true)
   setPoppedOut(workspaceId, true)
   void window.once('tauri://error', () => setPoppedOut(workspaceId, false))
   void window.once('tauri://destroyed', () => setPoppedOut(workspaceId, false))
