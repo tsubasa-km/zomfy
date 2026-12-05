@@ -1,25 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronRight, FilePlus, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, SquareTerminal } from 'lucide-react'
-import { allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
+import { Bot, ChevronRight, FilePlus, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, SquareTerminal } from 'lucide-react'
+import { allWorkspaces, useStore } from '@/session-store'
+import { openUntitledEditor } from '@/app/editor-tabs'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { loadDetectedAgents } from '@/lib/detected-agents'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { cascadeKey, cascadeNodes, pushRecent, searchRows, type CascadeLevel, type PickRow, type PickScope } from '@/lib/new-tab-pick'
 import { cn } from '@/lib/utils'
 import { createExternalStore } from '@/stores/external-store'
-import { looksLikeSearchQuery, normalizeAddress } from '@/stores/browser-tab-store'
-import { groupOfTab, layoutFor, useTabLayout } from '@/stores/tab-layout-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { FileIcon } from '@/components/FileIcon'
 import { requestAgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { TabKindIcon } from './TabKindIcon'
 import { focusGroup } from './tab-group-commands'
-import { matchFiles, workspaceFiles } from './workspace-file-index'
-import { activateTab, openBrowserTab, tabTitle, useWorkspaceTabs } from './workspace-tab-model'
 import type { PaneValue } from './PaneContext'
 import { Marked } from './MarkedText'
 import { leaf, useTerminalBranch, type Node } from './new-tab-terminal'
+import { useQueryRows, type Row } from './new-tab-query-rows'
 import {
   toggleNewTabPin,
   useBrowserItems,
@@ -177,89 +173,6 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
 }
 
 const NO_EXTRA: { before: Row[]; after: Row[] } = { before: [], after: [] }
-
-/** What the field's text itself can open (an open tab, a file, an address), as rows of their own. */
-interface Row {
-  item: NewTabItem
-  /** Matched characters of the label, drawn in full contrast. */
-  marks?: number[]
-  /** Remembered among the recent ones when run. */
-  remembered: boolean
-}
-
-/** With a query: matching open tabs (all only), files and the text as an address (Panel and all). */
-function useQueryRows(layoutKey: string, workspaceId: string | null, query: string): { before: Row[]; after: Row[] } {
-  const tabs = useWorkspaceTabs(layoutKey)
-  const meta = useTabLayout((s) => s.meta)
-  const [files, setFiles] = useState<string[]>([])
-  useEffect(() => {
-    if (!workspaceId) return setFiles([])
-    let live = true
-    void workspaceFiles(workspaceId).then((list) => live && setFiles(list))
-    return () => {
-      live = false
-    }
-  }, [workspaceId])
-  return useMemo(() => {
-    const q = query.trim()
-    if (!q) return { before: [], after: [] }
-    const lower = q.toLowerCase()
-    const before: Row[] = []
-    {
-      for (const tab of tabs) {
-        const title = tabTitle(tab, meta[tab.id])
-        if (!title.toLowerCase().includes(lower) || before.length >= 3) continue
-        before.push({
-          remembered: false,
-          item: {
-            pin: null,
-            id: `tab:${tab.id}`,
-            scope: 'panel',
-            icon: <TabKindIcon tab={tab} className="shrink-0" />,
-            label: title,
-            detail: t('Switch to tab'),
-            run: () => {
-              const group = groupOfTab(layoutFor(layoutKey), tab.id)
-              if (group) activateTab(layoutKey, group.id, tab.id)
-            }
-          }
-        })
-      }
-    }
-    const after: Row[] = []
-    if (workspaceId) {
-      for (const path of matchFiles(files, q, 5)) {
-        after.push({
-          remembered: false,
-          item: {
-            pin: null,
-            id: `file:${path}`,
-            scope: 'panel',
-            icon: <FileIcon name={path} className="size-3.5" />,
-            label: path,
-            detail: t('Open file'),
-            run: () => openEditorTab({ workspaceId, kind: 'file', path, staged: false })
-          }
-        })
-      }
-      const search = looksLikeSearchQuery(q)
-      const url = normalizeAddress(q)
-      after.push({
-        remembered: false,
-        item: {
-          pin: null,
-          id: `url:${url}`,
-          scope: 'panel',
-          icon: search ? <Search className="size-3.5 shrink-0" /> : <Globe className="size-3.5 shrink-0" />,
-          label: search ? q : url,
-          detail: search ? t('Search Google') : t('Open URL'),
-          run: () => openBrowserTab(workspaceId, url)
-        }
-      })
-    }
-    return { before, after }
-  }, [query, tabs, meta, files, workspaceId, layoutKey])
-}
 
 // ── Rows ─────────────────────────────────────────────────────────────────
 
