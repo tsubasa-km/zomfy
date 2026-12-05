@@ -14,6 +14,7 @@ import {
   type ChatPermissionMode,
   type CodexConnection,
   type McpToolApproval,
+  type ThreadModelOptions,
   type WorkflowStepUsage
 } from '@zomfy/protocol'
 import { codexConnection, resolveChatAgent } from './chat-agent-launch-specs.ts'
@@ -21,6 +22,8 @@ import { CODEX_APP_SERVER_CAPABILITIES, CodexAppServer } from './codex-app-serve
 import { readCodexThreadTitle } from './codex-history.ts'
 import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
+import { agentEffortOption, agentModelOption, applyAgentModelOptions } from './agent-session-model-options.ts'
+import { pipeStderr, stdinWriter } from './acp-agent-stdio.ts'
 
 // One external agent process per harness session. The daemon forwards prompts, cancels and option
 // changes and records the resulting chat updates. Codex can use ACP or App Server.
@@ -66,6 +69,8 @@ export interface AcpAgentSessionHooks {
   instructions?(): string | null
   /** A title the agent gave its conversation. */
   onTitle?(title: string): void
+  initialModelOptions?(): ThreadModelOptions | undefined
+  catalogProbe?: AbortSignal
 }
 
 interface Running {
@@ -160,7 +165,7 @@ export class AcpAgentSession {
       const running = await Promise.race([this.startForTurn(signal), aborted.promise])
       if (!running || signal.aborted) return 'cancelled'
       this.clearIdle()
-      await this.holdPermissionMode()
+      await this.holdPermissionMode(running)
       const given = typeof blocks === 'function' ? blocks() : blocks
       const spoken = translate ? translate(given, running.conn instanceof CodexAppServer ? 'codex' : 'acp') : given
       let prompt = await this.promptFor(spoken, running.capabilities.promptCapabilities)
@@ -212,21 +217,21 @@ export class AcpAgentSession {
 
   /** Puts the running session in the chat's permission mode now (the person changed it); a no-op while it is down. */
   async refreshPermissionMode(): Promise<void> {
-    if (this.running) await this.applyPermissionMode()
+    if (this.running) await this.applyPermissionMode(this.running)
   }
 
   /** Before a turn: the session is in the chat's mode, or a strict chat's turn does not start. */
-  private async holdPermissionMode(): Promise<void> {
+  private async holdPermissionMode(running: Running): Promise<void> {
     const wanted = this.hooks.permissionMode?.()
     if (!wanted) return
-    if (await this.applyPermissionMode()) return
+    if (await this.applyPermissionMode(running)) return
     if (wanted.strict) {
       throw new Error(`${chatAgentLabel(this.agent)} has no mode Zomfy can hold to ${wanted.mode}, so this run did not start`)
     }
   }
 
   /** Sets the agent's mode options for the chat's permission mode; false when the agent has no such mode. */
-  private async applyPermissionMode(): Promise<boolean> {
+  private async applyPermissionMode(running: Running): Promise<boolean> {
     const wanted = this.hooks.permissionMode?.()
     if (!wanted) return true
     const settings = agentPermissionSettings(this.agent, wanted.mode, this.state.options)
@@ -234,7 +239,7 @@ export class AcpAgentSession {
     this.applyingMode = true
     try {
       for (const { optionId, value } of settings) {
-        if (this.state.options.find((o) => o.id === optionId)?.currentValue !== value) await this.setOption(optionId, value)
+        if (this.state.options.find((o) => o.id === optionId)?.currentValue !== value) await this.applyOption(running, optionId, value)
       }
       this.modeApplied = true
     } finally {
@@ -255,18 +260,15 @@ export class AcpAgentSession {
   /** Puts the session on `model`, and fails when the agent offers no such model. */
   async useModel(model: string): Promise<void> {
     await this.ensureStarted()
-    const option = this.state.options.find((o) => o.id === CHAT_AGENT_OPTION_IDS.model || o.category === 'model')
-    if (!option) throw new Error(`${chatAgentLabel(this.agent)} does not let Zomfy choose its model, so it cannot be held to ${model}`)
-    if (!option.choices.some((c) => c.value === model)) {
-      throw new Error(`${chatAgentLabel(this.agent)} has no model "${model}" (it offers: ${option.choices.map((c) => c.value).join(', ')})`)
-    }
-    if (option.currentValue !== model) await this.setOption(option.id, model)
-    const now = this.state.options.find((o) => o.id === option.id)?.currentValue
-    if (now !== model) throw new Error(`${chatAgentLabel(this.agent)} stayed on ${now ?? 'another model'} instead of ${model}`)
+    await applyAgentModelOptions(chatAgentLabel(this.agent), () => this.state.options, (id, value) => this.setOption(id, value), { model, effort: null })
   }
 
   async setOption(optionId: string, value: string): Promise<void> {
-    const { conn, agentSessionId: sessionId } = await this.ensureStarted()
+    await this.applyOption(await this.ensureStarted(), optionId, value)
+    this.armIdle()
+  }
+
+  private async applyOption({ conn, agentSessionId: sessionId }: Running, optionId: string, value: string): Promise<void> {
     if (conn instanceof CodexAppServer) {
       conn.setOption(optionId, value)
       this.setState({ options: conn.options() })
@@ -285,7 +287,6 @@ export class AcpAgentSession {
       })
       this.setState({ options: optionsFrom({ configOptions }) })
     }
-    this.armIdle()
   }
 
   dispose(): void {
@@ -323,6 +324,7 @@ export class AcpAgentSession {
       stdout: 'pipe',
       stderr: 'pipe',
       env,
+      signal: this.hooks.catalogProbe,
       windowsHide: true,
       // Its own process group, so stopping it reaches the CLI and MCP servers it starts.
       detached: process.platform !== 'win32'
@@ -359,19 +361,25 @@ export class AcpAgentSession {
       const { agentSessionId, options } = opened
       await this.hooks.ready?.()
       const running: Running = { proc, conn, agentSessionId, capabilities, env }
+      const initial = this.hooks.initialModelOptions?.()
+      const saved = this.state.options
+      this.modeApplied = false
+      this.setState({ options, commands: connection === 'app-server' ? [] : this.state.commands })
+      if (initial) {
+        await applyAgentModelOptions(label, () => this.state.options, (id, value) => this.applyOption(running, id, value), initial)
+      } else {
+        // The chat's mode is owned separately. Restore the other saved choices before any turn.
+        const held = this.hooks.permissionMode ? permissionOptionIds(this.agent, options) : []
+        await this.restoreOptions(running, saved.filter((o) => !held.includes(o.id)))
+      }
+      await this.applyPermissionMode(running).catch((error) => log(`${this.agent}: setting the permission mode failed: ${String(error)}`))
       if (this.disposed) {
         this.running = running
         this.stopProcess()
         throw new Error('The chat closed while its agent started')
       }
       this.running = running
-      this.modeApplied = false
-      const saved = this.state.options
-      this.setState({ phase: 'ready', error: null, options, commands: connection === 'app-server' ? [] : this.state.commands })
-      // The chat's permission mode sets the mode options; the rest come back as the person left them.
-      const held = this.hooks.permissionMode ? permissionOptionIds(this.agent, options) : []
-      await this.restoreOptions(saved.filter((o) => !held.includes(o.id)))
-      await this.applyPermissionMode().catch((error) => log(`${this.agent}: setting the permission mode failed: ${String(error)}`))
+      this.setState({ phase: 'ready', error: null })
       this.armIdle()
       return running
     } catch (error) {
@@ -388,6 +396,7 @@ export class AcpAgentSession {
     const preset = wanted ? CODEX_PERMISSION_MODES[wanted.mode] : undefined
     const id = await conn.open(this.cwd, this.agentSessionId, this.hooks.mcpServers?.(capabilities) ?? [], {
       ...(preset ? { mode: preset.mode, collaboration: preset.collaboration } : {}),
+      ephemeral: Boolean(this.hooks.catalogProbe),
       developerInstructions: this.hooks.instructions?.() ?? null
     })
     if (id !== this.agentSessionId) {
@@ -446,14 +455,18 @@ export class AcpAgentSession {
   }
 
   /** Choices the person made before the server restarted, which a reopened session may have lost. */
-  private async restoreOptions(saved: ChatAgentOption[]): Promise<void> {
-    for (const option of saved) {
+  private async restoreOptions(running: Running, saved: ChatAgentOption[]): Promise<void> {
+    const model = this.agent === 'codex' ? agentModelOption(saved) : undefined
+    const effort = this.agent === 'codex' ? agentEffortOption(saved) : undefined
+    const ordered = [model, effort, ...saved.filter((option) => option !== model && option !== effort)]
+    for (const option of ordered) {
+      if (!option) continue
       const now = this.state.options.find((o) => o.id === option.id)
         ?? (this.agent === 'codex' && (option.category === 'model' || option.category === 'thought_level')
           ? this.state.options.find((o) => o.category === option.category) : undefined)
       if (!now || now.currentValue === option.currentValue) continue
       if (!now.choices.some((c) => c.value === option.currentValue)) continue
-      await this.setOption(now.id, option.currentValue).catch((error) =>
+      await this.applyOption(running, now.id, option.currentValue).catch((error) =>
         log(`restoring ${now.id} failed: ${String(error)}`)
       )
     }
@@ -546,7 +559,8 @@ export class AcpAgentSession {
 
   private setState(patch: Partial<ChatAgentSessionState>): void {
     this.state = { ...this.state, ...patch }
-    this.hooks.onState(this.state)
+    // Startup choices may be partial until the model, effort and permissions have all been applied.
+    if (patch.phase || this.state.phase !== 'starting') this.hooks.onState(this.state)
   }
 
   private fail(error: string): never {
@@ -653,18 +667,6 @@ function whenAborted(signal: AbortSignal): { promise: Promise<void>; dispose(): 
   return { promise, dispose: () => signal.removeEventListener('abort', onAbort) }
 }
 
-export function stdinWriter(sink: Bun.FileSink): WritableStream<Uint8Array> {
-  return new WritableStream({
-    async write(chunk) {
-      sink.write(chunk)
-      await sink.flush()
-    },
-    async close() {
-      await sink.end()
-    }
-  })
-}
-
 /** Token usage an agent may put on its prompt answer (ACP's unstable `usage`), read defensively. */
 function reportedUsage(response: object): WorkflowStepUsage | null {
   const usage: unknown = 'usage' in response ? response.usage : null
@@ -672,17 +674,4 @@ function reportedUsage(response: object): WorkflowStepUsage | null {
   const count = (key: string) => (key in usage && typeof (usage as Record<string, unknown>)[key] === 'number' ? Number((usage as Record<string, unknown>)[key]) : 0)
   if (!('inputTokens' in usage)) return null
   return { inputTokens: count('inputTokens'), outputTokens: count('outputTokens'), cacheReadTokens: count('cachedReadTokens') }
-}
-
-async function pipeStderr(stream: ReadableStream<Uint8Array>, agent: string): Promise<void> {
-  const decoder = new TextDecoder()
-  try {
-    for await (const chunk of stream) {
-      for (const line of decoder.decode(chunk, { stream: true }).split('\n')) {
-        if (line.trim()) log(`[${agent}] ${line.slice(0, 500)}`)
-      }
-    }
-  } catch {
-    // The process went away.
-  }
 }

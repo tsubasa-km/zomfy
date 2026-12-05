@@ -79,3 +79,4 @@
 * [Mentions split by sigil, the same whatever agent runs the chat](mention-sigils.md) - `/` commands, `$` skills and connectors, `@` files and folders, `#` threads, projects, workflows, runs, worktrees and branches; picks are `[label](zomfy://kind/ref)` chips the daemon translates per agent
 * [A new untitled file from the "+" menu, saved where the person picks](new-untitled-file.md) - "+" › File opens Untitled-N at once; Ctrl+S asks where in the project folder and turns it into the file's tab; closing one with text asks Save / Don't Save / Cancel; its text survives a restart
 * [A turn's reply comes after the turn's last update](turn-reply-after-its-updates.md) - the daemon answers session/prompt only once every update the turn emitted has been recorded and sent
+* [Project defaults for new threads](project-thread-defaults.md) - Project Settings picks the model and effort for each host's new Claude and Codex threads, starting with the first message.

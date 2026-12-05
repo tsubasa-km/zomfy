@@ -60,8 +60,13 @@ export class AcpAgentSessions {
         if (current()) await this.emit(record.id, update)
       },
       onState: (agentState) => {
-        if (current()) this.sessions.update(record.id, { agentState })
+        if (!current()) return
+        this.sessions.update(record.id, {
+          agentState: agentState.phase === 'ready' ? agentState : { ...agentState, options: record.agentState?.options ?? [] },
+          ...(agentState.phase === 'ready' ? { initialModelOptions: undefined } : {})
+        })
       },
+      initialModelOptions: () => record.initialModelOptions,
       onAgentSessionId: (agentSessionId) => {
         if (current()) this.sessions.update(record.id, { agentSessionIds: { ...record.agentSessionIds, [agentId]: agentSessionId } })
       },

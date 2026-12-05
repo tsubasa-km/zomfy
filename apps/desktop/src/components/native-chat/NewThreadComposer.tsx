@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { agentPermissionModes, chatAgentLabel } from '@zomfy/protocol'
+import { agentPermissionModes, chatAgentLabel, type ProjectThreadDefaults } from '@zomfy/protocol'
+import { AlertCircle } from 'lucide-react'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
@@ -8,6 +9,8 @@ import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
 import { NEW_THREAD_DRAFT, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
+import { Button } from '@/components/ui/button'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
 import { NativeChatAttachMenu } from './NativeChatAttachMenu'
 import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL, SEND_NEW_THREAD_LABEL } from './NativeChatComposerBox'
@@ -15,7 +18,8 @@ import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatPermissionModePicker } from './NativeChatPermissionModePicker'
 import { NativeChatSessionOptionChoices, sessionOptionLabels } from './NativeChatSessionOptionPicker'
 import { useNativeChatComposer } from './use-native-chat-composer'
-import { askMentionedBot } from './ask-mentioned-bot'
+import { useProjectThreadStart } from './use-project-thread-start'
+import { askMentionedBot, isBotMention } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
 
 // The "New thread" tab's composer: the same box and input as an open chat's (NativeChatComposer),
@@ -29,6 +33,8 @@ const NO_PROMPTS: readonly string[] = []
 export function NewThreadComposer({
   hostId,
   workspaceId,
+  projectId,
+  threadDefaults,
   busy,
   onStart
 }: {
@@ -40,16 +46,19 @@ export function NewThreadComposer({
    * that starts in a fresh folder, which has neither yet.
    */
   workspaceId: string | null
+  projectId: string | null
+  threadDefaults?: ProjectThreadDefaults
   /** The thread is being created. */
   busy: boolean
   /** `again`: started with Shift, so New thread stays for the next one (docs/specs/send-and-new-thread.md). */
-  onStart: (text: string, images: ChatImage[], start: NewThreadStart, again: boolean) => void
+  onStart: (text: string, images: ChatImage[], start: NewThreadStart, again: boolean) => Promise<boolean>
 }) {
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const remembered = useNewThreadStart()
   const { agents, kind } = useChatAgents(hostId)
   // An agent picked on another host may not run on this one: Claude does everywhere.
   const agent = remembered.agent !== 'claude' && kind === 'ready' && agents.find((a) => a.id === remembered.agent)?.status !== 'ready' ? 'claude' : remembered.agent
+  const projectStart = useProjectThreadStart(hostId, projectId, threadDefaults, agent, remembered.options.permissionMode)
   const claude = agent === 'claude'
   // Codex offers every mode before its thread starts; other agents show theirs once it has (codex-and-acp-parity.md).
   const permissionModes = claude ? null : agentPermissionModes(agent, [])
@@ -86,12 +95,15 @@ export function NewThreadComposer({
   })
   const { draft, draftImages, sendKey } = composer
   const canSend = draft.trim().length > 0 || draftImages.length > 0
+  const canStart = !projectStart.issue && !projectStart.checking
 
-  function submit(again = false) {
+  async function submit(again = false) {
     if (busy || !canSend) return
     // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
     if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(NEW_THREAD_DRAFT, asked) })) return
-    onStart(draft.trim(), draftImages, { agent, options }, again)
+    if (!canStart) return
+    const started = await onStart(draft.trim(), draftImages, { agent, options, threadOptions: projectStart.options }, again)
+    if (started) projectStart.reset()
   }
 
   // The tab opens ready to type, and is again once a thread has started from it.
@@ -104,6 +116,14 @@ export function NewThreadComposer({
       composer={composer}
       editorRef={editorRef}
       placeholder={t('Ask anything, or describe a task')}
+      notice={projectStart.issue ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2 px-1 text-xs text-destructive" role="status">
+          <AlertCircle className="size-3.5 shrink-0" aria-hidden />{projectStart.issue}
+          {projectStart.options && (projectStart.options.model || projectStart.options.effort) ? (
+            <Button type="button" size="xs" variant="outline" onClick={projectStart.useAgentDefaults}>{t('Use agent defaults')}</Button>
+          ) : null}
+        </div>
+      ) : null}
       left={
         <NativeChatAttachMenu
           session={null}
@@ -118,13 +138,22 @@ export function NewThreadComposer({
           <NativeChatAgentPicker
             hostId={hostId}
             current={agent}
-            model={claude ? labels.model : null}
-            detail={claude ? labels.effort : null}
-            spoken={claude ? labels.spoken : undefined}
+            model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : null}
+            detail={projectStart.options ? projectStart.effortLabel : claude ? labels.effort : null}
+            spoken={projectStart.options ? t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel }) : claude ? labels.spoken : undefined}
             onSelect={setNewThreadAgent}
           >
             {(close) =>
-              !claude ? (
+              projectStart.options ? (
+                <div className="min-w-0 flex-1 space-y-2 p-2.5">
+                  <ThreadDefaultsFields catalog={projectStart.catalog} options={projectStart.options} onChange={projectStart.set} />
+                  {projectStart.own && (
+                    <Button type="button" size="xs" variant="ghost" onClick={() => { projectStart.reset(); close() }}>
+                      {t('Reset to project defaults')}
+                    </Button>
+                  )}
+                </div>
+              ) : !claude ? (
                 <p className="px-3 py-2.5 text-xs leading-snug text-muted-foreground" data-new-thread-agent-note>
                   {t("{agent}'s own models and modes can be picked once the thread has started.", { agent: chatAgentLabel(agent) })}
                 </p>
@@ -147,7 +176,7 @@ export function NewThreadComposer({
             <NativeChatPermissionModePicker
               current={options.permissionMode}
               // With no model list at all, Auto stays offered; Claude refuses it if the model cannot.
-              autoAvailable={model ? model.supportsAutoMode === true : models.length === 0}
+              autoAvailable={projectStart.options ? !projectStart.autoUnavailable : model ? model.supportsAutoMode === true : models.length === 0}
               onSelect={(permissionMode) => setNewThreadOptions({ permissionMode })}
             />
           ) : permissionModes?.length ? (
@@ -175,7 +204,8 @@ export function NewThreadComposer({
           <NativeChatComposerAction
             kind="send"
             label={t('Start thread ({key})', { key: SEND_LABEL[sendKey] })}
-            disabled={!canSend}
+            disabled={!canSend || (!canStart && !isBotMention(draft))}
+            hint={projectStart.checking ? t('Checking the starting model and effort…') : undefined}
             newThread={{ label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) }}
             onClick={submit}
           />

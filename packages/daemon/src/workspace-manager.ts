@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, realpath, rm, writeFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
+import { patchProjectAgentSettings } from './project-agent-settings.ts'
 import type {
   BranchList,
   CreateWorkspaceParams,
@@ -274,11 +275,6 @@ export class WorkspaceManager {
       if (Object.keys(cleanup).length > 0) project.cleanup = cleanup
       else delete project.cleanup
     }
-    // true or false overrides the host's Claude in Chrome setting; null or anything else follows it.
-    if ('claudeChrome' in patch) {
-      if (typeof patch.claudeChrome === 'boolean') project.claudeChrome = patch.claudeChrome
-      else delete project.claudeChrome
-    }
     // docs/specs/project-hosting-accounts.md: a well-formed account, else back to the CLI's active one.
     if ('hostingAccount' in patch) {
       const account = patch.hostingAccount
@@ -307,6 +303,7 @@ export class WorkspaceManager {
       if (setup || archive) project.hooks = { ...(setup ? { setup } : {}), ...(archive ? { archive } : {}) }
       else delete project.hooks
     }
+    patchProjectAgentSettings(project, patch)
     await this.save()
     return project
   }

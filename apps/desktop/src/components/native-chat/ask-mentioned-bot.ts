@@ -4,6 +4,11 @@ import { startBotChat } from '@/app/bot-chats'
 import { parseBotMention } from '@/lib/bot-mention'
 import { t } from '@/i18n/i18n'
 
+/** Whether the draft starts with `@handle` of a known bot (sending it asks that bot, not a new thread). */
+export function isBotMention(draft: string): boolean {
+  return parseBotMention(draft, getBots().bots ?? []) !== null
+}
+
 /**
  * `@handle …` at the start of a draft asks that bot in a new bot chat (linked back to `fromSessionId`
  * when given): the box clears, and if the bot cannot take it the draft goes back and a toast says so.

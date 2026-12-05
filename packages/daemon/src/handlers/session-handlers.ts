@@ -19,6 +19,7 @@ import { noteActivity } from "../session-activity.ts";
 import { consultRequester } from "../requester-consult.ts";
 import { log } from "../log.ts";
 import { connectorPresets } from "../connector-presets.ts";
+import { claudeStartingOptions, initialThreadOptions } from "../project-thread-start.ts";
 
 type UserChunk = Extract<acp.SessionUpdate, { sessionUpdate: "user_message_chunk" }>;
 
@@ -101,21 +102,43 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const parentId = requested && !p.role ? (sessions.parentFor(requested) ?? requested) : undefined;
     // MCP servers for this chat alone (docs/specs/relay-settings.md); only Claude chats take them.
     const connectors = !p.agent || p.agent === "claude" ? connectorPresets(p.connectors) : undefined;
+    const cwd = workspaceRoot(p.workspaceId);
+    const agent = p.agent ?? "claude";
+    let project = null;
+    if (!requested && !p.role && !connectors) {
+      // Scratch and floating workspaces have no project settings.
+      try { project = ctx.workspaces.requireWorkspace(p.workspaceId).project; } catch {}
+    }
+    const initial = agent === "claude" || agent === "codex" ? initialThreadOptions(project, agent, p.threadOptions) : undefined;
+    const permissionMode = p.permissionMode && PERMISSION_MODES.has(p.permissionMode) ? p.permissionMode : DEFAULT_SESSION_OPTIONS.permissionMode;
+    const options = initial && agent === "claude"
+      ? await claudeStartingOptions(cwd, project, initial, permissionMode)
+      : { ...DEFAULT_SESSION_OPTIONS, permissionMode };
+    const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null) ? initial : undefined;
     const record = sessions.create({
       ...(connectors ? { connectors } : {}),
       workspaceId: p.workspaceId,
-      cwd: workspaceRoot(p.workspaceId),
+      cwd,
       ...(parentId ? { parentId } : {}),
       ...(p.agent && p.agent !== "claude" ? { agent: p.agent } : {}),
       ...(p.role === "manager" ? { role: p.role, title: "Manager" } : {}),
       ...(p.role === "lead" ? { role: p.role, title: "Lead" } : {}),
       // Every agent is held to the mode the chat starts in (codex-and-acp-parity.md).
-      ...(p.permissionMode && PERMISSION_MODES.has(p.permissionMode)
-        ? { options: { ...DEFAULT_SESSION_OPTIONS, permissionMode: p.permissionMode } }
-        : {}),
+      options,
+      ...(codexOptions ? { initialModelOptions: codexOptions } : {}),
     });
     // Started now, as Orca opens a chat's session on create, so its model and mode pickers fill in.
-    acpAgents.for(record)?.ensureStarted().catch((error) => log(`starting ${p.agent} failed: ${String(error)}`));
+    const started = acpAgents.for(record)?.ensureStarted();
+    if (codexOptions) {
+      try {
+        await started;
+      } catch (error) {
+        await sessions.remove(record.id);
+        throw error;
+      }
+    } else {
+      started?.catch((error) => log(`starting ${p.agent} failed: ${String(error)}`));
+    }
     return publicInfo(record);
   });
   handle(HARNESS_METHODS.sessionClose, async (p) => {

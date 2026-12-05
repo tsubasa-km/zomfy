@@ -17,12 +17,13 @@ interface Recorded extends acp.SessionInfo {
 const recorded: Recorded[] = process.env.FAKE_ACP_SESSIONS ? JSON.parse(readFileSync(process.env.FAKE_ACP_SESSIONS, 'utf8')) : []
 const resumeTestThread = process.env.TEST_RESUME_CODEX_THREAD === '1'
 const codexModes = process.env.FAKE_ACP_CODEX_MODES === '1'
+const codexModels = process.env.FAKE_ACP_CODEX_MODELS === '1'
 /** Each conversation's folder and codex-acp options, as this process knows them. */
-const conversations = new Map<string, { cwd: string; mode: string; collaboration: string }>()
+const conversations = new Map<string, { cwd: string; mode: string; collaboration: string; model: string; effort: string }>()
 
 function configOptions(id: string): acp.SessionConfigOption[] {
-  const state = conversations.get(id) ?? { cwd: '', mode: 'agent', collaboration: 'default' }
-  return [
+  const state = conversations.get(id)!
+  const options: acp.SessionConfigOption[] = [
     {
       id: 'mode', name: 'Mode', category: 'mode', type: 'select', currentValue: state.mode,
       options: ['read-only', 'workspace-write', 'agent', 'agent-full-access'].map((value) => ({ value, name: value }))
@@ -32,12 +33,22 @@ function configOptions(id: string): acp.SessionConfigOption[] {
       options: [{ value: 'default', name: 'Default' }, { value: 'plan', name: 'Plan' }]
     }
   ]
+  if (codexModels) {
+    options.push({
+      id: 'model', name: 'Model', category: 'model', type: 'select', currentValue: state.model,
+      options: [{ value: 'test-model', name: 'Test model' }, { value: 'second-model', name: 'Second model' }]
+    }, {
+      id: 'reasoning_effort', name: 'Reasoning effort', category: 'thought_level', type: 'select', currentValue: state.effort,
+      options: (state.model === 'test-model' ? ['low'] : ['medium', 'high']).map((value) => ({ value, name: value }))
+    })
+  }
+  return options
 }
 
 function open(id: string, cwd: string): acp.NewSessionResponse {
   // Like codex-acp, a conversation opened in a new process starts in Auto review.
-  conversations.set(id, { cwd, mode: 'agent', collaboration: 'default' })
-  return { sessionId: id, ...(codexModes ? { configOptions: configOptions(id) } : {}) }
+  conversations.set(id, { cwd, mode: 'agent', collaboration: 'default', model: 'test-model', effort: 'low' })
+  return { sessionId: id, ...(codexModes || codexModels ? { configOptions: configOptions(id) } : {}) }
 }
 const PAGE = 2
 const cancels = new Map<string, () => void>()
@@ -72,7 +83,15 @@ acp
     if (!state) throw new Error('Unknown session')
     if (ctx.params.configId === 'mode') state.mode = String(ctx.params.value)
     else if (ctx.params.configId === 'collaboration_mode') state.collaboration = String(ctx.params.value)
-    else throw new Error(`Unknown option ${ctx.params.configId}`)
+    else if (ctx.params.configId === 'model' && codexModels) {
+      state.model = String(ctx.params.value)
+      state.effort = state.model === 'test-model' ? 'low' : 'medium'
+    } else if (ctx.params.configId === 'reasoning_effort' && codexModels) {
+      const effort = String(ctx.params.value)
+      const allowed = state.model === 'test-model' ? ['low'] : ['medium', 'high']
+      if (!allowed.includes(effort)) throw new Error('Effort is not supported by the current model')
+      state.effort = effort
+    } else throw new Error(`Unknown option ${ctx.params.configId}`)
     return { configOptions: configOptions(ctx.params.sessionId) }
   })
   .onRequest('session/list', (ctx) => {
@@ -118,6 +137,10 @@ acp
         return { stopReason: answer.outcome.outcome === 'cancelled' ? 'cancelled' : 'end_turn' }
       }
       const state = conversations.get(sessionId)
+      if (codexModels && state && text === 'model settings') {
+        await say(ctx, sessionId, `${state.model} · ${state.effort}`)
+        return { stopReason: 'end_turn' }
+      }
       if (codexModes && state && text === 'state') {
         await say(ctx, sessionId, `mode=${state.mode} collaboration=${state.collaboration}`)
         return { stopReason: 'end_turn' }
