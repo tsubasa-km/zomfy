@@ -15,7 +15,8 @@ import type * as acp from '@agentclientprotocol/sdk'
 import { longThreadUpdates } from '../seed-long-thread'
 import { compactTranscript } from '../../../../packages/daemon/src/transcript-compaction'
 
-const { addThread, applyChatUpdate, getTranscript, markLoaded } = await import('../../src/features/threads')
+const threads = await import('../../src/features/threads')
+const { addThread, getTranscript } = threads
 const { buildTranscript } = await import('../../src/components/native-chat/native-chat-transcript-model')
 
 function time<T>(run: () => T): [T, number] {
@@ -37,10 +38,9 @@ for (const turns of turnsList.length ? turnsList : [60, 1000]) {
   // Window: parse the reply, apply it as session/replayed does, group the rows.
   const [reply, receive] = time(() => JSON.parse(wire) as { result: { _meta: { updates: acp.SessionUpdate[] } } })
   addThread({ id, hostId: 'local', workspaceId: 'w', title: id, cwd: '/repo', createdAt: 0, status: 'idle', turnStartedAt: null } as never, false)
-  const [, apply] = time(() => {
-    markLoaded(id)
-    for (const update of reply.result._meta.updates) applyChatUpdate({ sessionId: id, update })
-  })
+  // As app/thread-events applies session/replayed: one write (applyReplayedTranscript) where it exists.
+  const notifications = reply.result._meta.updates.map((update) => ({ sessionId: id, update }))
+  const [, apply] = time(() => threads.applyReplayedTranscript(id, notifications))
   const items = getTranscript(id)
   const [model, group] = time(() => buildTranscript(items, false, '/repo'))
   const heap = process.memoryUsage().heapUsed

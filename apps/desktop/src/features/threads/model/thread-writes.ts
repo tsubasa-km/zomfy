@@ -16,7 +16,7 @@ import {
   removeThreads as removeRecords,
   restoreThreads as restoreRecords
 } from './threads-store'
-import { addTranscript, batchTranscriptsUntilFrame, markTranscriptLoaded, removeTranscripts, updateTranscriptItems } from './transcript-store'
+import { addTranscript, batchTranscriptsUntilFrame, loadTranscriptItems, removeTranscripts, updateTranscriptItems } from './transcript-store'
 import type { ThreadItem, ThreadRecord } from './types'
 
 export { beginAsk, beginSend, endSend, overlayThread }
@@ -63,9 +63,9 @@ export function updateTranscript(id: string, change: (items: ThreadItem[]) => Th
   updateTranscriptItems(id, change)
 }
 
-/** A replay rebuilds the transcript; an approval asked before it (a workflow or automation turn) must survive it. */
-export function markLoaded(id: string): void {
-  markTranscriptLoaded(id)
+/** A replay rebuilds the transcript in one write (transcript-store's loadTranscriptItems). */
+export function loadTranscript(id: string, rebuild: (kept: ThreadItem[]) => ThreadItem[]): void {
+  loadTranscriptItems(id, rebuild)
 }
 
 /** Streamed chunks: their transcript changes are drawn once a frame, however many arrive in it. */

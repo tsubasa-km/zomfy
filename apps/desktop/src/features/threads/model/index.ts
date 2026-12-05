@@ -19,11 +19,11 @@ export {
   beginAsk,
   beginSend,
   endSend,
-  markLoaded,
+  loadTranscript,
   overlayThread,
   removeThreads,
   restoreThreads,
   updateTranscript,
 } from './thread-writes'
 export { latestTurnEnd, workspaceStatus } from './status'
-export { applyChatUpdate } from './transcript-updates'
+export { applyChatUpdate, applyReplayedTranscript } from './transcript-updates'
