@@ -26,18 +26,40 @@ export function lastBlock(count: number): number {
 export interface Layout {
   /** Rows in the transcript. */
   count: number
-  /** Measured heights by block start; a block missing here is estimated. */
-  heights: ReadonlyMap<number, number>
+  /** A block's height as its empty box stands it in (BlockHeights.heightOf). */
+  heightOf: (start: number) => number
   /** Where the first block starts, in the scroller's content (what is above it: padding, header). */
   offset: number
 }
 
-/** The height of a block never measured: the average of the measured ones, else the estimate. */
-export function estimatedHeight(heights: ReadonlyMap<number, number>): number {
-  if (heights.size === 0) return ESTIMATED_BLOCK_PX
-  let sum = 0
-  for (const h of heights.values()) sum += h
-  return sum / heights.size
+/**
+ * Block heights as the empty boxes stand them in: measured, else an estimate fixed for that block the
+ * first time it is asked for. The boxes are rendered with these heights and the view is computed from
+ * them, so the two agree however the estimate for blocks not yet seen moves as others are measured (a
+ * moving estimate put the view at blocks far from where the scroll position really was, leaving the
+ * tail of a long chat blank).
+ */
+export class BlockHeights {
+  private readonly measured = new Map<number, number>()
+  private readonly guessed = new Map<number, number>()
+  private sum = 0
+
+  heightOf(start: number): number {
+    const measured = this.measured.get(start)
+    if (measured !== undefined) return measured
+    let guess = this.guessed.get(start)
+    if (guess === undefined) {
+      guess = this.measured.size === 0 ? ESTIMATED_BLOCK_PX : this.sum / this.measured.size
+      this.guessed.set(start, guess)
+    }
+    return guess
+  }
+
+  measure(start: number, height: number): void {
+    this.sum += height - (this.measured.get(start) ?? 0)
+    this.measured.set(start, height)
+    this.guessed.delete(start)
+  }
 }
 
 /**
@@ -49,12 +71,11 @@ export function blocksInView(layout: Layout, top: number, height: number, margin
   if (layout.count === 0) return { from: 0, to: 0 }
   const low = top - margin
   const high = top + height + margin
-  const estimate = estimatedHeight(layout.heights)
   let y = layout.offset
   let from = -1
   let to = -1
   for (let start = 0; start <= last; start += BLOCK_ROWS) {
-    const h = layout.heights.get(start) ?? estimate
+    const h = layout.heightOf(start)
     if (y + h >= low && y <= high) {
       if (from === -1) from = start
       to = start
