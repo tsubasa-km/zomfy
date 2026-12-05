@@ -163,21 +163,30 @@ Checked since L15 (both source rules at severity `error`, baseline 0):
 Not seen by the rule: a string-keyed listener map written by hand. Today `daemon-connection.ts` keeps one
 for terminal output (`terminalOutputListeners`); it moves onto the bus with the terminals' events.
 
-# Proposed: thread place (TP1–TP3)
+# TP1–TP3: thread place
 
-**Proposed, not checked yet.** From the [projects-open-as-panes decision](../decisions/projects-open-as-panes.md)
-(points 1 and 7) and its [plan](plan/thread-place.md). They become rules, with names and numbers in the
-table above, only once the person accepts them; the pane rules are proposed in their own section.
-Baselines measured at 7228b398 (2026-12-05).
+Accepted by the person on 2026-12-05 with these baselines ([decision](../decisions/projects-open-as-panes.md),
+"Follow-up decisions"; [plan](plan/thread-place.md)): a thread's host, folder and project are read only
+through the threads feature. TP1 and TP2 run in `arch:check` at severity `warn` with their baselines
+(first baselines recorded in `scripts/arch/baseline/approvals.json`); TP3 is added with plan step W0.
+Measured at 7228b398.
 
-| # | Rule (proposed name) | Checks | Baseline |
-|---|---|---|---|
-| TP1 | `TP1-thread-place-only-in-threads` | outside `apps/desktop/src/features/threads/` (and the typed bus check `daemon/events.typecheck.ts`), a read or destructuring of `hostId`, `workspaceId`, `cwd` or `projectId` on a value typed `ThreadRecord` or `SessionInfo`. Type-aware (ts-morph), unlike today's source rules; counted per file | **43** files (206 reads) |
-| TP2 | `TP2-thread-project-only-from-threads` | outside `features/threads/`, a call of `projectOfSession` or another lookup of a thread's project through its folder; the project, host or catalog, comes from the feature's `threadProject` | **3** files (`NativeChatComposer.tsx`, `ThreadView.tsx`, `manager/manager-tool-runner.ts`; 4 calls) |
-| TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | counted when the table is written (plan step W0); goes to 0 at W6 |
+| # | Rule (name in the output) | Checks | Where | Baseline |
+|---|---|---|---|---|
+| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **43** files (206 reads) |
+| TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **3** files (`NativeChatComposer.tsx`, `ThreadView.tsx`, `manager/manager-tool-runner.ts`) |
+| TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
 
-Not covered: the daemon's 84 reads of a record's `workspaceId` and `cwd` in 15 files. A rule for them
-waits for the daemon's `contexts/threads`, where "only the threads context" has a folder to name.
+Not seen by the rules:
+
+- **TP1 sees the type at the read.** A thread passed on as a loosely typed value (`any`, `unknown`, a
+  structural type of its own) and read there is not counted; that is a dodge, and reviewers look for it.
+  `*.typecheck.ts` files (compile-time type tests) are left out.
+- **TP2 sees `projectOfSession` only.** Another copy of the folder-to-project lookup
+  (`allWorkspaces().find(...)` → `projectId` on a thread's folder) is not detected; with E3 the feature's
+  `threadProject` is the only way, and the lookup is deleted.
+- **The daemon is not covered**: its 84 reads of a record's `workspaceId` and `cwd` in 15 files wait for
+  `contexts/threads`, where "only the threads context" has a folder to name.
 
 # What is not encoded
 

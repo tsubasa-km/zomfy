@@ -13,6 +13,20 @@
       "count": 9,
       "decision": "docs/decisions/refactor-rule-baselines.md",
       "reason": "The person approved today's 9 run-time callback slots as the first baseline, to be reduced by L13, L14 and later steps."
+    },
+    {
+      "rule": "TP1-thread-place-only-in-threads",
+      "initial": true,
+      "count": 43,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted TP1 on 2026-12-05 starting from the 43 files the thread place plan measured, to go down as readers move behind the threads feature (plan step E3)."
+    },
+    {
+      "rule": "TP2-thread-project-only-from-threads",
+      "initial": true,
+      "count": 3,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted TP2 on 2026-12-05 starting from the 3 files the thread place plan measured; projectOfSession is deleted at plan step E3."
     }
   ]
 }

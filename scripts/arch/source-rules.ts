@@ -389,4 +389,26 @@ export const SOURCE_RULES: SourceRule[] = [
       return found ? [file.path] : []
     },
   },
+  {
+    name: 'TP2-thread-project-only-from-threads',
+    severity: 'warn',
+    comment:
+      "TP2: a thread's project (its host project, or the catalog project across hosts) comes only from the " +
+      'threads feature (`threadProject`), never worked out from its folder: no `projectOfSession` outside ' +
+      'features/threads/ (named, aliased, namespace or re-exported). A copy of the folder-to-project lookup ' +
+      'elsewhere counts too. See docs/refactor/plan/thread-place.md and docs/decisions/projects-open-as-panes.md.',
+    applies: (path) =>
+      path.startsWith(DESKTOP) && !path.startsWith(`${DESKTOP}features/threads/`) && path !== `${DESKTOP}lib/session-project.ts`,
+    check: (file) => {
+      for (const node of file.ast.statements) {
+        if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) continue
+        const specifier = specifierText(node)
+        if (!specifier || resolveSpecifier(file.path, specifier) !== `${DESKTOP}lib/session-project`) continue
+        const names = ts.isImportDeclaration(node) ? node.importClause?.namedBindings : node.exportClause
+        if (!names || ts.isNamespaceImport(names) || ts.isNamespaceExport(names)) return [file.path]
+        if (names.elements.some((e) => (e.propertyName ?? e.name).text === 'projectOfSession')) return [file.path]
+      }
+      return []
+    },
+  },
 ]
