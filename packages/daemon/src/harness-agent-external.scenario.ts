@@ -44,10 +44,11 @@ const { createHarnessAgent } = await import('./harness-agent.ts')
 const { releaseFinishedTurn, useQueryForTests } = await import('./claude-turn.ts')
 const { WorkspaceManager } = await import('./workspace-manager.ts')
 const { SessionRegistry } = await import('./session-registry.ts')
+const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
 
 const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SessionRegistry()
+const sessions = new SessionRegistry(folderProjects(workspaces))
 const terminals = new TerminalManager()
 /** The asks that reached the window, and how the window answers them. */
 const asked: acp.RequestPermissionRequest[] = []
@@ -156,7 +157,7 @@ for (const transport of ['acp', 'app-server'] as const) {
       expect(copied).not.toContainEqual(expect.objectContaining({ content: { type: 'text', text: 'third fact' } }))
 
       await sessions.flushed()
-      const restored = new SessionRegistry()
+      const restored = new SessionRegistry(folderProjects(workspaces))
       await restored.load()
       const ids = [id, partial.id, whole.id].map((id) => restored.get(id)?.agentSessionIds?.codex)
       expect(ids.every(Boolean)).toBe(true)

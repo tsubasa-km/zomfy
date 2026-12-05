@@ -37,10 +37,11 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
 const { createHarnessAgent } = await import('./harness-agent.ts')
 const { WorkspaceManager } = await import('./workspace-manager.ts')
 const { SessionRegistry } = await import('./session-registry.ts')
+const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
 
 const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SessionRegistry()
+const sessions = new SessionRegistry(folderProjects(workspaces))
 const terminals = new TerminalManager()
 let client: acp.ClientConnection
 let projectId = ''

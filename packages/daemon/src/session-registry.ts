@@ -1,4 +1,5 @@
-import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { appendFile, copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type * as acp from '@agentclientprotocol/sdk'
 import {
@@ -15,6 +16,7 @@ import { log } from './log.ts'
 import { HARNESS_HOME } from './harness-home.ts'
 import { CHAT_ATTACHMENT_DIR } from './chat-attachment-files.ts'
 import { stoppedToolCallUpdates } from './stopped-tool-calls.ts'
+import { projectOfFolder, withProjectIds, type FolderProjects } from './thread-project.ts'
 
 const SESSIONS_DIR = join(HARNESS_HOME, 'sessions')
 const INDEX_PATH = join(SESSIONS_DIR, 'index.json')
@@ -88,9 +90,18 @@ export class SessionRegistry {
   /** Updates recorded per session since this daemon started (SESSION_REPLAY_META.seq). */
   private readonly seqs = new Map<string, number>()
 
+  /** `folders`: which host project a folder belongs to, so every thread states its project. */
+  constructor(private readonly folders: FolderProjects) {}
+
   async load(): Promise<void> {
     try {
-      const saved: (SessionRecord & { agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      const stored: (SessionRecord & { agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      // Records from before threads stated their project get their folder's, saved once, the old index kept.
+      const { records: saved, migrated } = withProjectIds(stored, this.folders)
+      if (migrated > 0) {
+        await copyFile(INDEX_PATH, `${INDEX_PATH}.before-project-id`, constants.COPYFILE_EXCL).catch(() => undefined)
+        log(`sessions: ${migrated} saved thread(s) now state their project`)
+      }
       // A turn cannot outlive the daemon that ran it.
       for (const { agentSessionId, ...r } of saved) {
         if (r.status === 'working' || r.status === 'needs-you') {
@@ -118,6 +129,7 @@ export class SessionRegistry {
           ...(r.agentState?.phase === 'starting' ? { agentState: { ...r.agentState, phase: 'ready' as const } } : {})
         })
       }
+      if (migrated > 0) this.changed()
     } catch {
       // First run.
     }
@@ -177,7 +189,8 @@ export class SessionRegistry {
       claudeSessionId: null,
       options: { ...DEFAULT_SESSION_OPTIONS },
       modeForEveryAgent: true,
-      ...fields
+      ...fields,
+      projectId: projectOfFolder(this.folders, fields.workspaceId)
     }
   }
 
@@ -206,7 +219,9 @@ export class SessionRegistry {
     if (!record) return
     // A turn starting or ending is what "recently active" means to the chat list.
     const turnChanged = 'turnStartedAt' in patch && patch.turnStartedAt !== record.turnStartedAt
-    Object.assign(record, patch, turnChanged ? { lastActivityAt: Date.now() } : {})
+    // A thread moved to another folder belongs to that folder's project.
+    const moved = patch.workspaceId !== undefined ? { projectId: projectOfFolder(this.folders, patch.workspaceId) } : {}
+    Object.assign(record, patch, moved, turnChanged ? { lastActivityAt: Date.now() } : {})
     this.changed()
   }
 

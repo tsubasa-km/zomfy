@@ -25,6 +25,7 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
 const { createHarnessAgent } = await import('./harness-agent.ts')
 const { WorkspaceManager } = await import('./workspace-manager.ts')
 const { SessionRegistry } = await import('./session-registry.ts')
+const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
 
 /** How long a write of the agent's own chunk takes: far longer than the agent takes to end its turn. */
@@ -40,7 +41,7 @@ class SlowChunkWrites extends SessionRegistry {
 }
 
 const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SlowChunkWrites()
+const sessions = new SlowChunkWrites(folderProjects(workspaces))
 const terminals = new TerminalManager()
 /** What the daemon sent the client, in the order it arrived. */
 const received: Record<string, unknown>[] = []
