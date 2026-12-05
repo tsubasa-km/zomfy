@@ -19,7 +19,7 @@ import {
   type EditorTab,
   type StoreState
 } from '@/session-store'
-import { getThreads, useThreadsWith, type ThreadRecord } from '@/features/threads'
+import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import {
   addBrowserTab,
   browserTabTitle,
@@ -72,7 +72,7 @@ export function tabWorkspaceId(tab: WorkspaceTab): string | null {
     case 'start':
       return null
     case 'chat':
-      return tab.session.workspaceId
+      return placeOfThread(tab.session).folderId
     case 'terminal':
       return tab.terminal.workspaceId
     case 'editor':
@@ -104,7 +104,10 @@ export function workspaceOfTab(tabId: string): string | null {
   const s = getState()
   const threads = getThreads()
   return (
-    threads.find((x) => x.id === tabId)?.workspaceId ??
+    (() => {
+      const thread = threads.find((x) => x.id === tabId)
+      return thread ? placeOfThread(thread).folderId : undefined
+    })() ??
     s.terminals.find((x) => x.id === tabId)?.workspaceId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
@@ -122,7 +125,7 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
   const inScope = (id: string, s: StoreState) => (workspaceId === WINDOW_TABS ? inWindowTabs(id, s) : id === workspaceId)
-  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(x.workspaceId, s)))
+  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.workspaceId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
   const browserTabs = useBrowserTabs()
@@ -145,7 +148,7 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
     const tabs: WorkspaceTab[] = [
       ...sessions
         // A chat has a tab only while it is open; the sidebar lists the rest.
-        .filter((s) => here(s.workspaceId) && !s.sideOf && open[s.id])
+        .filter((s) => here(placeOfThread(s).folderId) && !s.sideOf && open[s.id])
         .map((session) => ({ kind: 'chat' as const, id: session.id, createdAt: session.createdAt, session })),
       ...terminals
         // Inline terminals live under a chat code block until opened as a tab.

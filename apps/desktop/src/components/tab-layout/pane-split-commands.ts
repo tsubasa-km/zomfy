@@ -2,7 +2,7 @@ import { getState } from '@/session-store'
 import { getThreads } from '@/features/threads'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
-import { layoutFor } from '@/stores/tab-layout-store'
+import { layoutFor, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { equalizePanes, paneLayoutFor, paneOwnerTab, toggleExpandedPane } from '@/stores/terminal-pane-store'
 import {
   closeTerminalPane,
@@ -27,8 +27,8 @@ interface TabContext {
 }
 
 /**
- * The tab group under keyboard focus. With nothing focused, or from the command palette, the main
- * workspace's focused group; focus in other chrome (sidebar, panels) means no target.
+ * The tab group under keyboard focus. With nothing focused, or from the command palette, the focused
+ * pane of the window's tabs (a pop-out window's own); focus in other chrome (sidebar, panels) means no target.
  */
 function activeTabContext(): TabContext | null {
   const active = document.activeElement
@@ -36,7 +36,8 @@ function activeTabContext(): TabContext | null {
   const unfocused = !active || active === document.body || !!active.closest('[cmdk-root]')
   if (!inWorkspace && !unfocused) return null
   const focused = inWorkspace ? active : null
-  const workspaceId = inWorkspace ? inWorkspace.getAttribute('data-workspace-tabs') : getState().activeWorkspaceId
+  const shown = inWorkspace ?? document.querySelector(`[data-workspace-tabs="${WINDOW_TABS}"]`) ?? document.querySelector('[data-workspace-tabs]')
+  const workspaceId = shown?.getAttribute('data-workspace-tabs') ?? null
   if (!workspaceId) return null
   const layout = layoutFor(workspaceId)
   const groupId = focused ? focused.closest('[data-tab-group-id]')?.getAttribute('data-tab-group-id') : layout.focusedGroupId

@@ -297,9 +297,6 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/components/tab-layout/pane-split-commands.ts",
-      "apps/desktop/src/components/tab-layout/terminal-commands.tsx",
-      "apps/desktop/src/components/tab-layout/use-tab-keyboard.tsx",
       "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
     ]
   },
@@ -355,9 +352,6 @@
   },
   "TP1-thread-place-only-in-threads": {
     "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
-    ]
+    "entries": []
   }
 }

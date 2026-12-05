@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
-import { focusedWorkspaceId } from '@/lib/workspace-navigation'
+import { focusedPaneToolsFolder } from '@/app/pane-projects'
 import { newTerminalTab } from './workspace-tab-model'
 import { t } from '@/i18n/i18n'
 
@@ -25,7 +25,8 @@ export function installTerminalCommands(): void {
     }
   ])
   registerCommandHandler('terminal.new', () => {
-    const workspaceId = focusedWorkspaceId()
+    // The focused pane's tools' folder (docs/specs/project-panes.md, Keyboard).
+    const workspaceId = focusedPaneToolsFolder()
     if (!workspaceId) return false
     openTerminal(workspaceId)
   })
