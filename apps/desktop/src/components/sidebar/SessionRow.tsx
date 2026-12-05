@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
 import { previewSession, selectSession } from '@/app/thread-navigation'
 import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
+import { listedProject } from '@/features/projects'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
@@ -54,8 +55,7 @@ function closeChatTabs(ids: string[]): void {
 
 /** The project the chat works in; null for a quick (floating) chat, which has none. */
 function chatProject(session: ThreadRecord) {
-  const ref = projectOfThread(session)
-  return ref ? (allProjects().find((p) => p.id === ref.projectId && p.hostId === ref.hostId) ?? null) : null
+  return listedProject(projectOfThread(session), allProjects()) ?? null
 }
 
 function deleteChats(sessions: ThreadRecord[]): void {

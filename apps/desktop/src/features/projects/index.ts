@@ -1,2 +1,2 @@
 export { entryHolding, sameLocation } from './model/catalog'
-export { sameProject, type ProjectRef } from './model/project-ref'
+export { listedProject, sameProject, type ProjectRef } from './model/project-ref'

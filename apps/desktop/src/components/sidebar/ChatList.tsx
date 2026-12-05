@@ -1,9 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
-import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, openStartTab, useStore, type HostedProject } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostedWorkspace } from '@/session-store'
 import { placeOfThread, projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
+import { listedProject } from '@/features/projects'
 import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { ProjectBadge, ProjectMark } from '@/components/sidebar/project-mark'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -38,8 +37,6 @@ import { t } from '@/i18n/i18n'
 // recent; nothing is grouped or ordered by whose turn it is. Each row keeps its turn mark, and a
 // chat that needs the person glows under its composer's rule, as does a folded card holding one
 // (docs/specs/threads-under-projects.md). Archived chats sit on their shelf below.
-
-type HostedWorkspace = Workspace & { hostId: HostId }
 
 const NO_PROJECT = 'none'
 
@@ -131,10 +128,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const workspaces: HostedWorkspace[] = ordered.flatMap((h) => h.harness?.workspaces.map((w) => ({ ...w, hostId: h.id })) ?? [])
   const workspaceById = new Map(workspaces.map((w) => [w.id, w]))
   const projects: HostedProject[] = ordered.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
-  const projectOf = (chat: ThreadRecord) => {
-    const ref = projectOfThread(chat)
-    return ref ? projects.find((p) => p.hostId === ref.hostId && p.id === ref.projectId) : undefined
-  }
+  const projectOf = (chat: ThreadRecord) => listedProject(projectOfThread(chat), projects)
 
   const terminalCount = new Map<string, number>()
   for (const workspaceId of terminalWorkspaces ? terminalWorkspaces.split(' ') : []) {

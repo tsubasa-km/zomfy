@@ -1,6 +1,6 @@
 import { allProjects, allWorkspaces } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import type { ProjectRef } from '@/features/projects'
+import { listedProject, type ProjectRef } from '@/features/projects'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -16,7 +16,7 @@ export interface WorkflowHomeOf {
 
 /** The workflow home of a project; null for No project or a project its host does not list. */
 export function workflowHomeOfProject(ref: ProjectRef | null): WorkflowHomeOf | null {
-  const project = ref && allProjects().find((p) => p.id === ref.projectId && p.hostId === ref.hostId)
+  const project = listedProject(ref, allProjects())
   if (!project) return null
   const main = mainLocationOf({ hostId: project.hostId, projectId: project.id })
   return { hostId: main.hostId, projectId: main.projectId, projectName: projectLabel(project) }
