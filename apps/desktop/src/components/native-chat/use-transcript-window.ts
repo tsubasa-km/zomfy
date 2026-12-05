@@ -5,7 +5,7 @@ import {
   blockOf,
   blocksInView,
   covers,
-  estimatedHeight,
+  BlockHeights,
   lastBlock,
   renderedBlocks,
   type BlockRange
@@ -86,7 +86,7 @@ export function useTranscriptWindow(
   focusRow: number,
   shown: boolean
 ): TranscriptWindow {
-  const heights = useRef(new Map<number, number>())
+  const heights = useRef(new BlockHeights())
   const [rendered, setRendered] = useState<ReadonlySet<number>>(() => initial(count))
   const view = useRef<BlockRange | null>(null)
   const selected = useRef<BlockRange | null>(null)
@@ -114,7 +114,11 @@ export function useTranscriptWindow(
       const scroller = scrollRef.current
       const n = countRef.current
       if (!scroller || n === 0 || scroller.clientHeight === 0) return
-      const layout = { count: n, heights: heights.current, offset: offsetOf() }
+      // The rendered blocks as laid out now: a resize or late growth may not have been observed yet.
+      for (const element of scroller.querySelectorAll<HTMLElement>(`[${BLOCK_AT}]:not([data-native-chat-block-space])`)) {
+        heights.current.measure(Number(element.getAttribute(BLOCK_AT)), element.getBoundingClientRect().height)
+      }
+      const layout = { count: n, heightOf: (start: number) => heights.current.heightOf(start), offset: offsetOf() }
       const next = blocksInView(layout, scroller.scrollTop, scroller.clientHeight, scroller.clientHeight * MARGIN_SCREENS)
       const focus = focusRef.current >= 0 ? { from: blockOf(focusRef.current), to: blockOf(focusRef.current) } : null
       const revealing = reveal.current !== null ? { from: blockOf(reveal.current), to: blockOf(reveal.current) } : null
@@ -200,8 +204,8 @@ export function useTranscriptWindow(
     return () => document.removeEventListener('selectionchange', onSelection)
   }, [columnRef, update])
 
-  const heightOf = useCallback((start: number) => heights.current.get(start) ?? estimatedHeight(heights.current), [])
-  const measure = useCallback((start: number, height: number) => void heights.current.set(start, height), [])
+  const heightOf = useCallback((start: number) => heights.current.heightOf(start), [])
+  const measure = useCallback((start: number, height: number) => heights.current.measure(start, height), [])
   const revealRow = useCallback(
     (index: number) => {
       const scroller = scrollRef.current
