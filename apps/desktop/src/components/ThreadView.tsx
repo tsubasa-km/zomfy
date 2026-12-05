@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
 import { allWorkspaces, markSeen, openEditorTab, useStore } from '@/session-store'
 import { useTranscript, useTranscriptLoaded, latestTurnEnd, type ThreadRecord } from '@/features/threads'
@@ -55,7 +55,7 @@ import { NativeChatQueuedMessageList } from '@/components/native-chat/NativeChat
 import { NativeChatSelectionQuote, formatNativeChatQuote } from '@/components/native-chat/NativeChatSelectionQuote'
 import { selectionMarkdown } from '@/components/native-chat/selection-markdown'
 import type { TranscriptRowActions } from '@/components/native-chat/NativeChatTranscriptRow'
-import { NativeChatTranscriptRows } from '@/components/native-chat/NativeChatTranscriptRows'
+import { NativeChatTranscriptRows, type TranscriptRowsHandle } from '@/components/native-chat/NativeChatTranscriptRows'
 import { createTranscriptBuilder } from '@/components/native-chat/native-chat-transcript-model'
 import { useNativeChatFind } from '@/components/native-chat/use-native-chat-find'
 import { ContinueInTerminalContextMenuItem } from '@/components/native-chat/NativeChatTerminalMenuItem'
@@ -69,7 +69,7 @@ import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-cha
 import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useTabShown } from '@/components/tab-layout/tab-shown'
-import { letsGoOfBottom, stickAfterScroll, type ScrollInput } from '@/components/native-chat/stick-to-bottom'
+import { useFollowBottom } from '@/components/native-chat/use-follow-bottom'
 
 // Layout and classes follow Orca's native chat (NativeChatMessageList, NativeChatResolvedView,
 // NativeChatComposer, NativeChatWorkingStatus).
@@ -82,17 +82,12 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   const rootRef = useRef<HTMLDivElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const columnRef = useRef<HTMLDivElement>(null)
+  // Only the rows near the view are rendered: find and the message rail bring others in through it.
+  const rowsRef = useRef<TranscriptRowsHandle>(null)
+  const revealRow = useCallback((index: number) => rowsRef.current?.revealRow(index), [])
   const composerRef = useRef<MarkdownEditorHandle>(null)
-  // Whether the transcript follows new output. Every time a chat is shown it starts at its latest
-  // message (opened, its tab or set brought to the front, restored); no scroll position is kept
-  // for it. Then it follows what grows below until the person scrolls up.
-  const stick = useRef(true)
-  const lastTop = useRef(0)
   // A pane keeps recent chats mounted behind the tab in front: such a chat is not being read.
   const shown = useTabShown()
-  const shownRef = useRef(shown)
-  shownRef.current = shown
-  const [atBottom, setAtBottom] = useState(true)
   const [menuTarget, setMenuTarget] = useState<{ selection: string; markdown: string; message: string | null }>({
     selection: '',
     markdown: '',
@@ -150,7 +145,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   )
   const limitResetsAt = turnEnd?.reason === 'usage-limit' ? turnEnd.resetsAt : null
   const showLimitBanner = !running && (turnEnd?.reason === 'usage-limit' || Boolean(session.autoResume))
-  const find = useNativeChatFind(columnRef, items)
+  const find = useNativeChatFind(columnRef, model.rows, revealRow)
   const shells = useStore((s) => s.hosts[session.hostId]?.shells)
   // A chat imported from a subfolder runs there: its relative paths start from it.
   const folder = useStore((s) => chatFolderBelow(session.cwd, allWorkspaces(s).find((w) => w.id === session.workspaceId)?.path))
@@ -177,46 +172,8 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   useEffect(() => {
     if (shown) noteChatSeen(session)
   }, [shown, session.id, session.yourTurnSince]) // eslint-disable-line react-hooks/exhaustive-deps
-  const toLatest = (scroller: HTMLElement) => {
-    scroller.scrollTop = scroller.scrollHeight
-    lastTop.current = scroller.scrollTop
-  }
-  // Shown (opened, or brought back to the front while it waited mounted behind another tab), a
-  // chat starts at its latest message, before the frame is painted.
-  useLayoutEffect(() => {
-    const scroller = scrollRef.current
-    if (!shown) return
-    stick.current = true
-    setAtBottom(true)
-    if (scroller) toLatest(scroller)
-  }, [session.id, shown])
-  // Out of sight, it is not followed: being shown takes it to the latest anyway, and measuring a
-  // hidden transcript would lay it out for nothing.
-  useLayoutEffect(() => {
-    const scroller = scrollRef.current
-    if (scroller && stick.current && shownRef.current) toLatest(scroller)
-  }, [items, session.turnStartedAt])
-  // Rows that grow after they render (code, images, a transcript that has just loaded, the
-  // composer growing below) keep a transcript followed to the bottom there.
   const empty = loaded && items.length === 0 && !running
-  useEffect(() => {
-    const scroller = scrollRef.current
-    if (!scroller) return
-    let height = scroller.clientHeight
-    const follow = () => {
-      // A transcript that had no height was out of sight: shown again, it starts at its latest message.
-      if (height === 0 && scroller.clientHeight > 0) {
-        stick.current = true
-        setAtBottom(true)
-      }
-      height = scroller.clientHeight
-      if (stick.current && shownRef.current) toLatest(scroller)
-    }
-    const observer = new ResizeObserver(follow)
-    observer.observe(scroller)
-    if (columnRef.current) observer.observe(columnRef.current)
-    return () => observer.disconnect()
-  }, [empty])
+  const follow = useFollowBottom({ scrollRef, columnRef, shown, sessionId: session.id, items, turnStartedAt: session.turnStartedAt, empty })
 
   const { ownPermission, helper, helperPermission } = usePendingApproval(session)
   const pendingPermission = ownPermission ?? helperPermission
@@ -230,22 +187,10 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   const railItems = useMemo(
     (): RailItem[] =>
       model.rows.flatMap((row, index) =>
-        row.kind === 'user' ? [{ id: `${session.id}:${index}`, text: mentionsToPlainText(row.item.text.slice(0, 1000)).replace(/\s+/g, ' ').slice(0, 200) }] : []
+        row.kind === 'user' ? [{ id: `${session.id}:${index}`, row: index, text: mentionsToPlainText(row.item.text.slice(0, 1000)).replace(/\s+/g, ' ').slice(0, 200) }] : []
       ),
     [model.rows, session.id]
   )
-  const touchY = useRef<number | null>(null)
-  const letGoOn = (input: ScrollInput) => {
-    if (!stick.current || !letsGoOfBottom(input)) return
-    stick.current = false
-    setAtBottom(false)
-  }
-  const jumpToLatest = () => {
-    const scroller = scrollRef.current
-    if (!scroller) return
-    stick.current = true
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
-  }
   const quote = (markdown: string) => {
     appendToDraft(session.id, markdown)
     composerRef.current?.focus()
@@ -274,31 +219,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
               ref={scrollRef}
               tabIndex={-1}
               data-native-chat-scroll
-              onScroll={(event) => {
-                const el = event.currentTarget
-                if (!shownRef.current) return
-                stick.current = stickAfterScroll(stick.current, lastTop.current, el)
-                lastTop.current = el.scrollTop
-                setAtBottom(stick.current)
-              }}
-              // The person moving up lets go at once, before the scroll lands, so output streaming
-              // in meanwhile does not pull them back down (docs/specs/fast-switching-and-chat-bottom.md).
-              onWheel={(event) => letGoOn({ kind: 'wheel', deltaY: event.deltaY })}
-              onKeyDown={(event) => letGoOn({ kind: 'key', key: event.key, shiftKey: event.shiftKey })}
-              onPointerDown={(event) => {
-                const el = event.currentTarget
-                if (event.target !== el) return
-                // Only the scrollbar's gutter: the right one of the two stable gutters.
-                const gutter = (el.offsetWidth - el.clientWidth) / 2
-                if (gutter > 0 && event.clientX >= el.getBoundingClientRect().right - gutter) letGoOn({ kind: 'scrollbar' })
-              }}
-              onTouchStart={(event) => (touchY.current = event.touches[0]?.clientY ?? null)}
-              onTouchMove={(event) => {
-                const y = event.touches[0]?.clientY
-                if (y === undefined || touchY.current === null) return
-                letGoOn({ kind: 'touch', dy: y - touchY.current })
-                touchY.current = y
-              }}
+              {...follow.handlers}
               onContextMenu={(event) => {
                 const row = event.target instanceof Element ? event.target.closest('[data-native-chat-message-text]') : null
                 setMenuTarget({
@@ -328,6 +249,11 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
                     {!loaded && items.length === 0 ? <TranscriptLoading /> : null}
                     <NextStepsGlowContext.Provider value={glow?.at === 'next-steps' ? glow.row : null}>
                       <NativeChatTranscriptRows
+                        ref={rowsRef}
+                        scrollRef={scrollRef}
+                        columnRef={columnRef}
+                        shown={shown}
+                        focusRow={find.open ? find.activeRow : -1}
                         rows={model.rows}
                         sessionId={session.id}
                         actions={rowActions}
@@ -396,8 +322,8 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
           </ContextMenuContent>
         </ContextMenu>
         {find.open ? <NativeChatFindBar find={find} /> : null}
-        <NativeChatMessageRail items={railItems} scrollRef={scrollRef} />
-        <NativeChatJumpToLatest visible={!atBottom && !empty} onJump={jumpToLatest} />
+        <NativeChatMessageRail items={railItems} scrollRef={scrollRef} onJump={revealRow} />
+        <NativeChatJumpToLatest visible={!follow.atBottom && !empty} onJump={follow.jumpToLatest} />
       </div>
       </NativeChatCommandRunContext.Provider>
       <NativeChatSelectionQuote rootRef={rootRef} onQuote={quote} onAskInSideChat={askSide} />
