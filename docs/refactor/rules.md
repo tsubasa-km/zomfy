@@ -4,7 +4,7 @@ title: "Refactor rules in CI: R1–R10 and their baselines"
 description: "How the to-be dependency rules R1–R10 are checked (dependency-cruiser, identifier scans, size budget), today's violation count per rule that the refactor drives to zero, how to run the check locally, and how to turn a rule into an error."
 status: stable
 tags: [architecture, refactoring, ci]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-03T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
 sources:
   - { id: design, resource: "to-be/design.md", title: "Zomfy's target structure, section 6: dependency rules" }
   - { id: enforcement, resource: "../decisions/refactor-enforcement.md", title: "Decision: how the dependency rules are enforced" }
@@ -162,6 +162,36 @@ Checked since L15 (both source rules at severity `error`, baseline 0):
 
 Not seen by the rule: a string-keyed listener map written by hand. Today `daemon-connection.ts` keeps one
 for terminal output (`terminalOutputListeners`); it moves onto the bus with the terminals' events.
+
+# R12: a pane acts on its project
+
+**R12** ([decision](../decisions/projects-open-as-panes.md), follow-up decisions of 2026-12-05, accepted
+by the person at the baselines below). A pane's project and the tabs it shows are never worked out from
+the tab in front; a pane's tools read the pane's own state, not the window's current workspace; windows
+are not fixed to a folder; windows are made in one place. What a pane's tools act on (the tools' folder:
+the folder of the pane's project's thread last in front, [project panes](../specs/project-panes.md#the-tools-folder))
+may follow the tab in front: that is allowed and not caught. In `bun run arch:check` since the rules
+commit of the [project panes plan](plan/project-panes.md), before any of its leaves; the baseline entries
+are recorded in `scripts/arch/baseline/approvals.json` naming the decision. Counts measured on
+`development` at `7228b398` ([as-is map](as-is/panes-and-windows.md)).
+
+| # | Rule (name in the output) | Checks | Baseline | Goes to 0 at |
+|---|---|---|---|---|
+| R12 | `R12-no-front-tab-context` | an identifier `resolvePaneContext`, `usePaneSet`, `usePaneContext`, `paneTabSet`, `startTabSetOf`, `startTabSet`, `workspaceSet`, `NO_PROJECT_SET`, `setTabSetResolver`, `usePublishPaneWorkspace` or `useOpenPaneWorkspaces` in `apps/desktop/src`: a pane's project or tab set worked out from its tabs, and its copy kept in sync by an effect | **8** files | plan leaf P9 (contract) |
+| R12 | `R12-pane-tools-read-pane-project` | in `components/tab-layout/`, `components/right-sidebar/` and the to-be `features/layout/`: an identifier `activeWorkspaceId`, `sidebarWorkspaceId`, `focusedWorkspaceId`, `paneSidebarWorkspaceId` or `focusedPaneSidebarKey` (a tab's own folder, `tabWorkspaceId`, stays allowed: the tab and the drawer use it) | **6** files (`TabGroupPane`, `pane-split-commands`, `terminal-commands`, `use-tab-keyboard`, `workspace-tab-model`, `UsageLimitsSegment`) | P4 |
+| R12 | `R12-windows-not-fixed-to-a-folder` | the identifier `WINDOW_WORKSPACE_ID` in `apps/desktop/src` | **3** files (`window-role.ts`, `WorkspaceWindow.tsx`, `session-store.ts`) | W5 |
+| R12 | `R12-one-window-factory` | `new WebviewWindow(` in `apps/desktop/src` outside the one module that makes windows (today `lib/workspace-window.ts`, to-be `features/layout/windows`) | **1** file (`lib/dashboard-window.ts`) | W1 |
+
+Also planned, without a new rule: `R1-no-injected-callbacks` goes from 9 to 7 when `setTabScopeResolver`
+and `setTabSetResolver` go (leaves W3, P9).
+
+All four are identifier scans in `scripts/arch/source-rules.ts` (any identifier: a name, a property
+name, a declaration), counted per file, at severity `warn` with the baseline, to be flipped to `error`
+at 0. Each was tried against a throwaway violation (a new file using one of its identifiers fails
+`bun run arch:check`; a tools'-folder helper that follows the front tab passes). What they do not see: a
+pane tool that gets the front tab's folder or the window's workspace through a prop or a helper of
+another name. Reviewers check the props of the header, `+`, pins and sidebar against the spec; the
+pane's value reaches them as one `pane` ([plan](plan/project-panes.md), leaf P3).
 
 # What is not encoded
 
