@@ -1,7 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-05
-* **Creation**: [A workspace belongs to a project; a thread holds its host and folder](decisions/workspace-belongs-to-project.md), draft, for the person to decide.
+* **Creation**: [A workspace is only a split area; a thread holds its host and folder](decisions/workspace-is-a-split-area.md), draft, for the person to decide.
 
 ## 2026-12-04
 * **Update**: [Fork a Codex thread](specs/codex-thread-fork.md), done. The tab menu and the prompt row fork a saved Codex conversation over Direct or ACP.
