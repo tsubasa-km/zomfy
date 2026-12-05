@@ -10,7 +10,7 @@ export interface ThreadPlace {
   hostId: HostId
   /** The folder's id on its host (a main checkout, worktree, scratch folder or the floating folder). */
   folderId: string
-  /** The folder's path, which the agent runs in. */
+  /** Where the agent runs: the folder's root, or a subfolder of it for a thread imported from one. */
   path: string
 }
 

@@ -5,7 +5,7 @@
   "apps/desktop/src/components/editor/table/DelimitedTable.tsx": 983,
   "apps/desktop/src/components/editor/TextFileEditor.tsx": 677,
   "apps/desktop/src/components/native-chat/native-chat-transcript-model.ts": 510,
-  "apps/desktop/src/components/native-chat/NativeChatComposer.tsx": 440,
+  "apps/desktop/src/components/native-chat/NativeChatComposer.tsx": 431,
   "apps/desktop/src/components/right-sidebar/FileExplorer.tsx": 688,
   "apps/desktop/src/components/right-sidebar/SourceControl.tsx": 618,
   "apps/desktop/src/components/sidebar/AddRepoDialog.tsx": 523,

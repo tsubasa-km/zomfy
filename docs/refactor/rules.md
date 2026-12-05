@@ -202,12 +202,17 @@ Measured at 7228b398.
 
 | # | Rule (name in the output) | Checks | Where | Baseline |
 |---|---|---|---|---|
-| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **35** files (was 43 when accepted) |
+| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **29** files (was 43 when accepted) |
 | TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
 | TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
 
 Not seen by the rules:
 
+- **TP1 counts a field only when a thread type declares it**: the property read is declared by
+  `ThreadRecord` or `SessionInfo` (through a `Pick` or a type extending them too), not merely found on a
+  type whose text mentions one. Accepted by the person on 2026-12-06 as the accepted wording's meaning;
+  it took out two false matches (a props object holding threads beside its own `hostId`, and the host of
+  a `sessionsChanged` payload).
 - **TP1 sees the type at the read.** A thread passed on as a loosely typed value (`any`, `unknown`, a
   structural type of its own) and read there is not counted; that is a dodge, and reviewers look for it.
   `*.typecheck.ts` files (compile-time type tests) are left out.

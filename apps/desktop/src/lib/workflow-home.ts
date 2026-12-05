@@ -1,6 +1,7 @@
 import { allProjects, allWorkspaces } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { listedProject, type ProjectRef } from '@/features/projects'
+import { placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -20,6 +21,12 @@ export function workflowHomeOfProject(ref: ProjectRef | null): WorkflowHomeOf | 
   if (!project) return null
   const main = mainLocationOf({ hostId: project.hostId, projectId: project.id })
   return { hostId: main.hostId, projectId: main.projectId, projectName: projectLabel(project) }
+}
+
+/** Where a thread's workflows live: its project's home; in No project, its own host with no project. */
+export function workflowHomeOfThread(thread: ThreadRecord): { hostId: HostId; projectId: string | null; projectName: string } {
+  const home = workflowHomeOfProject(projectOfThread(thread))
+  return { hostId: home?.hostId ?? placeOfThread(thread).hostId, projectId: home?.projectId ?? null, projectName: home?.projectName ?? '' }
 }
 
 /** The workflow home of the project a workspace belongs to; null for a workspace in no project. */
