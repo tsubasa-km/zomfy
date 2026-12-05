@@ -316,10 +316,8 @@
     ]
   },
   "R12-one-window-factory": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/lib/dashboard-window.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R9-localStorage-only-in-persistence": {
     "severity": "warn",

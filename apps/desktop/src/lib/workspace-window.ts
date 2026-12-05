@@ -11,6 +11,7 @@ import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { newWindowForSidebarItem, newWindowForTab, type NewWindowTarget } from '@/lib/new-window-target'
 import { WINDOW_ROLE } from '@/lib/window-role'
+import { openAppWindow } from '@/features/layout'
 
 // A workspace popped out into a window of its own (`?window=workspace&workspace=<id>`), so two
 // projects can sit on separate monitors. The main window keeps the workspace out of its own view
@@ -49,7 +50,7 @@ export async function popOutWorkspace(workspaceId: string, at?: DragPoint, sessi
     return
   }
   const session = sessionId ? `&session=${encodeURIComponent(sessionId)}` : ''
-  const window = new WebviewWindow(label, {
+  const window = openAppWindow(label, {
     url: `/index.html?window=workspace&workspace=${encodeURIComponent(workspaceId)}${session}`,
     title: workspaceWindowTitle(workspaceId),
     width: 1200,

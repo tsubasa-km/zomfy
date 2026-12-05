@@ -430,7 +430,7 @@ export const SOURCE_RULES: SourceRule[] = [
   },
   {
     name: 'R12-one-window-factory',
-    severity: 'warn',
+    severity: 'error',
     comment:
       'R12: windows are made in one module (today lib/workspace-window.ts, to-be features/layout/windows), so ' +
       "every window gets Zomfy's title bar and a saved layout. Call its function instead of new WebviewWindow. " +
