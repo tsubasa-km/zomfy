@@ -5,8 +5,7 @@ import { HARNESS_METHODS, WORKSPACE_STATUSES, type Workspace } from '@zomfy/prot
 import { harnessRequest } from '@/daemon-connection'
 import { allWorkspaces, findWorkspace, getState, useStore, type HostedWorkspace } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
-import { useThreads, workspaceStatus } from '@/features/threads'
-import { shallowEqual } from '@/stores/external-store'
+import { useThreadsInFolder, workspaceStatus } from '@/features/threads'
 import {
   clearSelection,
   selectSingle,
@@ -197,7 +196,7 @@ function BoardCard({
   projectName: string
   onDrop: (workspaceId: string, position: 'before' | 'after') => void
 }) {
-  const own = useThreads((threads) => threads.filter((s) => s.workspaceId === workspace.id), shallowEqual)
+  const own = useThreadsInFolder(workspace.id)
   const summary = useSidebarStore((s) => s.summaries[workspace.id])
   const selected = useSidebarStore((s) => s.selection.includes(workspace.id))
   const active = useStore((s) => s.activeWorkspaceId === workspace.id)

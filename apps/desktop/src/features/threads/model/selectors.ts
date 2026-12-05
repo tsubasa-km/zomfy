@@ -10,11 +10,12 @@ import { allWorkspaces, getState, subscribeStore, type StoreState } from '@/sess
 import type { ProjectRef } from '@/features/projects'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
-import { keepIfEqual } from '@/stores/external-store'
+import { keepIfEqual, shallowEqual } from '@/stores/external-store'
 import { getThreadsState, subscribeThreadRecords, type ThreadsState } from './threads-store'
 import { getTranscriptEntry, getTranscriptItems, subscribeTranscripts, useTranscriptLoadedFlag, useTranscriptSelection } from './transcript-store'
 import type { ThreadItem, ThreadRecord } from './types'
 import { projectOf } from './thread-project'
+import { isThreadInFolder } from './thread-place'
 
 // Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
 const shownThread = new WeakMap<ThreadRecord, { pending?: PendingSend; overlay?: ThreadOverlay; thread: ThreadRecord }>()
@@ -64,6 +65,16 @@ export function getThreads(): ThreadRecord[] {
  */
 export function projectOfThread(thread: ThreadRecord): ProjectRef | null {
   return projectOf(thread, allWorkspaces())
+}
+
+/** The threads that run in folder `folderId`, oldest first. */
+export function threadsInFolder(folderId: string): ThreadRecord[] {
+  return getThreads().filter((thread) => isThreadInFolder(thread, folderId))
+}
+
+/** Subscribes to the threads in folder `folderId`; a new list only when one of them changed. */
+export function useThreadsInFolder(folderId: string): ThreadRecord[] {
+  return useThreads((threads) => threads.filter((thread) => isThreadInFolder(thread, folderId)), shallowEqual)
 }
 
 export function getThread(id: string): ThreadRecord | undefined {

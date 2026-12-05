@@ -202,7 +202,7 @@ Measured at 7228b398.
 
 | # | Rule (name in the output) | Checks | Where | Baseline |
 |---|---|---|---|---|
-| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **42** files (was 43 when accepted) |
+| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **35** files (was 43 when accepted) |
 | TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
 | TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
 
