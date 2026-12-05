@@ -5,14 +5,14 @@
 import type { HarnessState } from '@zomfy/protocol'
 import { batchUpdates, getState, removeHostEntry, updateHarnessState } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
-import { getThreads, removeThreads } from '@/features/threads'
+import { getThreads, placeOfThread, removeThreads, type ThreadRecord } from '@/features/threads'
 
 /** Drops a disconnected host and everything of its from this window; reconnecting brings it back. */
 export function forgetHost(id: HostId): void {
   if (id === LOCAL_HOST || !getState().hosts[id]) return
   batchUpdates(() => {
     removeHostEntry(id)
-    removeThreads(new Set(getThreads().flatMap((s) => (s.hostId === id ? [s.id] : []))))
+    removeThreads(new Set(getThreads().flatMap((s) => (placeOfThread(s).hostId === id ? [s.id] : []))))
   })
 }
 
@@ -22,6 +22,7 @@ export function setHarnessState(hostId: HostId, harness: HarnessState): void {
     updateHarnessState(hostId, harness)
     const known = new Set(Object.values(getState().hosts).flatMap((h) => h.harness?.workspaces.map((w) => w.id) ?? []))
     // Tabs of a deleted workspace go with it; their daemon sessions are left idle.
-    removeThreads(new Set(getThreads().flatMap((s) => (s.hostId === hostId && !known.has(s.workspaceId) ? [s.id] : []))))
+    const gone = (s: ThreadRecord) => placeOfThread(s).hostId === hostId && !known.has(placeOfThread(s).folderId)
+    removeThreads(new Set(getThreads().flatMap((s) => (gone(s) ? [s.id] : []))))
   })
 }

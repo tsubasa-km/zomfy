@@ -360,10 +360,6 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/agent-notifications.ts",
-      "apps/desktop/src/app/host-reactions.ts",
-      "apps/desktop/src/app/thread-actions.ts",
-      "apps/desktop/src/app/thread-navigation.ts",
-      "apps/desktop/src/app/thread-reactions.ts",
       "apps/desktop/src/chat-seen.ts",
       "apps/desktop/src/components/AgentDashboard.tsx",
       "apps/desktop/src/components/CommandPalette.tsx",

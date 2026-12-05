@@ -7,7 +7,7 @@ import * as acp from '@agentclientprotocol/sdk'
 import { promptNotSent } from '@zomfy/protocol'
 import { describeError, closeTerminal, promptSession } from '@/daemon-connection'
 import { batchUpdates, getState } from '@/session-store'
-import { getThread, requestCloseThread, latestTurnEnd, beginSend, updateTranscript, type ChatImage } from '@/features/threads'
+import { getThread, placeOfThread, requestCloseThread, latestTurnEnd, beginSend, updateTranscript, type ChatImage } from '@/features/threads'
 import { finishSend, removeThread } from '@/app/thread-reactions'
 import { t } from '@/i18n/i18n'
 
@@ -18,7 +18,7 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
   // The daemon echoes the prompt back as a user_message_chunk and owns the status once it reports the turn.
   const send = beginSend(sessionId)
   // A Stop is recorded by the daemon (a "Stopped" row that offers Continue).
-  const outcome = await promptSession(session.hostId, {
+  const outcome = await promptSession(placeOfThread(session).hostId, {
     sessionId,
     prompt: [
       ...images.map((image): acp.ContentBlock => ({ type: 'image', data: image.data, mimeType: image.mimeType })),
@@ -59,5 +59,5 @@ export function closeSession(sessionId: string): void {
   if (!session) return
   for (const terminal of getState().terminals) if (terminal.inline?.sessionId === sessionId) closeTerminal(terminal.id)
   removeThread(sessionId)
-  requestCloseThread(sessionId, session.hostId)
+  requestCloseThread(sessionId, placeOfThread(session).hostId)
 }
