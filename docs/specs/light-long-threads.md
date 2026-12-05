@@ -172,9 +172,9 @@ SSH host's link is the slowest part: worth doing after B, which it does not repl
 person's ease of reading back for a smaller DOM, which B gives without the trade.
 
 Architecture: A and B are window-side. The transcript's shape stays in `features/threads/model`
-(transcript-store, selectors); a selector that finds matches over items for find lives there too;
-windowing is view state in `features/threads/ui` (or the native-chat components it moves into), not a
-store. C, if ever, adds its protocol messages in their own commit, the request in
+(transcript-store, selectors). B adds no store: which blocks render is view state of the native-chat
+components (`transcript-window.ts`, `use-transcript-window.ts`), and find matches over the rows built
+from the items (`TranscriptRowModel`, what each row shows), not over the DOM. C, if ever, adds its protocol messages in their own commit, the request in
 `features/threads/api`, and the partial-transcript state in `features/threads/model`.
 
 # Acceptance (for A and B)

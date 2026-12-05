@@ -6,7 +6,8 @@ import { t } from '@/i18n/i18n'
 // Ported from Orca's NativeChatMessageRail: a column of ticks down the right edge of the
 // transcript, one per user message; each previews its message and jumps to it.
 
-export type RailItem = { id: string; text: string }
+/** One prompt: its user row's key and index among the transcript's rows, and a preview of it. */
+export type RailItem = { id: string; row: number; text: string }
 
 const ROOMY_TICKS = 12
 /** Past this many the ticks close up further; past what the column holds, it scrolls. */
@@ -20,9 +21,8 @@ function railKeyStep(key: string, index: number, count: number): number | null {
   return key === 'End' ? count - 1 : null
 }
 
-function rowOf(scroller: HTMLElement, id: string): HTMLElement | null {
-  return scroller.querySelector<HTMLElement>(`[data-native-chat-user-row="${CSS.escape(id)}"]`)
-}
+/** How long the pointer rests on a tick before its preview shows (the app's tooltip delay). */
+const PREVIEW_DELAY_MS = 300
 
 /**
  * The user message the reader is in: the last one whose top has scrolled past the view's top.
@@ -47,22 +47,29 @@ function readActiveId(scroller: HTMLElement, rows: readonly HTMLElement[], items
     const id = rows[i]!.getAttribute('data-native-chat-user-row')
     if (id && ids.has(id)) return id
   }
-  return items[0]?.id ?? null
+  // No prompt rendered above the view (only the rows near it are): the last prompt before the first
+  // rendered row, from the rows' order.
+  const first = Number(scroller.querySelector('[data-native-chat-row]')?.getAttribute('data-native-chat-row') ?? 0)
+  return items.findLast((item) => item.row < first)?.id ?? items[0]?.id ?? null
 }
 
-type RailProps = { items: RailItem[]; scrollRef: React.RefObject<HTMLDivElement | null> }
+/** `onJump` brings a prompt's row into view, rendering it first if it is not (the transcript's revealRow). */
+type RailProps = { items: RailItem[]; scrollRef: React.RefObject<HTMLDivElement | null>; onJump: (row: number) => void }
 
 /** A mark (and tooltip) per prompt: rendered again only when the prompts change, not with each streamed chunk. */
 export const NativeChatMessageRail = memo(
   MessageRail,
   (prev: RailProps, next: RailProps) =>
     prev.scrollRef === next.scrollRef &&
+    prev.onJump === next.onJump &&
     prev.items.length === next.items.length &&
     prev.items.every((item, i) => item.id === next.items[i]!.id && item.text === next.items[i]!.text)
 )
 
-function MessageRail({ items, scrollRef }: RailProps) {
+function MessageRail({ items, scrollRef, onJump }: RailProps) {
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [preview, setPreview] = useState<number | null>(null)
+  const previewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const railRef = useRef<HTMLDivElement>(null)
   // Parents rebuild `items` every render; reading it through a ref keeps the listener stable,
   // and the frame throttle keeps a replaying transcript from cascading renders into a loop.
@@ -106,15 +113,23 @@ function MessageRail({ items, scrollRef }: RailProps) {
     }
   }, [itemsKey, scrollRef])
 
-  const jump = useCallback(
-    (id: string) => {
-      const scroller = scrollRef.current
-      const row = scroller && rowOf(scroller, id)
-      if (!scroller || !row) return
-      scroller.scrollTop += row.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16
-    },
-    [scrollRef]
-  )
+  const jump = useCallback((row: number) => onJump(row), [onJump])
+  // One preview for the whole rail, on the tick the pointer rests on or the focus is at: a tooltip per
+  // tick made a long chat's rail slow to mount. Moving from tick to tick shows the next one at once.
+  const shownPreview = useRef<{ index: number | null; hiddenAt: number }>({ index: null, hiddenAt: 0 })
+  const hover = useCallback((index: number | null, now = false) => {
+    clearTimeout(previewTimer.current)
+    const show = (next: number | null) => {
+      if (next === null && shownPreview.current.index !== null) shownPreview.current.hiddenAt = performance.now()
+      shownPreview.current.index = next
+      setPreview(next)
+    }
+    if (index === null) return show(null)
+    const recent = performance.now() - shownPreview.current.hiddenAt < PREVIEW_DELAY_MS
+    if (now || shownPreview.current.index !== null || recent) return show(index)
+    previewTimer.current = setTimeout(() => show(index), PREVIEW_DELAY_MS)
+  }, [])
+  useEffect(() => () => clearTimeout(previewTimer.current), [])
 
   if (items.length < 2) return null
 
@@ -136,7 +151,7 @@ function MessageRail({ items, scrollRef }: RailProps) {
           event.preventDefault()
           const item = items[next]
           if (!item) return
-          jump(item.id)
+          jump(item.row)
           railRef.current?.querySelectorAll('button')[next]?.focus()
         }}
         onWheel={(event) => {
@@ -145,45 +160,68 @@ function MessageRail({ items, scrollRef }: RailProps) {
         }}
         className="pointer-events-auto relative flex max-h-full w-6 scrollbar-none flex-col overflow-y-auto"
       >
-        {items.map((item) => (
-          <RailTick key={item.id} item={item} active={item.id === activeId} tab={item.id === tabId} spacing={spacing} onJump={jump} />
+        {items.map((item, index) => (
+          <RailTick key={item.id} item={item} index={index} active={item.id === activeId} tab={item.id === tabId} spacing={spacing} onJump={jump} onHover={hover} />
         ))}
+        {preview !== null && items[preview] ? <RailPreview railRef={railRef} index={preview} text={items[preview]!.text} /> : null}
       </div>
     </div>
   )
 }
 
-type TickProps = { item: RailItem; active: boolean; tab: boolean; spacing: string; onJump: (id: string) => void }
+type TickProps = {
+  item: RailItem
+  index: number
+  active: boolean
+  tab: boolean
+  spacing: string
+  onJump: (row: number) => void
+  onHover: (index: number | null, now?: boolean) => void
+}
 
 /** One prompt's mark: drawn again only when its own state changes, not for every tick when the reader moves on. */
-const RailTick = memo(function RailTick({ item, active, tab, spacing, onJump }: TickProps) {
+const RailTick = memo(function RailTick({ item, index, active, tab, spacing, onJump, onHover }: TickProps) {
   return (
-    <Tooltip>
+    <button
+      type="button"
+      data-native-chat-rail-tick={index}
+      tabIndex={tab ? 0 : -1}
+      aria-label={item.text || t('Message')}
+      aria-current={active ? 'true' : undefined}
+      onClick={() => onJump(item.row)}
+      onPointerEnter={() => onHover(index)}
+      onPointerLeave={() => onHover(null)}
+      onFocus={() => onHover(index, true)}
+      onBlur={() => onHover(null)}
+      // Padding, not a gap, so the pointer never falls between two ticks.
+      className={cn(
+        'flex w-full shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none',
+        spacing
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          'h-[3px] rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
+          active ? 'w-5 bg-highlight' : 'w-3 bg-muted-foreground/40'
+        )}
+      />
+    </button>
+  )
+})
+
+/** The preview of the tick at `index`, placed beside it as each tick's own tooltip was. */
+function RailPreview({ railRef, index, text }: { railRef: React.RefObject<HTMLDivElement | null>; index: number; text: string }) {
+  const tick = railRef.current?.querySelector<HTMLElement>(`[data-native-chat-rail-tick="${index}"]`)
+  if (!tick) return null
+  return (
+    <Tooltip open>
       <TooltipTrigger asChild>
-        <button
-          type="button"
-          tabIndex={tab ? 0 : -1}
-          aria-label={item.text || t('Message')}
-          aria-current={active ? 'true' : undefined}
-          onClick={() => onJump(item.id)}
-          // Padding, not a gap, so the pointer never falls between two ticks.
-          className={cn(
-            'flex w-full shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none',
-            spacing
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              'h-[3px] rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
-              active ? 'w-5 bg-highlight' : 'w-3 bg-muted-foreground/40'
-            )}
-          />
-        </button>
+        <span aria-hidden className="pointer-events-none absolute inset-x-0" style={{ top: tick.offsetTop, height: tick.offsetHeight }} />
       </TooltipTrigger>
       <TooltipContent side="left" sideOffset={8} className="max-w-72">
-        <p className="line-clamp-2 text-xs leading-snug">{item.text || t('Message')}</p>
+        <p className="line-clamp-2 text-xs leading-snug">{text || t('Message')}</p>
       </TooltipContent>
     </Tooltip>
   )
-})
+}

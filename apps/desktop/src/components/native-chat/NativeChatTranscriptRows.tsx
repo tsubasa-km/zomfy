@@ -1,7 +1,9 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { forwardRef, memo, useEffect, useImperativeHandle, useRef } from 'react'
 import { NativeChatTranscriptRow, type TranscriptRowActions } from './NativeChatTranscriptRow'
 import type { TranscriptRowModel } from './native-chat-transcript-model'
-import { BLOCK_ROWS, firstShownBlock } from './transcript-blocks'
+import { BLOCK_ROWS } from './transcript-blocks'
+import { BLOCK_GAP_PX } from './transcript-window'
+import { BLOCK_AT, useTranscriptWindow } from './use-transcript-window'
 
 /** How long a transcript's width stays put before its skipped blocks are laid out at it again. */
 const RESIZE_SETTLE_MS = 250
@@ -15,38 +17,61 @@ type RowsProps = {
   recoveryActions: TranscriptRowActions
 }
 
-/**
- * The transcript's rows in fixed blocks by index. A long chat has hundreds of rows, and a
- * streamed chunk changes only the last few: one element per block, rather than per row, is made
- * on each chunk, and a block whose rows are all the same objects as before is not rendered.
- *
- * A chat opens at its latest message, so it mounts with its last blocks only; the older ones are
- * added above them one block at a time while the window is idle (docs/specs/fast-switching-and-chat-bottom.md,
- * "Long chats mount from their end"). Mounting a 400-turn chat at once held the window for seconds.
- */
-export function NativeChatTranscriptRows(props: RowsProps) {
-  const count = props.rows.length
-  // Counted from the first rows it has: a chat often mounts before its transcript has loaded.
-  const [from, setFrom] = useState<number | null>(() => (count > 0 ? firstShownBlock(count) : null))
-  if (from === null && count > 0) setFrom(firstShownBlock(count))
-  useEffect(() => {
-    if (from === null || from === 0) return
-    const more = () => setFrom((start) => Math.max(0, (start ?? 0) - BLOCK_ROWS))
-    if (typeof requestIdleCallback === 'function') {
-      const id = requestIdleCallback(more, { timeout: 1000 })
-      return () => cancelIdleCallback(id)
-    }
-    const id = setTimeout(more, 16)
-    return () => clearTimeout(id)
-  }, [from])
-  const blocks: React.ReactNode[] = []
-  for (let start = Math.min(from ?? count, firstShownBlock(count)); start < count; start += BLOCK_ROWS) {
-    blocks.push(<TranscriptBlock key={start} start={start} {...props} />)
-  }
-  return blocks
+type WindowProps = RowsProps & {
+  scrollRef: React.RefObject<HTMLDivElement | null>
+  columnRef: React.RefObject<HTMLDivElement | null>
+  /** Whether the transcript is in front: a kept chat behind another tab keeps the blocks it had. */
+  shown: boolean
+  /** Find's active match, whose block stays rendered; -1 for none. */
+  focusRow: number
 }
 
-type BlockProps = RowsProps & { start: number }
+export type TranscriptRowsHandle = { revealRow: (index: number) => void }
+
+/**
+ * The transcript's rows in fixed blocks by index. A long chat has thousands of rows, and a streamed
+ * chunk changes only the last few: one element per block, rather than per row, is made on each chunk,
+ * and a block whose rows are all the same objects as before is not rendered.
+ *
+ * Only the blocks within a screen of the view are rendered, with those a selection spans and the one
+ * holding find's active match; every run of the others is one empty box of their height, so the
+ * scrollbar is as it would be with every row there (docs/specs/light-long-threads.md, option B). A chat
+ * opens at its latest message, so it mounts with its last blocks.
+ */
+export const NativeChatTranscriptRows = forwardRef<TranscriptRowsHandle, WindowProps>(function NativeChatTranscriptRows(props, ref) {
+  const { scrollRef, columnRef, shown, focusRow, ...rowsProps } = props
+  const count = props.rows.length
+  const win = useTranscriptWindow(scrollRef, columnRef, count, focusRow, shown)
+  useImperativeHandle(ref, () => ({ revealRow: win.revealRow }), [win.revealRow])
+  const out: React.ReactNode[] = []
+  let space: number | null = null
+  let spaceHeight = 0
+  const closeSpace = () => {
+    if (space === null) return
+    out.push(<BlockSpace key={`space:${space}`} start={space} height={spaceHeight} />)
+    space = null
+    spaceHeight = 0
+  }
+  for (let start = 0; start < count; start += BLOCK_ROWS) {
+    if (win.rendered.has(start)) {
+      closeSpace()
+      out.push(<TranscriptBlock key={start} start={start} measure={win.measure} {...rowsProps} />)
+    } else {
+      if (space === null) space = start
+      else spaceHeight += BLOCK_GAP_PX
+      spaceHeight += win.heightOf(start)
+    }
+  }
+  closeSpace()
+  return out
+})
+
+/** Blocks not rendered, standing in at their height so the scroll positions around them hold. */
+const BlockSpace = memo(function BlockSpace({ start, height }: { start: number; height: number }) {
+  return <div aria-hidden {...{ [BLOCK_AT]: start }} data-native-chat-block-space style={{ height }} />
+})
+
+type BlockProps = RowsProps & { start: number; measure: (start: number, height: number) => void }
 
 function blockEnd({ rows, start }: BlockProps): number {
   return Math.min(rows.length, start + BLOCK_ROWS)
@@ -61,6 +86,7 @@ function sameBlock(prev: BlockProps, next: BlockProps): boolean {
   const end = blockEnd(next)
   if (
     prev.start !== next.start ||
+    prev.measure !== next.measure ||
     prev.sessionId !== next.sessionId ||
     prev.actions !== next.actions ||
     blockEnd(prev) !== end ||
@@ -74,20 +100,22 @@ function sameBlock(prev: BlockProps, next: BlockProps): boolean {
 }
 
 const TranscriptBlock = memo(function TranscriptBlock(props: BlockProps) {
-  const { rows, start, sessionId, actions, recoveryActions } = props
+  const { rows, start, sessionId, actions, recoveryActions, measure } = props
   const recovery = recoveryIn(props)
   const out: React.ReactNode[] = []
   for (let index = start; index < blockEnd(props); index++) {
+    // A box-less wrapper names the row's index, for find and the message rail to reach it.
     out.push(
-      <NativeChatTranscriptRow
-        key={index}
-        row={rows[index]!}
-        rowKey={`${sessionId}:${index}`}
-        actions={index === recovery ? recoveryActions : actions}
-      />
+      <div key={index} data-native-chat-row={index} className="contents">
+        <NativeChatTranscriptRow row={rows[index]!} rowKey={`${sessionId}:${index}`} actions={index === recovery ? recoveryActions : actions} />
+      </div>
     )
   }
-  return <SkippableBlock>{out}</SkippableBlock>
+  return (
+    <SkippableBlock start={start} measure={measure}>
+      {out}
+    </SkippableBlock>
+  )
 }, sameBlock)
 
 /**
@@ -95,9 +123,9 @@ const TranscriptBlock = memo(function TranscriptBlock(props: BlockProps) {
  * (content-visibility), which keeps a long chat's per-chunk layout to the blocks in view. It
  * becomes skippable only after it has been laid out at its width, so the browser holds its real
  * size (contain-intrinsic-size: auto) rather than a guess, and the transcript's height and scroll
- * positions stay exact. Find, selection and the message rail read the DOM, which is all there.
+ * positions stay exact.
  */
-function SkippableBlock({ children }: { children: React.ReactNode }) {
+function SkippableBlock({ start, measure, children }: { start: number; measure: (start: number, height: number) => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = ref.current
@@ -120,6 +148,8 @@ function SkippableBlock({ children }: { children: React.ReactNode }) {
     // pane's seam being dragged) that waits until it settles: laying out every block of every
     // chat on each step of the drag held the window for seconds.
     const observer = new ResizeObserver(([entry]) => {
+      // Its height, for the empty box that stands in for it once it leaves the view.
+      measure(start, entry?.borderBoxSize[0]?.blockSize ?? element.offsetHeight)
       const next = Math.round(entry?.contentRect.width ?? 0)
       if (next === width) return
       const first = width === null
@@ -137,9 +167,9 @@ function SkippableBlock({ children }: { children: React.ReactNode }) {
       clearTimeout(settle)
       cancelAnimationFrame(frame)
     }
-  }, [])
+  }, [start, measure])
   return (
-    <div ref={ref} data-native-chat-block className="flex flex-col gap-5 [contain-intrinsic-size:auto_1500px]">
+    <div ref={ref} {...{ [BLOCK_AT]: start }} data-native-chat-block className="flex flex-col gap-5 [contain-intrinsic-size:auto_1500px]">
       {children}
     </div>
   )
