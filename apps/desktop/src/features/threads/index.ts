@@ -48,6 +48,7 @@ export {
   requestAutoResume,
   requestCloseThread,
   requestFork,
+  requestMarkSeen,
   requestRename,
   requestResumeTurn,
   requestRewind,
