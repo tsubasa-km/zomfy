@@ -1,4 +1,3 @@
-import { nextUntitledName } from '@/lib/untitled-files'
 import { useSyncExternalStore } from 'react'
 import type {
   HarnessState,
@@ -9,14 +8,8 @@ import type {
 } from '@zomfy/protocol'
 import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
 import {
-  groupOfTab,
-  keepTab,
   layoutFor,
-  placeTab,
-  previewTabOf,
-  removeTabsFromLayout,
   seedWindowLayout,
-  setPreviewTab,
   setTabMeta,
   setTabScopeResolver,
   showChat,
@@ -620,8 +613,8 @@ export function selectTerminal(terminalId: string): void {
 
 // ── Editor tabs and layout ───────────────────────────────────────────────
 
-/** Opens (or refocuses) a file preview or diff tab in its workspace. */
-function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | undefined {
+/** The editor tab `tab` describes, if the window has it. */
+export function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | undefined {
   return state.editorTabs.find(
     (t) =>
       t.workspaceId === tab.workspaceId &&
@@ -634,39 +627,6 @@ function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | un
   )
 }
 
-/**
- * Opens a file picked in the explorer as VS Code does: in a preview tab, which the next file picked
- * there takes the place of. A file that already has a tab just comes to the front, and a preview tab
- * the person keeps (a double click, an edit, a move) stays for good.
- */
-export function previewEditorFile(workspaceId: string, path: string): void {
-  previewEditorTab({ workspaceId, kind: 'file', path, staged: false })
-}
-
-/** The same for any editor tab: a search hit, a change's diff. */
-export function previewEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
-  const { workspaceId } = spec
-  if (findEditorTab(spec)) return openEditorTab(spec)
-  const oldId = previewTabOf(workspaceId)
-  const old = oldId ? state.editorTabs.find((t) => t.id === oldId && !t.dirty) : undefined
-  const slot = old ? groupOfTab(layoutFor(workspaceId), old.id) : null
-  openEditorTab(spec)
-  const opened = findEditorTab(spec)
-  if (!opened) return
-  if (old && slot) {
-    placeTab(workspaceId, opened.id, slot.id, slot.tabOrder.indexOf(old.id))
-    removeTabsFromLayout(workspaceId, [old.id])
-    closeEditorTab(old.id)
-  }
-  setPreviewTab(workspaceId, opened.id)
-}
-
-/** A double click on what opened a preview tab keeps that tab. */
-export function keepEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
-  const tab = findEditorTab(spec)
-  if (tab) keepTab(tab.id)
-}
-
 export function openEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): void {
   const existing = findEditorTab(tab)
   const target = existing
@@ -674,15 +634,6 @@ export function openEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): void {
     : { ...tab, id: `${tab.kind}:${crypto.randomUUID()}`, createdAt: Date.now() }
   const editorTabs = existing ? state.editorTabs.map((t) => (t.id === target.id ? target : t)) : [...state.editorTabs, target]
   set(withTabFocus({ ...state, editorTabs }, tab.workspaceId, target.id))
-}
-
-/** "+" › File: a new untitled tab in `workspaceId`, named Untitled-N, in front. Returns its id. */
-export function openUntitledEditor(workspaceId: string): string {
-  const name = nextUntitledName(state.editorTabs.filter((t) => t.untitled).map((t) => t.path))
-  openEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })
-  const opened = findEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })!
-  keepTab(opened.id)
-  return opened.id
 }
 
 /** An untitled tab saved at `path`: the same tab, now that file's ordinary one. */
@@ -697,9 +648,8 @@ export function becomeSavedFile(id: string, path: string): void {
   })
 }
 
-export function setEditorDirty(id: string, dirty: boolean): void {
-  // An edited file's preview tab stays, as in VS Code.
-  if (dirty) keepTab(id)
+/** Whether an editor tab has unsaved edits (app/editor-tabs keeps its preview tab when it gets some). */
+export function writeEditorDirty(id: string, dirty: boolean): void {
   if (state.editorTabs.find((t) => t.id === id)?.dirty === dirty) return
   set({ ...state, editorTabs: state.editorTabs.map((t) => (t.id === id ? { ...t, dirty } : t)) })
 }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import { HARNESS_METHODS, type FileStat, type TextEncoding } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, getState, setEditorDirty, useStore, type EditorTab } from '@/session-store'
+import { allWorkspaces, useStore, type EditorTab } from '@/session-store'
+import { setEditorDirty } from '@/app/editor-tabs'
 import { monaco } from '@/lib/monaco-setup'
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { EditorPanelHeader } from '@/components/editor/EditorPanelHeader'
@@ -28,12 +29,9 @@ import { canOpenFileExternally, openFileWithDefaultApp, revealFile } from '@/lib
 import { cn } from '@/lib/utils'
 import { setUntitledText, untitledText } from '@/lib/untitled-files'
 import { saveUntitledTab } from '@/components/editor/untitled-save'
+import { disposeClosedTabModels, documents, isTabDirty, lineEndingOf, modelPieces, modelUri, type DocumentRecord, type MonacoEditor, type TextModel } from './text-file-models'
 import { t } from '@/i18n/i18n'
 
-type MonacoEditor = Parameters<OnMount>[0]
-type TextModel = NonNullable<ReturnType<MonacoEditor['getModel']>>
-
-const MODEL_ROOT = 'file:///__harness'
 const isMac = navigator.userAgent.includes('Mac')
 /** A reload of more text than this replaces the model outright: keeping it undoable would hold the old text too. */
 const UNDOABLE_RELOAD_CHARS = 5 * 1024 * 1024
@@ -41,52 +39,6 @@ const UNDOABLE_RELOAD_CHARS = 5 * 1024 * 1024
 const CONFLICT_SCAN_BYTES = 4 * 1024 * 1024
 /** A clean tab follows a changed file on its own up to this size; a larger one asks before reading it all again. */
 const AUTO_RELOAD_BYTES = 8 * 1024 * 1024
-
-function modelUri(tab: EditorTab): string {
-  return `${MODEL_ROOT}/${tab.workspaceId}/${tab.path}`
-}
-
-/** What the window knows of the file behind a model: it lives as long as the model, across visits to the tab. */
-interface DocumentRecord {
-  format: TextFormat
-  /** The encoding the person picked to read the file in; reloads keep it instead of detecting. */
-  chosenEncoding: TextEncoding | undefined
-  malformed: boolean
-  mtimeMs: number
-  size: number
-  /** The model's version that is on disk; any other version is unsaved edits. */
-  savedVersionId: number
-  truncated: boolean
-  legacy: boolean
-}
-
-const documents = new Map<string, DocumentRecord>()
-
-/** Models outlive the view so switching tabs keeps unsaved edits; drop the ones whose tab closed. */
-function disposeClosedTabModels(): void {
-  const open = new Set(getState().editorTabs.map((t) => monaco.Uri.parse(modelUri(t)).toString()))
-  for (const model of monaco.editor.getModels()) {
-    const uri = model.uri.toString()
-    if (uri.startsWith(MODEL_ROOT + '/') && !open.has(uri)) {
-      documents.delete(uri)
-      model.dispose()
-    }
-  }
-}
-
-function isTabDirty(id: string): boolean {
-  return getState().editorTabs.find((t) => t.id === id)?.dirty === true
-}
-
-/** The model's text in pieces, as it is now, without building it as one string. */
-function* modelPieces(model: TextModel): Generator<string> {
-  const snapshot = model.createSnapshot()
-  for (let piece = snapshot.read(); piece !== null; piece = snapshot.read()) yield piece
-}
-
-function lineEndingOf(model: TextModel): LineEnding {
-  return model.getEOL() === '\r\n' ? 'CRLF' : 'LF'
-}
 
 type OpenFile =
   | ({ kind: 'text' } & Pick<DocumentRecord, 'format' | 'malformed' | 'truncated' | 'legacy' | 'size'>)
