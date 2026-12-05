@@ -1,9 +1,9 @@
 ---
 type: Spec
 title: Long threads stay light
-description: "Draft: what long threads cost, measured at 1000 turns and at the size of the person's longest real thread, the waste fixed first (option A, on its own branch), and the options for keeping long threads light (render only the rows near the view, load only the tail from the daemon, or fold old turns), with a recommendation."
-status: draft
-x-zomfy-implementation: planned
+description: "What long threads cost, measured at 1000 turns and at the size of the person's longest real thread, the waste fixed first (option A, on its own branch), and the options for keeping long threads light (render only the rows near the view, load only the tail from the daemon, or fold old turns), with a recommendation."
+status: stable
+x-zomfy-implementation: in-progress
 tags: [desktop, chat, performance, transcript]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
 ---
@@ -128,9 +128,8 @@ scrollbar and scroll position stay true.
   row of the active one, and paints it once rendered (CSS highlights, as today).
 - The message rail takes its ticks and the active message from the model and the scroll position,
   not from rendered rows.
-- Selecting text works across rendered rows; a selection that runs into rows scrolled far out of the
-  window would be cut where rendering stops, unless the rows a selection spans stay rendered while it
-  lasts (open question 2).
+- Selecting text works across rows: the rows a selection spans stay rendered while it lasts, however
+  far it reaches, so a selection is never cut (decision 2).
 - The browser's own Ctrl+F does not see rows out of the window (the app's find does).
 - Kept chats keep only their window rendered, so five kept long chats cost about five short ones.
 
@@ -193,10 +192,13 @@ Measured with `bun scripts/seed-long-thread.ts` (1000 turns) on a `--profile` pr
   lets go on a move up); find reaches a match in the first turn and paints it.
 - Both: typing and switching kept chats stay as measured above.
 
-# Open questions
+# Decisions
 
-1. A and B, in that order, as recommended?
-2. B: should a selection that reaches rows outside the window keep them rendered while it lasts
-   (more work), or may it stop at the window's edge (the app has no "copy whole thread" today)?
-3. Answered 2026-12-05 by the person's data: the longest real thread is 45.7 MB / 48,083 updates (about
-   900 prompts), the next 18 MB, 14 MB and 13 MB. C is kept after B, for remote hosts.
+Agreed by the person on 2026-12-05:
+
+1. **A, then B.** A is done (merged into `development`); B is built next.
+2. **B keeps a selection whole**: a selection that extends beyond the rendered window keeps the rows it
+   spans rendered while it lasts, so a selection is never cut. No new buttons; the scrollbar is as
+   today.
+3. **C after B**, worth it for remote hosts (45 MB carried per open of the longest thread over an SSH
+   host's link). Threads reach 45.7 MB / 48,083 updates in the person's real data.
