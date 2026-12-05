@@ -178,8 +178,8 @@ Once, when the new layout format is first read (`zomfy.tab-layout.v1` → v2):
   quick thread or the no-project set gives No project; nothing gives No project.
 - The pane **keeps the tabs of that project** (today's shown set) and its browser tabs. The tabs it was
   hiding (other sets) move into their projects' memory, so the screen looks as it did and nothing is
-  lost; if a project's memory is already filled by another pane, the pane with the more recent front
-  tab wins.
+  lost; if two panes hid tabs of the same project, the focused pane's are remembered, then the others'
+  in reading order (a v1 layout keeps no time across panes).
 - **A pop-out window's layout** (today keyed by its workspace id) becomes that window's layout, every
   pane taking the workspace's project. **The floating panel's** becomes its one pane's.
 - **Right sidebars** (`zomfy.pane-sidebars.v1`) keep their state under the new pane keys.
