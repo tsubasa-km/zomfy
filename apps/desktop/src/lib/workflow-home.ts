@@ -1,5 +1,6 @@
 import { allProjects, allWorkspaces } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
+import type { ProjectRef } from '@/features/projects'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -13,14 +14,19 @@ export interface WorkflowHomeOf {
   projectName: string
 }
 
+/** The workflow home of a project; null for No project or a project its host does not list. */
+export function workflowHomeOfProject(ref: ProjectRef | null): WorkflowHomeOf | null {
+  const project = ref && allProjects().find((p) => p.id === ref.projectId && p.hostId === ref.hostId)
+  if (!project) return null
+  const main = mainLocationOf({ hostId: project.hostId, projectId: project.id })
+  return { hostId: main.hostId, projectId: main.projectId, projectName: projectLabel(project) }
+}
+
 /** The workflow home of the project a workspace belongs to; null for a workspace in no project. */
 export function workflowHomeOfWorkspace(workspaceId: string | null): WorkflowHomeOf | null {
   if (!workspaceId) return null
   const workspace = allWorkspaces().find((w) => w.id === workspaceId)
-  const project = workspace && allProjects().find((p) => p.id === workspace.projectId && p.hostId === workspace.hostId)
-  if (!project) return null
-  const main = mainLocationOf({ hostId: project.hostId, projectId: project.id })
-  return { hostId: main.hostId, projectId: main.projectId, projectName: projectLabel(project) }
+  return workflowHomeOfProject(workspace?.projectId ? { hostId: workspace.hostId, projectId: workspace.projectId } : null)
 }
 
 /** The Workflows page of the chat's project, on the mentioned workflow or run. */

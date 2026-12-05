@@ -355,12 +355,8 @@
     ]
   },
   "TP2-thread-project-only-from-threads": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/ThreadView.tsx",
-      "apps/desktop/src/components/native-chat/NativeChatComposer.tsx",
-      "apps/desktop/src/manager/manager-tool-runner.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "TP1-thread-place-only-in-threads": {
     "severity": "warn",
@@ -403,7 +399,6 @@
       "apps/desktop/src/lib/chat-attachments.ts",
       "apps/desktop/src/lib/new-window-target.ts",
       "apps/desktop/src/lib/project-drop.ts",
-      "apps/desktop/src/lib/session-project.ts",
       "apps/desktop/src/manager/manager-tool-runner.ts",
       "apps/desktop/src/manager/open-manager.ts",
       "apps/desktop/src/session-store.ts",

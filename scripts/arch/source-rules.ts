@@ -462,7 +462,7 @@ export const SOURCE_RULES: SourceRule[] = [
   },
   {
     name: 'TP2-thread-project-only-from-threads',
-    severity: 'warn',
+    severity: 'error',
     comment:
       "TP2: a thread's project (its host project, or the catalog project across hosts) comes only from the " +
       'threads feature (`projectOfThread`), never worked out from its folder: no `projectOfSession` outside ' +

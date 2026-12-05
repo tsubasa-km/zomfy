@@ -37,18 +37,16 @@ import { NativeChatWorkflowPicker, type WorkflowHome } from './NativeChatWorkflo
 import { toast } from 'sonner'
 import { HARNESS_METHODS, agentPermissionModes, permissionOptionIds } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { projectOfSession } from '@/lib/session-project'
-import { mainLocationOf } from '@/stores/project-catalog-store'
+import { workflowHomeOfProject } from '@/lib/workflow-home'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { allWorkspaces, getState, hostLabel, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
-import { getTranscript, type ThreadRecord } from '@/features/threads'
+import { getTranscript, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
 import { askMentionedBot } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
 
 // An open chat's composer: what the chat adds to the shared input (use-native-chat-composer) and
 // box (NativeChatComposerBox). The "New thread" tab's is NewThreadComposer.
@@ -92,12 +90,11 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const composerBox = useRef<HTMLDivElement>(null)
   const [workflow, setWorkflow] = useState<{ id: string; name: string } | null>(null)
   // Workflows are saved with the project's main member, which may be on another host.
-  const chatProject = projectOfSession(session)
-  const mainMember = chatProject ? mainLocationOf({ hostId: chatProject.hostId, projectId: chatProject.id }) : null
+  const home = workflowHomeOfProject(projectOfThread(session))
   const workflowHome: WorkflowHome = {
-    hostId: mainMember?.hostId ?? session.hostId,
-    projectId: mainMember?.projectId ?? chatProject?.id ?? null,
-    projectName: chatProject ? projectLabel(chatProject) : ''
+    hostId: home?.hostId ?? session.hostId,
+    projectId: home?.projectId ?? null,
+    projectName: home?.projectName ?? ''
   }
   // Memos belong to main chats; a side chat's notes would be the main chat's.
   const memos = useSetting('chatMemosEnabled') && !session.sideOf
