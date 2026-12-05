@@ -16,7 +16,7 @@ import { ErrorBoundary, ViewError } from '@/components/ErrorBoundary'
 import { WorkspacePanelView } from './workspace-panels'
 import { TabStrip } from './TabStrip'
 import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
-import { usePaneSet, usePublishPaneWorkspace } from './PaneContext'
+import { usePane, usePublishPaneWorkspace } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
 import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, openProjectAt, splitTabTo } from './tab-group-commands'
@@ -146,7 +146,8 @@ export const TabGroupPane = memo(function TabGroupPane({
   // tab's: it holds that tab's terminals.
   // It shows only its set's tabs (a workspace's, or those of no project), and browser tabs; the rest
   // wait hidden in it.
-  const { set, context, shown } = usePaneSet(workspaceId, groupId, tabs, active?.id ?? null)
+  const { pane, shown } = usePane(workspaceId, groupId, tabs, active?.id ?? null)
+  const { set, toolsFolder: context } = pane
   usePublishPaneWorkspace(workspaceId, groupId, set)
   const home = workspaceId !== WINDOW_TABS ? workspaceId : active ? tabWorkspaceId(active) : null
   // With no tab and no context, the empty pane still offers the project the sidebar shows.
@@ -262,9 +263,7 @@ export const TabGroupPane = memo(function TabGroupPane({
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <TabStrip
-          workspaceId={workspaceId}
-          context={context}
-          groupId={groupId}
+          pane={pane}
           tabs={shown}
           activeId={active?.id ?? null}
           isFocused={isFocused}
