@@ -7,6 +7,7 @@ import { getState, useStore } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
+import { OWN_TITLE_BAR, TitleBar } from '@/components/TitleBar'
 import { DragChip, PointerDragLayer } from '@/components/PointerDragLayer'
 import { usePaneTitle } from '@/components/WorkspaceColumns'
 import { paneDrag } from '@/components/pane-drop'
@@ -70,8 +71,10 @@ export default function WorkspaceWindow() {
   if (!workspaceId) return null
   return (
     <TooltipProvider delayDuration={300}>
-      <div className="flex h-full w-full overflow-hidden bg-background text-foreground">
-        <main className="flex min-w-0 flex-1 flex-col">
+      <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
+        {/* Zomfy's own title bar, as the main window's (docs/specs/open-in-new-window.md). */}
+        {OWN_TITLE_BAR && <TitleBar />}
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
           {known && <WindowPaneHeader workspaceId={workspaceId} />}
           {known ? (
             <div className="flex min-h-0 min-w-0 flex-1">

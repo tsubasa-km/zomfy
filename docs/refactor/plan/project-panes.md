@@ -4,7 +4,7 @@ title: "Mikado graph: a split area opens a project (panes and windows side)"
 description: "Agreed phase 4 plan for points 2-6 of the projects-open-as-panes decision: the goal, what the naive try showed, the graph down to small named leaves (behaviour-preserving steps first, then the behaviour changes behind the project-panes, pane-sidebars, new-tab-menu-and-pins and open-in-new-window specs), each with its check, the rules that ratchet it, and what it needs from the thread-place plan."
 status: stable
 tags: [refactoring, desktop, panes, tabs, windows, mikado]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-06T18:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 sources:
   - { id: decision, resource: "/decisions/projects-open-as-panes.md", title: "Decision: projects open as panes, with its follow-up decisions" }
   - { id: as-is, resource: "/refactor/as-is/panes-and-windows.md", title: "Panes and windows (as-is)" }
@@ -162,12 +162,16 @@ change should show nothing).
 | **P8d** | spec: pane sidebars (the sidebar has shown the tools' folder since P6c and its toggle sits in the header since P8a; left: the panel buttons beside the toggle) | `PaneSidebar` shows the tools' folder; sidebar keys migrated | `pane-sidebars.test.ts`, preview | — |
 | **P9** | Remove Dead Code (contract) (**done on `refactor/p9-remove-front-tab-rule`**: `lib/pane-context.ts` deleted, `R12-no-front-tab-context` 8 → 0 and `error`, `R1-no-injected-callbacks` 9 → 8; left: `workspace-tab-model`'s read of `activeWorkspaceId`, which writes the window's front workspace for its 27 readers — it goes when that role is replaced, see the plan's open points) | delete the sets (`resolvePaneContext`, `paneTabSet`, `workspaceSet`, `startTabSet[Of]`, `NO_PROJECT_SET`), `usePaneSet`, `setTabSetResolver` (closing picks the pane's most recent tab), and the `paneWorkspaces` copy (the sidebar's open-project marks become a selector over the stored panes); `workspace-tab-model` stops writing `activeWorkspaceId` from the front tab | tests, arch:check | `R12-no-front-tab-context` → 0 (the migration file keeps its exception until the old key is removed); `R12-pane-tools-read-pane-project` → 0; `R1-no-injected-callbacks` 8 |
 | **P10** | spec: header menu, New thread tab (the header menu's swap is done with P8a; left: one New thread tab per pane) | the header's project menu swaps tabs through project memory; one New thread tab per pane | tests, preview | — |
-| **W2** | spec: open in new window | every pane window draws `TitleBar.tsx`; `title_bar::install` for every window the factory makes | a Tauri build (the browser preview has no windows): the person or a Tauri preview | — |
+| **W2** | spec: open in new window (**done on `refactor/w2-title-bar-everywhere`**: a pop-out opens without the OS title bar on Windows (`openAppWindow(…, pane)`) and draws `TitleBar.tsx` without the main window's sidebar toggle, settings and update button; checked in the browser preview's `?window=workspace` view, the Tauri window itself not yet) | every pane window draws `TitleBar.tsx`; `title_bar::install` for every window the factory makes | a Tauri build (the browser preview has no windows): the person or a Tauri preview | — |
 | **W3** | Parallel Change | layouts keyed by window id (`WINDOW_ID` from the URL), pop-out layouts migrated; `tabScope`'s callback slot `setTabScopeResolver` goes; session-store's `paneTree`/`columns` (P2) go with the workspace pop-outs they serve | migration tests, tests | `R1-no-injected-callbacks` 7 |
 | **W4** | spec: open in new window | `WorkspaceWindow` becomes a pane window (the same `SplitLayout` and panes); drag-out sources per the spec; a thread's tab in one window; closing a window returns its tabs | `new-window-target.test.ts` extended, Tauri check | — |
 | **W5** | Remove Dead Code (contract) | `WINDOW_WORKSPACE_ID`, `?window=workspace`, `poppedOut` and `inWindowTabs`'s popped-out branch | tests, arch:check | `R12-windows-not-fixed-to-a-folder` → 0 |
 | **W6** | spec: the floating panel | the floating panel becomes one project pane (header row, tabs, `+`), not split | tests, preview | — |
 | **V1** | Rename (ts-morph codemod) | pane-side names: `WorkspaceTabs` → `PaneArea`, `WorkspaceTab` → `Tab`, `WorkspaceLayout` → `WindowLayout`, `workspace-tab-model.ts` → `tab-model.ts`, `workspace-panels.tsx` → `project-panels.tsx`, `WorkspaceWindow` → `PaneWindow`, `FloatingWorkspace` → `FloatingPane`, `workspace-window.ts` → `windows.ts`; pane and window UI strings that say workspace reworded | typecheck, tests, replay suite byte-identical | — |
+| **A1** | Map (research), no code | the window's front workspace (`activeWorkspaceId`): each of its readers (27 files at P9) classified by what it means there: the thread or tab on screen (the status bar's branch, notifications, the usage meter), the focused pane's project or tools' folder (dialogs' defaults, commands, palettes), or layout bookkeeping inside session-store and `workspace-tab-model` (its writer); a table in the [as-is map](../as-is/panes-and-windows.md) with the replacement for each group | the table covers every reader (`grep -rnw activeWorkspaceId`), each with one meaning | — |
+| **A2** | Introduce selectors (Branch by Abstraction 1) | one reader per meaning, still answered from `activeWorkspaceId`: the thread on screen (the focused pane's front tab), the focused pane's tools' folder (`focusedPaneToolsFolder`, P8c), and whatever A1 finds for the bookkeeping | unit tests; both baselines unchanged | — |
+| **A3** | Replace Query (codemod where mechanical), one commit per group | each group of readers moves to its selector; a reader whose answer would change in a corner (no tab in front, the floating panel) is listed and left for A4, Mikado-style | both baselines unchanged; preview of the status bar, the sidebar's rows and the dialogs | — |
+| **A4** | Remove Dead Code (contract) | the selectors stop reading `activeWorkspaceId`; `workspace-tab-model` stops writing it; the field leaves session-store and `zomfy.layout.v1` keeps its key until a release has passed | tests; the replay baseline changes only where A1 said | `R12-pane-tools-read-pane-project` → 0, then `error` |
 
 # Order
 
@@ -183,6 +187,7 @@ change should show nothing).
 | 8 | W4, then W5 | no |
 | 9 | P10, W6 | yes |
 | 10 | V1, after thread-place's rename codemod (renames last, [vocabulary](../../decisions/refactor-vocabulary.md)) | no: one codemod across many files at a time |
+| beside 7–9 | A1, A2, then A3 (its groups one after another), then A4 | A1 and A2 beside the W leaves; A3 and A4 touch session-store and go alone |
 
 At most two workers at once (memory), one preview at a time.
 
@@ -200,11 +205,7 @@ the drawer and moves under that rule when they add it.
 
 # Not covered here
 
-- **The window's front workspace** (`activeWorkspaceId`, 27 readers): `workspace-tab-model` still writes it
-  from the focused pane's front tab, and the status bar, the sidebar's rows and other window-level views
-  read it. It is not a pane's tool, but its writer sits among them (`R12-pane-tools-read-pane-project`'s last
-  entry). It needs its own leaf: what each reader means by it (the thread on screen, the focused pane) and
-  a replacement for each, before the writer goes.
+- The window's front workspace (`activeWorkspaceId`) is covered by leaves A1–A4.
 
 - The amended glossary row and the "layout" box in [design](../to-be/design.md) still say workspace;
   they change with V1 (or with thread-place's rename, whichever comes first).
