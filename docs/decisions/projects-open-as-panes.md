@@ -147,3 +147,22 @@ and the [thread place plan](../refactor/plan/thread-place.md); recorded by the a
   threads feature; `projectOfSession` only inside it; no new uses of the retired `Workspace` names) are
   accepted, starting from the baselines the plans measured (R12: 8, 6, 3 and 1 files; TP1: 43 files;
   TP2: 3 files; TP3: counted at step W0). Baselines only go down.
+
+# Follow-up decisions (2026-12-06)
+
+Accepted by the person on 2026-12-06 after the first leaves of the
+[project panes plan](../refactor/plan/project-panes.md); recorded by the agent.
+
+- **Moves are followed by the ratchet**: a file git sees as renamed keeps its known baseline entries
+  ([rules](../refactor/rules.md#baselines-only-go-down)).
+- **P1 is split**: session-store's layout operations move out first, so that it stops importing the two
+  layout stores; then the stores move into `features/layout`. No rule changes (a store reached through a
+  feature's `index.ts` would hide its store-to-store imports from R8).
+- **P4**: the five pane-tool readers of the window's workspace move to the behaviour-changing leaves
+  (P6c, P8c, P9); `UsageLimitsSegment`, the status bar's usage meter, moves to `components/status-bar/`
+  and its R12 entry goes with it.
+- **R12 accepts one exception**: `R12-no-front-tab-context` accepts an `// arch-exception:` comment naming
+  this accepted decision in the saved-layout migration file only
+  (`apps/desktop/src/features/layout/model/layout-migration.ts`), which reads the old front tab once, as the
+  [project panes spec](../specs/project-panes.md#migration-of-saved-layouts) says. Anywhere else the comment
+  has no effect on R12.

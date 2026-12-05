@@ -35,6 +35,15 @@ const FRONT_TAB_CONTEXT = new Set([
   'resolvePaneContext', 'usePaneSet', 'usePaneContext', 'paneTabSet', 'startTabSetOf', 'startTabSet', 'workspaceSet',
   'NO_PROJECT_SET', 'setTabSetResolver', 'usePublishPaneWorkspace', 'useOpenPaneWorkspaces',
 ])
+/**
+ * R12's one exception (accepted 2026-12-06, docs/refactor/rules.md): the saved-layout migration reads the
+ * old front tab once, in this file only, when it names the accepted decision in an arch-exception comment.
+ */
+const MIGRATION_FILE = 'apps/desktop/src/features/layout/model/layout-migration.ts'
+const PANES_DECISION = 'docs/decisions/projects-open-as-panes.md'
+const migrationExempt = (file: SourceFile) =>
+  file.path === MIGRATION_FILE && exceptionRefs(file.text).includes(PANES_DECISION) && decisionProblem(PANES_DECISION) === null
+
 /** R12: the window's "current workspace", which a pane's tools must not read. */
 const WINDOW_WORKSPACE_READERS = new Set([
   'activeWorkspaceId', 'sidebarWorkspaceId', 'focusedWorkspaceId', 'paneSidebarWorkspaceId', 'focusedPaneSidebarKey',
@@ -406,7 +415,7 @@ export const SOURCE_RULES: SourceRule[] = [
       "project through features/layout (usePane). What the pane's tools act on may follow a thread of the " +
       "pane's project in front: that is the tools' folder, not the pane's project. " + PANES,
     applies: (path) => path.startsWith(DESKTOP),
-    check: (file) => (hasIdentifier(file, FRONT_TAB_CONTEXT) ? [file.path] : []),
+    check: (file) => (!migrationExempt(file) && hasIdentifier(file, FRONT_TAB_CONTEXT) ? [file.path] : []),
   },
   {
     name: 'R12-pane-tools-read-pane-project',
