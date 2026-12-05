@@ -1,0 +1,61 @@
+#!/usr/bin/env bun
+// Measures, without a browser, what a long thread costs on its way to the screen: the daemon's replay
+// (read and parse the transcript file, compact it, serialize the session/load reply), the window's
+// share (parse the reply, write every update into the transcript store, group the rows).
+//
+//   bun scripts/bench/long-thread.ts [turns...]     default: 60 1000
+//
+// The transcript is the one scripts/seed-long-thread.ts writes (docs/specs/light-long-threads.md).
+
+import '../../tests/baseline/browser-globals'
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type * as acp from '@agentclientprotocol/sdk'
+import { longThreadUpdates } from '../seed-long-thread'
+import { compactTranscript } from '../../../../packages/daemon/src/transcript-compaction'
+
+const { addThread, applyChatUpdate, getTranscript, markLoaded } = await import('../../src/features/threads')
+const { buildTranscript } = await import('../../src/components/native-chat/native-chat-transcript-model')
+
+function time<T>(run: () => T): [T, number] {
+  const start = performance.now()
+  const out = run()
+  return [out, performance.now() - start]
+}
+
+const turnsList = process.argv.slice(2).map(Number).filter(Boolean)
+const dir = mkdtempSync(join(tmpdir(), 'zomfy-long-bench-'))
+for (const turns of turnsList.length ? turnsList : [60, 1000]) {
+  const id = `bench-${turns}`
+  const file = join(dir, `${id}.jsonl`)
+  writeFileSync(file, longThreadUpdates(id, turns).map((u) => JSON.stringify(u)).join('\n') + '\n')
+  // Daemon: readTranscript, compactTranscript, the reply as it goes over the socket.
+  const [updates, parse] = time(() => readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as acp.SessionUpdate))
+  const [compacted, compact] = time(() => compactTranscript(updates))
+  const [wire, serialize] = time(() => JSON.stringify({ jsonrpc: '2.0', id: 1, result: { _meta: { updates: compacted } } }))
+  // Window: parse the reply, apply it as session/replayed does, group the rows.
+  const [reply, receive] = time(() => JSON.parse(wire) as { result: { _meta: { updates: acp.SessionUpdate[] } } })
+  addThread({ id, hostId: 'local', workspaceId: 'w', title: id, cwd: '/repo', createdAt: 0, status: 'idle', turnStartedAt: null } as never, false)
+  const [, apply] = time(() => {
+    markLoaded(id)
+    for (const update of reply.result._meta.updates) applyChatUpdate({ sessionId: id, update })
+  })
+  const items = getTranscript(id)
+  const [model, group] = time(() => buildTranscript(items, false, '/repo'))
+  const heap = process.memoryUsage().heapUsed
+  console.log(
+    JSON.stringify({
+      turns,
+      fileBytes: statSync(file).size,
+      updates: updates.length,
+      compacted: compacted.length,
+      wireBytes: wire.length,
+      items: items.length,
+      rows: model.rows.length,
+      ms: { daemonParse: +parse.toFixed(1), compact: +compact.toFixed(1), serialize: +serialize.toFixed(1), windowParse: +receive.toFixed(1), storeApply: +apply.toFixed(1), group: +group.toFixed(1) },
+      heapMB: +(heap / 1e6).toFixed(1)
+    })
+  )
+}
+rmSync(dir, { recursive: true, force: true })
