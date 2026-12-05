@@ -97,7 +97,7 @@ async function setup(options: { scopes?: DeviceScope[] } = {}) {
   });
   client.start();
   cleanups.push(() => client.stop());
-  await eventually(() => hub.linked && hub.devices.size === 1, 5000, "the link and the device sync");
+  await eventually(() => hub.linked && hub.devices.size === 1, "the link and the device sync");
   return { hub, store, gateway, relay, keys, deviceId, relayId: relayDeviceId(deviceId), config, client, prompts, snapshots, home };
 }
 
@@ -129,7 +129,7 @@ describe("phone relay", () => {
     expect(JSON.stringify(s.hub.fromPhones)).not.toContain("marker-through-the-relay");
     expect(JSON.stringify(s.hub.fromHost)).not.toContain("marker-through-the-relay");
     // Settings → Devices shows the phone on the relay.
-    await eventually(() => s.snapshots.at(-1)?.devices[0]?.route === "relay", 2000, "the route in the snapshot");
+    await eventually(() => s.snapshots.at(-1)?.devices[0]?.route === "relay", "the route in the snapshot");
     expect(s.snapshots.at(-1)?.devices[0]).toMatchObject({ connected: true, route: "relay" });
   });
 
@@ -154,7 +154,7 @@ describe("phone relay", () => {
     await phone.request("_harness/sessions/list");
     s.hub.inject(s.relayId, phone.lastSent!);
     expect((await phone.waitClosed()).code).toBe(limits.closeChannelBroken);
-    await eventually(() => s.snapshots.at(-1)?.devices[0]?.connected === false, 2000, "the connection to end");
+    await eventually(() => s.snapshots.at(-1)?.devices[0]?.connected === false, "the connection to end");
   });
 
   test("a proof by another key is refused and closed with 4401", async () => {
@@ -176,7 +176,7 @@ describe("phone relay", () => {
     cleanups.push(() => phone.close());
     await phone.connect();
     // The host's ready names its real key, which this phone did not pin: accept() refuses it.
-    await eventually(() => phone.refused, 2000, "the ready to be refused");
+    await eventually(() => phone.refused, "the ready to be refused");
     expect(phone.channel).toBeNull();
   });
 
@@ -210,11 +210,11 @@ describe("phone relay", () => {
     const request = { grant: offer.grant, name: "New phone", model: null, publicKey: keys.publicKey, boxPublicKey: keys.publicKey };
     const proof = toBase64Url(await keys.sign(phoneDeviceProofMessage("pair", phone.channel!.transcriptHash)));
     phone.send(JSON.stringify({ type: "pair", request, proof }));
-    await eventually(() => phone.answers.length > 0, 3000, "the pairing answer");
+    await eventually(() => phone.answers.length > 0, "the pairing answer");
     const answer = phone.answers[0] as Extract<PhoneChannelAnswer, { type: "paired" }>;
     expect(answer.type).toBe("paired");
     expect(answer.response.deviceId).toBe(relayId.slice(2));
-    await eventually(() => s.hub.devices.has(relayId), 2000, "the new device at the Hub");
+    await eventually(() => s.hub.devices.has(relayId), "the new device at the Hub");
     phone.close();
 
     const device = await phoneFor(s, relayId, keys);
@@ -227,7 +227,7 @@ describe("phone relay", () => {
     await late.waitChannel();
     const lateProof = toBase64Url(await keys.sign(phoneDeviceProofMessage("pair", late.channel!.transcriptHash)));
     late.send(JSON.stringify({ type: "pair", request, proof: lateProof }));
-    await eventually(() => late.answers.length > 0, 3000, "the refusal");
+    await eventually(() => late.answers.length > 0, "the refusal");
     expect(late.answers[0]).toMatchObject({ type: "refused" });
   });
 
@@ -237,10 +237,10 @@ describe("phone relay", () => {
     await phone.connect();
     await phone.auth(s.deviceId);
     s.hub.dropLink();
-    await eventually(() => phone.presence.includes("host-offline"), 2000, "host-offline");
-    await eventually(() => s.snapshots.at(-1)?.devices[0]?.connected === false, 2000, "the connection to end");
+    await eventually(() => phone.presence.includes("host-offline"), "host-offline");
+    await eventually(() => s.snapshots.at(-1)?.devices[0]?.connected === false, "the connection to end");
     // The client reconnects on its own; the phone hears host-online on the same socket.
-    await eventually(() => phone.presence.filter((p) => p === "host-online").length === 2, 5000, "host-online again");
+    await eventually(() => phone.presence.filter((p) => p === "host-online").length === 2, "host-online again");
     expect(phone.closed).toBeNull();
     expect((await phone.auth(s.deviceId)).type).toBe("ready");
     expect((await phone.request("_harness/sessions/list")).result).toEqual([{ id: "s1" }]);
