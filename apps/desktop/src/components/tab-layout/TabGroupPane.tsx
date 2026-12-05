@@ -14,7 +14,9 @@ import { EmptyPane } from './EmptyPane'
 import { WindowEmptyPane } from './WindowEmptyPane'
 import { ErrorBoundary, ViewError } from '@/components/ErrorBoundary'
 import { WorkspacePanelView } from './workspace-panels'
-import { TabStrip } from './TabStrip'
+import { PaneActionsMenu, TabStrip } from './TabStrip'
+import { PaneHeader } from './PaneHeader'
+import { closeGroup } from './tab-group-commands'
 import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
 import { usePane, usePublishPaneWorkspace } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
@@ -254,9 +256,27 @@ export const TabGroupPane = memo(function TabGroupPane({
     <div
       ref={paneRef}
       data-tab-pane={groupId}
-      className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       onPointerDown={() => !isFocused && focusGroup(workspaceId, groupId)}
     >
+      {/* The header row spans the pane, its sidebar included (docs/specs/project-panes.md). */}
+      <PaneHeader
+        pane={pane}
+        isFocused={isFocused}
+        hasSplit={hasSplit}
+        actions={hasSplit ? <PaneActionsMenu onCloseGroup={() => closeGroup(workspaceId, groupId, tabs)} /> : undefined}
+        end={
+          <>
+            {trailing}
+            {showSidebar && (
+              <div className="flex shrink-0 items-center pl-1" data-pane-tools>
+                <PaneSidebarToggle paneKey={sidebarKey} />
+              </div>
+            )}
+          </>
+        }
+      />
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <div
         data-tab-group-id={groupId}
         data-focused={isFocused ? 'true' : 'false'}
@@ -268,18 +288,6 @@ export const TabGroupPane = memo(function TabGroupPane({
           activeId={active?.id ?? null}
           isFocused={isFocused}
           hasSplit={hasSplit}
-          trailing={
-            showSidebar ? (
-              <>
-                {trailing}
-                <div className="flex shrink-0 items-center pr-1.5 pl-1" data-pane-tools>
-                  <PaneSidebarToggle paneKey={sidebarKey} />
-                </div>
-              </>
-            ) : (
-              trailing
-            )
-          }
         />
         {/* Under a drawer's handle the tab's content keeps clear of that edge, each kind in its own way (--tab-*-inset). */}
         <div
@@ -307,6 +315,7 @@ export const TabGroupPane = memo(function TabGroupPane({
         </div>
       </div>
       {showSidebar && <PaneSidebar paneKey={sidebarKey} workspaceId={sidebarWorkspace} />}
+      </div>
       {zone && (
         <div aria-hidden data-tab-drop-zone={zone} className="tab-drop-overlay" style={overlayRect(zone)}>
           {zone !== 'center' && (
