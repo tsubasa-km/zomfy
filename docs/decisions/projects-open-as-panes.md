@@ -120,3 +120,30 @@ reworded.
 
 Moving threads between hosts; how projects are set up across hosts (unchanged, see
 [projects-across-hosts](../specs/projects-across-hosts.md)).
+
+# Follow-up decisions (2026-12-05)
+
+Accepted by the person on 2026-12-05 for the [project panes plan](../refactor/plan/project-panes.md)
+and the [thread place plan](../refactor/plan/thread-place.md); recorded by the agent.
+
+- **What a pane's tools act on**: the `+`, `コマンド` and the right sidebar act on the folder of the
+  thread in front when that tab is a thread of the pane's project (its worktree, on its host); with
+  any other tab in front they keep the folder they had, and a new pane starts at the project's main
+  checkout on the last used host. This changes only what the tools act on: the pane's project and
+  its tabs never follow the tab in front.
+- No "shortcuts" slot in the header row (there is no such feature today).
+- Opening another project from the header menu puts the pane's tabs of the old project back into
+  that project's memory and brings the new project's tabs in; tabs of other projects stay.
+- One New thread tab per pane, starting in the pane's project; the floating panel is one project pane
+  that does not split; pins stay one list per window, each pane running them for its own project.
+- A thread records its project as the id of its host project (the catalog maps it across hosts); its
+  host is kept by the window from the link it came from, not sent on the wire; threads opened by
+  outside ACP clients stay hidden; at the contract step an older daemon is asked to update.
+- The folder record is renamed `Folder` (git worktrees included), on the wire too, with old and new
+  names accepted during the change (tool names such as `create_workspace` included).
+- **Rules**: R12 (the pane's project and tabs are never worked out from the tab in front; pane tools
+  read the pane's own state, not the window's current workspace; windows are not fixed to a folder;
+  one window factory) and TP1–TP3 (a thread's host, folder and project are read only through the
+  threads feature; `projectOfSession` only inside it; no new uses of the retired `Workspace` names) are
+  accepted, starting from the baselines the plans measured (R12: 8, 6, 3 and 1 files; TP1: 43 files;
+  TP2: 3 files; TP3: counted at step W0). Baselines only go down.
