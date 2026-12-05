@@ -42,8 +42,9 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
   const catalog = useProjectCatalog()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const current = pane.project ? choices.find((c) => sameProject(c.ref, pane.project, catalog)) : undefined
-  const name = current?.name ?? (pane.project ? '' : t('No project'))
+  const project = pane.project
+  const current = project ? choices.find((c) => sameProject(c.ref, project, catalog)) : undefined
+  const name = current?.name ?? (pane.project === null ? t('No project') : '')
   const shown = choices.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase()))
   const pick = (ref: ProjectRef | null) => {
     setOpen(false)
@@ -59,7 +60,7 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
           data-pane-project={pane.project ? `${pane.project.hostId}:${pane.project.projectId}` : 'none'}
           className="flex min-w-[4.5rem] shrink-[0.2] items-center gap-2 rounded-md px-1.5 py-1 hover:bg-accent/50"
         >
-          {current ? <ProjectBadge name={current.name} /> : <NoProjectMark />}
+          {current ? <ProjectBadge name={current.name} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />}
           <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{name}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>

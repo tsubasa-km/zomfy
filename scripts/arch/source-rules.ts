@@ -408,7 +408,7 @@ export const SOURCE_RULES: SourceRule[] = [
   },
   {
     name: 'R12-no-front-tab-context',
-    severity: 'warn',
+    severity: 'error',
     comment:
       "R12: a pane's project and the tabs it shows are never worked out from the tab in front (no sets, no " +
       "resolvePaneContext, no copy of a pane's set kept in sync by an effect). Read the pane's own stored " +

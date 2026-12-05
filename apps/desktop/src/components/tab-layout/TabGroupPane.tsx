@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
-import { sidebarWorkspaceId, usePaneSidebarWorkspaceId, useStore } from '@/session-store'
+import { usePaneSidebarWorkspaceId } from '@/session-store'
 import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
 import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { paneSidebarKey } from '@/stores/pane-sidebar-store'
@@ -18,7 +18,7 @@ import { PaneActionsMenu, TabStrip } from './TabStrip'
 import { PaneHeader } from './PaneHeader'
 import { closeGroup } from './tab-group-commands'
 import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
-import { usePane, usePublishPaneWorkspace } from './PaneContext'
+import { usePane } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
 import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, openProjectAt, splitTabTo } from './tab-group-commands'
@@ -146,14 +146,9 @@ export const TabGroupPane = memo(function TabGroupPane({
   // The pane works in its front tab's workspace, else the last one it had
   // (docs/specs/panes-as-workspaces.md): its "+", pins and sidebar act on it. The drawer is the
   // tab's: it holds that tab's terminals.
-  // It shows only its set's tabs (a workspace's, or those of no project), and browser tabs; the rest
-  // wait hidden in it.
   const { pane, shown } = usePane(workspaceId, groupId, tabs, active?.id ?? null)
-  const { set, toolsFolder: context } = pane
-  usePublishPaneWorkspace(workspaceId, groupId, set)
+  const context = pane.toolsFolder
   const home = workspaceId !== WINDOW_TABS ? workspaceId : active ? tabWorkspaceId(active) : null
-  // With no tab and no context, the empty pane still offers the project the sidebar shows.
-  const recent = useStore((s) => (context ? null : sidebarWorkspaceId(s)))
   const [zone, setZone] = useState<DropZone | null>(null)
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
@@ -305,8 +300,6 @@ export const TabGroupPane = memo(function TabGroupPane({
           ))}
           {active ? null : context ? (
             <EmptyPane workspaceId={context} groupId={groupId} hint={emptyHint} />
-          ) : recent ? (
-            <EmptyPane workspaceId={recent} groupId={groupId} hint={emptyHint} />
           ) : (
             // Nothing open and no project to offer: the list a project's empty pane shows, for the window.
             <WindowEmptyPane />

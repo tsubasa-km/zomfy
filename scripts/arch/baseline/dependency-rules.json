@@ -140,7 +140,6 @@
       "apps/desktop/src/session-store.ts: handleSessionPicks",
       "apps/desktop/src/session-store.ts: onPoppedOutSelect",
       "apps/desktop/src/stores/tab-layout-store.ts: setTabScopeResolver",
-      "apps/desktop/src/stores/tab-layout-store.ts: setTabSetResolver",
       "apps/desktop/src/stores/workflows-store.ts: setWorkflowsLeaveGuard",
       "packages/daemon/src/log.ts: setLogFilter"
     ]
@@ -281,22 +280,12 @@
     "entries": []
   },
   "R12-no-front-tab-context": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/app/thread-navigation.ts",
-      "apps/desktop/src/components/WorkspaceTabs.tsx",
-      "apps/desktop/src/components/sidebar/ChatList.tsx",
-      "apps/desktop/src/components/tab-layout/PaneContext.tsx",
-      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/lib/pane-context.ts",
-      "apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/tab-layout-store.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R12-pane-tools-read-pane-project": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
       "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
     ]
   },

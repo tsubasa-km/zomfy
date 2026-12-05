@@ -74,7 +74,7 @@ const layoutTree = await import('../../src/stores/layout-tree')
 const { WINDOW_TABS } = layoutStore
 const { WorkspaceTabs } = await import('../../src/components/WorkspaceTabs')
 const model = await import('../../src/components/tab-layout/workspace-tab-model')
-const { useOpenPaneWorkspaces } = await import('../../src/components/tab-layout/PaneContext')
+const { useOpenPaneProjects } = await import('../../src/components/tab-layout/PaneContext')
 const { usePinnedLeaves } = await import('../../src/components/tab-layout/NewTabMenu')
 const { focusedWorkspaceId } = await import('../../src/lib/workspace-navigation')
 const { setSetting } = await import('../../src/stores/settings-store')
@@ -245,7 +245,7 @@ function panes() {
 
 function readers() {
   const s = ss.getState()
-  const open = run(() => useOpenPaneWorkspaces())
+  const open = run(() => useOpenPaneProjects())
   return {
     activeWorkspaceId: s.activeWorkspaceId,
     activeSessionByWorkspace: s.activeSessionByWorkspace,

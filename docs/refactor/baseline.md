@@ -198,7 +198,9 @@ its button runs it: `usePinnedLeaves(context)`, then the leaf's `run`.
 
 Updated at plan leaf P6c (2026-12-06) to [project panes](../specs/project-panes.md): each pane keeps the
 project stored with it, shows all its tabs and opens a thread by the three-step rule; the snapshots
-changed in that commit, by design. What each step pinned before is in the table's last column.
+changed in that commit, by design. What each step pinned before is in the table's last column. At P9 the
+sidebar's open-pane marks became the panes' project keys (`local:p1`, `none`) and step 12b's front tab
+changed (closing a tab brings the pane's most recently shown tab forward); every pane's values stayed.
 
 | Step | Does | Pins now | Pinned before P6c |
 |---|---|---|---|
@@ -211,7 +213,7 @@ changed in that commit, by design. What each step pinned before is in the table'
 | 08 | a browser tab in front | nothing changing about the pane | the pane keeping its last set |
 | 09–10 | a quick thread; the New thread tab from docs, then with No project | the focused pane opening No project, its tabs staying | the no-project set |
 | 11–11b | preview a worktree thread; the default terminal pin there | no app pane, so the focused pane opening app; the tools folder and the shell in the worktree (`w2`) | the preview taking the pane |
-| 12–12b | close the front tab twice | the tools folder going back to the app thread last in front (`w1`) | a browser tab keeping the worktree's set |
+| 12–12b | close the front tab twice | the tools folder going back to the app thread last in front (`w1`); since P9 the pane's most recently shown tab (the New thread tab) coming to the front | a browser tab keeping the worktree's set |
 | 13 | docs popped out, then back | its tabs leaving the window and coming back into the focused pane | the same |
 | 14 | split docs to the right, focus the app pane, open another docs thread | the thread opening in the docs pane, which takes the focus (step 2) | (added at P6c) |
 | 15 | a WSL terminal in front of the app pane, then `terminal.new` | a shell in the pane's tools folder (`w1`, this computer), not the WSL folder | (added at P8c; the window's front workspace would give `w9`) |

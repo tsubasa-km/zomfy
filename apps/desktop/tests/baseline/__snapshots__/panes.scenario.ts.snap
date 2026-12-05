@@ -38,9 +38,9 @@ exports[`panes baseline 01 connect this computer: one pane: 01 connect 1`] = `
     "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
     "openPanes": {
-      "focused": "~no-project",
+      "focused": "none",
       "open": [
-        "~no-project",
+        "none",
       ],
     },
     "poppedOut": [],
@@ -166,9 +166,9 @@ exports[`panes baseline 02 open an app thread from the sidebar: the pane takes a
     "activeWorkspaceId": "w1",
     "focusedWorkspaceId": "w1",
     "openPanes": {
-      "focused": "w1",
+      "focused": "local:p1",
       "open": [
-        "w1",
+        "local:p1",
       ],
     },
     "poppedOut": [],
@@ -247,9 +247,9 @@ exports[`panes baseline 03 open a docs thread: the focused pane opens docs, the 
     "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w3",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -340,9 +340,9 @@ exports[`panes baseline 04 open the app thread again: its open tab comes to the 
     "activeWorkspaceId": "w1",
     "focusedWorkspaceId": "w1",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w3",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -467,9 +467,9 @@ exports[`panes baseline 05 split the docs thread to the right: the new pane take
     "activeWorkspaceId": "w1",
     "focusedWorkspaceId": "w1",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w3",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -586,9 +586,9 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
     "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w3",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -746,9 +746,9 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
     "activeWorkspaceId": "w9",
     "focusedWorkspaceId": "w9",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w3",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -942,9 +942,9 @@ exports[`panes baseline 08 a browser tab in front changes nothing about the pane
     "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w3",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -1072,10 +1072,10 @@ exports[`panes baseline 09 open a quick thread: the focused pane opens No projec
     "activeWorkspaceId": "wq",
     "focusedWorkspaceId": "wq",
     "openPanes": {
-      "focused": "~no-project",
+      "focused": "none",
       "open": [
-        "w3",
-        "~no-project",
+        "local:p2",
+        "none",
       ],
     },
     "poppedOut": [],
@@ -1207,10 +1207,10 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
     "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
     "openPanes": {
-      "focused": "~no-project",
+      "focused": "none",
       "open": [
-        "w3",
-        "~no-project",
+        "local:p2",
+        "none",
       ],
     },
     "poppedOut": [],
@@ -1354,10 +1354,10 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
     "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
     "openPanes": {
-      "focused": "~no-project",
+      "focused": "none",
       "open": [
-        "w3",
-        "~no-project",
+        "local:p2",
+        "none",
       ],
     },
     "poppedOut": [],
@@ -1497,10 +1497,10 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
     "activeWorkspaceId": "w2",
     "focusedWorkspaceId": "w2",
     "openPanes": {
-      "focused": "w2",
+      "focused": "local:p1",
       "open": [
-        "w2",
-        "w3",
+        "local:p1",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -1644,10 +1644,10 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
     "activeWorkspaceId": "w2",
     "focusedWorkspaceId": "w2",
     "openPanes": {
-      "focused": "w2",
+      "focused": "local:p1",
       "open": [
-        "w2",
-        "w3",
+        "local:p1",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -1835,10 +1835,10 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
     "activeWorkspaceId": "w2",
     "focusedWorkspaceId": "w2",
     "openPanes": {
-      "focused": "w2",
+      "focused": "local:p1",
       "open": [
-        "w2",
-        "w3",
+        "local:p1",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -1874,7 +1874,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "focusedGroupId": "group:<uuid:1>",
       "groups": {
         "group:<uuid:1>": {
-          "activeTabId": "browser:<uuid:2>",
+          "activeTabId": "start",
           "id": "group:<uuid:1>",
           "project": {
             "hostId": "local",
@@ -1929,9 +1929,9 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
   },
   "panes": [
     {
-      "active": "browser:<uuid:2>",
+      "active": "start",
       "context": "w1",
-      "drawer": "w3",
+      "drawer": null,
       "empty": null,
       "focused": true,
       "groupId": "group:<uuid:1>",
@@ -1975,16 +1975,16 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "w2": "s2",
       "w3": "browser:<uuid:2>",
       "w9": "t2",
-      "window": "browser:<uuid:2>",
+      "window": "start",
       "wq": "s6",
     },
-    "activeWorkspaceId": "w3",
-    "focusedWorkspaceId": "w3",
+    "activeWorkspaceId": null,
+    "focusedWorkspaceId": null,
     "openPanes": {
-      "focused": "w1",
+      "focused": "local:p1",
       "open": [
-        "w1",
-        "w3",
+        "local:p1",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -1993,7 +1993,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w3",
+    "sidebarWorkspaceId": null,
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -2074,10 +2074,9 @@ exports[`panes baseline 13 docs popped out into a window of its own: it leaves t
     "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
     "openPanes": {
-      "focused": "w1",
+      "focused": "local:p1",
       "open": [
-        "w1",
-        "w3",
+        "local:p1",
       ],
     },
     "poppedOut": [
@@ -2178,10 +2177,9 @@ exports[`panes baseline 13 docs popped out into a window of its own: it leaves t
     "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
     "openPanes": {
-      "focused": "w1",
+      "focused": "local:p1",
       "open": [
-        "w1",
-        "w3",
+        "local:p1",
       ],
     },
     "poppedOut": [],
@@ -2319,10 +2317,10 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
     "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
     "openPanes": {
-      "focused": "w3",
+      "focused": "local:p2",
       "open": [
-        "w1",
-        "w3",
+        "local:p1",
+        "local:p2",
       ],
     },
     "poppedOut": [],
@@ -2464,10 +2462,10 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
     "activeWorkspaceId": "w1",
     "focusedWorkspaceId": "w1",
     "openPanes": {
-      "focused": "w1",
+      "focused": "local:p1",
       "open": [
-        "w1",
-        "w3",
+        "local:p1",
+        "local:p2",
       ],
     },
     "poppedOut": [],
