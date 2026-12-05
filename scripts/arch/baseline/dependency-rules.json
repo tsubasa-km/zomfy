@@ -344,7 +344,6 @@
       "apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/stores/sidebar-store.ts",
       "apps/desktop/src/stores/sidebar-width-store.ts",
-      "apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/stores/tasks-store.ts",
       "apps/desktop/src/stores/terminal-pane-store.ts",
       "apps/desktop/src/stores/usage-limits-store.ts"

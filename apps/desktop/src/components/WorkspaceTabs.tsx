@@ -15,11 +15,13 @@ import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
 import { useTabKeyboard } from '@/components/tab-layout/use-tab-keyboard'
 import { usePaneSet } from '@/components/tab-layout/PaneContext'
-import { syncWorkspaceFocus, useWorkspaceTabs, type WorkspaceTab } from '@/components/tab-layout/workspace-tab-model'
+import { syncWorkspaceFocus, tabWorkspaceId, useWorkspaceTabs, type WorkspaceTab } from '@/components/tab-layout/workspace-tab-model'
 import { TerminalWorkspaceDialogs } from '@/components/terminal/TerminalWorkspaceDialogs'
 import { reconcileWorkspacePanes } from '@/components/terminal/terminal-pane-commands'
 import { paneOwnerTab, setActivePane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { syncPaneSidebars } from '@/stores/pane-sidebar-store'
+import { forgetRememberedTabs, useRememberedTabIds } from '@/features/layout'
+import { adoptPaneProjects } from '@/app/pane-projects'
 import '@/components/tab-layout/tab-layout.css'
 import { t } from '@/i18n/i18n'
 
@@ -42,7 +44,14 @@ export function WorkspaceTabs({
   /** Whether each pane has its own right sidebar (docs/specs/pane-sidebars.md). */
   sidebars?: boolean
 }) {
-  const tabs = useWorkspaceTabs(workspaceId)
+  const allTabs = useWorkspaceTabs(workspaceId)
+  // Tabs a project remembers are in no pane until their project brings them back (docs/specs/project-panes.md).
+  const rememberedKey = useRememberedTabIds()
+  const tabs = useMemo(() => {
+    if (workspaceId !== WINDOW_TABS || !rememberedKey) return allTabs
+    const remembered = new Set(rememberedKey.split(' '))
+    return allTabs.filter((tab) => !remembered.has(tab.id))
+  }, [allTabs, rememberedKey, workspaceId])
   const focusedId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
   const panes = useTerminalPaneState()
   // Focusing a split pane's terminal (a notification, Jump to agent) focuses its tab and that pane.
@@ -75,6 +84,15 @@ export function WorkspaceTabs({
     storeReconciledLayout(workspaceId, reconcileLayout(layoutFor(workspaceId), liveIds, focusTabId, hostListed))
     syncWorkspaceFocus(workspaceId)
   }, [workspaceId, layout, liveIds, focusTabId, hostListed])
+
+  // A pane of the window with no project yet (a v1 layout, a new split) takes its front tab's; a tab a
+  // project remembered that is gone leaves the memory (docs/specs/project-panes.md).
+  useEffect(() => {
+    if (workspaceId !== WINDOW_TABS || !hostListed) return
+    const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? getState().startTab.workspaceId : tabWorkspaceId(tab)]))
+    adoptPaneProjects((tabId) => folders.get(tabId) ?? null)
+    if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter((id) => !folders.has(id))))
+  }, [workspaceId, hostListed, allTabs, rememberedKey, layout])
 
   // Panes that went away take their sidebars' state with them; until the hosts have listed their
   // tabs the layout may still change, so it waits for them.

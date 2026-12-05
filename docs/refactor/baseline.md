@@ -196,19 +196,28 @@ its button runs it: `usePinnedLeaves(context)`, then the leaf's `run`.
 
 ## Steps and what each pins
 
-| Step | Does | Pins today's |
-|---|---|---|
-| 01–04 | connect; open an app thread, a docs thread, the app thread again in one pane | a pane following its front tab's workspace and hiding the other set |
-| 05 | split the docs thread to the right | two panes, each with its own context and sidebar |
-| 06 | default terminal pin in the app pane | the shell request (`workspaceId: w1`) and the new tab in the pane |
-| 07 | connect WSL; its shell pin in the app pane | the request to WSL (`w9`) and the pane turning to the WSL folder (problem 1 of the [decision](../decisions/projects-open-as-panes.md)) |
-| 08 | a browser tab in front | the pane keeping its last set |
-| 09–10 | a quick thread; the New thread tab from docs, then with No project | the no-project set, the New thread tab's set |
-| 11–11b | preview a worktree thread; the default terminal pin there | the preview tab; the shell opening in the worktree (`w2`) |
-| 12–12b | close the front tab twice | falling back within the set; a browser tab keeping the worktree's set rather than the WSL tab shown before it |
-| 13 | docs popped out, then back | its tabs leaving the window, the tab scope |
+Updated at plan leaf P6c (2026-12-06) to [project panes](../specs/project-panes.md): each pane keeps the
+project stored with it, shows all its tabs and opens a thread by the three-step rule; the snapshots
+changed in that commit, by design. What each step pinned before is in the table's last column.
+
+| Step | Does | Pins now | Pinned before P6c |
+|---|---|---|---|
+| 01–02 | connect; open an app thread | an empty pane of No project; the pane taking app | the pane following its front tab |
+| 03 | open a docs thread in the same pane | the focused pane opening docs, the app tab staying (rule step 3) | the pane turning to docs and hiding app |
+| 04 | open the app thread again | its open tab coming to the front, the pane staying docs (step 1) | app's set coming back |
+| 05 | split the docs thread to the right | the new pane taking its front tab's project | two panes, two workspaces |
+| 06 | default terminal pin in the left pane | the shell in the pane's tools folder | the shell in the front tab's folder |
+| 07 | connect WSL; its shell pin | a WSL terminal tab in the pane, which keeps its project (problem 1 of the [decision](../decisions/projects-open-as-panes.md), fixed) | the pane turning to the WSL folder |
+| 08 | a browser tab in front | nothing changing about the pane | the pane keeping its last set |
+| 09–10 | a quick thread; the New thread tab from docs, then with No project | the focused pane opening No project, its tabs staying | the no-project set |
+| 11–11b | preview a worktree thread; the default terminal pin there | no app pane, so the focused pane opening app; the tools folder and the shell in the worktree (`w2`) | the preview taking the pane |
+| 12–12b | close the front tab twice | the tools folder going back to the app thread last in front (`w1`) | a browser tab keeping the worktree's set |
+| 13 | docs popped out, then back | its tabs leaving the window and coming back into the focused pane | the same |
+| 14 | split docs to the right, focus the app pane, open another docs thread | the thread opening in the docs pane, which takes the focus (step 2) | (added at P6c) |
 
 ## Breaks it caught
+
+Before P6c (the code they broke is the v1 rule, replaced at P6c and deleted at P9):
 
 | # | Break | File | First failing step |
 |---|---|---|---|

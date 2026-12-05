@@ -38,6 +38,7 @@ import {
 } from '@/stores/tab-layout-store'
 import { getSidebarState } from '@/stores/sidebar-store'
 import { WINDOW_ROLE } from '@/lib/window-role'
+import { openThreadPane } from './pane-projects'
 import type { PaneSide } from '@/lib/pane-tree'
 
 /** The workspace a tab of the window belongs to, for the kinds of tab the window knows. */
@@ -58,8 +59,12 @@ setTabSetResolver((tabId) =>
   tabId === START_TAB ? startTabSetOf(getState(), getSidebarState().startProject) : setOfWorkspace(workspaceOfKnownTab(tabId))
 )
 
-/** A chat's tab in front of its workspace's, shown first if it was hidden. */
+/**
+ * A chat's tab in front of its workspace's, shown first if it was hidden; in the main window, in a pane of
+ * its project (docs/specs/project-panes.md, "Opening a thread from the sidebar").
+ */
 function focusThreadTab(workspaceId: string, sessionId: string): void {
+  if (inWindowTabs(workspaceId)) openThreadPane(sessionId)
   showChat(sessionId)
   focusTab(workspaceId, sessionId)
 }
@@ -115,8 +120,11 @@ export function previewSession(sessionId: string): void {
     if (preview === sessionId) setPreviewTab(WINDOW_TABS, sessionId)
     return
   }
+  openThreadPane(sessionId)
   const old = previewTabOf(WINDOW_TABS)
-  const slot = old ? groupOfTab(layoutFor(WINDOW_TABS), old) : null
+  // The preview tab is replaced only in the pane the chat opens in; one in another project's pane stays.
+  const found = old ? groupOfTab(layoutFor(WINDOW_TABS), old) : null
+  const slot = found && found.id === layoutFor(WINDOW_TABS).focusedGroupId ? found : null
   showChat(sessionId)
   if (old && slot) {
     placeTab(WINDOW_TABS, sessionId, slot.id, slot.tabOrder.indexOf(old))

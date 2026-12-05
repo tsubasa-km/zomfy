@@ -5,7 +5,10 @@ import { createExternalStore } from '@/stores/external-store'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { contextOfSet, NO_PROJECT_SET, paneTabSet, resolvePaneContext, workspaceSet } from '@/lib/pane-context'
 import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
-import type { ProjectRef } from '@/features/projects'
+import { sameProject, type ProjectRef } from '@/features/projects'
+import { placeOfThread, projectOfThread } from '@/features/threads'
+import { useProjectCatalog } from '@/stores/project-catalog-store'
+import type { CatalogProject, Workspace } from '@zomfy/protocol'
 
 // The set a split pane shows and the workspace it works in (docs/specs/panes-as-workspaces.md): the
 // set of the tab it has in front (a project's workspace, or no project), else the last one it had.
@@ -112,14 +115,49 @@ export function usePane(
   tabs: WorkspaceTab[],
   activeId: string | null
 ): { pane: PaneValue; shown: WorkspaceTab[] } {
-  const { set, context, shown } = usePaneSet(layoutKey, groupId, tabs, activeId)
-  const hostId = useStore((s) => (context ? (allWorkspaces(s).find((w) => w.id === context)?.hostId ?? null) : null))
-  const projectId = useStore((s) => (context ? (allWorkspaces(s).find((w) => w.id === context)?.projectId ?? null) : null))
+  const scope = tabScope(layoutKey)
+  const legacy = usePaneSet(layoutKey, groupId, tabs, activeId)
+  // A pane of the window opens the project stored with it (docs/specs/project-panes.md); until it has one
+  // (a v1 layout, a new split: WorkspaceTabs gives it its front tab's), and in a pop-out window or the
+  // floating panel, it works as before.
+  const stored = useTabLayout((s) => (scope === WINDOW_TABS ? s.layouts[scope]?.groups[groupId]?.project : undefined))
+  const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)
+  const catalog = useProjectCatalog()
+  const owned = stored !== undefined
+  const toolsFolder = useStore((s) => (owned ? toolsFolderOf(stored, tabs, activeId, recent ?? [], catalog, allWorkspaces(s)) : legacy.context))
+  const legacyHost = useStore((s) => (!owned && legacy.context ? (allWorkspaces(s).find((w) => w.id === legacy.context)?.hostId ?? null) : null))
+  const legacyProject = useStore((s) => (!owned && legacy.context ? (allWorkspaces(s).find((w) => w.id === legacy.context)?.projectId ?? null) : null))
+  const project: ProjectRef | null = owned ? stored : legacyHost && legacyProject ? { hostId: legacyHost, projectId: legacyProject } : null
+  const set = owned ? (toolsFolder ?? (stored === null ? NO_PROJECT_SET : null)) : legacy.set
+  const projectKey = JSON.stringify(project)
   const pane = useMemo<PaneValue>(
-    () => ({ layoutKey, groupId, project: hostId && projectId ? { hostId, projectId } : null, toolsFolder: context, set }),
-    [layoutKey, groupId, hostId, projectId, context, set]
+    () => ({ layoutKey, groupId, project: JSON.parse(projectKey) as ProjectRef | null, toolsFolder, set }),
+    [layoutKey, groupId, projectKey, toolsFolder, set]
   )
-  return { pane, shown }
+  return { pane, shown: owned ? tabs : legacy.shown }
+}
+
+/**
+ * What a project pane's tools act on (docs/specs/project-panes.md, "The tools' folder"): the folder of
+ * the pane's project's thread in front, else of the one last in front, else the project's main checkout
+ * on the host the pane names it by. Only threads of the pane's project move it; No project has none.
+ */
+function toolsFolderOf(
+  project: ProjectRef | null,
+  tabs: readonly WorkspaceTab[],
+  activeId: string | null,
+  recent: readonly string[],
+  catalog: readonly CatalogProject[],
+  workspaces: readonly (Workspace & { hostId: string })[]
+): string | null {
+  if (project === null) return null
+  const byId = new Map(tabs.map((tab) => [tab.id, tab]))
+  for (const id of [activeId, ...recent.slice().reverse()]) {
+    const tab = id ? byId.get(id) : undefined
+    if (tab?.kind === 'chat' && sameProject(projectOfThread(tab.session), project, catalog)) return placeOfThread(tab.session).folderId
+  }
+  const here = workspaces.filter((w) => w.hostId === project.hostId && w.projectId === project.projectId)
+  return (here.find((w) => w.isPrimary) ?? here[0])?.id ?? null
 }
 
 /** The set each pane of the window shows (a workspace id or NO_PROJECT_SET), by group id, for the sidebar's open-project marks. */

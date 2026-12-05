@@ -6,7 +6,8 @@ import { normalise } from './normalise'
 import { HARNESS_METHODS, HARNESS_NOTIFICATIONS, type HarnessState, type SessionInfo, type TerminalInfo } from '@zomfy/protocol'
 
 // Panes baseline (docs/refactor/plan/project-panes.md, leaf P0): what each split pane of the window
-// shows and acts on today, pinned before the panes refactor. Two scripted daemons (this computer and a
+// shows and acts on, pinned before the panes refactor and updated at leaf P6c to project panes
+// (docs/specs/project-panes.md). Two scripted daemons (this computer and a
 // WSL host) feed the real stores; the real WorkspaceTabs and TabGroupPane components are run under a
 // stand-in hook dispatcher (no DOM), and what they hand to their children (the strip's tabs and
 // context, the sidebar's and the drawer's workspace, the empty pane) is snapshotted after each step,
@@ -126,7 +127,7 @@ const session = (id: string, workspaceId: string, title: string): SessionInfo =>
 const terminal = (id: string, workspaceId: string, shellId: string): TerminalInfo =>
   ({ id, workspaceId, title: shellId, shellId, createdAt: T0, cols: 80, rows: 24 }) as unknown as TerminalInfo
 
-const localSessions = [session('s1', 'w1', 'Fix the login form'), session('s2', 'w2', 'Feature work'), session('s3', 'w3', 'Write the guide'), session('s6', 'wq', 'A quick question')]
+const localSessions = [session('s1', 'w1', 'Fix the login form'), session('s2', 'w2', 'Feature work'), session('s3', 'w3', 'Write the guide'), session('s6', 'wq', 'A quick question'), session('s8', 'w3', 'Fix the broken links')]
 const localTerminals: TerminalInfo[] = []
 const wslTerminals: TerminalInfo[] = []
 
@@ -295,35 +296,35 @@ describe('panes baseline', () => {
     await pin('01 connect')
   })
 
-  test('02 open an app thread from the sidebar: the pane works in app', async () => {
+  test('02 open an app thread from the sidebar: the pane takes app', async () => {
     nav.selectSession('s1')
     await pin('02 app thread')
   })
 
-  test('03 open a docs thread in the same pane: the pane turns to docs and hides app', async () => {
+  test('03 open a docs thread: the focused pane opens docs, the app tab stays', async () => {
     nav.selectSession('s3')
     await pin('03 docs thread')
   })
 
-  test('04 open the app thread again: app comes back as it was', async () => {
+  test('04 open the app thread again: its open tab comes to the front, the pane stays docs', async () => {
     nav.selectSession('s1')
     await pin('04 app again')
   })
 
-  test('05 split the docs thread to the right: two panes, two workspaces', async () => {
+  test('05 split the docs thread to the right: the new pane takes its front tab project', async () => {
     const group = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
     layoutStore.splitWithTab(WINDOW_TABS, 's3', group, 'right')
     await pin('05 split')
   })
 
-  test('06 focus the left pane and press the default terminal pin: a shell in app', async () => {
+  test('06 focus the left pane and press the default terminal pin: a shell in its tools folder', async () => {
     const left = panes()[0]!.groupId
     layoutStore.focusGroup(WINDOW_TABS, left)
     runPin(DEFAULT_SHELL_PIN)
     await pin('06 default terminal')
   })
 
-  test('07 connect WSL and press its shell pin in the app pane: the pane turns to the WSL folder', async () => {
+  test('07 connect WSL and press its shell pin: a WSL terminal tab in the pane, which keeps its project', async () => {
     g.isTauri = true
     await dc.connectHost(WSL)
     g.isTauri = false
@@ -333,12 +334,12 @@ describe('panes baseline', () => {
     await pin('07 wsl terminal')
   })
 
-  test('08 a browser tab in front keeps the last workspace the pane had', async () => {
+  test('08 a browser tab in front changes nothing about the pane', async () => {
     model.openBrowserTab(focusedPane().context as string, 'https://example.com')
     await pin('08 browser tab')
   })
 
-  test('09 open a quick thread: the focused pane shows the no-project set', async () => {
+  test('09 open a quick thread: the focused pane opens No project, its tabs stay', async () => {
     nav.selectSession('s6')
     await pin('09 quick thread')
   })
@@ -350,7 +351,7 @@ describe('panes baseline', () => {
     await pin('10b new thread no project')
   })
 
-  test('11 preview a worktree thread: it takes the pane, as a preview tab', async () => {
+  test('11 preview a worktree thread: no app pane, so the focused pane opens app', async () => {
     nav.previewSession('s2')
     await pin('11 preview worktree thread')
   })
@@ -360,14 +361,14 @@ describe('panes baseline', () => {
     await pin('11b default terminal in worktree')
   })
 
-  test('12 close the front tab: the pane falls back within its set', async () => {
+  test('12 close the front tab: the pane falls back to its last tab', async () => {
     const front = focusedPane().active as string
     const tab = windowTabs().find((t) => t.id === front)!
     model.closeWorkspaceTabs(WINDOW_TABS, [tab])
     await pin('12 close front tab')
   })
 
-  test('12b close the worktree thread too: a browser tab in front keeps the worktree, not the WSL folder shown before it', async () => {
+  test('12b close the worktree thread too: the tools folder goes back to the app thread last in front', async () => {
     const front = focusedPane().active as string
     const tab = windowTabs().find((t) => t.id === front)!
     model.closeWorkspaceTabs(WINDOW_TABS, [tab])
@@ -379,5 +380,15 @@ describe('panes baseline', () => {
     await pin('13 docs popped out')
     ss.setPoppedOut('w3', false)
     await pin('13b docs back')
+  })
+
+  test('14 split docs to the right, focus the app pane, open another docs thread: it opens in the docs pane', async () => {
+    const left = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
+    layoutStore.splitWithTab(WINDOW_TABS, 's3', left, 'right')
+    await settle()
+    panes()
+    layoutStore.focusGroup(WINDOW_TABS, left)
+    nav.selectSession('s8')
+    await pin('14 a pane of its project')
   })
 })
