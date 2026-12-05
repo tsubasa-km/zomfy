@@ -38,7 +38,6 @@ import {
 import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
-import { startTabSet, workspaceSet } from '@/lib/pane-context'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
@@ -421,22 +420,6 @@ if (WINDOW_ROLE === 'main') seedWindowLayout(saved.activeWorkspaceId ?? null)
 /** The id of the "New thread" tab. */
 export const START_TAB = 'start'
 
-/** The pane set (docs/specs/panes-as-workspaces.md) the tabs of workspace `id` belong to. */
-export function setOfWorkspace(id: string | null, s: StoreState = state): string | null {
-  const w = id ? allWorkspaces(s).find((x) => x.id === id) : undefined
-  return workspaceSet(w, w ? inWindowTabs(w.id, s) : false)
-}
-
-/**
- * The New thread tab's set: the workspace it came from, else the picked project's main checkout,
- * else the no-project set. `startProject` is the sidebar store's pick (a project key).
- */
-export function startTabSetOf(s: StoreState, startProject: string | null): string | null {
-  if (s.startTab.workspaceId) return startTabSet(setOfWorkspace(s.startTab.workspaceId, s), true, null)
-  const project = startProject ? allProjects(s.hosts).find((p) => `${p.hostId}:${p.id}` === startProject) : undefined
-  const primary = project ? allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary) : undefined
-  return startTabSet(undefined, project !== undefined, primary ? setOfWorkspace(primary.id, s) : null)
-}
 
 /** `tabId` in front of its workspace's tabs: in the window when they live there, taking the window's focus with it. */
 function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string): StoreState {

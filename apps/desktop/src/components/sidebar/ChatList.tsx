@@ -11,8 +11,7 @@ import { SessionRow } from '@/components/sidebar/SessionRow'
 import { TurnGroupMark } from '@/components/TurnGroupMark'
 import { type ChatCardInfo } from '@/components/sidebar/ChatCard'
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
-import { useOpenPaneWorkspaces } from '@/components/tab-layout/PaneContext'
-import { NO_PROJECT_SET } from '@/lib/pane-context'
+import { useOpenPaneProjects } from '@/components/tab-layout/PaneContext'
 import '@/components/native-chat/composer-waiting-glow.css'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { ProjectActionsMenuItems } from '@/components/sidebar/ProjectActionsMenu'
@@ -259,14 +258,10 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const loose = grouped.loose
   const looseCollapsed = collapsedProjects.includes(NO_PROJECT) && !needle
   // Which cards a pane shows (docs/specs/threads-under-projects.md): the focused pane's most.
-  const panes = useOpenPaneWorkspaces()
-  const entryOfWorkspace = (id: string | null) => {
-    if (id === NO_PROJECT_SET) return NO_PROJECT
-    const w = id ? workspaceById.get(id) : undefined
-    return w?.projectId ? (entryOfProject.get(`${w.hostId}:${w.projectId}`) ?? null) : null
-  }
-  const openEntries = new Set([...panes.open].map(entryOfWorkspace).filter((k): k is string => k !== null))
-  const focusedEntry = entryOfWorkspace(panes.focused)
+  const panes = useOpenPaneProjects()
+  const entryOfPaneProject = (key: string | null) => (key === null ? null : key === 'none' ? NO_PROJECT : (entryOfProject.get(key as `${string}:${string}`) ?? null))
+  const openEntries = new Set([...panes.open].map(entryOfPaneProject).filter((k): k is string => k !== null))
+  const focusedEntry = entryOfPaneProject(panes.focused)
   // Cards stack newest activity first, the no-project card among them (docs/specs/threads-under-projects.md).
   const cards = cardsByActivity<{ entry: ProjectEntry | null; nodes: ChatNode[] }>([
     ...entries.map((entry) => ({ entry, nodes: inProject.get(entryKey(entry)) ?? [] })),

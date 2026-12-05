@@ -16,10 +16,7 @@ import {
   selectTab,
   setActiveWorkspace,
   setDashboardOpen,
-  setOfWorkspace,
   setRightSidebar,
-  START_TAB,
-  startTabSetOf
 } from '@/session-store'
 import { getThread, getThreads, isThreadInFolder, placeOfThread } from '@/features/threads'
 import {
@@ -32,11 +29,9 @@ import {
   previewTabOf,
   removeTabsFromLayout,
   setPreviewTab,
-  setTabSetResolver,
   showChat,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
-import { getSidebarState } from '@/stores/sidebar-store'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { openThreadPane } from './pane-projects'
 import type { PaneSide } from '@/lib/pane-tree'
@@ -52,12 +47,6 @@ function workspaceOfKnownTab(tabId: string): string | null {
     null
   )
 }
-
-// A pane's set is a project's workspace, or the set of no project; browser tabs belong to every set
-// (docs/specs/panes-as-workspaces.md).
-setTabSetResolver((tabId) =>
-  tabId === START_TAB ? startTabSetOf(getState(), getSidebarState().startProject) : setOfWorkspace(workspaceOfKnownTab(tabId))
-)
 
 /**
  * A chat's tab in front of its workspace's, shown first if it was hidden; in the main window, in a pane of

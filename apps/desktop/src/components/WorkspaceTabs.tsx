@@ -13,7 +13,7 @@ import { leafGroupIds, topRightGroupId } from '@/stores/layout-tree'
 import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
 import { useTabKeyboard } from '@/components/tab-layout/use-tab-keyboard'
-import { usePaneSet } from '@/components/tab-layout/PaneContext'
+import { usePane } from '@/components/tab-layout/PaneContext'
 import { syncWorkspaceFocus, tabWorkspaceId, useWorkspaceTabs, type WorkspaceTab } from '@/components/tab-layout/workspace-tab-model'
 import { TerminalWorkspaceDialogs } from '@/components/terminal/TerminalWorkspaceDialogs'
 import { reconcileWorkspacePanes } from '@/components/terminal/terminal-pane-commands'
@@ -107,19 +107,13 @@ export function WorkspaceTabs({
     [layout, byId]
   )
   const hasSplit = leafGroupIds(layout.root).length > 1
-  // The terminal menus' dialogs belong to a workspace: among the window's tabs, the focused pane's,
-  // whose "+" or pin asked for them (docs/specs/panes-as-workspaces.md).
+  // The terminal menus' dialogs belong to the focused pane's tools' folder, whose "+" or pin asked for
+  // them (docs/specs/project-panes.md).
   const focusedGroup = layout.groups[layout.focusedGroupId]
   const focusedTabs = tabsByGroup.get(layout.focusedGroupId) ?? EMPTY_TABS
-  const focusedSet = usePaneSet(workspaceId, layout.focusedGroupId, focusedTabs, focusedGroup?.activeTabId ?? null)
-  const focusedContext = focusedSet.context
-  // The keyboard moves among the tabs the focused pane shows, not the sets it keeps hidden.
-  const keyboardTabs = useMemo(() => {
-    const hidden = new Set(focusedTabs.filter((tab) => !focusedSet.shown.includes(tab)).map((tab) => tab.id))
-    return hidden.size === 0 ? tabs : tabs.filter((tab) => !hidden.has(tab.id))
-  }, [tabs, focusedTabs, focusedSet.shown])
-  const switcher = useTabKeyboard({ workspaceId, rootRef, tabs: keyboardTabs, layout })
-  const dialogsFor = workspaceId === WINDOW_TABS ? (focusedContext ?? WINDOW_TABS) : workspaceId
+  const focusedPane = usePane(workspaceId, layout.focusedGroupId, focusedTabs, focusedGroup?.activeTabId ?? null).pane
+  const switcher = useTabKeyboard({ workspaceId, rootRef, tabs, layout })
+  const dialogsFor = workspaceId === WINDOW_TABS ? (focusedPane.toolsFolder ?? WINDOW_TABS) : workspaceId
   const trailingGroup = topRightGroupId(layout.root)
 
   return (

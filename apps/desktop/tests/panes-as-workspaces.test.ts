@@ -1,29 +1,5 @@
 import { expect, test } from 'bun:test'
-import { contextOfSet, nextFrontTab, NO_PROJECT_SET, paneTabSet, resolvePaneContext, startTabSet, workspaceSet } from '../src/lib/pane-context.ts'
 import { defaultShellFirst, matchEntry, matchLabel, pushRecent, searchRows, cascadeKey, cascadeNodes, type CascadeLevel, type PickEntry, type PickNode } from '../src/lib/new-tab-pick.ts'
-
-const carries = (ids: string[]) => (id: string) => ids.includes(id)
-
-test('a pane works in the workspace of the tab it has in front', () => {
-  expect(resolvePaneContext({ front: 'a', last: 'b', others: ['b'] }, carries(['a', 'b']))).toBe('a')
-  expect(resolvePaneContext({ front: 'b', last: 'a', others: ['a'] }, carries(['a', 'b']))).toBe('b')
-})
-
-test('a front tab with no workspace keeps the last context the pane had', () => {
-  // The New thread tab with no place, a browser tab, a quick thread's chat.
-  expect(resolvePaneContext({ front: null, last: 'a', others: ['b'] }, carries(['a', 'b']))).toBe('a')
-  expect(resolvePaneContext({ front: 'quick', last: 'a', others: [] }, carries(['a']))).toBe('a')
-})
-
-test('with no last context the pane takes its most recently shown tab that has one', () => {
-  expect(resolvePaneContext({ front: null, last: undefined, others: [null, 'b', 'c'] }, carries(['b', 'c']))).toBe('b')
-  expect(resolvePaneContext({ front: null, last: 'gone', others: ['c'] }, carries(['c']))).toBe('c')
-})
-
-test('a pane with nothing to take has no context', () => {
-  expect(resolvePaneContext({ front: null, last: undefined, others: [] }, carries([]))).toBeNull()
-  expect(resolvePaneContext({ front: 'gone', last: undefined, others: [null] }, carries(['a']))).toBeNull()
-})
 
 test('matching ranks a start before a word start, a substring and a scattered match', () => {
   expect(matchLabel('New Terminal…', 'new')).toEqual({ rank: 0, indices: [0, 1, 2] })
@@ -106,64 +82,10 @@ test('a query lists the matching leaves flat with their path, once each, pinned 
   expect(ids(searchRows(tree, 'panel', { pins: [], recent: [] }))).toEqual([])
 })
 
-test('a pane shows its context set and the tabs of no workspace, keeping the others hidden', () => {
-  const tabs = [
-    { id: 'a1', ws: 'a' },
-    { id: 'b1', ws: 'b' },
-    { id: 'start', ws: null },
-    { id: 'a2', ws: 'a' },
-    { id: 'quick', ws: 'scratch' }
-  ]
-  const shown = (context: string | null) => paneTabSet(tabs, (t) => t.ws, context, carries(['a', 'b'])).map((t) => t.id)
-  expect(shown('a')).toEqual(['a1', 'start', 'a2', 'quick'])
-  expect(shown('b')).toEqual(['b1', 'start', 'quick'])
-  expect(shown(null)).toEqual(['start', 'quick'])
-})
-
-test('closing the front tab keeps the pane on its set while the set has a tab left', () => {
-  const setOf = (id: string) => ({ a1: 'a', a2: 'a', b1: 'b', web: null })[id] ?? null
-  // Shown oldest to newest: a1, b1, (a2 closed). The set a still has a1.
-  expect(nextFrontTab('a', ['a1', 'b1'], setOf)).toBe('a1')
-  // A tab of no workspace belongs to every set.
-  expect(nextFrontTab('a', ['a1', 'web', 'b1'], setOf)).toBe('web')
-  // The set's last tab closed: the most recent tab at all.
-  expect(nextFrontTab('a', ['b1'], setOf)).toBe('b1')
-  expect(nextFrontTab(null, ['a1', 'b1'], setOf)).toBe('b1')
-  expect(nextFrontTab('a', [], setOf)).toBeNull()
-})
-
 test("a host's shells list its default first: the one its settings name, else the first found", () => {
   const shells = [{ id: 'pwsh' }, { id: 'cmd' }, { id: 'wsl:Ubuntu' }]
   expect(defaultShellFirst(shells, 'wsl:Ubuntu').map((s) => s.id)).toEqual(['wsl:Ubuntu', 'pwsh', 'cmd'])
   expect(defaultShellFirst(shells, null).map((s) => s.id)).toEqual(['pwsh', 'cmd', 'wsl:Ubuntu'])
   expect(defaultShellFirst(shells, 'gone').map((s) => s.id)).toEqual(['pwsh', 'cmd', 'wsl:Ubuntu'])
   expect(defaultShellFirst([], 'pwsh')).toEqual([])
-})
-
-test('a thread of no project and the New thread tab with No project belong to the no-project set', () => {
-  expect(workspaceSet({ id: 'a', projectId: 'p' }, true)).toBe('a')
-  expect(workspaceSet({ id: 'q', projectId: null, scratch: true }, true)).toBe(NO_PROJECT_SET)
-  expect(workspaceSet({ id: 's', projectId: 'p', scratch: true }, true)).toBe(NO_PROJECT_SET)
-  expect(workspaceSet({ id: 'a', projectId: 'p' }, false)).toBeNull()
-  expect(workspaceSet(undefined, true)).toBeNull()
-  // The New thread tab: where it came from, else the picked project's checkout, else no project.
-  expect(startTabSet('a', true, null)).toBe('a')
-  expect(startTabSet(undefined, true, 'main')).toBe('main')
-  expect(startTabSet(undefined, false, null)).toBe(NO_PROJECT_SET)
-  expect(contextOfSet(NO_PROJECT_SET)).toBeNull()
-  expect(contextOfSet('a')).toBe('a')
-})
-
-test('a pane showing storefront switches to the no-project set when a no-project tab comes to the front', () => {
-  const known = (id: string) => id === NO_PROJECT_SET || id === 'store'
-  expect(resolvePaneContext({ front: NO_PROJECT_SET, last: 'store', others: ['store'] }, known)).toBe(NO_PROJECT_SET)
-  const tabs = [
-    { id: 's1', set: 'store' },
-    { id: 'start', set: NO_PROJECT_SET },
-    { id: 'quick', set: NO_PROJECT_SET },
-    { id: 'web', set: null }
-  ]
-  const shown = (set: string) => paneTabSet(tabs, (t) => t.set, set, known).map((t) => t.id)
-  expect(shown(NO_PROJECT_SET)).toEqual(['start', 'quick', 'web'])
-  expect(shown('store')).toEqual(['s1', 'web'])
 })
