@@ -97,7 +97,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   const items = useTranscript(session.id)
   const loaded = useTranscriptLoaded(session.id)
   const working = isWorking(session)
-  // ACP has no stable fork or rewind, so other agents' chats go without (as in Orca).
+  // Rewind edits Claude's saved conversation.
   const claudeOnly = !isExternalAgentSession(session)
   const forkReason = forkUnavailableReason(session)
   const running = working || session.turnStartedAt !== null
@@ -313,10 +313,10 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
               {t('Find in thread')}
               <ContextMenuShortcut>{isMac ? '⌘F' : 'Ctrl+F'}</ContextMenuShortcut>
             </ContextMenuItem>
-            <ContextMenuItem data-native-chat-fork disabled={forkReason !== null} onSelect={() => void forkChat(session.id)}>
+            <ContextMenuItem data-native-chat-fork disabled={forkReason !== null} title={forkReason ?? undefined} onSelect={() => void forkChat(session.id)}>
               <GitFork />
               {t('Fork Thread')}
-              {forkReason ? <span className="ml-auto pl-3 text-xs text-muted-foreground">{t('Claude only')}</span> : null}
+              {forkReason && session.agent === 'codex' ? <span className="ml-auto pl-3 text-xs text-muted-foreground">{forkReason}</span> : null}
             </ContextMenuItem>
             <ContinueInTerminalContextMenuItem session={session} />
           </ContextMenuContent>

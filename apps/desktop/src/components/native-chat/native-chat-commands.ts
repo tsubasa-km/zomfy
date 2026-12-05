@@ -20,7 +20,7 @@ export function installChatCommands(): void {
     const state = getState()
     const threads = getThreads()
     const tabId = state.activeWorkspaceId ? state.activeSessionByWorkspace[state.activeWorkspaceId] : undefined
-    // A non-Claude chat gets the reason as a notice in its transcript (forkChat says why).
+    // The action reports an unavailable fork in the transcript.
     if (tabId && threads.some((s) => s.id === tabId)) void forkChat(tabId)
   })
 }

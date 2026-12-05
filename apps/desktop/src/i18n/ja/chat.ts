@@ -12,6 +12,7 @@ export const CHAT: Record<string, string> = {
   // chat-actions.ts
   "Couldn't change that option: {error}": 'このオプションを変更できませんでした: {error}',
   'Forking works in Claude threads only': 'フォークは Claude のスレッドでのみ使用できます',
+  'Forking is available for Claude and Codex threads': 'フォークは Claude と Codex のスレッドで使用できます',
   "Couldn't fork this chat: {error}": 'このチャットをフォークできませんでした: {error}',
   "Couldn't pick this chat back up": 'このチャットを再開できませんでした',
   "Couldn't change automatic resume": '自動再開の設定を変更できませんでした',

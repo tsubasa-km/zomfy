@@ -140,7 +140,7 @@ export class SessionRegistry {
     return [...this.records.values()]
   }
 
-  create(
+  private prepare(
     fields: Pick<SessionInfo, 'workspaceId' | 'cwd'> &
       Partial<
         Pick<
@@ -159,6 +159,7 @@ export class SessionRegistry {
           | 'botId'
           | 'botFrom'
           | 'agentSessionIds'
+          | 'codexThreadConnection'
           | 'agentState'
           | 'initialModelOptions'
           | 'importedFrom'
@@ -167,7 +168,7 @@ export class SessionRegistry {
         >
       >
   ): SessionRecord {
-    const record: SessionRecord = {
+    return {
       id: crypto.randomUUID(),
       title: NEW_CHAT_TITLE,
       status: 'idle',
@@ -178,6 +179,23 @@ export class SessionRegistry {
       modeForEveryAgent: true,
       ...fields
     }
+  }
+
+  create(fields: Parameters<SessionRegistry['prepare']>[0]): SessionRecord {
+    return this.register(this.prepare(fields))
+  }
+
+  /** Publishes a copied conversation only after its transcript is available to clients. */
+  async createWithTranscript(
+    fields: Parameters<SessionRegistry['prepare']>[0],
+    transcript: acp.SessionUpdate[]
+  ): Promise<SessionRecord> {
+    const record = this.prepare(fields)
+    await this.replaceTranscript(record.id, transcript)
+    return this.register(record)
+  }
+
+  private register(record: SessionRecord): SessionRecord {
     this.records.set(record.id, record)
     this.changed()
     return record
