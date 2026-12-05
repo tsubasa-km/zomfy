@@ -96,6 +96,32 @@ heap 324 MB right after opening, before the older rows mount). Before it, the 48
 alone take 7.8 s without a screen, each followed by every subscriber scanning up to 35k items; that run
 was not repeated in a preview. The DOM, the heap and the background mounting are unchanged by A.
 
+## After option B (`feat/light-long-threads`)
+
+Same preview and steps. "Before" is `development` with A (the "After" column above); the real-shaped
+thread is `seed-long-thread.ts <home> 900 25` (900 prompts with 25 tool calls each, 47,702 updates,
+like the person's longest thread), which before B was not run in a preview (all of it mounted would
+take gigabytes):
+
+| | 1000 turns before | 1000 turns after | Real-shaped after |
+|---|---|---|---|
+| Click to the last message shown | 316–376 ms (median 341), task ~250 ms | 180–255 ms (median 224), task 95–139 ms | 1.39 s, task 290–384 ms |
+| DOM nodes in the transcript | 174,201 (after ~17 s of mounting) | 1,094 (2,317 at the top) | 1,060 (2,249 at the top) |
+| JS heap with the thread open | ~266–273 MB | 41–52 MB (60 turns: 40–41 MB) | ~200–237 MB |
+| Scrolling up, 120 frames: median / p95, frames over 33 ms | 19–20 / 41–47 ms, 13–14 | 16–17 / 19–36 ms, 0–6 | 17 / 23–64 ms, 4–11 |
+| Jump to the top | 31–147 ms | 33–132 ms | 70–76 ms |
+| Switching between kept chats | ~80–100 ms | 26–37 ms | 29–33 ms |
+| Typing, key to frame | 2 frames | 2 frames, no long task | 2 frames, no long task |
+
+Of the real-shaped thread's 1.39 s to open, the window's own task is ~0.3 s; the rest is the daemon
+reading 45 MB and carrying it over the socket, which is C's part. Its heap is mostly the transcript
+data itself (52 MB) and the reply's text while it is parsed.
+
+A seed with 7,600 prompts (`7600`) scrolls with 40–120 ms frames: the message rail's 7,600 ticks over
+the transcript cost the browser that much per frame (17 ms with the rail hidden). Real threads have
+far fewer prompts (about 900 at most in the person's data, which scrolls at 17 ms); a rail that
+draws only the ticks in its own view would be the fix if threads ever hold thousands of prompts.
+
 # Options
 
 ## A. Fix the measured waste (no change to what the person sees)
@@ -185,11 +211,14 @@ Measured with `bun scripts/seed-long-thread.ts` (1000 turns) on a `--profile` pr
   under 20 ms (met: 19–20 ms); opening it shows its last message within 300 ms with no task over 200 ms
   (not yet: 341 ms, one ~250 ms task, spent on the first rows' markdown and code highlighting and on
   mounting the rail's tick per prompt; B's first window and a lighter rail are where the rest goes).
-- B: the transcript holds under 10,000 DOM nodes whatever the thread's length; the JS heap with the
-  1000-turn thread open stays within 1.5x of the 60-turn one; scrolling up through the whole thread
-  shows no frame over 50 ms; the jump to the top under 100 ms; every check of
-  [fast-switching](fast-switching-and-chat-bottom.md) still passes (opens at the bottom, follows,
-  lets go on a move up); find reaches a match in the first turn and paints it.
+- B: the transcript holds under 10,000 DOM nodes whatever the thread's length (met: 1,060–2,317); the
+  JS heap with the 1000-turn thread open stays within 1.5x of the 60-turn one (met: 41–52 MB against
+  40–41 MB); scrolling up through the whole thread shows no frame over 50 ms (nearly: median 16–17 ms,
+  p95 19–36 ms, a few frames up to ~100 ms where new blocks render); the jump to the top under 100 ms
+  (mostly: 33–132 ms); every check of [fast-switching](fast-switching-and-chat-bottom.md) still passes
+  (opens at the bottom, follows, lets go on a move up); find reaches a match in the first turn and paints
+  it (met, in the middle of the view); a selection reaching rows far out of the view keeps them (met: a
+  selection from the end kept its 885 characters after a jump to the top).
 - Both: typing and switching kept chats stay as measured above.
 
 # Decisions
