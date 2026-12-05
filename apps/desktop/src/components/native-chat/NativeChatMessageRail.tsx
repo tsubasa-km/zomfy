@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
@@ -26,17 +26,26 @@ function rowOf(scroller: HTMLElement, id: string): HTMLElement | null {
 
 /**
  * The user message the reader is in: the last one whose top has scrolled past the view's top.
- * Runs on every scroll frame, which a streaming chat makes every frame: the rows are looked up
- * once, and read from the bottom up, since they stand in transcript order and the reader is
- * mostly at the end.
+ * Runs on every scroll frame, which a streaming chat makes every frame. The rows stand in transcript
+ * order, so their tops only grow: a binary search reads a handful of them, not every one, which on a
+ * long chat would each force a layout (docs/specs/light-long-threads.md).
  */
-function readActiveId(scroller: HTMLElement, items: RailItem[]): string | null {
+function readActiveId(scroller: HTMLElement, rows: readonly HTMLElement[], items: RailItem[]): string | null {
   const top = scroller.getBoundingClientRect().top + 48
+  let low = 0
+  let high = rows.length - 1
+  let last = -1
+  while (low <= high) {
+    const middle = (low + high) >> 1
+    if (rows[middle]!.getBoundingClientRect().top <= top) {
+      last = middle
+      low = middle + 1
+    } else high = middle - 1
+  }
   const ids = new Set(items.map((item) => item.id))
-  const rows = scroller.querySelectorAll<HTMLElement>('[data-native-chat-user-row]')
-  for (let i = rows.length - 1; i >= 0; i--) {
+  for (let i = last; i >= 0; i--) {
     const id = rows[i]!.getAttribute('data-native-chat-user-row')
-    if (id && ids.has(id) && rows[i]!.getBoundingClientRect().top <= top) return id
+    if (id && ids.has(id)) return id
   }
   return items[0]?.id ?? null
 }
@@ -75,11 +84,16 @@ function MessageRail({ items, scrollRef }: RailProps) {
     const scroller = scrollRef.current
     if (!scroller) return
     let frame = 0
+    // The user rows, looked up again only when rows came or went, not on every scroll.
+    let rows: HTMLElement[] | null = null
+    const changed = new MutationObserver(() => (rows = null))
+    changed.observe(scroller, { childList: true, subtree: true })
     const update = () => {
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        const next = readActiveId(scroller, itemsRef.current)
+        rows ??= [...scroller.querySelectorAll<HTMLElement>('[data-native-chat-user-row]')]
+        const next = readActiveId(scroller, rows, itemsRef.current)
         setActiveId((current) => (current === next ? current : next))
       })
     }
@@ -87,19 +101,25 @@ function MessageRail({ items, scrollRef }: RailProps) {
     scroller.addEventListener('scroll', update, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
+      changed.disconnect()
       scroller.removeEventListener('scroll', update)
     }
   }, [itemsKey, scrollRef])
 
+  const jump = useCallback(
+    (id: string) => {
+      const scroller = scrollRef.current
+      const row = scroller && rowOf(scroller, id)
+      if (!scroller || !row) return
+      scroller.scrollTop += row.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16
+    },
+    [scrollRef]
+  )
+
   if (items.length < 2) return null
 
-  const jump = (id: string) => {
-    const scroller = scrollRef.current
-    const row = scroller && rowOf(scroller, id)
-    if (!scroller || !row) return
-    scroller.scrollTop += row.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 16
-  }
   const tabId = activeId ?? items[0]?.id
+  const spacing = items.length > CROWDED_TICKS ? 'py-px' : items.length > ROOMY_TICKS ? 'py-0.5' : 'py-1'
 
   return (
     // The column sits centred in the transcript's height and never past it.
@@ -126,35 +146,44 @@ function MessageRail({ items, scrollRef }: RailProps) {
         className="pointer-events-auto relative flex max-h-full w-6 scrollbar-none flex-col overflow-y-auto"
       >
         {items.map((item) => (
-          <Tooltip key={item.id}>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                tabIndex={item.id === tabId ? 0 : -1}
-                aria-label={item.text || t('Message')}
-                aria-current={item.id === activeId ? 'true' : undefined}
-                onClick={() => jump(item.id)}
-                // Padding, not a gap, so the pointer never falls between two ticks.
-                className={cn(
-                  'flex w-full shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none',
-                  items.length > CROWDED_TICKS ? 'py-px' : items.length > ROOMY_TICKS ? 'py-0.5' : 'py-1'
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    'h-[3px] rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
-                    item.id === activeId ? 'w-5 bg-highlight' : 'w-3 bg-muted-foreground/40'
-                  )}
-                />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="left" sideOffset={8} className="max-w-72">
-              <p className="line-clamp-2 text-xs leading-snug">{item.text || t('Message')}</p>
-            </TooltipContent>
-          </Tooltip>
+          <RailTick key={item.id} item={item} active={item.id === activeId} tab={item.id === tabId} spacing={spacing} onJump={jump} />
         ))}
       </div>
     </div>
   )
 }
+
+type TickProps = { item: RailItem; active: boolean; tab: boolean; spacing: string; onJump: (id: string) => void }
+
+/** One prompt's mark: drawn again only when its own state changes, not for every tick when the reader moves on. */
+const RailTick = memo(function RailTick({ item, active, tab, spacing, onJump }: TickProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          tabIndex={tab ? 0 : -1}
+          aria-label={item.text || t('Message')}
+          aria-current={active ? 'true' : undefined}
+          onClick={() => onJump(item.id)}
+          // Padding, not a gap, so the pointer never falls between two ticks.
+          className={cn(
+            'flex w-full shrink-0 cursor-pointer items-center justify-center rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset focus-visible:outline-none',
+            spacing
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'h-[3px] rounded-full transition-[width,background-color] duration-150 motion-reduce:transition-none',
+              active ? 'w-5 bg-highlight' : 'w-3 bg-muted-foreground/40'
+            )}
+          />
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left" sideOffset={8} className="max-w-72">
+        <p className="line-clamp-2 text-xs leading-snug">{item.text || t('Message')}</p>
+      </TooltipContent>
+    </Tooltip>
+  )
+})
