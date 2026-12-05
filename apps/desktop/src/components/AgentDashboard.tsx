@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
-import { allWorkspaces, selectSession, setDashboardOpen, useStore, type Session } from '@/session-store'
-import { useThreads, useTranscript } from '@/features/threads'
+import { allWorkspaces, setDashboardOpen, useStore } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
+import { useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -34,7 +35,7 @@ const BUCKET_MARK: Record<Bucket, ChatSectionId> = { attention: 'needs-answer', 
 
 const BUCKET_OF: Record<TurnPhase, Bucket> = { 'needs-answer': 'attention', working: 'working', background: 'working', 'your-turn': 'done', quiet: 'idle' }
 
-function bucketOf(session: Session): Bucket {
+function bucketOf(session: ThreadRecord): Bucket {
   return BUCKET_OF[phaseOf(session)]
 }
 
@@ -126,7 +127,7 @@ function AgentCard({
   workspace,
   host
 }: {
-  session: Session
+  session: ThreadRecord
   bucket: Bucket
   workspace: string
   host: string

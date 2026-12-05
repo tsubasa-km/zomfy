@@ -6,8 +6,7 @@ import 'yet-another-react-lightbox/styles.css'
 import 'yet-another-react-lightbox/plugins/captions.css'
 import 'yet-another-react-lightbox/plugins/counter.css'
 import { createExternalStore } from '@/stores/external-store'
-import type { ChatImage } from '@/session-store'
-
+import type { ChatImage } from '@/features/threads'
 // The chat's one image viewer (yet-another-react-lightbox): a thumbnail or an image path opens it
 // over the window, with zoom (wheel, pinch, double-click), panning and, for several, arrows
 // between them. Mounted once per window; anything opens it through openChatLightbox.

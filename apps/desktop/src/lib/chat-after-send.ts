@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
-import { inWindowTabs, selectSession, showQuickStart } from '@/session-store'
+import { inWindowTabs, showQuickStart } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
 import { getThread } from '@/features/threads'
 import { closeWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
 import { t } from '@/i18n/i18n'

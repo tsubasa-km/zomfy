@@ -1,6 +1,7 @@
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
-import { allWorkspaces, getState, isFloating, onSessionTransition, type Session } from './session-store'
-import { getThread, getThreads } from '@/features/threads'
+import { allWorkspaces, getState, isFloating } from './session-store'
+import { onSessionTransition } from '@/app/thread-reactions'
+import { getThread, getThreads, type ThreadRecord } from '@/features/threads'
 import { getSettings } from './stores/settings-store'
 import { t } from '@/i18n/i18n'
 import { parentThread, speaksToPerson } from './lib/child-threads'
@@ -8,7 +9,7 @@ import { parentThread, speaksToPerson } from './lib/child-threads'
 // Like Orca's agent-hook-completion-notifications: a desktop notification when an agent finishes
 // or asks for approval, unless the user is already looking at that session.
 
-function isOnScreen(session: Session): boolean {
+function isOnScreen(session: ThreadRecord): boolean {
   if (!document.hasFocus()) return false
   const state = getState()
   if (state.dashboardOpen) return false

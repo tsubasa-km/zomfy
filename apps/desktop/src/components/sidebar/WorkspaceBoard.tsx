@@ -3,8 +3,10 @@ import { GitBranch, Pin, Search } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { HARNESS_METHODS, WORKSPACE_STATUSES, type Workspace } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, findWorkspace, getState, selectWorkspace, useStore, workspaceStatus, type HostedWorkspace } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allWorkspaces, findWorkspace, getState, useStore, type HostedWorkspace } from '@/session-store'
+import { selectWorkspace } from '@/app/thread-navigation'
+import { useThreads, workspaceStatus } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import {
   clearSelection,
   selectSingle,
@@ -195,8 +197,7 @@ function BoardCard({
   projectName: string
   onDrop: (workspaceId: string, position: 'before' | 'after') => void
 }) {
-  const sessions = useThreads((threads) => threads)
-  const own = useMemo(() => sessions.filter((s) => s.workspaceId === workspace.id), [sessions, workspace.id])
+  const own = useThreads((threads) => threads.filter((s) => s.workspaceId === workspace.id), shallowEqual)
   const summary = useSidebarStore((s) => s.summaries[workspace.id])
   const selected = useSidebarStore((s) => s.selection.includes(workspace.id))
   const active = useStore((s) => s.activeWorkspaceId === workspace.id)

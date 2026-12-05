@@ -55,7 +55,7 @@ import { expandMcpMentionsInPrompt } from "./mcp-mentions.ts";
 import { liveClaudeQueries } from "./live-claude-queries.ts";
 import { BackgroundTaskMarks } from "./background-task-marks.ts";
 import { HeldWakeUps } from "./held-wake-ups.ts";
-import { PROCESS_GONE_META, stopsOpenToolCalls, stoppedToolCallUpdates } from "./stopped-tool-calls.ts";
+import { PROCESS_GONE_META } from "./stopped-tool-calls.ts";
 import type { SessionRecord, SessionRegistry } from "./session-registry.ts";
 import { SessionMover } from "./session-move.ts";
 import type { TerminalManager } from "./terminal-manager.ts";
@@ -65,7 +65,7 @@ import { registerBotHandlers } from "./handlers/bot-handlers.ts";
 import { registerChatAgentHandlers } from "./handlers/chat-agent-handlers.ts";
 import { registerSecretHandlers } from "./handlers/secret-handlers.ts";
 import { secrets } from "./secret-service.ts";
-import { secretRedactor } from "./secret-redaction.ts";
+import { SessionUpdates } from "./session-updates.ts";
 import { registerFileHandlers } from "./handlers/file-handlers.ts";
 import { registerLspHandlers } from "./handlers/lsp-handlers.ts";
 import { registerGitHandlers } from "./handlers/git-handlers.ts";
@@ -411,17 +411,9 @@ export function createHarnessAgent(
   });
 
   /** Recorded for replay, then sent to every client so a reconnected window sees live turns. */
-  const updateListeners = new Set<(sessionId: string, update: acp.SessionUpdate) => void>();
-  async function emit(sessionId: string, raw: acp.SessionUpdate): Promise<void> {
-    // Saved secrets' values never reach a transcript or a client (docs/specs/agent-secrets.md).
-    const update = secretRedactor.deep(raw);
-    // A turn or process that stopped leaves its open calls stopped, not running (stopped-tool-calls.md).
-    if (stopsOpenToolCalls(update)) {
-      for (const stopped of stoppedToolCallUpdates(await sessions.transcript(sessionId))) await emit(sessionId, stopped);
-    }
-    for (const listener of updateListeners) listener(sessionId, update);
-    const seq = await sessions.record(sessionId, update);
-    broadcast(acp.methods.client.session.update, { sessionId, update, _meta: { [SESSION_REPLAY_META.seq]: seq } });
+  const sessionUpdates = new SessionUpdates(sessions, (params) => broadcast(acp.methods.client.session.update, params));
+  function emit(sessionId: string, update: acp.SessionUpdate): Promise<void> {
+    return sessionUpdates.emit(sessionId, update);
   }
   const acpAgents = new AcpAgentSessions(
     sessions,
@@ -931,6 +923,8 @@ ${MENTION_HINT}` }
       claims.release(session.id);
       if (finishing.has(session.id)) void finishAfterTurn(session.id);
       void mover.followAfterTurn(session.id).catch((error) => log(`${session.id} could not follow its project: ${String(error)}`));
+      // The reply, or the error, goes out after the turn's last update (turn-reply-after-its-updates.md).
+      await sessionUpdates.sent(session.id);
     }
   }
 
@@ -1080,10 +1074,7 @@ ${MENTION_HINT}` }
     emit,
     asks,
     services: {},
-    onSessionUpdate(listener) {
-      updateListeners.add(listener);
-      return () => updateListeners.delete(listener);
-    },
+    onSessionUpdate: (listener) => sessionUpdates.listen(listener),
     async runTurn(sessionId, text) {
       const { stopReason } = await prompt({ sessionId, prompt: [{ type: "text", text }] }, askAnyClient, null);
       return stopReason;

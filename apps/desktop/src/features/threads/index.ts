@@ -1,9 +1,12 @@
 export type { ChatImage, ThreadItem, ThreadRecord } from './model'
 export {
+  applyChatUpdate,
+  applyReplayedTranscript,
   getThread,
   getThreads,
   getTranscript,
   isTranscriptLoaded,
+  latestTurnEnd,
   subscribeThreads,
   useThread,
   useThreads,
@@ -11,4 +14,27 @@ export {
   useTranscript,
   useTranscriptLoaded,
   useTranscriptWith,
+  workspaceStatus,
 } from './model'
+export {
+  addThread,
+  applyThreadList,
+  batchTranscriptChunks,
+  beginAsk,
+  beginSend,
+  endSend,
+  loadTranscript,
+  overlayThread,
+  removeThreads,
+  restoreThreads,
+  updateTranscript,
+} from './model'
+export {
+  answerPermission,
+  cancelTurn,
+  createSession,
+  ensureSessionLoaded,
+  reloadSessionTranscript,
+  requestCloseThread,
+  resyncTranscripts,
+} from './api'

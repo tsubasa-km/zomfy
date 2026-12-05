@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { DragChip } from '@/components/PointerDragLayer'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'

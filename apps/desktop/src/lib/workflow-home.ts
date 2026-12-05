@@ -1,4 +1,5 @@
-import { allProjects, allWorkspaces, type HostId } from '@/session-store'
+import { allProjects, allWorkspaces } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { openWorkflows } from '@/stores/workflows-store'

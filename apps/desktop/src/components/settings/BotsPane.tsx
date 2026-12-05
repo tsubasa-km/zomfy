@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, CalendarClock, FileText, FolderOpen, Pencil, Plus, Search, Trash2, X, Zap } from 'lucide-react'
+import { ArrowLeft, CalendarClock, FileText, FolderOpen, Pencil, Plus, Trash2, X, Zap } from 'lucide-react'
 import { HARNESS_METHODS, type Bot, type BotAsker, type BotSource, type ConnectorStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, LOCAL_HOST, openEditorTab, selectWorkspace, useStore } from '@/session-store'
+import { allWorkspaces, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { openBotHomeFile } from '@/app/bot-chats'
 import {
-  botAction,
   deleteBot,
   pauseBot,
   selectBot,
@@ -12,20 +13,21 @@ import {
   updateBot,
   useBots
 } from '@/stores/bots-store'
-import { closeSettings, openSettings } from '@/stores/app-overlay-store'
+import { openSettings } from '@/stores/app-overlay-store'
 import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotEditorDialog } from '@/components/bots/BotEditorDialog'
 import { AccessRequestRow } from '@/components/bots/AccessRequestRow'
 import { AutomationEditorDialog } from '@/components/automations/AutomationEditorDialog'
-import { triggerLabel } from '@/components/automations/AutomationsPage'
+import { triggerLabel } from '@/components/automations/trigger-labels'
 import { allAutomations, useAutomationState, useLoadAutomations, type HostedAutomation } from '@/stores/automation-store'
-import { automationsForBot, foundMembers } from '@/lib/bot-automation'
+import { automationsForBot } from '@/lib/bot-automation'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { SettingsSubsectionHeader } from './settings-form-controls'
+import { MemberSearch } from './BotMemberSearch'
 import { RelayStateDot, relayStateLabel } from './RelayPane'
 import { t } from '@/i18n/i18n'
 
@@ -76,12 +78,6 @@ function RelaySummary({ status }: { status: ConnectorStatus | null }) {
 
 function homeOf(bot: Bot, workspaces: { id: string; path: string }[]): string | null {
   return workspaces.find((w) => w.id === bot.homeWorkspaceId)?.path ?? null
-}
-
-function openHomeFile(bot: Bot, path: string): void {
-  closeSettings()
-  selectWorkspace(bot.homeWorkspaceId)
-  openEditorTab({ workspaceId: bot.homeWorkspaceId, kind: 'file', path, staged: false })
 }
 
 function AskersEditor({ bot, source }: { bot: Bot; source: (typeof ASK_SOURCES)[number] }) {
@@ -156,69 +152,6 @@ function AskersEditor({ bot, source }: { bot: Bot; source: (typeof ASK_SOURCES)[
           {t('Add')}
         </Button>
       </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>
-  )
-}
-
-/** Finds people in a source through the relay (`find`), to add one as a member asker. */
-function MemberSearch({ source, onAdd }: { source: BotSource; onAdd: (member: { id: string; name: string }) => void }) {
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [found, setFound] = useState<{ id: string; name: string; handle?: string }[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const search = () => {
-    const q = text.trim()
-    if (!q || busy) return
-    setBusy(true)
-    setError(null)
-    botAction('find', { source, text: q })
-      .then((result) => setFound(foundMembers(result)))
-      .catch((e: unknown) => {
-        setFound(null)
-        setError(e instanceof Error ? e.message : String(e))
-      })
-      .finally(() => setBusy(false))
-  }
-  return (
-    <div className="space-y-1" data-bot-member-search={source}>
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault()
-          search()
-        }}
-      >
-        <Input value={text} placeholder={t('Find a member by name')} className="h-7 text-xs" onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" size="xs" variant="outline" disabled={!text.trim() || busy}>
-          <Search />
-          {busy ? t('Finding…') : t('Find')}
-        </Button>
-      </form>
-      {found && found.length === 0 ? <p className="text-[11px] text-muted-foreground">{t('Nobody found.')}</p> : null}
-      {found && found.length > 0 ? (
-        <ul className="divide-y divide-border/40 text-xs">
-          {found.map((m) => (
-            <li key={m.id} className="flex items-center gap-2 py-1">
-              <span className="min-w-0 flex-1 truncate">
-                {m.name}
-                {m.handle ? <span className="text-muted-foreground"> · {m.handle}</span> : null}
-              </span>
-              <Button
-                size="xs"
-                variant="ghost"
-                onClick={() => {
-                  onAdd({ id: m.id, name: m.name })
-                  setFound((list) => list?.filter((x) => x.id !== m.id) ?? null)
-                }}
-              >
-                <Plus />
-                {t('Add')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
   )
@@ -310,11 +243,11 @@ function BotDetail({ bot }: { bot: Bot }) {
         </Button>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" data-bot-open-soul disabled={!home} onClick={() => openHomeFile(bot, 'SOUL.md')}>
+        <Button size="sm" variant="outline" data-bot-open-soul disabled={!home} onClick={() => openBotHomeFile(bot, 'SOUL.md')}>
           <FileText />
           {t('Open SOUL.md')}
         </Button>
-        <Button size="sm" variant="outline" data-bot-open-memory disabled={!home} onClick={() => openHomeFile(bot, 'MEMORY.md')}>
+        <Button size="sm" variant="outline" data-bot-open-memory disabled={!home} onClick={() => openBotHomeFile(bot, 'MEMORY.md')}>
           <FileText />
           {t('Open MEMORY.md')}
         </Button>

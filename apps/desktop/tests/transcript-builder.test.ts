@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { buildTranscript, createTranscriptBuilder } from '../src/components/native-chat/native-chat-transcript-model.ts'
-import type { ThreadItem } from '../src/session-store.ts'
-
+import type { ThreadItem } from '@/features/threads'
 const CWD = '/repo'
 
 function tool(id: string, extra: Partial<Extract<ThreadItem, { kind: 'tool' }>> = {}): ThreadItem {

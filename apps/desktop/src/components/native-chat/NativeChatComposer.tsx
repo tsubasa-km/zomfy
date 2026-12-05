@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { canLeaveForNewThread, leaveChatForNewChat } from '@/lib/chat-after-send'
-import type { Session } from '@/session-store'
 import { useChatSession } from '@/stores/chat-store'
 import { useComposerCatalog } from './use-composer-catalog'
 import {
@@ -42,12 +41,12 @@ import { projectOfSession } from '@/lib/session-project'
 import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
-import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/session-store'
-import { getTranscript } from '@/features/threads'
+import { allWorkspaces, getState, hostLabel, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { getTranscript, type ThreadRecord } from '@/features/threads'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { useLasting } from '@/hooks/use-lasting'
-import { getBots, startBotChat } from '@/stores/bots-store'
-import { parseBotMention } from '@/lib/bot-mention'
+import { askMentionedBot } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 
@@ -55,7 +54,7 @@ import { projectLabel } from '@/components/sidebar/workspace-visibility'
 // box (NativeChatComposerBox). The "New thread" tab's is NewThreadComposer.
 
 type ComposerProps = {
-  session: Session
+  session: ThreadRecord
   editorRef: React.RefObject<MarkdownEditorHandle | null>
   /** It is simply the person's turn: the box glows until they start typing (composer-waiting-glow.md). */
   glow?: boolean
@@ -104,7 +103,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const memos = useSetting('chatMemosEnabled') && !session.sideOf
   const memoOpen = useChatMemo(session.id)?.open === true
   useEffect(() => {
-    if (memos) loadChatMemo(session.id)
+    if (memos) loadChatMemo(session.id, session.hostId)
   }, [memos, session.id])
 
   useEffect(() => {
@@ -142,14 +141,8 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     if (offline || (!draft.trim() && draftImages.length === 0)) return
     // `@handle …` at the start asks that bot in a new bot chat, linked back to this one.
-    const mention = workflow ? null : parseBotMention(draft, getBots().bots ?? [])
-    if (mention) {
-      const asked = draft
-      composer.clear()
-      void startBotChat(mention.bot.id, mention.text || undefined, session.hostId === LOCAL_HOST ? session.id : undefined).catch((error: unknown) => {
-        appendToDraft(session.id, asked)
-        toast.error(t('{name} could not take it', { name: mention.bot.name }), { description: error instanceof Error ? error.message : String(error) })
-      })
+    const fromSessionId = session.hostId === LOCAL_HOST ? session.id : undefined
+    if (!workflow && askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(session.id, asked), fromSessionId })) {
       return
     }
     if (workflow && workflowHome.projectId) {

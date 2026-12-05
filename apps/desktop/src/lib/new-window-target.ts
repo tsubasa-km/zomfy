@@ -1,4 +1,4 @@
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
 
 // What a drag released outside the window opens in a window of its own: a tab, a thread row or a
@@ -26,7 +26,7 @@ export function newWindowForTab(
 /** A sidebar item dragged out: a thread row's workspace with that thread, or a project's latest thread. */
 export function newWindowForSidebarItem(
   item: { kind: 'workspace' | 'project'; id: string; hostId: string; sessionId?: string; copies?: ProjectOnHost[] },
-  sessions: readonly Session[],
+  sessions: readonly ThreadRecord[],
   workspaces: readonly WorkspaceRef[]
 ): NewWindowTarget | null {
   if (item.sessionId) {

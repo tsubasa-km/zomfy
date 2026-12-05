@@ -1,6 +1,7 @@
-import { createSession } from '@/daemon-connection'
-import { LOCAL_HOST, floatingWorkspaceId, selectSession } from '@/session-store'
-import { getThreads } from '@/features/threads'
+import { floatingWorkspaceId } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { selectSession } from '@/app/thread-navigation'
+import { getThreads, createSession } from '@/features/threads'
 
 /**
  * Focuses the Manager chat, starting one on first use. It lives in this computer's floating

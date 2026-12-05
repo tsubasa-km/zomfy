@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Session } from '../src/session-store.ts'
+import type { ThreadRecord } from '@/features/threads'
 import { parseChatMentions, projectMentionText, threadMentionText } from '../src/lib/chat-mentions.ts'
 import { latestProjectThread } from '../src/lib/project-drop.ts'
 
@@ -37,9 +37,9 @@ describe('project and thread mentions', () => {
 })
 
 describe('the thread a dropped project opens', () => {
-  const s = (id: string, workspaceId: string, at: number, extra: Partial<Session> = {}): Session =>
+  const s = (id: string, workspaceId: string, at: number, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the rule reads.
-    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId, items: [], loaded: true, ...extra }) as Session
+    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId, items: [], loaded: true, ...extra }) as ThreadRecord
   const workspaces = [
     { id: 'main', hostId: 'local', projectId: 'p' },
     { id: 'tree', hostId: 'local', projectId: 'p' },

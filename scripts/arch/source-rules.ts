@@ -170,6 +170,12 @@ function injectedCallbacks(file: SourceFile): string[] {
 const isDaemonConnection = (from: string, specifier: string) =>
   resolveSpecifier(from, specifier) === `${DESKTOP}daemon-connection`
 
+const isDaemonEvents = (from: string, specifier: string) => resolveSpecifier(from, specifier) === `${DESKTOP}daemon/events`
+/** The daemon layer: to-be apps/desktop/src/daemon/, today also daemon-connection.ts. */
+const DAEMON_LAYER = /^apps\/desktop\/src\/(daemon\/|daemon-connection\.ts$)/
+/** Event emitter packages, whose listeners are keyed by strings. */
+const EMITTER_PACKAGES = new Set(['events', 'node:events', 'mitt', 'eventemitter3', 'nanoevents', 'tiny-emitter'])
+
 export const SOURCE_RULES: SourceRule[] = [
   {
     name: 'R1-no-dynamic-import',
@@ -311,6 +317,59 @@ export const SOURCE_RULES: SourceRule[] = [
           }
         }
       }
+      return out
+    },
+  },
+  {
+    name: 'R11-publish-only-from-daemon',
+    severity: 'error',
+    comment:
+      'R11: only the daemon layer (apps/desktop/src/daemon/, today also daemon-connection.ts) publishes on the ' +
+      "daemon event bus. Elsewhere, subscribe with on() from daemon/events.ts; a change the window makes is a " +
+      "call to the owning feature's model or api, not an event. A namespace import or re-export counts too. " +
+      TIGHTENING,
+    applies: (path) => path.startsWith(DESKTOP) && !DAEMON_LAYER.test(path),
+    check: (file) => {
+      for (const node of file.ast.statements) {
+        if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) continue
+        const specifier = specifierText(node)
+        if (!specifier || !isDaemonEvents(file.path, specifier)) continue
+        if (ts.isExportDeclaration(node)) {
+          const names = node.exportClause && ts.isNamedExports(node.exportClause) ? node.exportClause.elements : null
+          if (!names || names.some((e) => (e.propertyName ?? e.name).text === 'publish')) return [file.path]
+          continue
+        }
+        const bindings = node.importClause?.namedBindings
+        if (bindings && ts.isNamespaceImport(bindings)) return [file.path]
+        if (bindings && ts.isNamedImports(bindings) && bindings.elements.some((e) => (e.propertyName ?? e.name).text === 'publish')) {
+          return [file.path]
+        }
+      }
+      return []
+    },
+  },
+  {
+    name: 'R11-one-daemon-event-bus',
+    severity: 'error',
+    comment:
+      'R11: the typed bus in apps/desktop/src/daemon/events.ts is the only event bus for what hosts tell the ' +
+      'window: no EventTarget, emitter package or string-keyed listener map beside it. Add the event to ' +
+      'DaemonEvents (its payload from the protocol types) and subscribe with on(). ' + TIGHTENING,
+    applies: (path) => path.startsWith(DESKTOP) && path !== `${DESKTOP}daemon/events.ts`,
+    check: (file) => {
+      const out: string[] = []
+      for (const node of importsOf(file)) {
+        const specifier = specifierText(node)
+        if (specifier && EMITTER_PACKAGES.has(specifier)) out.push(`${file.path}: imports ${specifier}`)
+      }
+      walk(file.ast, (node) => {
+        if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'EventTarget') {
+          out.push(`${file.path}: new EventTarget`)
+        }
+        if (ts.isHeritageClause(node) && node.types.some((t) => t.expression.getText(file.ast) === 'EventTarget')) {
+          out.push(`${file.path}: extends EventTarget`)
+        }
+      })
       return out
     },
   },
