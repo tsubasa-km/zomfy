@@ -283,6 +283,44 @@
     "severity": "error",
     "entries": []
   },
+  "R12-no-front-tab-context": {
+    "severity": "warn",
+    "entries": [
+      "apps/desktop/src/app/thread-navigation.ts",
+      "apps/desktop/src/components/WorkspaceTabs.tsx",
+      "apps/desktop/src/components/sidebar/ChatList.tsx",
+      "apps/desktop/src/components/tab-layout/PaneContext.tsx",
+      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
+      "apps/desktop/src/lib/pane-context.ts",
+      "apps/desktop/src/session-store.ts",
+      "apps/desktop/src/stores/tab-layout-store.ts"
+    ]
+  },
+  "R12-pane-tools-read-pane-project": {
+    "severity": "warn",
+    "entries": [
+      "apps/desktop/src/components/right-sidebar/session-panel/UsageLimitsSegment.tsx",
+      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
+      "apps/desktop/src/components/tab-layout/pane-split-commands.ts",
+      "apps/desktop/src/components/tab-layout/terminal-commands.tsx",
+      "apps/desktop/src/components/tab-layout/use-tab-keyboard.tsx",
+      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
+    ]
+  },
+  "R12-windows-not-fixed-to-a-folder": {
+    "severity": "warn",
+    "entries": [
+      "apps/desktop/src/components/WorkspaceWindow.tsx",
+      "apps/desktop/src/lib/window-role.ts",
+      "apps/desktop/src/session-store.ts"
+    ]
+  },
+  "R12-one-window-factory": {
+    "severity": "warn",
+    "entries": [
+      "apps/desktop/src/lib/dashboard-window.ts"
+    ]
+  },
   "R9-localStorage-only-in-persistence": {
     "severity": "warn",
     "entries": [

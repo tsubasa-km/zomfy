@@ -28,6 +28,30 @@ export interface SourceRule {
 const DESIGN = 'See docs/refactor/to-be/design.md section 6 and docs/decisions/refactor-enforcement.md.'
 const TIGHTENING = 'See docs/decisions/refactor-rule-tightening.md.'
 const DESKTOP = 'apps/desktop/src/'
+const PANES = 'See docs/decisions/projects-open-as-panes.md and docs/specs/project-panes.md.'
+
+/** R12: the front-tab rule that works out a pane's project and tab set, and its effect-synced copy. */
+const FRONT_TAB_CONTEXT = new Set([
+  'resolvePaneContext', 'usePaneSet', 'usePaneContext', 'paneTabSet', 'startTabSetOf', 'startTabSet', 'workspaceSet',
+  'NO_PROJECT_SET', 'setTabSetResolver', 'usePublishPaneWorkspace', 'useOpenPaneWorkspaces',
+])
+/** R12: the window's "current workspace", which a pane's tools must not read. */
+const WINDOW_WORKSPACE_READERS = new Set([
+  'activeWorkspaceId', 'sidebarWorkspaceId', 'focusedWorkspaceId', 'paneSidebarWorkspaceId', 'focusedPaneSidebarKey',
+])
+/** R12: where a pane's tools live (today and to-be). */
+const PANE_TOOLS = /^apps\/desktop\/src\/(components\/tab-layout|components\/right-sidebar|features\/layout)\//
+/** R12: the one module that makes windows (today, and the to-be one). */
+const WINDOW_FACTORY = /^apps\/desktop\/src\/(lib\/workspace-window\.ts|features\/layout\/windows(\.ts|\/))/
+
+/** Whether the file has an identifier (a name, a property name or a declaration) from `names`. */
+function hasIdentifier(file: SourceFile, names: Set<string>): boolean {
+  let found = false
+  walk(file.ast, (node) => {
+    if (!found && ts.isIdentifier(node) && names.has(node.text)) found = true
+  })
+  return found
+}
 
 /** The same store definition as .dependency-cruiser.cjs (without the extension). */
 const STORE = /^apps\/desktop\/src\/(session-store|stores\/(?!external-store$)[^/]+-store|features\/[^/]+\/model\/[^/]+-store)$/
@@ -371,6 +395,53 @@ export const SOURCE_RULES: SourceRule[] = [
         }
       })
       return out
+    },
+  },
+  {
+    name: 'R12-no-front-tab-context',
+    severity: 'warn',
+    comment:
+      "R12: a pane's project and the tabs it shows are never worked out from the tab in front (no sets, no " +
+      "resolvePaneContext, no copy of a pane's set kept in sync by an effect). Read the pane's own stored " +
+      "project through features/layout (usePane). What the pane's tools act on may follow a thread of the " +
+      "pane's project in front: that is the tools' folder, not the pane's project. " + PANES,
+    applies: (path) => path.startsWith(DESKTOP),
+    check: (file) => (hasIdentifier(file, FRONT_TAB_CONTEXT) ? [file.path] : []),
+  },
+  {
+    name: 'R12-pane-tools-read-pane-project',
+    severity: 'warn',
+    comment:
+      "R12: a pane's tools (header, +, pins, commands, right sidebar, pane commands) read the pane's own " +
+      "value (its project and tools' folder, from usePane), never the window's current workspace " +
+      "(activeWorkspaceId, sidebarWorkspaceId, focusedWorkspaceId and the like). A tab's own folder stays " +
+      "allowed for the tab and the drawer. " + PANES,
+    applies: (path) => PANE_TOOLS.test(path),
+    check: (file) => (hasIdentifier(file, WINDOW_WORKSPACE_READERS) ? [file.path] : []),
+  },
+  {
+    name: 'R12-windows-not-fixed-to-a-folder',
+    severity: 'warn',
+    comment:
+      'R12: a window is not fixed to one folder. Every window shows a split tree of project panes saved by ' +
+      'window id; do not read or pass a window workspace (WINDOW_WORKSPACE_ID). ' + PANES,
+    applies: (path) => path.startsWith(DESKTOP),
+    check: (file) => (hasIdentifier(file, new Set(['WINDOW_WORKSPACE_ID'])) ? [file.path] : []),
+  },
+  {
+    name: 'R12-one-window-factory',
+    severity: 'warn',
+    comment:
+      'R12: windows are made in one module (today lib/workspace-window.ts, to-be features/layout/windows), so ' +
+      "every window gets Zomfy's title bar and a saved layout. Call its function instead of new WebviewWindow. " +
+      PANES,
+    applies: (path) => path.startsWith(DESKTOP) && !WINDOW_FACTORY.test(path),
+    check: (file) => {
+      let found = false
+      walk(file.ast, (node) => {
+        if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'WebviewWindow') found = true
+      })
+      return found ? [file.path] : []
     },
   },
   {

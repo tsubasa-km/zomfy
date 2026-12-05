@@ -13,6 +13,34 @@
       "count": 9,
       "decision": "docs/decisions/refactor-rule-baselines.md",
       "reason": "The person approved today's 9 run-time callback slots as the first baseline, to be reduced by L13, L14 and later steps."
+    },
+    {
+      "rule": "R12-no-front-tab-context",
+      "initial": true,
+      "count": 8,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted R12 on 2026-12-05 (follow-up decisions) starting from the 8 files the project panes plan measured; it goes to 0 at plan leaf P9."
+    },
+    {
+      "rule": "R12-pane-tools-read-pane-project",
+      "initial": true,
+      "count": 6,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted R12 on 2026-12-05 (follow-up decisions) starting from the 6 files the project panes plan measured; it goes to 0 at plan leaf P4."
+    },
+    {
+      "rule": "R12-windows-not-fixed-to-a-folder",
+      "initial": true,
+      "count": 3,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted R12 on 2026-12-05 (follow-up decisions) starting from the 3 files the project panes plan measured; it goes to 0 at plan leaf W5."
+    },
+    {
+      "rule": "R12-one-window-factory",
+      "initial": true,
+      "count": 1,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted R12 on 2026-12-05 (follow-up decisions) starting from the 1 file the project panes plan measured; it goes to 0 at plan leaf W1."
     }
   ]
 }
