@@ -4,6 +4,7 @@ export {
   getThreads,
   getTranscript,
   isTranscriptLoaded,
+  projectOfThread,
   subscribeThreads,
   useThread,
   useThreads,

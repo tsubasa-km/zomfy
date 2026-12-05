@@ -465,7 +465,7 @@ export const SOURCE_RULES: SourceRule[] = [
     severity: 'warn',
     comment:
       "TP2: a thread's project (its host project, or the catalog project across hosts) comes only from the " +
-      'threads feature (`threadProject`), never worked out from its folder: no `projectOfSession` outside ' +
+      'threads feature (`projectOfThread`), never worked out from its folder: no `projectOfSession` outside ' +
       'features/threads/ (named, aliased, namespace or re-exported). A copy of the folder-to-project lookup ' +
       'elsewhere counts too. See docs/refactor/plan/thread-place.md and docs/decisions/projects-open-as-panes.md.',
     applies: (path) =>

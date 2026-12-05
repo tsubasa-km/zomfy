@@ -6,13 +6,15 @@
 // (lib/thread-overlay).
 
 import { useRef, useSyncExternalStore } from 'react'
-import { getState, subscribeStore, type StoreState } from '@/session-store'
+import { allWorkspaces, getState, subscribeStore, type StoreState } from '@/session-store'
+import type { ProjectRef } from '@/features/projects'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
 import { keepIfEqual } from '@/stores/external-store'
 import { getThreadsState, subscribeThreadRecords, type ThreadsState } from './threads-store'
 import { getTranscriptEntry, getTranscriptItems, subscribeTranscripts, useTranscriptLoadedFlag, useTranscriptSelection } from './transcript-store'
 import type { ThreadItem, ThreadRecord } from './types'
+import { projectOf } from './thread-project'
 
 // Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
 const shownThread = new WeakMap<ThreadRecord, { pending?: PendingSend; overlay?: ThreadOverlay; thread: ThreadRecord }>()
@@ -54,6 +56,14 @@ const subscribeThreadsAndSessionStore = subscribeAll(subscribeThreadRecords, sub
 /** Every thread this window knows, oldest first. */
 export function getThreads(): ThreadRecord[] {
   return threadsOf(getThreadsState())
+}
+
+/**
+ * The project `thread` belongs to, as a ProjectRef (its host project on its host); null for No project.
+ * The only way to a thread's project: never work it out from its folder (rule TP2).
+ */
+export function projectOfThread(thread: ThreadRecord): ProjectRef | null {
+  return projectOf(thread, allWorkspaces())
 }
 
 export function getThread(id: string): ThreadRecord | undefined {
