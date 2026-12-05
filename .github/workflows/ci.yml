@@ -35,9 +35,12 @@ jobs:
       # and the baselines may not go up against development (docs/refactor/rules.md).
       - name: Architecture rules
         run: bun run arch:check
+      # Four worker processes (the runner has four cores), the slowest files first from
+      # test-timings.json. Each file runs in a fresh global (--parallel implies --isolate).
+      # docs/research/test-suite-audit.md, "Parallel run".
       - name: Test the daemon
         working-directory: packages/daemon
-        run: bun test
+        run: bun test --parallel=4 --timings=test-timings.json
       - name: Test the desktop app
         working-directory: apps/desktop
         run: bun test

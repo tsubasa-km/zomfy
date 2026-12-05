@@ -9,8 +9,10 @@ import type { SessionRecord } from "./session-registry.ts";
 import { SplitCoordinator, type SplitCoordinatorDeps } from "./split-coordinator.ts";
 import { SplitStore } from "./split-store.ts";
 
-// Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
-setDefaultTimeout(30_000);
+// Real git on Windows takes seconds: a test here takes 3-10 s alone and up to 28 s in a parallel run
+// on a busy machine (docs/research/test-suite-audit.md), as repo-layout's and worktree-cleanup's do.
+// bun 1.4 resets the preload's default for each file.
+setDefaultTimeout(60_000);
 
 // The coordinator against real git worktrees, with chats and turns faked: who may split, one split
 // per folder, holding the folder while merging, the report turn, stops, restarts and tidying up.
@@ -139,8 +141,8 @@ async function until(check: () => boolean | Promise<boolean>): Promise<void> {
 
 /** Waits until the report turn has started (or the time is up). */
 async function reported(): Promise<string> {
-  // Up to 20 s: real merges on a busy Windows machine can take more than the 4 s this once allowed.
-  for (let i = 0; i < 2000 && turns.length === 0; i++) await Bun.sleep(10);
+  // However long real merges take on a busy machine; the test's timeout bounds the wait.
+  await until(() => turns.length > 0);
   return turns[0]?.text ?? "";
 }
 

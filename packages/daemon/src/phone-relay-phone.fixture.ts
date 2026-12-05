@@ -42,7 +42,7 @@ export class TestPhone {
   async connect(pairing = false): Promise<void> {
     this.ws = new WebSocket(`${this.url.replace(/^http/, "ws")}/v1/device/${this.hostId}/ws`);
     await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`no host-online; closed ${JSON.stringify(this.closed)}`)), 3000);
+      const timer = setTimeout(() => reject(new Error(`no host-online; closed ${JSON.stringify(this.closed)}`)), 20_000);
       // A socket the relay closes before the host is online fails the connect at once, with its code.
       this.ws.onclose = (event) => {
         this.closed = { code: event.code, reason: event.reason };
@@ -109,7 +109,7 @@ export class TestPhone {
   }
 
   async waitChannel(): Promise<void> {
-    await eventually(() => this.channel !== null, 3000, "the channel");
+    await eventually(() => this.channel !== null, "the channel");
   }
 
   async auth(deviceId: string): Promise<PhoneChannelAnswer> {
@@ -117,7 +117,7 @@ export class TestPhone {
     const before = this.answers.length;
     const proof = toBase64Url(await this.keys.sign(phoneDeviceProofMessage("auth", this.channel!.transcriptHash)));
     this.send(JSON.stringify({ type: "auth", deviceId, proof }));
-    await eventually(() => this.answers.length > before || this.closed !== null, 3000, "the auth answer");
+    await eventually(() => this.answers.length > before || this.closed !== null, "the auth answer");
     return this.answers[before] as PhoneChannelAnswer;
   }
 
@@ -125,10 +125,11 @@ export class TestPhone {
     const id = this.nextId++;
     const answer = new Promise<Record<string, unknown>>((resolve) => this.pending.set(id, resolve));
     this.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
-    return await Promise.race([answer, Bun.sleep(3000).then(() => Promise.reject(new Error(`${method} got no answer`)))]);
+    return await Promise.race([answer, Bun.sleep(20_000).then(() => Promise.reject(new Error(`${method} got no answer`)))]);
   }
 
-  async waitClosed(ms = 2000) {
+  /** Waits for the socket to close; pass `ms` where closing within it is what the test checks. */
+  async waitClosed(ms = 20_000) {
     await eventually(() => this.closed !== null, ms, "the phone socket to close");
     return this.closed!;
   }

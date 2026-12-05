@@ -159,6 +159,82 @@ one per test; the per-test setup floor fell from about 2 s to 0.4 s. The full `b
 changes: 367 s, 680 passed, 8 skipped (the wrangler file), 0 failed, against 726 s with 4 failures
 before; both on a busy machine, so only the side-by-side table above is a like-for-like comparison.
 
+# Parallel run
+
+Tried on branch `test/parallel-daemon-tests` (2026-12-04), at the person's request. bun 1.4.4's
+`bun test --parallel=<N>` runs the files in N worker processes, each file in a fresh global
+(`--parallel` implies `--isolate`); `--timings=<file>` starts the slowest files first and
+`--update-timings` writes the file. On that branch CI runs the daemon with
+`bun test --parallel=4 --timings=test-timings.json` (the runner has four cores); development still
+runs `bun test`.
+
+A side effect: under `--parallel` the preload runs for every file, so its 30 s default reaches every
+file (checked with three copies of a 7 s test, all passed). Cause 1 above does not apply there.
+
+## Results
+
+| Where | Run | Wall time | Failures |
+|---|---|---|---|
+| CI, development, serial `bun test` | the seven latest successful runs (2026-12-03 to 04) | 151–204 s, median 180 s (daemon step) | 0 |
+| CI, this branch, `--parallel=4` | 1st | 68 s | 1: protocol-stream (below) |
+| CI, this branch, `--parallel=4` | 2nd (re-run) | 71 s | 0 |
+| CI, this branch with the race fix from development, `--parallel=4` | 3rd and 4th (2026-12-04) | 69 s, 56 s | 0 |
+| local, serial `bun test` | same session as the runs below | 411 s | 0 |
+| local, `--parallel=4` | 1 (no timings file) | 215 s | 0 |
+| local, `--parallel=4` | 2 (writing timings) | 167 s | 0 |
+| local, `--parallel=4` | 3 (busy: the other workers) | 272 s | 4 (below) |
+| local, `--parallel=4` | 4 (busy: the relay suite run twice alongside) | 285 s | 1 (below) |
+| local, `--parallel=4` | 5 (after the fixes) | 199 s | 0 |
+
+The local machine has 14 cores and was shared with two other agents throughout, so local times swing
+widely; CI is the cleaner comparison: 180 s → about 70 s for the daemon step.
+
+## Failures in parallel, and their causes
+
+None came from tests sharing ports, folders, env or cwd: every test makes its own temp folder, and
+the fake servers listen on port 0. All came from timing under the extra load:
+
+| Test | Run | Cause | Fixed |
+|---|---|---|---|
+| `bot-service` › a send waits for the person's own turn | local 4 | `eventually(…, 5000)`: a bot reply took over 5 s under load. The 2–5 s bounds in `eventually()` and the test phone were never the behaviour under test | yes: `eventually()` waits up to 20 s by default, only to name a hang; the two deadlines that are the behaviour (a revoke closes within 1 s) keep their bound |
+| `split-coordinator` › says where each part is; `split-work` › what a helper staged itself… | local 3 | real git under 4 workers: up to 28 s per test (3–10 s alone), over the 30 s timeout | yes: 60 s for the two files, as `repo-layout` and `worktree-cleanup` already had; `reported()` waits on its condition, not a 20 s capped poll |
+| `harness-home` › copies and marks…, › migrates on start… | local 3 (once in 7 parallel runs; 0 of 8 alone) | synchronous `renameSync` of a folder just written: the OS held it for up to 4.8 s with four processes writing (measured with a probe script; bun itself throws EPERM within 150 ms on a held handle, and Defender's real-time scan is off here, so it is something else on this machine watching new files). The tests are synchronous, so they blocked 60 s past their timeout | no: nothing is shared between tests, and the check is the real rename. The product does the same rename at daemon start, so a start can stall the same way |
+| protocol-stream (characterization) › prompt and stream, › title | CI 1st | **a real ordering race in the daemon.** `emit()` (`harness-agent.ts`) appends each agent update to the transcript on disk (`sessions.record`) before broadcasting it, while the `session/prompt` reply goes out as soon as the agent answers. On a normal disk the reply therefore goes out while the last chunk is still being written, and the suite's `stream` part pins that: reply, then the last `agent_message_chunk`. A busy disk let the chunk through first and flipped it. (The first version of this table had the direction the wrong way round.) | decided: fixed in the daemon on `fix/prompt-response-after-last-update` (below) |
+
+## Recommendation
+
+Parallel runs cut CI's daemon step from about 3 minutes to about 70 seconds, with nothing skipped and
+no check weakened. Before development adopts it, the protocol-stream race needs a decision, because
+the extra load makes it show up in CI (1 of 2 runs) where it was latent before:
+
+1. Fix the daemon: a session's `session/prompt` reply waits for that session's pending `emit()`s, so a
+   client never hears the turn ended before its last chunk.
+2. Or decide that the order is not behaviour and have the suite's owner leave the agent's chunks out
+   of `stream`'s order against the replies, as `order` already does.
+
+Running protocol-stream outside the parallel pool would hide the race, not fix it.
+
+Decided 2026-12-04: option 1, on branch `fix/prompt-response-after-last-update`
+([spec](../specs/turn-reply-after-its-updates.md)). The baseline pinned the old order, so its
+snapshot changes with the fix (each of the seven prompt replies moves after the turn's last chunk;
+`order` and `broadcasts` stay); that snapshot update waits for the person's agreement. This branch
+stays unmerged until the fix is in development.
+
+## Product issue: renaming the legacy home can stall the daemon's start
+
+`migrateLegacyHome` (`harness-home.ts`) moves `~/.acp-harness` to `~/.zomfy` with a synchronous
+`renameSync` at daemon start, retrying five times with 200 ms synchronous sleeps, then copies.
+Measured on the development machine (Windows 11, Defender's real-time scan off) with a probe that
+writes a small folder and renames it at once, four processes in parallel, 60 rounds each: the worst
+rename took 1.8–4.8 s per process, while a failing rename (missing parent) took at most 63 ms and
+`cpSync` at most 90 ms. bun itself throws EPERM within about 150 ms on a folder whose file it holds
+open, so the wait is in the OS (something on the machine that watches newly written files). In the
+parallel test run the two migration tests blocked for 60 s. At daemon start the same call is
+synchronous, so a stall there freezes the whole daemon before it listens; a folder written long
+before the start is less likely to be held, which is the usual case. Not fixed: the person decided
+to note it for now. Possible fixes: the asynchronous `rename` with a bounded retry, or copying
+straight away when the rename does not succeed within a short time.
+
 # Fast and full sets
 
 Implemented (no decision needed): `bun run test:fast` in `packages/daemon` runs `bun test` without the
@@ -170,11 +246,7 @@ files listed in `packages/daemon/slow-tests.txt`, each with its reason. They are
 
 Proposed, for the person to decide:
 
-1. **Run files in parallel.** bun 1.4.4 has `bun test --parallel=<N>`, each worker a process of its
-   own (`--isolate`), and `--timings` to start the slowest files first. The daemon suite is dominated
-   by waiting on git processes, not CPU, so four workers should take it from ~6 min towards the
-   slowest file (~1.5 min). Needs a trial run to find tests that share fixed ports, folders or env.
-   It would change what CI runs and how much CPU a local run takes.
+1. **Run files in parallel.** Tried: see [Parallel run](#parallel-run).
 2. **Make `test:fast` the documented local default** in AGENTS.md ("before you say the work is done"
    stays the full set), and keep CI on the full set.
 3. **Pass `--timeout 30000` in CI and a `test` script** instead of per-file `setDefaultTimeout`, if
