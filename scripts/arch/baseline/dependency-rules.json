@@ -297,7 +297,6 @@
   "R12-pane-tools-read-pane-project": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/components/right-sidebar/session-panel/UsageLimitsSegment.tsx",
       "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
       "apps/desktop/src/components/tab-layout/pane-split-commands.ts",
       "apps/desktop/src/components/tab-layout/terminal-commands.tsx",
