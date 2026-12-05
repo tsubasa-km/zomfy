@@ -65,7 +65,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
 | R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
 | R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
-| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **37** files (may not grow); exceptions: 0 |
+| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **33** files (may not grow); exceptions: 0 |
 
 The exact entries are in the baseline files. `bun run arch:check` prints the current count next to the
 baseline for every rule.
@@ -211,7 +211,7 @@ Measured at 7228b398.
 
 | # | Rule (name in the output) | Checks | Where | Baseline |
 |---|---|---|---|---|
-| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **22** files (was 43 when accepted) |
+| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **20** files (was 43 when accepted) |
 | TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
 | TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
 

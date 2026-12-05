@@ -16,13 +16,12 @@ import { sendPrompt } from '@/app/thread-actions'
 import {
   allProjects,
   allWorkspaces,
-  floatingWorkspaceId,
   getState
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { getThread, getThreads, getTranscript, workspaceStatus, projectOfThread, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
+import { getThread, getThreads, getTranscript, projectOfThread, placeOfThread, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
-import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
+import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { validateWorkflow } from '@/components/workflows/workflow-model'
@@ -31,6 +30,7 @@ import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMent
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
+import { hostConnected, listHosts, listSessions, listWorkspaces, pendingApprovalsOf, sessionSummary, statusOf } from './session-listing'
 
 // Runs the manager agent's tool calls in this window, which is linked to every host. Status is
 // the hosts' (broadcast into the session store); this file only reads it and presents it, and a
@@ -120,12 +120,12 @@ async function askRequester(callerSessionId: string, question: string): Promise<
     const reply = await harnessRequest(
       HARNESS_METHODS.sessionConsultLead,
       { leadSessionId: requester.id, from: `"${session.title}" (session ${session.id})`, question },
-      requester.hostId
+      placeOfThread(requester).hostId
     )
     if ('answer' in reply) return { answeredBy: 'starting chat', answer: reply.answer }
     forPerson = reply.escalate
   }
-  const person = await harnessRequest(HARNESS_METHODS.workflowRunAskPerson, { sessionId: session.id, question: forPerson }, session.hostId)
+  const person = await harnessRequest(HARNESS_METHODS.workflowRunAskPerson, { sessionId: session.id, question: forPerson }, placeOfThread(session).hostId)
   if (person.answer !== null) return { answeredBy: 'person', answer: person.answer }
   return {
     answeredBy: null,
@@ -138,7 +138,7 @@ async function askRequester(callerSessionId: string, question: string): Promise<
 async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> {
   const project = projectOfThread(session)
   if (!project) return null
-  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.projectId }, session.hostId).catch(() => [])
+  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.projectId }, project.hostId).catch(() => [])
   const run = runs.find((r) => (r.status === 'running' || r.status === 'waiting') && r.steps.some((s) => s.sessionIds.includes(session.id)))
   const origin = run?.originSessionId ? getThread(run.originSessionId) : undefined
   return origin && origin.id !== session.id && (origin.agent ?? 'claude') === 'claude' && !origin.localOnly ? origin : null
@@ -236,7 +236,7 @@ async function runWorkflow(callerSessionId: string, workflowId: string, task: st
   const run = await harnessRequest(
     HARNESS_METHODS.workflowRunStart,
     // The card goes in the caller's chat when that chat lives on the run's host.
-    { projectId, workflowId, task, ...(caller.hostId === hostId ? { originSessionId: caller.id } : {}) },
+    { projectId, workflowId, task, ...(placeOfThread(caller).hostId === hostId ? { originSessionId: caller.id } : {}) },
     hostId
   )
   upsertWorkflowRun(hostId, run)
@@ -288,92 +288,6 @@ async function actOnRun(callerSessionId: string, runId: string, action: 'answer'
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
-function hostConnected(hostId: HostId): boolean {
-  return getState().hosts[hostId]?.connection.kind === 'connected'
-}
-
-function statusOf(session: ThreadRecord): ManagedSessionStatus {
-  return hostConnected(session.hostId) ? session.status : 'unverifiable'
-}
-
-function listHosts(): unknown {
-  return Object.values(getState().hosts).map((h) => ({
-    hostId: h.id,
-    label: h.label,
-    connection: h.connection.kind,
-    ...(h.connection.kind === 'offline'
-      ? { reason: h.connection.reason, daemon: h.connection.daemon ?? 'unverifiable' }
-      : {})
-  }))
-}
-
-function listWorkspaces(hostId?: string): unknown {
-  const threads = getThreads()
-  const workspaces = allWorkspaces().filter((w) => !hostId || w.hostId === hostId)
-  const floating = floatingWorkspaceId()
-  const describe = (w: (typeof workspaces)[number]) => {
-    const sessions = threads.filter((s) => s.workspaceId === w.id)
-    return {
-      workspaceId: w.id,
-      name: w.displayName ?? w.name,
-      path: w.path,
-      branch: w.branch,
-      isPrimary: w.isPrimary,
-      // A thread's folder of repositories: each one's place, and whether it is a worktree, checkout or read-only link.
-      ...(w.layout ? { layout: { root: w.layout.root, repos: w.layout.repos.map((r) => ({ repo: r.path, folder: r.folder, mode: r.mode, branch: r.branch })) } } : {}),
-      sessions: sessions.length,
-      status: hostConnected(w.hostId) ? workspaceStatus(sessions) : 'unverifiable'
-    }
-  }
-  return {
-    projects: allProjects()
-      .filter((p) => !hostId || p.hostId === hostId)
-      .map((p) => ({
-        projectId: p.id,
-        hostId: p.hostId,
-        name: projectLabel(p),
-        kind: p.kind,
-        path: p.path,
-        ...(p.repos?.length ? { repos: ['.', ...p.repos.map((r) => r.path)], startRepo: p.startRepo ?? '.' } : {}),
-        // The same project on other hosts (Add Workspace on Another Host); its workspaces are this project's too.
-        linkedWith: catalogEntryOf({ hostId: p.hostId, projectId: p.id })
-          .locations.filter((m) => m.hostId !== p.hostId || m.projectId !== p.id),
-        workspaces: workspaces.filter((w) => w.projectId === p.id && w.hostId === p.hostId).map(describe)
-      })),
-    floatingWorkspace: workspaces.filter((w) => w.id === floating).map(describe)[0] ?? null
-  }
-}
-
-function sessionSummary(s: ThreadRecord, callerSessionId: string): Record<string, unknown> {
-  const state = getState()
-  const workspace = allWorkspaces().find((w) => w.id === s.workspaceId)
-  const project = allProjects().find((p) => p.id === workspace?.projectId)
-  return {
-    sessionId: s.id,
-    title: s.title,
-    agent: s.agent ?? 'claude',
-    ...(s.role ? { role: s.role } : {}),
-    hostId: s.hostId,
-    workspaceId: s.workspaceId,
-    workspace: workspace ? (workspace.displayName ?? workspace.name) : null,
-    project: project ? projectLabel(project) : null,
-    status: statusOf(s),
-    ...(s.turnStartedAt ? { workingForSeconds: Math.round((Date.now() - s.turnStartedAt) / 1000) } : {}),
-    unseenResult: Boolean(state.unread[s.id]),
-    pendingApprovals: pendingApprovalsOf(getTranscript(s.id)).length,
-    ...(s.id === callerSessionId ? { isYou: true } : {})
-  }
-}
-
-function listSessions(args: Record<string, unknown>, callerSessionId: string): unknown {
-  const hostId = optString(args, 'hostId')
-  const workspaceId = optString(args, 'workspaceId')
-  const status = optString(args, 'status')
-  return getThreads().filter((s) => (!hostId || s.hostId === hostId) && (!workspaceId || s.workspaceId === workspaceId))
-    .filter((s) => !status || statusOf(s) === status)
-    .map((s) => sessionSummary(s, callerSessionId))
-}
-
 function requireSession(sessionId: string): ThreadRecord {
   const session = getThread(sessionId)
   if (!session) throw new ToolError(`Unknown session ${sessionId}; use list_sessions for ids.`)
@@ -381,8 +295,8 @@ function requireSession(sessionId: string): ThreadRecord {
 }
 
 function requireReachable(session: ThreadRecord): void {
-  if (!hostConnected(session.hostId)) {
-    throw new ToolError(`${session.hostId} is out of contact, so this session is unverifiable (it may still be running). Try again later.`)
+  if (!hostConnected(placeOfThread(session).hostId)) {
+    throw new ToolError(`${placeOfThread(session).hostId} is out of contact, so this session is unverifiable (it may still be running). Try again later.`)
   }
 }
 
@@ -415,10 +329,6 @@ function describeItem(item: ThreadItem): unknown[] {
   }
 }
 
-function pendingApprovalsOf(items: ThreadItem[]): Extract<ThreadItem, { kind: 'permission' }>[] {
-  return items.filter((i): i is Extract<ThreadItem, { kind: 'permission' }> => i.kind === 'permission' && !i.chosen)
-}
-
 function listApprovals(sessionId?: string): unknown {
   return getThreads().filter((s) => !sessionId || s.id === sessionId)
     .flatMap((s) =>
@@ -426,7 +336,7 @@ function listApprovals(sessionId?: string): unknown {
         requestId: p.requestId,
         sessionId: s.id,
         session: s.title,
-        hostId: s.hostId,
+        hostId: placeOfThread(s).hostId,
         title: p.title,
         input: p.input === undefined || p.input === null ? null : clip(JSON.stringify(p.input), 800),
         options: p.options.map((o) => ({ optionId: o.optionId, name: o.name, kind: o.kind }))
@@ -508,17 +418,17 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
     const projectId = reqString(fields, 'projectId')
     const project = allProjects().find((p) => p.id === projectId)
     if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
-    if (project.hostId !== session.hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
+    if (project.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
     if (project.kind !== 'git') throw new ToolError("Folder projects have no worktrees; move to the project's workspace instead.")
     workspaceId = (await harnessRequest(HARNESS_METHODS.workspaceCreate, { projectId, name: reqString(fields, 'name') }, project.hostId)).id
   } else if (workspaceId) {
     const target = allWorkspaces(getState()).find((w) => w.id === workspaceId)
-    if (target && target.hostId !== session.hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
+    if (target && target.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
   }
   const result = await harnessRequest(
     HARNESS_METHODS.sessionMove,
     { sessionId: session.id, ...(workspaceId ? { workspaceId } : { folder }) },
-    session.hostId
+    placeOfThread(session).hostId
   )
   return {
     workspaceId: result.workspaceId,
@@ -598,8 +508,8 @@ function answerApproval(requestId: string, optionId: string): unknown {
 async function forward(text: string, sessionId: string | undefined, workspaceId: string | undefined, callerSessionId: string): Promise<unknown> {
   const threads = getThreads()
   const target = sessionId ? threads.find((s) => s.id === sessionId) : undefined
-  const workspace = allWorkspaces().find((w) => w.id === (workspaceId ?? target?.workspaceId))
-  const hostId = target?.hostId ?? workspace?.hostId
+  const workspace = allWorkspaces().find((w) => w.id === (workspaceId ?? (target && placeOfThread(target).folderId)))
+  const hostId = (target && placeOfThread(target).hostId) ?? workspace?.hostId
   const link: TodoLink | undefined = hostId
     ? { hostId, ...(workspace ? { workspaceId: workspace.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined

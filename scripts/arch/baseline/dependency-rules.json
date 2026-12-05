@@ -378,8 +378,6 @@
       "apps/desktop/src/lib/chat-attachments.ts",
       "apps/desktop/src/lib/new-window-target.ts",
       "apps/desktop/src/lib/project-drop.ts",
-      "apps/desktop/src/manager/manager-tool-runner.ts",
-      "apps/desktop/src/manager/open-manager.ts",
       "apps/desktop/src/session-store.ts"
     ]
   }
