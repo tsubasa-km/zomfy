@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { isTauri } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
-import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectRepo } from '@zomfy/protocol'
+import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
@@ -11,6 +11,7 @@ import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { BundledSkillsSettings } from '@/components/sidebar/BundledSkillsSettings'
 import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { ProjectReposField } from '@/components/sidebar/ProjectRepos'
+import { ProjectClaudeChromeField, ProjectThreadDefaultsEditor, type ClaudeChromeSetting } from '@/components/sidebar/ProjectAgentSettings'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -18,7 +19,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-import { useSaveState } from '@/lib/use-save-state'
+import { sameFormValue, useSaveState } from '@/lib/use-save-state'
 import { t } from '@/i18n/i18n'
 
 // Orca's repository settings pane: display name, default base branch, worktree location and the
@@ -41,7 +42,8 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [agentSplitWork, setAgentSplitWork] = useState(true)
   const [mergeTarget, setMergeTarget] = useState('')
   const [cleanupMode, setCleanupMode] = useState<'host' | 'on' | 'off'>('host')
-  const [claudeChrome, setClaudeChrome] = useState<'host' | 'on' | 'off'>('host')
+  const [claudeChrome, setClaudeChrome] = useState<ClaudeChromeSetting>('host')
+  const [threadDefaults, setThreadDefaults] = useState<ProjectThreadDefaults>({})
   const [branches, setBranches] = useState<BranchList | null>(null)
   const [hooks, setHooks] = useState<ProjectHookInfo | null>(null)
   const [account, setAccount] = useState<HostingAccountRef | null>(null)
@@ -56,7 +58,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
 
   // What the project has saved, as the form holds it: Save is offered only when the form differs.
   const saved = formOf(project)
-  const form: ProjectForm = { folder, displayName, baseRef, worktreeRoot, setup, archive, finishWith, agentWorkflows, agentSplitWork, mergeTarget, cleanupMode, claudeChrome, account, repos, startRepo }
+  const form: ProjectForm = { folder, displayName, baseRef, worktreeRoot, setup, archive, finishWith, agentWorkflows, agentSplitWork, mergeTarget, cleanupMode, claudeChrome, threadDefaults, account, repos, startRepo }
   const { dirty, saving, save: submit } = useSaveState(saved, form, save)
 
   useEffect(() => {
@@ -73,6 +75,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setMergeTarget(saved.mergeTarget)
     setCleanupMode(saved.cleanupMode)
     setClaudeChrome(saved.claudeChrome)
+    setThreadDefaults(saved.threadDefaults)
     setError(null)
     setBranches(null)
     setHooks(null)
@@ -135,6 +138,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
             ...(shared ? {} : { displayName: ownName ? '' : displayName }),
             agentWorkflows,
             claudeChrome: claudeChrome === 'host' ? null : claudeChrome === 'on',
+            ...(!sameFormValue(threadDefaults, saved.threadDefaults) ? { threadDefaults } : {}),
             ...(sameRepos(repos, saved.repos) && startRepo === saved.startRepo
               ? {}
               : { repos: repos.map((r) => ({ path: r.path, kind: r.kind, ...(r.setup?.trim() ? { setup: r.setup.trim() } : {}) })), startRepo: startRepo === '.' ? null : startRepo }),
@@ -172,7 +176,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
           <DialogDescription className="break-all">{project?.path}</DialogDescription>
         </DialogHeader>
         <form
-          // Two columns from sm up: related settings side by side; the folder, skills and buttons span both.
+          // Two columns from sm up: related settings side by side, with full-width sections and actions.
           className="grid min-h-0 grid-cols-1 content-start gap-x-6 gap-y-4 overflow-y-auto px-0.5 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault()
@@ -192,6 +196,8 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
               )}
             </div>
           </div>
+          {project && <ProjectThreadDefaultsEditor key={`${project.hostId}/${project.id}`} project={project}
+            defaults={threadDefaults} onChange={setThreadDefaults} />}
           <div className="space-y-1.5 sm:col-span-2">
             <Label className={fieldLabel}>{t('Repositories')}</Label>
             <ProjectReposField
@@ -373,35 +379,23 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
               />
             )}
           </div>
-          <div className="space-y-1.5" data-project-claude-chrome={claudeChrome}>
-            <Label htmlFor="project-claude-chrome" className={fieldLabel}>
-              {t('Claude in Chrome')}
-            </Label>
-            <Select value={claudeChrome} onValueChange={(value) => setClaudeChrome(value as 'host' | 'on' | 'off')}>
-              <SelectTrigger id="project-claude-chrome" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="host">{t('Use the host’s setting (Settings › Agents › Claude)')}</SelectItem>
-                <SelectItem value="on">{t('On for this project')}</SelectItem>
-                <SelectItem value="off">{t('Off for this project')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          <ProjectClaudeChromeField value={claudeChrome} onChange={setClaudeChrome} />
           {isGit && project && (
             <div className="sm:col-span-2">
               <BundledSkillsSettings project={project} />
             </div>
           )}
-          {error && <p className="text-sm break-words text-destructive sm:col-span-2">{error}</p>}
-          <DialogFooter className="sm:col-span-2">
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t('Cancel')}
-            </Button>
-            <Button type="submit" disabled={!dirty || saving} title={dirty ? undefined : t('Nothing has changed')} data-project-settings-save>
-              {saving ? t('Saving…') : t('Save')}
-            </Button>
-          </DialogFooter>
+          <div className="sticky bottom-0 z-10 bg-background pt-3 sm:col-span-2">
+            {error && <p className="mb-2 text-sm break-words text-destructive">{error}</p>}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={onClose}>
+                {t('Cancel')}
+              </Button>
+              <Button type="submit" disabled={!dirty || saving} title={dirty ? undefined : t('Nothing has changed')} data-project-settings-save>
+                {saving ? t('Saving…') : t('Save')}
+              </Button>
+            </DialogFooter>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
@@ -420,7 +414,8 @@ type ProjectForm = {
   agentSplitWork: boolean
   mergeTarget: string
   cleanupMode: 'host' | 'on' | 'off'
-  claudeChrome: 'host' | 'on' | 'off'
+  claudeChrome: ClaudeChromeSetting
+  threadDefaults: ProjectThreadDefaults
   account: HostingAccountRef | null
   repos: ProjectRepo[]
   startRepo: string
@@ -445,6 +440,7 @@ function formOf(project: HostedProject | null): ProjectForm {
     mergeTarget: project?.mergeTarget ?? '',
     cleanupMode: project?.cleanup?.deleteMerged === undefined ? 'host' : project.cleanup.deleteMerged ? 'on' : 'off',
     claudeChrome: project?.claudeChrome === undefined ? 'host' : project.claudeChrome ? 'on' : 'off',
+    threadDefaults: project?.threadDefaults ?? {},
     account: project?.hostingAccount ?? null,
     repos: project?.repos ?? [],
     startRepo: project?.startRepo ?? '.'

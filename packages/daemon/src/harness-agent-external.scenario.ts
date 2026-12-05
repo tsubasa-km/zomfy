@@ -2,8 +2,10 @@ import { afterAll, beforeAll, expect, mock, test } from 'bun:test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_METHODS, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type SessionInfo } from '@zomfy/protocol'
+import type { Options, query, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
+import { HARNESS_METHODS, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type ProjectThreadCatalog, type SessionInfo } from '@zomfy/protocol'
 import * as launchSpecs from './chat-agent-launch-specs.ts'
+import * as claudeCatalog from './claude-catalog.ts'
 import { git } from './git-cli.ts'
 
 // harness-agent's prompt() with Codex over ACP and Direct, and another ACP agent, run as fake
@@ -25,13 +27,21 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
       ? [process.execPath, join(import.meta.dir, 'codex-fork.fixture.ts'), connection, forkHistory]
       : [process.execPath, join(import.meta.dir, agent === 'codex' && connection === 'app-server' ? 'codex-app-server.fixture.ts' : 'acp-fake-agent.fixture.ts')],
     // Codex offers codex-acp's modes; the other agent (Goose here) offers none.
-    env: agent === 'codex' ? { FAKE_ACP_CODEX_MODES: '1' } : {},
+    env: agent === 'codex' ? { FAKE_ACP_CODEX_MODES: '1', FAKE_ACP_CODEX_MODELS: '1' } : {},
     display: 'fake',
     ...(agent === 'codex' ? { codexConnection: connection } : {})
   })
 }))
+mock.module('./claude-catalog.ts', () => ({
+  ...claudeCatalog,
+  claudeProjectModels: async () => [
+    { value: 'default', displayName: 'Default', description: '', efforts: ['low'], supportsAutoMode: true },
+    { value: 'test-claude', displayName: 'Test Claude', description: '', efforts: ['medium', 'high'] }
+  ]
+}))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
+const { releaseFinishedTurn, useQueryForTests } = await import('./claude-turn.ts')
 const { WorkspaceManager } = await import('./workspace-manager.ts')
 const { SessionRegistry } = await import('./session-registry.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
@@ -214,6 +224,72 @@ test('an ACP adapter without fork support leaves the source open and creates no 
   expect(sessions.all()).toHaveLength(count)
   expect((await say(id, 'still here')).said).toBe('echo: still here')
 }, 15_000)
+test('a new Claude turn launches with the project defaults and validates the permission mode', async () => {
+  const project = workspaces.requireWorkspace(second).project
+  const patch = (threadDefaults: typeof project.threadDefaults | null) =>
+    request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults } })
+  let launchOptions: Options | undefined
+  useQueryForTests(((params: Parameters<typeof query>[0]) => {
+    launchOptions = params.options
+    async function* messages(): AsyncGenerator<SDKMessage> {
+      yield { type: 'system', subtype: 'init', session_id: 'test-claude-session', slash_commands: [], permissionMode: 'default' } as unknown as SDKMessage
+      yield { type: 'result', subtype: 'success', result: 'ok', is_error: false, usage: {}, total_cost_usd: 0, modelUsage: {} } as SDKMessage
+    }
+    return Object.assign(messages(), { getContextUsage: async () => { throw new Error('Not provided by the fixture') } })
+  }) as unknown as typeof query)
+  try {
+    await patch({ claude: { model: 'test-claude', effort: 'high' } })
+    await expect(request(HARNESS_METHODS.sessionCreate, { workspaceId: second, permissionMode: 'auto' })).rejects.toThrow(/does not support Auto/)
+    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId: second, permissionMode: 'default' })
+    expect((await say(id, 'start with the project defaults')).stopReason).toBe('end_turn')
+    expect(launchOptions).toMatchObject({ model: 'test-claude', effort: 'high', permissionMode: 'default' })
+    await releaseFinishedTurn(id)
+  } finally {
+    useQueryForTests(null)
+    await patch(null)
+  }
+}, 15_000)
+
+test('project defaults apply to the first Codex turn through ACP and Direct', async () => {
+  const project = workspaces.requireWorkspace(first).project
+  const defaults = { codex: { model: 'second-model', effort: 'high' }, claude: { model: null, effort: 'medium' } }
+  await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: defaults } })
+  const saved = new WorkspaceManager(join(home, 'state.json'))
+  await saved.load()
+  expect(saved.requireWorkspace(first).project.threadDefaults).toEqual(defaults)
+
+  for (const path of ['acp', 'app-server'] as const) {
+    connection = path
+    const catalog = await request<ProjectThreadCatalog>(HARNESS_METHODS.projectThreadCatalog, {
+      projectId: project.id, agent: 'codex', model: 'second-model'
+    })
+    expect(catalog.efforts.map(({ value }) => value)).toEqual(['medium', 'high'])
+    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId: first, agent: 'codex' })
+    if (connection === 'acp') {
+      expect(await say(id, 'model settings')).toEqual({ stopReason: 'end_turn', said: 'second-model · high' })
+    } else {
+      expect(JSON.parse((await say(id, 'params')).said).turn).toMatchObject({ model: 'second-model', effort: 'high' })
+    }
+    const explicit = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, {
+      workspaceId: first, agent: 'codex', threadOptions: { model: null, effort: null }
+    })
+    if (connection === 'acp') {
+      expect((await say(explicit.id, 'model settings')).said).toBe('test-model · low')
+    } else {
+      const { turn } = JSON.parse((await say(explicit.id, 'params')).said)
+      expect(turn.model).toBeUndefined()
+      expect(turn.effort).toBeUndefined()
+    }
+  }
+
+  const count = sessions.all().length
+  await expect(request(HARNESS_METHODS.sessionCreate, {
+    workspaceId: first, agent: 'codex', threadOptions: { model: 'second-model', effort: 'low' }
+  })).rejects.toThrow(/does not offer effort/)
+  expect(sessions.all()).toHaveLength(count)
+  await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: null } })
+  expect(workspaces.requireWorkspace(first).project.threadDefaults).toBeUndefined()
+}, 30_000)
 
 test('Codex over ACP starts in the chat’s mode and follows a change to plan', async () => {
   connection = 'acp'

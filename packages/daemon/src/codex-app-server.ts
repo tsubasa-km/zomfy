@@ -36,6 +36,7 @@ export interface CodexOpenSettings {
   mode?: string
   collaboration?: string
   developerInstructions?: string | null
+  ephemeral?: boolean
 }
 
 interface TurnResult {
@@ -122,7 +123,7 @@ export class CodexAppServer {
     }
     const opened = await this.rpc.request(
       previous ? 'thread/resume' : 'thread/start',
-      previous ? { ...params, threadId: previous, excludeTurns: true } : params
+      previous ? { ...params, threadId: previous, excludeTurns: true } : { ...params, ...(settings.ephemeral ? { ephemeral: true } : {}) }
     ).catch((error: unknown) => {
       if (!previous) throw error
       throw new Error(`Codex could not resume its thread: ${error instanceof Error ? error.message : String(error)}`)
@@ -189,7 +190,7 @@ export class CodexAppServer {
     } else if (id === CHAT_AGENT_OPTION_IDS.model) {
       this.model = value
       this.overrideModel = true
-      if (!this.effortOptions().some((choice) => choice.value === this.effort)) {
+      if (!this.overrideEffort || !this.effortOptions().some((choice) => choice.value === this.effort)) {
         this.effort = ''
         this.overrideEffort = false
       }

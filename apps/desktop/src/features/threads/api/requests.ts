@@ -2,7 +2,7 @@
 // daemon, and the writes to the thread itself that go with it. Reactions across features (a status
 // change reported, the front tab moving, terminals closing with a thread) are app/thread-actions'.
 
-import { HARNESS_METHODS, type ChatAgentId, type ChatConnectorPreset, type ChatPermissionMode, type SessionRole } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatAgentId, type HarnessRequests } from '@zomfy/protocol'
 import { cancelSession, harnessRequest } from '@/daemon-connection'
 import { settlePermission } from '@/daemon/window-requests'
 import { findWorkspace, showNewChat } from '@/session-store'
@@ -47,7 +47,7 @@ export async function createSession(
   agent?: ChatAgentId,
   /** `parentId`: the chat that started this one, which the sidebar folds it under. */
   /** `connectors`: MCP servers for this chat alone (docs/specs/relay-settings.md); Claude only. */
-  extra: { hostId?: string; role?: SessionRole; focus?: boolean; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[] } = {}
+  extra: Omit<HarnessRequests[typeof HARNESS_METHODS.sessionCreate]['params'], 'workspaceId' | 'agent'> & { hostId?: string; focus?: boolean } = {}
 ): Promise<string> {
   const hostId = extra.hostId ?? findWorkspace(workspaceId)?.hostId ?? LOCAL_HOST
   const params = {
@@ -56,6 +56,7 @@ export async function createSession(
     ...(agent && agent !== 'claude' ? { agent } : {}),
     ...(extra.role ? { role: extra.role } : {}),
     ...(extra.parentId ? { parentId: extra.parentId } : {}),
+    ...(extra.threadOptions ? { threadOptions: extra.threadOptions } : {}),
     // Every agent starts in the person's mode (codex-and-acp-parity.md).
     permissionMode: extra.permissionMode ?? getSetting('defaultPermissionMode')
   }
