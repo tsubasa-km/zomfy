@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
 import { allWorkspaces, markSeen, openEditorTab, useStore } from '@/session-store'
-import { useTranscript, useTranscriptLoaded, latestTurnEnd, type ThreadRecord } from '@/features/threads'
+import { useTranscript, useTranscriptLoaded, latestTurnEnd, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { usePendingApproval } from '@/components/thread-approval'
 import { chatFolderBelow } from '@/lib/link-targets'
-import { projectOfSession } from '@/lib/session-project'
-import { mainLocationOf } from '@/stores/project-catalog-store'
+import { workflowHomeOfProject } from '@/lib/workflow-home'
 import { runCommandInline } from '@/lib/terminal-command-run'
 import { NativeChatCommandRunContext } from '@/components/native-chat/NativeChatRunCommandButton'
 import {
@@ -67,7 +66,6 @@ import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
 import { BackgroundWorkStatus, TranscriptLoading, WorkingStatus } from '@/components/ThreadStatus'
 import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-chat/waiting-glow-target'
 import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useTabShown } from '@/components/tab-layout/tab-shown'
 import { useFollowBottom } from '@/components/native-chat/use-follow-bottom'
 
@@ -107,12 +105,11 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   // The latest turn ended short and nothing came after: its row offers Continue or Retry.
   const turnEnd = running ? null : latestTurnEnd(items)
   // Runs this chat starts live with the project's main member (workflows are saved there).
-  const project = projectOfSession(session)
-  const main = project ? mainLocationOf({ hostId: project.hostId, projectId: project.id }) : null
+  const home = workflowHomeOfProject(projectOfThread(session))
   const workflowHome = {
-    hostId: main?.hostId ?? session.hostId,
-    projectId: main?.projectId ?? project?.id ?? null,
-    projectName: project ? projectLabel(project) : ''
+    hostId: home?.hostId ?? session.hostId,
+    projectId: home?.projectId ?? null,
+    projectName: home?.projectName ?? ''
   }
   const agentName = chatAgentLabel(sessionAgent(session))
   const sessionTitle = session.title

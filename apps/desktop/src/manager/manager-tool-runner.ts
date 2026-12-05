@@ -20,10 +20,9 @@ import {
   getState
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
+import { getThread, getThreads, getTranscript, workspaceStatus, projectOfThread, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
-import { projectOfSession } from '@/lib/session-project'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { validateWorkflow } from '@/components/workflows/workflow-model'
@@ -106,9 +105,9 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
 /** The caller's project as workflows know it: the main member when the project spans hosts. */
 function workflowProject(callerSessionId: string): { hostId: HostId; projectId: string } {
   const session = requireSession(callerSessionId)
-  const project = projectOfSession(session)
+  const project = projectOfThread(session)
   if (!project) throw new ToolError('This chat is not in a project, so it has no workflows.')
-  return mainLocationOf({ hostId: project.hostId, projectId: project.id })
+  return mainLocationOf(project)
 }
 
 /** The chat that started the caller's run answers first; what is the person's call goes to them through that run. */
@@ -137,9 +136,9 @@ async function askRequester(callerSessionId: string, question: string): Promise<
 
 /** The Claude chat that started the workflow run `session` is a step of, if it was started from one. */
 async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> {
-  const project = projectOfSession(session)
+  const project = projectOfThread(session)
   if (!project) return null
-  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.id }, session.hostId).catch(() => [])
+  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.projectId }, session.hostId).catch(() => [])
   const run = runs.find((r) => (r.status === 'running' || r.status === 'waiting') && r.steps.some((s) => s.sessionIds.includes(session.id)))
   const origin = run?.originSessionId ? getThread(run.originSessionId) : undefined
   return origin && origin.id !== session.id && (origin.agent ?? 'claude') === 'claude' && !origin.localOnly ? origin : null
