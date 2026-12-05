@@ -9,7 +9,8 @@ import { getThread, placeOfThread, projectOfThread } from '@/features/threads'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
 import { getProjectCatalog } from '@/stores/project-catalog-store'
-import { groupOfTab, layoutFor, leafGroupIds, placeTab, setPaneProject, storeReconciledLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { groupOfTab, layoutFor, placeTab, setPaneProject, storeReconciledLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { leafGroupIds } from '@/stores/layout-tree'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
 

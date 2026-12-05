@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { setSplitRatio, type LayoutNode } from '@/stores/tab-layout-store'
+import { setSplitRatio } from '@/stores/tab-layout-store'
+import { type LayoutNode } from '@/stores/layout-tree'
 import { ratioAt, rectStyle, splitRects, toPx, withRatio, type SeamSlot } from './split-rects'
 
 // Orca's TabGroupSplitNodeTree, drawn flat: every pane is a sibling in one container, placed where

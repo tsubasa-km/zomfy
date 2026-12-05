@@ -70,6 +70,7 @@ const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
 const nav = await import('../../src/app/thread-navigation')
 const layoutStore = await import('../../src/stores/tab-layout-store')
+const layoutTree = await import('../../src/stores/layout-tree')
 const { WINDOW_TABS } = layoutStore
 const { WorkspaceTabs } = await import('../../src/components/WorkspaceTabs')
 const model = await import('../../src/components/tab-layout/workspace-tab-model')
@@ -216,9 +217,9 @@ function panes() {
   run(() => WorkspaceTabs({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
   const tabs = run(() => WorkspaceTabs({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
   const split = find(tabs, 'SplitLayout')!
-  const root = split.props.node as Parameters<typeof layoutStore.leafGroupIds>[0]
+  const root = split.props.node as Parameters<typeof layoutTree.leafGroupIds>[0]
   const renderLeaf = split.props.renderLeaf as (groupId: string) => Element | null
-  return layoutStore.leafGroupIds(root).map((groupId) => {
+  return layoutTree.leafGroupIds(root).map((groupId) => {
     const leaf = renderLeaf(groupId)!
     const pane = run(() => (leaf.type as { type: (props: unknown) => unknown }).type(leaf.props))
     const strip = find(pane, 'TabStrip')!

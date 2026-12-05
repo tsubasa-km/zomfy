@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
-import { layoutFor, type LayoutNode, type SplitSide } from '@/stores/tab-layout-store'
+import { layoutFor } from '@/stores/tab-layout-store'
+import { type LayoutNode, type SplitSide } from '@/stores/layout-tree'
 import type { WorkspaceTab } from './workspace-tab-model'
 import { containsPoint, resolvePaneEdgeZone } from './tab-drop-geometry'
 

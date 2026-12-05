@@ -3,14 +3,13 @@ import { allWorkspaces, getState, useStore } from '@/session-store'
 import {
   emptyLayout,
   layoutFor,
-  leafGroupIds,
   reconcileLayout,
   storeReconciledLayout,
   tabScope,
-  topRightGroupId,
   useTabLayout,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
+import { leafGroupIds, topRightGroupId } from '@/stores/layout-tree'
 import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
 import { useTabKeyboard } from '@/components/tab-layout/use-tab-keyboard'

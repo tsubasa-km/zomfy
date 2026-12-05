@@ -7,9 +7,9 @@ import {
   placeTab,
   setTabMeta,
   showChat,
-  splitWithTab,
-  type SplitSide
+  splitWithTab
 } from '@/stores/tab-layout-store'
+import { type SplitSide } from '@/stores/layout-tree'
 import { allWorkspaces, getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
 import { getThreads } from '@/features/threads'
 import { setStartProject } from '@/stores/sidebar-store'
