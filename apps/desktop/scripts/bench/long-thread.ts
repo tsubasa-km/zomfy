@@ -44,6 +44,19 @@ for (const turns of turnsList.length ? turnsList : [60, 1000]) {
   const items = getTranscript(id)
   const [model, group] = time(() => buildTranscript(items, false, '/repo'))
   const heap = process.memoryUsage().heapUsed
+  // What a loaded transcript keeps in the window's memory: the heap before and after one more load,
+  // into a fresh thread, with nothing but the store holding on to it.
+  const kept = `${id}-kept`
+  addThread({ id: kept, hostId: 'local', workspaceId: 'w', title: kept, cwd: '/repo', createdAt: 0, status: 'idle', turnStartedAt: null } as never, false)
+  Bun.gc(true)
+  const before = process.memoryUsage().heapUsed
+  ;(() => {
+    const parsed = JSON.parse(wire) as { result: { _meta: { updates: acp.SessionUpdate[] } } }
+    threads.applyReplayedTranscript(kept, parsed.result._meta.updates.map((update) => ({ sessionId: kept, update })))
+  })()
+  Bun.gc(true)
+  const transcriptMB = +((process.memoryUsage().heapUsed - before) / 1e6).toFixed(1)
+  threads.removeThreads(new Set([id, kept]))
   console.log(
     JSON.stringify({
       turns,
@@ -54,7 +67,8 @@ for (const turns of turnsList.length ? turnsList : [60, 1000]) {
       items: items.length,
       rows: model.rows.length,
       ms: { daemonParse: +parse.toFixed(1), compact: +compact.toFixed(1), serialize: +serialize.toFixed(1), windowParse: +receive.toFixed(1), storeApply: +apply.toFixed(1), group: +group.toFixed(1) },
-      heapMB: +(heap / 1e6).toFixed(1)
+      heapMB: +(heap / 1e6).toFixed(1),
+      transcriptMB
     })
   )
 }
