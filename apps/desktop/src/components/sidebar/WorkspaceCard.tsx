@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AppWindow, GitBranch, MoreHorizontal, Pin } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
-import { getState, useStore } from '@/session-store'
+import { useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { workspaceStatus, type ThreadRecord } from '@/features/threads'
@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils'
 import { keepTextUnselected } from '@/stores/list-selection'
 import { t } from '@/i18n/i18n'
 import { sizeLabel } from '@/components/sidebar/workspace-size'
+import { frontTab } from '@/lib/front-tab'
 
 // Markup follows Orca's worktree-card-surface / worktree-card-header / worktree-card-meta-row, with the
 // compact layout folding agent rows into a badge (worktree-card-compact-agents).
@@ -117,7 +118,7 @@ export function WorkspaceCard({
       onClick={(e) => {
         const toggle = isMac ? e.metaKey : e.ctrlKey
         if (toggle || e.shiftKey) {
-          selectWithGesture(workspace.id, { toggle, range: e.shiftKey }, getState().activeWorkspaceId, renderedOrder(e.currentTarget))
+          selectWithGesture(workspace.id, { toggle, range: e.shiftKey }, frontTab().folderId, renderedOrder(e.currentTarget))
           return
         }
         selectSingle(workspace.id)

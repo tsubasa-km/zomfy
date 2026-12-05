@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
-import { allWorkspaces, getState, markSeen, useStore } from '@/session-store'
+import { allWorkspaces, markSeen, useStore } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { getThreads, getTranscript, placeOfThread, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
@@ -21,6 +21,7 @@ import { BotAvatar } from '@/components/bots/BotAvatar'
 import { AccessRequestRow } from '@/components/bots/AccessRequestRow'
 import { BotNoticeRow } from '@/components/bots/BotNoticeRow'
 import { t } from '@/i18n/i18n'
+import { frontTab } from '@/lib/front-tab'
 
 // One place for everything waiting on the person across hosts (the sidebar's "Waiting for you" and
 // the dashboard's Needs You / Done lanes, plus the person's own todos). Anchored above the status
@@ -274,12 +275,12 @@ function ApprovalBody({ approval, sessionId }: { approval: Approval; sessionId: 
 
 /** The active tab (or workspace) as a link target for a new todo. */
 function currentLink(): { link: TodoLink; label: string } | null {
-  const state = getState()
   const threads = getThreads()
-  const workspaceId = state.activeWorkspaceId
+  const front = frontTab()
+  const workspaceId = front.folderId
   const workspace = workspaceId ? allWorkspaces().find((w) => w.id === workspaceId) : undefined
   if (!workspace) return null
-  const tab = state.activeSessionByWorkspace[workspace.id]
+  const tab = front.tabId
   const session = threads.find((s) => s.id === tab)
   return {
     link: { hostId: workspace.hostId, workspaceId: workspace.id, ...(session ? { sessionId: session.id } : {}) },
