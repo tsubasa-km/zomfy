@@ -146,7 +146,7 @@ So, with A:
   it (see As-is), so a host field would be a second, sometimes wrong, name.
 - **Window** (`ThreadRecord`): `hostId` (from the connection, as today), `projectId`, the folder. The
   project the sidebar and panes group by is `catalogEntryOf({ hostId, projectId })`, a selector in the
-  threads feature (`threadProject`), never a stored copy.
+  threads feature (`projectOfThread`), never a stored copy.
 - **Where the project id comes from for a project set up on several hosts:** each host states its own
   host project; the catalog on this computer joins them. A thread on host H belongs to the catalog
   project whose location on H is the thread's `projectId`, as the spec already says. Nothing new is
@@ -173,9 +173,9 @@ it", 28 places in `sessions.ts`).
 | Step | Change | Old windows / old daemons |
 |---|---|---|
 | **E1** expand | `SessionInfo.projectId?: string \| null`; the daemon writes it (D3) and migrates its records (D5) | ignore it |
-| **E2** | The threads feature reads `projectId` when present, else the folder lookup, in one place (`threadProject`); a consumer contract test pins both paths | a window on an old daemon keeps working |
+| **E2** | The threads feature reads `projectId` when present, else the folder lookup, in one place (`projectOfThread`); a consumer contract test pins both paths | a window on an old daemon keeps working |
 | **E3** | Every reader outside the threads feature goes through its API (D6); `projectOfSession` is deleted | — |
-| **C1** contract | `projectId` required (`string \| null`); the fallback in `threadProject` is removed | after a release in which every host the app installs (local, WSL) runs E1; an older daemon is asked to update |
+| **C1** contract | `projectId` required (`string \| null`); the fallback in `projectOfThread` is removed | after a release in which every host the app installs (local, WSL) runs E1; an older daemon is asked to update |
 
 ## D5. Migrating the stored records
 
@@ -190,7 +190,7 @@ stays until G2.
 
 | Today | After |
 |---|---|
-| project from the folder (`projectOfSession`, inline `allWorkspaces().find(...)` → `projectId`) | `threadProject(thread)`: the record's `projectId` through the catalog |
+| project from the folder (`projectOfSession`, inline `allWorkspaces().find(...)` → `projectId`) | `projectOfThread(thread)`: the record's `projectId` through the catalog |
 | a component reading `thread.hostId` to send a request for the thread | the feature's `api/` takes the thread id and finds the host |
 | `thread.workspaceId` / `thread.cwd` read by components to find the folder, its path or its tabs | `threadFolder(thread)` / `threadPlace(thread)` selectors in the threads feature |
 
@@ -266,7 +266,7 @@ TP2 run in `arch:check`; TP3 lands with W0. Short form:
 | # | Rule | Baseline |
 |---|---|---|
 | TP1 | Only `features/threads/` reads `hostId`, `workspaceId`, `cwd` or `projectId` off a thread record (type-aware) | 43 files |
-| TP2 | A thread's project, host project or catalog project, comes only from the threads feature (`threadProject`): no `projectOfSession` outside it | 3 files (4 calls: the composer, `ThreadView` and the manager ×2) |
+| TP2 | A thread's project, host project or catalog project, comes only from the threads feature (`projectOfThread`): no `projectOfSession` outside it | 3 files (4 calls: the composer, `ThreadView` and the manager ×2) |
 | TP3 | The retired `Workspace` names (G2 table) do not grow | counted at W0 |
 
 # Decisions (agreed 2026-12-05)

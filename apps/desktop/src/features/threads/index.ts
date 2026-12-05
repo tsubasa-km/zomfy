@@ -7,6 +7,7 @@ export {
   getTranscript,
   isTranscriptLoaded,
   latestTurnEnd,
+  projectOfThread,
   subscribeThreads,
   useThread,
   useThreads,

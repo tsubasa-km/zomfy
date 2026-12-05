@@ -58,7 +58,7 @@ export const TYPE_RULES: TypeRule[] = [
     comment:
       "TP1: only the threads feature reads a thread's host, folder and project (`hostId`, `workspaceId`, " +
       '`cwd`, `projectId` on a ThreadRecord or SessionInfo). Ask the feature instead: its selectors ' +
-      '(`threadProject`, the thread\'s folder) or an `api/` function that takes the thread id and finds the ' +
+      '(`projectOfThread`, the thread\'s folder) or an `api/` function that takes the thread id and finds the ' +
       'host itself. Passing the record through a loosely typed value to hide the read counts too. ' +
       THREAD_PLACE,
     tsconfig: 'apps/desktop/tsconfig.json',

@@ -213,7 +213,7 @@ Not seen by the rules:
   `*.typecheck.ts` files (compile-time type tests) are left out.
 - **TP2 sees `projectOfSession` only.** Another copy of the folder-to-project lookup
   (`allWorkspaces().find(...)` → `projectId` on a thread's folder) is not detected; with E3 the feature's
-  `threadProject` is the only way, and the lookup is deleted.
+  `projectOfThread` is the only way, and the lookup is deleted.
 - **The daemon is not covered**: its 84 reads of a record's `workspaceId` and `cwd` in 15 files wait for
   `contexts/threads`, where "only the threads context" has a folder to name.
 
