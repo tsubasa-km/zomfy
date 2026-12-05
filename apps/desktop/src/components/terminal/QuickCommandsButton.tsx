@@ -93,7 +93,7 @@ export function QuickCommandsButton({ workspaceId }: { workspaceId: string }) {
             aria-label={t('Add quick command')}
           >
             <Play className="size-3.5" />
-            <span className="text-[12px] font-medium">{t('Command')}</span>
+            <span data-quick-commands-label className="text-[12px] font-medium">{t('Command')}</span>
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>

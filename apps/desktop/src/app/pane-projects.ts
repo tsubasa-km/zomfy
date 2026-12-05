@@ -82,3 +82,28 @@ export function openThreadPane(threadId: string): void {
   const thread = getThread(threadId)
   if (thread) openProjectPane(projectOfThread(thread), threadId)
 }
+
+/**
+ * The pane's header menu opens `project` in the pane (docs/specs/project-panes.md, "The header row"): its
+ * tabs of the old project go into that project's memory and leave it, the new project's remembered tabs
+ * come in, and tabs of other projects stay.
+ */
+export function switchPaneProject(groupId: string, project: ProjectRef | null): void {
+  const layout = layoutFor(WINDOW_TABS)
+  const group = layout.groups[groupId]
+  if (!group || (group.project !== undefined && same(group.project, project))) return
+  const old = group.project ?? null
+  const ofOld = (id: string) => {
+    const folder = folderOfKnownTab(id)
+    const of = folder === null ? undefined : projectOfFolder(folder)
+    return of !== undefined && same(of, old)
+  }
+  const leaving = group.tabOrder.filter(ofOld)
+  rememberProjectTabs({ project: old, tabOrder: leaving, activeTabId: group.recentTabIds.filter(ofOld).at(-1) ?? leaving[0] ?? null }, same)
+  const back = takeRememberedTabs(project, same)
+  const gone = new Set(leaving)
+  const tabOrder = [...group.tabOrder.filter((id) => !gone.has(id)), ...(back?.tabOrder ?? [])]
+  const recentTabIds = [...group.recentTabIds.filter((id) => !gone.has(id) && !back?.tabOrder.includes(id)), ...(back?.activeTabId ? [back.activeTabId] : [])]
+  const activeTabId = back?.activeTabId ?? (group.activeTabId !== null && !gone.has(group.activeTabId) ? group.activeTabId : (recentTabIds.at(-1) ?? null))
+  storeReconciledLayout(WINDOW_TABS, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: { ...group, tabOrder, recentTabIds, activeTabId, project } } })
+}

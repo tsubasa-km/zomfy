@@ -9,6 +9,8 @@ import { keepTab, setTabMeta, tabScope, useTabLayout } from '@/stores/tab-layout
 import { gestureOf, keepTextUnselected, tabSelection } from '@/stores/list-selection'
 import { TabContextMenu } from './TabContextMenu'
 import { TabKindIcon } from './TabKindIcon'
+import { TabProjectMark } from './tab-project-mark'
+import type { ProjectRef } from '@/features/projects'
 import { DragChip } from '@/components/PointerDragLayer'
 import { TAB_DRAG_ACTIVATION_DISTANCE_PX, tabDrag, useInsertionMark } from './tab-drag'
 import { RENAME_TAB_EVENT } from './use-tab-keyboard'
@@ -44,7 +46,8 @@ export const TabItem = memo(function TabItem({
   hasSplit,
   groupFocused = true,
   inDrawer = false,
-  onActivate
+  onActivate,
+  paneProject
 }: {
   workspaceId: string
   groupId: string
@@ -61,6 +64,8 @@ export const TabItem = memo(function TabItem({
   inDrawer?: boolean
   /** Shows the tab where it is, in place of activating it in its group. */
   onActivate?: () => void
+  /** Its pane's project: a tab of another one shows that project's mark (docs/specs/project-panes.md). */
+  paneProject?: ProjectRef | null
 }) {
   // A tab acts in its own workspace, which among the window's tabs is not always its pane's.
   const workspaceId = tabWorkspaceId(tab) ?? paneWorkspaceId
@@ -174,6 +179,7 @@ ${place}` : title}
         )}
       >
         <span className="flex size-4 shrink-0 items-center justify-center">
+          {!inDrawer && <TabProjectMark tab={tab} paneProject={paneProject} />}
           {dot ? <AgentStateDot state={dot} size="sm" title={dotLabel} /> : <TabKindIcon tab={tab} />}
         </span>
         {renaming !== null ? (

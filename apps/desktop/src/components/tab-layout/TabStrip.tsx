@@ -9,10 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { NewTabMenu } from './NewTabMenu'
-import { PinnedTabButtons } from './PinnedTabButtons'
-import { QuickCommandsButton } from '@/components/terminal/QuickCommandsButton'
 import { TabItem } from './TabItem'
-import { closeGroup } from './tab-group-commands'
 import type { WorkspaceTab } from './workspace-tab-model'
 import type { PaneValue } from './PaneContext'
 import { t } from '@/i18n/i18n'
@@ -95,7 +92,8 @@ function ScrollButton({ direction, disabled, onClick }: { direction: 'start' | '
   )
 }
 
-function PaneActionsMenu({ onCloseGroup }: { onCloseGroup: () => void }) {
+/** The pane's own menu, in its header row (PaneHeader.tsx). */
+export function PaneActionsMenu({ onCloseGroup }: { onCloseGroup: () => void }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -123,8 +121,7 @@ export function TabStrip({
   tabs,
   activeId,
   isFocused,
-  hasSplit,
-  trailing
+  hasSplit
 }: {
   /** What the pane's tools act on (PaneContext.tsx). */
   pane: PaneValue
@@ -132,7 +129,6 @@ export function TabStrip({
   activeId: string | null
   isFocused: boolean
   hasSplit: boolean
-  trailing?: React.ReactNode
 }) {
   const { layoutKey: workspaceId, groupId } = pane
   const { ref, overflow, scrollBy } = useStripOverflow(tabs.length)
@@ -170,32 +166,16 @@ export function TabStrip({
             groupActiveId={activeId}
             hasSplit={hasSplit}
             groupFocused={isFocused}
+            paneProject={pane.project}
           />
         ))}
       </div>
       {overflow.hasOverflow && (
         <ScrollButton direction="end" disabled={!overflow.canScrollEnd} onClick={() => scrollBy('end')} />
       )}
-      {/* In a narrow pane these give way, so the pane's own buttons at the end (its actions, its
-          sidebar's toggle) stay in reach; but only after the tabs have scrolled down to their
-          minimum, so a long row of tabs never clips a button in half. */}
-      <div className="flex min-w-0 shrink-[0.001] items-stretch overflow-hidden">
-        <NewTabMenu pane={pane} />
-        <PinnedTabButtons pane={pane} />
-        {pane.toolsFolder && <QuickCommandsButton workspaceId={pane.toolsFolder} />}
-      </div>
+      {/* The strip holds the tabs and the "+"; the pane's tools are in its header row (PaneHeader.tsx). */}
+      <NewTabMenu pane={pane} />
       <div className="min-w-0 flex-1" />
-      {hasSplit && (
-        <div
-          className={cn(
-            'ml-1.5 flex shrink-0 items-center gap-0.5 pr-1.5 transition-opacity duration-150',
-            !isFocused && 'opacity-50 focus-within:opacity-100 hover:opacity-100'
-          )}
-        >
-          <PaneActionsMenu onCloseGroup={() => closeGroup(workspaceId, groupId, tabs)} />
-        </div>
-      )}
-      {trailing}
     </div>
   )
 }

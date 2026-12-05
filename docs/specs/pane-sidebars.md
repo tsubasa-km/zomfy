@@ -3,7 +3,7 @@ type: Spec
 title: One right sidebar per project pane
 description: Each project pane of every window has its own right sidebar showing the pane's project at the tools' folder (the folder of the project's thread last in front), not whatever tab is in front; its buttons sit at the right end of the pane's header row.
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [ui, tabs, sidebar, panes]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
 sources:
