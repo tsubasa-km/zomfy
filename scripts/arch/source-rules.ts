@@ -210,6 +210,17 @@ const DAEMON_LAYER = /^apps\/desktop\/src\/(daemon\/|daemon-connection\.ts$)/
 /** Event emitter packages, whose listeners are keyed by strings. */
 const EMITTER_PACKAGES = new Set(['events', 'node:events', 'mitt', 'eventemitter3', 'nanoevents', 'tiny-emitter'])
 
+/**
+ * Whether `id` is a key of an LSP capability object (`LSP_CLIENT_CAPABILITIES = { workspace: { ... } }`):
+ * the LSP's own word (the rename table's meaning 3), which stays. Decided by the person 2026-12-06.
+ */
+function isLspCapabilityKey(id: ts.Identifier): boolean {
+  if (!ts.isPropertyAssignment(id.parent) || id.parent.name !== id) return false
+  let node: ts.Node = id.parent.parent
+  while (ts.isObjectLiteralExpression(node) || ts.isPropertyAssignment(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) node = node.parent
+  return ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /^LSP_\w*CAPABILITIES$/.test(node.name.text)
+}
+
 export const SOURCE_RULES: SourceRule[] = [
   {
     name: 'R1-no-dynamic-import',
@@ -499,12 +510,13 @@ export const SOURCE_RULES: SourceRule[] = [
       "TP3: the folder record is called Folder now (docs/refactor/plan/workspace-rename.md); don't add a " +
       'name the rename table retires (Workspace, workspaceId, allWorkspaces, ... as the folder record) or ' +
       "a `_harness/workspaces/` method: use the table's new name. A layout key is the pane lane's (V1), " +
-      'not counted. See docs/refactor/plan/thread-place.md, "Codemod and order".',
+      "and a key of an LSP capability object (`LSP_*CAPABILITIES`) is the LSP's word; neither is counted. " +
+      'See docs/refactor/plan/thread-place.md, "Codemod and order".',
     applies: () => true,
     check: (file) => {
       const out = new Set<string>()
       walk(file.ast, (node) => {
-        if (ts.isIdentifier(node) && isRetiredName(file.path, node.text)) out.add(`${file.path}: ${node.text}`)
+        if (ts.isIdentifier(node) && isRetiredName(file.path, node.text) && !isLspCapabilityKey(node)) out.add(`${file.path}: ${node.text}`)
         if (ts.isStringLiteralLike(node) && node.text.startsWith(RETIRED_METHOD_PREFIX)) out.add(`${file.path}: ${node.text}`)
       })
       return [...out]

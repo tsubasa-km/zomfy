@@ -233,7 +233,7 @@ Measured at 7228b398.
 |---|---|---|---|---|
 | TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `folderId` (`workspaceId` before R1b), `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **0**, severity `error` since it reached 0 (was 43 files when accepted) |
 | TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
-| TP3 | `TP3-retired-workspace-names` | a name the rename table retires (its meaning-1 rows: `Workspace`, `workspaceId`, `allWorkspaces`, … as the folder record) or a `_harness/workspaces/` method string, in any source file; counted per file and name. `workspaceId` in the layout files (`stores/tab-layout-store.ts`, `stores/layout-tree.ts`, `components/tab-layout/`) is a layout key, the pane lane's, and not counted | `scripts/arch/source-rules.ts`, names from `scripts/arch/retired-names.ts` reading `scripts/codemods/workspace-rename-table.json` | **505** file-and-name pairs (939 when it landed); 0 after R3, then `error` |
+| TP3 | `TP3-retired-workspace-names` | a name the rename table retires (its meaning-1 rows: `Workspace`, `workspaceId`, `allWorkspaces`, … as the folder record) or a `_harness/workspaces/` method string, in any source file; counted per file and name. `workspaceId` in the layout files (`stores/tab-layout-store.ts`, `stores/layout-tree.ts`, `components/tab-layout/`) is a layout key, the pane lane's, and not counted | `scripts/arch/source-rules.ts`, names from `scripts/arch/retired-names.ts` reading `scripts/codemods/workspace-rename-table.json` | **504** file-and-name pairs (939 when it landed); 0 after R3, then `error` |
 
 Not seen by the rules:
 
@@ -255,6 +255,10 @@ Not seen by the rules:
   `projectOfThread` is the only way, and the lookup is deleted.
 - **TP3 counts pairs, not occurrences**: a file that already uses a retired name may use it more
   without failing; the count drops when a file stops using a name.
+- **TP3 leaves the LSP's own word** (decided by the person on 2026-12-06, the rename table's meaning 3:
+  LSP terms stay): a key of an LSP capability object, an object literal assigned to a variable named
+  `LSP_*CAPABILITIES` (`LSP_CLIENT_CAPABILITIES = { workspace: { ... } }`), is not counted. The same name
+  anywhere else is; `scripts/arch/source-rules.test.ts` checks both.
 - **The daemon is not covered**: its 84 reads of a record's `workspaceId` and `cwd` in 15 files wait for
   `contexts/threads`, where "only the threads context" has a folder to name.
 
