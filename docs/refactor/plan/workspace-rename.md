@@ -40,8 +40,9 @@ across two rows shows its total on both. Meaning-1 names are renamed mechanicall
 
 **No backward compatibility.** No old name is kept as an alias (agent tools, protocol methods and
 fields, setup-script variables), the wire never accepts old and new names at once, and nothing falls
-back for an older daemon: the desktop installs its own daemon build on every host. The phone app is
-renamed in the same step as the protocol and must be updated with that release. Stored data is
+back for an older peer: the desktop installs its own daemon build on every host, and every release
+updates the relay and the phone app with the app ([releasing](../../specs/release.md)). The relay and
+the phone app are renamed in the same step as the protocol. Stored data is
 migrated once at load. Steps: [thread-place plan](thread-place.md), "Codemod and order".
 
 # Question
