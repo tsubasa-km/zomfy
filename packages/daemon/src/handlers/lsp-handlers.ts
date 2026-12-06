@@ -29,6 +29,6 @@ export function registerLspHandlers({ handle, broadcast, workspaceRoot }: Handle
     return {};
   });
   handle(HARNESS_METHODS.lspReadExternal, (p) => manager.readExternal(p));
-  handle(HARNESS_METHODS.lspServers, (p) => manager.servers(p.workspaceId));
+  handle(HARNESS_METHODS.lspServers, (p) => manager.servers(p.folderId));
   handle(HARNESS_METHODS.lspSetServer, (p) => manager.setServer(p));
 }

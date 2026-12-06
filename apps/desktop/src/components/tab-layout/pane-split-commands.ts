@@ -77,7 +77,7 @@ function split(direction: SplitDirection): boolean {
   const pane = targetPane()
   const terminal = pane ? getState().terminals.find((t) => t.id === pane) : undefined
   if (terminal) {
-    void splitTerminalPane(terminal.workspaceId, terminal.id, direction)
+    void splitTerminalPane(terminal.folderId, terminal.id, direction)
     return true
   }
   return splitActiveChat(direction)
@@ -89,7 +89,7 @@ export function closeActivePane(): boolean {
   if (!pane || !paneLayoutFor(paneOwnerTab(pane))) return false
   const terminal = getState().terminals.find((t) => t.id === pane)
   if (!terminal) return false
-  closeTerminalPane(terminal.workspaceId, pane)
+  closeTerminalPane(terminal.folderId, pane)
   return true
 }
 

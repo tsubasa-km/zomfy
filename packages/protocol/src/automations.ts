@@ -8,12 +8,12 @@ import type { ChatEffort, ChatPermissionMode } from './sessions'
 /**
  * `schedule`: an RRULE (see automation-schedules.ts) in the host's local time.
  * `workspace-created`: a workspace appears in `projectId` (null: any project), and the run uses it.
- * `agent-finished`: a chat in `workspaceId` (null: any) ends a turn; the run uses that workspace.
+ * `agent-finished`: a chat in `folderId` (null: any) ends a turn; the run uses that workspace.
  */
 export type AutomationTrigger =
   | { kind: 'schedule'; rrule: string }
   | { kind: 'workspace-created'; projectId: string | null }
-  | { kind: 'agent-finished'; workspaceId: string | null }
+  | { kind: 'agent-finished'; folderId: string | null }
   | AutomationSourceTrigger
 
 /**
@@ -84,7 +84,7 @@ export interface Automation {
   permissionMode: ChatPermissionMode
   trigger: AutomationTrigger
   /** Where scheduled and manual runs go; event runs use the event's workspace. */
-  workspaceId: string | null
+  folderId: string | null
   /** Orca's reuseSession: continue the previous run's chat instead of opening a new one. */
   reuseSession: boolean
   enabled: boolean
@@ -108,7 +108,7 @@ export interface AutomationRun {
   trigger: AutomationRunTrigger
   scheduledFor: number
   status: AutomationRunStatus
-  workspaceId: string | null
+  folderId: string | null
   /** The chat the run's turn went to. */
   sessionId: string | null
   error: string | null
@@ -119,7 +119,7 @@ export interface AutomationRun {
 
 export type AutomationInput = Pick<
   Automation,
-  'name' | 'prompt' | 'agent' | 'effort' | 'permissionMode' | 'trigger' | 'workspaceId' | 'reuseSession' | 'enabled'
+  'name' | 'prompt' | 'agent' | 'effort' | 'permissionMode' | 'trigger' | 'folderId' | 'reuseSession' | 'enabled'
 > &
   Partial<Pick<Automation, 'missedRunGraceMinutes' | 'bot'>>
 
@@ -149,6 +149,6 @@ export interface AutomationRequests {
   [AUTOMATION_METHODS.automationCreate]: { params: { input: AutomationInput }; result: Automation }
   [AUTOMATION_METHODS.automationUpdate]: { params: { id: string; patch: Partial<AutomationInput> }; result: Automation }
   [AUTOMATION_METHODS.automationDelete]: { params: { id: string }; result: Record<string, never> }
-  /** `workspaceId` is required for event automations, which have no workspace of their own. */
-  [AUTOMATION_METHODS.automationRunNow]: { params: { id: string; workspaceId?: string }; result: AutomationRun }
+  /** `folderId` is required for event automations, which have no workspace of their own. */
+  [AUTOMATION_METHODS.automationRunNow]: { params: { id: string; folderId?: string }; result: AutomationRun }
 }

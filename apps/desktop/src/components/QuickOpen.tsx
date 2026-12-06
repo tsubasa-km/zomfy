@@ -41,7 +41,7 @@ export function QuickOpen() {
     if (!target) return
     let cancelled = false
     // Re-list on every open so new files show up; the previous list stays visible meanwhile.
-    harnessRequest(HARNESS_METHODS.quickOpenFiles, { workspaceId: target })
+    harnessRequest(HARNESS_METHODS.quickOpenFiles, { folderId: target })
       .then((result) => {
         if (!cancelled) setListing({ workspaceId: target, files: indexPaths(result.files), truncated: result.truncated })
       })

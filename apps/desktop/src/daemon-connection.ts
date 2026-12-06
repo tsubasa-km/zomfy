@@ -515,7 +515,7 @@ export async function createTerminal(
   const hostId = hostOf({ workspaceId });
   const info = await harnessRequest(
     HARNESS_METHODS.terminalCreate,
-    { workspaceId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
+    { folderId: workspaceId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
     hostId,
   );
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);

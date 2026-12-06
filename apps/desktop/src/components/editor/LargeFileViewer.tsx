@@ -150,7 +150,7 @@ export function LargeFileViewer({
     setFind(NO_FIND)
     void (async () => {
       for (;;) {
-        const next = await harnessRequest(HARNESS_METHODS.fsLineIndex, { workspaceId, path, ...(encoding ? { encoding } : {}) })
+        const next = await harnessRequest(HARNESS_METHODS.fsLineIndex, { folderId: workspaceId, path, ...(encoding ? { encoding } : {}) })
         if (!live) return
         mtime.current = next.mtimeMs
         setIndex(next)
@@ -193,7 +193,7 @@ export function LargeFileViewer({
       if ((pages.current.has(page) && !partial.current.has(page)) || pending.current.has(page)) continue
       pending.current.add(page)
       const startLine = page * PAGE_LINES + 1
-      void harnessRequest(HARNESS_METHODS.fsReadLines, { workspaceId, path, encoding: index.encoding, mtimeMs: index.mtimeMs, startLine, count: PAGE_LINES })
+      void harnessRequest(HARNESS_METHODS.fsReadLines, { folderId: workspaceId, path, encoding: index.encoding, mtimeMs: index.mtimeMs, startLine, count: PAGE_LINES })
         .then((result) => {
           if (`${mtime.current}:${index.encoding}` !== version) return
           // A page the index has not finished is asked for again once it has.
@@ -277,7 +277,7 @@ export function LargeFileViewer({
         let fromLine: number | null = 1
         while (fromLine !== null && found.length < MAX_MATCHES) {
           const result: FileFindResult = await harnessRequest(HARNESS_METHODS.fsFindInFile, {
-            workspaceId,
+            folderId: workspaceId,
             path,
             encoding: index.encoding,
             mtimeMs: index.mtimeMs,

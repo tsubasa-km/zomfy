@@ -29,7 +29,7 @@ export function useFileDiskWatch({
     const check = (): void => {
       if (busy || document.visibilityState !== 'visible' || knownMtimeMs.current === undefined) return
       busy = true
-      void harnessRequest(HARNESS_METHODS.fsStat, { workspaceId, path })
+      void harnessRequest(HARNESS_METHODS.fsStat, { folderId: workspaceId, path })
         .then((stat) => {
           const known = knownMtimeMs.current
           if (known === undefined) return

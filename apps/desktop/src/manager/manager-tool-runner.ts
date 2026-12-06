@@ -30,7 +30,7 @@ import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMent
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
-import { hostConnected, listHosts, listSessions, listWorkspaces, pendingApprovalsOf, sessionSummary, statusOf } from './session-listing'
+import { hostConnected, listHosts, listProjects, listSessions, pendingApprovalsOf, sessionSummary, statusOf } from './session-listing'
 
 // Runs the manager agent's tool calls in this window, which is linked to every host. Status is
 // the hosts' (broadcast into the session store); this file only reads it and presents it, and a
@@ -51,8 +51,8 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
   switch (tool) {
     case 'list_hosts':
       return listHosts()
-    case 'list_workspaces':
-      return listWorkspaces(optString(args, 'hostId'))
+    case 'list_projects':
+      return listProjects(optString(args, 'hostId'))
     case 'list_sessions':
       return listSessions(args, callerSessionId)
     case 'read_session':
@@ -60,9 +60,9 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
     case 'send_prompt':
       return promptSession(reqString(args, 'sessionId'), reqString(args, 'text'), callerSessionId)
     case 'create_session':
-      return startSession(reqString(args, 'workspaceId'), optString(args, 'agent'), optString(args, 'prompt'), callerSessionId)
-    case 'create_workspace':
-      return startWorkspace(args, callerSessionId)
+      return startSession(reqString(args, 'folderId'), optString(args, 'agent'), optString(args, 'prompt'), callerSessionId)
+    case 'create_worktree':
+      return startWorktree(args, callerSessionId)
     case 'move_chat':
       return moveChat(args, callerSessionId)
     case 'relocate_project':
@@ -74,7 +74,7 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
     case 'answer_approval':
       return answerApproval(reqString(args, 'requestId'), reqString(args, 'optionId'))
     case 'forward_to_person':
-      return forward(reqString(args, 'text'), optString(args, 'sessionId'), optString(args, 'workspaceId'), callerSessionId)
+      return forward(reqString(args, 'text'), optString(args, 'sessionId'), optString(args, 'folderId'), callerSessionId)
     case 'list_todos':
       return getInbox().todos.filter((t) => args.includeDone === true || !t.done)
     case 'ask_requester':
@@ -145,7 +145,7 @@ async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> 
 /** A project by id, on whichever host has it. */
 function projectById(projectId: string): { hostId: HostId; projectId: string; name: string } {
   const project = allProjects().find((p) => p.id === projectId)
-  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   return { hostId: project.hostId, projectId: project.id, name: projectLabel(project) }
 }
 
@@ -238,7 +238,7 @@ async function runWorkflow(callerSessionId: string, workflowId: string, task: st
     hostId
   )
   upsertWorkflowRun(hostId, run)
-  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, workspace: run.folderId }
+  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, folderId: run.folderId }
 }
 
 /** A run of the caller's project, fresh from its host. */
@@ -360,15 +360,15 @@ async function promptSession(sessionId: string, text: string, callerSessionId: s
 
 async function startSession(workspaceId: string, agent: string | undefined, prompt: string | undefined, parentId: string): Promise<unknown> {
   const workspace = allWorkspaces().find((w) => w.id === workspaceId)
-  if (!workspace) throw new ToolError(`Unknown workspace ${workspaceId}; use list_workspaces for ids.`)
+  if (!workspace) throw new ToolError(`Unknown folder ${workspaceId}; use list_projects for ids.`)
   if (!hostConnected(workspace.hostId)) throw new ToolError(`${workspace.hostId} is out of contact; cannot start a session there now.`)
-  return { workspaceId, ...(await startSessionOn(workspace.hostId, workspaceId, agent, prompt, parentId)) }
+  return { folderId: workspaceId, ...(await startSessionOn(workspace.hostId, workspaceId, agent, prompt, parentId)) }
 }
 
-async function startWorkspace(args: Record<string, unknown>, parentId: string): Promise<unknown> {
+async function startWorktree(args: Record<string, unknown>, parentId: string): Promise<unknown> {
   const projectId = reqString(args, 'projectId')
   const project = allProjects().find((p) => p.id === projectId)
-  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   if (project.kind !== 'git' && !project.repos?.length) {
     throw new ToolError('This is a folder project, which has no worktrees; use create_session in its primary workspace.')
   }
@@ -381,13 +381,13 @@ async function startWorkspace(args: Record<string, unknown>, parentId: string): 
     project.hostId
   )
   const started = await startSessionOn(project.hostId, workspace.id, optString(args, 'agent'), optString(args, 'prompt'), parentId)
-  return { workspaceId: workspace.id, path: workspace.path, branch: workspace.branch, ...started }
+  return { folderId: workspace.id, path: workspace.path, branch: workspace.branch, ...started }
 }
 
 /** Moves the calling chat; a new worktree is made first, on the chat's own host. */
 async function relocateProject(projectId: string, path: string): Promise<unknown> {
   const project = allProjects().find((p) => p.id === projectId)
-  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   if (!hostConnected(project.hostId)) throw new ToolError(`${project.hostId} is out of contact; try again once it is back.`)
   const { project: moved, waiting } = await harnessRequest(HARNESS_METHODS.projectRelocate, { projectId, path }, project.hostId)
   return {
@@ -405,17 +405,17 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
   const session = requireSession(callerSessionId)
   requireReachable(session)
   const worktree = args.newWorktree
-  let workspaceId = optString(args, 'workspaceId')
+  let workspaceId = optString(args, 'folderId')
   const folder = optString(args, 'folder')
   if ([workspaceId, folder, worktree].filter((v) => v !== undefined).length !== 1) {
-    throw new ToolError('Give exactly one of workspaceId, folder or newWorktree.')
+    throw new ToolError('Give exactly one of folderId, folder or newWorktree.')
   }
   if (worktree !== undefined) {
     if (typeof worktree !== 'object' || worktree === null) throw new ToolError('newWorktree must be { projectId, name }.')
     const fields = { ...worktree }
     const projectId = reqString(fields, 'projectId')
     const project = allProjects().find((p) => p.id === projectId)
-    if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+    if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
     if (project.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
     if (project.kind !== 'git') throw new ToolError("Folder projects have no worktrees; move to the project's workspace instead.")
     workspaceId = (await harnessRequest(HARNESS_METHODS.folderCreate, { projectId, name: reqString(fields, 'name') }, project.hostId)).id
@@ -429,7 +429,7 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
     placeOfThread(session).hostId
   )
   return {
-    workspaceId: result.folderId,
+    folderId: result.folderId,
     moved: result.moved,
     next: result.moved ? 'Moved; your next turn runs there.' : 'The move happens when this turn ends and the chat continues there by itself. End your turn now.'
   }
@@ -509,7 +509,7 @@ async function forward(text: string, sessionId: string | undefined, workspaceId:
   const workspace = allWorkspaces().find((w) => w.id === (workspaceId ?? (target && placeOfThread(target).folderId)))
   const hostId = (target && placeOfThread(target).hostId) ?? workspace?.hostId
   const link: TodoLink | undefined = hostId
-    ? { hostId, ...(workspace ? { workspaceId: workspace.id } : {}), ...(target ? { sessionId: target.id } : {}) }
+    ? { hostId, ...(workspace ? { folderId: workspace.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined
   const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')

@@ -18,7 +18,7 @@ function bot(handle: string, extra: Partial<Bot> = {}): Bot {
     agent: 'claude',
     model: null,
     permissionMode: 'default',
-    homeWorkspaceId: `w-${handle}`,
+    homeFolderId: `w-${handle}`,
     owner: {},
     askers: {},
     paused: false,
@@ -132,7 +132,7 @@ function automation(id: string, extra: Partial<Automation> = {}): Automation & {
     effort: null,
     permissionMode: 'default',
     trigger: { kind: 'schedule', rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0' },
-    workspaceId: 'w',
+    folderId: 'w',
     reuseSession: false,
     enabled: true,
     missedRunGraceMinutes: 30,
@@ -161,7 +161,7 @@ describe("a bot's automations", () => {
     expect(draft.hostId).toBe('local')
     const input = automationInputOf({ ...draft, name: 'Daily', prompt: 'look around' })
     expect(input).toMatchObject({
-      workspaceId: 'w-reviewer',
+      folderId: 'w-reviewer',
       agent: 'claude',
       permissionMode: 'plan',
       trigger: { kind: 'schedule' },
@@ -186,7 +186,7 @@ describe("a bot's automations", () => {
     })
     expect(input.trigger).toEqual({ kind: 'github-event', kinds: ['ci_failed'], places: ['github:1:me/repo', 'github:1:me/other'], from: 'alex', textContains: 'flaky' })
     expect(input.bot).toEqual({ botId: 'b-reviewer', runsIn: 'new', resultsTo: { ref: 'discord:g:c' } })
-    expect(input.workspaceId).toBe('w-reviewer')
+    expect(input.folderId).toBe('w-reviewer')
   })
 
   test('a webhook trigger puts its hook and text filter on webhook', () => {
@@ -206,7 +206,7 @@ describe("a bot's automations", () => {
         team: 'ENG',
         textContains: 'ship'
       },
-      workspaceId: 'w-reviewer',
+      folderId: 'w-reviewer',
       bot: { botId: 'b-reviewer', runsIn: 'chat', chat: 's1', resultsTo: 'thread' }
     })
     const draft = initialAutomationDraft(saved, null, 'local', { bot: reviewer, mode: 'schedule' })
@@ -223,10 +223,10 @@ describe("a bot's automations", () => {
   })
 
   test('a plain automation saves as before, with no bot', () => {
-    const plain = automation('p', { trigger: { kind: 'agent-finished', workspaceId: null }, workspaceId: null })
+    const plain = automation('p', { trigger: { kind: 'agent-finished', folderId: null }, folderId: null })
     const input = automationInputOf(initialAutomationDraft(plain, null, 'local'))
-    expect(input.trigger).toEqual({ kind: 'agent-finished', workspaceId: null })
-    expect(input.workspaceId).toBeNull()
+    expect(input.trigger).toEqual({ kind: 'agent-finished', folderId: null })
+    expect(input.folderId).toBeNull()
     expect('bot' in input).toBe(false)
   })
 

@@ -79,7 +79,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
 
   const load = useCallback(
     (dir: string) =>
-      harnessRequest(HARNESS_METHODS.fsList, { workspaceId, dir })
+      harnessRequest(HARNESS_METHODS.fsList, { folderId: workspaceId, dir })
         .then((list) => setChildren((c) => ({ ...c, [dir]: list })))
         .catch((e: unknown) => setChildren((c) => ({ ...c, [dir]: { error: message(e) } }))),
     [workspaceId]
@@ -237,14 +237,14 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       if (name === input.name) return
       const to = joinPath(parentDir(input.path), name)
       await run(async () => {
-        await harnessRequest(HARNESS_METHODS.fsRename, { workspaceId, from: input.path, to })
+        await harnessRequest(HARNESS_METHODS.fsRename, { folderId: workspaceId, from: input.path, to })
         await afterMove([[input.path, to]])
       })
       return
     }
     const path = joinPath(input.parentDir, name)
     await run(async () => {
-      await harnessRequest(HARNESS_METHODS.fsCreate, { workspaceId, path, kind: input.type === 'folder' ? 'dir' : 'file' })
+      await harnessRequest(HARNESS_METHODS.fsCreate, { folderId: workspaceId, path, kind: input.type === 'folder' ? 'dir' : 'file' })
       await reloadOpen()
       select(path)
       revealRef.current = path
@@ -273,7 +273,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
 
   async function remove(paths: string[], permanent: boolean) {
     await run(async () => {
-      const result = await harnessRequest(HARNESS_METHODS.fsDelete, { workspaceId, paths, permanent })
+      const result = await harnessRequest(HARNESS_METHODS.fsDelete, { folderId: workspaceId, paths, permanent })
       if (result.status === 'trash-unavailable') {
         setPendingDelete({ paths, reason: result.reason })
         return
@@ -303,7 +303,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       onStartRename: startRename,
       onDuplicate: (e) =>
         void run(async () => {
-          const copy = await harnessRequest(HARNESS_METHODS.fsDuplicate, { workspaceId, path: e.path })
+          const copy = await harnessRequest(HARNESS_METHODS.fsDuplicate, { folderId: workspaceId, path: e.path })
           await reloadOpen()
           select(copy.path)
           revealRef.current = copy.path
@@ -424,7 +424,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       try {
         for (const from of paths) {
           const to = joinPath(dir, baseName(from))
-          await harnessRequest(HARNESS_METHODS.fsRename, { workspaceId, from, to })
+          await harnessRequest(HARNESS_METHODS.fsRename, { folderId: workspaceId, from, to })
           moves.push([from, to])
         }
       } finally {

@@ -141,7 +141,7 @@ function hookEnv(project: Project, worktreePath: string, rootPath = project.path
     ORCA_WORKSPACE_NAME: name,
     ZOMFY_ROOT_PATH: rootPath,
     ZOMFY_WORKTREE_PATH: worktreePath,
-    ZOMFY_WORKSPACE_NAME: name,
+    ZOMFY_FOLDER_NAME: name,
     [`${LEGACY_HOOK_ENV_PREFIX}ROOT_PATH`]: rootPath,
     [`${LEGACY_HOOK_ENV_PREFIX}WORKTREE_PATH`]: worktreePath,
     [`${LEGACY_HOOK_ENV_PREFIX}WORKSPACE_NAME`]: name

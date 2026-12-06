@@ -15,7 +15,7 @@ const offer: PairingOffer = {
   hostBoxPublicKey: 'A'.repeat(43),
   grant: 'B'.repeat(43),
   expiresAt: Date.now() + 600_000,
-  scopes: ['chats:read', 'chats:operate', 'terminals:operate', 'workspaces:operate', 'bots:read']
+  scopes: ['chats:read', 'chats:operate', 'terminals:operate', 'folders:operate', 'bots:read']
 }
 
 test('a pairing link becomes a QR path of unit squares', () => {

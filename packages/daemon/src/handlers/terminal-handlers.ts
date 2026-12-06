@@ -12,7 +12,7 @@ export function registerTerminalHandlers({ handle, terminals, workspaceRoot }: H
   handle(HARNESS_METHODS.terminalCreate, async (p) =>
     // Listed field by field: `program` (hook runners) is daemon-internal and must not come from a client.
     terminals.create({
-      workspaceId: p.workspaceId,
+      folderId: p.folderId,
       shellId: p.shellId,
       cols: p.cols,
       rows: p.rows,
@@ -20,7 +20,7 @@ export function registerTerminalHandlers({ handle, terminals, workspaceRoot }: H
       prompt: p.prompt,
       command: p.command,
       inline: p.inline,
-      cwd: workspaceRoot(p.workspaceId),
+      cwd: workspaceRoot(p.folderId),
     }),
   );
   handle(HARNESS_METHODS.terminalAttach, async (p) => ({ buffer: terminals.replay(p.terminalId) }));
@@ -41,7 +41,7 @@ export function registerTerminalHandlers({ handle, terminals, workspaceRoot }: H
   handle(HARNESS_METHODS.terminalSetInline, async (p) => terminals.setInline(p.terminalId, p.inline));
   handle(HARNESS_METHODS.terminalResolvePaths, async (p) => {
     const info = terminals.get(p.terminalId);
-    return resolveTerminalPaths(info.cwd, workspaceRoot(info.workspaceId), p.paths);
+    return resolveTerminalPaths(info.cwd, workspaceRoot(info.folderId), p.paths);
   });
   handle(HARNESS_METHODS.terminalAgentControl, async (p) => terminals.setAgentControl(p.terminalId, p.action));
   handle(HARNESS_METHODS.agentsDetect, async (p) => detectInstalledAgents(p.refresh === true));

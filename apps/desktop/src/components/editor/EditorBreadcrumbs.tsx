@@ -25,7 +25,7 @@ function FolderEntries({ workspaceId, dir, current }: { workspaceId: string; dir
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let gone = false
-    harnessRequest(HARNESS_METHODS.fsList, { workspaceId, dir })
+    harnessRequest(HARNESS_METHODS.fsList, { folderId: workspaceId, dir })
       .then((list) => {
         if (gone) return
         const rank = (entry: FileEntry): number => (entry.kind === 'dir' ? 0 : 1)

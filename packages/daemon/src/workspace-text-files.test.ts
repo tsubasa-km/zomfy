@@ -279,7 +279,7 @@ describe('lines of a large file', () => {
       const index = await indexed(path)
       expect(index).toMatchObject({ encoding, lineCount: 20_001, complete: true, bom: mark.length > 0 })
       for (const [startLine, count] of [[1, 3], [777, 50], [9_999, 400], [19_990, 50]] as const) {
-        const read = await readFileLines(root, { workspaceId: '', path, encoding, mtimeMs: index.mtimeMs, startLine, count })
+        const read = await readFileLines(root, { folderId: '', path, encoding, mtimeMs: index.mtimeMs, startLine, count })
         const expected = [...lines, ''].slice(startLine - 1, startLine - 1 + count)
         expect(read.lines.map((l) => l.text)).toEqual(expected)
         expect(read.lines.some((l) => l.clipped)).toBe(false)
@@ -291,7 +291,7 @@ describe('lines of a large file', () => {
     const path = await put('no-eol.txt', 'a\nb\nc')
     const index = await indexed(path)
     expect(index.lineCount).toBe(3)
-    const read = await readFileLines(root, { workspaceId: '', path, encoding: 'utf8', mtimeMs: index.mtimeMs, startLine: 2, count: 10 })
+    const read = await readFileLines(root, { folderId: '', path, encoding: 'utf8', mtimeMs: index.mtimeMs, startLine: 2, count: 10 })
     expect(read.lines).toEqual([{ text: 'b' }, { text: 'c' }])
     const empty = await indexed(await put('empty.txt', ''))
     expect(empty).toMatchObject({ lineCount: 1, complete: true })
@@ -302,7 +302,7 @@ describe('lines of a large file', () => {
     const path = await put('long.txt', `first\n${long}\nafter one\n${'b'.repeat(MAX_LINE_CHARS)}\n${long}${long}\nlast`)
     const index = await indexed(path)
     expect(index.lineCount).toBe(6)
-    const read = await readFileLines(root, { workspaceId: '', path, encoding: 'utf8', mtimeMs: index.mtimeMs, startLine: 1, count: 10 })
+    const read = await readFileLines(root, { folderId: '', path, encoding: 'utf8', mtimeMs: index.mtimeMs, startLine: 1, count: 10 })
     expect(read.lines.map((l) => [l.text.length, l.clipped ?? false])).toEqual([
       [5, false],
       [MAX_LINE_CHARS, true],
@@ -312,7 +312,7 @@ describe('lines of a large file', () => {
       [4, false]
     ])
     expect(read.lines[1]!.text).toBe('あ'.repeat(MAX_LINE_CHARS))
-    const tail = await readFileLines(root, { workspaceId: '', path, encoding: 'utf8', mtimeMs: index.mtimeMs, startLine: 6, count: 1 })
+    const tail = await readFileLines(root, { folderId: '', path, encoding: 'utf8', mtimeMs: index.mtimeMs, startLine: 6, count: 1 })
     expect(tail.lines).toEqual([{ text: 'last' }])
   })
 
@@ -325,7 +325,7 @@ describe('lines of a large file', () => {
         const found = []
         let calls = 0
         for (let fromLine: number | null = 1; fromLine !== null; calls++) {
-          const result = await findInFile(root, { workspaceId: '', path, encoding, mtimeMs: index.mtimeMs, query: '', fromLine, maxMatches: 25, ...extra })
+          const result = await findInFile(root, { folderId: '', path, encoding, mtimeMs: index.mtimeMs, query: '', fromLine, maxMatches: 25, ...extra })
           found.push(...result.matches)
           fromLine = result.nextLine
         }
@@ -342,10 +342,10 @@ describe('lines of a large file', () => {
       expect((await all({ query: '^ERROR .*=(\\d+)500\\b', regex: true })).found.map((m) => m.line)).toEqual([])
       expect((await all({ query: 'code=\\d*499 Error$', regex: true })).found.length).toBe(60)
       expect((await all({ query: 'line 60', wholeWord: true })).found.map((m) => m.line)).toEqual([60])
-      const from = await findInFile(root, { workspaceId: '', path, encoding, mtimeMs: index.mtimeMs, query: 'ERROR', caseSensitive: true, fromLine: 501, maxMatches: 1 })
+      const from = await findInFile(root, { folderId: '', path, encoding, mtimeMs: index.mtimeMs, query: 'ERROR', caseSensitive: true, fromLine: 501, maxMatches: 1 })
       expect(from.matches).toEqual([{ line: 1500, column: 1, length: 5 }])
     }
-    await expect(findInFile(root, { workspaceId: '', path: 'find-utf8.log', encoding: 'utf8', mtimeMs: (await indexed('find-utf8.log')).mtimeMs, query: '(', regex: true, fromLine: 1 })).rejects.toThrow('Invalid search pattern')
+    await expect(findInFile(root, { folderId: '', path: 'find-utf8.log', encoding: 'utf8', mtimeMs: (await indexed('find-utf8.log')).mtimeMs, query: '(', regex: true, fromLine: 1 })).rejects.toThrow('Invalid search pattern')
   })
 
   test('a reader of an older version is told, and a new index is built for the new one', async () => {
@@ -356,6 +356,6 @@ describe('lines of a large file', () => {
     await utimes(join(root, path), later, later)
     const second = await indexed(path)
     expect(second.lineCount).toBe(5)
-    await expect(readFileLines(root, { workspaceId: '', path, encoding: 'utf8', mtimeMs: first.mtimeMs, startLine: 1, count: 1 })).rejects.toThrow('changed on disk')
+    await expect(readFileLines(root, { folderId: '', path, encoding: 'utf8', mtimeMs: first.mtimeMs, startLine: 1, count: 1 })).rejects.toThrow('changed on disk')
   })
 })

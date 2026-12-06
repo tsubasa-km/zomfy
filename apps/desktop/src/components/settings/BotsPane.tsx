@@ -77,7 +77,7 @@ function RelaySummary({ status }: { status: ConnectorStatus | null }) {
 }
 
 function homeOf(bot: Bot, workspaces: { id: string; path: string }[]): string | null {
-  return workspaces.find((w) => w.id === bot.homeWorkspaceId)?.path ?? null
+  return workspaces.find((w) => w.id === bot.homeFolderId)?.path ?? null
 }
 
 function AskersEditor({ bot, source }: { bot: Bot; source: (typeof ASK_SOURCES)[number] }) {

@@ -87,7 +87,7 @@ describe('saving a document', () => {
     const { request, calls } = host({ [HARNESS_METHODS.fsWriteBegin]: () => ({ writeId: 'w1', saved: { mtimeMs: 7, size: 5 } }) })
     expect(await writeDocumentWith(request, 'w', 'a.txt', () => ['hello'], format, 3)).toEqual({ mtimeMs: 7, size: 5 })
     expect(calls).toEqual([
-      { method: HARNESS_METHODS.fsWriteBegin, params: { workspaceId: 'w', path: 'a.txt', encoding: 'shiftjis', bom: false, expectedMtimeMs: 3, content: 'hello', commit: true } }
+      { method: HARNESS_METHODS.fsWriteBegin, params: { folderId: 'w', path: 'a.txt', encoding: 'shiftjis', bom: false, expectedMtimeMs: 3, content: 'hello', commit: true } }
     ])
   })
 
@@ -102,7 +102,7 @@ describe('saving a document', () => {
     expect(saved).toEqual({ mtimeMs: 8, size: 26 })
     expect(got).toEqual(['abcde', 'fghij', 'klm', 'nopqr', 'stuvw', 'xyz'])
     expect(calls[0]!.params.commit).toBe(false)
-    expect(calls.at(-1)).toEqual({ method: HARNESS_METHODS.fsWriteCommit, params: { workspaceId: 'w', writeId: 'w1' } })
+    expect(calls.at(-1)).toEqual({ method: HARNESS_METHODS.fsWriteCommit, params: { folderId: 'w', writeId: 'w1' } })
     expect([...piecesOf(['', 'ab', 'cde'], 2)]).toEqual(['ab', 'cd', 'e'])
   })
 

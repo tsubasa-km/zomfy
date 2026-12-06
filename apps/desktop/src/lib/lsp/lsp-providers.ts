@@ -368,7 +368,7 @@ function registerGlobals(): void {
         return false
       }
       const line = !selectionOrPosition ? undefined : 'lineNumber' in selectionOrPosition ? selectionOrPosition.lineNumber : selectionOrPosition.startLineNumber
-      openEditorTab({ workspaceId: file.workspaceId, kind: 'file', path: file.path, staged: false, ...(line ? { line } : {}) })
+      openEditorTab({ workspaceId: file.folderId, kind: 'file', path: file.path, staged: false, ...(line ? { line } : {}) })
       return true
     }
   })

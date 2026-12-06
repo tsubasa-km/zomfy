@@ -629,9 +629,9 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
         "method": "_harness/terminals/create",
         "params": {
           "cols": 120,
+          "folderId": "w3",
           "rows": 30,
           "shellId": "pwsh",
-          "workspaceId": "w3",
         },
       },
     ],
@@ -821,9 +821,9 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
         "method": "_harness/terminals/create",
         "params": {
           "cols": 120,
+          "folderId": "w9",
           "rows": 30,
           "shellId": "bash",
-          "workspaceId": "w9",
         },
       },
     ],
@@ -1711,9 +1711,9 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
         "method": "_harness/terminals/create",
         "params": {
           "cols": 120,
+          "folderId": "w2",
           "rows": 30,
           "shellId": "pwsh",
-          "workspaceId": "w2",
         },
       },
     ],
@@ -2332,8 +2332,8 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
         "method": "_harness/terminals/create",
         "params": {
           "cols": 120,
+          "folderId": "w1",
           "rows": 30,
-          "workspaceId": "w1",
         },
       },
     ],

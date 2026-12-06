@@ -63,7 +63,7 @@ export async function saveUntitledTab(tab: EditorTab, text: string): Promise<boo
   const path = await pickPath(tab)
   if (!path) return false
   try {
-    const stat = await harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path })
+    const stat = await harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.workspaceId, path })
     if (stat.exists && !window.confirm(t('Replace {name}?', { name: path }))) return false
     await writeDocument(tab.workspaceId, path, text, { encoding: 'utf8', bom: false })
   } catch (error) {

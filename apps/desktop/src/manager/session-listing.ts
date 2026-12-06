@@ -1,5 +1,5 @@
 // The Manager's reads of what this window knows: hosts, projects and their folders, threads and their
-// status (list_hosts, list_workspaces, list_sessions), split out of manager-tool-runner.ts.
+// status (list_hosts, list_projects, list_sessions), split out of manager-tool-runner.ts.
 
 import type { ManagedSessionStatus } from '@zomfy/protocol'
 import { allProjects, allWorkspaces, floatingWorkspaceId, getState } from '@/session-store'
@@ -29,14 +29,14 @@ export function listHosts(): unknown {
   }))
 }
 
-export function listWorkspaces(hostId?: string): unknown {
+export function listProjects(hostId?: string): unknown {
   const threads = getThreads()
   const workspaces = allWorkspaces().filter((w) => !hostId || w.hostId === hostId)
   const floating = floatingWorkspaceId()
   const describe = (w: (typeof workspaces)[number]) => {
     const sessions = threads.filter((s) => isThreadInFolder(s, w.id))
     return {
-      workspaceId: w.id,
+      folderId: w.id,
       name: w.displayName ?? w.name,
       path: w.path,
       branch: w.branch,
@@ -60,9 +60,9 @@ export function listWorkspaces(hostId?: string): unknown {
         // The same project on other hosts (Add Workspace on Another Host); its workspaces are this project's too.
         linkedWith: catalogEntryOf({ hostId: p.hostId, projectId: p.id })
           .locations.filter((m) => m.hostId !== p.hostId || m.projectId !== p.id),
-        workspaces: workspaces.filter((w) => w.projectId === p.id && w.hostId === p.hostId).map(describe)
+        folders: workspaces.filter((w) => w.projectId === p.id && w.hostId === p.hostId).map(describe)
       })),
-    floatingWorkspace: workspaces.filter((w) => w.id === floating).map(describe)[0] ?? null
+    floatingFolder: workspaces.filter((w) => w.id === floating).map(describe)[0] ?? null
   }
 }
 
@@ -76,8 +76,8 @@ export function sessionSummary(s: ThreadRecord, callerSessionId: string): Record
     agent: s.agent,
     ...(s.role ? { role: s.role } : {}),
     hostId: placeOfThread(s).hostId,
-    workspaceId: placeOfThread(s).folderId,
-    workspace: workspace ? (workspace.displayName ?? workspace.name) : null,
+    folderId: placeOfThread(s).folderId,
+    folder: workspace ? (workspace.displayName ?? workspace.name) : null,
     project: project ? projectLabel(project) : null,
     status: statusOf(s),
     ...(s.turnStartedAt ? { workingForSeconds: Math.round((Date.now() - s.turnStartedAt) / 1000) } : {}),
@@ -89,7 +89,7 @@ export function sessionSummary(s: ThreadRecord, callerSessionId: string): Record
 
 export function listSessions(args: Record<string, unknown>, callerSessionId: string): unknown {
   const hostId = optString(args, 'hostId')
-  const workspaceId = optString(args, 'workspaceId')
+  const workspaceId = optString(args, 'folderId')
   const status = optString(args, 'status')
   return getThreads().filter((s) => (!hostId || placeOfThread(s).hostId === hostId) && (!workspaceId || isThreadInFolder(s, workspaceId)))
     .filter((s) => !status || statusOf(s) === status)

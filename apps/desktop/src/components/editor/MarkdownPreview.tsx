@@ -78,7 +78,7 @@ function LocalImage({ workspaceId, path, alt, title }: { workspaceId: string; pa
   useEffect(() => {
     if (!mime) return
     let cancelled = false
-    void harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId, path })
+    void harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: workspaceId, path })
       .then((file) => !cancelled && setSrc(`data:${mime};base64,${file.base64}`))
       .catch(() => undefined)
     return () => {

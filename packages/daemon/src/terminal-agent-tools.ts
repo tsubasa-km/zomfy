@@ -59,7 +59,7 @@ export function createTerminalTools(deps: TerminalToolDeps) {
     if (!chat) return 'Unknown chat.'
     const id = typeof args.terminalId === 'string' ? args.terminalId : ''
     const info = deps.terminals.list().find((t) => t.id === id)
-    if (!info || info.workspaceId !== chat.workspaceId || info.inline) return `No terminal ${id || '(none given)'} in your workspace; terminal_list shows them.`
+    if (!info || info.folderId !== chat.workspaceId || info.inline) return `No terminal ${id || '(none given)'} in your workspace; terminal_list shows them.`
     return { info, chat }
   }
 
@@ -81,7 +81,7 @@ export function createTerminalTools(deps: TerminalToolDeps) {
     list(caller: string): ManagerCallResult {
       const chat = deps.chat(caller)
       if (!chat) return fail('Unknown chat.')
-      const mine = deps.terminals.list().filter((t) => t.workspaceId === chat.workspaceId && !t.inline)
+      const mine = deps.terminals.list().filter((t) => t.folderId === chat.workspaceId && !t.inline)
       if (mine.length === 0) return ok('No terminal tabs are open in your workspace. Ask the person to open one (a shell, or a saved SSH login from the + menu).')
       return ok(mine.map(describe).join('\n'))
     },

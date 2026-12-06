@@ -26,10 +26,10 @@ export function expectDrawerTerminal(workspaceId: string): () => void {
 export function setTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
   const known = new Set(getState().terminals.map((t) => t.id))
   for (const terminal of terminals) {
-    const [, ...rest] = drawerTerminalsDue.get(terminal.workspaceId) ?? []
-    if (known.has(terminal.id) || !drawerTerminalsDue.has(terminal.workspaceId)) continue
-    if (rest.length > 0) drawerTerminalsDue.set(terminal.workspaceId, rest)
-    else drawerTerminalsDue.delete(terminal.workspaceId)
+    const [, ...rest] = drawerTerminalsDue.get(terminal.folderId) ?? []
+    if (known.has(terminal.id) || !drawerTerminalsDue.has(terminal.folderId)) continue
+    if (rest.length > 0) drawerTerminalsDue.set(terminal.folderId, rest)
+    else drawerTerminalsDue.delete(terminal.folderId)
     setTabMeta(terminal.id, { drawer: true })
   }
   storeTerminals(hostId, terminals)

@@ -29,10 +29,10 @@ export function registerSshConnectionHandlers({ handle, terminals, workspaceRoot
     const ssh = await sshProgram();
     if (!ssh) throw new Error("ssh is not installed on this host (on Windows: Settings › System › Optional features › OpenSSH Client)");
     return terminals.create({
-      workspaceId: p.workspaceId,
+      folderId: p.folderId,
       cols: p.cols,
       rows: p.rows,
-      cwd: workspaceRoot(p.workspaceId),
+      cwd: workspaceRoot(p.folderId),
       program: { argv: [ssh, ...sshArgs(connection)], title: connection.name },
       connection: terminalConnection(connection),
     });

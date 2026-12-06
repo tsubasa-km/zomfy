@@ -57,7 +57,7 @@ test("a repository below the workspace has its own changes, and its files' commi
   expect((await gitStatus(root)).unstaged.map((c) => c.path)).not.toContain('inner/b.txt')
   const inner = await repositoryRoot(root, 'inner')
   expect((await gitStatus(inner)).unstaged.map((c) => c.path)).toEqual(['b.txt'])
-  const committed = await readWorkspaceFileRevision(root, { workspaceId: 'w', path: 'inner/b.txt', revision: 'HEAD' })
+  const committed = await readWorkspaceFileRevision(root, { folderId: 'w', path: 'inner/b.txt', revision: 'HEAD' })
   expect(committed.content).toBe('inner\n')
 })
 

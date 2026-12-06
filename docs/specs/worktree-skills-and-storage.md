@@ -36,7 +36,7 @@ them, whichever agent (Claude Code, Codex, others) and however they were started
 
 Zomfy ships skills in `resources/skills/<name>/SKILL.md` (packaged with the app, read by the daemon).
 The first is **`zomfy-worktrees`**: when to work in a worktree of one's own, and how, through the
-harness MCP tools (`create_workspace` and `create_session` to hand work off, `split_work` for parallel
+harness MCP tools (`create_worktree` and `create_session` to hand work off, `split_work` for parallel
 parts, `send_prompt` / `wait_for_session`, `claim_worktree`, `finish_worktree`); that nothing should
 use raw `git worktree add` or Orca's `orca worktree` in a Zomfy project; that a worktree is not
 deleted by the agent; and the storage rules of part B an agent can act on (do not `bun install` into

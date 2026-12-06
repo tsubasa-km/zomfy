@@ -29,6 +29,6 @@ export function registerAutomationHandlers({ handle, workspaces, sessions, runTu
   });
   handle(HARNESS_METHODS.automationRunNow, async (p) => {
     await started;
-    return service.runNow(p.id, p.workspaceId);
+    return service.runNow(p.id, p.folderId);
   });
 }

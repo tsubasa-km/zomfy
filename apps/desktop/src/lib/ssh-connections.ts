@@ -57,7 +57,7 @@ export async function deleteSshConnection(hostId: HostId, id: string): Promise<v
 /** Logs in to the connection in a new terminal tab of the workspace, in front. */
 export async function openSshConnection(workspaceId: string, connectionId: string): Promise<string> {
   const hostId = workspaceHost(workspaceId)
-  const info = await harnessRequest(HARNESS_METHODS.sshConnectionOpen, { id: connectionId, workspaceId, cols: 120, rows: 30 }, hostId)
+  const info = await harnessRequest(HARNESS_METHODS.sshConnectionOpen, { id: connectionId, folderId: workspaceId, cols: 120, rows: 30 }, hostId)
   setTerminals(hostId, [...getState().terminals.filter((term) => term.hostId === hostId && term.id !== info.id), info])
   selectTerminal(info.id)
   return info.id

@@ -19,7 +19,7 @@ export function useGitStatus(
 
   const refresh = useCallback(() => {
     if (!workspaceId) return
-    void harnessRequest(HARNESS_METHODS.gitStatus, { workspaceId, repo })
+    void harnessRequest(HARNESS_METHODS.gitStatus, { folderId: workspaceId, repo })
       .then(setStatus)
       .catch(() => setStatus(null))
   }, [workspaceId, repo])
@@ -44,7 +44,7 @@ export function useGitRepositories(workspaceId: string): GitRepository[] | null 
   useEffect(() => {
     let live = true
     const read = () =>
-      void harnessRequest(HARNESS_METHODS.gitRepositories, { workspaceId })
+      void harnessRequest(HARNESS_METHODS.gitRepositories, { folderId: workspaceId })
         .then((r) => live && setRepositories(r.repositories))
         .catch(() => live && setRepositories([]))
     read()

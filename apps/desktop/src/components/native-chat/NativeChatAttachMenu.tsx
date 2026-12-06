@@ -222,7 +222,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
       .slice(0, MENU_LIMIT)
   const chats = order(others, (chat) => placeOfThread(chat).folderId)
   // Run terminals under code blocks count too; often they are the only ones open.
-  const shells = order(terminals, (terminal) => terminal.workspaceId)
+  const shells = order(terminals, (terminal) => terminal.folderId)
   const attach = (run: () => Promise<void>) => void run().catch(() => undefined)
 
   return (
@@ -258,7 +258,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
             >
               <span className="min-w-0 flex-1 truncate">{terminal.customTitle || terminal.title}</span>
               <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
-                {terminal.inline ? t('Run in thread') : workspaceName(terminal.workspaceId)}
+                {terminal.inline ? t('Run in thread') : workspaceName(terminal.folderId)}
               </span>
             </DropdownMenuItem>
           ))}

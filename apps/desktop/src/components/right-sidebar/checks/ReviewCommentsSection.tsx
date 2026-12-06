@@ -31,7 +31,7 @@ export function ReviewCommentsSection({ workspaceId, review }: { workspaceId: st
   const load = useCallback(() => {
     setLoading(true)
     setError(null)
-    void harnessRequest(HARNESS_METHODS.hostingReviewComments, { workspaceId, number: review.number })
+    void harnessRequest(HARNESS_METHODS.hostingReviewComments, { folderId: workspaceId, number: review.number })
       .then((r) => setComments(r.comments), (e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false))
   }, [workspaceId, review.number])
@@ -52,7 +52,7 @@ export function ReviewCommentsSection({ workspaceId, review }: { workspaceId: st
 
   async function openLine(comment: HostedReviewComment) {
     if (!comment.path) return
-    const revisions = await harnessRequest(HARNESS_METHODS.hostingReviewFiles, { workspaceId, number: review.number })
+    const revisions = await harnessRequest(HARNESS_METHODS.hostingReviewFiles, { folderId: workspaceId, number: review.number })
     openReviewFileDiff(workspaceId, review, revisions, comment.path, comment.line ?? undefined)
   }
 

@@ -19,7 +19,7 @@ function folderOfTab(tabId: string): string | null {
   if (thread) return placeOfThread(thread).folderId
   const s = getState()
   return (
-    s.terminals.find((x) => x.id === tabId)?.workspaceId ??
+    s.terminals.find((x) => x.id === tabId)?.folderId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
     getPanelTabs().find((x) => x.id === tabId)?.workspaceId ??

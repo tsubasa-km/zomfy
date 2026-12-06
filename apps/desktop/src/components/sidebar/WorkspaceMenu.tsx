@@ -129,7 +129,7 @@ export function markWorkspaceRead(workspaceId: string, read: boolean): void {
 export function sleepWorkspace(workspaceId: string): void {
   const state = getState()
   for (const s of threadsInFolder(workspaceId)) if (s.status !== 'idle') cancelTurn(s.id)
-  for (const t of state.terminals) if (t.workspaceId === workspaceId) closeTerminal(t.id)
+  for (const t of state.terminals) if (t.folderId === workspaceId) closeTerminal(t.id)
 }
 
 export function WorkspaceMenuItems({

@@ -62,7 +62,7 @@ export class BotRuns implements BotAutomationRunner {
   home(botId: string): string {
     const bot = this.deps.bot(botId)
     if (!bot) throw new Error(`Unknown bot ${botId}`)
-    return bot.homeWorkspaceId
+    return bot.homeFolderId
   }
 
   session(automation: Automation, title: string): string {

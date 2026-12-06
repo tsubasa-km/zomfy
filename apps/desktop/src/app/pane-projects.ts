@@ -50,7 +50,7 @@ function folderOfKnownTab(tabId: string): string | null {
   const s = getState()
   const thread = getThread(tabId)
   if (thread) return placeOfThread(thread).folderId
-  return s.terminals.find((t) => t.id === tabId)?.workspaceId ?? s.editorTabs.find((t) => t.id === tabId)?.workspaceId ?? null
+  return s.terminals.find((t) => t.id === tabId)?.folderId ?? s.editorTabs.find((t) => t.id === tabId)?.workspaceId ?? null
 }
 
 /**

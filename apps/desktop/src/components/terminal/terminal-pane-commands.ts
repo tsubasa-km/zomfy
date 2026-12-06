@@ -73,10 +73,10 @@ export function tabPaneTerminalIds(tabId: string): string[] {
  */
 export function reconcileTerminalPanes(workspaceId: string | null, terminals: readonly TerminalInfo[]): void {
   const live = new Set(terminals.map((t) => t.id))
-  const own = new Set(terminals.filter((t) => (workspaceId === null ? WINDOW_ID !== null || inWindowTabs(t.workspaceId) : t.workspaceId === workspaceId)).map((t) => t.id))
+  const own = new Set(terminals.filter((t) => (workspaceId === null ? WINDOW_ID !== null || inWindowTabs(t.folderId) : t.folderId === workspaceId)).map((t) => t.id))
   const tabIds = paneTabIds().filter((tabId) => tabPaneTerminalIds(tabId).some((id) => own.has(id)))
   for (const [oldId, newId] of prunePanes(live, tabIds)) {
-    const home = terminals.find((t) => t.id === newId)?.workspaceId ?? workspaceId
+    const home = terminals.find((t) => t.id === newId)?.folderId ?? workspaceId
     if (home) followRename(home, oldId, newId)
   }
 }

@@ -52,7 +52,7 @@ export function useHostAccounts(hostId: HostId | null, enabled = true): HostAcco
 
 /** A terminal tab on the host running the CLI's own login; returns its id. */
 export async function openAccountLogin(hostId: HostId, provider: HostingAccountRef['provider'], host: string, workspaceId?: string): Promise<string> {
-  const info = await harnessRequest(HARNESS_METHODS.hostingAccountLogin, { provider, host, ...(workspaceId ? { workspaceId } : {}) }, hostId)
+  const info = await harnessRequest(HARNESS_METHODS.hostingAccountLogin, { provider, host, ...(workspaceId ? { folderId: workspaceId } : {}) }, hostId)
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id)
   setTerminals(hostId, [...others, info])
   selectTerminal(info.id)

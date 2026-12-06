@@ -411,12 +411,12 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>hello"
 ,
             "type": "text",
@@ -1095,12 +1095,12 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>fix the login form"
 ,
             "type": "text",
@@ -1558,12 +1558,12 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>before the move"
 ,
             "type": "text",
@@ -1689,13 +1689,13 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- the main checkout: <home>/project (workspace id <id:6>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- the main checkout: <home>/project (folder id <id:6>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 This worktree is yours alone. When the work the person asked for is done, verified and committed, call finish_worktree to bring it home; it merges or opens a pull request as the project is set up.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions><agent-handoff>
 Your earlier conversation in this chat could not be reopened, so you (Goose) continue it in a new one, in the same working directory: <home>/workspaces/project/side
 Below is a selection of the conversation so far, as the app hosting this chat (Zomfy) recorded it. It is not the context you had: reasoning and tool output are left out, and a long conversation is shortened. Read files and run commands again when you need a detail that is not here.
@@ -1711,12 +1711,12 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>before the move
 
 User:
@@ -2816,8 +2816,8 @@ exports[`a workflow run with two agent steps 1`] = `
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -2939,8 +2939,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3072,8 +3072,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3210,8 +3210,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3348,8 +3348,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3378,8 +3378,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
 
 Task of this run:
@@ -3390,8 +3390,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3523,8 +3523,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3553,8 +3553,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
 
 Task of this run:
@@ -3565,8 +3565,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -4015,8 +4015,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -4102,8 +4102,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -4144,8 +4144,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
 
 Task of this run:
@@ -4156,8 +4156,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:

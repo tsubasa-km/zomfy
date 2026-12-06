@@ -9,7 +9,7 @@ export const DEVICE_SCOPES = [
   'chats:read',
   'chats:operate',
   'terminals:operate',
-  'workspaces:operate',
+  'folders:operate',
   'bots:read'
 ] as const
 export type DeviceScope = (typeof DEVICE_SCOPES)[number]
@@ -168,9 +168,9 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/terminals/input': 'terminals:operate',
   '_harness/terminals/resize': 'terminals:operate',
   '_harness/terminals/close': 'terminals:operate',
-  '_harness/folders/create': 'workspaces:operate',
-  '_harness/folders/summaries': 'workspaces:operate',
-  '_harness/git/branches': 'workspaces:operate',
+  '_harness/folders/create': 'folders:operate',
+  '_harness/folders/summaries': 'folders:operate',
+  '_harness/git/branches': 'folders:operate',
   '_harness/bots/list': 'bots:read',
   '_harness/bots/connectorStatus': 'bots:read',
   // Starting a bot chat is creating a chat and sending its first prompt (docs/specs/mobile/bots.md).

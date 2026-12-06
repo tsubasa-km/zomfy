@@ -19,7 +19,7 @@ async function walk(workspaceId: string): Promise<string[]> {
     const batch = queue.splice(0, 8)
     dirs += batch.length
     const listings = await Promise.all(
-      batch.map((dir) => harnessRequest(HARNESS_METHODS.fsList, { workspaceId, dir }).catch(() => []))
+      batch.map((dir) => harnessRequest(HARNESS_METHODS.fsList, { folderId: workspaceId, dir }).catch(() => []))
     )
     for (const entry of listings.flat()) {
       if (entry.kind === 'dir') {

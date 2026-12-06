@@ -98,7 +98,7 @@ function useBotPreset(existing: HostedAutomation | null, botPreset: { bot: Bot; 
   const bot = bots?.find((b) => b.id === target.botId) ?? {
     id: target.botId,
     agent: existing.agent,
-    homeWorkspaceId: existing.workspaceId ?? '',
+    homeFolderId: existing.folderId ?? '',
     permissionMode: existing.permissionMode
   }
   return { bot, mode: existing.trigger.kind === 'schedule' ? 'schedule' : 'trigger' }

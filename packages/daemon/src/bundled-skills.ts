@@ -28,7 +28,8 @@ export const BUNDLED_SKILLS: BundledSkillDefinition[] = [
     content: zomfyWorktrees,
     shipped: [
       '5f8567d991a7df5617c8eecab5ae40262d5ed6e083f46d0c88a0b7db09d6169e',
-      '7002a395eba95d6266b4ea692d8f79f6228aa895c8732bf15075580893fd3efc'
+      '7002a395eba95d6266b4ea692d8f79f6228aa895c8732bf15075580893fd3efc',
+      '31043459238795f9bb0932b3b4af191d97cf8750a3cb31adc2e7641420c037ee'
     ]
   }
 ]

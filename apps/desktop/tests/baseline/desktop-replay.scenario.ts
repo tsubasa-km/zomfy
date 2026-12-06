@@ -142,7 +142,7 @@ const broadcastSessions = () => daemon.notify(HARNESS_NOTIFICATIONS.sessionsChan
 
 const terminal = (id: string, workspaceId: string, title: string): TerminalInfo => ({
   id,
-  workspaceId,
+  folderId: workspaceId,
   title,
   shell: 'pwsh',
   cwd: `C:/src/${workspaceId}`,

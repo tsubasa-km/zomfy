@@ -242,13 +242,13 @@ export class WorktreeCleanup {
   lastActivity(workspace: Folder): number {
     let latest = workspace.createdAt
     for (const s of this.deps.sessions()) if (s.folderId === workspace.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
-    for (const t of this.deps.terminals()) if (t.workspaceId === workspace.id) latest = Math.max(latest, t.startedAt ?? t.createdAt, t.exitCode === null ? this.now() : 0)
+    for (const t of this.deps.terminals()) if (t.folderId === workspace.id) latest = Math.max(latest, t.startedAt ?? t.createdAt, t.exitCode === null ? this.now() : 0)
     return latest
   }
 
   busy(workspace: Folder): 'turn' | 'terminal' | null {
     if (this.deps.sessions().some((s) => s.folderId === workspace.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
-    if (this.deps.terminals().some((t) => t.workspaceId === workspace.id && t.exitCode === null)) return 'terminal'
+    if (this.deps.terminals().some((t) => t.folderId === workspace.id && t.exitCode === null)) return 'terminal'
     return null
   }
 

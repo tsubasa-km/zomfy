@@ -184,7 +184,7 @@ export function createHarnessAgent(
     const done = await (localTools.get(tool)?.route ?? managerRouting.route)(caller, tool, args);
     // The chat this call prompted reports back to the caller when its turn stops (child-threads-report-home.md).
     if (!done.isError) {
-      const prompted = tool === "send_prompt" ? args.sessionId : (tool === "create_session" || tool === "create_workspace") && typeof args.prompt === "string" && args.prompt ? (done.result as { sessionId?: unknown } | null)?.sessionId : undefined;
+      const prompted = tool === "send_prompt" ? args.sessionId : (tool === "create_session" || tool === "create_worktree") && typeof args.prompt === "string" && args.prompt ? (done.result as { sessionId?: unknown } | null)?.sessionId : undefined;
       if (typeof prompted === "string") childReports.launched(caller, prompted, at);
     }
     return done;
@@ -336,7 +336,7 @@ export function createHarnessAgent(
     offeredTo: () => true,
     route: async (caller, _tool, args) => {
       const session = sessions.get(caller);
-      const workspaceId = typeof args.workspaceId === "string" ? args.workspaceId : "";
+      const workspaceId = typeof args.folderId === "string" ? args.folderId : "";
       const repo = typeof args.repo === "string" ? args.repo.trim() : "";
       if (!session) return { result: "Unknown chat.", isError: true };
       if (splits.isHelper(caller)) return { result: "A split_work helper changes only its own worktree.", isError: true };

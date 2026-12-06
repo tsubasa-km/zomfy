@@ -9,37 +9,37 @@ import { fileLineIndex, findInFile, readFileLines } from "../workspace-file-line
 import type { HandlerContext } from "./handler-context.ts";
 
 export function registerFileHandlers({ handle, workspaceRoot }: HandlerContext): void {
-  handle(HARNESS_METHODS.fsList, async (p) => listDirectory(workspaceRoot(p.workspaceId), p.dir));
-  handle(HARNESS_METHODS.fsRead, async (p) => readWorkspaceFile(workspaceRoot(p.workspaceId), p.path));
+  handle(HARNESS_METHODS.fsList, async (p) => listDirectory(workspaceRoot(p.folderId), p.dir));
+  handle(HARNESS_METHODS.fsRead, async (p) => readWorkspaceFile(workspaceRoot(p.folderId), p.path));
   handle(HARNESS_METHODS.fsWrite, async (p) =>
-    writeWorkspaceFile(workspaceRoot(p.workspaceId), p.path, p.content, p.expectedMtimeMs),
+    writeWorkspaceFile(workspaceRoot(p.folderId), p.path, p.content, p.expectedMtimeMs),
   );
-  handle(HARNESS_METHODS.search, async (p) => searchWorkspace(workspaceRoot(p.workspaceId), p));
-  handle(HARNESS_METHODS.fsReadBinary, async (p) => readWorkspaceFileBinary(workspaceRoot(p.workspaceId), p.path));
-  handle(HARNESS_METHODS.fsReadRevision, async (p) => readWorkspaceFileRevision(workspaceRoot(p.workspaceId), p));
-  handle(HARNESS_METHODS.fsStat, async (p) => statWorkspaceFile(workspaceRoot(p.workspaceId), p.path));
-  handle(HARNESS_METHODS.fsReadText, async (p) => readTextChunk(workspaceRoot(p.workspaceId), p));
-  handle(HARNESS_METHODS.fsWriteBegin, async (p) => beginTextWrite(workspaceRoot(p.workspaceId), p));
+  handle(HARNESS_METHODS.search, async (p) => searchWorkspace(workspaceRoot(p.folderId), p));
+  handle(HARNESS_METHODS.fsReadBinary, async (p) => readWorkspaceFileBinary(workspaceRoot(p.folderId), p.path));
+  handle(HARNESS_METHODS.fsReadRevision, async (p) => readWorkspaceFileRevision(workspaceRoot(p.folderId), p));
+  handle(HARNESS_METHODS.fsStat, async (p) => statWorkspaceFile(workspaceRoot(p.folderId), p.path));
+  handle(HARNESS_METHODS.fsReadText, async (p) => readTextChunk(workspaceRoot(p.folderId), p));
+  handle(HARNESS_METHODS.fsWriteBegin, async (p) => beginTextWrite(workspaceRoot(p.folderId), p));
   handle(HARNESS_METHODS.fsWriteChunk, async (p) => writeTextChunk(p.writeId, p.content));
   handle(HARNESS_METHODS.fsWriteCommit, async (p) => commitTextWrite(p.writeId));
   handle(HARNESS_METHODS.fsWriteAbort, async (p) => {
     await abortTextWrite(p.writeId);
     return {};
   });
-  handle(HARNESS_METHODS.fsLineIndex, async (p) => fileLineIndex(workspaceRoot(p.workspaceId), p));
-  handle(HARNESS_METHODS.fsReadLines, async (p) => readFileLines(workspaceRoot(p.workspaceId), p));
-  handle(HARNESS_METHODS.fsFindInFile, async (p) => findInFile(workspaceRoot(p.workspaceId), p));
+  handle(HARNESS_METHODS.fsLineIndex, async (p) => fileLineIndex(workspaceRoot(p.folderId), p));
+  handle(HARNESS_METHODS.fsReadLines, async (p) => readFileLines(workspaceRoot(p.folderId), p));
+  handle(HARNESS_METHODS.fsFindInFile, async (p) => findInFile(workspaceRoot(p.folderId), p));
   handle(HARNESS_METHODS.fsCreate, async (p) => {
-    await createEntry(workspaceRoot(p.workspaceId), p.path, p.kind);
+    await createEntry(workspaceRoot(p.folderId), p.path, p.kind);
     return {};
   });
   handle(HARNESS_METHODS.fsRename, async (p) => {
-    await renameEntry(workspaceRoot(p.workspaceId), p.from, p.to);
+    await renameEntry(workspaceRoot(p.folderId), p.from, p.to);
     return {};
   });
   handle(HARNESS_METHODS.fsDelete, async (p) =>
-    deleteEntries(workspaceRoot(p.workspaceId), p.paths, p.permanent === true),
+    deleteEntries(workspaceRoot(p.folderId), p.paths, p.permanent === true),
   );
-  handle(HARNESS_METHODS.fsDuplicate, async (p) => duplicateEntry(workspaceRoot(p.workspaceId), p.path));
-  handle(HARNESS_METHODS.searchReplace, async (p) => replaceInWorkspace(workspaceRoot(p.workspaceId), p));
+  handle(HARNESS_METHODS.fsDuplicate, async (p) => duplicateEntry(workspaceRoot(p.folderId), p.path));
+  handle(HARNESS_METHODS.searchReplace, async (p) => replaceInWorkspace(workspaceRoot(p.folderId), p));
 }

@@ -16,7 +16,7 @@ const bot = (id: string, patch: Partial<Bot> = {}): Bot => ({
   agent: 'claude',
   model: null,
   permissionMode: 'default',
-  homeWorkspaceId: `home-${id}`,
+  homeFolderId: `home-${id}`,
   owner: {},
   askers: {},
   paused: false,

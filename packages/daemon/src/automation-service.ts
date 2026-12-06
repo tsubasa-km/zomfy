@@ -86,7 +86,7 @@ export class AutomationService {
   fireBotTrigger(ruleId: string, eventContext: string): AutomationRun | null {
     const automation = this.botAutomation(ruleId)
     if (!automation?.enabled || !isSourceTrigger(automation.trigger)) return null
-    return this.dispatch(automation, 'event', automation.workspaceId, Date.now(), eventContext)
+    return this.dispatch(automation, 'event', automation.folderId, Date.now(), eventContext)
   }
 
   /** Every saved automation is loaded. */
@@ -163,7 +163,7 @@ export class AutomationService {
 
   runNow(id: string, workspaceId?: string): AutomationRun {
     const automation = this.require(id)
-    return this.dispatch(automation, 'manual', workspaceId ?? automation.workspaceId, Date.now())
+    return this.dispatch(automation, 'manual', workspaceId ?? automation.folderId, Date.now())
   }
 
   /** Sessions a run opened; their finished turns never trigger agent-finished automations. */
@@ -182,9 +182,9 @@ export class AutomationService {
       automation.lastRunAt = due
       changed = true
       if (now - due > automation.missedRunGraceMinutes * 60_000) {
-        this.record(this.newRun(automation, 'scheduled', automation.workspaceId, due, 'skipped_missed', 'The host was not running at the scheduled time'))
+        this.record(this.newRun(automation, 'scheduled', automation.folderId, due, 'skipped_missed', 'The host was not running at the scheduled time'))
       } else {
-        this.dispatch(automation, 'scheduled', automation.workspaceId, due)
+        this.dispatch(automation, 'scheduled', automation.folderId, due)
       }
     }
     if (changed) this.changed()
@@ -216,10 +216,10 @@ export class AutomationService {
       for (const automation of this.automations) {
         const trigger = automation.trigger
         if (!automation.enabled || trigger.kind !== 'agent-finished') continue
-        if (trigger.workspaceId !== null && trigger.workspaceId !== session.folderId) continue
+        if (trigger.folderId !== null && trigger.folderId !== session.folderId) continue
         // One run at a time per workspace, so a busy chat cannot pile runs up.
         const busy = this.runs.some(
-          (r) => r.automationId === automation.id && r.workspaceId === session.folderId && r.status === 'dispatched'
+          (r) => r.automationId === automation.id && r.folderId === session.folderId && r.status === 'dispatched'
         )
         if (busy) continue
         this.dispatch(automation, 'event', session.folderId, Date.now(), `The agent in the chat "${session.title}" just finished a turn.`)
@@ -265,7 +265,7 @@ export class AutomationService {
   /** Orca's reuseSession continues the last run's chat when it is still open and idle. */
   private sessionFor(automation: Automation, workspaceId: string, cwd: string, title: string): string {
     if (automation.reuseSession) {
-      const previous = this.runs.find((r) => r.automationId === automation.id && r.workspaceId === workspaceId && r.sessionId)
+      const previous = this.runs.find((r) => r.automationId === automation.id && r.folderId === workspaceId && r.sessionId)
       const session = previous?.sessionId ? this.deps.sessions.get(previous.sessionId) : undefined
       if (session && session.status !== 'working' && session.status !== 'needs-you') return session.id
     }
@@ -303,7 +303,7 @@ export class AutomationService {
       trigger,
       scheduledFor,
       status,
-      workspaceId,
+      folderId: workspaceId,
       sessionId: null,
       error,
       startedAt: null,
@@ -337,7 +337,7 @@ export class AutomationService {
     if (input.bot) {
       if (!this.bots) throw new Error('Bots are not running on this host')
       // A bot's automation always runs in its home.
-      input = { ...input, workspaceId: this.bots.home(input.bot.botId) }
+      input = { ...input, folderId: this.bots.home(input.bot.botId) }
       if (isSourceTrigger(input.trigger)) checkSourceTrigger(input.trigger)
       const results = input.bot?.resultsTo
       if (typeof results === 'object' && !results?.ref?.trim()) throw new Error('Name the place the results go to')
@@ -353,11 +353,11 @@ export class AutomationService {
     const trigger = input.trigger
     if (trigger.kind === 'schedule') {
       parseAutomationRrule(trigger.rrule)
-      if (!input.workspaceId) throw new Error('Pick the workspace scheduled runs go to')
+      if (!input.folderId) throw new Error('Pick the workspace scheduled runs go to')
     } else if (trigger.kind !== 'workspace-created' && trigger.kind !== 'agent-finished' && !isSourceTrigger(trigger)) {
       throw new Error('Unknown trigger')
     }
-    if (input.workspaceId && !this.deps.workspaces.workspacePath(input.workspaceId)) {
+    if (input.folderId && !this.deps.workspaces.workspacePath(input.folderId)) {
       throw new Error('That workspace does not exist on this host')
     }
     const grace = input.missedRunGraceMinutes

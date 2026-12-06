@@ -42,11 +42,11 @@ export function useBranchContext(workspaceId: string, status: GitStatusResult | 
     const seq = ++requestSeq.current
     setCompare((prev) => ({ loading: true, result: prev.result }))
     setHistory((prev) => ({ status: 'loading', result: prev.result }))
-    void harnessRequest(HARNESS_METHODS.gitBranchCompare, { workspaceId, repo, baseRef })
+    void harnessRequest(HARNESS_METHODS.gitBranchCompare, { folderId: workspaceId, repo, baseRef })
       .then((result) => {
         if (seq !== requestSeq.current) return
         setCompare({ loading: false, result })
-        return harnessRequest(HARNESS_METHODS.gitHistory, { workspaceId, repo, baseRef: result.summary.baseRef })
+        return harnessRequest(HARNESS_METHODS.gitHistory, { folderId: workspaceId, repo, baseRef: result.summary.baseRef })
       })
       .then(
         (result) => {

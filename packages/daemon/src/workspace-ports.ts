@@ -38,7 +38,7 @@ export async function scanWorkspacePorts(
       connectHost: LOCALHOST_BINDS.has(listener.host) ? 'localhost' : listener.host,
       pid: listener.pid,
       processName: (listener.pid && processes.get(listener.pid)?.name) || null,
-      workspaceId: owner?.workspaceId ?? null,
+      folderId: owner?.workspaceId ?? null,
       attribution: owner?.attribution ?? null
     }
   })
@@ -95,6 +95,6 @@ export async function killWorkspacePort(
   const scan = await scanWorkspacePorts(workspaces, shellPids)
   const listener = scan.ports.find((p) => p.pid === pid && p.port === port)
   if (!listener) throw new Error(`Nothing is listening on :${port} with PID ${pid} any more`)
-  if (!listener.workspaceId) throw new Error(`:${port} does not belong to a workspace; stop it yourself`)
+  if (!listener.folderId) throw new Error(`:${port} does not belong to a workspace; stop it yourself`)
   process.kill(pid)
 }

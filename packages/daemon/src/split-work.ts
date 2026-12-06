@@ -511,7 +511,7 @@ function splitReport(parent: Folder, start: string, outcomes: Outcome[]): string
       out.push(`It conflicts with your branch (a part merged before it, or your own commits) in ${o.conflicts.join(", ")}; the merge was aborted, so your folder is as it was.`);
     }
     if (o.workspace && o.status !== "merged" && o.status !== "no-changes") {
-      out.push(`Its work is kept on branch ${o.workspace.branch ?? "?"} in ${o.workspace.path} (workspace id ${o.workspace.id}).`);
+      out.push(`Its work is kept on branch ${o.workspace.branch ?? "?"} in ${o.workspace.path} (folder id ${o.workspace.id}).`);
     }
     out.push(...o.notes);
     if (o.report) out.push("", o.report);

@@ -80,7 +80,7 @@ The **layout root** is the deepest folder holding the project's folder and every
   - A folder on the way that is no repository (the layout root when the project is
     `lambda-migration` with `../cloudbizsystem`) is a plain folder.
 - Which repositories are worktrees: the one the thread starts in, plus any the creator names
-  (`create_workspace`'s `repos`). Everything else is linked. Checking out every repository would
+  (`create_worktree`'s `repos`). Everything else is linked. Checking out every repository would
   cost a worktree, its dependencies and its setup per repository per thread (legacy code included)
   for work that mostly touches one; a link costs nothing and a claim turns it into a worktree
   within the turn.
@@ -146,8 +146,8 @@ or a read-only link or checkout it can claim with `claim_worktree`.
 
 # Harness tools
 
-- `list_workspaces` lists a project's repositories and, per workspace, the layout.
-- `create_workspace` takes `startIn` (the repository the agent starts in) and `repos` (more
+- `list_projects` lists a project's repositories and, per workspace, the layout.
+- `create_worktree` takes `startIn` (the repository the agent starts in) and `repos` (more
   repositories to check out as worktrees from the start).
 - `claim_worktree` takes `repo`, as above; `workspaceId` is then optional (this thread's own).
 - `finish_worktree` finishes every worktree repository, as above.

@@ -122,7 +122,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
         agentName,
         agent: sessionAgent(session),
         onFollowUp: (text) => submitPrompt(session.id, text, []),
-        onAddTodo: (text) => addTodo(text, { hostId: place.hostId, workspaceId: place.folderId, sessionId: session.id }, sessionTitle)
+        onAddTodo: (text) => addTodo(text, { hostId: place.hostId, folderId: place.folderId, sessionId: session.id }, sessionTitle)
       }
     }),
     [working, claudeOnly, forkReason, session.id, place, sessionTitle, agentName, workflowHome.hostId, workflowHome.projectId, workflowHome.projectName]

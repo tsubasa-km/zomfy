@@ -10,7 +10,7 @@ import type { Tab } from '../src/components/tab-layout/tab-model.ts'
 const info = (id: string, title = 'pwsh'): TerminalInfo =>
   ({
     id,
-    workspaceId: 'w',
+    folderId: 'w',
     title,
     shell: 'pwsh',
     shellId: 'pwsh',

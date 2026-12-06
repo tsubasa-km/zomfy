@@ -180,7 +180,7 @@ describe('the master bot', () => {
     expect(bot).toMatchObject({ name: 'Zomfy', handle: 'zomfy', agent: 'claude', model: null, permissionMode: 'default', manager: true, isDefault: true })
     expect(s.service.list()).toHaveLength(1)
     const home = join(s.root, 'zomfy')
-    expect(s.workspaces.get(bot!.homeWorkspaceId)).toBe(home)
+    expect(s.workspaces.get(bot!.homeFolderId)).toBe(home)
     const rules = readFileSync(join(home, 'AGENTS.md'), 'utf8')
     expect(rules).toContain("The person's manager across their projects")
     expect(rules).toContain('## Manager')
@@ -244,7 +244,7 @@ describe('bot records and homes', () => {
     const s = makeService()
     const bot = await s.service.create(reviewer)
     const home = join(s.root, 'reviewer')
-    expect(s.workspaces.get(bot.homeWorkspaceId)).toBe(home)
+    expect(s.workspaces.get(bot.homeFolderId)).toBe(home)
     expect(bot.permissionMode).toBe('default')
     expect(readFileSync(join(home, 'SOUL.md'), 'utf8')).toBe('# Reviewer\n\nDescribe Reviewer here: what it is for, how it talks, and what it must never do.\n')
     expect(readFileSync(join(home, 'MEMORY.md'), 'utf8')).toContain('One line per fact, newest first.')
@@ -910,7 +910,7 @@ function fakeAutomations(automations: Automation[]) {
         trigger: 'event',
         scheduledFor: Date.now(),
         status: 'dispatched',
-        workspaceId: automation.workspaceId,
+        folderId: automation.folderId,
         sessionId: null,
         error: null,
         startedAt: Date.now(),
@@ -934,7 +934,7 @@ function botAutomation(bot: Bot, extra: Partial<Automation>): Automation {
     effort: null,
     permissionMode: 'default',
     trigger: { kind: 'github-event', kinds: ['issue_opened'], places: ['github:1:acme/app'] },
-    workspaceId: bot.homeWorkspaceId,
+    folderId: bot.homeFolderId,
     reuseSession: false,
     enabled: true,
     nextRunAt: null,

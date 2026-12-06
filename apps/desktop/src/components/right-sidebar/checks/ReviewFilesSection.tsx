@@ -42,7 +42,7 @@ export function useReviewFiles(workspaceId: string, review: HostedReview, enable
     if (!enabled) return
     let cancelled = false
     setError(null)
-    void harnessRequest(HARNESS_METHODS.hostingReviewFiles, { workspaceId, number: review.number }).then(
+    void harnessRequest(HARNESS_METHODS.hostingReviewFiles, { folderId: workspaceId, number: review.number }).then(
       (r) => !cancelled && setLoaded(r),
       (e) => !cancelled && setError(e instanceof Error ? e.message : String(e))
     )

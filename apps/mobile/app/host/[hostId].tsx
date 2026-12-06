@@ -1,4 +1,4 @@
-// Host: projects → workspaces → chats, each chat with its state dot from the host; a Bots row
+// Host: projects → folders → chats, each chat with its state dot from the host; a Bots row
 // opens the host's bots (docs/specs/mobile/bots.md), and a bot chat shows its bot.
 
 import { useMemo } from 'react'
@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { botOfChat } from '../../src/lib/bots'
-import { hostTree, projectLabel, workspaceLabel } from '../../src/lib/host-tree'
+import { hostTree, projectLabel, folderLabel } from '../../src/lib/host-tree'
 import { BotAvatar, Button, connectionColor, connectionLabel, Empty, PhaseDot, routeLabel, Section, styles } from '../../src/ui/components'
 import { phaseValue } from '../../src/lib/turn-phase'
 import { useConnection, useConnectionState, useHost } from '../../src/ui/hooks'
@@ -56,9 +56,9 @@ export default function HostScreen() {
         ) : (
           tree.map((node) => (
             <Section key={node.project?.id ?? 'other'} title={node.project ? projectLabel(node.project) : t('Other')}>
-              {node.workspaces.map(({ workspace, chats }) => (
-                <View key={workspace.id} style={[styles.card, { gap: 2 }]}>
-                  <Text style={[styles.text, { fontWeight: '600', marginBottom: space.xs }]}>{workspaceLabel(workspace)}</Text>
+              {node.folders.map(({ folder, chats }) => (
+                <View key={folder.id} style={[styles.card, { gap: 2 }]}>
+                  <Text style={[styles.text, { fontWeight: '600', marginBottom: space.xs }]}>{folderLabel(folder)}</Text>
                   {chats.length === 0 ? <Text style={styles.muted}>{t('No chats')}</Text> : null}
                   {chats.map((chat) => {
                     const bot = botOfChat(chat, state.bots)
