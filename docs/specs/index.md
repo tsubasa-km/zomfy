@@ -82,3 +82,4 @@
 * [A new untitled file from the "+" menu, saved where the person picks](new-untitled-file.md) - "+" › File opens Untitled-N at once; Ctrl+S asks where in the project folder and turns it into the file's tab; closing one with text asks Save / Don't Save / Cancel; its text survives a restart
 * [A turn's reply comes after the turn's last update](turn-reply-after-its-updates.md) - the daemon answers session/prompt only once every update the turn emitted has been recorded and sent
 * [Project defaults for new threads](project-thread-defaults.md) - Project Settings picks the model and effort for each host's new Claude and Codex threads, starting with the first message.
+* [Releasing Zomfy: the app, its daemons, the relay and the phone app together](release.md) - every release is one version of everything that speaks the protocol; after `bun run release`, redeploy the relay and rebuild the phone app; the notes say so

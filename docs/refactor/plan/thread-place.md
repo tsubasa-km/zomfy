@@ -38,8 +38,9 @@ W0 (the rename table) is reviewed by the pane lane. Next: C1 now, then TP3 and t
 **No backward compatibility (the person, 2026-12-06).** The desktop installs its own daemon build on
 every host it connects to (local, WSL, SSH), so the window and its daemons always run the same build:
 no step keeps an old name as an alias, no wire accepts old and new names for a while, and nothing
-falls back for an older daemon. The phone app (`apps/mobile`) speaks the protocol too: it is changed
-in the same step as the protocol, and **must be updated with the release that carries it**. Stored
+falls back for an older peer. The relay (`apps/relay`, its contract) and the phone app (`apps/mobile`)
+speak the protocol too: they are changed in the same step as the protocol, and **every release updates
+the relay and the phone app together with the app** ([releasing](../../specs/release.md)). Stored
 data is not compatibility: a renamed stored key is migrated once at load (a copy kept), never read
 under both names.
 
