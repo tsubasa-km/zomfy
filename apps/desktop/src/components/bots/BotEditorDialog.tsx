@@ -260,7 +260,7 @@ function BotEditorForm({ existing, onDone }: { existing: Bot | null; onDone: (bo
           <span className="grid gap-0.5">
             {t('Manager across projects')}
             <span className="text-[11px] text-muted-foreground">
-              {t('Sees and drives the chats, workspaces and worktrees of every project, as the Manager chat does.')}
+              {t('Sees and drives the chats, folders and worktrees of every project, as the Manager chat does.')}
             </span>
           </span>
           <Switch checked={draft.manager} data-bot-field="manager" onCheckedChange={(manager) => patch({ manager })} />

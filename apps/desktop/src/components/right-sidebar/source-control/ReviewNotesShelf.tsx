@@ -93,7 +93,7 @@ export function ReviewNotesShelf({ workspaceId }: { workspaceId: string }) {
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
               onSelect={() => {
-                if (window.confirm(t('Clear all {n} notes in this workspace?', { n: notes.length }))) clearReviewNotes(workspaceId)
+                if (window.confirm(t('Clear all {n} notes in this folder?', { n: notes.length }))) clearReviewNotes(workspaceId)
               }}
             >
               <Trash2 className="size-3.5" />

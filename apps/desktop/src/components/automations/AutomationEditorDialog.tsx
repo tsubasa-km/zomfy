@@ -43,7 +43,7 @@ import { BotAutomationFields } from './BotAutomationFields'
 type TriggerKind = DraftTriggerKind
 const TRIGGER_LABEL: Record<TriggerKind, string> = {
   schedule: t('On a schedule'),
-  'workspace-created': t('When a workspace is created'),
+  'workspace-created': t('When a worktree is created'),
   'agent-finished': t('When an agent finishes a turn')
 }
 const PRESET_LABEL: Record<AutomationSchedulePreset, string> = {
@@ -303,7 +303,7 @@ function EditorBody({
           </div>
         ) : null}
         {bot ? null : draft.triggerKind === 'workspace-created' ? (
-          <Field label={t('Project')} hint={t('The run uses the new workspace.')}>
+          <Field label={t('Project')} hint={t('The run uses the new worktree.')}>
             <Select value={draft.projectId} onValueChange={(projectId) => patch({ projectId })}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -320,15 +320,15 @@ function EditorBody({
           </Field>
         ) : (
           <Field
-            label={t('Workspace')}
-            hint={draft.triggerKind === 'agent-finished' ? t('The run goes to the workspace whose agent finished.') : undefined}
+            label={t('Folder')}
+            hint={draft.triggerKind === 'agent-finished' ? t('The run goes to the folder whose agent finished.') : undefined}
           >
             <Select value={draft.workspaceId} onValueChange={(workspaceId) => patch({ workspaceId })}>
               <SelectTrigger className="w-full" data-automation-field="workspace">
-                <SelectValue placeholder={t('Pick a workspace')} />
+                <SelectValue placeholder={t('Pick a folder')} />
               </SelectTrigger>
               <SelectContent position="popper">
-                {draft.triggerKind === 'agent-finished' ? <SelectItem value={ANY}>{t('Any workspace')}</SelectItem> : null}
+                {draft.triggerKind === 'agent-finished' ? <SelectItem value={ANY}>{t('Any folder')}</SelectItem> : null}
                 {workspaces.map((w) => (
                   <SelectItem key={w.id} value={w.id}>
                     {w.displayName || w.name}

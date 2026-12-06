@@ -79,7 +79,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
     id: 'general',
     title: t('General'),
-    description: t('Workspace defaults, app setup, and maintenance.'),
+    description: t('Folder defaults, app setup, and maintenance.'),
     icon: SlidersHorizontal,
     group: 'setup',
     entries: [

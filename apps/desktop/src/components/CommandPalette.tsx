@@ -44,18 +44,18 @@ export function CommandPalette() {
       open={open}
       onOpenChange={setCommandPalette}
       title={t('Command Palette')}
-      description={t('Run a command or switch workspace')}
+      description={t('Run a command or switch folder')}
       onCloseAutoFocus={(e) => e.preventDefault()}
       commandProps={{ loop: true }}
     >
       <CommandInput
-        placeholder={workspacesOnly ? t('Search workspaces...') : t('Type a command or workspace name...')}
+        placeholder={workspacesOnly ? t('Search folders...') : t('Type a command or folder name...')}
         className="!h-9 !py-2"
       />
       <CommandList className="max-h-[420px] p-2" data-command-palette-list>
-        <CommandEmpty>{workspacesOnly ? t('No matching workspaces.') : t('No matching commands or workspaces.')}</CommandEmpty>
+        <CommandEmpty>{workspacesOnly ? t('No matching folders.') : t('No matching commands or folders.')}</CommandEmpty>
         {workspaces.length > 0 ? (
-          <CommandGroup heading={t('Workspaces')}>
+          <CommandGroup heading={t('Folders')}>
             {workspaces.map((workspace) => {
               const name = workspace.displayName ?? workspace.name
               const status = workspaceStatus(sessions.filter((s) => isThreadInFolder(s, workspace.id)))

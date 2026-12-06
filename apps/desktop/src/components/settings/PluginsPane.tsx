@@ -18,12 +18,12 @@ import { t } from '@/i18n/i18n'
 
 /** Orca's PLUGIN_CAPABILITY_DESCRIPTIONS, with what the harness actually grants. */
 const CAPABILITY_COPY: Record<PluginCapabilityKind, { text: string; available: boolean }> = {
-  'workspace:read': { text: t('Read the name, branch, and terminal list of your focused workspace'), available: true },
+  'workspace:read': { text: t('Read the name, branch, and terminal list of your focused folder'), available: true },
   'terminal:send': { text: t('Type text into a terminal you can see'), available: false },
   'notifications:show': { text: t('Show desktop notifications labeled with the plugin name'), available: true },
   storage: { text: t("Store data in the plugin's own storage folder"), available: false },
   secrets: { text: t("Store and read secrets in the plugin's own encrypted vault"), available: false },
-  'events:subscribe': { text: t('Get notified when workspaces are created or removed and when agent status changes'), available: false },
+  'events:subscribe': { text: t('Get notified when worktrees are created or removed and when agent status changes'), available: false },
   'settings:own': { text: t("Read and change the plugin's own settings"), available: false }
 }
 

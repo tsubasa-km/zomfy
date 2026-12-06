@@ -58,7 +58,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
     <div className="flex min-h-0 flex-1 flex-col" data-side-chat-panel>
       <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-2">
         <span className="min-w-0 truncate text-xs text-muted-foreground" title={anchor?.title}>
-          {anchor ? t('Beside “{title}”', { title: anchor.title }) : t('No thread in this workspace')}
+          {anchor ? t('Beside “{title}”', { title: anchor.title }) : t('No thread in this folder')}
         </span>
         <div className="ml-auto flex shrink-0 items-center">
           {side && !composing && anchor && lastAnswer?.kind === 'agent' ? (
@@ -88,7 +88,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 text-center" data-side-chat-empty>
             <MessagesSquare className="size-5 text-muted-foreground/70" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {t('Ask a quick question about this workspace. The main thread keeps working and its conversation is not touched.')}
+              {t('Ask a quick question about this folder. The main thread keeps working and its conversation is not touched.')}
             </p>
           </div>
           <SideChatComposer
@@ -106,7 +106,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
         />
       ) : (
         <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-          {t('Start a thread in this workspace first; a side chat asks about it without interrupting.')}
+          {t('Start a thread in this folder first; a side chat asks about it without interrupting.')}
         </p>
       )}
     </div>

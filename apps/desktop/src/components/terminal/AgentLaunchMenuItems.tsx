@@ -23,7 +23,7 @@ export function AgentLaunchMenuItems({ workspaceId }: { workspaceId: string }) {
           {detected.kind === 'loading'
             ? t('Looking for agents…')
             : detected.kind === 'failed'
-              ? t('Can’t reach this workspace’s host to list its agents')
+              ? t('Can’t reach this folder’s host to list its agents')
               : t('No agents detected')}
         </DropdownMenuItem>
       )}
