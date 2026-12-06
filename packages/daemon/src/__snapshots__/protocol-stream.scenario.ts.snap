@@ -2398,6 +2398,7 @@ exports[`a workflow run with two agent steps 1`] = `
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
         "rounds": {},
@@ -2441,9 +2442,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2454,9 +2455,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2479,12 +2480,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
         "rounds": {},
@@ -2539,9 +2540,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2552,9 +2553,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2577,12 +2578,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2640,9 +2641,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2653,9 +2654,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2678,12 +2679,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2745,9 +2746,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2758,9 +2759,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2783,12 +2784,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2868,9 +2869,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2881,9 +2882,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2906,12 +2907,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3001,9 +3002,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3014,9 +3015,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3039,12 +3040,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3136,9 +3137,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3149,9 +3150,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3174,12 +3175,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3274,9 +3275,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3287,9 +3288,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3312,12 +3313,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "done",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3449,9 +3450,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3462,9 +3463,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3487,12 +3488,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "done",
         "endedAt": "<time>",
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3624,9 +3625,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3637,9 +3638,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3662,7 +3663,6 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
     ],
   },
@@ -3740,9 +3740,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3753,9 +3753,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3817,9 +3817,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3830,9 +3830,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3870,6 +3870,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
         "rounds": {},
@@ -3924,9 +3925,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3937,9 +3938,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3962,7 +3963,6 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       "⇐ reply": "_harness/workflowRuns/start",
     },

@@ -388,8 +388,8 @@ test('a workflow run with two agent steps', async () => {
     name: 'Baseline',
     nodes: [
       { id: 'start', kind: 'start', label: 'Start', x: 0, y: 0, config: {} },
-      { id: 'plan', kind: 'agent', label: 'Plan', x: 100, y: 0, config: { role: 'Planner', prompt: 'Plan it.', agent: AGENT, workspace: 'main' } },
-      { id: 'build', kind: 'agent', label: 'Build', x: 200, y: 0, config: { role: 'Developer', prompt: 'Build it.', agent: AGENT, workspace: 'main' } },
+      { id: 'plan', kind: 'agent', label: 'Plan', x: 100, y: 0, config: { role: 'Planner', prompt: 'Plan it.', agent: AGENT, folder: 'main' } },
+      { id: 'build', kind: 'agent', label: 'Build', x: 200, y: 0, config: { role: 'Developer', prompt: 'Build it.', agent: AGENT, folder: 'main' } },
       { id: 'done', kind: 'end', label: 'Done', x: 300, y: 0, config: { result: 'done' } }
     ],
     edges: [

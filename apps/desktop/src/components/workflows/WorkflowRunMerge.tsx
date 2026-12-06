@@ -13,7 +13,7 @@ export function WorkflowRunMerge({ run }: { run: HostedWorkflowRun }) {
   const [busy, setBusy] = useState(false)
   const branches = useStore((s) => {
     const workspaces = allWorkspaces(s)
-    const from = workspaces.find((w) => w.id === run.workspaceId)
+    const from = workspaces.find((w) => w.id === run.folderId)
     const into = workspaces.find((w) => w.hostId === run.hostId && w.projectId === run.projectId && w.isPrimary)
     return from && into && from.id !== into.id && from.branch && into.branch ? `${from.branch}\n${into.branch}` : null
   })

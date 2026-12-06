@@ -159,7 +159,7 @@ const run = (status: WorkflowRun['status'], steps: number, extra: Partial<Workfl
     task: 'Review the login form',
     status,
     currentNodeId: steps === 2 ? 'n2' : 'n1',
-    workspaceId: 'w2',
+    folderId: 'w2',
     rounds: {},
     sessionsByNode: { n1: ['s4'] },
     steps: [

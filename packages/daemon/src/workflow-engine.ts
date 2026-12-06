@@ -194,7 +194,7 @@ export class WorkflowEngine {
       task: task.trim(),
       status: "running",
       currentNodeId: first.to,
-      workspaceId: workspace.id,
+      folderId: workspace.id,
       rounds: {},
       sessionsByNode: {},
       steps: [],
@@ -330,7 +330,7 @@ export class WorkflowEngine {
     if (run.status !== "done") throw new Error("Only a finished run can be merged");
     if (run.mergedInto) return run;
     const state = await this.deps.workspaces.snapshot();
-    const from = state.folders.find((w) => w.id === run.workspaceId);
+    const from = state.folders.find((w) => w.id === run.folderId);
     const into = state.folders.find((w) => w.projectId === run.projectId && w.isPrimary);
     if (!from?.branch || !into || from.id === into.id) throw new Error("This run worked in the main checkout; there is nothing to merge");
     if (!into.branch) throw new Error("The main checkout is not on a branch");
@@ -494,7 +494,7 @@ export class WorkflowEngine {
       while (this.deps.pendingTurns.has(lead) && !live.stopped) await Bun.sleep(2000);
       if (live.stopped) throw new RunStopped();
       // That chat works from its own folder; the run's worktree is where the change is.
-      const runPath = this.deps.workspaces.workspacePath(run.workspaceId);
+      const runPath = this.deps.workspaces.workspacePath(run.folderId);
       if (runPath) step.additionalDirectories = [runPath, ...dataDirs];
       const { index: _, ...result } = await turn(lead, 0);
       return { ...result, sessionIds: [lead], ownSessionIds: [lead] };
@@ -655,7 +655,7 @@ export class WorkflowEngine {
       for (const [i, id] of sessionIds.entries()) if (i !== winner.index) this.deps.pendingTurns.get(id)?.abort();
       // The winner's worktree carries the run on.
       const ws = workspaces[winner.index];
-      if (ws && node.config.workspace !== "main") run.workspaceId = ws.id;
+      if (ws && node.config.folder !== "main") run.folderId = ws.id;
       const { index: _, ...verdict } = winner;
       return { ...verdict, sessionIds: [...sessionIds, ...helpers], ownSessionIds: sessionIds };
     }
@@ -837,7 +837,7 @@ export class WorkflowEngine {
       return field ? String(field.value) : all;
     });
     if (!command.trim()) throw new Error("No command to run");
-    const cwd = this.workspacePath(node.config.workspace === "main" ? await this.mainWorkspace(run.projectId) : run.workspaceId);
+    const cwd = this.workspacePath(node.config.folder === "main" ? await this.mainWorkspace(run.projectId) : run.folderId);
     // cmd.exe reads its command line as typed: quoting it as an argument would mangle the command's own quotes.
     const windows = process.platform === "win32";
     const argv = windows ? ["cmd.exe", "/d", "/s", "/c", `"${command}"`] : ["bash", "-lc", command];
@@ -884,7 +884,7 @@ export class WorkflowEngine {
     const state = await this.deps.workspaces.snapshot();
     const project = state.projects.find((p) => p.id === projectId);
     if (!project) throw new Error(`Unknown project ${projectId}`);
-    const usesWorktree = workflow.nodes.some((n) => n.kind !== "start" && n.kind !== "end" && (n.config.workspace ?? "run-worktree") === "run-worktree");
+    const usesWorktree = workflow.nodes.some((n) => n.kind !== "start" && n.kind !== "end" && (n.config.folder ?? "run-worktree") === "run-worktree");
     if (project.kind !== "git" || !usesWorktree) return this.requireWorkspace(state.folders, await this.mainWorkspace(projectId));
     const name = sanitizeWorkspaceName(`${workflow.name}-${runId.slice(0, 6)}`);
     return this.deps.workspaces.createWorkspace({ projectId, name, comment: `Workflow run: ${workflow.name}`, runSetup: false });
@@ -895,7 +895,7 @@ export class WorkflowEngine {
     const state = await this.deps.workspaces.snapshot();
     const base = this.requireWorkspace(
       state.folders,
-      node.config.workspace === "main" ? await this.mainWorkspace(run.projectId) : run.workspaceId,
+      node.config.folder === "main" ? await this.mainWorkspace(run.projectId) : run.folderId,
     );
     // Reviewers only read, so they share; parallel writers each get a worktree.
     if (count === 1 || node.kind === "review") return Array.from({ length: count }, () => base);
@@ -1133,7 +1133,7 @@ export class WorkflowEngine {
     if (project?.kind !== "git") return "the project is a folder, so its runs work in the folder itself";
     const lead = workflow.nodes.find((n) => n.config.runBy === "lead");
     if (lead) return `"${lead.label}" runs in the chat that started the run`;
-    const main = workflow.nodes.find((n) => n.kind !== "start" && n.kind !== "end" && n.kind !== "human" && n.config.workspace === "main");
+    const main = workflow.nodes.find((n) => n.kind !== "start" && n.kind !== "end" && n.kind !== "human" && n.config.folder === "main");
     return main ? `"${main.label}" runs in the project's main workspace` : null;
   }
 

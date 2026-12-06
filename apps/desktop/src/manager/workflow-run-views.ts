@@ -97,7 +97,7 @@ export function runDetail(
     workflowId: run.workflowId,
     status: run.status,
     task: run.task,
-    workspace: { workspaceId: run.workspaceId, path: workspacePath },
+    folder: { folderId: run.folderId, path: workspacePath },
     currentStep: current?.label ?? null,
     currentStepStartedAt: currentStepOf(run, now)?.startedAt ?? null,
     waitingFor: run.waiting?.secret ? WITHHELD : (run.waiting?.question ?? null),

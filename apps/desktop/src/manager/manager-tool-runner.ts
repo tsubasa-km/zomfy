@@ -238,7 +238,7 @@ async function runWorkflow(callerSessionId: string, workflowId: string, task: st
     hostId
   )
   upsertWorkflowRun(hostId, run)
-  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, workspace: run.workspaceId }
+  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, workspace: run.folderId }
 }
 
 /** A run of the caller's project, fresh from its host. */
@@ -251,7 +251,7 @@ async function projectRun(callerSessionId: string, runId: string) {
 
 async function getWorkflowRun(callerSessionId: string, runId: string, full: boolean): Promise<unknown> {
   const { run } = await projectRun(callerSessionId, runId)
-  const workspacePath = allWorkspaces().find((w) => w.id === run.workspaceId)?.path ?? null
+  const workspacePath = allWorkspaces().find((w) => w.id === run.folderId)?.path ?? null
   return runDetail(run, { full, workspacePath })
 }
 
