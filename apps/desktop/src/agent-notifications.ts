@@ -15,7 +15,7 @@ function isOnScreen(session: ThreadRecord): boolean {
   const state = getState()
   if (state.dashboardOpen) return false
   const { folderId } = placeOfThread(session)
-  if (state.activeSessionByWorkspace[folderId] !== session.id) return false
+  if (state.frontTabByKey[folderId] !== session.id) return false
   return isFloating(folderId) ? state.floating.open : frontTab().folderId === folderId
 }
 

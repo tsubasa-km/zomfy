@@ -1,3 +1,5 @@
+import { moveStored } from '@/shared/persistence'
+
 // Orca's floating-terminal-panel-bounds.ts: the panel's default, clamped and maximized rects, and the
 // edge-anchored record persisted between launches so a window resize keeps it near its corner.
 
@@ -15,7 +17,9 @@ const DEFAULT_RIGHT_GAP = 24
 const DEFAULT_BOTTOM_GAP = 84
 const PANEL_EDGE_MARGIN = 8
 
-const BOUNDS_STORAGE_KEY = 'zomfy.floating-workspace.panel-bounds.v1'
+const BOUNDS_STORAGE_KEY = 'zomfy.floating-pane.panel-bounds.v1'
+// Once: the key the floating panel's bounds had while it was called a workspace (plan leaf V1).
+moveStored('zomfy.floating-workspace.panel-bounds.v1', BOUNDS_STORAGE_KEY)
 
 export interface PanelBounds {
   left: number

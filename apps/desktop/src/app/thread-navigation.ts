@@ -64,7 +64,7 @@ export function selectWorkspace(workspaceId: string): void {
   if (!inWindowTabs(workspaceId)) return
   const layout = layoutFor(WINDOW_TABS)
   const open = Object.values(layout.groups).flatMap((g) => g.tabOrder)
-  const last = getState().activeSessionByWorkspace[workspaceId]
+  const last = getState().frontTabByKey[workspaceId]
   const tab = last && open.includes(last) ? last : open.find((id) => workspaceOfKnownTab(id) === workspaceId)
   if (tab) {
     return selectTab(workspaceId, tab)

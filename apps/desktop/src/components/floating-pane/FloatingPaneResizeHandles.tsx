@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { MIN_PANEL_HEIGHT, MIN_PANEL_WIDTH, type PanelBounds } from './floating-workspace-panel-bounds'
+import { MIN_PANEL_HEIGHT, MIN_PANEL_WIDTH, type PanelBounds } from '@/components/floating-pane/floating-pane-panel-bounds'
 
 // Orca's FloatingTerminalResizeHandles: four edges and four corners around the panel.
 
@@ -16,7 +16,7 @@ const RESIZE_HANDLES = [
 
 type ResizeEdge = (typeof RESIZE_HANDLES)[number][0]
 
-export function FloatingWorkspaceResizeHandles({
+export function FloatingPaneResizeHandles({
   bounds,
   onPreviewBounds,
   onCommitBounds

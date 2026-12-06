@@ -19,14 +19,14 @@ import { renameChat } from '@/chat-rename-archive'
 import {
   activateTab,
   canRenameTab,
-  closeWorkspaceTabs,
+  closeTabs,
   defaultTabTitle,
   tabWorkspaceId,
   useWorkspacePlace,
   workspaceOfTab,
-  type WorkspaceTab
-} from './workspace-tab-model'
-import { openTabInNewWindow } from '@/lib/workspace-window'
+  type Tab
+} from './tab-model'
+import { openTabInNewWindow } from '@/lib/windows'
 import { SshTagBadge } from '@/components/ssh/SshTagBadge'
 import { t } from '@/i18n/i18n'
 
@@ -38,7 +38,7 @@ const DROP_AFTER = "after:absolute after:inset-y-0 after:right-0 after:z-10 afte
 
 /** Memoised: the strip's tabs keep their objects while unchanged (keepUnchangedTabs). */
 export const TabItem = memo(function TabItem({
-  workspaceId: paneWorkspaceId,
+  workspaceId: layoutKey,
   groupId,
   tab,
   groupTabs,
@@ -52,9 +52,9 @@ export const TabItem = memo(function TabItem({
 }: {
   workspaceId: string
   groupId: string
-  tab: WorkspaceTab
+  tab: Tab
   /** The group's tabs in strip order, as of the strip's last render. */
-  groupTabs: { readonly current: WorkspaceTab[] }
+  groupTabs: { readonly current: Tab[] }
   active: boolean
   /** The group's open tab, which joins the first Ctrl-click's selection. */
   groupActiveId: string | null
@@ -69,7 +69,7 @@ export const TabItem = memo(function TabItem({
   paneProject?: ProjectRef | null
 }) {
   // A tab acts in its own workspace, which among the window's tabs is not always its pane's.
-  const workspaceId = tabWorkspaceId(tab) ?? paneWorkspaceId
+  const workspaceId = tabWorkspaceId(tab) ?? layoutKey
   // Every tab names its project (and worktree branch) on a second line, whatever else is open.
   const place = useWorkspacePlace(tabWorkspaceId(tab))
   const meta = useTabLayout((s) => s.meta[tab.id])
@@ -94,7 +94,7 @@ export const TabItem = memo(function TabItem({
     return () => window.removeEventListener(RENAME_TAB_EVENT, onRename)
   }, [tab, title])
 
-  const close = () => !pinned && closeWorkspaceTabs(workspaceId, [tab])
+  const close = () => !pinned && closeTabs(workspaceId, [tab])
   const commitRename = () => {
     if (renaming === null) return
     const next = renaming.trim()

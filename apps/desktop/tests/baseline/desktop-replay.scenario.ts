@@ -202,7 +202,7 @@ function storeState() {
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
     frontTab: front.frontTab(),
-    activeSessionByWorkspace: s.activeSessionByWorkspace,
+    frontTabByKey: s.frontTabByKey,
     unread: s.unread,
     rememberedHosts: s.rememberedHosts,
     dashboardOpen: s.dashboardOpen,
@@ -243,7 +243,7 @@ function selectors() {
     unread: Object.keys(s.unread).sort(),
     workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
     frontTab: {
-      bySessionStore: s.activeSessionByWorkspace,
+      bySessionStore: s.frontTabByKey,
       byTabLayout: Object.fromEntries(
         Object.entries(layout.layouts).map(([scope, l]) => [scope, { focusedGroupId: l.focusedGroupId, active: Object.fromEntries(Object.entries(l.groups).map(([g, group]) => [g, group.activeTabId])) }])
       )

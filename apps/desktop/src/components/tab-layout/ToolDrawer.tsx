@@ -6,14 +6,14 @@ import { BrowserTabView } from './BrowserTabView'
 import {
   newTerminalTab,
   openPanelTab,
-  useWorkspaceTabs,
-  type WorkspaceTab
-} from './workspace-tab-model'
+  useTabs,
+  type Tab
+} from './tab-model'
 import { movePanelToDrawer, moveToTabStrip, newDrawerBrowser, placeInDrawer } from './drawer-tab-moves'
 import { TabItem } from './TabItem'
 import { rowInsertion, setInsertionMark, tabDrag, visibleTabs, type DraggedTab } from './tab-drag'
 import { getPanelTabs } from '@/stores/panel-tab-store'
-import { WorkspacePanelView, useWorkspacePanels } from './workspace-panels'
+import { ProjectPanelView, useProjectPanels } from './project-panels'
 import { SurfaceList, type Surface } from './SurfaceList'
 import { allWorkspaces, useStore } from '@/session-store'
 import { setDrawerDepth, setDrawerDock, useDrawerDepth, useDrawerDock } from '@/stores/drawer-dock-store'
@@ -95,8 +95,8 @@ export function ToolDrawer({
   focused?: boolean
 }) {
   // Its own terminals and browsers: opened here, or moved here from the tab strip. The strip's stay there.
-  const tabs = useWorkspaceTabs(workspaceId, 'drawer')
-  const tools = tabs.flatMap((t): Extract<WorkspaceTab, { kind: 'terminal' | 'browser' }>[] =>
+  const tabs = useTabs(workspaceId, 'drawer')
+  const tools = tabs.flatMap((t): Extract<Tab, { kind: 'terminal' | 'browser' }>[] =>
     (t.kind === 'terminal' || t.kind === 'browser') && t.id !== exclude ? [t] : []
   )
   const openAction = useSetting('drawerOpenAction')
@@ -158,7 +158,7 @@ export function ToolDrawer({
   }, [shown])
 
   // Enabled plugins' panels follow the built-in ones.
-  const panels = useWorkspacePanels()
+  const panels = useProjectPanels()
   const panel = panels.find((p) => p.id === activeId)
   const activeTool = panel ? undefined : (tools.find((t) => t.id === activeId) ?? tools[0])
   const activePanel = panel?.id
@@ -183,7 +183,7 @@ export function ToolDrawer({
     }))
   ]
   // The drawer's tabs in the order shown, read by the tabs when clicked or right-clicked.
-  const groupTabs = useRef<WorkspaceTab[]>(tools)
+  const groupTabs = useRef<Tab[]>(tools)
   groupTabs.current = tools
   // An agent typing into one of them shows on the closed handle too (docs/specs/drawer-tabs.md).
   const agentTyping = tools.some((t) => t.kind === 'terminal' && t.terminal.agentControl?.state === 'driving')
@@ -555,7 +555,7 @@ export function ToolDrawer({
             ))}
             {activePanel && (
               <div className="absolute inset-0 flex flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
-                <WorkspacePanelView key={activePanel} id={activePanel} workspaceId={workspaceId} />
+                <ProjectPanelView key={activePanel} id={activePanel} workspaceId={workspaceId} />
               </div>
             )}
             {!activePanel && !activeTool && shown && (

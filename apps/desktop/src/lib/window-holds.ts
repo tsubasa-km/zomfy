@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { isPaneWindowKey } from '@/lib/layout-key'
 import { adoptsNewTabs, usePaneWindows } from '@/stores/pane-windows-store'
-import { useTabLayout, type WorkspaceLayout } from '@/features/layout'
+import { useTabLayout, type WindowLayout } from '@/features/layout'
 import { WINDOW_TABS } from '@/lib/window-role'
 
 // Which window holds which tab (docs/specs/open-in-new-window.md; plan leaf W4): a tab placed in a window's
@@ -13,7 +13,7 @@ import { WINDOW_TABS } from '@/lib/window-role'
  * window's over the main window's if both have it), or placed in no window's while this window takes new
  * tabs. Other layouts (a pop-out the old way, the floating panel) hold their folder's tabs: every tab passes.
  */
-export function windowHolds(key: string, layouts: Readonly<Record<string, WorkspaceLayout>>, adopts: boolean): (tab: { id: string }) => boolean {
+export function windowHolds(key: string, layouts: Readonly<Record<string, WindowLayout>>, adopts: boolean): (tab: { id: string }) => boolean {
   if (key !== WINDOW_TABS && !isPaneWindowKey(key)) return () => true
   const owner = new Map<string, string>()
   for (const [layoutKey, layout] of Object.entries(layouts)) {

@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { keptChatIds, mountedTabs } from '../src/components/tab-layout/keep-mounted-tabs.ts'
-import type { WorkspaceTab } from '../src/components/tab-layout/workspace-tab-model.ts'
+import type { Tab } from '../src/components/tab-layout/tab-model.ts'
 import { STICK_DISTANCE_PX, letsGoOfBottom, stickAfterScroll } from '../src/components/native-chat/stick-to-bottom.ts'
 
-const chat = (id: string) => ({ id, kind: 'chat' }) as unknown as WorkspaceTab
-const terminal = (id: string) => ({ id, kind: 'terminal' }) as unknown as WorkspaceTab
-const start = (id: string) => ({ id, kind: 'start' }) as unknown as WorkspaceTab
+const chat = (id: string) => ({ id, kind: 'chat' }) as unknown as Tab
+const terminal = (id: string) => ({ id, kind: 'terminal' }) as unknown as Tab
+const start = (id: string) => ({ id, kind: 'start' }) as unknown as Tab
 
 describe('the chats a pane keeps mounted', () => {
   const tabs = [chat('a'), chat('b'), chat('c'), terminal('t'), start('n')]

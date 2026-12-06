@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { EyeOff, PanelBottom, PanelTop } from 'lucide-react'
-import { setSetting, type FloatingWorkspaceTriggerLocation } from '@/stores/settings-store'
+import { setSetting, type FloatingPaneTriggerLocation } from '@/stores/settings-store'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,14 +13,14 @@ import { t } from '@/i18n/i18n'
 // Orca's FloatingTerminalIconContextMenu: right-click the toggle to move it between the floating
 // button and the status bar, or hide the floating workspace.
 
-export function FloatingWorkspaceTriggerMenu({
+export function FloatingPaneTriggerMenu({
   children,
   currentLocation,
   className,
   style
 }: {
   children: React.ReactNode
-  currentLocation: FloatingWorkspaceTriggerLocation
+  currentLocation: FloatingPaneTriggerLocation
   className?: string
   style?: React.CSSProperties
 }) {
@@ -58,14 +58,14 @@ export function FloatingWorkspaceTriggerMenu({
           <button aria-hidden tabIndex={-1} className="pointer-events-none fixed size-px opacity-0" style={{ left: point.x, top: point.y }} />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-52" sideOffset={0} align="start">
-          <DropdownMenuItem className="whitespace-nowrap" data-floating-trigger-move onSelect={() => setSetting('floatingWorkspaceTriggerLocation', move.location)}>
+          <DropdownMenuItem className="whitespace-nowrap" data-floating-trigger-move onSelect={() => setSetting('floatingPaneTriggerLocation', move.location)}>
             {move.icon}
             {move.label}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="whitespace-nowrap" data-floating-trigger-hide onSelect={() => setSetting('floatingWorkspaceEnabled', false)}>
+          <DropdownMenuItem className="whitespace-nowrap" data-floating-trigger-hide onSelect={() => setSetting('floatingPaneEnabled', false)}>
             <EyeOff className="size-3.5" />
-            {t('Hide Floating Workspace')}
+            {t('Hide Floating Panel')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

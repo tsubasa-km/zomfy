@@ -25,7 +25,7 @@ import { t } from '@/i18n/i18n'
 
 /** The chat in front in this workspace; the last one shown while a terminal or file is in front. */
 function useFrontChat(workspaceId: string): ThreadRecord | null {
-  const activeId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
+  const activeId = useStore((s) => s.frontTabByKey[workspaceId])
   const last = useRef<string | null>(null)
   const inWorkspace = useThreadsInFolder(workspaceId)
   const front = inWorkspace.find((s) => s.id === activeId) ?? inWorkspace.find((s) => s.id === last.current) ?? null

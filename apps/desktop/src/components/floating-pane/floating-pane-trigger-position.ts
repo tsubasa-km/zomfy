@@ -1,3 +1,5 @@
+import { moveStored } from '@/shared/persistence'
+
 // Orca's floating-terminal-trigger-position.ts: the floating toggle's default spot, drag clamp and the
 // edge-anchored position persisted between launches.
 
@@ -7,7 +9,9 @@ const DEFAULT_BOTTOM_GAP = 72
 const DRAG_MARGIN = 8
 const TITLEBAR_SAFE_TOP = 36
 
-const POSITION_STORAGE_KEY = 'zomfy.floating-workspace.trigger-position.v1'
+const POSITION_STORAGE_KEY = 'zomfy.floating-pane.trigger-position.v1'
+// Once: the key the toggle's place had while the panel was called a workspace (plan leaf V1).
+moveStored('zomfy.floating-workspace.trigger-position.v1', POSITION_STORAGE_KEY)
 
 export interface TriggerPosition {
   left: number

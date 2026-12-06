@@ -20,7 +20,7 @@ export type ChatThinkingDisplay = 'collapsed' | 'short-reply' | 'expanded'
 export type ChatWaitingGlow = 'rainbow' | 'pulse' | 'outline' | 'off'
 
 /** Orca's floatingTerminalTriggerLocation: where the floating workspace toggle lives. */
-export type FloatingWorkspaceTriggerLocation = 'floating-button' | 'status-bar'
+export type FloatingPaneTriggerLocation = 'floating-button' | 'status-bar'
 export type DrawerOpenAction = 'hover' | 'click'
 
 export interface AppSettings {
@@ -71,8 +71,8 @@ export interface AppSettings {
   /** The onboarding checklist row was hidden from the sidebar. */
   setupGuideSidebarDismissed: boolean
   /** Orca's floatingTerminalEnabled. */
-  floatingWorkspaceEnabled: boolean
-  floatingWorkspaceTriggerLocation: FloatingWorkspaceTriggerLocation
+  floatingPaneEnabled: boolean
+  floatingPaneTriggerLocation: FloatingPaneTriggerLocation
   drawerOpenAction: DrawerOpenAction
   /** Agent new chats start with (Orca's defaultTuiAgent); 'claude' unless onboarding or settings pick another. */
   defaultChatAgent: string
@@ -118,7 +118,7 @@ export interface AppSettings {
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 3
+export const SETTINGS_REVISION = 4
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -156,10 +156,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showAgentDashboardButton: true,
   showWorkflowsButton: true,
   setupGuideSidebarDismissed: false,
-  floatingWorkspaceEnabled: true,
+  floatingPaneEnabled: true,
   // In the status bar, at the window's edge: a button floating over the page covered composers'
   // send buttons and panel rows wherever it was left.
-  floatingWorkspaceTriggerLocation: 'status-bar',
+  floatingPaneTriggerLocation: 'status-bar',
   drawerOpenAction: 'hover',
   defaultChatAgent: 'claude',
   defaultPermissionMode: 'auto',
@@ -207,7 +207,8 @@ export function isAllowedSettingValue(key: string, value: unknown): boolean {
  * Every key is saved, so a new default reaches a saved window only through a move here. Revision 1:
  * thinking starts expanded, where "expand when the reply is short" was the default before. Revision 2:
  * the Terminal pin became the default terminal. Revision 3: the "After sending" choice left for Shift
- * on the send button (docs/specs/send-and-new-thread.md).
+ * on the send button (docs/specs/send-and-new-thread.md). Revision 4: the floating panel's two settings
+ * renamed for the pane it is.
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
@@ -220,6 +221,13 @@ export function migrateSettings(saved: Record<string, unknown>): Record<string, 
   }
   // Revision 3: sending with Shift opens New thread; there is no standing choice to keep.
   if (revision < 3) delete moved.chatAfterSend
+  // Revision 4: the floating panel's settings are named for the pane it is (plan leaf V1).
+  if (revision < 4) {
+    for (const [from, to] of [['floatingWorkspaceEnabled', 'floatingPaneEnabled'], ['floatingWorkspaceTriggerLocation', 'floatingPaneTriggerLocation']] as const) {
+      if (from in moved) moved[to] ??= moved[from]
+      delete moved[from]
+    }
+  }
   return moved
 }
 

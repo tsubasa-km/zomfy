@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
 import { focusedPaneToolsFolder } from '@/app/pane-projects'
-import { newTerminalTab } from './workspace-tab-model'
+import { newTerminalTab } from './tab-model'
 import { t } from '@/i18n/i18n'
 
 // A terminal runs where the workspace's daemon runs, so a WSL or SSH workspace gets a shell on that host.

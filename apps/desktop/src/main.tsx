@@ -32,7 +32,7 @@ const Root =
   WINDOW_ROLE === "dashboard"
     ? React.lazy(() => import("./components/DashboardWindow"))
     : WINDOW_ROLE === "pane"
-      ? React.lazy(() => import("./components/WorkspaceWindow"))
+      ? React.lazy(() => import("./components/PaneWindow"))
       : React.lazy(() => import("./App"));
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

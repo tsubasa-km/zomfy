@@ -108,7 +108,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'floatingWorkspace.toggle',
-    title: 'Toggle Floating Workspace',
+    title: 'Toggle Floating Panel',
     group: 'Global',
     keywords: ['floating', 'terminal', 'panel'],
     defaultBindings: ['Mod+Alt+A'],
@@ -116,7 +116,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'floatingWorkspace.maximize',
-    title: 'Maximize Floating Workspace Panel',
+    title: 'Maximize Floating Panel',
     group: 'Global',
     keywords: ['floating', 'workspace', 'panel', 'maximize', 'expand'],
     // Pairs with the toggle (Cmd+Opt+A) so maximize stays one-handed; unbound off macOS, as in Orca.
@@ -125,7 +125,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'floatingWorkspace.minimize',
-    title: 'Minimize Floating Workspace Panel',
+    title: 'Minimize Floating Panel',
     group: 'Global',
     keywords: ['floating', 'workspace', 'panel', 'minimize', 'hide'],
     // The toggle owns show/hide; this is for a user-bound "hide panel" shortcut.

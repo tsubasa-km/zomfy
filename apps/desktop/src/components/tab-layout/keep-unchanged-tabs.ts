@@ -1,7 +1,7 @@
-import type { WorkspaceTab } from './workspace-tab-model'
+import type { Tab } from './tab-model'
 
 /** What a tab shows, compared by identity: the store keeps an unchanged chat's or terminal's object. */
-function tabContent(tab: WorkspaceTab): unknown {
+function tabContent(tab: Tab): unknown {
   switch (tab.kind) {
     case 'start':
       return null
@@ -22,7 +22,7 @@ function tabContent(tab: WorkspaceTab): unknown {
  * The fresh list with every tab that did not change taken from the last one, and the last list
  * itself when nothing did: a change to one tab (a terminal's title) leaves the others' views alone.
  */
-export function keepUnchangedTabs(previous: WorkspaceTab[], fresh: WorkspaceTab[]): WorkspaceTab[] {
+export function keepUnchangedTabs(previous: Tab[], fresh: Tab[]): Tab[] {
   const byId = new Map(previous.map((tab) => [tab.id, tab]))
   const tabs = fresh.map((tab) => {
     const old = byId.get(tab.id)

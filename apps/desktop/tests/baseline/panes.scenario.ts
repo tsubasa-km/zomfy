@@ -8,7 +8,7 @@ import { HARNESS_METHODS, HARNESS_NOTIFICATIONS, SESSION_REPLAY_META, type Harne
 // Panes baseline (docs/refactor/plan/project-panes.md, leaf P0): what each split pane of the window
 // shows and acts on, pinned before the panes refactor and updated at leaf P6c to project panes
 // (docs/specs/project-panes.md). Two scripted daemons (this computer and a
-// WSL host) feed the real stores; the real WorkspaceTabs and TabGroupPane components are run under a
+// WSL host) feed the real stores; the real PaneArea and TabGroupPane components are run under a
 // stand-in hook dispatcher (no DOM), and what they hand to their children (the strip's tabs and
 // context, the sidebar's and the drawer's workspace, the empty pane) is snapshotted after each step,
 // with the tab layout, the window's "current workspace" readers and the requests the window made.
@@ -76,8 +76,8 @@ const nav = await import('../../src/app/thread-navigation')
 const layoutStore = await import('../../src/features/layout')
 const layoutTree = await import('../../src/features/layout')
 const { WINDOW_TABS } = await import('../../src/lib/window-role')
-const { WorkspaceTabs } = await import('../../src/components/WorkspaceTabs')
-const model = await import('../../src/components/tab-layout/workspace-tab-model')
+const { PaneArea } = await import('../../src/components/PaneArea')
+const model = await import('../../src/components/tab-layout/tab-model')
 const { useOpenPaneProjects } = await import('../../src/components/tab-layout/PaneContext')
 const { usePinnedLeaves } = await import('../../src/components/tab-layout/NewTabMenu')
 const { focusedWorkspaceId } = await import('../../src/lib/workspace-navigation')
@@ -224,8 +224,8 @@ const find = (tree: unknown, name: string) => elements(tree).find((el) => nameOf
 
 /** What each pane of the window draws: the window's tabs rendered twice, so effects settle. */
 function panes() {
-  run(() => WorkspaceTabs({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
-  const tabs = run(() => WorkspaceTabs({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
+  run(() => PaneArea({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
+  const tabs = run(() => PaneArea({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
   const split = find(tabs, 'SplitLayout')!
   const root = split.props.node as Parameters<typeof layoutTree.leafGroupIds>[0]
   const renderLeaf = split.props.renderLeaf as (groupId: string) => Element | null
@@ -255,7 +255,7 @@ function readers() {
   const open = run(() => useOpenPaneProjects())
   return {
     frontTab: front.frontTab(),
-    activeSessionByWorkspace: s.activeSessionByWorkspace,
+    frontTabByKey: s.frontTabByKey,
     startTabs: getStartTabs(),
     focusedWorkspaceId: focusedWorkspaceId(),
     placeForNew: front.placeForNew(),
@@ -282,7 +282,7 @@ async function pin(step: string): Promise<void> {
   expect(normalise({ panes: shown, readers: readers(), layouts, requests: requests() })).toMatchSnapshot(step)
 }
 
-const windowTabs = () => run(() => model.useWorkspaceTabs(WINDOW_TABS))
+const windowTabs = () => run(() => model.useTabs(WINDOW_TABS))
 const focusedPane = () => panes().find((p) => p.focused)!
 /** Runs the pinned "+" leaf `pin` of the focused pane, as its button does. */
 function runPin(pin: string): void {
@@ -374,14 +374,14 @@ describe('panes baseline', () => {
   test('12 close the front tab: the pane falls back to its last tab', async () => {
     const front = focusedPane().active as string
     const tab = windowTabs().find((t) => t.id === front)!
-    model.closeWorkspaceTabs(WINDOW_TABS, [tab])
+    model.closeTabs(WINDOW_TABS, [tab])
     await pin('12 close front tab')
   })
 
   test('12b close the worktree thread too: the tools folder goes back to the app thread last in front', async () => {
     const front = focusedPane().active as string
     const tab = windowTabs().find((t) => t.id === front)!
-    model.closeWorkspaceTabs(WINDOW_TABS, [tab])
+    model.closeTabs(WINDOW_TABS, [tab])
     await pin('12b close the worktree thread')
   })
 

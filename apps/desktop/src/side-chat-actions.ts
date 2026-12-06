@@ -13,11 +13,11 @@ export function sideChatOf(sessions: ThreadRecord[], workspaceId: string): Threa
 /** The chat a side chat sits beside: the workspace's active chat tab, else its newest chat. */
 export function mainChatOf(
   sessions: ThreadRecord[],
-  activeTabByWorkspace: Record<string, string>,
+  frontTabByKey: Record<string, string>,
   workspaceId: string
 ): ThreadRecord | null {
   const chats = sessions.filter((s) => isThreadInFolder(s, workspaceId) && !s.sideOf)
-  return chats.find((s) => s.id === activeTabByWorkspace[workspaceId]) ?? chats.at(-1) ?? null
+  return chats.find((s) => s.id === frontTabByKey[workspaceId]) ?? chats.at(-1) ?? null
 }
 
 /** Opens a fresh side chat beside `main`; the previous side chat of that workspace is closed. */
@@ -28,7 +28,7 @@ export async function startSideChat(main: ThreadRecord, agent: ChatAgentId, cont
   // The host's broadcast may have brought it (and its replay) in already; re-adding would wipe that.
   if (record && !getThreads().some((s) => s.id === record.id)) {
     // showNewChat makes it the workspace's active tab; a side chat has none, so the old one returns.
-    const activeTab = getState().activeSessionByWorkspace[folderId]
+    const activeTab = getState().frontTabByKey[folderId]
     addThread(record, false)
     showNewChat(record, folderId)
     if (activeTab) selectTab(folderId, activeTab)

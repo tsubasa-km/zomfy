@@ -41,13 +41,13 @@ import { cn } from '@/lib/utils'
 import {
   absoluteEditorPath,
   canRenameTab,
-  closeWorkspaceTabs,
+  closeTabs,
   duplicateBrowserTab,
   workspaceOfTab,
-  type WorkspaceTab
-} from './workspace-tab-model'
+  type Tab
+} from './tab-model'
 import { moveToDrawer, moveToTabStrip } from './drawer-tab-moves'
-import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/workspace-window'
+import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/windows'
 import { closeGroup, splitTabTo } from './tab-group-commands'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { shortcutLabel } from './tab-shortcuts'
@@ -99,9 +99,9 @@ export function TabContextMenu({
 }: {
   workspaceId: string
   groupId: string
-  tab: WorkspaceTab
+  tab: Tab
   /** The group's tabs in strip order. */
-  groupTabs: WorkspaceTab[]
+  groupTabs: Tab[]
   hasSplit: boolean
   /** A tool drawer's tab: it moves back to the strip, and the drawer has no splits. */
   inDrawer?: boolean
@@ -113,7 +113,7 @@ export function TabContextMenu({
   const meta = useTabLayout((s) => s.meta)
   const isPinned = meta[tab.id]?.pinned === true
   const index = groupTabs.findIndex((t) => t.id === tab.id)
-  const unpinned = (list: WorkspaceTab[]) => list.filter((t) => !meta[t.id]?.pinned)
+  const unpinned = (list: Tab[]) => list.filter((t) => !meta[t.id]?.pinned)
   const others = unpinned(groupTabs.filter((t) => t.id !== tab.id))
   const toRight = unpinned(groupTabs.slice(index + 1))
   const toLeft = unpinned(groupTabs.slice(0, index))
@@ -121,7 +121,7 @@ export function TabContextMenu({
   const selectedIds = tabSelection.use((s) => (s.scope === groupId && s.ids.length > 1 && s.ids.includes(tab.id) ? s.ids : null))
   const selected = selectedIds ? unpinned(groupTabs.filter((t) => selectedIds.includes(t.id))) : null
   const renameAfterClose = useRef(false)
-  const close = (list: WorkspaceTab[]) => closeWorkspaceTabs(workspaceId, list)
+  const close = (list: Tab[]) => closeTabs(workspaceId, list)
   const canOpenInWindow = canOpenInNewWindow() && tab.kind !== 'start'
 
   return (

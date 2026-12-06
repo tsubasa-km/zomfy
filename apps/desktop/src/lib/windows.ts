@@ -26,7 +26,7 @@ export function openSidebarItemInNewWindow(item: Parameters<typeof newWindowForS
 }
 
 /** Main window: a pane window asks for a tab this window holds; the pane windows open at the last quit come back. */
-export function installWorkspaceWindows(): () => void {
+export function installPaneWindows(): () => void {
   if (!isTauri()) return () => {}
   const unlistenShow = listen<string>(SHOW_TAB_EVENT, (event) => showTab(event.payload))
   reopenPaneWindows()

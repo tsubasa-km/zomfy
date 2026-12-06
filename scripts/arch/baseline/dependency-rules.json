@@ -116,7 +116,7 @@
       "apps/desktop/src/lib/ui-zoom.ts: import(@tauri-apps/api/webview)",
       "apps/desktop/src/main.tsx: import(./App)",
       "apps/desktop/src/main.tsx: import(./components/DashboardWindow)",
-      "apps/desktop/src/main.tsx: import(./components/WorkspaceWindow)",
+      "apps/desktop/src/main.tsx: import(./components/PaneWindow)",
       "apps/desktop/src/main.tsx: import(./dev/feedback/install)",
       "apps/desktop/src/main.tsx: import(./dev/perf-hook)"
     ]
@@ -288,8 +288,8 @@
     "entries": [
       "apps/desktop/src/components/ErrorBoundary.tsx",
       "apps/desktop/src/components/editor/editor-preferences.ts",
-      "apps/desktop/src/components/floating-workspace/floating-workspace-panel-bounds.ts",
-      "apps/desktop/src/components/floating-workspace/floating-workspace-trigger-position.ts",
+      "apps/desktop/src/components/floating-pane/floating-pane-panel-bounds.ts",
+      "apps/desktop/src/components/floating-pane/floating-pane-trigger-position.ts",
       "apps/desktop/src/components/right-sidebar/SourceControl.tsx",
       "apps/desktop/src/components/right-sidebar/source-control/use-branch-context.ts",
       "apps/desktop/src/components/tab-layout/NewTabMenu.tsx",

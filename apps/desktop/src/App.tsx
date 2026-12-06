@@ -3,7 +3,7 @@ import { connectAllHosts } from '@/daemon-connection'
 import { useStore } from '@/session-store'
 import { useAppOverlays } from '@/stores/app-overlay-store'
 import { Sidebar } from '@/components/Sidebar'
-import { FloatingWorkspace } from '@/components/FloatingWorkspace'
+import { FloatingPane } from '@/components/FloatingPane'
 import { OWN_TITLE_BAR, TitleBar } from '@/components/TitleBar'
 import { ChatLightbox } from '@/components/native-chat/ChatLightbox'
 import { PointerDragLayer } from '@/components/PointerDragLayer'
@@ -30,10 +30,10 @@ import { CommandPalette } from '@/components/CommandPalette'
 import { StatusBar } from '@/components/status-bar/StatusBar'
 import { WorkspaceBoard } from '@/components/sidebar/WorkspaceBoard'
 import { TasksPage } from '@/components/tasks/TasksPage'
-import { WorkspaceMain } from '@/components/WorkspaceColumns'
+import { MainArea } from '@/components/MainArea'
 import { WorkflowsPage } from '@/components/workflows/WorkflowsPage'
 import { useWorkflowsPage } from '@/stores/workflows-store'
-import { installWorkspaceWindows } from '@/lib/workspace-window'
+import { installPaneWindows } from '@/lib/windows'
 import { watchWindowFocus } from '@/stores/pane-windows-store'
 import { moveOldStartTab } from '@/app/start-tabs'
 import { listenForWindowDrops } from '@/components/tab-layout/window-drop'
@@ -122,7 +122,7 @@ export default function App() {
     connectAllHosts()
     const stopPicks = listenForDashboardPicks()
     const stopKeys = installKeybindingDispatcher()
-    const stopWindows = installWorkspaceWindows()
+    const stopWindows = installPaneWindows()
     // Which window the person uses, so a new tab no window holds goes there (docs/specs/open-in-new-window.md).
     const stopFocus = watchWindowFocus(WINDOW_TABS)
     const stopDrops = listenForWindowDrops()
@@ -160,7 +160,7 @@ export default function App() {
               ) : tasksOpen ? (
                 <TasksPage />
               ) : (
-                <WorkspaceMain />
+                <MainArea />
               )}
             </main>
             {/* The views stay mounted underneath to keep their state. */}
@@ -194,7 +194,7 @@ export default function App() {
         </div>
         <StatusBar />
       </div>
-      <FloatingWorkspace />
+      <FloatingPane />
       <Toaster />
       <ChatLightbox />
       <WorkflowStartConfirmDialog />

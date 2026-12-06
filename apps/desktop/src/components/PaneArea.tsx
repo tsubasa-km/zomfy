@@ -14,9 +14,9 @@ import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
 import { useTabKeyboard } from '@/components/tab-layout/use-tab-keyboard'
 import { usePane } from '@/components/tab-layout/PaneContext'
-import { syncWorkspaceFocus, tabWorkspaceId, useWorkspaceTabs, type WorkspaceTab } from '@/components/tab-layout/workspace-tab-model'
+import { syncFrontTab, tabWorkspaceId, useTabs, type Tab } from '@/components/tab-layout/tab-model'
 import { TerminalWorkspaceDialogs } from '@/components/terminal/TerminalWorkspaceDialogs'
-import { reconcileWorkspacePanes } from '@/components/terminal/terminal-pane-commands'
+import { reconcileTerminalPanes } from '@/components/terminal/terminal-pane-commands'
 import { paneOwnerTab, setActivePane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { syncPaneSidebars } from '@/features/layout'
 import { forgetRememberedTabs, useRememberedTabIds } from '@/features/layout'
@@ -24,14 +24,14 @@ import { adoptPaneProjects } from '@/app/pane-projects'
 import '@/components/tab-layout/tab-layout.css'
 import { t } from '@/i18n/i18n'
 
-const EMPTY_TABS: WorkspaceTab[] = []
+const EMPTY_TABS: Tab[] = []
 
 // A set of tabs, as Orca draws it: a split tree of tab groups (TabGroupSplitNodeTree), each with its
 // own tab strip (tab-bar/) and body. `workspaceId` names one workspace's tabs (the floating panel, a
 // pop-out window the old way), with WINDOW_TABS the main window's or with a pane window's id that window's,
 // which hold any workspace's.
 
-export function WorkspaceTabs({
+export function PaneArea({
   workspaceId,
   trailing,
   emptyHint,
@@ -44,7 +44,7 @@ export function WorkspaceTabs({
   /** Whether each pane has its own right sidebar (docs/specs/pane-sidebars.md). */
   sidebars?: boolean
 }) {
-  const allTabs = useWorkspaceTabs(workspaceId)
+  const allTabs = useTabs(workspaceId)
   // Tabs a project remembers are in no pane until their project brings them back (docs/specs/project-panes.md).
   const rememberedKey = useRememberedTabIds()
   const tabs = useMemo(() => {
@@ -52,7 +52,7 @@ export function WorkspaceTabs({
     const remembered = new Set(rememberedKey.split(' '))
     return allTabs.filter((tab) => !remembered.has(tab.id))
   }, [allTabs, rememberedKey, workspaceId])
-  const focusedId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
+  const focusedId = useStore((s) => s.frontTabByKey[workspaceId])
   const panes = useTerminalPaneState()
   // Focusing a split pane's terminal (a notification, Jump to agent) focuses its tab and that pane.
   const focusTabId = useMemo(() => (focusedId ? paneOwnerTab(focusedId) : undefined), [focusedId, panes])
@@ -79,10 +79,10 @@ export function WorkspaceTabs({
   }, [focusedId, focusTabId])
 
   useEffect(() => {
-    if (hostListed) reconcileWorkspacePanes(holdsProjectPanes(workspaceId) ? null : workspaceId, getState().terminals)
+    if (hostListed) reconcileTerminalPanes(holdsProjectPanes(workspaceId) ? null : workspaceId, getState().terminals)
     // Recomputed from the store, not the render's copy, so a move made since then is kept.
     storeReconciledLayout(layoutKeyOf(workspaceId), reconcileLayout(layoutFor(layoutKeyOf(workspaceId)), liveIds, focusTabId, hostListed))
-    syncWorkspaceFocus(workspaceId)
+    syncFrontTab(workspaceId)
   }, [workspaceId, layout, liveIds, focusTabId, hostListed])
 
   // A pane of the window with no project yet (a v1 layout, a new split) takes its front tab's; a tab a

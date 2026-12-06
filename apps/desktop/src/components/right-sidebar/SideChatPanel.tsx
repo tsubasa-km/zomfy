@@ -17,7 +17,7 @@ import { t } from '@/i18n/i18n'
 // that sees the main chat's latest messages and leaves that conversation alone.
 
 export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
-  const activeTabs = useStore((s) => s.activeSessionByWorkspace)
+  const activeTabs = useStore((s) => s.frontTabByKey)
   const { side, main, anchor } = useThreads((threads) => {
     const side = sideChatOf(threads, workspaceId)
     const main = mainChatOf(threads, activeTabs, workspaceId)

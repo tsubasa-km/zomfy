@@ -12,7 +12,7 @@
 // file and its entries are new (accepted by the person 2026-12-06, docs/refactor/rules.md).
 
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { decisionProblem } from './decisions.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
@@ -130,16 +130,26 @@ const DESKTOP_SRC = 'apps/desktop/src/'
 /** The desktop's `@/` specifier for a source file: its path under src without the extension. */
 const aliasOf = (path: string) => `@/${path.slice(DESKTOP_SRC.length).replace(/\.tsx?$/, '')}`
 
+/** A relative specifier from `importer` to `file`, without the extension, as a desktop import writes it. */
+function relativeSpecifier(importer: string, file: string): string {
+  const rel = posix.relative(posix.dirname(importer), file.replace(/\.tsx?$/, ''))
+  return rel.startsWith('.') ? rel : `./${rel}`
+}
+
 /**
  * An entry with its paths moved: entries are "path", "path: detail" or "from -> to", so a path is what
  * starts the entry or follows "-> ", up to a colon or a space. A detail naming a moved desktop module by
- * its `@/` specifier (R1-no-dynamic-import's `import(@/…)`) is moved with it: it is the same import.
+ * its `@/` specifier or by a path relative to the entry's file (R1-no-dynamic-import's `import(…)`) is moved
+ * with it: it is the same import.
  */
 export function movedEntry(entry: string, renames: ReadonlyMap<string, string>): string {
   const moved = entry.replace(/(^|-> )([^\s:]+)/g, (_m, before: string, path: string) => before + (renames.get(path) ?? path))
-  return moved.replace(/import\((@\/[^)]+)\)/g, (whole, specifier: string) => {
+  const importer = moved.split(':')[0]!
+  return moved.replace(/import\(([^)]+)\)/g, (whole, specifier: string) => {
     for (const [from, to] of renames) {
-      if (from.startsWith(DESKTOP_SRC) && to.startsWith(DESKTOP_SRC) && aliasOf(from) === specifier) return `import(${aliasOf(to)})`
+      if (!from.startsWith(DESKTOP_SRC) || !to.startsWith(DESKTOP_SRC)) continue
+      if (aliasOf(from) === specifier) return `import(${aliasOf(to)})`
+      if (specifier.startsWith('.') && relativeSpecifier(importer, from) === specifier) return `import(${relativeSpecifier(importer, to)})`
     }
     return whole
   })

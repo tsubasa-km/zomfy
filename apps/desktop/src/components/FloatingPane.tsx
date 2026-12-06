@@ -2,12 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { allWorkspaces, floatingWorkspaceId, getState, setFloating, useStore } from '@/session-store'
 import { isThreadInFolder, useThreadsWith } from '@/features/threads'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
-import { WorkspaceTabs } from '@/components/WorkspaceTabs'
-import { useWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
-import { FloatingWorkspaceToggleButton } from '@/components/floating-workspace/FloatingWorkspaceToggleButton'
-import { FloatingWorkspaceWindowControls } from '@/components/floating-workspace/FloatingWorkspaceWindowControls'
-import { useFloatingWorkspaceTrigger } from '@/components/floating-workspace/use-floating-workspace-trigger'
-import { FloatingWorkspaceResizeHandles } from '@/components/floating-workspace/FloatingWorkspaceResizeHandles'
+import { PaneArea } from '@/components/PaneArea'
+import { useTabs } from '@/components/tab-layout/tab-model'
+import { FloatingPaneToggleButton } from '@/components/floating-pane/FloatingPaneToggleButton'
+import { FloatingPaneWindowControls } from '@/components/floating-pane/FloatingPaneWindowControls'
+import { useFloatingPaneTrigger } from '@/components/floating-pane/use-floating-pane-trigger'
+import { FloatingPaneResizeHandles } from '@/components/floating-pane/FloatingPaneResizeHandles'
 import {
   anchorPanelBounds,
   clampPanelBounds,
@@ -17,7 +17,7 @@ import {
   resolvePanelBounds,
   shouldReconcileBounds,
   type PanelBounds
-} from '@/components/floating-workspace/floating-workspace-panel-bounds'
+} from '@/components/floating-pane/floating-pane-panel-bounds'
 import { cn } from '@/lib/utils'
 import { layoutFor, storeReconciledLayout, useTabLayout } from '@/features/layout'
 import { leafGroupIds } from '@/features/layout'
@@ -39,7 +39,7 @@ function isTitlebarTarget(panel: HTMLElement, target: EventTarget | null): boole
   return row.hasAttribute('data-pane-header') || row.getBoundingClientRect().top - panel.getBoundingClientRect().top < 4
 }
 
-function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId: string; open: boolean; maximized: boolean }) {
+function FloatingPanePanel({ workspaceId, open, maximized }: { workspaceId: string; open: boolean; maximized: boolean }) {
   const path = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.path ?? '')
   const initial = useRef<ReturnType<typeof readInitialPanelBounds> | null>(null)
   initial.current ??= readInitialPanelBounds(maximized)
@@ -93,7 +93,7 @@ function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId:
     // the border on an inner one; both on one rounded node made corners look stubby.
     <div
       role="dialog"
-      aria-label={t('Floating workspace')}
+      aria-label={t('Floating panel')}
       aria-hidden={!open}
       data-floating-workspace
       data-maximized={maximized ? 'true' : 'false'}
@@ -135,12 +135,12 @@ function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId:
       }}
     >
       <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-black/14 bg-card dark:border-white/14">
-        <WorkspaceTabs
+        <PaneArea
           workspaceId={workspaceId}
-          emptyHint={t('Floating workspace in {path}. Use + to start Claude here.', { path })}
+          emptyHint={t('Floating panel in {path}. Use + to start Claude here.', { path })}
           sidebars={false}
           trailing={
-            <FloatingWorkspaceWindowControls
+            <FloatingPaneWindowControls
               workspaceId={workspaceId}
               maximized={maximized}
               onToggleMaximized={toggleMaximized}
@@ -149,17 +149,17 @@ function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId:
           }
         />
       </div>
-      {!maximized && <FloatingWorkspaceResizeHandles bounds={bounds} onPreviewBounds={previewBounds} onCommitBounds={commitBounds} />}
+      {!maximized && <FloatingPaneResizeHandles bounds={bounds} onPreviewBounds={previewBounds} onCommitBounds={commitBounds} />}
     </div>
   )
 }
 
-export function FloatingWorkspace() {
+export function FloatingPane() {
   const floatingId = useStore((s) => floatingWorkspaceId(s))
   const { open, maximized } = useStore((s) => s.floating)
   const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && (x.status === 'needs-you' || s.unread[x.id] === true)))
-  const tabCount = useWorkspaceTabs(floatingId ?? '').length
-  const trigger = useFloatingWorkspaceTrigger()
+  const tabCount = useTabs(floatingId ?? '').length
+  const trigger = useFloatingPaneTrigger()
   const available = trigger.enabled && floatingId !== null
 
   // Minimizing hands focus back to whatever the user was in before opening the panel.
@@ -206,8 +206,8 @@ export function FloatingWorkspace() {
   if (!available) return null
   return (
     <>
-      {(open || tabCount > 0) && <FloatingWorkspacePanel workspaceId={floatingId} open={open} maximized={maximized} />}
-      {trigger.floatingButton && <FloatingWorkspaceToggleButton open={open} unread={unread} onToggle={() => setFloating({ open: !open })} />}
+      {(open || tabCount > 0) && <FloatingPanePanel workspaceId={floatingId} open={open} maximized={maximized} />}
+      {trigger.floatingButton && <FloatingPaneToggleButton open={open} unread={unread} onToggle={() => setFloating({ open: !open })} />}
     </>
   )
 }

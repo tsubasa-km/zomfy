@@ -77,7 +77,7 @@ export interface StoreState {
   hosts: Record<HostId, HostEntry>
   terminals: HostedTerminal[]
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
-  activeSessionByWorkspace: Record<string, string>
+  frontTabByKey: Record<string, string>
   floating: { open: boolean; maximized: boolean }
   editorTabs: EditorTab[]
   rightSidebar: { open: boolean; tab: RightSidebarTab }
@@ -90,11 +90,17 @@ export interface StoreState {
 
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
-type SavedLayout = Pick<StoreState, 'activeSessionByWorkspace' | 'floating' | 'editorTabs' | 'rightSidebar' | 'rememberedHosts'>
+type SavedLayout = Pick<StoreState, 'frontTabByKey' | 'floating' | 'editorTabs' | 'rightSidebar' | 'rememberedHosts'>
 
 function readLayout(): Partial<SavedLayout> {
   try {
-    return JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}')
+    const raw: Partial<SavedLayout> & { activeSessionByWorkspace?: SavedLayout['frontTabByKey'] } = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}')
+    // Once: the front tabs were saved as `activeSessionByWorkspace` before plan leaf V1; the old field goes.
+    if (raw.activeSessionByWorkspace === undefined) return raw
+    const { activeSessionByWorkspace, ...rest } = raw
+    const moved = { ...rest, frontTabByKey: rest.frontTabByKey ?? activeSessionByWorkspace }
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(moved))
+    return moved
   } catch {
     return {}
   }
@@ -121,7 +127,7 @@ function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts'> {
 let state: StoreState = {
   ...restoredHosts([LOCAL_HOST, ...(saved.rememberedHosts ?? [])]),
   terminals: [],
-  activeSessionByWorkspace: saved.activeSessionByWorkspace ?? {},
+  frontTabByKey: saved.frontTabByKey ?? {},
   floating: saved.floating ?? { open: false, maximized: false },
   editorTabs: saved.editorTabs ?? [],
   rightSidebar: saved.rightSidebar ?? { open: true, tab: 'explorer' },
@@ -188,7 +194,7 @@ function publish(next: StoreState): void {
   try {
     // Which workspace and tab were open is a per-window convenience, as in Orca's session restore.
     const layout: SavedLayout = {
-      activeSessionByWorkspace: next.activeSessionByWorkspace,
+      frontTabByKey: next.frontTabByKey,
       floating: next.floating,
       editorTabs: next.editorTabs,
       rightSidebar: next.rightSidebar,
@@ -293,7 +299,7 @@ export function allProjects(hosts: StoreState['hosts'] = state.hosts): HostedPro
   return hostedProjects(hosts)
 }
 
-/** Every workspace; only this computer's floating workspace is used, so other hosts' are left out. */
+/** Every workspace; only this computer's floating panel is used, so other hosts' are left out. */
 export function allWorkspaces(s: Pick<StoreState, 'hosts'> = state): HostedWorkspace[] {
   return hostedWorkspaces(s.hosts, LOCAL_HOST)
 }
@@ -318,12 +324,12 @@ export function inWindowTabs(workspaceId: string, s: StoreState = state): boolea
 
 /** `tabId` in front of its workspace's tabs: in the window when they live there (a pane window's own), taking its focus. */
 function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string): StoreState {
-  const activeSessionByWorkspace = { ...s.activeSessionByWorkspace }
-  if (workspaceId) activeSessionByWorkspace[workspaceId] = tabId
-  if (WINDOW_ID) activeSessionByWorkspace[WINDOW_ID] = tabId
+  const frontTabByKey = { ...s.frontTabByKey }
+  if (workspaceId) frontTabByKey[workspaceId] = tabId
+  if (WINDOW_ID) frontTabByKey[WINDOW_ID] = tabId
   // Among the main window's tabs, also the window's own front tab; the window keeps no front workspace (plan leaf A4).
-  if (WINDOW_ROLE === 'main' && (!workspaceId || inWindowTabs(workspaceId, s))) activeSessionByWorkspace[WINDOW_TABS] = tabId
-  return { ...s, activeSessionByWorkspace }
+  if (WINDOW_ROLE === 'main' && (!workspaceId || inWindowTabs(workspaceId, s))) frontTabByKey[WINDOW_TABS] = tabId
+  return { ...s, frontTabByKey }
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────
@@ -449,8 +455,8 @@ export function moveEditorTabs(workspaceId: string, from: string, to: string): v
 export function selectTab(workspaceId: string | null, tabId: string): void {
   const next = withTabFocus(state, workspaceId, tabId)
   if (
-    next.activeSessionByWorkspace[WINDOW_TABS] === state.activeSessionByWorkspace[WINDOW_TABS] &&
-    (!workspaceId || state.activeSessionByWorkspace[workspaceId] === tabId)
+    next.frontTabByKey[WINDOW_TABS] === state.frontTabByKey[WINDOW_TABS] &&
+    (!workspaceId || state.frontTabByKey[workspaceId] === tabId)
   ) {
     return
   }
@@ -492,17 +498,17 @@ export function markUnread(sessionId: string): void {
 
 /** A chat moved from workspace `from` to `to`: when it was `from`'s front tab, the front goes with it. */
 export function followMovedChat(sessionId: string, from: string, to: string): void {
-  if (state.activeSessionByWorkspace[from] !== sessionId) return
-  const { [from]: _, ...activeSessionByWorkspace } = state.activeSessionByWorkspace
-  activeSessionByWorkspace[to] = sessionId
-  set({ ...state, activeSessionByWorkspace })
+  if (state.frontTabByKey[from] !== sessionId) return
+  const { [from]: _, ...frontTabByKey } = state.frontTabByKey
+  frontTabByKey[to] = sessionId
+  set({ ...state, frontTabByKey })
 }
 
 /** The tab `workspaceId` remembers in front, or none. */
 export function setFrontTab(workspaceId: string, tabId: string | null): void {
-  const { [workspaceId]: _, ...rest } = state.activeSessionByWorkspace
-  const activeSessionByWorkspace = tabId === null ? rest : { ...state.activeSessionByWorkspace, [workspaceId]: tabId }
-  set({ ...state, activeSessionByWorkspace })
+  const { [workspaceId]: _, ...rest } = state.frontTabByKey
+  const frontTabByKey = tabId === null ? rest : { ...state.frontTabByKey, [workspaceId]: tabId }
+  set({ ...state, frontTabByKey })
 }
 
 export function markSeen(sessionId: string): void {

@@ -141,10 +141,10 @@ function PreviewPane({ index, workspaceId }: { index: number; workspaceId: strin
       </section>
     )
   }
-  return <WorkspacePane index={index} workspaceId={workspaceId} />
+  return <FolderPreviewPane index={index} workspaceId={workspaceId} />
 }
 
-function WorkspacePane({ index, workspaceId }: { index: number; workspaceId: string }) {
+function FolderPreviewPane({ index, workspaceId }: { index: number; workspaceId: string }) {
   // Every chat of the workspace, including ones whose tab was closed: the pane is the session list.
   const chats = useThreads((threads) => threads.filter((c) => isThreadInFolder(c, workspaceId) && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt), shallowEqual)
   const drawerEdge = useDrawerEdge()

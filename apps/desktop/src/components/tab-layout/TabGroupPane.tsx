@@ -13,7 +13,7 @@ import { useDrawerEdge } from '@/stores/drawer-dock-store'
 import { EmptyPane } from './EmptyPane'
 import { WindowEmptyPane } from './WindowEmptyPane'
 import { ErrorBoundary, ViewError } from '@/components/ErrorBoundary'
-import { WorkspacePanelView } from './workspace-panels'
+import { ProjectPanelView } from './project-panels'
 import { PaneActionsMenu, TabStrip } from './TabStrip'
 import { PaneHeader } from './PaneHeader'
 import { closeGroup } from './tab-group-commands'
@@ -25,7 +25,7 @@ import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, openPr
 import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
-import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
+import { tabWorkspaceId, type Tab } from './tab-model'
 import { keptChatIds, mountedTabs } from './keep-mounted-tabs'
 import { TabShownContext } from './tab-shown'
 import { cn } from '@/lib/utils'
@@ -43,7 +43,7 @@ const overlayRect = (zone: DropZone): React.CSSProperties => {
 }
 
 /** Memoised: the tab objects are kept while unchanged, so another tab's change leaves this view alone. */
-const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
+const TabBody = memo(function TabBody({ tab }: { tab: Tab }) {
   switch (tab.kind) {
     case 'start':
       return (
@@ -70,7 +70,7 @@ const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
           key={tab.id}
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-sidebar pt-(--tab-top-inset) pr-(--tab-right-inset) pb-(--tab-bottom-inset) pl-(--tab-left-inset) text-sidebar-foreground *:[--tab-bottom-inset:0px] *:[--tab-left-inset:0px] *:[--tab-right-inset:0px] *:[--tab-top-inset:0px]"
         >
-          <WorkspacePanelView id={tab.panel.panel} workspaceId={tab.panel.workspaceId} />
+          <ProjectPanelView id={tab.panel.panel} workspaceId={tab.panel.workspaceId} />
         </div>
       )
   }
@@ -83,7 +83,7 @@ const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
  * out and its scroll position, so coming to the front costs a few milliseconds. `visibility` and
  * `inert` would each restyle every node of a long transcript on the way back.
  */
-function TabBodyFrame({ tab, hidden }: { tab: WorkspaceTab; hidden?: boolean }) {
+function TabBodyFrame({ tab, hidden }: { tab: Tab; hidden?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   // Focus does not stay in a body that went out of sight: keys would go to a hidden composer.
   useLayoutEffect(() => {
@@ -123,7 +123,7 @@ export const TabGroupPane = memo(function TabGroupPane({
 }: {
   workspaceId: string
   groupId: string
-  tabs: WorkspaceTab[]
+  tabs: Tab[]
   activeId: string | null
   isFocused: boolean
   hasSplit: boolean

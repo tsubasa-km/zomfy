@@ -4,7 +4,7 @@ import { setPaneSidebarWidth, showPaneSidebar, togglePaneSidebar, usePaneSidebar
 import { clampSidebarWidth, useSidebarWidth } from '@/stores/sidebar-width-store'
 import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { SidebarResizeHandle } from '@/components/SidebarResizeHandle'
-import { WorkspacePanelView, useWorkspacePanels } from './workspace-panels'
+import { ProjectPanelView, useProjectPanels } from './project-panels'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -15,7 +15,7 @@ import { t } from '@/i18n/i18n'
 
 function useShownPanel(paneKey: string) {
   const { open, panel } = usePaneSidebar(paneKey)
-  const panels = useWorkspacePanels()
+  const panels = useProjectPanels()
   const shown = panels.some((p) => p.id === panel) ? panel : panels[0]!.id
   return { open, panels, shown }
 }
@@ -107,7 +107,7 @@ export function PaneSidebar({ paneKey, workspaceId }: { paneKey: string; workspa
       <SidebarResizeHandle widthKey={WIDTH_KEY} edge="left" onWidth={(next) => setPaneSidebarWidth(paneKey, next)} />
       <PanelButtons paneKey={paneKey} />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <WorkspacePanelView key={shown} id={shown} workspaceId={workspaceId} />
+        <ProjectPanelView key={shown} id={shown} workspaceId={workspaceId} />
       </div>
     </aside>
   )
