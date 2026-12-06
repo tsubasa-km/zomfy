@@ -37,8 +37,8 @@ const restored = new Set<string>()
 
 const byCreation = (a: ThreadRecord, b: ThreadRecord) => a.createdAt - b.createdAt
 
-function recordOf(hostId: HostId, info: SessionInfo & { workspaceId: string }): ThreadRecord {
-  return { ...info, title: shownTitle(info.title), hostId, workspaceId: info.workspaceId }
+function recordOf(hostId: HostId, info: SessionInfo & { folderId: string }): ThreadRecord {
+  return { ...info, title: shownTitle(info.title), hostId, folderId: info.folderId }
 }
 
 export function getThreadsState(): ThreadsState {
@@ -65,9 +65,9 @@ export function restoreThreads(hostIds: HostId[]): void {
     if (seen.has(id) || !hostSnapshot(id)) continue
     seen.add(id)
     for (const info of sessionsSnapshot(id)) {
-      if (info.workspaceId === null) continue
+      if (info.folderId === null) continue
       restored.add(info.id)
-      records.push(recordOf(id, { ...info, workspaceId: info.workspaceId }))
+      records.push(recordOf(id, { ...info, folderId: info.folderId }))
     }
   }
   store.update((state) => ({ ...state, records: [...state.records, ...records].sort(byCreation) }))
@@ -82,7 +82,7 @@ export function applyThreadList(hostId: HostId, list: SessionInfo[]): ReadonlySe
   const state = store.get()
   const takenOver = new Set(state.records.filter((r) => r.hostId === hostId && restored.has(r.id)).map((r) => r.id))
   for (const id of takenOver) restored.delete(id)
-  const listed = list.filter((info): info is SessionInfo & { workspaceId: string } => info.workspaceId !== null)
+  const listed = list.filter((info): info is SessionInfo & { folderId: string } => info.folderId !== null)
   const records = [...state.records.filter((r) => r.hostId !== hostId), ...listed.map((info) => recordOf(hostId, info))].sort(byCreation)
   // A prompt this window sent is working before the host says so (lib/pending-send).
   const pendingSends = afterReports(state.pendingSends, listed)

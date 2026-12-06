@@ -73,7 +73,7 @@ export function useThreadsInFolder(folderId: string): ThreadRecord[] {
  * (docs/specs/import-keeps-its-folder.md).
  */
 export function useThreadFolderBelow(thread: ThreadRecord): string | null {
-  return useStore((s) => chatFolderBelow(thread.cwd, allWorkspaces(s).find((w) => w.id === thread.workspaceId)?.path))
+  return useStore((s) => chatFolderBelow(thread.cwd, allWorkspaces(s).find((w) => w.id === thread.folderId)?.path))
 }
 
 export function getThread(id: string): ThreadRecord | undefined {

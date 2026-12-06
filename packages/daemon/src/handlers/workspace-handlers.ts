@@ -30,7 +30,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     closeTerminals: (workspaceId) => terminals.closeWorkspace(workspaceId),
     moveChat: async (sessionId, workspaceId, notice) => {
       try {
-        await ctx.moveSession({ sessionId, workspaceId });
+        await ctx.moveSession({ sessionId, folderId: workspaceId });
         await ctx.emit(sessionId, { sessionUpdate: "notice", severity: "info", title: notice });
       } catch (error) {
         log(`cleanup kept a worktree: ${sessionId} could not move: ${String(error)}`);
@@ -114,7 +114,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
   handle(HARNESS_METHODS.folderCreateScratch, () => workspaces.createScratchWorkspace());
   handle(HARNESS_METHODS.folderRemove, async (p) => {
     // Parts split off merge into this folder: it stays until they are done.
-    const busy = sessions.all().filter((s) => s.workspaceId === p.folderId).map((s) => splitBusy(s.id)).find((b) => b);
+    const busy = sessions.all().filter((s) => s.folderId === p.folderId).map((s) => splitBusy(s.id)).find((b) => b);
     if (busy) throw new Error(`${busy} Remove the folder once they are done.`);
     const scratch = (await workspaces.snapshot()).folders.some((w) => w.id === p.folderId && w.scratch);
     if (!scratch) {
@@ -148,7 +148,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     const { project, primary } = await workspaces.relocateProject(p.projectId, expandHome(p.path));
     let waiting = 0;
     if (primary) {
-      for (const session of sessions.all().filter((s) => s.workspaceId === primary.id)) {
+      for (const session of sessions.all().filter((s) => s.folderId === primary.id)) {
         // A chat in a subfolder (an imported conversation's own) follows to that subfolder when it is there.
         const cwd = before ? folderAfterMove(session.cwd, before, primary.path) : primary.path;
         if (await followFolder(session.id, existsSync(cwd) ? cwd : primary.path)) waiting++;

@@ -25,7 +25,7 @@ function changed(): void {
 }
 
 function chat(id: string, fields: Partial<SessionRecord> = {}): SessionRecord {
-  const record = { id, title: id, status: "idle", createdAt: 0, turnStartedAt: null, claudeSessionId: null, cwd: "", workspaceId: "w", options: { model: null, effort: null, permissionMode: "default" }, ...fields } as SessionRecord;
+  const record = { id, title: id, status: "idle", createdAt: 0, turnStartedAt: null, claudeSessionId: null, cwd: "", folderId: "w", options: { model: null, effort: null, permissionMode: "default" }, ...fields } as SessionRecord;
   records.set(id, record);
   changed();
   return record;

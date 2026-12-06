@@ -9,7 +9,7 @@ test('@/features/threads imports in a bare process and leaves nothing running', 
   const script = [
     "if (typeof window !== 'undefined' || typeof document !== 'undefined' || typeof localStorage !== 'undefined') throw new Error('not bare')",
     "const threads = await import('@/features/threads')",
-    "const place = threads.placeOfThread({ id: 't', hostId: 'local', workspaceId: 'w', cwd: '/w' })",
+    "const place = threads.placeOfThread({ id: 't', hostId: 'local', folderId: 'w', cwd: '/w' })",
     "if (place.folderId !== 'w' || typeof threads.projectOfThread !== 'function') throw new Error('bad exports')",
     "console.log('loaded')"
   ].join('\n')

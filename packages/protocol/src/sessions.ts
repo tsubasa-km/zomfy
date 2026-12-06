@@ -39,7 +39,7 @@ export interface ProjectThreadCatalog {
 export interface SessionInfo {
   id: string
   /** null for sessions an outside ACP client opened by cwd alone. */
-  workspaceId: string | null
+  folderId: string | null
   cwd: string
   /**
    * The host project the thread belongs to (this host's own project id), null for No project (the
@@ -197,7 +197,7 @@ export interface PastConversation {
    * The workspace that owns that folder, if any: the one whose folder it is, else the deepest whose
    * folder contains it. Importing it without naming a workspace puts the thread there.
    */
-  workspaceId?: string | null
+  folderId?: string | null
   /** The recorded folder no longer exists; absent when it does or none was recorded. */
   folderMissing?: boolean
   /** The harness session already showing it, if any. */
@@ -320,7 +320,7 @@ export type LeadConsultResult = { answer: string } | { escalate: string }
 /** Moves a Claude chat into another workspace on the same host; exactly one target. */
 export interface MoveSessionParams {
   sessionId: string
-  workspaceId?: string
+  folderId?: string
   /** A folder on the host: its workspace, or added as a project when it is none yet. */
   folder?: string
 }
@@ -328,7 +328,7 @@ export interface MoveSessionParams {
 export interface MoveSessionResult {
   session: SessionInfo
   /** The target's workspace, which may have just been added. */
-  workspaceId: string
+  folderId: string
   /** false while a turn runs: the chat moves when it ends and then continues there by itself. */
   moved: boolean
 }
@@ -341,7 +341,7 @@ export interface SessionRequests {
     /** `parentId`: the chat that started this one (an agent's create_session). */
     /** `connectors`: MCP servers for this chat alone, Claude only. */
     /** `threadOptions`: explicit model and effort for this thread, over its project's settings. */
-    params: { workspaceId: string; agent?: ChatAgentId; role?: SessionRole; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[]; threadOptions?: ThreadModelOptions }
+    params: { folderId: string; agent?: ChatAgentId; role?: SessionRole; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[]; threadOptions?: ThreadModelOptions }
     result: SessionInfo
   }
   [SESSION_METHODS.sessionClose]: { params: { sessionId: string }; result: Record<string, never> }
@@ -349,7 +349,7 @@ export interface SessionRequests {
     params: { sessionId: string; options: Partial<SessionOptions> }
     result: SessionInfo
   }
-  [SESSION_METHODS.sessionCatalog]: { params: { workspaceId: string; refresh?: boolean }; result: ChatCatalog }
+  [SESSION_METHODS.sessionCatalog]: { params: { folderId: string; refresh?: boolean }; result: ChatCatalog }
   /** A new tab continuing a copy of the conversation. */
   /** `fromMessageId`: the copy ends with that user message's exchange ("Fork from here"). */
   [SESSION_METHODS.sessionFork]: { params: { sessionId: string; fromMessageId?: string }; result: SessionInfo }
@@ -361,7 +361,7 @@ export interface SessionRequests {
    * it Claude's only.
    */
   [SESSION_METHODS.sessionHistory]: {
-    params: { workspaceId?: string; agents?: ChatAgentId[] }
+    params: { folderId?: string; agents?: ChatAgentId[] }
     result: PastConversation[]
   }
   /**
@@ -374,11 +374,11 @@ export interface SessionRequests {
    * selection of the imported thread. The agent's files are only read.
    */
   [SESSION_METHODS.sessionResume]: {
-    params: { workspaceId?: string; agent: ChatAgentId; conversationId: string }
+    params: { folderId?: string; agent: ChatAgentId; conversationId: string }
     result: SessionInfo
   }
   /** Workspace-relative paths for the composer's @ menu, gitignore respected. */
-  [SESSION_METHODS.sessionMentionFiles]: { params: { workspaceId: string }; result: string[] }
+  [SESSION_METHODS.sessionMentionFiles]: { params: { folderId: string }; result: string[] }
   /** Sets one of an external agent's own session options (see ChatAgentOption). */
   [SESSION_METHODS.sessionSetAgentOption]: {
     params: { sessionId: string; optionId: string; value: string }

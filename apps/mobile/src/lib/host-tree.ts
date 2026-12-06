@@ -14,7 +14,7 @@ export interface ProjectNode {
   workspaces: WorkspaceNode[]
 }
 
-export const visibleChat = (s: SessionInfo): boolean => !s.archived && s.origin !== 'workflow' && s.workspaceId !== null
+export const visibleChat = (s: SessionInfo): boolean => !s.archived && s.origin !== 'workflow' && s.folderId !== null
 
 const recency = (s: SessionInfo): number => s.lastActivityAt ?? s.createdAt
 
@@ -26,9 +26,9 @@ export function hostTree(state: HarnessState | null, sessions: readonly SessionI
   const chatsBy = new Map<string, SessionInfo[]>()
   for (const s of sessions) {
     if (!visibleChat(s)) continue
-    const list = chatsBy.get(s.workspaceId!) ?? []
+    const list = chatsBy.get(s.folderId!) ?? []
     list.push(s)
-    chatsBy.set(s.workspaceId!, list)
+    chatsBy.set(s.folderId!, list)
   }
   for (const list of chatsBy.values()) list.sort((a, b) => recency(b) - recency(a))
   const node = (w: Folder): WorkspaceNode => ({ workspace: w, chats: chatsBy.get(w.id) ?? [] })

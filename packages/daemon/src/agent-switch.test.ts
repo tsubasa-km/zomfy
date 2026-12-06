@@ -22,7 +22,7 @@ function chat(fields: Partial<SessionRecord> = {}, transcript: acp.SessionUpdate
   const handlers = new Map<string, (params: unknown) => Promise<unknown>>()
   const session = {
     id: 's1',
-    workspaceId: 'w1',
+    folderId: 'w1',
     cwd: '/work/project',
     title: 'Fix the login bug',
     status: 'idle',

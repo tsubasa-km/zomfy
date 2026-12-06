@@ -22,7 +22,7 @@ const session = (id: string, status: SessionInfo['status'] = 'idle'): SessionInf
   projectId: null,
   agent: 'claude',
   options: { model: null, permissionMode: 'default', effort: null },
-  workspaceId: 'w1',
+  folderId: 'w1',
   cwd: '/repo',
   title: id,
   status,

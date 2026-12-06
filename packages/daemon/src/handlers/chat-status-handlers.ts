@@ -37,7 +37,7 @@ export function registerChatStatusHandlers(ctx: HandlerContext): void {
     const session = sessions.get(sessionId);
     let project = null;
     try {
-      project = session?.workspaceId ? workspaces.requireWorkspace(session.workspaceId).project : null;
+      project = session?.folderId ? workspaces.requireWorkspace(session.folderId).project : null;
     } catch {}
     return claudeChromeOn(await chatAgentLaunch("claude"), project);
   };

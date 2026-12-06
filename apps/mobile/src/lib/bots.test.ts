@@ -29,7 +29,7 @@ const chat = (id: string, patch: Partial<SessionInfo> = {}): SessionInfo => ({
   projectId: null,
   agent: 'claude',
   options: { model: null, permissionMode: 'default', effort: null },
-  workspaceId: 'w1',
+  folderId: 'w1',
   cwd: '/repo',
   title: id,
   status: 'idle',

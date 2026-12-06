@@ -98,7 +98,7 @@ afterAll(async () => {
 })
 
 test('the prompt reply reaches the client after the turn’s last chunk, however slow the disk', async () => {
-  const { id } = (await client.agent.request(HARNESS_METHODS.sessionCreate, { workspaceId: primary, agent: 'goose', permissionMode: 'default' })) as SessionInfo
+  const { id } = (await client.agent.request(HARNESS_METHODS.sessionCreate, { folderId: primary, agent: 'goose', permissionMode: 'default' })) as SessionInfo
   // How long the agent's process takes to start is not what this checks.
   while (sessions.get(id)?.agentState?.phase !== 'ready') await Bun.sleep(10)
   sessions.slow = true

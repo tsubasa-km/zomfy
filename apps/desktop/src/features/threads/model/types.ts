@@ -41,7 +41,7 @@ export type ThreadItem =
     }
 
 /** A thread as its daemon reports it, tagged with the host that runs it. */
-export interface ThreadRecord extends Omit<SessionInfo, 'workspaceId'> {
+export interface ThreadRecord extends Omit<SessionInfo, 'folderId'> {
   hostId: HostId
-  workspaceId: string
+  folderId: string
 }

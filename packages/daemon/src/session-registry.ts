@@ -16,7 +16,7 @@ import { log } from './log.ts'
 import { HARNESS_HOME } from './harness-home.ts'
 import { CHAT_ATTACHMENT_DIR } from './chat-attachment-files.ts'
 import { stoppedToolCallUpdates } from './stopped-tool-calls.ts'
-import { projectOfFolder, withProjectIds, type FolderProjects } from './thread-project.ts'
+import { projectOfFolder, withFolderIds, withProjectIds, type FolderProjects } from './thread-project.ts'
 
 const SESSIONS_DIR = join(HARNESS_HOME, 'sessions')
 const INDEX_PATH = join(SESSIONS_DIR, 'index.json')
@@ -97,7 +97,10 @@ export class SessionRegistry {
     try {
       // Saved before C1, a record may state no project yet (withProjectIds gives it its folder's, once).
       // A record saved before agent was always stored has none: it is Claude's, filled in below.
-      const stored: (Omit<SessionRecord, 'projectId' | 'agent'> & { projectId?: string | null; agent?: ChatAgentId; agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      const raw: (Omit<SessionRecord, 'projectId' | 'agent' | 'folderId'> & { folderId?: string | null; projectId?: string | null; agent?: ChatAgentId; agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      // Records from before the thread's folder was named folderId (R1b), renamed once, the old index kept.
+      const { records: stored, migrated: renamed } = withFolderIds(raw)
+      if (renamed > 0) await copyFile(INDEX_PATH, `${INDEX_PATH}.before-folder-rename`, constants.COPYFILE_EXCL).catch(() => undefined)
       // Records from before threads stated their project get their folder's, saved once, the old index kept.
       const { records: saved, migrated } = withProjectIds(stored, this.folders)
       if (migrated > 0) {
@@ -132,7 +135,7 @@ export class SessionRegistry {
           ...(r.agentState?.phase === 'starting' ? { agentState: { ...r.agentState, phase: 'ready' as const } } : {})
         })
       }
-      if (migrated > 0) this.changed()
+      if (migrated > 0 || renamed > 0) this.changed()
     } catch {
       // First run.
     }
@@ -156,7 +159,7 @@ export class SessionRegistry {
   }
 
   private prepare(
-    fields: Pick<SessionInfo, 'workspaceId' | 'cwd'> &
+    fields: Pick<SessionInfo, 'folderId' | 'cwd'> &
       Partial<
         Pick<
           SessionRecord,
@@ -194,7 +197,7 @@ export class SessionRegistry {
       modeForEveryAgent: true,
       ...fields,
       agent: fields.agent ?? 'claude',
-      projectId: projectOfFolder(this.folders, fields.workspaceId)
+      projectId: projectOfFolder(this.folders, fields.folderId)
     }
   }
 
@@ -224,7 +227,7 @@ export class SessionRegistry {
     // A turn starting or ending is what "recently active" means to the chat list.
     const turnChanged = 'turnStartedAt' in patch && patch.turnStartedAt !== record.turnStartedAt
     // A thread moved to another folder belongs to that folder's project.
-    const moved = patch.workspaceId !== undefined ? { projectId: projectOfFolder(this.folders, patch.workspaceId) } : {}
+    const moved = patch.folderId !== undefined ? { projectId: projectOfFolder(this.folders, patch.folderId) } : {}
     Object.assign(record, patch, moved, turnChanged ? { lastActivityAt: Date.now() } : {})
     this.changed()
   }
@@ -270,7 +273,7 @@ export class SessionRegistry {
   /** Removes every session of a workspace that no longer exists. */
   async removeWorkspace(workspaceId: string): Promise<void> {
     for (const record of [...this.records.values()]) {
-      if (record.workspaceId === workspaceId) await this.remove(record.id)
+      if (record.folderId === workspaceId) await this.remove(record.id)
     }
   }
 

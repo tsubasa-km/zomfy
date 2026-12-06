@@ -30,7 +30,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface CleanupSession {
   id: string
-  workspaceId: string | null
+  folderId: string | null
   status: string
   createdAt: number
   lastActivityAt?: number
@@ -216,11 +216,11 @@ export class WorktreeCleanup {
     if (inspection.modifiedFiles || inspection.untrackedFiles || inspection.unpushedCommits !== 0) return false
     const before = (await this.deps.sizes.get([workspace])).at(0)?.total.ownBytes ?? 0
     const label = workspace.branch ?? workspace.name
-    for (const session of this.deps.sessions().filter((s) => s.workspaceId === workspace.id)) {
+    for (const session of this.deps.sessions().filter((s) => s.folderId === workspace.id)) {
       await this.deps.moveChat(session.id, primary.id, `Zomfy removed the merged worktree ${label}; this chat moved to the main checkout`)
     }
     // A chat that could not move keeps the worktree.
-    if (this.deps.sessions().some((s) => s.workspaceId === workspace.id)) return false
+    if (this.deps.sessions().some((s) => s.folderId === workspace.id)) return false
     this.deps.closeTerminals(workspace.id)
     await this.deps.runArchiveHook(project, workspace.path)
     await this.deps.workspaces.removeWorkspace({ folderId: workspace.id, deleteBranch: true })
@@ -241,19 +241,19 @@ export class WorktreeCleanup {
   /** The latest turn, terminal or creation in it. */
   lastActivity(workspace: Folder): number {
     let latest = workspace.createdAt
-    for (const s of this.deps.sessions()) if (s.workspaceId === workspace.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
+    for (const s of this.deps.sessions()) if (s.folderId === workspace.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
     for (const t of this.deps.terminals()) if (t.workspaceId === workspace.id) latest = Math.max(latest, t.startedAt ?? t.createdAt, t.exitCode === null ? this.now() : 0)
     return latest
   }
 
   busy(workspace: Folder): 'turn' | 'terminal' | null {
-    if (this.deps.sessions().some((s) => s.workspaceId === workspace.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
+    if (this.deps.sessions().some((s) => s.folderId === workspace.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
     if (this.deps.terminals().some((t) => t.workspaceId === workspace.id && t.exitCode === null)) return 'terminal'
     return null
   }
 
   private splitRunning(workspace: Folder): boolean {
-    return this.deps.sessions().some((s) => s.workspaceId === workspace.id && this.deps.splitBusy(s.id) !== null)
+    return this.deps.sessions().some((s) => s.folderId === workspace.id && this.deps.splitBusy(s.id) !== null)
   }
 
   /** Folders under the project's worktree root that are no workspace and no git worktree. */

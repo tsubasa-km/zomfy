@@ -46,7 +46,7 @@ describe('the thread a dropped project opens', () => {
   // The daemon states each thread's project: its folder's (docs/refactor/plan/thread-place.md, C1).
   const s = (id: string, workspaceId: string, at: number, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the rule reads.
-    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId, projectId: workspaces.find((w) => w.id === workspaceId)?.projectId ?? null, items: [], loaded: true, ...extra }) as ThreadRecord
+    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', folderId: workspaceId, projectId: workspaces.find((w) => w.id === workspaceId)?.projectId ?? null, items: [], loaded: true, ...extra }) as ThreadRecord
 
   test('the most recent live top-level thread, across its worktrees and hosts', () => {
     const sessions = [

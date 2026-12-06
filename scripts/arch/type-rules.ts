@@ -22,7 +22,7 @@ const THREAD_PLACE = 'See docs/refactor/plan/thread-place.md and docs/decisions/
 const DESKTOP = 'apps/desktop/src/'
 
 /** The fields that say where a thread is: its host, its folder (and the folder's path), its project. */
-const PLACE_FIELDS = new Set(['hostId', 'workspaceId', 'cwd', 'projectId'])
+const PLACE_FIELDS = new Set(['hostId', 'folderId', 'cwd', 'projectId'])
 /** The types a thread record has in the window: the window's own, and the wire's. */
 const THREAD_TYPES = new Set(['ThreadRecord', 'SessionInfo'])
 
@@ -63,7 +63,7 @@ export const TYPE_RULES: TypeRule[] = [
     name: 'TP1-thread-place-only-in-threads',
     severity: 'error',
     comment:
-      "TP1: only the threads feature reads a thread's host, folder and project (`hostId`, `workspaceId`, " +
+      "TP1: only the threads feature reads a thread's host, folder and project (`hostId`, `folderId`, " +
       '`cwd`, `projectId` on a ThreadRecord or SessionInfo). Ask the feature instead: its selectors ' +
       '(`projectOfThread`, the thread\'s folder) or an `api/` function that takes the thread id and finds the ' +
       'host itself. Passing the record through a loosely typed value to hide the read counts too. ' +

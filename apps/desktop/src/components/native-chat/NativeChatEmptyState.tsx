@@ -29,7 +29,7 @@ export function NativeChatEmptyState({ session }: { session: ThreadRecord }) {
     // Past conversations are Claude's own transcripts on disk.
     if (external) return
     let live = true
-    harnessRequest(HARNESS_METHODS.sessionHistory, { workspaceId: folderId }, hostId)
+    harnessRequest(HARNESS_METHODS.sessionHistory, { folderId: folderId }, hostId)
       .then((list) => live && setHistory(list))
       .catch((error) => live && setFailed(String(error)))
     return () => {

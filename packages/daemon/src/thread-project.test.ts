@@ -14,11 +14,11 @@ test('a thread’s project is its folder’s; no folder is No project', () => {
 })
 
 test('saved records without a project get their folder’s; those that state one are kept', () => {
-  type Saved = { id: string; workspaceId: string | null; projectId?: string | null }
-  const stated: Saved = { id: 'b', workspaceId: 'main', projectId: null }
-  const saved: Saved[] = [{ id: 'a', workspaceId: 'main' }, stated, { id: 'c', workspaceId: null }]
+  type Saved = { id: string; folderId: string | null; projectId?: string | null }
+  const stated: Saved = { id: 'b', folderId: 'main', projectId: null }
+  const saved: Saved[] = [{ id: 'a', folderId: 'main' }, stated, { id: 'c', folderId: null }]
   const { records, migrated } = withProjectIds(saved, folders)
-  expect(records).toEqual([{ id: 'a', workspaceId: 'main', projectId: 'project-a' }, { id: 'b', workspaceId: 'main', projectId: null }, { id: 'c', workspaceId: null, projectId: null }])
+  expect(records).toEqual([{ id: 'a', folderId: 'main', projectId: 'project-a' }, { id: 'b', folderId: 'main', projectId: null }, { id: 'c', folderId: null, projectId: null }])
   expect(records[1] === stated).toBe(true)
   expect(migrated).toBe(2)
   expect(withProjectIds(records, folders).migrated).toBe(0)
