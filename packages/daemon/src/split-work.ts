@@ -293,7 +293,7 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
   // One `git worktree add` at a time: two at once in one repository read each other's half-made
   // .git/worktrees entry and fail ("failed to read .../commondir"). The parts' work still runs side by side.
   let adding: Promise<unknown> = Promise.resolve();
-  const worktreeFor = (name: string): Promise<Workspace> => {
+  const worktreeFor = (name: string): Promise<Folder> => {
     const made = adding.then(() => deps.createWorktree(parent, project, name, start));
     adding = made.catch(() => undefined);
     return made;
