@@ -47,7 +47,7 @@ export function buildWorkItemPrompt(item: HostedWorkItem): string {
 }
 
 /** `123-fix-login-redirect`: the number plus the title's first words (Orca's sanitizeBranchSlug). */
-export function workItemWorkspaceName(item: Pick<HostedWorkItem, 'number' | 'title'>): string {
+export function workItemFolderName(item: Pick<HostedWorkItem, 'number' | 'title'>): string {
   const words = item.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')

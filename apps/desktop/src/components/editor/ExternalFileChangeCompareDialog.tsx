@@ -8,14 +8,14 @@ import { t } from '@/i18n/i18n'
 
 /** Orca's ExternalFileChangeCompareDialog: the newer disk content against the tab's unsaved buffer. */
 export function ExternalFileChangeCompareDialog({
-  workspaceId,
+  folderId: folderId,
   path,
   currentContent,
   onClose,
   onReload,
   onKeepEdits
 }: {
-  workspaceId: string
+  folderId: string
   path: string
   currentContent: string
   onClose: () => void
@@ -27,10 +27,10 @@ export function ExternalFileChangeCompareDialog({
   const prefs = useEditorPreferences()
 
   useEffect(() => {
-    void readDocument(workspaceId, path)
+    void readDocument(folderId, path)
       .then((file) => setDisk(file.content))
       .catch((e: unknown) => setError(describeDocumentError(e)))
-  }, [workspaceId, path])
+  }, [folderId, path])
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -43,7 +43,7 @@ export function ExternalFileChangeCompareDialog({
           {error && <p className="p-3 text-xs text-destructive">{error}</p>}
           {disk !== null && (
             <MonacoDiffView
-              modelKey={`${workspaceId}/${path}#compare`}
+              modelKey={`${folderId}/${path}#compare`}
               original={disk}
               modified={currentContent}
               sideBySide

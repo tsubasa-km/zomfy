@@ -73,7 +73,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -240,7 +240,19 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
 
 exports[`desktop store replay 01 connect: initial state, sessions, terminals and shells arrive in one batch: 01 connect — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "idle",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {},
     "byTabLayout": {},
@@ -327,18 +339,6 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
     },
   ],
   "unread": [],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "idle",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -366,7 +366,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -554,7 +554,19 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
 
 exports[`desktop store replay 02 the person opens threads; the session list changes status, moves a thread and adds one: 02 sessions changed — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -657,18 +669,6 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -708,7 +708,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -923,7 +923,19 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
 
 exports[`desktop store replay 03 a thread replays its transcript, with a live update racing the replay: 03 replay — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -1026,18 +1038,6 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -1065,7 +1065,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -1382,7 +1382,19 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
 
 exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan, usage, compaction and a notice: 04 stream — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -1485,18 +1497,6 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -1542,7 +1542,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -1859,7 +1859,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05a sent, before the daemon reports — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -1967,18 +1979,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -2006,7 +2006,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -2323,7 +2323,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05b stale list while in flight — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -2431,18 +2443,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -2470,7 +2470,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -2796,7 +2796,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05c replied, before the next list — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -2904,18 +2916,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -2943,7 +2943,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -3273,7 +3273,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05d turn ended — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -3376,18 +3388,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -3428,7 +3428,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -3758,7 +3758,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05e fast turn, idle list held — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -3866,18 +3878,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -3905,7 +3905,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -4235,7 +4235,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05f fast turn, held list applied by the reply — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -4338,18 +4350,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -4390,7 +4390,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -4720,7 +4720,19 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
 
 exports[`desktop store replay 06 a send the daemon does not take puts the thread back: 06 not sent — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -4823,18 +4835,6 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -4886,7 +4886,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -5222,7 +5222,19 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
 
 exports[`desktop store replay 07 a send that fails adds an error notice: 07 send failed — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -5330,18 +5342,6 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -5377,7 +5377,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -5713,7 +5713,19 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
 
 exports[`desktop store replay 08 resuming a turn shows working at once, and reverts with a notice when the daemon refuses: 08a resume taken — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -5816,18 +5828,6 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -5874,7 +5874,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -6216,7 +6216,19 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
 
 exports[`desktop store replay 08 resuming a turn shows working at once, and reverts with a notice when the daemon refuses: 08b resume refused — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -6319,18 +6331,6 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -6358,7 +6358,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -6722,7 +6722,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09a asked — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -6830,18 +6842,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -6869,7 +6869,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -7233,7 +7233,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09b answered here — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -7341,18 +7353,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -7380,7 +7380,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -7766,7 +7766,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09c answered elsewhere — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -7874,18 +7886,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
     "s1",
     "s2",
   ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -7913,7 +7913,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -8327,7 +8327,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09d expired by the turn ending — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -8432,18 +8444,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -8493,7 +8493,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -8917,7 +8917,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10a broadcast — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -9022,18 +9034,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -9071,7 +9071,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -9505,7 +9505,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10b created — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -9611,18 +9623,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -9658,7 +9658,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -10082,7 +10082,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10c closed here — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -10188,18 +10200,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -10228,7 +10228,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -10662,7 +10662,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10d stale broadcast after the close — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -10768,18 +10780,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -10808,7 +10808,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -11282,7 +11282,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11a step 1 running — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -11388,18 +11400,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -11428,7 +11428,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -11912,7 +11912,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11b step 2 running — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -12018,18 +12030,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -12065,7 +12065,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -12539,7 +12539,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11c older resume reply — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -12645,18 +12657,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -12685,7 +12685,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -13171,7 +13171,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11d interrupted — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -13277,18 +13289,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -13317,7 +13317,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -13842,7 +13842,19 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
 
 exports[`desktop store replay 12 host facts: settings, automations, agents, todos, catalog, devices and bots: 12 host facts — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -13948,18 +13960,6 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -13989,7 +13989,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -14515,7 +14515,19 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
 
 exports[`desktop store replay 13 the daemon deletes a worktree: its threads and the view on it go: 13a a thread of the worktree in front — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -14622,18 +14634,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -14663,7 +14663,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -15171,7 +15171,17 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
 
 exports[`desktop store replay 13 the daemon deletes a worktree: its threads and the view on it go: 13b worktree deleted — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -15272,16 +15282,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -15311,7 +15311,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -15819,7 +15819,17 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
 
 exports[`desktop store replay 14 pages: two opened together stay open until closePages runs: 14a every page flag set — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -15920,16 +15930,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -15959,7 +15959,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -16467,7 +16467,17 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
 
 exports[`desktop store replay 14 pages: two opened together stay open until closePages runs: 14b closePages keeps the board — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -16568,16 +16578,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
     "s3",
     "s6",
   ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -16608,7 +16608,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
           "kind": "offline",
           "reason": "Lost contact with the daemon; it may still be running there",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -17130,7 +17130,17 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
 
 exports[`desktop store replay 15 the link drops: the host goes offline and open approvals expire: 15 offline — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -17230,16 +17240,6 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
   ],
 }
 `;

@@ -6,7 +6,7 @@ import { compareDrawerTabs } from '@/components/tab-layout/drawer-order'
 import type { TerminalInfo } from '@zomfy/protocol'
 import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
-  allWorkspaces,
+  allFolders,
   closeEditorTab,
   getState,
   inWindowTabs,
@@ -52,7 +52,7 @@ import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, t
 import { panelLabel } from '@/components/tab-layout/project-panels'
 import { tabPaneTerminalIds } from '@/components/terminal/terminal-pane-commands'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 
 /** Every kind of tab the tab groups hold, in one shape. */
@@ -66,7 +66,7 @@ export type Tab =
   | { kind: 'panel'; id: string; createdAt: number; panel: PanelTab }
 
 /** The workspace a tab belongs to: where its chat works, its shell runs or its file lives. */
-export function tabWorkspaceId(tab: Tab): string | null {
+export function tabFolderId(tab: Tab): string | null {
   switch (tab.kind) {
     case 'start':
       return null
@@ -75,20 +75,20 @@ export function tabWorkspaceId(tab: Tab): string | null {
     case 'terminal':
       return tab.terminal.folderId
     case 'editor':
-      return tab.editor.workspaceId
+      return tab.editor.folderId
     case 'browser':
-      return tab.browser.workspaceId
+      return tab.browser.folderId
     case 'panel':
-      return tab.panel.workspaceId
+      return tab.panel.folderId
   }
 }
 
 /** A short name for where a workspace is: its project, and its branch when it is a worktree of it. */
-export function useWorkspacePlace(workspaceId: string | null): string {
+export function useFolderPlace(folderId: string | null): string {
   // Re-renders when a project is renamed: its name is in the catalog.
   useProjectCatalog()
   return useStore((s) => {
-    const w = workspaceId ? allWorkspaces(s).find((x) => x.id === workspaceId) : undefined
+    const w = folderId ? allFolders(s).find((x) => x.id === folderId) : undefined
     if (!w) return ''
     const project = w.projectId ? s.hosts[w.hostId]?.harness?.projects.find((p) => p.id === w.projectId) : undefined
     const own = w.displayName ?? w.name
@@ -99,7 +99,7 @@ export function useWorkspacePlace(workspaceId: string | null): string {
 }
 
 /** The same, from the tab's id alone. */
-export function workspaceOfTab(tabId: string): string | null {
+export function folderOfTab(tabId: string): string | null {
   const s = getState()
   const threads = getThreads()
   return (
@@ -108,9 +108,9 @@ export function workspaceOfTab(tabId: string): string | null {
       return thread ? placeOfThread(thread).folderId : undefined
     })() ??
     s.terminals.find((x) => x.id === tabId)?.folderId ??
-    s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
-    getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
-    getPanelTabs().find((x) => x.id === tabId)?.workspaceId ??
+    s.editorTabs.find((x) => x.id === tabId)?.folderId ??
+    getBrowserTabs().find((x) => x.id === tabId)?.folderId ??
+    getPanelTabs().find((x) => x.id === tabId)?.folderId ??
     null
   )
 }
@@ -139,7 +139,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
   const floating = useStore((s) => s.hosts.local?.harness?.floatingFolderId ?? null)
   // A string, not a list: the store hands out fresh workspace objects on every read.
-  const known = useStore((s) => allWorkspaces(s).map((w) => w.id).join(' '))
+  const known = useStore((s) => allFolders(s).map((w) => w.id).join(' '))
   const holds = useWindowHolds(layoutKey)
   const previous = useRef<Tab[]>([])
   const fresh = useMemo(() => {
@@ -155,11 +155,11 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
         // Inline terminals live under a chat code block until opened as a tab.
         .filter((t) => here(t.folderId) && !t.inline && !isSecondaryPane(t.id, panes))
         .map((terminal) => ({ kind: 'terminal' as const, id: terminal.id, createdAt: terminal.createdAt, terminal })),
-      ...editorTabs.filter((t) => here(t.workspaceId)).map((editor) => ({ kind: 'editor' as const, id: editor.id, createdAt: editor.createdAt, editor })),
+      ...editorTabs.filter((t) => here(t.folderId)).map((editor) => ({ kind: 'editor' as const, id: editor.id, createdAt: editor.createdAt, editor })),
       ...browserTabs
-        .filter((t) => here(t.workspaceId))
+        .filter((t) => here(t.folderId))
         .map((browser) => ({ kind: 'browser' as const, id: browser.id, createdAt: browser.createdAt, browser })),
-      ...panelTabs.filter((t) => here(t.workspaceId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
+      ...panelTabs.filter((t) => here(t.folderId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
     ]
     if (holdsProjectPanes(layoutKey) && where === 'strip') tabs.push(...Object.entries(startTabs).map(([id, start]) => ({ kind: 'start' as const, id, createdAt: 0, start })))
     const held = where === 'drawer' ? tabs : tabs.filter(holds)
@@ -216,13 +216,13 @@ export function canRenameTab(tab: Tab): boolean {
   return tab.kind === 'chat' || tab.kind === 'terminal'
 }
 
-export function workspacePath(workspaceId: string): string | null {
-  return allWorkspaces(getState()).find((w) => w.id === workspaceId)?.path ?? null
+export function folderPath(folderId: string): string | null {
+  return allFolders(getState()).find((w) => w.id === folderId)?.path ?? null
 }
 
 /** Absolute path of an editor tab's file, joined with the workspace root's own separator. */
-export function absoluteEditorPath(workspaceId: string, relative: string): string {
-  const root = workspacePath(workspaceId)
+export function absoluteEditorPath(folderId: string, relative: string): string {
+  const root = folderPath(folderId)
   if (!root) return relative
   const sep = root.includes('\\') ? '\\' : '/'
   return `${root.replace(/[\\/]+$/, '')}${sep}${relative.replaceAll(/[\\/]/g, sep)}`
@@ -247,7 +247,7 @@ export function syncFrontTab(layoutKey: string): void {
  * is in front.
  */
 export function selectLayoutTab(tabId: string | null, layoutKey: string): void {
-  if (tabId) selectTab(isStartTab(tabId) ? null : (workspaceOfTab(tabId) ?? layoutKey), tabId)
+  if (tabId) selectTab(isStartTab(tabId) ? null : (folderOfTab(tabId) ?? layoutKey), tabId)
   else if (layoutKeyOf(layoutKey) === WINDOW_TABS) selectTab(null, '')
 }
 
@@ -301,7 +301,7 @@ export function closeTabs(layoutKey: string, tabs: Tab[], settled: ReadonlySet<s
     const spec = reopenSpec(tab, meta[tab.id])
     const group = groupOfTab(layout, tab.id)
     if (spec && group) {
-      pushClosedTab(layoutKeyOf(tabWorkspaceId(tab) ?? layoutKey), { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
+      pushClosedTab(layoutKeyOf(tabFolderId(tab) ?? layoutKey), { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
     }
   }
 
@@ -332,15 +332,15 @@ export async function reopenClosedTab(scopeId: string): Promise<void> {
   if (!closed) return
   const { spec } = closed
   // Back in the workspace it was closed in, which among the window's tabs is not the one asking.
-  const workspaceId = closed.workspaceId ?? scopeId
+  const folderId = closed.folderId ?? scopeId
   let id: string
   if (spec.kind === 'terminal') {
-    id = await createTerminal(workspaceId, spec.shellId)
+    id = await createTerminal(folderId, spec.shellId)
     setTabMeta(id, { shellId: spec.shellId, customTitle: spec.customTitle })
   } else if (spec.kind === 'editor') {
-    openEditorTab({ workspaceId, ...spec.editor })
+    openEditorTab({ folderId: folderId, ...spec.editor })
     const opened = getState().editorTabs.find(
-      (t) => t.workspaceId === workspaceId && t.kind === spec.editor.kind && t.path === spec.editor.path && t.staged === spec.editor.staged
+      (t) => t.folderId === folderId && t.kind === spec.editor.kind && t.path === spec.editor.path && t.staged === spec.editor.staged
     )
     if (!opened) return
     id = opened.id
@@ -349,46 +349,46 @@ export async function reopenClosedTab(scopeId: string): Promise<void> {
     showChat(spec.sessionId)
     id = spec.sessionId
   } else if (spec.kind === 'panel') {
-    id = addPanelTab(workspaceId, spec.panel).id
+    id = addPanelTab(folderId, spec.panel).id
   } else {
-    id = addBrowserTab(workspaceId, spec.url).id
+    id = addBrowserTab(folderId, spec.url).id
   }
-  placeTab(layoutKeyOf(workspaceId), id, closed.groupId, closed.index)
-  syncFrontTab(workspaceId)
+  placeTab(layoutKeyOf(folderId), id, closed.groupId, closed.index)
+  syncFrontTab(folderId)
 }
 
-export function openBrowserTab(workspaceId: string, url?: string): string {
-  const tab = addBrowserTab(workspaceId, url)
-  selectTab(workspaceId, tab.id)
+export function openBrowserTab(folderId: string, url?: string): string {
+  const tab = addBrowserTab(folderId, url)
+  selectTab(folderId, tab.id)
   return tab.id
 }
 
 /** Opens a panel as a tab in the focused group, or shows the tab already open on it. */
-export function openPanelTab(workspaceId: string, panel: string): string {
-  const id = panelTabOf(workspaceId, panel)?.id ?? addPanelTab(workspaceId, panel).id
-  selectTab(workspaceId, id)
+export function openPanelTab(folderId: string, panel: string): string {
+  const id = panelTabOf(folderId, panel)?.id ?? addPanelTab(folderId, panel).id
+  selectTab(folderId, id)
   return id
 }
 
 /** Orca's browser "Duplicate Tab": the copy opens right after the original. */
-export function duplicateBrowserTab(workspaceId: string, tabId: string): void {
+export function duplicateBrowserTab(folderId: string, tabId: string): void {
   const source = getBrowserTabs().find((t) => t.id === tabId)
-  const group = groupOfTab(layoutFor(layoutKeyOf(workspaceId)), tabId)
+  const group = groupOfTab(layoutFor(layoutKeyOf(folderId)), tabId)
   if (!source || !group) return
-  const copy = addBrowserTab(workspaceId, currentUrl(source))
-  placeTab(layoutKeyOf(workspaceId), copy.id, group.id, group.tabOrder.indexOf(tabId) + 1)
-  syncFrontTab(workspaceId)
+  const copy = addBrowserTab(folderId, currentUrl(source))
+  placeTab(layoutKeyOf(folderId), copy.id, group.id, group.tabOrder.indexOf(tabId) + 1)
+  syncFrontTab(folderId)
 }
 
 /** `select: false` opens it without switching the pane's tab; `drawer` keeps it in the pull-down drawer. */
 export async function newTerminalTab(
-  workspaceId: string,
+  folderId: string,
   shellId?: string,
   options: { select?: boolean; drawer?: boolean } = {}
 ): Promise<string> {
-  const unclaimed = options.drawer ? expectDrawerTerminal(workspaceId) : null
+  const unclaimed = options.drawer ? expectDrawerTerminal(folderId) : null
   try {
-    const id = await createTerminal(workspaceId, shellId, undefined, { select: options.select })
+    const id = await createTerminal(folderId, shellId, undefined, { select: options.select })
     setTabMeta(id, { shellId, drawer: options.drawer || undefined })
     return id
   } finally {

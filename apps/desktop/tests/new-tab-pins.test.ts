@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { DEFAULT_NEW_TAB_PINS, defaultTerminalWorkspace, migratePins, parsePin, parseShellPin, shellPin, togglePin, unpin } from '../src/lib/new-tab-pins.ts'
+import { DEFAULT_NEW_TAB_PINS, defaultTerminalFolder, migratePins, parsePin, parseShellPin, shellPin, togglePin, unpin } from '../src/lib/new-tab-pins.ts'
 import { DEFAULT_SETTINGS, migrateSettings } from '../src/stores/settings-store.ts'
 
 test('a window starts with the default terminal pinned', () => {
@@ -49,14 +49,14 @@ test('a pin id names its kind and key; panel ids stay whole', () => {
 })
 
 test('a new terminal defaults to the current workspace, else the host’s first project checkout', () => {
-  const workspaces = [
+  const folders = [
     { id: 'scratch', hostId: 'local', projectId: null, isPrimary: false, scratch: true },
     { id: 'wt', hostId: 'local', projectId: 'p', isPrimary: false },
     { id: 'main', hostId: 'local', projectId: 'p', isPrimary: true },
     { id: 'remote-wt', hostId: 'wsl', projectId: 'q', isPrimary: false }
   ]
-  expect(defaultTerminalWorkspace(workspaces, 'local', 'wt')).toBe('wt')
-  expect(defaultTerminalWorkspace(workspaces, 'local', 'remote-wt')).toBe('main')
-  expect(defaultTerminalWorkspace(workspaces, 'wsl', 'wt')).toBe('remote-wt')
-  expect(defaultTerminalWorkspace(workspaces, 'ssh', 'wt')).toBeNull()
+  expect(defaultTerminalFolder(folders, 'local', 'wt')).toBe('wt')
+  expect(defaultTerminalFolder(folders, 'local', 'remote-wt')).toBe('main')
+  expect(defaultTerminalFolder(folders, 'wsl', 'wt')).toBe('remote-wt')
+  expect(defaultTerminalFolder(folders, 'ssh', 'wt')).toBeNull()
 })

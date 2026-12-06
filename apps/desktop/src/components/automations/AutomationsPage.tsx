@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CalendarClock, MessageSquare, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { HARNESS_METHODS, chatAgentLabel, type AutomationRunStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import {
@@ -24,7 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { placeForNew, usePlaceForNew } from '@/lib/front-tab'
 
@@ -49,7 +49,7 @@ function useNames(): Map<string, string> {
   const hosts = useStore((s) => s.hosts)
   useProjectCatalog()
   return new Map([
-    ...allWorkspaces({ hosts }).map((w): [string, string] => [w.id, w.displayName || w.name]),
+    ...allFolders({ hosts }).map((w): [string, string] => [w.id, w.displayName || w.name]),
     ...allProjects(hosts).map((p): [string, string] => [p.id, projectLabel(p)])
   ])
 }
@@ -63,10 +63,10 @@ export function AutomationsPage() {
   const [editor, setEditor] = useState<{ open: boolean; existing: HostedAutomation | null }>({ open: false, existing: null })
   const names = useNames()
 
-  const defaultWorkspace = () => {
+  const defaultFolder = () => {
     const id = placeForNew()
-    const workspace = id ? allWorkspaces().find((w) => w.id === id) : null
-    return workspace ? { id: workspace.id, hostId: workspace.hostId } : null
+    const folder = id ? allFolders().find((w) => w.id === id) : null
+    return folder ? { id: folder.id, hostId: folder.hostId } : null
   }
 
   return (
@@ -130,7 +130,7 @@ export function AutomationsPage() {
       <AutomationEditorDialog
         open={editor.open}
         existing={editor.existing}
-        defaultWorkspace={editor.open && !editor.existing ? defaultWorkspace() : null}
+        defaultFolder={editor.open && !editor.existing ? defaultFolder() : null}
         onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
       />
     </div>
@@ -194,10 +194,10 @@ function AutomationDetail({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const needsWorkspace = automation.trigger.kind !== 'schedule' && !automation.folderId
-  const activeWorkspace = usePlaceForNew()
-  const runTarget = needsWorkspace
-    ? (allWorkspaces().find((w) => w.id === activeWorkspace && w.hostId === automation.hostId)?.id ?? null)
+  const needsFolder = automation.trigger.kind !== 'schedule' && !automation.folderId
+  const placeForNew = usePlaceForNew()
+  const runTarget = needsFolder
+    ? (allFolders().find((w) => w.id === placeForNew && w.hostId === automation.hostId)?.id ?? null)
     : automation.folderId
 
   async function act(work: () => Promise<unknown>) {
@@ -277,7 +277,7 @@ function AutomationDetail({
               </thead>
               <tbody>
                 {runs.map((run) => (
-                  <RunRow key={run.id} run={run} workspace={run.folderId ? (names.get(run.folderId) ?? '—') : '—'} />
+                  <RunRow key={run.id} run={run} folder={run.folderId ? (names.get(run.folderId) ?? '—') : '—'} />
                 ))}
               </tbody>
             </table>
@@ -312,7 +312,7 @@ function AutomationDetail({
   )
 }
 
-function RunRow({ run, workspace }: { run: HostedAutomationRun; workspace: string }) {
+function RunRow({ run, folder: folder }: { run: HostedAutomationRun; folder: string }) {
   const sessionOpen = useThreads((threads) => (run.sessionId ? threads.some((x) => x.id === run.sessionId) : false))
   return (
     <tr className="border-t border-border" data-automation-run={run.id}>
@@ -334,7 +334,7 @@ function RunRow({ run, workspace }: { run: HostedAutomationRun; workspace: strin
       </td>
       <td className="px-3 py-2 capitalize">{t(run.trigger)}</td>
       <td className="px-3 py-2 tabular-nums">{formatTime(run.startedAt ?? run.scheduledFor)}</td>
-      <td className="max-w-[160px] truncate px-3 py-2">{workspace}</td>
+      <td className="max-w-[160px] truncate px-3 py-2">{folder}</td>
       <td className="px-3 py-2 text-right">
         {run.sessionId && sessionOpen ? (
           <Button

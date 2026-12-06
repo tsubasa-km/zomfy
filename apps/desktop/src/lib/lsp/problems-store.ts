@@ -52,12 +52,12 @@ export function countProblems(files: ProblemFile[]): { errors: number; warnings:
 }
 
 /** The problems in a workspace's open files, by file. A file whose tab closed drops out even if its marks linger. */
-export function useWorkspaceProblems(workspaceId: string | null): ProblemFile[] {
+export function useFolderProblems(folderId: string | null): ProblemFile[] {
   const files = store.use((all) => all)
   const tabs = useStore((s) => s.editorTabs)
   return useMemo(() => {
-    if (!workspaceId) return []
-    const open = new Set(tabs.filter((tab) => tab.kind === 'file' && tab.workspaceId === workspaceId).map((tab) => tab.path))
-    return files.filter((file) => file.folderId === workspaceId && open.has(file.path)).sort((a, b) => a.path.localeCompare(b.path))
-  }, [files, tabs, workspaceId])
+    if (!folderId) return []
+    const open = new Set(tabs.filter((tab) => tab.kind === 'file' && tab.folderId === folderId).map((tab) => tab.path))
+    return files.filter((file) => file.folderId === folderId && open.has(file.path)).sort((a, b) => a.path.localeCompare(b.path))
+  }, [files, tabs, folderId])
 }

@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS, tuiAgentSpec, type ChatAgentId, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
-import { allProjects, allWorkspaces, floatingWorkspaceId, useStore } from '@/session-store'
+import { allProjects, allFolders, floatingFolderId, useStore } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import type { PickScope } from '@/lib/new-tab-pick'
@@ -19,7 +19,7 @@ import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
 import { newThreadStart, setNewThreadAgent } from '@/stores/new-thread-store'
 import { createExternalStore } from '@/stores/external-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { shortcutLabel } from './tab-shortcuts'
 import { openBrowserTab, openPanelTab } from './tab-model'
 import { useProjectPanels } from './project-panels'
@@ -59,8 +59,8 @@ export interface NewTabItem {
 // Each takes the pane's workspace, or null for a pane in no project: then only what needs no
 // workspace is offered (a new chat, a new terminal whose dialog picks the folder).
 
-function useWorkspaceHost(workspaceId: string | null): HostId {
-  return useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
+function useFolderHost(folderId: string | null): HostId {
+  return useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
 }
 
 function failed(what: string) {
@@ -88,18 +88,18 @@ export function unpinNewTabItem(id: string): void {
  * person free to pick another place. The floating panel has no New thread tab, so the chat starts
  * there at once, as it always did.
  */
-export function startNewChat(workspaceId: string | null, agent?: ChatAgentId): void {
-  if (workspaceId && workspaceId === floatingWorkspaceId()) {
-    void createSession(workspaceId, agent ?? newThreadStart().agent).catch(failed(t('Could not start the thread')))
+export function startNewChat(folderId: string | null, agent?: ChatAgentId): void {
+  if (folderId && folderId === floatingFolderId()) {
+    void createSession(folderId, agent ?? newThreadStart().agent).catch(failed(t('Could not start the thread')))
     return
   }
   if (agent) setNewThreadAgent(agent)
   // The focused pane's New thread tab (the pane whose "+" asked for it), set to start in this folder.
-  openStartTab(workspaceId ? { workspaceId } : undefined)
+  openStartTab(folderId ? { folderId: folderId } : undefined)
 }
 
 /** The quick pick's first row: the New thread screen in the pane's place, with the agent last picked there. */
-export function useNewThreadItem(workspaceId: string | null): NewTabItem {
+export function useNewThreadItem(folderId: string | null): NewTabItem {
   return useMemo(() => ({
     pin: null,
     id: 'new-thread',
@@ -108,12 +108,12 @@ export function useNewThreadItem(workspaceId: string | null): NewTabItem {
     keywords: 'new thread chat',
     label: t('New thread'),
     icon: <SquarePen className="size-4" />,
-    run: () => startNewChat(workspaceId)
-  }), [workspaceId])
+    run: () => startNewChat(folderId)
+  }), [folderId])
 }
 
-export function useChatItems(workspaceId: string | null): NewTabItem[] {
-  const { agents } = useChatAgents(useWorkspaceHost(workspaceId))
+export function useChatItems(folderId: string | null): NewTabItem[] {
+  const { agents } = useChatAgents(useFolderHost(folderId))
   const others = agents.filter((a) => a.id !== 'claude' && a.status !== 'missing')
   return [
     {
@@ -126,7 +126,7 @@ export function useChatItems(workspaceId: string | null): NewTabItem[] {
       treeLabel: t('New thread'),
       short: t('{agent} chat', { agent: 'Claude' }),
       icon: <TuiAgentIcon agent="claude" size={14} />,
-      run: () => startNewChat(workspaceId, 'claude')
+      run: () => startNewChat(folderId, 'claude')
     },
     ...others.map((agent) => ({
       pin: `chat:${agent.id}`,
@@ -138,7 +138,7 @@ export function useChatItems(workspaceId: string | null): NewTabItem[] {
       treeLabel: t('New thread'),
       short: t('{agent} chat', { agent: agent.label }),
       icon: <TuiAgentIcon agent={agent.id} size={14} />,
-      run: () => startNewChat(workspaceId, agent.id),
+      run: () => startNewChat(folderId, agent.id),
       disabled: agent.status !== 'ready',
       detail: agent.status === 'ready' ? undefined : (agent.detail ?? undefined)
     }))
@@ -147,9 +147,9 @@ export function useChatItems(workspaceId: string | null): NewTabItem[] {
 
 // ── Terminal, agents, commands ───────────────────────────────────────────
 
-export function useTuiAgentItems(workspaceId: string | null) {
-  const detected = useDetectedAgents(useWorkspaceHost(workspaceId))
-  const agents = detected.kind === 'ready' && workspaceId ? detected.agents : []
+export function useTuiAgentItems(folderId: string | null) {
+  const detected = useDetectedAgents(useFolderHost(folderId))
+  const agents = detected.kind === 'ready' && folderId ? detected.agents : []
   const items: NewTabItem[] = agents.map((agent) => {
     const label = tuiAgentSpec(agent)?.label ?? agent
     return {
@@ -162,17 +162,17 @@ export function useTuiAgentItems(workspaceId: string | null) {
       treeLabel: t('In a terminal'),
       short: label,
       icon: <TuiAgentIcon agent={agent} size={14} />,
-      run: () => void launchAgentTerminal(workspaceId!, agent).catch(failed(t("Couldn't open a terminal")))
+      run: () => void launchAgentTerminal(folderId!, agent).catch(failed(t("Couldn't open a terminal")))
     }
   })
   return { detected, items }
 }
 
-export function useCommandItems(workspaceId: string | null): NewTabItem[] {
-  const hostId = useWorkspaceHost(workspaceId)
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
+export function useCommandItems(folderId: string | null): NewTabItem[] {
+  const hostId = useFolderHost(folderId)
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const { project, global } = commandsForProject(useQuickCommands(hostId), projectId)
-  if (!workspaceId) return []
+  if (!folderId) return []
   return [...project, ...global].map((command) => ({
     pin: `command:${command.id}`,
     id: `command:${command.id}`,
@@ -181,7 +181,7 @@ export function useCommandItems(workspaceId: string | null): NewTabItem[] {
     label: command.label,
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
-    run: () => runQuickCommandInNewTab(workspaceId, command)
+    run: () => runQuickCommandInNewTab(folderId, command)
   }))
 }
 
@@ -201,17 +201,17 @@ function loadWorkflows(hostId: HostId, projectId: string): void {
     .finally(() => loading.delete(key))
 }
 
-export function useWorkflowItems(workspaceId: string | null, refresh = false): NewTabItem[] {
-  const workspace = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId) ?? null)
-  const hostId = workspace?.hostId ?? LOCAL_HOST
-  const projectId = workspace?.projectId ?? null
+export function useWorkflowItems(folderId: string | null, refresh = false): NewTabItem[] {
+  const folder = useStore((s) => allFolders(s).find((w) => w.id === folderId) ?? null)
+  const hostId = folder?.hostId ?? LOCAL_HOST
+  const projectId = folder?.projectId ?? null
   const project = useStore((s) => (projectId ? allProjects(s.hosts).find((p) => p.hostId === hostId && p.id === projectId) : undefined))
   const key = `${hostId}:${projectId}`
   const list = workflowLists.use((all) => all[key])
   useEffect(() => {
     if (projectId && (refresh || !workflowLists.get()[key])) loadWorkflows(hostId, projectId)
   }, [hostId, projectId, key, refresh])
-  if (!workspaceId || !projectId || !list) return []
+  if (!folderId || !projectId || !list) return []
   const projectName = project ? projectLabel(project) : ''
   return list.map((workflow) => ({
     pin: `workflow:${workflow.id}`,
@@ -221,15 +221,15 @@ export function useWorkflowItems(workspaceId: string | null, refresh = false): N
     label: t('Run {name}…', { name: workflow.name }),
     short: workflow.name,
     icon: <WorkflowIcon className="size-4" />,
-    run: () => requestWorkflowRun({ workspaceId, hostId, projectId, projectName, workflowId: workflow.id, name: workflow.name })
+    run: () => requestWorkflowRun({ folderId: folderId, hostId, projectId, projectName, workflowId: workflow.id, name: workflow.name })
   }))
 }
 
 // ── SSH, browser, panels ─────────────────────────────────────────────────
 
-export function useSshItems(workspaceId: string | null): NewTabItem[] {
-  const connections = useSshConnections(useWorkspaceHost(workspaceId)) ?? []
-  if (!workspaceId) return []
+export function useSshItems(folderId: string | null): NewTabItem[] {
+  const connections = useSshConnections(useFolderHost(folderId)) ?? []
+  if (!folderId) return []
   return [...connections]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((connection) => ({
@@ -240,12 +240,12 @@ export function useSshItems(workspaceId: string | null): NewTabItem[] {
       label: connection.name,
       short: connection.name,
       icon: <Server className="size-4" />,
-      run: () => void openSshConnection(workspaceId, connection.id).catch(failed(t("Couldn't open a terminal")))
+      run: () => void openSshConnection(folderId, connection.id).catch(failed(t("Couldn't open a terminal")))
     }))
 }
 
-export function useBrowserItems(workspaceId: string | null): NewTabItem[] {
-  if (!workspaceId) return []
+export function useBrowserItems(folderId: string | null): NewTabItem[] {
+  if (!folderId) return []
   return [
     {
       pin: 'browser',
@@ -254,15 +254,15 @@ export function useBrowserItems(workspaceId: string | null): NewTabItem[] {
       keywords: 'new browser tab web',
       label: t('New Browser Tab'),
       icon: <Globe className="size-4" />,
-      run: () => openBrowserTab(workspaceId),
+      run: () => openBrowserTab(folderId),
       shortcut: shortcutLabel('tab.newBrowser') || undefined
     }
   ]
 }
 
-export function usePanelItems(workspaceId: string | null): NewTabItem[] {
+export function usePanelItems(folderId: string | null): NewTabItem[] {
   const panels = useProjectPanels()
-  if (!workspaceId) return []
+  if (!folderId) return []
   return panels.map(({ id, label, icon: Icon }) => ({
     pin: id,
     id,
@@ -270,6 +270,6 @@ export function usePanelItems(workspaceId: string | null): NewTabItem[] {
     keywords: `panel ${id.replace(/^(panel|plugin):/, '')}`,
     label,
     icon: <Icon className="size-4" />,
-    run: () => openPanelTab(workspaceId, id)
+    run: () => openPanelTab(folderId, id)
   }))
 }

@@ -3,9 +3,9 @@ import { GitBranch, Pin, Search } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { HARNESS_METHODS, FOLDER_STATUSES, type Folder } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, findWorkspace, useStore, type HostedWorkspace } from '@/session-store'
-import { selectWorkspace } from '@/app/thread-navigation'
-import { useThreadsInFolder, workspaceStatus } from '@/features/threads'
+import { allFolders, findFolder, useStore, type HostedFolder } from '@/session-store'
+import { selectFolder } from '@/app/thread-navigation'
+import { useThreadsInFolder, folderStatus } from '@/features/threads'
 import {
   clearSelection,
   selectSingle,
@@ -15,12 +15,12 @@ import {
   type StatusFilterId
 } from '@/stores/sidebar-store'
 import StatusIndicator from '@/components/sidebar/StatusIndicator'
-import { WorkspaceStatusIcon } from '@/components/sidebar/WorkspaceStatusIcon'
-import { AgentBadge, DiffStatsBadge, SyncBadge } from '@/components/sidebar/WorkspaceCardBadges'
-import { DropLine, renderedOrder } from '@/components/sidebar/WorkspaceCard'
-import { updateWorkspace } from '@/components/sidebar/WorkspaceMenu'
+import { FolderStatusIcon } from '@/components/sidebar/FolderStatusIcon'
+import { AgentBadge, DiffStatsBadge, SyncBadge } from '@/components/sidebar/FolderCardBadges'
+import { DropLine, renderedOrder } from '@/components/sidebar/FolderCard'
+import { updateFolder } from '@/components/sidebar/FolderMenu'
 import { beginSidebarDrag, useSidebarDropTarget } from '@/components/sidebar/sidebar-drag'
-import { projectLabel, reorderIds, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, reorderIds, folderLabel } from '@/components/sidebar/folder-visibility'
 import { Input } from '@/components/ui/input'
 import type { WorktreeStatus } from '@/lib/worktree-status'
 import { cn } from '@/lib/utils'
@@ -45,7 +45,7 @@ const LANES: { id: StatusFilterId; label: string; border: string; tint: string }
   }))
 ]
 
-const CARD_STATUS: Record<ReturnType<typeof workspaceStatus>, WorktreeStatus> = {
+const CARD_STATUS: Record<ReturnType<typeof folderStatus>, WorktreeStatus> = {
   'needs-you': 'permission',
   working: 'working',
   error: 'failed',
@@ -61,22 +61,22 @@ function boardOrder<T extends Folder>(list: T[]): T[] {
   )
 }
 
-export function WorkspaceBoard() {
+export function FolderBoard() {
   const hosts = useStore((s) => s.hosts)
   const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
-  const workspaces = useMemo(() => allWorkspaces({ hosts }).filter((w) => w.projectId !== null), [hosts])
-  const projectName = (w: HostedWorkspace) => {
+  const folders = useMemo(() => allFolders({ hosts }).filter((w) => w.projectId !== null), [hosts])
+  const projectName = (w: HostedFolder) => {
     const p = hosts[w.hostId]?.harness?.projects.find((x) => x.id === w.projectId)
     return p ? projectLabel(p) : ''
   }
   const tokens = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const matches = (w: HostedWorkspace) => {
+  const matches = (w: HostedFolder) => {
     if (tokens.length === 0) return true
-    const text = [workspaceLabel(w), w.branch, w.comment, projectName(w)].filter(Boolean).join('\n').toLowerCase()
+    const text = [folderLabel(w), w.branch, w.comment, projectName(w)].filter(Boolean).join('\n').toLowerCase()
     return tokens.every((t) => text.includes(t))
   }
-  const visibleCount = workspaces.filter(matches).length
+  const visibleCount = folders.filter(matches).length
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -110,14 +110,14 @@ export function WorkspaceBoard() {
           />
           {query && (
             <span className="absolute right-2 text-[10px] text-muted-foreground tabular-nums">
-              {visibleCount} / {workspaces.length}
+              {visibleCount} / {folders.length}
             </span>
           )}
         </div>
       </div>
       <div className="grid min-h-0 flex-1 auto-cols-[minmax(220px,1fr)] grid-flow-col gap-2 overflow-x-auto p-3" data-workspace-list>
         {LANES.map((lane) => {
-          const all = boardOrder(workspaces.filter((w) => (w.status ?? 'none') === lane.id))
+          const all = boardOrder(folders.filter((w) => (w.status ?? 'none') === lane.id))
           const items = all.filter(matches)
           return <Lane key={lane.id} lane={lane} items={items} total={all.length} all={all} projectName={projectName} />
         })}
@@ -134,22 +134,22 @@ function Lane({
   projectName
 }: {
   lane: (typeof LANES)[number]
-  items: HostedWorkspace[]
+  items: HostedFolder[]
   total: number
-  all: HostedWorkspace[]
-  projectName: (w: HostedWorkspace) => string
+  all: HostedFolder[]
+  projectName: (w: HostedFolder) => string
 }) {
   const laneDrop = useSidebarStore((s) => s.dropTarget?.id === `lane:${lane.id}`)
   const status = lane.id === 'none' ? undefined : lane.id
 
   /** Status follows the lane; position follows the card it was dropped by (Orca's lane reorder). */
-  function drop(workspaceId: string, targetId: string | null, position: 'before' | 'after') {
-    const dragged = findWorkspace(workspaceId)
+  function drop(folderId: string, targetId: string | null, position: 'before' | 'after') {
+    const dragged = findFolder(folderId)
     if (!dragged) return
-    if ((dragged.status ?? 'none') !== lane.id) void updateWorkspace(workspaceId, { status: status ?? null })
+    if ((dragged.status ?? 'none') !== lane.id) void updateFolder(folderId, { status: status ?? null })
     const ids = all.map((w) => w.id)
-    const order = targetId ? reorderIds(ids, workspaceId, targetId, position) : [...ids.filter((id) => id !== workspaceId), workspaceId]
-    const sameHost = order?.filter((id) => all.find((w) => w.id === id)?.hostId === dragged.hostId || id === workspaceId)
+    const order = targetId ? reorderIds(ids, folderId, targetId, position) : [...ids.filter((id) => id !== folderId), folderId]
+    const sameHost = order?.filter((id) => all.find((w) => w.id === id)?.hostId === dragged.hostId || id === folderId)
     if (sameHost && sameHost.length > 0) {
       void harnessRequest(HARNESS_METHODS.foldersReorder, { folderIds: sameHost }, dragged.hostId)
     }
@@ -173,7 +173,7 @@ function Lane({
       data-board-lane={lane.id}
     >
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border/70 py-0 pr-2 pl-3">
-        <WorkspaceStatusIcon status={status} />
+        <FolderStatusIcon status={status} />
         <div className="min-w-0 truncate text-[12px] font-semibold text-foreground">{lane.label}</div>
         <div className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[9px] leading-none font-medium text-muted-foreground">
           {items.length === total ? total : `${items.length} / ${total}`}
@@ -181,7 +181,7 @@ function Lane({
       </div>
       <div className="min-h-0 flex-1 space-y-1.5 overflow-x-hidden overflow-y-auto px-1.5 py-2">
         {items.map((w) => (
-          <BoardCard key={w.id} workspace={w} projectName={projectName(w)} onDrop={(id, position) => drop(id, w.id, position)} />
+          <BoardCard key={w.id} folder={w} projectName={projectName(w)} onDrop={(id, position) => drop(id, w.id, position)} />
         ))}
       </div>
     </section>
@@ -189,23 +189,23 @@ function Lane({
 }
 
 function BoardCard({
-  workspace,
+  folder: folder,
   projectName,
   onDrop
 }: {
-  workspace: HostedWorkspace
+  folder: HostedFolder
   projectName: string
-  onDrop: (workspaceId: string, position: 'before' | 'after') => void
+  onDrop: (folderId: string, position: 'before' | 'after') => void
 }) {
-  const own = useThreadsInFolder(workspace.id)
-  const summary = useSidebarStore((s) => s.summaries[workspace.id])
-  const selected = useSidebarStore((s) => s.selection.includes(workspace.id))
-  const active = useFrontTab().folderId === workspace.id
-  const mark = useSidebarStore((s) => (s.dropTarget?.id === `card:${workspace.id}` ? s.dropTarget.position : null))
+  const own = useThreadsInFolder(folder.id)
+  const summary = useSidebarStore((s) => s.summaries[folder.id])
+  const selected = useSidebarStore((s) => s.selection.includes(folder.id))
+  const active = useFrontTab().folderId === folder.id
+  const mark = useSidebarStore((s) => (s.dropTarget?.id === `card:${folder.id}` ? s.dropTarget.position : null))
   // A card over itself stops there: it neither reorders nor falls through to the lane.
   const dropRef = useSidebarDropTarget(
-    `card:${workspace.id}`,
-    (item) => item.kind === 'workspace' && (item.id === workspace.id ? 'block' : 'order'),
+    `card:${folder.id}`,
+    (item) => item.kind === 'workspace' && (item.id === folder.id ? 'block' : 'order'),
     (item, position) => onDrop(item.id, position === 'before' ? 'before' : 'after')
   )
 
@@ -217,44 +217,44 @@ function BoardCard({
       )}
       data-worktree-card-surface="true"
       data-worktree-card-selected={selected ? 'true' : undefined}
-      data-workspace-id={workspace.id}
-      data-board-card={workspace.id}
+      data-folder-id={folder.id}
+      data-board-card={folder.id}
       ref={dropRef}
       onPointerDown={(e) =>
         beginSidebarDrag(
           e,
-          { kind: 'workspace', id: workspace.id, hostId: workspace.hostId, projectId: workspace.projectId },
-          workspaceLabel(workspace)
+          { kind: 'workspace', id: folder.id, hostId: folder.hostId, projectId: folder.projectId },
+          folderLabel(folder)
         )
       }
       onMouseDown={keepTextUnselected}
       onClick={(e) => {
         const toggle = isMac ? e.metaKey : e.ctrlKey
         if (toggle || e.shiftKey) {
-          selectWithGesture(workspace.id, { toggle, range: e.shiftKey }, frontTab().folderId, renderedOrder(e.currentTarget))
+          selectWithGesture(folder.id, { toggle, range: e.shiftKey }, frontTab().folderId, renderedOrder(e.currentTarget))
           return
         }
         clearSelection()
-        selectSingle(workspace.id)
-        selectWorkspace(workspace.id)
+        selectSingle(folder.id)
+        selectFolder(folder.id)
         setBoardOpen(false)
       }}
     >
       {mark === 'before' && <DropLine edge="top" />}
       {mark === 'after' && <DropLine edge="bottom" />}
       <div className="flex min-w-0 items-center gap-1.5">
-        <StatusIndicator status={CARD_STATUS[workspaceStatus(own)]} />
-        <div className="min-w-0 flex-1 truncate text-[13px] leading-5 font-medium">{workspaceLabel(workspace)}</div>
-        {workspace.pinned && <Pin className="size-3 shrink-0 text-muted-foreground" aria-label={t('Pinned')} />}
+        <StatusIndicator status={CARD_STATUS[folderStatus(own)]} />
+        <div className="min-w-0 flex-1 truncate text-[13px] leading-5 font-medium">{folderLabel(folder)}</div>
+        {folder.pinned && <Pin className="size-3 shrink-0 text-muted-foreground" aria-label={t('Pinned')} />}
         <AgentBadge sessions={own} />
       </div>
       <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[11px] text-muted-foreground">
         <span className="shrink-0 truncate font-medium">{projectName}</span>
-        {workspace.branch && (
+        {folder.branch && (
           <>
             <span className="shrink-0">·</span>
             <GitBranch className="size-3 shrink-0" />
-            <span className="min-w-0 truncate font-mono">{workspace.branch}</span>
+            <span className="min-w-0 truncate font-mono">{folder.branch}</span>
           </>
         )}
       </div>
@@ -264,7 +264,7 @@ function BoardCard({
           <SyncBadge summary={summary} />
         </div>
       )}
-      {workspace.comment && <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground/90">{workspace.comment}</div>}
+      {folder.comment && <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground/90">{folder.comment}</div>}
     </div>
   )
 }

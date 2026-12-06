@@ -3,17 +3,17 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { FolderGit2, FolderOpen, FolderPlus, Folders, GitBranch, Plus, Search, SquarePen, Trash2, X } from 'lucide-react'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, useStore, type HostedProject } from '@/session-store'
+import { allFolders, useStore, type HostedProject } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
 import type { HostId } from '@/daemon/hosts'
-import { selectWorkspace } from '@/app/thread-navigation'
+import { selectFolder } from '@/app/thread-navigation'
 import { setProjectsPageOpen } from '@/stores/app-overlay-store'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
 import { listedProjects } from '@/lib/catalog-projects'
 import { defaultHostId } from '@/lib/default-host'
-import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { PageCloseButton } from '@/components/PageCloseButton'
@@ -36,8 +36,8 @@ const COLUMN = 'w-full px-5 md:px-8'
 export function ProjectsPage() {
   const hosts = useStore((s) => s.hosts)
   const catalog = useProjectCatalog()
-  // allWorkspaces builds a new list each call: derived from hosts, not selected, so the store's snapshot stays stable.
-  const workspaces = useMemo(() => allWorkspaces({ hosts }), [hosts])
+  // allFolders builds a new list each call: derived from hosts, not selected, so the store's snapshot stays stable.
+  const folders = useMemo(() => allFolders({ hosts }), [hosts])
   const [query, setQuery] = useState('')
   const [selection, setSelection] = useState<{ ids: string[]; anchor: string | null }>({ ids: [], anchor: null })
   const selectionRef = useRef(selection)
@@ -86,7 +86,7 @@ export function ProjectsPage() {
   const toggleAll = () =>
     allState === true ? clearSelection() : setSelection({ ids: [...new Set([...selected, ...shown.map((p) => p.id)])], anchor: null })
   const revealSelected = () => {
-    for (const l of selectedLocations(projects, selected, connected).reachable) openWorkspaceIn('reveal', l.hostId, l.path)
+    for (const l of selectedLocations(projects, selected, connected).reachable) openFolderIn('reveal', l.hostId, l.path)
   }
   const removeSelected = () => {
     const { reachable, offline } = selectedLocations(projects, selected, connected)
@@ -104,12 +104,12 @@ export function ProjectsPage() {
     })
   }
   const add = (step: AddProjectStep, hostId: HostId = defaultHostId()) => openAddProjectDialog({ hostId, step })
-  const primaryOf = (p: HostedProject) => workspaces.find((w) => w.hostId === p.hostId && w.projectId === p.id && w.isPrimary)
+  const primaryOf = (p: HostedProject) => folders.find((w) => w.hostId === p.hostId && w.projectId === p.id && w.isPrimary)
   const open = (p: HostedProject) => {
     const primary = primaryOf(p)
     if (!primary) return
     close()
-    selectWorkspace(primary.id)
+    selectFolder(primary.id)
   }
   const newThread = (p: HostedProject) => {
     close()
@@ -216,7 +216,7 @@ export function ProjectsPage() {
                   <ul className="mt-1.5 space-y-1 pl-12">
                     {project.locations.map((l) => {
                       const online = connected(l.hostId)
-                      const count = workspaces.filter((w) => w.hostId === l.hostId && w.projectId === l.id).length
+                      const count = folders.filter((w) => w.hostId === l.hostId && w.projectId === l.id).length
                       return (
                         <li key={projectKey(l)} className="flex items-center gap-3" data-project-location={projectKey(l)}>
                           {/* With one host every line would name the same one: the host shows only when there is a choice. */}
@@ -245,7 +245,7 @@ export function ProjectsPage() {
                             variant="ghost"
                             aria-label={t('Reveal in File Explorer')}
                             title={t('Reveal in File Explorer')}
-                            onClick={() => openWorkspaceIn('reveal', l.hostId, l.path)}
+                            onClick={() => openFolderIn('reveal', l.hostId, l.path)}
                             disabled={!online}
                           >
                             <FolderOpen className="size-3.5" />

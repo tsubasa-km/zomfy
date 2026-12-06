@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronRight, CircleX, Info, TriangleAlert } from 'lucide-react'
 import { openEditorTab } from '@/session-store'
-import { countProblems, sortProblems, useWorkspaceProblems, type Problem, type ProblemSeverity } from '@/lib/lsp/problems-store'
+import { countProblems, sortProblems, useFolderProblems, type Problem, type ProblemSeverity } from '@/lib/lsp/problems-store'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -14,13 +14,13 @@ export function SeverityIcon({ severity, className }: { severity: ProblemSeverit
   return <Info className={cn('text-muted-foreground', className)} />
 }
 
-function ProblemRow({ workspaceId, path, problem }: { workspaceId: string; path: string; problem: Problem }) {
+function ProblemRow({ folderId: folderId, path, problem }: { folderId: string; path: string; problem: Problem }) {
   const detail = [problem.source, problem.code].filter(Boolean).join(' ')
   return (
     <button
       type="button"
       data-problem={problem.severity}
-      onClick={() => openEditorTab({ workspaceId, kind: 'file', path, staged: false, line: problem.line })}
+      onClick={() => openEditorTab({ folderId: folderId, kind: 'file', path, staged: false, line: problem.line })}
       className="flex w-full items-start gap-1.5 py-0.5 pr-2 pl-7 text-left text-xs hover:bg-accent/60"
     >
       <SeverityIcon severity={problem.severity} className="mt-0.5 size-3 shrink-0" />
@@ -35,8 +35,8 @@ function ProblemRow({ workspaceId, path, problem }: { workspaceId: string; path:
   )
 }
 
-export function ProblemsPanel({ workspaceId }: { workspaceId: string }) {
-  const files = useWorkspaceProblems(workspaceId)
+export function ProblemsPanel({ folderId: folderId }: { folderId: string }) {
+  const files = useFolderProblems(folderId)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
   const counts = countProblems(files)
   if (files.length === 0) {
@@ -68,7 +68,7 @@ export function ProblemsPanel({ workspaceId }: { workspaceId: string }) {
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">{slash === -1 ? '' : file.path.slice(0, slash)}</span>
                 <span className="shrink-0 rounded-full bg-muted px-1.5 text-[10px] text-muted-foreground tabular-nums">{file.problems.length}</span>
               </button>
-              {closed ? null : sortProblems(file.problems).map((problem, index) => <ProblemRow key={index} workspaceId={workspaceId} path={file.path} problem={problem} />)}
+              {closed ? null : sortProblems(file.problems).map((problem, index) => <ProblemRow key={index} folderId={folderId} path={file.path} problem={problem} />)}
             </div>
           )
         })}

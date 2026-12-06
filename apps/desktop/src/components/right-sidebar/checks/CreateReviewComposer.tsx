@@ -19,13 +19,13 @@ const TEXTAREA =
   'w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1.5 text-[12px] shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50 dark:bg-input/30'
 
 export function CreateReviewComposer({
-  workspaceId,
+  folderId: folderId,
   provider,
   branch,
   needsPush,
   blockedReason
 }: {
-  workspaceId: string
+  folderId: string
   provider: HostingProviderId
   branch: string
   /** No upstream yet, or local commits the remote lacks. */
@@ -45,7 +45,7 @@ export function CreateReviewComposer({
 
   useEffect(() => {
     let cancelled = false
-    void harnessRequest(HARNESS_METHODS.hostingCreateDefaults, { folderId: workspaceId }).then(
+    void harnessRequest(HARNESS_METHODS.hostingCreateDefaults, { folderId }).then(
       (d) => {
         if (cancelled) return
         setDefaults(d)
@@ -58,19 +58,19 @@ export function CreateReviewComposer({
     return () => {
       cancelled = true
     }
-  }, [workspaceId, branch])
+  }, [folderId, branch])
 
   async function create() {
     setError(null)
     try {
       if (needsPush) {
         setBusy('push')
-        await harnessRequest(HARNESS_METHODS.gitPush, { folderId: workspaceId })
+        await harnessRequest(HARNESS_METHODS.gitPush, { folderId })
       }
       setBusy('create')
-      const { review } = await harnessRequest(HARNESS_METHODS.hostingCreateReview, { folderId: workspaceId, title, body, base, draft })
-      setReviewAfterCreate(workspaceId, review)
-      if (review) void loadChecks(workspaceId, true)
+      const { review } = await harnessRequest(HARNESS_METHODS.hostingCreateReview, { folderId, title, body, base, draft })
+      setReviewAfterCreate(folderId, review)
+      if (review) void loadChecks(folderId, true)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {

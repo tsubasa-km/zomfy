@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { allWorkspaces, getState, useStore } from '@/session-store'
+import { allFolders, getState, useStore } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import {
   emptyLayout,
@@ -14,8 +14,8 @@ import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
 import { useTabKeyboard } from '@/components/tab-layout/use-tab-keyboard'
 import { usePane } from '@/components/tab-layout/PaneContext'
-import { syncFrontTab, tabWorkspaceId, useTabs, type Tab } from '@/components/tab-layout/tab-model'
-import { TerminalWorkspaceDialogs } from '@/components/terminal/TerminalWorkspaceDialogs'
+import { syncFrontTab, tabFolderId, useTabs, type Tab } from '@/components/tab-layout/tab-model'
+import { TerminalFolderDialogs } from '@/components/terminal/TerminalFolderDialogs'
 import { reconcileTerminalPanes } from '@/components/terminal/terminal-pane-commands'
 import { paneOwnerTab, setActivePane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { syncPaneSidebars } from '@/features/layout'
@@ -63,7 +63,7 @@ export function PaneArea({
       const settled = (id: string) => s.hosts[id] !== undefined && s.hosts[id]!.connection.kind !== 'connecting'
       return hosts.some((h) => h.connection.kind === 'connected') && hosts.every((h) => settled(h.id)) && s.rememberedHosts.every(settled)
     }
-    const hostId = allWorkspaces(s).find((w) => w.id === layoutKey)?.hostId
+    const hostId = allFolders(s).find((w) => w.id === layoutKey)?.hostId
     return hostId !== undefined && s.hosts[hostId]?.connection.kind === 'connected'
   })
   const stored = useTabLayout((s) => s.layouts[layoutKeyOf(layoutKey)])
@@ -88,7 +88,7 @@ export function PaneArea({
   // project remembered that is gone leaves the memory (docs/specs/project-panes.md).
   useEffect(() => {
     if (!holdsProjectPanes(layoutKey) || !hostListed) return
-    const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? tab.start.workspaceId : tabWorkspaceId(tab)]))
+    const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? tab.start.folderId : tabFolderId(tab)]))
     adoptPaneProjects((tabId) => folders.get(tabId) ?? null)
     if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter((id) => !folders.has(id))))
   }, [layoutKey, hostListed, allTabs, rememberedKey, layout])
@@ -147,7 +147,7 @@ export function PaneArea({
         }}
       />
       {switcher}
-      <TerminalWorkspaceDialogs workspaceId={dialogsFor} />
+      <TerminalFolderDialogs folderId={dialogsFor} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST, type HostId } from '@/daemon/hosts'
 import { usePlaceForNew } from '@/lib/front-tab'
 
@@ -8,7 +8,7 @@ import { usePlaceForNew } from '@/lib/front-tab'
 export function useDefaultSkillsHost(): HostId {
   const place = usePlaceForNew()
   return useStore((s) => {
-    const active = allWorkspaces(s).find((w) => w.id === place)?.hostId
+    const active = allFolders(s).find((w) => w.id === place)?.hostId
     return active && s.hosts[active]?.connection.kind === 'connected' ? active : LOCAL_HOST
   })
 }

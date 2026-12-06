@@ -1,7 +1,7 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { emitTo } from '@tauri-apps/api/event'
 import { Window, getCurrentWindow } from '@tauri-apps/api/window'
-import { allWorkspaces, getState } from '@/session-store'
+import { allFolders, getState } from '@/session-store'
 import { getThread, getThreads } from '@/features/threads'
 import { openAppWindow, takeRememberedTabs } from '@/features/layout'
 import { sameProject, type ProjectRef } from '@/features/projects'
@@ -46,7 +46,7 @@ const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, g
 const labelOf = (key: string) => (key === WINDOW_TABS ? 'main' : key)
 
 function projectOfFolder(folderId: string): ProjectRef | null {
-  const folder = allWorkspaces().find((w) => w.id === folderId)
+  const folder = allFolders().find((w) => w.id === folderId)
   return folder?.projectId ? { hostId: folder.hostId, projectId: folder.projectId } : null
 }
 
@@ -135,14 +135,14 @@ function dropOrOpen(dropped: Dropped, seed: PaneWindowSeed, screen: DragPoint | 
 }
 
 /** A tab released outside the window (or its menu's `Open in New Window`): onto another window, else a new one. */
-export function openTabInPaneWindow(tab: { tabId: string; kind: string }, screen: DragPoint | undefined, workspaceOf: (tabId: string) => string | null): void {
-  const target = newWindowForTab(tab, workspaceOf)
+export function openTabInPaneWindow(tab: { tabId: string; kind: string }, screen: DragPoint | undefined, folderOf: (tabId: string) => string | null): void {
+  const target = newWindowForTab(tab, folderOf)
   if (target) dropOrOpen({ kind: 'tab', tabId: tab.tabId }, paneWindowSeed(target, projectOfFolder, tab.tabId), screen)
 }
 
 /** A thread row or project card released outside the window (or its menu's item). */
 export function openSidebarItemInPaneWindow(item: Parameters<typeof newWindowForSidebarItem>[0], screen?: DragPoint): void {
-  const target = newWindowForSidebarItem(item, getThreads(), allWorkspaces(getState()))
+  const target = newWindowForSidebarItem(item, getThreads(), allFolders(getState()))
   if (!target) return
   if (target.sessionId && item.sessionId && focusWindowHolding(target.sessionId)) return
   const remembered = item.kind === 'project' && !item.sessionId ? takeRememberedTabs({ hostId: item.hostId, projectId: item.id }, same) : null

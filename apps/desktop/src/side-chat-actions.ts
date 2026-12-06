@@ -6,18 +6,18 @@ import { setRightSidebar } from '@/app/right-sidebar'
 import { addThread, getThreads, isThreadInFolder, placeOfThread, requestSideChat, type ThreadRecord } from '@/features/threads'
 
 /** The workspace's side chat: the newest one, as starting another closes the previous. */
-export function sideChatOf(sessions: ThreadRecord[], workspaceId: string): ThreadRecord | null {
-  return sessions.findLast((s) => isThreadInFolder(s, workspaceId) && s.sideOf) ?? null
+export function sideChatOf(sessions: ThreadRecord[], folderId: string): ThreadRecord | null {
+  return sessions.findLast((s) => isThreadInFolder(s, folderId) && s.sideOf) ?? null
 }
 
 /** The chat a side chat sits beside: the workspace's active chat tab, else its newest chat. */
 export function mainChatOf(
   sessions: ThreadRecord[],
   frontTabByKey: Record<string, string>,
-  workspaceId: string
+  folderId: string
 ): ThreadRecord | null {
-  const chats = sessions.filter((s) => isThreadInFolder(s, workspaceId) && !s.sideOf)
-  return chats.find((s) => s.id === frontTabByKey[workspaceId]) ?? chats.at(-1) ?? null
+  const chats = sessions.filter((s) => isThreadInFolder(s, folderId) && !s.sideOf)
+  return chats.find((s) => s.id === frontTabByKey[folderId]) ?? chats.at(-1) ?? null
 }
 
 /** Opens a fresh side chat beside `main`; the previous side chat of that workspace is closed. */

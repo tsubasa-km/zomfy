@@ -33,28 +33,28 @@ export function focusedPaneTerminalId(): string | null {
 }
 
 /** Orca's Split Terminal Right/Down: a new shell of the same kind in a pane beside `terminalId`. */
-export async function splitTerminalPane(workspaceId: string, terminalId: string, side: 'right' | 'down'): Promise<void> {
+export async function splitTerminalPane(folderId: string, terminalId: string, side: 'right' | 'down'): Promise<void> {
   const tabId = paneOwnerTab(terminalId)
   const shellId = getState().terminals.find((t) => t.id === terminalId)?.shellId
-  const created = await createTerminal(workspaceId, shellId, undefined, { select: false })
+  const created = await createTerminal(folderId, shellId, undefined, { select: false })
   addPane(tabId, terminalId, created, side)
 }
 
-function followRename(workspaceId: string, oldTabId: string, newTabId: string | null): void {
+function followRename(folderId: string, oldTabId: string, newTabId: string | null): void {
   if (!newTabId || newTabId === oldTabId) return
-  renameTab(layoutKeyOf(workspaceId), oldTabId, newTabId)
-  if (getState().frontTabByKey[workspaceId] === oldTabId) selectTab(workspaceId, newTabId)
+  renameTab(layoutKeyOf(folderId), oldTabId, newTabId)
+  if (getState().frontTabByKey[folderId] === oldTabId) selectTab(folderId, newTabId)
 }
 
 /** Orca's "Close pane": the terminal ends and its neighbour takes the space; the last pane closes the tab. */
-export function closeTerminalPane(workspaceId: string, terminalId: string): void {
+export function closeTerminalPane(folderId: string, terminalId: string): void {
   const tabId = paneOwnerTab(terminalId)
   if (!paneLayoutFor(tabId)) {
     closeTerminal(terminalId)
     return
   }
   const nextTabId = removePane(tabId, terminalId)
-  followRename(workspaceId, tabId, nextTabId)
+  followRename(folderId, tabId, nextTabId)
   closeTerminal(terminalId)
   const active = nextTabId ? (paneLayoutFor(nextTabId)?.activeTerminalId ?? nextTabId) : null
   if (active) requestAnimationFrame(() => focusPaneTerminal(active))
@@ -71,12 +71,12 @@ export function tabPaneTerminalIds(tabId: string): string[] {
  * names one workspace's tabs; null means this window's project panes (the main window's or a pane
  * window's), which hold any workspace's.
  */
-export function reconcileTerminalPanes(workspaceId: string | null, terminals: readonly TerminalInfo[]): void {
+export function reconcileTerminalPanes(folderId: string | null, terminals: readonly TerminalInfo[]): void {
   const live = new Set(terminals.map((t) => t.id))
-  const own = new Set(terminals.filter((t) => (workspaceId === null ? WINDOW_ID !== null || inWindowTabs(t.folderId) : t.folderId === workspaceId)).map((t) => t.id))
+  const own = new Set(terminals.filter((t) => (folderId === null ? WINDOW_ID !== null || inWindowTabs(t.folderId) : t.folderId === folderId)).map((t) => t.id))
   const tabIds = paneTabIds().filter((tabId) => tabPaneTerminalIds(tabId).some((id) => own.has(id)))
   for (const [oldId, newId] of prunePanes(live, tabIds)) {
-    const home = terminals.find((t) => t.id === newId)?.folderId ?? workspaceId
+    const home = terminals.find((t) => t.id === newId)?.folderId ?? folderId
     if (home) followRename(home, oldId, newId)
   }
 }

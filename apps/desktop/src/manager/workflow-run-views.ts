@@ -86,7 +86,7 @@ export function runListEntry(run: WorkflowRun, callerSessionId: string, now = Da
 /** get_workflow_run's answer. */
 export function runDetail(
   run: WorkflowRun,
-  { full = false, workspacePath = null, now = Date.now() }: { full?: boolean; workspacePath?: string | null; now?: number } = {}
+  { full = false, folderPath: folderPath = null, now = Date.now() }: { full?: boolean; folderPath?: string | null; now?: number } = {}
 ): Record<string, unknown> {
   const held = localOnlySteps(run.workflow)
   const current = run.workflow.nodes.find((n) => n.id === run.currentNodeId)
@@ -97,7 +97,7 @@ export function runDetail(
     workflowId: run.workflowId,
     status: run.status,
     task: run.task,
-    folder: { folderId: run.folderId, path: workspacePath },
+    folder: { folderId: run.folderId, path: folderPath },
     currentStep: current?.label ?? null,
     currentStepStartedAt: currentStepOf(run, now)?.startedAt ?? null,
     waitingFor: run.waiting?.secret ? WITHHELD : (run.waiting?.question ?? null),

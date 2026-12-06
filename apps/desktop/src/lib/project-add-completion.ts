@@ -4,7 +4,7 @@ import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, getState, setDashboardOpen } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { selectWorkspace } from '@/app/thread-navigation'
+import { selectFolder } from '@/app/thread-navigation'
 import { setHarnessState } from '@/app/host-reactions'
 import { closeSettings } from '@/stores/app-overlay-store'
 import { setBoardOpen } from '@/stores/sidebar-store'
@@ -13,7 +13,7 @@ import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { addSetup, addTarget, confirmNonGitFolder } from '@/lib/project-dialogs'
 import { placeInProject } from '@/stores/project-catalog-store'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 
 // Orca's repo-add-actions + finishProjectAddWithDefaultCheckout: toast, then land in the project's
 // own checkout; a new folder project also starts a chat with the default agent.
@@ -52,10 +52,10 @@ export async function completeProjectAdd(hostId: HostId, add: () => Promise<Proj
     setup.onAdded({ hostId, projectId: project.id })
     return project
   }
-  const workspaces = (state ?? getState().hosts[hostId]?.harness)?.folders ?? []
-  const primary = workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const folders = (state ?? getState().hosts[hostId]?.harness)?.folders ?? []
+  const primary = folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (primary) {
-    selectWorkspace(primary.id)
+    selectFolder(primary.id)
     setDashboardOpen(false)
     setBoardOpen(false)
     setTasks({ open: false })

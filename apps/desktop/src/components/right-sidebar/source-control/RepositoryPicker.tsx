@@ -1,6 +1,6 @@
 import { ChevronDown, FolderGit2 } from 'lucide-react'
 import type { GitRepository } from '@zomfy/protocol'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
@@ -8,18 +8,18 @@ import { t } from '@/i18n/i18n'
 // Source control's repository picker (SourceControl.tsx): which of the workspace's repositories it shows.
 
 export function RepositoryPicker({
-  workspaceId,
+  folderId: folderId,
   repositories,
   repo,
   onChoose
 }: {
-  workspaceId: string
+  folderId: string
   repositories: GitRepository[]
   repo: string
   onChoose: (path: string) => void
 }) {
-  const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.name ?? '')
-  const label = (path: string) => path || workspaceName
+  const folderName = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.name ?? '')
+  const label = (path: string) => path || folderName
   const current = repositories.find((r) => r.path === repo)
   return (
     <div className="flex h-8 shrink-0 items-center border-b border-border px-1.5" data-source-control-repos>

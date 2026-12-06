@@ -7,8 +7,8 @@ import { t } from '@/i18n/i18n'
 
 // A terminal runs where the workspace's daemon runs, so a WSL or SSH workspace gets a shell on that host.
 
-function openTerminal(workspaceId: string): void {
-  void newTerminalTab(workspaceId).catch((error: unknown) =>
+function openTerminal(folderId: string): void {
+  void newTerminalTab(folderId).catch((error: unknown) =>
     toast.error(t("Couldn't open a terminal"), { description: error instanceof Error ? error.message : String(error) })
   )
 }
@@ -26,8 +26,8 @@ export function installTerminalCommands(): void {
   ])
   registerCommandHandler('terminal.new', () => {
     // The focused pane's tools' folder (docs/specs/project-panes.md, Keyboard).
-    const workspaceId = focusedPaneToolsFolder()
-    if (!workspaceId) return false
-    openTerminal(workspaceId)
+    const folderId = focusedPaneToolsFolder()
+    if (!folderId) return false
+    openTerminal(folderId)
   })
 }

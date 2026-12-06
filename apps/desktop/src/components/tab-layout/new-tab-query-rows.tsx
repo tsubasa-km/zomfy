@@ -6,7 +6,7 @@ import { looksLikeSearchQuery, normalizeAddress } from '@/stores/browser-tab-sto
 import { groupOfTab, layoutFor, useTabLayout } from '@/features/layout'
 import { FileIcon } from '@/components/FileIcon'
 import { TabKindIcon } from './TabKindIcon'
-import { matchFiles, workspaceFiles } from './workspace-file-index'
+import { matchFiles, folderFiles } from './folder-file-index'
 import { activateTab, openBrowserTab, tabTitle, useTabs } from './tab-model'
 import type { NewTabItem } from './new-tab-items'
 import { t } from '@/i18n/i18n'
@@ -24,18 +24,18 @@ export interface Row {
 }
 
 /** With a query: matching open tabs (all only), files and the text as an address (Panel and all). */
-export function useQueryRows(layoutKey: string, workspaceId: string | null, query: string): { before: Row[]; after: Row[] } {
+export function useQueryRows(layoutKey: string, folderId: string | null, query: string): { before: Row[]; after: Row[] } {
   const tabs = useTabs(layoutKey)
   const meta = useTabLayout((s) => s.meta)
   const [files, setFiles] = useState<string[]>([])
   useEffect(() => {
-    if (!workspaceId) return setFiles([])
+    if (!folderId) return setFiles([])
     let live = true
-    void workspaceFiles(workspaceId).then((list) => live && setFiles(list))
+    void folderFiles(folderId).then((list) => live && setFiles(list))
     return () => {
       live = false
     }
-  }, [workspaceId])
+  }, [folderId])
   return useMemo(() => {
     const q = query.trim()
     if (!q) return { before: [], after: [] }
@@ -63,7 +63,7 @@ export function useQueryRows(layoutKey: string, workspaceId: string | null, quer
       }
     }
     const after: Row[] = []
-    if (workspaceId) {
+    if (folderId) {
       for (const path of matchFiles(files, q, 5)) {
         after.push({
           remembered: false,
@@ -74,7 +74,7 @@ export function useQueryRows(layoutKey: string, workspaceId: string | null, quer
             icon: <FileIcon name={path} className="size-3.5" />,
             label: path,
             detail: t('Open file'),
-            run: () => openEditorTab({ workspaceId, kind: 'file', path, staged: false })
+            run: () => openEditorTab({ folderId: folderId, kind: 'file', path, staged: false })
           }
         })
       }
@@ -89,10 +89,10 @@ export function useQueryRows(layoutKey: string, workspaceId: string | null, quer
           icon: search ? <Search className="size-3.5 shrink-0" /> : <Globe className="size-3.5 shrink-0" />,
           label: search ? q : url,
           detail: search ? t('Search Google') : t('Open URL'),
-          run: () => openBrowserTab(workspaceId, url)
+          run: () => openBrowserTab(folderId, url)
         }
       })
     }
     return { before, after }
-  }, [query, tabs, meta, files, workspaceId, layoutKey])
+  }, [query, tabs, meta, files, folderId, layoutKey])
 }

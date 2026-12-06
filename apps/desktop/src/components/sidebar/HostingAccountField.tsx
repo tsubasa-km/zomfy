@@ -46,7 +46,7 @@ export function HostingAccountField({
   remote,
   value,
   onChange,
-  workspaceId,
+  folderId: folderId,
   onLoginOpened,
   readOnlyWhenSingle = false,
   disabled = false
@@ -58,7 +58,7 @@ export function HostingAccountField({
   value: HostingAccountRef | null
   onChange: (account: HostingAccountRef | null) => void
   /** Where a sign-in terminal opens; the host's floating workspace when absent. */
-  workspaceId?: string
+  folderId?: string
   /** A sign-in terminal opened: the dialog around the field closes so it can be seen. */
   onLoginOpened?: () => void
   /** With one account for the remote, say who it acts as instead of asking (the Add dialog). */
@@ -88,7 +88,7 @@ export function HostingAccountField({
     <AddAccount
       hostId={hostId}
       remote={remote}
-      workspaceId={workspaceId}
+      folderId={folderId}
       glabSignedIn={forRemote.some((a) => a.source === 'glab')}
       onCancel={() => setAdding(false)}
       onLoginOpened={() => {
@@ -182,7 +182,7 @@ export function HostingAccountField({
 function AddAccount({
   hostId,
   remote,
-  workspaceId,
+  folderId: folderId,
   glabSignedIn,
   onCancel,
   onLoginOpened,
@@ -190,7 +190,7 @@ function AddAccount({
 }: {
   hostId: HostId
   remote: HostingRemoteInfo
-  workspaceId?: string
+  folderId?: string
   glabSignedIn: boolean
   onCancel: () => void
   onLoginOpened: () => void
@@ -203,7 +203,7 @@ function AddAccount({
   async function signIn() {
     setBusy(true)
     try {
-      await openAccountLogin(hostId, remote.provider, remote.host, workspaceId)
+      await openAccountLogin(hostId, remote.provider, remote.host, folderId)
       toast.info(t('Finish signing in in the terminal'))
       onLoginOpened()
     } catch (e) {

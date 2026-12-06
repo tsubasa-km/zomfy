@@ -65,18 +65,18 @@ export function quickCommandInput(command: Extract<QuickCommand, { action: 'term
 }
 
 /** Context menu: terminal commands go to this terminal; agent prompts start their agent in a new tab. */
-export function runQuickCommandInTerminal(terminalId: string, workspaceId: string, command: QuickCommand): void {
+export function runQuickCommandInTerminal(terminalId: string, folderId: string, command: QuickCommand): void {
   if (command.action === 'agent-prompt') {
-    void createTerminal(workspaceId, undefined, { agent: command.agent, prompt: command.prompt })
+    void createTerminal(folderId, undefined, { agent: command.agent, prompt: command.prompt })
     return
   }
   void harnessRequest(HARNESS_METHODS.terminalInput, { terminalId, data: quickCommandInput(command) })
 }
 
 /** Tab-strip button: every command gets a fresh tab, as Orca's runQuickCommandInNewTab. */
-export function runQuickCommandInNewTab(workspaceId: string, command: QuickCommand): void {
+export function runQuickCommandInNewTab(folderId: string, command: QuickCommand): void {
   void createTerminal(
-    workspaceId,
+    folderId,
     undefined,
     command.action === 'agent-prompt' ? { agent: command.agent, prompt: command.prompt } : { command: quickCommandInput(command) }
   )

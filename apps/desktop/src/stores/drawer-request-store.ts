@@ -7,7 +7,7 @@ import { createExternalStore } from './external-store'
 export type DrawerAction = 'show' | 'hide' | 'toggle'
 
 export interface DrawerRequest {
-  workspaceId: string
+  folderId: string
   /** A drawer panel id (`panel:explorer`, `plugin:<tab>`); null keeps the panel it shows. */
   panel: string | null
   action: DrawerAction
@@ -17,8 +17,8 @@ const store = createExternalStore<DrawerRequest | null>(null)
 
 export const useDrawerRequest = store.use
 
-export function requestDrawer(workspaceId: string, panel: string | null, action: DrawerAction): void {
-  store.set({ workspaceId, panel, action })
+export function requestDrawer(folderId: string, panel: string | null, action: DrawerAction): void {
+  store.set({ folderId: folderId, panel, action })
 }
 
 /** Called by the drawer that acted on it. */

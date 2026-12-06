@@ -3,7 +3,7 @@ import { isTauri } from '@tauri-apps/api/core'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
 import { HARNESS_METHODS, type PluginCapabilityKind } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace, getState } from '@/session-store'
+import { findFolder, getState } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { enabledPlugins, type ActivePluginPanel } from '@/plugins/plugin-registry'
 import {
@@ -29,14 +29,14 @@ const ACTION_CAPABILITY: Record<string, PluginCapabilityKind> = {
   'notifications.show': 'notifications:show'
 }
 
-async function runAction(action: string, params: unknown, workspaceId: string, pluginName: string): Promise<ActionOutcome> {
+async function runAction(action: string, params: unknown, folderId: string, pluginName: string): Promise<ActionOutcome> {
   if (action === 'workspace.readContext') {
-    const workspace = findWorkspace(workspaceId)
-    if (!workspace) return { ok: false, errorCode: 'unavailable', error: 'No focused workspace' }
+    const folder = findFolder(folderId)
+    if (!folder) return { ok: false, errorCode: 'unavailable', error: 'No focused workspace' }
     const terminals = getState()
-      .terminals.filter((t) => t.folderId === workspaceId)
+      .terminals.filter((t) => t.folderId === folderId)
       .map((t) => ({ id: t.id }))
-    return { ok: true, value: { branch: workspace.branch ?? '', displayName: workspace.displayName ?? workspace.name, terminals } }
+    return { ok: true, value: { branch: folder.branch ?? '', displayName: folder.displayName ?? folder.name, terminals } }
   }
   if (action === 'notifications.show') {
     const p = params && typeof params === 'object' ? (params as Record<string, unknown>) : {}
@@ -64,7 +64,7 @@ function useAppScheme(): 'dark' | 'light' {
   return scheme
 }
 
-export function PluginPanel({ panel, workspaceId }: { panel: ActivePluginPanel; workspaceId: string }) {
+export function PluginPanel({ panel, folderId: folderId }: { panel: ActivePluginPanel; folderId: string }) {
   const [entry, setEntry] = useState<Entry>({ status: 'loading' })
   const frame = useRef<HTMLIFrameElement>(null)
   const scheme = useAppScheme()
@@ -118,13 +118,13 @@ export function PluginPanel({ panel, workspaceId }: { panel: ActivePluginPanel; 
       if (!plugin?.manifest?.capabilities.some((c) => c.kind === capability)) {
         return reply({ ok: false, errorCode: 'capability_denied', error: `${panel.pluginName} did not declare ${capability}` })
       }
-      void runAction(action, params, workspaceId, panel.pluginName).then(reply, (e: unknown) =>
+      void runAction(action, params, folderId, panel.pluginName).then(reply, (e: unknown) =>
         reply({ ok: false, errorCode: 'action_failed', error: e instanceof Error ? e.message : String(e) })
       )
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [panel.pluginKey, panel.pluginName, workspaceId])
+  }, [panel.pluginKey, panel.pluginName, folderId])
 
   if (entry.status !== 'ready') {
     return (

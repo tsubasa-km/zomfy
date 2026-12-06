@@ -98,10 +98,10 @@ export function patchChatSession(
   set({ ...state, sessions: { ...state.sessions, [sessionId]: { ...current, ...change } } })
 }
 
-export function setCatalog(workspaceId: string, entry: Loadable<ChatCatalog>): void {
-  set({ ...state, catalogs: { ...state.catalogs, [workspaceId]: entry } })
+export function setCatalog(folderId: string, entry: Loadable<ChatCatalog>): void {
+  set({ ...state, catalogs: { ...state.catalogs, [folderId]: entry } })
 }
 
-export function setMentionFiles(workspaceId: string, entry: Loadable<string[]>): void {
-  set({ ...state, mentionFiles: { ...state.mentionFiles, [workspaceId]: entry } })
+export function setMentionFiles(folderId: string, entry: Loadable<string[]>): void {
+  set({ ...state, mentionFiles: { ...state.mentionFiles, [folderId]: entry } })
 }

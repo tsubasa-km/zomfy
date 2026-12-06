@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { placeOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
@@ -210,8 +210,8 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
   const others = useThreads((threads) => threads.filter((s) => s.id !== session.id && !s.sideOf), shallowEqual)
   const terminals = useStore((s) => s.terminals)
   const hosts = useStore((s) => s.hosts)
-  const workspaceName = useMemo(() => {
-    const names = new Map(allWorkspaces({ hosts }).map((w) => [w.id, w.displayName || w.name]))
+  const folderName = useMemo(() => {
+    const names = new Map(allFolders({ hosts }).map((w) => [w.id, w.displayName || w.name]))
     return (id: string) => names.get(id) ?? ''
   }, [hosts])
   // This workspace's first, then the newest.
@@ -238,7 +238,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
           {chats.map((chat) => (
             <DropdownMenuItem key={chat.id} data-attach-chat={chat.id} onSelect={() => mentionThread(session, chat.id)}>
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{workspaceName(placeOfThread(chat).folderId)}</span>
+              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{folderName(placeOfThread(chat).folderId)}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuSubContent>
@@ -258,7 +258,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
             >
               <span className="min-w-0 flex-1 truncate">{terminal.customTitle || terminal.title}</span>
               <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
-                {terminal.inline ? t('Run in thread') : workspaceName(terminal.folderId)}
+                {terminal.inline ? t('Run in thread') : folderName(terminal.folderId)}
               </span>
             </DropdownMenuItem>
           ))}

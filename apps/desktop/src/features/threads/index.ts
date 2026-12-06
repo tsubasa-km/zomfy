@@ -21,7 +21,7 @@ export {
   useTranscript,
   useTranscriptLoaded,
   useTranscriptWith,
-  workspaceStatus,
+  folderStatus,
 } from './model'
 export {
   addThread,

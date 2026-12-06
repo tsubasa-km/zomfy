@@ -1,5 +1,5 @@
-import { allWorkspaces } from '@/session-store'
-import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { allFolders } from '@/session-store'
+import { selectSession, selectFolder } from '@/app/thread-navigation'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { PaneArea } from '@/components/PaneArea'
 import { WINDOW_TABS } from '@/lib/window-role'
@@ -14,21 +14,21 @@ import { t } from '@/i18n/i18n'
 const EMPTY_HINT = t('No tabs yet. Start one here, or find more under + in the tab bar.')
 
 /** The workspace a sidebar drag opens: a chat's or workspace's own, or a project's main checkout. */
-function draggedWorkspace(item: DragItem): string | null {
+function draggedFolder(item: DragItem): string | null {
   if (item.kind === 'workspace') return item.id
-  return allWorkspaces().find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)?.id ?? null
+  return allFolders().find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)?.id ?? null
 }
 
 export function MainArea() {
   // A chat or workspace dropped here from the sidebar opens, as a click on it does.
   const dropRef = sidebarDrag.useDropTarget({
-    accepts: (item) => draggedWorkspace(item) !== null,
+    accepts: (item) => draggedFolder(item) !== null,
     over: () => undefined,
     leave: () => undefined,
     drop: (item) => {
-      const workspaceId = draggedWorkspace(item)
+      const folderId = draggedFolder(item)
       if (item.sessionId) selectSession(item.sessionId)
-      else if (workspaceId) selectWorkspace(workspaceId)
+      else if (folderId) selectFolder(folderId)
     }
   })
 

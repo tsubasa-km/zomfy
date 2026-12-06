@@ -12,13 +12,13 @@ import { setTabMeta } from '@/features/layout'
 const drawerTerminalsDue = new Map<string, symbol[]>()
 
 /** The next new terminal in `workspaceId` belongs to its drawer; the returned call withdraws that if none took it. */
-export function expectDrawerTerminal(workspaceId: string): () => void {
+export function expectDrawerTerminal(folderId: string): () => void {
   const token = Symbol('drawer terminal')
-  drawerTerminalsDue.set(workspaceId, [...(drawerTerminalsDue.get(workspaceId) ?? []), token])
+  drawerTerminalsDue.set(folderId, [...(drawerTerminalsDue.get(folderId) ?? []), token])
   return () => {
-    const rest = (drawerTerminalsDue.get(workspaceId) ?? []).filter((t) => t !== token)
-    if (rest.length > 0) drawerTerminalsDue.set(workspaceId, rest)
-    else drawerTerminalsDue.delete(workspaceId)
+    const rest = (drawerTerminalsDue.get(folderId) ?? []).filter((t) => t !== token)
+    if (rest.length > 0) drawerTerminalsDue.set(folderId, rest)
+    else drawerTerminalsDue.delete(folderId)
   }
 }
 

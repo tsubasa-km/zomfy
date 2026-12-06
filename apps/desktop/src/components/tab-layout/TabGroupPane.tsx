@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
-import { usePaneSidebarWorkspaceId } from '@/session-store'
+import { usePaneSidebarFolderId } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
 import { paneSidebarKey } from '@/features/layout'
@@ -25,7 +25,7 @@ import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, openPr
 import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
-import { tabWorkspaceId, type Tab } from './tab-model'
+import { tabFolderId, type Tab } from './tab-model'
 import { keptChatIds, mountedTabs } from './keep-mounted-tabs'
 import { TabShownContext } from './tab-shown'
 import { cn } from '@/lib/utils'
@@ -70,7 +70,7 @@ const TabBody = memo(function TabBody({ tab }: { tab: Tab }) {
           key={tab.id}
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-sidebar pt-(--tab-top-inset) pr-(--tab-right-inset) pb-(--tab-bottom-inset) pl-(--tab-left-inset) text-sidebar-foreground *:[--tab-bottom-inset:0px] *:[--tab-left-inset:0px] *:[--tab-right-inset:0px] *:[--tab-top-inset:0px]"
         >
-          <ProjectPanelView id={tab.panel.panel} workspaceId={tab.panel.workspaceId} />
+          <ProjectPanelView id={tab.panel.panel} folderId={tab.panel.folderId} />
         </div>
       )
   }
@@ -148,16 +148,16 @@ export const TabGroupPane = memo(function TabGroupPane({
   // tab's: it holds that tab's terminals.
   const { pane, shown } = usePane(layoutKey, groupId, tabs, active?.id ?? null)
   const context = pane.toolsFolder
-  const home = !holdsProjectPanes(layoutKey) ? layoutKey : active ? tabWorkspaceId(active) : null
+  const home = !holdsProjectPanes(layoutKey) ? layoutKey : active ? tabFolderId(active) : null
   const [zone, setZone] = useState<DropZone | null>(null)
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
   // The pane's own right sidebar, on the pane's workspace.
   const scope = layoutKeyOf(layoutKey)
   const sidebarKey = paneSidebarKey(scope, groupId)
-  const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope)
-  const sidebarWorkspace = holdsProjectPanes(scope) ? context : ownSidebarWorkspace
-  const showSidebar = sidebar && sidebarWorkspace !== null
+  const ownSidebarFolder = usePaneSidebarFolderId(scope)
+  const sidebarFolder = holdsProjectPanes(scope) ? context : ownSidebarFolder
+  const showSidebar = sidebar && sidebarFolder !== null
 
   useEffect(() => {
     if (activeChatId) void ensureSessionLoaded(activeChatId)
@@ -188,9 +188,9 @@ export const TabGroupPane = memo(function TabGroupPane({
 
   // Files from the explorer open here, or in a new split from the pane's edge. As a drag they come
   // from no tab, so every edge splits and the body adds them to this pane.
-  const asTab = (drag: DraggedPaths): DraggedTab => ({ workspaceId: drag.workspaceId, tabId: '', groupId: '', kind: 'editor' })
+  const asTab = (drag: DraggedPaths): DraggedTab => ({ workspaceId: drag.folderId, tabId: '', groupId: '', kind: 'editor' })
   const fileDropRef = filePathDrag.useDropTarget({
-    accepts: (drag) => (drag.files?.length ?? 0) > 0 && layoutKeyOf(drag.workspaceId) === layoutKeyOf(layoutKey),
+    accepts: (drag) => (drag.files?.length ?? 0) > 0 && layoutKeyOf(drag.folderId) === layoutKeyOf(layoutKey),
     over: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
@@ -202,7 +202,7 @@ export const TabGroupPane = memo(function TabGroupPane({
     },
     drop: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
-      openFilesAt(layoutKey, drag.workspaceId, drag.files ?? [], target)
+      openFilesAt(layoutKey, drag.folderId, drag.files ?? [], target)
     }
   })
   // A thread dragged from the left sidebar opens as a tab the same way; a project card shows that
@@ -215,7 +215,7 @@ export const TabGroupPane = memo(function TabGroupPane({
     item.kind === 'project' && !item.sessionId && holdsProjectPanes(layoutKeyOf(layoutKey))
       ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
       : null
-  const chatAsTab = (workspace: string): DraggedTab => ({ workspaceId: workspace, tabId: '', groupId: '', kind: 'chat' })
+  const chatAsTab = (folder: string): DraggedTab => ({ workspaceId: folder, tabId: '', groupId: '', kind: 'chat' })
   const droppedAsTab = (item: DragItem): DraggedTab => {
     const chat = droppedChat(item)
     return chatAsTab(chat ? placeOfThread(chat).folderId : layoutKey)
@@ -299,18 +299,18 @@ export const TabGroupPane = memo(function TabGroupPane({
             <TabBodyFrame key={`body:${tab.id}`} tab={tab} hidden={tab.id !== active?.id} />
           ))}
           {active ? null : context ? (
-            <EmptyPane workspaceId={context} groupId={groupId} hint={emptyHint} />
+            <EmptyPane folderId={context} groupId={groupId} hint={emptyHint} />
           ) : (
             // Nothing open and no project to offer: the list a project's empty pane shows, for the window.
             <WindowEmptyPane />
           )}
           {/* The drawer belongs to the tab on show: none without one, and each tab keeps its own. */}
           {active && home && drawer && (
-            <ToolDrawer key={`drawer:${active.id}`} workspaceId={home} tabId={active.id} exclude={active.id} focused={isFocused} />
+            <ToolDrawer key={`drawer:${active.id}`} folderId={home} tabId={active.id} exclude={active.id} focused={isFocused} />
           )}
         </div>
       </div>
-      {showSidebar && <PaneSidebar paneKey={sidebarKey} workspaceId={sidebarWorkspace} />}
+      {showSidebar && <PaneSidebar paneKey={sidebarKey} folderId={sidebarFolder} />}
       </div>
       {zone && (
         <div aria-hidden data-tab-drop-zone={zone} className="tab-drop-overlay" style={overlayRect(zone)}>

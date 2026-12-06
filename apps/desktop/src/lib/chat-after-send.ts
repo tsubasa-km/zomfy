@@ -11,10 +11,10 @@ import { t } from '@/i18n/i18n'
 // Threads keep their place in the sidebar, and the toast opens the one just sent to.
 
 /** Whether a thread in this workspace can be left for New thread after a send. */
-export function canLeaveForNewThread(workspaceId: string, sideChat: boolean): boolean {
+export function canLeaveForNewThread(folderId: string, sideChat: boolean): boolean {
   // Only the main window's tabs, in any of its panes: side chats, the floating panel and
   // popped-out workspaces stay. Every pane's button shows it while Shift is held, not only the focused one's.
-  return !sideChat && inWindowTabs(workspaceId)
+  return !sideChat && inWindowTabs(folderId)
 }
 
 /** Offers the thread just sent to, for a sender who wants to watch it after all. */

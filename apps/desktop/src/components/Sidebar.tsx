@@ -2,22 +2,22 @@ import { useState } from 'react'
 import { HARNESS_METHODS, type Folder } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import type { HostedProject } from '@/session-store'
-import { DeleteWorkspaceDialog, UpdateWorkspaceDialog } from '@/components/workspace-dialogs'
+import { DeleteFolderDialog, UpdateFolderDialog } from '@/components/folder-dialogs'
 import { SidebarHeader } from '@/components/sidebar/SidebarHeader'
 import { SidebarSearch } from '@/components/sidebar/SidebarSearch'
 import { ChatList } from '@/components/sidebar/ChatList'
 import { useChatListCounts } from '@/components/sidebar/chat-list-counts'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { setSidebarActions } from '@/components/sidebar/ProjectActionsMenu'
-import { NewWorkspaceDialog } from '@/components/sidebar/NewWorkspaceDialog'
+import { NewFolderDialog } from '@/components/sidebar/NewFolderDialog'
 import { SidebarNav } from '@/components/sidebar/SidebarNav'
-import { openNewWorkspace, useNewWorkspaceRequest } from '@/stores/tasks-store'
+import { openNewFolder, useNewFolderRequest } from '@/stores/tasks-store'
 import { ProjectSettingsDialog } from '@/components/sidebar/ProjectSettingsDialog'
 import { ProjectDialogs } from '@/components/sidebar/ProjectDialogs'
 import { CleanupMergedDialog } from '@/components/sidebar/CleanupMergedDialog'
-import { useWorkspaceSummaries } from '@/components/sidebar/use-workspace-summaries'
+import { useFolderSummaries } from '@/components/sidebar/use-folder-summaries'
 import { useCardReviewSummaries } from '@/stores/hosting-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useSetting } from '@/stores/settings-store'
 import { useSidebarWidth } from '@/stores/sidebar-width-store'
 import { SidebarResizeHandle } from '@/components/SidebarResizeHandle'
@@ -31,16 +31,16 @@ export function Sidebar() {
   const visible = useSetting('sidebarVisible')
   const width = useSidebarWidth('left')
   const chatCounts = useChatListCounts()
-  const newWorkspace = useNewWorkspaceRequest()
+  const newFolder = useNewFolderRequest()
   const [deleting, setDeleting] = useState<Folder | null>(null)
   const [updating, setUpdating] = useState<Folder | null>(null)
   const [settingsFor, setSettingsFor] = useState<HostedProject | null>(null)
   const [cleanUp, setCleanUp] = useState<HostedProject | null>(null)
-  useWorkspaceSummaries()
+  useFolderSummaries()
   useCardReviewSummaries()
 
   const actions: SidebarActions = {
-    newWorkspace: (project, parent) => openNewWorkspace({ project, parent }),
+    newFolder: (project, parent) => openNewFolder({ project, parent }),
     update: setUpdating,
     remove: setDeleting,
     projectSettings: setSettingsFor,
@@ -72,9 +72,9 @@ export function Sidebar() {
         <ChatList actions={actions} />
       </div>
 
-      <NewWorkspaceDialog request={newWorkspace} onClose={() => openNewWorkspace(null)} />
-      <DeleteWorkspaceDialog workspace={deleting} onClose={() => setDeleting(null)} />
-      <UpdateWorkspaceDialog workspace={updating} onClose={() => setUpdating(null)} />
+      <NewFolderDialog request={newFolder} onClose={() => openNewFolder(null)} />
+      <DeleteFolderDialog folder={deleting} onClose={() => setDeleting(null)} />
+      <UpdateFolderDialog folder={updating} onClose={() => setUpdating(null)} />
       <ProjectSettingsDialog project={settingsFor} onClose={() => setSettingsFor(null)} />
       <ProjectDialogs />
       <CleanupMergedDialog project={cleanUp} onClose={() => setCleanUp(null)} />

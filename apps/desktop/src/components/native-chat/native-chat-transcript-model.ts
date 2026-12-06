@@ -415,7 +415,7 @@ function turnDiff(tools: ToolItem[], cwd: string): TurnDiff | null {
     const lines = diffFromToolCall(name, tool.input, 400)
     const absolute = filePathOf(tool.input)
     if (!lines || !absolute) continue
-    const path = workspaceRelative(absolute, cwd)
+    const path = folderRelative(absolute, cwd)
     const file = files.get(path) ?? { path, added: 0, removed: 0, edits: [] }
     file.added += lines.filter((l) => l.kind === 'add').length
     file.removed += lines.filter((l) => l.kind === 'del').length
@@ -496,7 +496,7 @@ export function shortenPaths(value: string, cwd: string): string {
 }
 
 /** Claude reports absolute paths; the workspace's own files read (and open) relative to it. */
-export function workspaceRelative(path: string, cwd: string): string {
+export function folderRelative(path: string, cwd: string): string {
   const file = path.replaceAll('\\', '/')
   const root = cwd.replaceAll('\\', '/').replace(/\/$/, '')
   return file.toLowerCase().startsWith(`${root.toLowerCase()}/`) ? file.slice(root.length + 1) : file

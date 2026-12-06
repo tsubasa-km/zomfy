@@ -6,7 +6,7 @@
 // (lib/thread-overlay).
 
 import { useRef, useSyncExternalStore } from 'react'
-import { allWorkspaces, getState, subscribeStore, useStore, type StoreState } from '@/session-store'
+import { allFolders, getState, subscribeStore, useStore, type StoreState } from '@/session-store'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
 import { keepIfEqual, shallowEqual } from '@/stores/external-store'
@@ -73,7 +73,7 @@ export function useThreadsInFolder(folderId: string): ThreadRecord[] {
  * (docs/specs/import-keeps-its-folder.md).
  */
 export function useThreadFolderBelow(thread: ThreadRecord): string | null {
-  return useStore((s) => chatFolderBelow(thread.cwd, allWorkspaces(s).find((w) => w.id === thread.folderId)?.path))
+  return useStore((s) => chatFolderBelow(thread.cwd, allFolders(s).find((w) => w.id === thread.folderId)?.path))
 }
 
 export function getThread(id: string): ThreadRecord | undefined {

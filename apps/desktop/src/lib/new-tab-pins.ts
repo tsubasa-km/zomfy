@@ -61,7 +61,7 @@ export function parsePin(id: string): { kind: PinKind; key: string } {
   }
 }
 
-export interface TerminalPlaceWorkspace {
+export interface TerminalPlaceFolder {
   id: string
   hostId: string
   projectId: string | null
@@ -73,13 +73,13 @@ export interface TerminalPlaceWorkspace {
  * The folder a new terminal on `hostId` defaults to: the current workspace when it is on that host,
  * else the host's first project's main checkout, else any of its folders; null when it has none.
  */
-export function defaultTerminalWorkspace(
-  workspaces: readonly TerminalPlaceWorkspace[],
+export function defaultTerminalFolder(
+  folders: readonly TerminalPlaceFolder[],
   hostId: string,
-  currentWorkspaceId: string | null
+  currentFolderId: string | null
 ): string | null {
-  const onHost = workspaces.filter((w) => w.hostId === hostId)
-  const current = onHost.find((w) => w.id === currentWorkspaceId)
+  const onHost = folders.filter((w) => w.hostId === hostId)
+  const current = onHost.find((w) => w.id === currentFolderId)
   if (current) return current.id
   return (onHost.find((w) => w.isPrimary && w.projectId !== null) ?? onHost.find((w) => !w.scratch) ?? onHost[0])?.id ?? null
 }

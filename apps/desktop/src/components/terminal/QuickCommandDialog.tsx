@@ -11,7 +11,7 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { saveQuickCommand } from '@/lib/quick-commands'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
 import { cn } from '@/lib/utils'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { t, tc } from '@/i18n/i18n'
 
@@ -24,7 +24,7 @@ const TOGGLE_ITEM_CLASS =
 const PROMPT_AGENTS = TUI_AGENTS.filter((agent) => supportsAgentPromptQuickCommand(agent.id) && !isGuardedChatAgent(agent.id))
 
 interface EditorRequest {
-  workspaceId: string
+  folderId: string
   hostId: HostId
   mode: 'add' | 'edit'
   command: QuickCommand
@@ -61,7 +61,7 @@ function toDraft(command: QuickCommand): Draft {
   }
 }
 
-export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
+export function QuickCommandDialog({ folderId: folderId }: { folderId: string }) {
   const current = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -69,8 +69,8 @@ export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
     },
     () => request
   )
-  const open = current?.workspaceId === workspaceId ? current : null
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
+  const open = current?.folderId === folderId ? current : null
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
 

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { FolderGit2, Folder, Settings2 } from 'lucide-react'
 import { HARNESS_METHODS, type ProjectHookInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, useStore, type HostedProject } from '@/session-store'
+import { allProjects, allFolders, useStore, type HostedProject } from '@/session-store'
 import { projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { catalogEntryOf, useProjectCatalog } from '@/stores/project-catalog-store'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
@@ -40,17 +40,17 @@ function scriptSummary(script: string | undefined): string | null {
   return lines.length === 1 ? lines[0]! : t('{first} (+{n} more)', { first: lines[0], n: lines.length - 1 })
 }
 
-export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
-  // allWorkspaces and allProjects build new objects on every call: pick from the hosts, which only change with state.
+export function ProjectPanel({ folderId: folderId }: { folderId: string }) {
+  // allFolders and allProjects build new objects on every call: pick from the hosts, which only change with state.
   const hosts = useStore((s) => s.hosts)
   const catalog = useProjectCatalog()
-  const workspace = useMemo(() => allWorkspaces({ hosts }).find((w) => w.id === workspaceId) ?? null, [hosts, workspaceId])
+  const folder = useMemo(() => allFolders({ hosts }).find((w) => w.id === folderId) ?? null, [hosts, folderId])
   const project: HostedProject | null = useMemo(
-    () => (workspace?.projectId ? (allProjects(hosts).find((p) => p.hostId === workspace.hostId && p.id === workspace.projectId) ?? null) : null),
-    [hosts, workspace]
+    () => (folder?.projectId ? (allProjects(hosts).find((p) => p.hostId === folder.hostId && p.id === folder.projectId) ?? null) : null),
+    [hosts, folder]
   )
-  const projectWorkspaces = useMemo(
-    () => (project ? allWorkspaces({ hosts }).filter((w) => w.hostId === project.hostId && w.projectId === project.id) : []),
+  const projectFolders = useMemo(
+    () => (project ? allFolders({ hosts }).filter((w) => w.hostId === project.hostId && w.projectId === project.id) : []),
     [hosts, project]
   )
   // Counted in the selector, so a change to another thread does not redraw the panel.
@@ -77,7 +77,7 @@ export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectKey])
 
-  if (!workspace || !project) {
+  if (!folder || !project) {
     return <p className="p-4 text-xs text-muted-foreground">{t("This thread's folder belongs to no project.")}</p>
   }
 
@@ -115,15 +115,15 @@ export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
         <Row label={t('Path')} value={project.path} mono />
         <Row label={t('Host')} value={hosts[project.hostId]?.label ?? project.hostId} />
         {otherHosts.length > 0 && <Row label={t('Also on')} value={otherHosts.join(', ')} />}
-        <Row label={t('Folders')} value={String(projectWorkspaces.length)} />
+        <Row label={t('Folders')} value={String(projectFolders.length)} />
         <Row label={t('Threads')} value={String(threads)} />
       </Section>
 
       <Section title={t('This folder')}>
-        <Row label={t('Name')} value={workspaceLabel(workspace)} />
-        <Row label={t('Kind')} value={workspace.isPrimary ? t('Main checkout') : t('Worktree')} />
-        {isGit && <Row label={t('Branch')} value={workspace.branch ?? t('Detached HEAD')} mono={!!workspace.branch} muted={!workspace.branch} />}
-        {!workspace.isPrimary && <Row label={t('Path')} value={workspace.path} mono />}
+        <Row label={t('Name')} value={folderLabel(folder)} />
+        <Row label={t('Kind')} value={folder.isPrimary ? t('Main checkout') : t('Worktree')} />
+        {isGit && <Row label={t('Branch')} value={folder.branch ?? t('Detached HEAD')} mono={!!folder.branch} muted={!folder.branch} />}
+        {!folder.isPrimary && <Row label={t('Path')} value={folder.path} mono />}
       </Section>
 
       {isGit && (

@@ -21,9 +21,9 @@ import {
   canRenameTab,
   closeTabs,
   defaultTabTitle,
-  tabWorkspaceId,
-  useWorkspacePlace,
-  workspaceOfTab,
+  tabFolderId,
+  useFolderPlace,
+  folderOfTab,
   type Tab
 } from './tab-model'
 import { openTabInNewWindow } from '@/lib/windows'
@@ -69,11 +69,11 @@ export const TabItem = memo(function TabItem({
   paneProject?: ProjectRef | null
 }) {
   // A tab acts in its own workspace, which among the window's tabs is not always its pane's.
-  const workspaceId = tabWorkspaceId(tab) ?? layoutKey
+  const folderId = tabFolderId(tab) ?? layoutKey
   // Every tab names its project (and worktree branch) on a second line, whatever else is open.
-  const place = useWorkspacePlace(tabWorkspaceId(tab))
+  const place = useFolderPlace(tabFolderId(tab))
   const meta = useTabLayout((s) => s.meta[tab.id])
-  const preview = useTabLayout((s) => s.preview[layoutKeyOf(workspaceId)] === tab.id)
+  const preview = useTabLayout((s) => s.preview[layoutKeyOf(folderId)] === tab.id)
   const title = meta?.customTitle ?? defaultTabTitle(tab)
   const pinned = meta?.pinned === true
   const [menu, setMenu] = useState<{ x: number; y: number; open: boolean } | null>(null)
@@ -94,7 +94,7 @@ export const TabItem = memo(function TabItem({
     return () => window.removeEventListener(RENAME_TAB_EVENT, onRename)
   }, [tab, title])
 
-  const close = () => !pinned && closeTabs(workspaceId, [tab])
+  const close = () => !pinned && closeTabs(folderId, [tab])
   const commitRename = () => {
     if (renaming === null) return
     const next = renaming.trim()
@@ -130,14 +130,14 @@ ${place}` : title}
         onPointerDown={(e) => {
           if (renaming !== null) return
           tabDrag.begin(e, {
-            payload: () => ({ workspaceId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
+            payload: () => ({ workspaceId: folderId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
             preview: <DragChip fill icon={dot ? <AgentStateDot state={dot} size="sm" /> : <TabKindIcon tab={tab} />} label={title} />,
             previewMatchesSource: true,
             activationDistance: TAB_DRAG_ACTIVATION_DISTANCE_PX,
             // Orca turns autoscroll off for tab drags: scrolling the strip under the cursor loops.
             autoScroll: false,
             // Released outside the window: the tab's workspace opens in a window of its own there.
-            onDropOutside: (drag, screen) => openTabInNewWindow(drag, screen, workspaceOfTab)
+            onDropOutside: (drag, screen) => openTabInNewWindow(drag, screen, folderOfTab)
           })
         }}
         onClick={(e) => {
@@ -148,7 +148,7 @@ ${place}` : title}
           }
           tabSelection.reset(groupId, tab.id)
           if (onActivate) onActivate()
-          else activateTab(workspaceId, groupId, tab.id)
+          else activateTab(folderId, groupId, tab.id)
         }}
         onDoubleClick={() => {
           // A preview tab's double click keeps it, as an editor's does; any other one renames.
@@ -280,7 +280,7 @@ ${place}` : title}
       </div>
       {menu && (
         <TabContextMenu
-          layoutKey={workspaceId}
+          layoutKey={folderId}
           groupId={groupId}
           tab={tab}
           groupTabs={groupTabs.current}
@@ -291,7 +291,7 @@ ${place}` : title}
           onOpenChange={(open) => setMenu((m) => m && { ...m, open })}
           onRename={() => {
             if (onActivate) onActivate()
-            else activateTab(workspaceId, groupId, tab.id)
+            else activateTab(folderId, groupId, tab.id)
             setRenaming(title)
           }}
         />

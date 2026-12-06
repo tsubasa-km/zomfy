@@ -29,7 +29,7 @@ export function openPortInBrowser(port: ListeningPort): void {
   if ('__TAURI_INTERNALS__' in window) {
     // The OS opener (explorer / open / xdg-open) hands a URL to the default browser; WSL2
     // forwards localhost, so a distro's ports open from Windows too.
-    void invoke('open_workspace_in', { target: 'explorer', host: 'local', path: url }).catch((e: unknown) => window.alert(String(e)))
+    void invoke('open_folder_in', { target: 'explorer', host: 'local', path: url }).catch((e: unknown) => window.alert(String(e)))
   } else {
     window.open(url, '_blank', 'noopener')
   }

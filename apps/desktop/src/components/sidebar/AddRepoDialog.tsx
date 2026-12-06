@@ -13,7 +13,7 @@ import {
   type ProjectCreationDefaults
 } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
-import { findWorkspace, getState, useStore } from '@/session-store'
+import { findFolder, getState, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { defaultHostId } from '@/lib/default-host'
 import { closeAddProjectDialog, useAddProjectRequest } from '@/lib/project-dialogs'
@@ -45,7 +45,7 @@ type HostDefaults = ProjectCreationDefaults | null
 
 function initialHost(requested: HostId | undefined): HostId {
   if (requested) return requested
-  const active = findWorkspace(placeForNew() ?? '')?.hostId
+  const active = findFolder(placeForNew() ?? '')?.hostId
   return active && getState().hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
 }
 

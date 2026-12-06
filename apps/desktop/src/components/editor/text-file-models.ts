@@ -14,7 +14,7 @@ export type TextModel = NonNullable<ReturnType<MonacoEditor['getModel']>>
 const MODEL_ROOT = 'file:///__harness'
 
 export function modelUri(tab: EditorTab): string {
-  return `${MODEL_ROOT}/${tab.workspaceId}/${tab.path}`
+  return `${MODEL_ROOT}/${tab.folderId}/${tab.path}`
 }
 
 /** What the window knows of the file behind a model: it lives as long as the model, across visits to the tab. */

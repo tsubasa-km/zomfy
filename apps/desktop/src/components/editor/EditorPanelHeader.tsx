@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { findWorkspace } from '@/session-store'
+import { findFolder } from '@/session-store'
 import { REVEAL_LABEL } from '@/components/right-sidebar/explorer-paths'
 import { canOpenFileExternally, openFileWithDefaultApp, revealFile } from '@/lib/open-file-externally'
 import { t } from '@/i18n/i18n'
@@ -17,8 +17,8 @@ import type { monaco } from '@/lib/monaco-setup'
 import { EditorBreadcrumbs } from './EditorBreadcrumbs'
 import './editor-panel.css'
 
-export function absoluteEditorPath(workspaceId: string, path: string): string {
-  const root = findWorkspace(workspaceId)?.path
+export function absoluteEditorPath(folderId: string, path: string): string {
+  const root = findFolder(folderId)?.path
   if (!root) return path
   const separator = root.includes('\\') ? '\\' : '/'
   return `${root.replace(/[\\/]+$/, '')}${separator}${path.split('/').join(separator)}`
@@ -26,7 +26,7 @@ export function absoluteEditorPath(workspaceId: string, path: string): string {
 
 /** The editor header: breadcrumbs down to the file and the cursor's symbols, status chips, view controls and the "…" menu. */
 export function EditorPanelHeader({
-  workspaceId,
+  folderId: folderId,
   path,
   status,
   controls,
@@ -35,7 +35,7 @@ export function EditorPanelHeader({
   onSymbol,
   external = false
 }: {
-  workspaceId: string
+  folderId: string
   path: string
   status?: React.ReactNode
   controls?: React.ReactNode
@@ -49,7 +49,7 @@ export function EditorPanelHeader({
   const [copied, setCopied] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  const absolute = absoluteEditorPath(workspaceId, path)
+  const absolute = absoluteEditorPath(folderId, path)
 
   const copy = (text: string): void => {
     void navigator.clipboard.writeText(text).then(() => {
@@ -63,7 +63,7 @@ export function EditorPanelHeader({
     <div className="editor-header">
       <div className="editor-header-text">
         <div className="editor-header-path-row">
-          <EditorBreadcrumbs workspaceId={workspaceId} path={path} symbols={symbols} onSymbol={onSymbol} />
+          <EditorBreadcrumbs folderId={folderId} path={path} symbols={symbols} onSymbol={onSymbol} />
           <span className={`editor-header-copy-toast${copied ? ' is-visible' : ''}`} aria-live="polite">
             {t('File path copied')}
           </span>
@@ -87,13 +87,13 @@ export function EditorPanelHeader({
         <DropdownMenuContent align="end" sideOffset={4} className="min-w-48">
           <DropdownMenuItem onSelect={() => copy(absolute)}>{t('Copy Path')}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => copy(path)}>{t('Copy Relative Path')}</DropdownMenuItem>
-          {external && canOpenFileExternally(workspaceId) && (
+          {external && canOpenFileExternally(folderId) && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem data-editor-action="open-default" onSelect={() => openFileWithDefaultApp(workspaceId, path)}>
+              <DropdownMenuItem data-editor-action="open-default" onSelect={() => openFileWithDefaultApp(folderId, path)}>
                 {t('Open with Default App')}
               </DropdownMenuItem>
-              <DropdownMenuItem data-editor-action="reveal" onSelect={() => revealFile(workspaceId, path)}>
+              <DropdownMenuItem data-editor-action="reveal" onSelect={() => revealFile(folderId, path)}>
                 {REVEAL_LABEL}
               </DropdownMenuItem>
             </>

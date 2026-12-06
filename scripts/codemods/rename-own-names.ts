@@ -1,13 +1,16 @@
 #!/usr/bin/env bun
-// Codemod for rename step R2 (docs/refactor/plan/thread-place.md, "Codemod and order"): the daemon's own
-// meaning-1 names (the rename table, scripts/codemods/workspace-rename-table.json) get the table's new
-// name, with every reference, through the language service.
+// Codemod for rename steps R2 and R3 (docs/refactor/plan/thread-place.md, "Codemod and order"): a
+// package's own meaning-1 names (the rename table, scripts/codemods/workspace-rename-table.json) get the
+// table's new name, with every reference, through the language service.
 //
-//   bun scripts/codemods/rename-daemon-names.ts            renames locals, parameters, functions, classes and types
-//   bun scripts/codemods/rename-daemon-names.ts --members  lists the members (properties, methods) still to rename
+//   bun scripts/codemods/rename-own-names.ts <daemon|desktop> [--only <path prefix>] [--skip <file:line>,...]
+//       renames locals, parameters, functions, classes and types declared in the package (or under the prefix)
+//   ... --members          lists the members (properties, methods) still to rename
+//   ... --rename-members   renames the members declared in types and classes (object literals follow them)
 //
-// Only declarations in packages/daemon are renamed, so names other code declares (the protocol's, a
-// library's) never change here. A declaration is left alone, and printed, when its new name is already
+// `--skip` leaves the declarations at those lines alone (names another lane renames: R3 leaves the pane
+// lane's layout-key spots). Only declarations in the package are renamed, so names other code declares
+// (the protocol's, a library's) never change here. A declaration is left alone, and printed, when its new name is already
 // written anywhere it could clash: in the function around a local or parameter, or in any file that uses
 // a module-level one. Those, and the members, are renamed one by one after a look.
 
@@ -16,7 +19,16 @@ import { readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 const ROOT = join(import.meta.dir, '..', '..')
-const DIR = 'packages/daemon/'
+const PACKAGES = {
+  daemon: { dir: 'packages/daemon/', tsconfig: 'packages/daemon/tsconfig.json', extra: [] as string[] },
+  desktop: { dir: 'apps/desktop/', tsconfig: 'apps/desktop/tsconfig.json', extra: ['apps/desktop/tests/**/*.ts'] }
+}
+const pkg = PACKAGES[process.argv[2] as keyof typeof PACKAGES]
+if (!pkg) throw new Error('usage: rename-own-names.ts <daemon|desktop> [--only <prefix>] [--skip <file:line>,...] [--members | --rename-members]')
+const DIR = pkg.dir
+const option = (name: string) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : undefined)
+const ONLY = option('--only') ?? DIR
+const SKIP = new Set((option('--skip') ?? '').split(',').filter(Boolean))
 
 interface Row {
   old: string
@@ -25,12 +37,14 @@ interface Row {
   new: string
 }
 const rows = (JSON.parse(readFileSync(join(import.meta.dir, 'workspace-rename-table.json'), 'utf8')) as { identifiers: Row[] }).identifiers
-const applies = (row: Row) => row.meaning === 1 && (row.where === 'all' || row.where === 'everywhere else' || row.where.includes('packages/daemon'))
+const applies = (row: Row) => row.meaning === 1 && (row.where === 'all' || row.where === 'everywhere else' || row.where.includes(DIR.slice(0, -1)))
 const NEW_NAME = new Map(rows.filter(applies).map((row) => [row.old, row.new]))
 
-const project = new Project({ tsConfigFilePath: join(ROOT, 'packages/daemon/tsconfig.json') })
+const project = new Project({ tsConfigFilePath: join(ROOT, pkg.tsconfig) })
+for (const glob of pkg.extra) project.addSourceFilesAtPaths(join(ROOT, glob))
 const pathOf = (sf: SourceFile) => relative(ROOT, sf.getFilePath()).replace(/\\/g, '/')
-const daemonFiles = () => project.getSourceFiles().filter((sf) => pathOf(sf).startsWith(DIR) && !pathOf(sf).includes('node_modules/'))
+const daemonFiles = () => project.getSourceFiles().filter((sf) => pathOf(sf).startsWith(ONLY) && !pathOf(sf).includes('node_modules/'))
+const skipped = (id: Identifier) => SKIP.has(`${pathOf(id.getSourceFile())}:${id.getStartLineNumber()}`)
 
 type Renamable = Node & { rename(name: string, options?: object): unknown }
 
@@ -44,7 +58,7 @@ function isLocalOrModuleDeclaration(node: Node): boolean {
     Node.isInterfaceDeclaration(node) ||
     Node.isTypeAliasDeclaration(node) ||
     Node.isEnumDeclaration(node) ||
-    (Node.isBindingElement(node) && !node.getPropertyNameNode())
+    Node.isBindingElement(node)
   )
 }
 
@@ -100,7 +114,7 @@ if (process.argv.includes('--members')) {
   for (const sf of daemonFiles()) {
     for (const id of sf.getDescendantsOfKind(80) as Identifier[]) {
       const to = NEW_NAME.get(id.getText())
-      const decl = to ? declarationOf(id) : undefined
+      const decl = to && !skipped(id) ? declarationOf(id) : undefined
       if (decl && isMember(decl)) {
         const key = `${id.getText()} -> ${to}`
         if (!out.has(key)) out.set(key, new Set())
@@ -124,7 +138,7 @@ if (process.argv.includes('--rename-members')) {
       if (except.has(pathOf(sf))) continue
       for (const id of sf.getDescendantsOfKind(80) as Identifier[]) {
         const to = NEW_NAME.get(id.getText())
-        const decl = to ? declarationOf(id) : undefined
+        const decl = to && !skipped(id) ? declarationOf(id) : undefined
         if (to && decl && isDeclaredMember(decl)) {
           next = { decl: decl as Renamable, to }
           break search
@@ -141,20 +155,24 @@ if (process.argv.includes('--rename-members')) {
   process.exit(0)
 }
 
-const skipped = new Set<string>()
+const left = new Set<string>()
 let renamed = 0
+// A rename makes no new candidates, so each search starts at the file the last one stopped in.
+let from = 0
 for (;;) {
   let next: { decl: Renamable; to: string; key: string } | null = null
-  search: for (const sf of daemonFiles()) {
+  const files = daemonFiles()
+  search: for (; from < files.length; from++) {
+    const sf = files[from]!
     for (const id of sf.getDescendantsOfKind(80) as Identifier[]) {
       const to = NEW_NAME.get(id.getText())
-      if (!to) continue
+      if (!to || skipped(id)) continue
       const decl = declarationOf(id)
       if (!decl || !isLocalOrModuleDeclaration(decl)) continue
       const key = `${pathOf(sf)}:${id.getStartLineNumber()} ${id.getText()} -> ${to}`
-      if (skipped.has(key)) continue
+      if (left.has(key)) continue
       if (clashScopes(decl).some((scope) => writes(scope, to))) {
-        skipped.add(key)
+        left.add(key)
         continue
       }
       next = { decl: decl as Renamable, to, key }
@@ -169,4 +187,4 @@ for (;;) {
 const changed = project.getSourceFiles().filter((sf) => pathOf(sf).startsWith(DIR) && !sf.isSaved())
 for (const sf of changed) sf.saveSync()
 console.log(`${renamed} declarations renamed, ${changed.length} files changed; left for a look (the new name is already written there):`)
-for (const key of skipped) console.log(`  ${key}`)
+for (const key of left) console.log(`  ${key}`)

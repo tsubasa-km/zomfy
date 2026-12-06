@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleDot, List, LoaderCircle, RefreshCw, Search, X } from 'lucide-react'
 import type { HostedWorkItem, HostingProviderId, WorkItemKind, WorkItemPreset } from '@zomfy/protocol'
-import { allProjects, allWorkspaces, useStore, type HostedProject } from '@/session-store'
-import { openNewWorkspace, rememberProjectProvider, setTasks, useTasks } from '@/stores/tasks-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { allProjects, allFolders, useStore, type HostedProject } from '@/session-store'
+import { openNewFolder, rememberProjectProvider, setTasks, useTasks } from '@/stores/tasks-store'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { Button } from '@/components/ui/button'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -58,7 +58,7 @@ export function presetsFor(provider: HostingProviderId, kind: WorkItemKind): { i
 const GRID = 'grid grid-cols-[64px_minmax(0,1fr)_150px_84px_72px] gap-3'
 
 function defaultProject(projects: HostedProject[]): HostedProject | null {
-  const active = allWorkspaces().find((w) => w.id === placeForNew())
+  const active = allFolders().find((w) => w.id === placeForNew())
   return projects.find((p) => p.id === active?.projectId) ?? projects[0] ?? null
 }
 
@@ -101,7 +101,7 @@ export function TasksPage() {
     if (availability && !presets.some((p) => p.id === tasks.preset)) setTasks({ preset: 'open' })
   }, [availability, presets, tasks.preset])
 
-  const start = (item: HostedWorkItem) => project && openNewWorkspace({ project, workItem: item })
+  const start = (item: HostedWorkItem) => project && openNewFolder({ project, workItem: item })
   const reviewWord = provider === 'gitlab' ? t('Merge requests') : t('Pull requests')
 
   return (

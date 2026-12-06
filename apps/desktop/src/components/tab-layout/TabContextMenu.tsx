@@ -43,7 +43,7 @@ import {
   canRenameTab,
   closeTabs,
   duplicateBrowserTab,
-  workspaceOfTab,
+  folderOfTab,
   type Tab
 } from './tab-model'
 import { moveToDrawer, moveToTabStrip } from './drawer-tab-moves'
@@ -207,7 +207,7 @@ export function TabContextMenu({
         )}
         {canOpenInWindow && (
           <>
-            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind }, undefined, workspaceOfTab)}>
+            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind }, undefined, folderOfTab)}>
               <AppWindow className="size-3.5" />
               {t('Open in New Window')}
             </DropdownMenuItem>

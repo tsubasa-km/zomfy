@@ -16,11 +16,11 @@ import { t } from '@/i18n/i18n'
 // Orca has no side chat; this follows Claude Code's /btw: a short-lived chat in the same workspace
 // that sees the main chat's latest messages and leaves that conversation alone.
 
-export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
+export function SideChatPanel({ folderId: folderId }: { folderId: string }) {
   const activeTabs = useStore((s) => s.frontTabByKey)
   const { side, main, anchor } = useThreads((threads) => {
-    const side = sideChatOf(threads, workspaceId)
-    const main = mainChatOf(threads, activeTabs, workspaceId)
+    const side = sideChatOf(threads, folderId)
+    const main = mainChatOf(threads, activeTabs, folderId)
     // The chat this side chat was opened beside, while it is still open.
     return { side, main, anchor: (side?.sideOf && threads.find((s) => s.id === side.sideOf)) || main }
   }, shallowEqual)
@@ -40,9 +40,9 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
     setError(null)
     try {
       await startSideChat(main, agent, SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES)
-      const started = sideChatOf(getThreads(), workspaceId)
+      const started = sideChatOf(getThreads(), folderId)
       if (!started) throw new Error(t('The side chat did not start.'))
-      patchChatSession(sideChatDraftId(workspaceId), { draft: '', draftImages: [] })
+      patchChatSession(sideChatDraftId(folderId), { draft: '', draftImages: [] })
       submitPrompt(started.id, text, images)
       setFresh(false)
     } catch (e) {
@@ -93,7 +93,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
           </div>
           <SideChatComposer
             hostId={placeOfThread(main).hostId}
-            workspaceId={workspaceId}
+            folderId={folderId}
             busy={starting}
             onStart={(text, images, agent) => void start(text, images, agent)}
           />

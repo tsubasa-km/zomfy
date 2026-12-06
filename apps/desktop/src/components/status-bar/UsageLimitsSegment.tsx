@@ -1,5 +1,5 @@
 import { Gauge } from 'lucide-react'
-import { findWorkspace, useStore } from '@/session-store'
+import { findFolder, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { useUsageLimits } from '@/stores/usage-limits-store'
@@ -16,9 +16,9 @@ import { useFrontTab } from '@/lib/front-tab'
 
 function UsageLimitsSegment() {
   const front = useFrontTab().folderId
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : front))
+  const folderId = useStore((s) => (s.dashboardOpen ? null : front))
   useStore((s) => s.hosts)
-  const hostId = (workspaceId ? findWorkspace(workspaceId)?.hostId : null) ?? LOCAL_HOST
+  const hostId = (folderId ? findFolder(folderId)?.hostId : null) ?? LOCAL_HOST
   const { providers } = useUsageLimits(hostId)
   const shown = providers.filter((p) => p.status === 'ok' && p.windows.length > 0)
   const top = busiestWindow(shown)
@@ -43,7 +43,7 @@ function UsageLimitsSegment() {
           )}
         </div>
       }
-      onClick={() => workspaceId && requestDrawer(workspaceId, 'panel:agent', 'show')}
+      onClick={() => folderId && requestDrawer(folderId, 'panel:agent', 'show')}
       className={cn(peak >= 95 ? 'text-destructive' : peak >= 80 && 'text-status-warning')}
     >
       <Gauge className="size-3" />

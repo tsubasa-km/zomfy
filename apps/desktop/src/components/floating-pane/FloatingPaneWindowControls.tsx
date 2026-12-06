@@ -44,12 +44,12 @@ function ControlButton({
 }
 
 export function FloatingPaneWindowControls({
-  workspaceId,
+  folderId: folderId,
   maximized,
   onToggleMaximized,
   onMinimize
 }: {
-  workspaceId: string
+  folderId: string
   maximized: boolean
   onToggleMaximized: () => void
   onMinimize: () => void
@@ -61,7 +61,7 @@ export function FloatingPaneWindowControls({
   const minimizeShortcut = useShortcutLabel('floatingWorkspace.minimize')
   return (
     <div className="flex shrink-0 items-center gap-1 px-2" data-floating-workspace-no-drag>
-      <ControlButton label={agentLabel} tooltip={agentLabel} onClick={() => void createSession(workspaceId, agent)}>
+      <ControlButton label={agentLabel} tooltip={agentLabel} onClick={() => void createSession(folderId, agent)}>
         <TuiAgentIcon agent={agent} size={14} />
       </ControlButton>
       <ControlButton

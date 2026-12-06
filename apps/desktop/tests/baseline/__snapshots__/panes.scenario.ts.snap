@@ -34,7 +34,7 @@ exports[`panes baseline 01 connect this computer: one pane: 01 connect 1`] = `
     },
   ],
   "readers": {
-    "focusedWorkspaceId": null,
+    "focusedFolderId": null,
     "frontTab": {
       "folderId": null,
       "tabId": null,
@@ -158,7 +158,7 @@ exports[`panes baseline 02 open an app thread from the sidebar: the pane takes a
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w1",
+    "focusedFolderId": "w1",
     "frontTab": {
       "folderId": "w1",
       "tabId": "s1",
@@ -237,7 +237,7 @@ exports[`panes baseline 03 open a docs thread: the focused pane opens docs, the 
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w3",
       "tabId": "s3",
@@ -329,7 +329,7 @@ exports[`panes baseline 04 open the app thread again: its open tab comes to the 
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w1",
       "tabId": "s1",
@@ -455,7 +455,7 @@ exports[`panes baseline 05 split the docs thread to the right: the new pane take
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w1",
       "tabId": "s1",
@@ -573,7 +573,7 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w3",
       "tabId": "t1",
@@ -731,7 +731,7 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w9",
       "tabId": "t2",
@@ -926,7 +926,7 @@ exports[`panes baseline 08 a browser tab in front changes nothing about the pane
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w3",
       "tabId": "browser:<uuid:2>",
@@ -1054,7 +1054,7 @@ exports[`panes baseline 09 open a quick thread: the focused pane opens No projec
     },
   ],
   "readers": {
-    "focusedWorkspaceId": null,
+    "focusedFolderId": null,
     "frontTab": {
       "folderId": "wq",
       "tabId": "s6",
@@ -1188,7 +1188,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
     },
   ],
   "readers": {
-    "focusedWorkspaceId": null,
+    "focusedFolderId": null,
     "frontTab": {
       "folderId": null,
       "tabId": "start:<uuid:3>",
@@ -1215,11 +1215,11 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": "w3",
         "project": {
           "hostId": "local",
           "projectId": "p2",
         },
-        "workspaceId": "w3",
       },
     },
   },
@@ -1342,7 +1342,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
     },
   ],
   "readers": {
-    "focusedWorkspaceId": null,
+    "focusedFolderId": null,
     "frontTab": {
       "folderId": null,
       "tabId": "start:<uuid:3>",
@@ -1369,8 +1369,8 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },
@@ -1488,7 +1488,7 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w2",
+    "focusedFolderId": "w2",
     "frontTab": {
       "folderId": "w2",
       "tabId": "s2",
@@ -1516,8 +1516,8 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },
@@ -1639,7 +1639,7 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w2",
+    "focusedFolderId": "w2",
     "frontTab": {
       "folderId": "w2",
       "tabId": "t3",
@@ -1667,8 +1667,8 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },
@@ -1834,7 +1834,7 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w2",
+    "focusedFolderId": "w2",
     "frontTab": {
       "folderId": "w2",
       "tabId": "s2",
@@ -1862,8 +1862,8 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },
@@ -1984,7 +1984,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w1",
+    "focusedFolderId": "w1",
     "frontTab": {
       "folderId": null,
       "tabId": "start:<uuid:3>",
@@ -2012,8 +2012,8 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },
@@ -2131,7 +2131,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w3",
+    "focusedFolderId": "w3",
     "frontTab": {
       "folderId": "w3",
       "tabId": "s8",
@@ -2159,8 +2159,8 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },
@@ -2282,7 +2282,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
     },
   ],
   "readers": {
-    "focusedWorkspaceId": "w1",
+    "focusedFolderId": "w1",
     "frontTab": {
       "folderId": "w1",
       "tabId": "t4",
@@ -2310,8 +2310,8 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
     },
     "startTabs": {
       "start:<uuid:3>": {
+        "folderId": null,
         "project": null,
-        "workspaceId": null,
       },
     },
   },

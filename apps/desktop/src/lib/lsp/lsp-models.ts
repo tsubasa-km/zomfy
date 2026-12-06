@@ -20,7 +20,7 @@ export function wireUri(folderId: string, path: string): string {
 }
 
 /** The workspace file an editor model shows; null for models that are not workspace files. */
-export function workspaceFileOf(model: Model): { folderId: string; path: string } | null {
+export function folderFileOf(model: Model): { folderId: string; path: string } | null {
   return parseLspDocumentUri(model.uri.toString())
 }
 

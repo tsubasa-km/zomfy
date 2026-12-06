@@ -47,7 +47,7 @@ function revealSkill(hostId: HostId, skill: DiscoveredSkill): void {
   if (!isTauri()) return
   // An SSH host's folders can't open in the file manager; VS Code Remote can.
   const target = hostId.startsWith('ssh:') ? 'vscode' : 'explorer'
-  void invoke('open_workspace_in', { target, host: hostId, path: skill.directoryPath }).catch((e: unknown) => window.alert(String(e)))
+  void invoke('open_folder_in', { target, host: hostId, path: skill.directoryPath }).catch((e: unknown) => window.alert(String(e)))
 }
 
 export function SkillsPage() {

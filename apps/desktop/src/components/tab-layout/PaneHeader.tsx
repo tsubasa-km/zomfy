@@ -10,7 +10,7 @@ import { paneHeaderDrag } from './window-drop'
 import { canPaneOpenInNewWindow, openPaneInNewWindow } from '@/lib/pane-window'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ProjectBadge } from '@/components/sidebar/project-mark'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { QuickCommandsButton } from '@/components/terminal/QuickCommandsButton'
 import { cn } from '@/lib/utils'
 import { PinnedTabButtons } from './PinnedTabButtons'
@@ -176,7 +176,7 @@ export function PaneHeader({
           name (truncated) and the end stay. */}
       <div className="flex min-w-0 shrink items-stretch overflow-hidden @max-[26rem]/pane-header:[&_[data-quick-commands-label]]:hidden">
         <PinnedTabButtons pane={pane} />
-        {pane.toolsFolder && <QuickCommandsButton workspaceId={pane.toolsFolder} />}
+        {pane.toolsFolder && <QuickCommandsButton folderId={pane.toolsFolder} />}
       </div>
       <div className="min-w-0 flex-1" />
       {actions}

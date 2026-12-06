@@ -4,9 +4,9 @@ import { CLOUDFLARE_MCP_URL, HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { sendPrompt } from '@/app/thread-actions'
-import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { allProjects, allFolders, getState, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
-import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { selectSession, selectFolder } from '@/app/thread-navigation'
 import { setHarnessState } from '@/app/host-reactions'
 import { closeSettings } from '@/stores/app-overlay-store'
 import { relayFeatureInfo, relayFeatureList, ZOMFY_REPO } from '@/lib/relay-features'
@@ -25,7 +25,7 @@ import { LANGUAGE, t } from '@/i18n/i18n'
 const CLONE = 'clone'
 
 interface Checkout {
-  workspaceId: string
+  folderId: string
   name: string
   path: string
 }
@@ -38,11 +38,11 @@ function useZomfyCheckouts(open: boolean): Checkout[] | null {
     if (!open) return
     let cancelled = false
     const names = new Map(allProjects(hosts).map((p) => [`${p.hostId}:${p.id}`, p.displayName ?? p.name]))
-    const primaries = allWorkspaces({ hosts }).filter((w) => w.hostId === LOCAL_HOST && w.isPrimary && w.projectId)
+    const primaries = allFolders({ hosts }).filter((w) => w.hostId === LOCAL_HOST && w.isPrimary && w.projectId)
     void Promise.all(
       primaries.map((w) =>
         harnessRequest(HARNESS_METHODS.fsStat, { folderId: w.id, path: 'apps/relay/wrangler.jsonc' }, LOCAL_HOST).then(
-          (stat) => (stat.exists ? { workspaceId: w.id, name: names.get(`${w.hostId}:${w.projectId}`) ?? w.name, path: w.path } : null),
+          (stat) => (stat.exists ? { folderId: w.id, name: names.get(`${w.hostId}:${w.projectId}`) ?? w.name, path: w.path } : null),
           () => null
         )
       )
@@ -71,8 +71,8 @@ async function cloneZomfy(): Promise<string> {
   // The state broadcast may trail the reply; the primary workspace must be known to start a chat in it.
   const state = await harnessRequest(HARNESS_METHODS.stateGet, {}, LOCAL_HOST).catch(() => null)
   if (state) setHarnessState(LOCAL_HOST, state)
-  const workspaces = (state ?? getState().hosts[LOCAL_HOST]?.harness)?.folders ?? []
-  const primary = workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const folders = (state ?? getState().hosts[LOCAL_HOST]?.harness)?.folders ?? []
+  const primary = folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!primary) throw new Error(t('The project has no folder to start a thread in.'))
   return primary.id
 }
@@ -97,7 +97,7 @@ export function RelaySetupDialog({
   const [error, setError] = useState<string | null>(null)
   const chosen = relayFeatureList(features)
   const labels = useMemo(() => new Map(relayFeatureInfo().map((f) => [f.id, f.label])), [])
-  const where = place ?? checkouts?.[0]?.workspaceId ?? CLONE
+  const where = place ?? checkouts?.[0]?.folderId ?? CLONE
   const built = buildRelaySetupPrompt({ features: chosen, language, place: where === CLONE ? 'clone' : 'checkout', cloudflareMcp, relayUrl })
   const prompt = edited ?? built
 
@@ -113,13 +113,13 @@ export function RelaySetupDialog({
     setBusy(true)
     setError(null)
     try {
-      const workspaceId = where === CLONE ? await cloneZomfy() : where
-      const sessionId = await createSession(workspaceId, 'claude', {
+      const folderId = where === CLONE ? await cloneZomfy() : where
+      const sessionId = await createSession(folderId, 'claude', {
         hostId: LOCAL_HOST,
         ...(cloudflareMcp ? { connectors: ['cloudflare' as const] } : {})
       })
       closeSettings()
-      selectWorkspace(workspaceId)
+      selectFolder(folderId)
       selectSession(sessionId)
       onOpenChange(false)
       await sendPrompt(sessionId, prompt)
@@ -151,7 +151,7 @@ export function RelaySetupDialog({
               </SelectTrigger>
               <SelectContent position="popper">
                 {(checkouts ?? []).map((c) => (
-                  <SelectItem key={c.workspaceId} value={c.workspaceId}>
+                  <SelectItem key={c.folderId} value={c.folderId}>
                     {c.name} <span className="text-muted-foreground">· {c.path}</span>
                   </SelectItem>
                 ))}

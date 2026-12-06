@@ -117,7 +117,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       ...(forkReason ? { forkUnavailable: forkReason } : {}),
       cwd: place.path,
       workflows: { hostId: workflowHome.hostId, projectId: workflowHome.projectId, projectName: workflowHome.projectName },
-      onRevealFile: (path) => openEditorTab({ workspaceId: place.folderId, kind: 'file', path, staged: false }),
+      onRevealFile: (path) => openEditorTab({ folderId: place.folderId, kind: 'file', path, staged: false }),
       nextSteps: {
         agentName,
         agent: sessionAgent(session),

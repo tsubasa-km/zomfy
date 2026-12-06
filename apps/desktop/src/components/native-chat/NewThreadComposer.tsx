@@ -4,7 +4,7 @@ import { AlertCircle } from 'lucide-react'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
@@ -33,7 +33,7 @@ const NO_PROMPTS: readonly string[] = []
 export function NewThreadComposer({
   tabId,
   hostId,
-  workspaceId,
+  folderId: folderId,
   projectId,
   threadDefaults,
   busy,
@@ -48,7 +48,7 @@ export function NewThreadComposer({
    * thread starts in, or the main checkout of the project it gets a worktree of. Null for a thread
    * that starts in a fresh folder, which has neither yet.
    */
-  workspaceId: string | null
+  folderId: string | null
   projectId: string | null
   threadDefaults?: ProjectThreadDefaults
   /** The thread is being created. */
@@ -67,8 +67,8 @@ export function NewThreadComposer({
   const permissionModes = claude ? null : agentPermissionModes(agent, [])
 
   // Models are the account's, not the folder's: any folder on the host can say which there are.
-  const catalogWorkspaceId = useStore((s) => workspaceId ?? allWorkspaces(s).find((w) => w.hostId === hostId)?.id ?? null)
-  const catalog = useChatStore((s) => (catalogWorkspaceId ? s.catalogs[catalogWorkspaceId] : undefined))
+  const catalogFolderId = useStore((s) => folderId ?? allFolders(s).find((w) => w.hostId === hostId)?.id ?? null)
+  const catalog = useChatStore((s) => (catalogFolderId ? s.catalogs[catalogFolderId] : undefined))
   const fallbackModels = useChatStore(
     (s) =>
       Object.values(s.catalogs)
@@ -76,8 +76,8 @@ export function NewThreadComposer({
         .find((m) => m && m.length > 0) ?? null
   )
   useEffect(() => {
-    if (claude && catalogWorkspaceId) void loadCatalog(catalogWorkspaceId)
-  }, [claude, catalogWorkspaceId])
+    if (claude && catalogFolderId) void loadCatalog(catalogFolderId)
+  }, [claude, catalogFolderId])
   const models = catalog?.value?.models?.length ? catalog.value.models : (fallbackModels ?? [])
   const model = models.find((m) => m.value === (remembered.options.model ?? 'default'))
   // An effort the picked model does not have is not sent: the thread starts as the menu reads.
@@ -90,8 +90,8 @@ export function NewThreadComposer({
     hostId,
     editorRef,
     // Claude's commands are its folder's; another agent's arrive with its session.
-    commands: claude && workspaceId ? { items: catalog?.value?.commands ?? [], status: catalog?.status ?? 'loading' } : null,
-    filesWorkspaceId: workspaceId,
+    commands: claude && folderId ? { items: catalog?.value?.commands ?? [], status: catalog?.status ?? 'loading' } : null,
+    filesFolderId: folderId,
     suggestion: null,
     history: () => NO_PROMPTS,
     onSubmit: submit
@@ -131,7 +131,7 @@ export function NewThreadComposer({
         <NativeChatAttachMenu
           session={null}
           onPickImages={composer.pickImages}
-          onMentionFile={workspaceId ? composer.startFileMention : undefined}
+          onMentionFile={folderId ? composer.startFileMention : undefined}
           skills={composer.skills}
           onPickSkill={composer.insertSkill}
         />

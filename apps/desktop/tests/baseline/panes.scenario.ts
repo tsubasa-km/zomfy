@@ -80,7 +80,7 @@ const { PaneArea } = await import('../../src/components/PaneArea')
 const model = await import('../../src/components/tab-layout/tab-model')
 const { useOpenPaneProjects } = await import('../../src/components/tab-layout/PaneContext')
 const { usePinnedLeaves } = await import('../../src/components/tab-layout/NewTabMenu')
-const { focusedWorkspaceId } = await import('../../src/lib/workspace-navigation')
+const { focusedFolderId } = await import('../../src/lib/folder-navigation')
 const { setSetting } = await import('../../src/stores/settings-store')
 const { DEFAULT_SHELL_PIN, shellPin } = await import('../../src/lib/new-tab-pins')
 const { installTerminalCommands } = await import('../../src/components/tab-layout/terminal-commands')
@@ -90,7 +90,7 @@ installTerminalCommands()
 // ── The daemons' world ───────────────────────────────────────────────────
 
 const WSL = 'wsl:Ubuntu'
-const workspace = (id: string, projectId: string | null, path: string, extra: Record<string, unknown> = {}) => ({
+const folder = (id: string, projectId: string | null, path: string, extra: Record<string, unknown> = {}) => ({
   id,
   projectId,
   name: id,
@@ -107,27 +107,27 @@ const localHarness = {
     { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
   ],
   folders: [
-    workspace('w1', 'p1', 'C:/src/app'),
-    workspace('w2', 'p1', 'C:/src/app-feature', { isPrimary: false, branch: 'me/feature' }),
-    workspace('w3', 'p2', 'C:/src/docs'),
-    workspace('wq', null, 'C:/tmp/quick', { scratch: true })
+    folder('w1', 'p1', 'C:/src/app'),
+    folder('w2', 'p1', 'C:/src/app-feature', { isPrimary: false, branch: 'me/feature' }),
+    folder('w3', 'p2', 'C:/src/docs'),
+    folder('wq', null, 'C:/tmp/quick', { scratch: true })
   ],
   floatingFolderId: null
 } as unknown as HarnessState
 const wslHarness = {
   host: { id: WSL, label: 'Ubuntu', platform: 'linux' },
   projects: [{ id: 'p9', name: 'app', path: '/home/me/app', kind: 'git' }],
-  folders: [workspace('w9', 'p9', '/home/me/app')],
+  folders: [folder('w9', 'p9', '/home/me/app')],
   floatingFolderId: null
 } as unknown as HarnessState
 
 // The daemon states each thread's project: its folder's (docs/refactor/plan/thread-place.md, C1).
 const FOLDER_PROJECT: Record<string, string | null> = { w1: 'p1', w2: 'p1', w3: 'p2', wq: null, w9: 'p9' }
-const session = (id: string, workspaceId: string, title: string): SessionInfo => ({
+const session = (id: string, folderId: string, title: string): SessionInfo => ({
   id,
-  folderId: workspaceId,
-  projectId: FOLDER_PROJECT[workspaceId] ?? null,
-  cwd: `C:/src/${workspaceId}`,
+  folderId: folderId,
+  projectId: FOLDER_PROJECT[folderId] ?? null,
+  cwd: `C:/src/${folderId}`,
   title,
   status: 'idle',
   createdAt: T0 - 10_000 + Number(id.slice(1)) * 100,
@@ -135,8 +135,8 @@ const session = (id: string, workspaceId: string, title: string): SessionInfo =>
   lastActivityAt: T0 - 5_000 + Number(id.slice(1)) * 100,
   agent: 'claude'
 })
-const terminal = (id: string, workspaceId: string, shellId: string): TerminalInfo =>
-  ({ id, folderId: workspaceId, title: shellId, shellId, createdAt: T0, cols: 80, rows: 24 }) as unknown as TerminalInfo
+const terminal = (id: string, folderId: string, shellId: string): TerminalInfo =>
+  ({ id, folderId, title: shellId, shellId, createdAt: T0, cols: 80, rows: 24 }) as unknown as TerminalInfo
 
 const localSessions = [session('s1', 'w1', 'Fix the login form'), session('s2', 'w2', 'Feature work'), session('s3', 'w3', 'Write the guide'), session('s6', 'wq', 'A quick question'), session('s8', 'w3', 'Fix the broken links')]
 const localTerminals: TerminalInfo[] = []
@@ -243,9 +243,9 @@ function panes() {
       active: leaf.props.activeId,
       context: (strip.props.pane as { toolsFolder: string | null }).toolsFolder,
       shown: (strip.props.tabs as { id: string }[]).map((t) => t.id),
-      sidebar: sidebar ? sidebar.props.workspaceId : null,
-      empty: empty ? empty.props.workspaceId : find(pane, 'WindowEmptyPane') ? 'window' : null,
-      drawer: drawer ? drawer.props.workspaceId : null
+      sidebar: sidebar ? sidebar.props.folderId : null,
+      empty: empty ? empty.props.folderId : find(pane, 'WindowEmptyPane') ? 'window' : null,
+      drawer: drawer ? drawer.props.folderId : null
     }
   })
 }
@@ -257,7 +257,7 @@ function readers() {
     frontTab: front.frontTab(),
     frontTabByKey: s.frontTabByKey,
     startTabs: getStartTabs(),
-    focusedWorkspaceId: focusedWorkspaceId(),
+    focusedFolderId: focusedFolderId(),
     placeForNew: front.placeForNew(),
     openPanes: { open: [...open.open].sort(), focused: open.focused },
     scopes: { w1: layoutKey.layoutKeyOf('w1'), w3: layoutKey.layoutKeyOf('w3'), w9: layoutKey.layoutKeyOf('w9') }
@@ -355,7 +355,7 @@ describe('panes baseline', () => {
   })
 
   test('10 the New thread tab from docs, then with No project', async () => {
-    startTabs.openStartTab({ workspaceId: 'w3' })
+    startTabs.openStartTab({ folderId: 'w3' })
     await pin('10a new thread from docs')
     startTabs.openStartTab({ project: null })
     await pin('10b new thread no project')

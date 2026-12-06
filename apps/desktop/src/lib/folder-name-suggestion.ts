@@ -1,4 +1,4 @@
-import { allWorkspaces } from '@/session-store'
+import { allFolders } from '@/session-store'
 
 // Orca's generated workspace names (shared/worktree-name-suggestion.ts, marine-creature-names-primary.ts):
 // a blank name becomes an unused sea creature, picked at random, then `name-2`, `name-3`… once all are taken.
@@ -44,8 +44,8 @@ function basename(path: string): string {
 }
 
 /** Unused across every host's workspaces (by folder name, as Orca dedupes), so sidebar names stay distinct. */
-export function suggestWorkspaceName(random: () => number = Math.random): string {
-  const used = new Set(allWorkspaces().flatMap((w) => [basename(w.path).toLowerCase(), w.name.toLowerCase()]))
+export function suggestFolderName(random: () => number = Math.random): string {
+  const used = new Set(allFolders().flatMap((w) => [basename(w.path).toLowerCase(), w.name.toLowerCase()]))
   for (let tier = 1; ; tier++) {
     const available = MARINE_CREATURES.map((n) => (tier === 1 ? n.toLowerCase() : `${n.toLowerCase()}-${tier}`)).filter((n) => !used.has(n))
     if (available.length > 0) return available[Math.floor(random() * available.length)]!

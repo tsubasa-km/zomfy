@@ -5,7 +5,7 @@ import { createExternalStore } from './external-store'
 
 export interface ReviewNote {
   id: string
-  workspaceId: string
+  folderId: string
   filePath: string
   /** Inclusive range start, when the note covers several lines. */
   startLine?: number
@@ -41,47 +41,47 @@ const store = createExternalStore<Record<string, ReviewNote[]>>(readSaved(), (st
 
 const EMPTY: ReviewNote[] = []
 
-export function useReviewNotes(workspaceId: string): ReviewNote[] {
-  return store.use((s) => s[workspaceId] ?? EMPTY)
+export function useReviewNotes(folderId: string): ReviewNote[] {
+  return store.use((s) => s[folderId] ?? EMPTY)
 }
 
-export function getReviewNotes(workspaceId: string): ReviewNote[] {
-  return store.get()[workspaceId] ?? EMPTY
+export function getReviewNotes(folderId: string): ReviewNote[] {
+  return store.get()[folderId] ?? EMPTY
 }
 
-function updateWorkspace(workspaceId: string, change: (notes: ReviewNote[]) => ReviewNote[]): void {
+function updateFolder(folderId: string, change: (notes: ReviewNote[]) => ReviewNote[]): void {
   store.update((s) => {
-    const next = change(s[workspaceId] ?? EMPTY)
-    const { [workspaceId]: _old, ...rest } = s
-    return next.length > 0 ? { ...rest, [workspaceId]: next } : rest
+    const next = change(s[folderId] ?? EMPTY)
+    const { [folderId]: _old, ...rest } = s
+    return next.length > 0 ? { ...rest, [folderId]: next } : rest
   })
 }
 
 export function addReviewNote(note: Omit<ReviewNote, 'id' | 'createdAt'>): ReviewNote {
   const created = { ...note, id: crypto.randomUUID(), createdAt: Date.now() }
-  updateWorkspace(note.workspaceId, (notes) => [...notes, created])
+  updateFolder(note.folderId, (notes) => [...notes, created])
   return created
 }
 
-export function editReviewNote(workspaceId: string, id: string, body: string): void {
-  updateWorkspace(workspaceId, (notes) =>
+export function editReviewNote(folderId: string, id: string, body: string): void {
+  updateFolder(folderId, (notes) =>
     notes.map((n) => (n.id === id ? { ...n, body, updatedAt: Date.now(), sentAt: undefined } : n))
   )
 }
 
-export function deleteReviewNote(workspaceId: string, id: string): void {
-  updateWorkspace(workspaceId, (notes) => notes.filter((n) => n.id !== id))
+export function deleteReviewNote(folderId: string, id: string): void {
+  updateFolder(folderId, (notes) => notes.filter((n) => n.id !== id))
 }
 
 /** Drops every note, or one file's. */
-export function clearReviewNotes(workspaceId: string, filePath?: string): void {
-  updateWorkspace(workspaceId, (notes) => (filePath ? notes.filter((n) => n.filePath !== filePath) : []))
+export function clearReviewNotes(folderId: string, filePath?: string): void {
+  updateFolder(folderId, (notes) => (filePath ? notes.filter((n) => n.filePath !== filePath) : []))
 }
 
-export function markReviewNotesSent(workspaceId: string, ids: string[]): void {
+export function markReviewNotesSent(folderId: string, ids: string[]): void {
   const sent = new Set(ids)
   const at = Date.now()
-  updateWorkspace(workspaceId, (notes) => notes.map((n) => (sent.has(n.id) ? { ...n, sentAt: at } : n)))
+  updateFolder(folderId, (notes) => notes.map((n) => (sent.has(n.id) ? { ...n, sentAt: at } : n)))
 }
 
 /** Orca's formatDiffComment: the pasted format is the contract with whichever agent reads it. */

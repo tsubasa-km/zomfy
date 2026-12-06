@@ -5,7 +5,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { catalogEntryOf, renameProject } from '@/stores/project-catalog-store'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { BundledSkillsSettings } from '@/components/sidebar/BundledSkillsSettings'
@@ -255,7 +255,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     remote={remote}
                     value={account}
                     onChange={setAccount}
-                    workspaceId={primaryId}
+                    folderId={primaryId}
                     onLoginOpened={onClose}
                   />
                 </div>

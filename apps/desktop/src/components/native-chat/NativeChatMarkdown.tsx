@@ -104,8 +104,8 @@ function MentionChip({ mention }: { mention: ChatMention }) {
       className="chat-mention-chip"
       title={t('{kind}: click to open', { kind: MENTION_TITLE[mention.kind] })}
       onClick={(event) => {
-        const { workspaceId, folder } = linkScope(event.currentTarget)
-        openChatMention(mention, workspaceId, folder)
+        const { folderId: folderId, folder } = linkScope(event.currentTarget)
+        openChatMention(mention, folderId, folder)
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return

@@ -11,7 +11,7 @@ const POLL_MS = 30_000
 const SIZE_POLL_MS = 10 * 60_000
 
 /** Diff stats and ahead/behind for every connected host, refreshed on a timer and on state changes. */
-export function useWorkspaceSummaries(): void {
+export function useFolderSummaries(): void {
   // Workspaces added, removed or re-pointed change this key; agent chatter does not.
   const key = useStore((s) =>
     Object.values(s.hosts)

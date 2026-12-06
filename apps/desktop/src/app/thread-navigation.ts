@@ -32,13 +32,13 @@ import { openThreadPane } from './pane-projects'
 import { openStartTab } from './start-tabs'
 
 /** The workspace a tab of the window belongs to, for the kinds of tab the window knows. */
-function workspaceOfKnownTab(tabId: string): string | null {
+function folderOfKnownTab(tabId: string): string | null {
   const s = getState()
   const thread = getThread(tabId)
   return (
     (thread ? placeOfThread(thread).folderId : null) ??
     s.terminals.find((x) => x.id === tabId)?.folderId ??
-    s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
+    s.editorTabs.find((x) => x.id === tabId)?.folderId ??
     null
   )
 }
@@ -48,11 +48,11 @@ function workspaceOfKnownTab(tabId: string): string | null {
  * window, in a pane of its project (docs/specs/project-panes.md, "Opening a thread from the sidebar"). A tab
  * another window holds comes to the front there (docs/specs/open-in-new-window.md).
  */
-function focusThreadTab(workspaceId: string, sessionId: string): void {
+function focusThreadTab(folderId: string, sessionId: string): void {
   if (focusWindowHolding(sessionId)) return
-  if (WINDOW_ID !== null || inWindowTabs(workspaceId)) openThreadPane(sessionId)
+  if (WINDOW_ID !== null || inWindowTabs(folderId)) openThreadPane(sessionId)
   showChat(sessionId)
-  focusTab(workspaceId, sessionId)
+  focusTab(folderId, sessionId)
 }
 
 /**
@@ -60,22 +60,22 @@ function focusThreadTab(workspaceId: string, sessionId: string): void {
  * had in front, else any it has open, else its latest chat; a workspace with nothing to show gets
  * the "New thread" tab, set to start the chat there.
  */
-export function selectWorkspace(workspaceId: string): void {
-  if (!inWindowTabs(workspaceId)) return
+export function selectFolder(folderId: string): void {
+  if (!inWindowTabs(folderId)) return
   const layout = layoutFor(WINDOW_TABS)
   const open = Object.values(layout.groups).flatMap((g) => g.tabOrder)
-  const last = getState().frontTabByKey[workspaceId]
-  const tab = last && open.includes(last) ? last : open.find((id) => workspaceOfKnownTab(id) === workspaceId)
+  const last = getState().frontTabByKey[folderId]
+  const tab = last && open.includes(last) ? last : open.find((id) => folderOfKnownTab(id) === folderId)
   if (tab) {
-    return selectTab(workspaceId, tab)
+    return selectTab(folderId, tab)
   }
   // A chat of its own first; a workspace another chat made may hold only that chat's child.
-  const live = getThreads().filter((s) => isThreadInFolder(s, workspaceId) && !s.sideOf && !s.archived)
+  const live = getThreads().filter((s) => isThreadInFolder(s, folderId) && !s.sideOf && !s.archived)
   const chat = live.findLast((s) => !s.parentId) ?? live.findLast((s) => s.origin !== 'workflow')
   if (chat) {
-    return focusThreadTab(workspaceId, chat.id)
+    return focusThreadTab(folderId, chat.id)
   }
-  openStartTab({ workspaceId })
+  openStartTab({ folderId: folderId })
 }
 
 /**
@@ -118,7 +118,7 @@ export function selectSession(sessionId: string): void {
   if (session?.sideOf) {
     const main = getThread(session.sideOf)
     if (main) focusThreadTab(placeOfThread(main).folderId, main.id)
-    else selectWorkspace(placeOfThread(session).folderId)
+    else selectFolder(placeOfThread(session).folderId)
     setRightSidebar({ open: true, tab: 'side-chat' })
   } else if (session) {
     focusThreadTab(placeOfThread(session).folderId, sessionId)
@@ -129,12 +129,12 @@ export function selectSession(sessionId: string): void {
 /** A tab of this window in front, as another window asked (lib/pane-window's SHOW_TAB_EVENT). */
 export function showTab(tabId: string): void {
   if (getThread(tabId)) return selectSession(tabId)
-  const workspaceId = workspaceOfKnownTab(tabId)
-  if (workspaceId) focusTab(workspaceId, tabId)
+  const folderId = folderOfKnownTab(tabId)
+  if (folderId) focusTab(folderId, tabId)
 }
 
 // Dev-only: scripts/cdp.ts and scripts/smoke-ui.sh pick a workspace through window.__harness (daemon-connection).
 if (import.meta.env.DEV) {
   const hook = (window as { __harness?: object }).__harness
-  Object.assign(window, { __harness: { ...hook, selectWorkspace } })
+  Object.assign(window, { __harness: { ...hook, selectFolder } })
 }

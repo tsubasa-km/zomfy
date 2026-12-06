@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { FolderSummary } from '@zomfy/protocol'
 import { setRightSidebar } from '@/app/right-sidebar'
 import type { ThreadRecord } from '@/features/threads'
-import { selectWorkspace } from '@/app/thread-navigation'
+import { selectFolder } from '@/app/thread-navigation'
 import { useCardReview } from '@/stores/hosting-store'
 import {
   HostedReviewIcon,
@@ -102,8 +102,8 @@ export function AgentBadge({ sessions }: { sessions: ThreadRecord[] }) {
 const CHECKS_LABEL = { success: t('Passing'), failure: t('Failed'), pending: t('Pending'), neutral: t('Neutral'), none: t('None') } as const
 
 /** Orca's card review indicator: the branch's PR/MR, toned by its checks; opens the Checks tab. */
-export function ReviewBadge({ workspaceId, showNumber }: { workspaceId: string; showNumber: boolean }) {
-  const review = useCardReview(workspaceId)
+export function ReviewBadge({ folderId: folderId, showNumber }: { folderId: string; showNumber: boolean }) {
+  const review = useCardReview(folderId)
   if (!review) return null
   const label = reviewShortLabel(review.provider)
   return (
@@ -116,7 +116,7 @@ export function ReviewBadge({ workspaceId, showNumber }: { workspaceId: string; 
           data-review-badge={review.state}
           onClick={(e) => {
             e.stopPropagation()
-            selectWorkspace(workspaceId)
+            selectFolder(folderId)
             setRightSidebar({ open: true, tab: 'checks' })
           }}
         >

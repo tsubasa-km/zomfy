@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, getState } from '@/session-store'
+import { allFolders, getState } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import type { ThreadRecord } from '@/features/threads'
 
@@ -57,8 +57,8 @@ export function useChatAgents(hostId: HostId): ChatAgentsState {
   return state
 }
 
-export function workspaceHostId(workspaceId: string): HostId {
-  return allWorkspaces(getState()).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST
+export function folderHostId(folderId: string): HostId {
+  return allFolders(getState()).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST
 }
 
 /** The agent a session runs. */

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { placeOfThread, useThreads } from '@/features/threads'
 import type { ZomfySources } from './composer-menu-items'
@@ -12,13 +12,13 @@ import { useMentionWorkflows } from './use-mention-workflows'
 // menu is open.
 
 const MAX_THREADS = 40
-const branchesByWorkspace = new Map<string, string[]>()
+const branchesByFolder = new Map<string, string[]>()
 
 export function useZomfyMentions({
   active,
   sessionId,
   hostId,
-  workspaceId,
+  folderId: folderId,
   workflowHome
 }: {
   active: boolean
@@ -26,20 +26,20 @@ export function useZomfyMentions({
   sessionId: string | null
   hostId: HostId
   /** The chat's workspace; null where there is none yet. */
-  workspaceId: string | null
+  folderId: string | null
   workflowHome: { hostId: HostId; projectId: string | null } | null
 }): ZomfySources {
   const { workflows, runs } = useMentionWorkflows(workflowHome, active)
   const sessions = useThreads((threads) => threads)
   const hosts = useStore((s) => s.hosts)
-  const [branches, setBranches] = useState<string[]>(() => (workspaceId ? (branchesByWorkspace.get(workspaceId) ?? []) : []))
+  const [branches, setBranches] = useState<string[]>(() => (folderId ? (branchesByFolder.get(folderId) ?? []) : []))
 
   useEffect(() => {
-    if (!active || !workspaceId) return
+    if (!active || !folderId) return
     let live = true
-    void harnessRequest(HARNESS_METHODS.gitLocalBranches, { folderId: workspaceId }, hostId)
+    void harnessRequest(HARNESS_METHODS.gitLocalBranches, { folderId }, hostId)
       .then(({ branches: found }) => {
-        branchesByWorkspace.set(workspaceId, found)
+        branchesByFolder.set(folderId, found)
         if (live) setBranches(found)
       })
       // A folder that is no repository: worktrees' branches still show.
@@ -47,20 +47,20 @@ export function useZomfyMentions({
     return () => {
       live = false
     }
-  }, [active, workspaceId, hostId])
+  }, [active, folderId, hostId])
 
   return useMemo(() => {
-    const workspaces = allWorkspaces({ hosts })
-    const chatWorkspace = workspaces.find((w) => w.id === workspaceId && w.hostId === hostId)
-    const projectId = chatWorkspace?.projectId ?? null
-    const placeOf = new Map(workspaces.map((w) => [w.id, w.displayName || w.name]))
-    const inProject = new Set(workspaces.filter((w) => projectId && w.projectId === projectId).map((w) => w.id))
+    const folders = allFolders({ hosts })
+    const chatFolder = folders.find((w) => w.id === folderId && w.hostId === hostId)
+    const projectId = chatFolder?.projectId ?? null
+    const placeOf = new Map(folders.map((w) => [w.id, w.displayName || w.name]))
+    const inProject = new Set(folders.filter((w) => projectId && w.projectId === projectId).map((w) => w.id))
     const threads = sessions
       .filter((s) => s.id !== sessionId && !s.sideOf && !s.archived)
       .toSorted((a, b) => Number(inProject.has(placeOfThread(b).folderId)) - Number(inProject.has(placeOfThread(a).folderId)) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
       .slice(0, MAX_THREADS)
       .map((s) => ({ id: s.id, title: s.title, place: placeOf.get(placeOfThread(s).folderId) ?? '' }))
-    const trees = workspaces.filter((w) => projectId && w.projectId === projectId && w.hostId === hostId)
+    const trees = folders.filter((w) => projectId && w.projectId === projectId && w.hostId === hostId)
     const worktrees = trees.map((w) => ({ id: w.id, name: w.displayName || w.name, branch: w.branch }))
     const checkedOut = new Map(trees.filter((w) => w.branch).map((w) => [w.branch!, w.displayName || w.name]))
     const branchNames = [...new Set([...checkedOut.keys(), ...branches])]
@@ -72,5 +72,5 @@ export function useZomfyMentions({
       worktrees,
       branches: branchNames.map((name) => ({ name, worktree: checkedOut.get(name) ?? null }))
     }
-  }, [sessions, hosts, sessionId, hostId, workspaceId, workflows, runs, branches])
+  }, [sessions, hosts, sessionId, hostId, folderId, workflows, runs, branches])
 }
