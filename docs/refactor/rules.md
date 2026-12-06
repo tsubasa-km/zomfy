@@ -187,12 +187,13 @@ are recorded in `scripts/arch/baseline/approvals.json` naming the decision. Coun
 | # | Rule (name in the output) | Checks | Baseline | Goes to 0 at |
 |---|---|---|---|---|
 | R12 | `R12-no-front-tab-context` | an identifier `resolvePaneContext`, `usePaneSet`, `usePaneContext`, `paneTabSet`, `startTabSetOf`, `startTabSet`, `workspaceSet`, `NO_PROJECT_SET`, `setTabSetResolver`, `usePublishPaneWorkspace` or `useOpenPaneWorkspaces` in `apps/desktop/src`: a pane's project or tab set worked out from its tabs, and its copy kept in sync by an effect | **8** files; **0** and `error` since plan leaf P9 | plan leaf P9 (contract) |
-| R12 | `R12-pane-tools-read-pane-project` | in `components/tab-layout/`, `components/right-sidebar/` and the to-be `features/layout/`: an identifier `activeWorkspaceId`, `sidebarWorkspaceId`, `focusedWorkspaceId`, `paneSidebarWorkspaceId` or `focusedPaneSidebarKey` (a tab's own folder, `tabWorkspaceId`, stays allowed: the tab and the drawer use it) | **6** files (`TabGroupPane`, `pane-split-commands`, `terminal-commands`, `use-tab-keyboard`, `workspace-tab-model`, `UsageLimitsSegment`) | 6 → 1 by P4, P8c and P9; the last, `workspace-tab-model`, with the window's front workspace |
+| R12 | `R12-pane-tools-read-pane-project` | in `components/tab-layout/`, `components/right-sidebar/` and the to-be `features/layout/`: an identifier `activeWorkspaceId`, `sidebarWorkspaceId`, `focusedWorkspaceId`, `paneSidebarWorkspaceId` or `focusedPaneSidebarKey` (a tab's own folder, `tabWorkspaceId`, stays allowed: the tab and the drawer use it) | **6** files (`TabGroupPane`, `pane-split-commands`, `terminal-commands`, `use-tab-keyboard`, `workspace-tab-model`, `UsageLimitsSegment`) | 6 → 1 by P4, P8c and P9; the last, `workspace-tab-model`, with the window's front workspace: **0** and `error` since plan leaf A4 |
 | R12 | `R12-windows-not-fixed-to-a-folder` | the identifier `WINDOW_WORKSPACE_ID` in `apps/desktop/src` | **3** files (`window-role.ts`, `WorkspaceWindow.tsx`, `session-store.ts`) | W5 |
 | R12 | `R12-one-window-factory` | `new WebviewWindow(` in `apps/desktop/src` outside the one module that makes windows (today `lib/workspace-window.ts`, to-be `features/layout/windows`) | **1** file (`lib/dashboard-window.ts`); **0** and `error` since W1 | W1 (done) |
 
 Also, without a new rule: `R1-no-injected-callbacks` went from 9 to 7 when `setTabSetResolver` (P9) and
-`setTabScopeResolver` (W3a) went.
+`setTabScopeResolver` (W3a) went; `R8-stores-do-not-import-stores` lost `session-store` → `sidebar-store` when
+the right sidebar's front workspace went (A4).
 
 **One exception** (accepted by the person 2026-12-06, the decision's follow-up section):
 `R12-no-front-tab-context` does not count `apps/desktop/src/features/layout/model/layout-migration.ts` when

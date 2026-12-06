@@ -57,12 +57,15 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
   ],
   "state": {
     "activeSessionByWorkspace": {},
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": null,
     },
     "hosts": {
       "local": {
@@ -275,6 +278,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
       "phase": "your-turn",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -322,7 +326,6 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [],
   "workspaceStatus": {
     "w1": "working",
@@ -347,12 +350,15 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -592,6 +598,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -645,7 +652,6 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -685,12 +691,15 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -957,6 +966,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -1010,7 +1020,6 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -1038,12 +1047,15 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -1412,6 +1424,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -1465,7 +1478,6 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -1511,12 +1523,15 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -1885,6 +1900,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -1943,7 +1959,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -1971,12 +1986,15 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -2345,6 +2363,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -2403,7 +2422,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -2431,12 +2449,15 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -2814,6 +2835,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -2872,7 +2894,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -2900,12 +2921,15 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -3287,6 +3311,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -3340,7 +3365,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -3381,12 +3405,15 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -3768,6 +3795,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -3826,7 +3854,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -3854,12 +3881,15 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -4241,6 +4271,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -4294,7 +4325,6 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -4335,12 +4365,15 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -4722,6 +4755,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -4775,7 +4809,6 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -4827,12 +4860,15 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -5220,6 +5256,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -5278,7 +5315,6 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -5314,12 +5350,15 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -5707,6 +5746,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -5760,7 +5800,6 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -5807,12 +5846,15 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -6206,6 +6248,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -6259,7 +6302,6 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -6287,12 +6329,15 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -6708,6 +6753,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -6766,7 +6812,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -6794,12 +6839,15 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -7215,6 +7263,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -7273,7 +7322,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -7301,12 +7349,15 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -7744,6 +7795,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -7802,7 +7854,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -7830,12 +7881,15 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -8301,6 +8355,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -8354,7 +8409,6 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -8406,12 +8460,15 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "w1": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
     },
     "hosts": {
       "local": {
@@ -8887,6 +8944,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -8940,7 +8998,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
@@ -8980,12 +9037,15 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -9472,6 +9532,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -9525,7 +9586,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -9563,12 +9623,15 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -10045,6 +10108,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -10098,7 +10162,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -10129,12 +10192,15 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -10621,6 +10687,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -10674,7 +10741,6 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -10705,12 +10771,15 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -11237,6 +11306,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -11290,7 +11360,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -11321,12 +11390,15 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -11863,6 +11935,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -11916,7 +11989,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -11954,12 +12026,15 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -12486,6 +12561,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -12539,7 +12615,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -12570,12 +12645,15 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -13114,6 +13192,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -13167,7 +13246,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -13198,12 +13276,15 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       "w3": "t3",
       "window": "t3",
     },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
     },
     "hosts": {
       "local": {
@@ -13781,6 +13862,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -13834,7 +13916,6 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
@@ -13866,12 +13947,15 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "w3": "t3",
       "window": "s4",
     },
-    "activeWorkspaceId": "w2",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "s4",
     },
     "hosts": {
       "local": {
@@ -14451,6 +14535,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -14504,7 +14589,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       ],
     },
   ],
-  "sidebarWorkspaceId": "w2",
   "unread": [
     "s1",
     "s2",
@@ -14536,12 +14620,15 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "w3": "t3",
       "window": "s4",
     },
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
     },
     "hosts": {
       "local": {
@@ -15100,6 +15187,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -15151,7 +15239,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
@@ -15181,12 +15268,15 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "w3": "t3",
       "window": "s4",
     },
-    "activeWorkspaceId": null,
     "dashboardOpen": true,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
     },
     "hosts": {
       "local": {
@@ -15745,6 +15835,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -15796,7 +15887,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
@@ -15826,12 +15916,15 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "w3": "t3",
       "window": "s4",
     },
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
     },
     "hosts": {
       "local": {
@@ -16390,6 +16483,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -16441,7 +16535,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
@@ -16471,12 +16564,15 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       "w3": "t3",
       "window": "s4",
     },
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
     },
     "hosts": {
       "local": {
@@ -17050,6 +17146,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -17101,7 +17198,6 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",

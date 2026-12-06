@@ -35,21 +35,24 @@ exports[`panes baseline 01 connect this computer: one pane: 01 connect 1`] = `
   ],
   "readers": {
     "activeSessionByWorkspace": {},
-    "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
+    "frontTab": {
+      "folderId": null,
+      "tabId": null,
+    },
     "openPanes": {
       "focused": "none",
       "open": [
         "none",
       ],
     },
+    "placeForNew": null,
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": null,
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -163,21 +166,24 @@ exports[`panes baseline 02 open an app thread from the sidebar: the pane takes a
       "w1": "s1",
       "window": "s1",
     },
-    "activeWorkspaceId": "w1",
     "focusedWorkspaceId": "w1",
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s1",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
         "local:p1",
       ],
     },
+    "placeForNew": "w1",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w1",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -244,21 +250,24 @@ exports[`panes baseline 03 open a docs thread: the focused pane opens docs, the 
       "w3": "s3",
       "window": "s3",
     },
-    "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "s3",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w3",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -337,21 +346,24 @@ exports[`panes baseline 04 open the app thread again: its open tab comes to the 
       "w3": "s3",
       "window": "s1",
     },
-    "activeWorkspaceId": "w1",
-    "focusedWorkspaceId": "w1",
+    "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s1",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w1",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -464,21 +476,24 @@ exports[`panes baseline 05 split the docs thread to the right: the new pane take
       "w3": "s3",
       "window": "s1",
     },
-    "activeWorkspaceId": "w1",
-    "focusedWorkspaceId": "w1",
+    "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s1",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w1",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -583,21 +598,24 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
       "w3": "t1",
       "window": "t1",
     },
-    "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t1",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w3",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -743,21 +761,24 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
       "w9": "t2",
       "window": "t2",
     },
-    "activeWorkspaceId": "w9",
-    "focusedWorkspaceId": "w9",
+    "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w9",
+      "tabId": "t2",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w9",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -939,21 +960,24 @@ exports[`panes baseline 08 a browser tab in front changes nothing about the pane
       "w9": "t2",
       "window": "browser:<uuid:2>",
     },
-    "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "browser:<uuid:2>",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w3",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -1069,8 +1093,11 @@ exports[`panes baseline 09 open a quick thread: the focused pane opens No projec
       "window": "s6",
       "wq": "s6",
     },
-    "activeWorkspaceId": "wq",
-    "focusedWorkspaceId": "wq",
+    "focusedWorkspaceId": null,
+    "frontTab": {
+      "folderId": "wq",
+      "tabId": "s6",
+    },
     "openPanes": {
       "focused": "none",
       "open": [
@@ -1078,13 +1105,13 @@ exports[`panes baseline 09 open a quick thread: the focused pane opens No projec
         "none",
       ],
     },
+    "placeForNew": null,
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "wq",
     "startTab": {
       "open": false,
       "workspaceId": null,
@@ -1204,8 +1231,11 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "window": "start",
       "wq": "s6",
     },
-    "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
+    "frontTab": {
+      "folderId": null,
+      "tabId": "start",
+    },
     "openPanes": {
       "focused": "none",
       "open": [
@@ -1213,13 +1243,13 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         "none",
       ],
     },
+    "placeForNew": null,
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w3",
     "startTab": {
       "open": true,
       "workspaceId": "w3",
@@ -1351,8 +1381,11 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "window": "start",
       "wq": "s6",
     },
-    "activeWorkspaceId": null,
     "focusedWorkspaceId": null,
+    "frontTab": {
+      "folderId": null,
+      "tabId": "start",
+    },
     "openPanes": {
       "focused": "none",
       "open": [
@@ -1360,13 +1393,13 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         "none",
       ],
     },
+    "placeForNew": null,
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": null,
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -1494,8 +1527,11 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
       "window": "s2",
       "wq": "s6",
     },
-    "activeWorkspaceId": "w2",
     "focusedWorkspaceId": "w2",
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "s2",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
@@ -1503,13 +1539,13 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
         "local:p2",
       ],
     },
+    "placeForNew": "w2",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w2",
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -1641,8 +1677,11 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
       "window": "t3",
       "wq": "s6",
     },
-    "activeWorkspaceId": "w2",
     "focusedWorkspaceId": "w2",
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "t3",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
@@ -1650,13 +1689,13 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
         "local:p2",
       ],
     },
+    "placeForNew": "w2",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w2",
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -1832,8 +1871,11 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
       "window": "s2",
       "wq": "s6",
     },
-    "activeWorkspaceId": "w2",
     "focusedWorkspaceId": "w2",
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "s2",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
@@ -1841,13 +1883,13 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
         "local:p2",
       ],
     },
+    "placeForNew": "w2",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w2",
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -1978,8 +2020,11 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "window": "start",
       "wq": "s6",
     },
-    "activeWorkspaceId": null,
-    "focusedWorkspaceId": null,
+    "focusedWorkspaceId": "w1",
+    "frontTab": {
+      "folderId": null,
+      "tabId": "start",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
@@ -1987,13 +2032,13 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
         "local:p2",
       ],
     },
+    "placeForNew": "w1",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": null,
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -2071,14 +2116,18 @@ exports[`panes baseline 13 docs popped out into a window of its own: it leaves t
       "window": "start",
       "wq": "s6",
     },
-    "activeWorkspaceId": null,
-    "focusedWorkspaceId": null,
+    "focusedWorkspaceId": "w1",
+    "frontTab": {
+      "folderId": null,
+      "tabId": "start",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
         "local:p1",
       ],
     },
+    "placeForNew": "w1",
     "poppedOut": [
       "w3",
     ],
@@ -2087,7 +2136,6 @@ exports[`panes baseline 13 docs popped out into a window of its own: it leaves t
       "w3": "w3",
       "w9": "window",
     },
-    "sidebarWorkspaceId": null,
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -2174,21 +2222,24 @@ exports[`panes baseline 13 docs popped out into a window of its own: it leaves t
       "window": "start",
       "wq": "s6",
     },
-    "activeWorkspaceId": null,
-    "focusedWorkspaceId": null,
+    "focusedWorkspaceId": "w1",
+    "frontTab": {
+      "folderId": null,
+      "tabId": "start",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
         "local:p1",
       ],
     },
+    "placeForNew": "w1",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": null,
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -2314,8 +2365,11 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
       "window": "s8",
       "wq": "s6",
     },
-    "activeWorkspaceId": "w3",
     "focusedWorkspaceId": "w3",
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "s8",
+    },
     "openPanes": {
       "focused": "local:p2",
       "open": [
@@ -2323,13 +2377,13 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
         "local:p2",
       ],
     },
+    "placeForNew": "w3",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w3",
     "startTab": {
       "open": true,
       "workspaceId": null,
@@ -2459,8 +2513,11 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
       "window": "t4",
       "wq": "s6",
     },
-    "activeWorkspaceId": "w1",
     "focusedWorkspaceId": "w1",
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "t4",
+    },
     "openPanes": {
       "focused": "local:p1",
       "open": [
@@ -2468,13 +2525,13 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
         "local:p2",
       ],
     },
+    "placeForNew": "w1",
     "poppedOut": [],
     "scopes": {
       "w1": "window",
       "w3": "window",
       "w9": "window",
     },
-    "sidebarWorkspaceId": "w1",
     "startTab": {
       "open": true,
       "workspaceId": null,

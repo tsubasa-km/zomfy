@@ -22,7 +22,7 @@ import { SetupChecklistSidebarEntry } from './SetupChecklistSidebarEntry'
 import { HideSidebarMenu } from './sidebar-nav-controls'
 import { phaseOf } from '@/lib/turn-phase'
 import { t } from '@/i18n/i18n'
-import { frontTabOf } from '@/lib/front-tab-of'
+import { useFrontTabId } from '@/lib/front-tab'
 
 // Orca's SidebarNav (sidebar/SidebarNav.tsx, SidebarTaskNavButton, AgentDashboardSidebarEntry): the
 // rows above the workspace list. Optional rows hide from their context menu or Settings › Appearance.
@@ -214,10 +214,7 @@ export const SidebarNav = memo(function SidebarNav() {
   const automationsOpen = useAutomationState((s) => s.pageOpen)
   const dashboardOpen = useStore((s) => s.dashboardOpen)
   const showNewChat = useSetting('showNewChatButton')
-  const quickStartShown = useStore((s) => {
-    const front = frontTabOf(s)
-    return front.folderId === null && front.tabId === START_TAB && !s.dashboardOpen
-  })
+  const quickStartShown = useFrontTabId() === START_TAB && !dashboardOpen
   const boardOpen = useSidebarStore((s) => s.boardOpen)
   const tasksOpen = useTasks((s) => s.open)
   const pages = {

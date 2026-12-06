@@ -15,7 +15,6 @@ import {
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
 import { openWorkflows } from '@/stores/workflows-store'
-import { getSidebarState, useSidebarStore } from '@/stores/sidebar-store'
 import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import {
@@ -202,12 +201,8 @@ const listeners = new Set<() => void>()
 let batchDepth = 0
 let batchDirty = false
 
-/** The last workspace in front, which the right sidebar keeps showing while none is (sidebarWorkspaceId). */
-let lastActiveWorkspaceId: string | null = null
-
 function set(next: StoreState): void {
   state = placeInColumns(next, state)
-  if (state.activeWorkspaceId) lastActiveWorkspaceId = state.activeWorkspaceId
   if (batchDepth > 0) {
     batchDirty = true
     return
@@ -423,9 +418,9 @@ function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string):
   const activeSessionByWorkspace = { ...s.activeSessionByWorkspace }
   if (workspaceId) activeSessionByWorkspace[workspaceId] = tabId
   if (WINDOW_ID) activeSessionByWorkspace[WINDOW_ID] = tabId
-  if (WINDOW_ROLE !== 'main' || (workspaceId && !inWindowTabs(workspaceId, s))) return { ...s, activeSessionByWorkspace }
-  activeSessionByWorkspace[WINDOW_TABS] = tabId
-  return { ...s, activeSessionByWorkspace, activeWorkspaceId: workspaceId }
+  // Among the main window's tabs, also the window's own front tab; the window keeps no front workspace (plan leaf A4).
+  if (WINDOW_ROLE === 'main' && (!workspaceId || inWindowTabs(workspaceId, s))) activeSessionByWorkspace[WINDOW_TABS] = tabId
+  return { ...s, activeSessionByWorkspace }
 }
 
 /** Shows the "New thread" tab in front; with `workspaceId`, its chat starts in that workspace. */
@@ -704,51 +699,18 @@ export function focusedPaneSidebarKey(): string {
   return paneSidebarKey(scope, layoutFor(scope).focusedGroupId)
 }
 
-/** Where the "New thread" tab's chat starts: the workspace it was opened from, else the main checkout of the project picked there. */
-function startTabWorkspaceId(s: StoreState, startProject: string | null, live: (id: string | null) => id is string): string | null {
-  if (live(s.startTab.workspaceId)) return s.startTab.workspaceId
-  const folder = allWorkspaces(s).find((w) => w.isPrimary && `${w.hostId}:${w.projectId}` === startProject)?.id ?? null
-  return live(folder) ? folder : null
-}
-
-function liveInWindow(s: StoreState): (id: string | null) => id is string {
-  return (id): id is string => id !== null && inWindowTabs(id, s) && allWorkspaces(s).some((w) => w.id === id)
-}
-
 /**
- * The workspace the right sidebar shows: the one in front. With the "New thread" tab in front, the
- * one its chat starts in (startTabWorkspaceId), else none, for a quick thread has no project yet.
- * With no tab in front at all, the one last in front, so closing the last tab does not take it away.
+ * The workspace a pane's sidebar shows outside the project panes: a pop-out window's (the old way, until
+ * plan leaf W5) or the floating panel's tabs are one workspace's. A project pane's sidebar shows its tools'
+ * folder (components/tab-layout/PaneContext).
  */
-export function sidebarWorkspaceId(s: StoreState = state, startProject: string | null = getSidebarState().startProject): string | null {
-  const live = liveInWindow(s)
-  if (live(s.activeWorkspaceId)) return s.activeWorkspaceId
-  if (s.startTab.open && s.activeSessionByWorkspace[WINDOW_TABS] === START_TAB) return startTabWorkspaceId(s, startProject, live)
-  return live(lastActiveWorkspaceId) ? lastActiveWorkspaceId : null
-}
-
-/**
- * The workspace one pane's sidebar shows. A pop-out window's or the floating panel's tabs are one
- * workspace's. Among the window's, the workspace of the pane's front tab (`front`: its workspace,
- * 'start' for the "New thread" tab, null for no tab); with none in front, sidebarWorkspaceId's.
- */
-export function paneSidebarWorkspaceId(
-  scope: string,
-  front: string | 'start' | null,
-  s: StoreState = state,
-  startProject: string | null = getSidebarState().startProject
-): string | null {
-  if (scope !== WINDOW_TABS) return allWorkspaces(s).some((w) => w.id === scope) ? scope : null
-  const live = liveInWindow(s)
-  if (front === 'start') return startTabWorkspaceId(s, startProject, live)
-  if (front !== null) return live(front) ? front : null
-  return sidebarWorkspaceId(s, startProject)
+export function paneSidebarWorkspaceId(scope: string, s: StoreState = state): string | null {
+  return allWorkspaces(s).some((w) => w.id === scope) ? scope : null
 }
 
 /** paneSidebarWorkspaceId as a hook: a string, so the pane redraws only when it changes. */
-export function usePaneSidebarWorkspaceId(scope: string, front: string | 'start' | null): string | null {
-  const startProject = useSidebarStore((s) => (front === 'start' || front === null ? s.startProject : null))
-  return useStore((s) => paneSidebarWorkspaceId(scope, front, s, startProject))
+export function usePaneSidebarWorkspaceId(scope: string): string | null {
+  return useStore((s) => paneSidebarWorkspaceId(scope, s))
 }
 
 /** The focused pane's sidebar on `tab`, or closed when it already shows that (or, without `tab`, anything). */

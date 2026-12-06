@@ -155,7 +155,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // The pane's own right sidebar, on the pane's workspace.
   const scope = layoutKeyOf(workspaceId)
   const sidebarKey = paneSidebarKey(scope, groupId)
-  const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope, holdsProjectPanes(scope) ? context : null)
+  const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope)
   const sidebarWorkspace = holdsProjectPanes(scope) ? context : ownSidebarWorkspace
   const showSidebar = sidebar && sidebarWorkspace !== null
 

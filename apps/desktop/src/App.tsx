@@ -54,7 +54,7 @@ import { installWorkflowsCommands } from '@/lib/workflows-entry'
 import { installProjectGridPreview, ProjectGridPreview, useProjectGridPreview } from '@/components/layout-preview/ProjectGridPreview'
 import { installUiZoom } from '@/lib/ui-zoom'
 import '@/assets/main.css'
-import { frontTabOf } from '@/lib/front-tab-of'
+import { useFrontTab } from '@/lib/front-tab'
 
 installTheme()
 installUiZoom()
@@ -78,10 +78,8 @@ installProjectGridPreview()
  * would render again with it.
  */
 function LeavePagesForFrontChat({ open }: { open: boolean }) {
-  const front = useStore((s) => {
-    const { folderId, tabId } = frontTabOf(s)
-    return folderId ? `${folderId}:${tabId ?? ''}` : ''
-  })
+  const { folderId, tabId } = useFrontTab()
+  const front = folderId ? `${folderId}:${tabId ?? ''}` : ''
   const frontBefore = useRef(front)
   useEffect(() => {
     if (frontBefore.current === front) return

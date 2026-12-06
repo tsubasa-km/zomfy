@@ -56,6 +56,7 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 const dc = await import('../../src/daemon-connection')
 const actions = await import('../../src/app/thread-actions')
 const ss = await import('../../src/session-store')
+const front = await import('../../src/lib/front-tab')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
@@ -197,7 +198,7 @@ function storeState() {
     ),
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
-    activeWorkspaceId: s.activeWorkspaceId,
+    frontTab: front.frontTab(),
     activeSessionByWorkspace: s.activeSessionByWorkspace,
     unread: s.unread,
     rememberedHosts: s.rememberedHosts,
@@ -244,7 +245,7 @@ function selectors() {
         Object.entries(layout.layouts).map(([scope, l]) => [scope, { focusedGroupId: l.focusedGroupId, active: Object.fromEntries(Object.entries(l.groups).map(([g, group]) => [g, group.activeTabId])) }])
       )
     },
-    sidebarWorkspaceId: ss.sidebarWorkspaceId(),
+    placeForNew: front.placeForNew(),
     floatingWorkspaceId: ss.floatingWorkspaceId(),
     projects: ss.allProjects().map((p) => `${p.hostId}:${p.id}`),
     workspaces,

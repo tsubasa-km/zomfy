@@ -217,7 +217,7 @@ of three things by it:
 | `app/pane-projects.ts:151` | a pop-out window's folder for the keyboard | B | W4 |
 | `components/WorkspaceWindow.tsx:61` | a pop-out window puts its folder in front | B | W4 |
 | `components/pane-drop.ts:39` | the target of the old pane tree's drop (`paneTree`, `columns`) | B | W3b |
-| `components/tab-layout/workspace-tab-model.ts:238` | the writer's guard (a window with no tab has no front workspace) | B | A4 |
+| `components/tab-layout/workspace-tab-model.ts:238` | the writer's guard (a window with no tab has no front workspace) | B | A4 (done: the guard reads the window's own front tab) |
 | session-store (43 reads) | writing it (`withTabFocus`, `selectTab`, `setActiveWorkspace`), the old pane tree (`openPaneColumn`, `placeInColumns`, `placePaneBeside`, `swapPanePlaces`, `currentPanes`, `setPoppedOut`), hosts coming and going (`updateHarnessState`, `removeHostEntry`, `restoredHosts`), the sidebar's workspace (`sidebarWorkspaceId`), saving it (`publish`) | B | A4, W3b |
 
 A reader in group S may differ from `useFrontTab()` in one corner today: with no tab in front, the

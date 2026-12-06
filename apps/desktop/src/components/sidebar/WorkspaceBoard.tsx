@@ -26,8 +26,7 @@ import type { WorktreeStatus } from '@/lib/worktree-status'
 import { cn } from '@/lib/utils'
 import { keepTextUnselected } from '@/stores/list-selection'
 import { t } from '@/i18n/i18n'
-import { frontTabOf } from '@/lib/front-tab-of'
-import { frontTab } from '@/lib/front-tab'
+import { frontTab, useFrontTab } from '@/lib/front-tab'
 
 // Orca's WorkspaceKanbanDrawer: one lane per workspace status, cards dragged between lanes set the
 // status, and a search field narrows every lane. Shown in the main area instead of a drawer.
@@ -201,7 +200,7 @@ function BoardCard({
   const own = useThreadsInFolder(workspace.id)
   const summary = useSidebarStore((s) => s.summaries[workspace.id])
   const selected = useSidebarStore((s) => s.selection.includes(workspace.id))
-  const active = useStore((s) => frontTabOf(s).folderId === workspace.id)
+  const active = useFrontTab().folderId === workspace.id
   const mark = useSidebarStore((s) => (s.dropTarget?.id === `card:${workspace.id}` ? s.dropTarget.position : null))
   // A card over itself stops there: it neither reorders nor falls through to the lane.
   const dropRef = useSidebarDropTarget(

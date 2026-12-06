@@ -26,8 +26,7 @@ import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { placeForNewOf } from '@/lib/front-tab-of'
-import { placeForNew } from '@/lib/front-tab'
+import { placeForNew, usePlaceForNew } from '@/lib/front-tab'
 
 // Orca's Automations page (AutomationsPage.tsx, AutomationsListPanel, AutomationsDetailPane,
 // AutomationRunHistory): the list on the left, the selected automation and its runs on the right.
@@ -196,7 +195,7 @@ function AutomationDetail({
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const needsWorkspace = automation.trigger.kind !== 'schedule' && !automation.workspaceId
-  const activeWorkspace = useStore((s) => placeForNewOf(s))
+  const activeWorkspace = usePlaceForNew()
   const runTarget = needsWorkspace
     ? (allWorkspaces().find((w) => w.id === activeWorkspace && w.hostId === automation.hostId)?.id ?? null)
     : automation.workspaceId

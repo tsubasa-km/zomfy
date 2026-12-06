@@ -239,8 +239,8 @@ export function absoluteEditorPath(workspaceId: string, relative: string): strin
 export function syncWorkspaceFocus(workspaceId: string): void {
   const layout = layoutFor(layoutKeyOf(workspaceId))
   const active = layout.groups[layout.focusedGroupId]?.activeTabId ?? null
-  // A window left with no tab at all has no workspace in front either, and offers a new chat.
-  if (active || getState().activeWorkspaceId !== null) selectLayoutTab(active, workspaceId)
+  // A window left with no tab at all has none in front either, and offers a new chat.
+  if (active || getState().activeSessionByWorkspace[WINDOW_TABS]) selectLayoutTab(active, workspaceId)
 }
 
 /**

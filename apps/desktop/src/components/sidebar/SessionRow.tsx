@@ -25,7 +25,7 @@ import { ChatCardBody, ChatHoverDetails, type ChatCardInfo } from '@/components/
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import '@/components/native-chat/composer-waiting-glow.css'
 import { t } from '@/i18n/i18n'
-import { frontTabOf } from '@/lib/front-tab-of'
+import { useFrontTabId } from '@/lib/front-tab'
 import { closeChatTabs, deleteChats, openChatId, renderedChats } from './session-row-actions'
 
 const SCOPE = 'sidebar'
@@ -79,10 +79,9 @@ export const SessionRow = memo(function SessionRow({
 }) {
   const glowing = useWaitingGlow(Boolean(glow))
   const { folderId } = placeOfThread(session)
-  const open = useStore((s) => {
-    const front = frontTabOf(s)
-    return Boolean(showActive) && front.folderId === folderId && front.tabId === session.id
-  })
+  // A thread's tab id is the thread's: in front, it is this row's.
+  const frontId = useFrontTabId()
+  const open = Boolean(showActive) && frontId === session.id
   const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === folderId)?.name ?? '')
   // Most chats have no tab at any moment; clicking one opens it.
   const tabClosed = useTabLayout((s) => !s.open[session.id])
