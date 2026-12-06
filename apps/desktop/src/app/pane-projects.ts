@@ -13,7 +13,7 @@ import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Folder } from '@zomfy/protocol'
 import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/features/layout'
-import { leafGroupIds } from '@/features/layout'
+import { leafGroupIds, type SplitSide } from '@/features/layout'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
 
@@ -119,10 +119,23 @@ export function switchPaneProject(groupId: string, project: ProjectRef | null): 
  */
 export function splitPaneRight(groupId: string): void {
   const group = layoutFor(THIS_WINDOW).groups[groupId]
-  if (!group) return
-  const project = group.project ?? null
+  if (group) openProjectBeside(groupId, group.project ?? null, 'right')
+}
+
+/** A new pane of `project` on `side` of the pane `groupId`, bringing back the tabs the project remembers. */
+function openProjectBeside(groupId: string, project: ProjectRef | null, side: SplitSide): void {
   const back = takeRememberedTabs(project, same)
-  insertPane(THIS_WINDOW, groupId, 'right', { project, tabIds: back?.tabOrder ?? [], activeTabId: back?.activeTabId ?? null })
+  insertPane(THIS_WINDOW, groupId, side, { project, tabIds: back?.tabOrder ?? [], activeTabId: back?.activeTabId ?? null })
+}
+
+/**
+ * A project card dropped on a pane (docs/specs/project-drag-to-panes.md): on its middle or tab row (`side`
+ * null) the pane opens the project as its header menu does; on an edge a new pane of the project opens there.
+ * The pane's own project changes nothing.
+ */
+export function dropProjectOnPane(groupId: string, project: ProjectRef, side: SplitSide | null): void {
+  if (side === null) switchPaneProject(groupId, project)
+  else openProjectBeside(groupId, project, side)
 }
 
 /**

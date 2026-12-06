@@ -21,7 +21,8 @@ import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
 import { usePane } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
-import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, openProjectAt, splitTabTo } from './tab-group-commands'
+import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, splitTabTo } from './tab-group-commands'
+import { dropProjectOnPane } from '@/app/pane-projects'
 import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
@@ -224,8 +225,10 @@ export const TabGroupPane = memo(function TabGroupPane({
     accepts: (item) => droppedChat(item) !== null || droppedProject(item) !== null,
     over: (item, { point, element }) => {
       const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
-      setInsertionMark(target.kind === 'insert' ? target.mark : null)
-      setZone(target.kind === 'split' ? target.side : target.kind === 'move' ? 'center' : null)
+      // A project opens in the whole pane, from its tab row too: no place among the tabs is marked.
+      const project = droppedChat(item) === null
+      setInsertionMark(target.kind === 'insert' && !project ? target.mark : null)
+      setZone(target.kind === 'split' ? target.side : target.kind === 'move' || (project && target.kind === 'insert') ? 'center' : null)
     },
     leave: () => {
       setInsertionMark(null)
@@ -236,7 +239,7 @@ export const TabGroupPane = memo(function TabGroupPane({
       const session = droppedChat(item)
       const project = session ? null : droppedProject(item)
       if (session) openChatAt(layoutKey, session.id, target)
-      else if (project) openProjectAt(layoutKey, project, target)
+      else if (project) dropProjectOnPane(groupId, { hostId: project[0]!.hostId, projectId: project[0]!.projectId }, target.kind === 'split' ? target.side : null)
     }
   })
   const paneRef = useCallback(
