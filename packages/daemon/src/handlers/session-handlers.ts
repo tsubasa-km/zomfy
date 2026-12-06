@@ -235,7 +235,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       agentState: to === "claude" ? undefined : emptyAgentState(),
       handoffContext,
       promptSuggestion: null,
-      // A chat an older daemon named after its agent would now carry the wrong one.
+      // A saved chat still named after its agent would now carry the wrong one.
       ...(session.title === chatAgentLabel(from) ? { title: NEW_CHAT_TITLE } : {}),
       // Claude keeps the options it had in this chat; where it never answered, it starts on the defaults.
       ...(to === "claude" && !answered

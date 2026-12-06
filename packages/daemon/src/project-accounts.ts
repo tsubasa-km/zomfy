@@ -17,7 +17,7 @@ import type { WorkspaceManager } from './workspace-manager.ts'
 
 export async function inspectFolder(path: string): Promise<FolderInspection> {
   const exists = await stat(path).then((s) => s.isDirectory(), () => false)
-  if (!exists) return { path, exists: false, kind: null, remote: null, hasRemote: false }
+  if (!exists) return { path, exists: false, kind: null, remote: null, hasRemote: false, nestedRepos: [] }
   const nestedRepos = await findNestedRepos(path).catch(() => [] as string[])
   if (!(await isGitRepository(path))) return { path, exists: true, kind: 'folder', remote: null, hasRemote: false, nestedRepos }
   // A folder just given a remote must not read as the remote-less one an earlier look cached.

@@ -20,7 +20,7 @@ export function WorktreeCleanupRows({ hostId }: { hostId: string }) {
   const [lastRun, setLastRun] = useState<CleanupRun | null>(null)
 
   useEffect(() => {
-    // An older daemon has no cleanup: nothing is shown under the rows.
+    // A host that could not be asked shows nothing under the rows.
     void harnessRequest(HARNESS_METHODS.cleanupLastRun, {}, hostId).then(setLastRun, () => undefined)
   }, [hostId])
 

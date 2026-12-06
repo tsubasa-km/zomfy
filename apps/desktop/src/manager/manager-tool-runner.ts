@@ -48,8 +48,6 @@ export async function runManagerTool(params: ManagerCallParams): Promise<Manager
 }
 
 function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<unknown> | unknown {
-  // An older daemon (another host not yet upgraded) still names the ask tool ask_lead.
-  if ((tool as string) === 'ask_lead') return askRequester(callerSessionId, reqString(args, 'question'))
   switch (tool) {
     case 'list_hosts':
       return listHosts()

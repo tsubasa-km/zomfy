@@ -124,8 +124,6 @@ export const SHELL: Record<string, string> = {
 
   // components/editor/document-transfer.ts
   'Cancelled.': 'キャンセルしました。',
-  "This file's host runs an older daemon that only reads and writes UTF-8; update Zomfy there first.":
-    'このファイルのホストでは古いデーモンが動いていて、UTF-8 でしか読み書きできません。先にそのホストの Zomfy を更新してください。',
   'The file kept changing while it was being read; reload it.': '読み込み中にファイルが変更され続けました。再読み込みしてください。',
 
   // components/EditorTabViews.tsx
@@ -150,7 +148,6 @@ export const SHELL: Record<string, string> = {
 
   // components/FileEditorView.tsx
   Save: '保存',
-  'First 1 MB, read-only': '先頭 1 MB のみ・読み取り専用',
   'Discard unsaved changes and reload from disk?': '保存されていない変更を破棄して、ディスクから再読み込みしますか？',
   'Reload from Disk': 'ディスクから再読み込み',
   'Go to Line…': '指定行へ移動…',
@@ -1434,7 +1431,6 @@ export const SHELL: Record<string, string> = {
   'needs signing in again': '再サインインが必要',
   'Zomfy token': 'Zomfy のトークン',
   active: 'アクティブ',
-  "This host's Zomfy is too old to pick an account; update it to choose one.": 'このホストの Zomfy は古いため、アカウントを選べません。更新すると選べます。',
   'As {login} on {host}': '{host} では {login} として操作します',
   '{tool} is not installed on this host': 'このホストには {tool} がインストールされていません',
   'No {provider} account signed in on this host': 'このホストでサインインしている {provider} アカウントはありません',

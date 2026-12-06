@@ -65,7 +65,7 @@ export function HostingAccountField({
   readOnlyWhenSingle?: boolean
   disabled?: boolean
 }) {
-  const { accounts, unsupported, cli, reload } = useHostAccounts(hostId, remote !== null)
+  const { accounts, cli, reload } = useHostAccounts(hostId, remote !== null)
   const [adding, setAdding] = useState(false)
 
   if (!remote) {
@@ -78,7 +78,6 @@ export function HostingAccountField({
       </Select>
     )
   }
-  if (unsupported) return <p className={hint}>{t("This host's Zomfy is too old to pick an account; update it to choose one.")}</p>
 
   const forRemote = accountsForRemote(accounts ?? [], remote)
   const active = activeLogin(forRemote)

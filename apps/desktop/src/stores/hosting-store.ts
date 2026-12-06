@@ -166,7 +166,7 @@ export function useCardReviewSummaries(): void {
             cards[workspaceId] = review
           }
         } catch {
-          // An older daemon or a host without gh/glab: cards just show no review.
+          // A host without gh/glab, or one that went away: cards just show no review.
         }
       }
       if (!cancelled) store.update((s) => ({ ...s, cards }))

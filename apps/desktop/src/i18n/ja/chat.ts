@@ -22,7 +22,6 @@ export const CHAT: Record<string, string> = {
   "Couldn't save the setting": '設定を保存できませんでした',
 
   // chat-rename-archive.ts
-  "This chat's host runs an older daemon; update Zomfy there first.": 'このチャットのホストでは古いデーモンが動いています。先にそのホストの Zomfy を更新してください。',
   "Couldn't rename the chat": 'チャットの名前を変更できませんでした',
   "Couldn't archive the chat": 'チャットをアーカイブできませんでした',
   "Couldn't unarchive the chat": 'チャットのアーカイブを解除できませんでした',

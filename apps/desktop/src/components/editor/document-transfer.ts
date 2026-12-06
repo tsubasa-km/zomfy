@@ -1,8 +1,7 @@
 import { HARNESS_METHODS, type HarnessMethod, type HarnessRequests, type SavedFile, type TextEncoding } from '@zomfy/protocol'
 
-// Moving a document's text between the window and its host in pieces, and falling back to the
-// whole-file calls of a host whose daemon predates them. Free of the app's own modules, so it runs
-// against any `request` function.
+// Moving a document's text between the window and its host in pieces. Free of the app's own modules,
+// so it runs against any `request` function.
 
 export type DocumentRequest = <M extends HarnessMethod>(method: M, params: HarnessRequests[M]['params']) => Promise<HarnessRequests[M]['result']>
 
@@ -21,14 +20,9 @@ export interface OpenedDocument {
   size: number
   /** Bytes that are not valid in the encoding were read as U+FFFD. */
   malformed: boolean
-  /** An older host gave only the file's first part. */
-  truncated: boolean
-  /** The host's daemon predates encodings and pieces: UTF-8, whole files, 1 MB at most. */
-  legacy: boolean
 }
 
 export const TRANSFER_CANCELLED = 'Cancelled.'
-export const HOST_TOO_OLD = "This file's host runs an older daemon that only reads and writes UTF-8; update Zomfy there first."
 export const CHANGED_WHILE_READING = 'The file kept changing while it was being read; reload it.'
 
 /** A failure whose message is one of the constants above (the UI translates those). */
@@ -36,11 +30,6 @@ export class DocumentTransferError extends Error {}
 
 /** Characters per piece of a save: a few hundred KB on the wire whatever the text. */
 export const SAVE_PIECE_CHARS = 256 * 1024
-
-/** A daemon from before a method answers JSON-RPC "method not found". */
-export function isUnsupported(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === -32601
-}
 
 function throwIfCancelled(signal: AbortSignal | undefined): void {
   if (signal?.aborted) throw new DocumentTransferError(TRANSFER_CANCELLED)
@@ -59,36 +48,13 @@ export async function readDocumentWith(
   }
 ): Promise<OpenedDocument> {
   for (let attempt = 0; attempt < 3; attempt++) {
-    let first
-    try {
-      first = await request(HARNESS_METHODS.fsReadText, {
-        workspaceId,
-        path,
-        offset: 0,
-        ...(options.encoding ? { encoding: options.encoding } : {})
-      })
-    } catch (error) {
-      if (!isUnsupported(error)) throw error
-      if (options.encoding && options.encoding !== 'utf8') throw new DocumentTransferError(HOST_TOO_OLD)
-      const whole = await request(HARNESS_METHODS.fsRead, { workspaceId, path })
-      return {
-        kind: whole.binary ? 'binary' : 'text',
-        content: whole.content,
-        format: { encoding: 'utf8', bom: false },
-        mtimeMs: whole.mtimeMs,
-        size: whole.content.length,
-        malformed: false,
-        truncated: whole.truncated,
-        legacy: true
-      }
-    }
-    const base = {
-      format: { encoding: first.encoding, bom: first.bom },
-      mtimeMs: first.mtimeMs,
-      size: first.size,
-      truncated: false,
-      legacy: false
-    }
+    const first = await request(HARNESS_METHODS.fsReadText, {
+      workspaceId,
+      path,
+      offset: 0,
+      ...(options.encoding ? { encoding: options.encoding } : {})
+    })
+    const base = { format: { encoding: first.encoding, bom: first.bom }, mtimeMs: first.mtimeMs, size: first.size }
     if (first.binary) return { ...base, kind: 'binary', content: '', malformed: false }
     if (first.size > options.maxEditableBytes) return { ...base, kind: 'large', content: '', malformed: first.malformed }
     const pieces = [first.content]
@@ -140,23 +106,15 @@ export async function writeDocumentWith(
   const pieces = piecesOf(source(), options.pieceChars ?? SAVE_PIECE_CHARS)
   const first = pieces.next()
   let next = first.done ? first : pieces.next()
-  let begun
-  try {
-    begun = await request(HARNESS_METHODS.fsWriteBegin, {
-      workspaceId,
-      path,
-      ...format,
-      ...expected,
-      content: first.done ? '' : first.value,
-      // A document of one piece is saved by this call alone.
-      commit: next.done === true
-    })
-  } catch (error) {
-    if (!isUnsupported(error)) throw error
-    if (format.encoding !== 'utf8' || format.bom) throw new DocumentTransferError(HOST_TOO_OLD)
-    const saved = await request(HARNESS_METHODS.fsWrite, { workspaceId, path, content: [...source()].join(''), ...expected })
-    return { mtimeMs: saved.mtimeMs, size: -1 }
-  }
+  const begun = await request(HARNESS_METHODS.fsWriteBegin, {
+    workspaceId,
+    path,
+    ...format,
+    ...expected,
+    content: first.done ? '' : first.value,
+    // A document of one piece is saved by this call alone.
+    commit: next.done === true
+  })
   if (begun.saved) return begun.saved
   const { writeId } = begun
   let sent = first.done ? 0 : first.value.length

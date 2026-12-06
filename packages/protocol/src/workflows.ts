@@ -445,9 +445,9 @@ export interface WorkflowRequests {
   /** The person's answer to a waiting run; "stop" in a limit stop ends it instead. */
   [WORKFLOW_METHODS.workflowRunAnswer]: { params: { runId: string; text: string }; result: WorkflowRun }
   [WORKFLOW_METHODS.workflowRunStop]: { params: { runId: string }; result: WorkflowRun }
-  /** Picks a stopped or failed run up again at the step it ended on (runResumable); newer daemons only. */
+  /** Picks a stopped or failed run up again at the step it ended on (runResumable). */
   [WORKFLOW_METHODS.workflowRunResume]: { params: { runId: string }; result: WorkflowRun }
-  /** Every project's runs that were interrupted and can still be resumed, for a window to offer; newer daemons only. */
+  /** Every project's runs that were interrupted and can still be resumed, for a window to offer. */
   [WORKFLOW_METHODS.workflowRunsInterrupted]: { params: Record<string, never>; result: WorkflowRun[] }
   /** Merges a finished run's worktree branch into the project's main checkout (a merge commit). */
   [WORKFLOW_METHODS.workflowRunMerge]: { params: { runId: string }; result: WorkflowRun }

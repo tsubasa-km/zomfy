@@ -2,7 +2,7 @@ import { BOT_NOTIFICATIONS, type Bot, type BotAccessRequest, type BotChatFrom, t
 // The bots state as pure functions, for the bots store and its tests (docs/specs/bots/desktop.md).
 
 export interface BotsState {
-  /** null until the daemon has answered; an older daemon with no bots stays null. */
+  /** null until the daemon has answered. */
   bots: Bot[] | null
   connector: ConnectorStatus | null
   accessRequests: BotAccessRequest[]

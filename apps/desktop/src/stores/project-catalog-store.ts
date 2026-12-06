@@ -145,7 +145,7 @@ async function readRemote(location: ProjectLocation, path: string): Promise<void
     const remote = await harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path }, location.hostId as HostId)
     remotes.set(key, remote ? remoteKey(remote) : null)
   } catch {
-    // An older daemon or a host that went away: asked again on the next change.
+    // A host that went away: asked again on the next change.
   } finally {
     readingRemotes.delete(key)
   }

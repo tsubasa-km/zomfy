@@ -33,7 +33,7 @@ export function useWorkspaceSummaries(): void {
           const list = await harnessRequest(HARNESS_METHODS.workspaceSummaries, {}, host.id)
           if (!cancelled) setSummaries(ids, list)
         } catch {
-          // An older daemon without summaries, or one going away: the badges just stay empty.
+          // A host going away: the badges just stay empty.
         }
       }
     }
@@ -51,7 +51,7 @@ export function useWorkspaceSummaries(): void {
       if (document.visibilityState === 'hidden') return
       for (const host of Object.values(getState().hosts)) {
         if (host.connection.kind !== 'connected') continue
-        // An older daemon has no sizes: the cards just show none.
+        // A host that could not be asked: the cards just show none.
         await harnessRequest(HARNESS_METHODS.workspaceSizes, {}, host.id).then(setSizes, () => undefined)
       }
     }

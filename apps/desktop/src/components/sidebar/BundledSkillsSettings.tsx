@@ -19,7 +19,7 @@ export function BundledSkillsSettings({ project }: { project: HostedProject }) {
   useEffect(() => {
     setSkills(null)
     setError(null)
-    // An older daemon has no bundled skills: the section stays hidden.
+    // A host that could not be asked lists none: the section stays hidden.
     void harnessRequest(HARNESS_METHODS.bundledList, { projectId: project.id }, project.hostId).then(setSkills, () => setSkills([]))
   }, [project])
 
