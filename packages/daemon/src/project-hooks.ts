@@ -7,11 +7,9 @@ import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
 // Orca's orca.yaml `scripts.setup` / `scripts.archive` (src/main/hooks.ts, worktree-runner-script.ts).
-// zomfy.yaml is read first so a repo can carry harness-specific hooks next to Orca's; repos set up
-// before the rename may still carry the legacy name for it.
+// zomfy.yaml is read first so a repo can carry harness-specific hooks next to Orca's.
 
-const LEGACY_HOOK_FILE = 'acp-harness.yaml'
-const HOOK_FILES = ['zomfy.yaml', LEGACY_HOOK_FILE, 'orca.yaml']
+const HOOK_FILES = ['zomfy.yaml', 'orca.yaml']
 const ARCHIVE_TIMEOUT_MS = 120_000
 const SETUP_TIMEOUT_MS = 10 * 60_000
 
