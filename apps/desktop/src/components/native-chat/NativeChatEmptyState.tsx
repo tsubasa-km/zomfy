@@ -65,13 +65,13 @@ export function NativeChatEmptyState({ session }: { session: ThreadRecord }) {
           </div>
           <ul className="scrollbar-sleek max-h-72 overflow-y-auto">
             {others.slice(0, 30).map((c) => (
-              <li key={c.claudeSessionId}>
+              <li key={c.conversationId}>
                 <button
                   type="button"
-                  data-claude-session={c.claudeSessionId}
+                  data-claude-session={c.conversationId}
                   onClick={() =>
                     // Into the workspace of its own folder, running there: the daemon places it.
-                    void importThread(hostId, { agent: 'claude', conversationId: c.conversationId ?? c.claudeSessionId }).then(showThread)
+                    void importThread(hostId, { agent: 'claude', conversationId: c.conversationId }).then(showThread)
                   }
                   className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-chat-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >

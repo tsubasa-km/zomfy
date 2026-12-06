@@ -5,7 +5,7 @@
 /** Name agents see the tools under (`mcp__harness__list_sessions` in Claude). */
 export const MANAGER_MCP_SERVER_NAME = 'harness'
 
-/** Set in `clientCapabilities._meta` by windows that run manager calls; older windows lack it. */
+/** Set in `clientCapabilities._meta` by windows that run manager calls (not by the phone app). */
 export const MANAGER_ROUTING_CAPABILITY = 'harness/managerRouting'
 
 export const MANAGER_METHODS = {
@@ -30,7 +30,7 @@ export interface ManagerRequests {
   [MANAGER_METHODS.managerCall]: { params: ManagerCallParams; result: ManagerCallResult }
 }
 
-/** 'manager': across every project. 'lead' is kept only for chats older daemons made; it now means nothing. */
+/** 'manager': across every project. 'lead' is kept only for saved chats that still carry it; it now means nothing. */
 export type SessionRole = 'manager' | 'lead'
 
 /** What a session reads as across hosts: `unverifiable` when its host is out of contact. */

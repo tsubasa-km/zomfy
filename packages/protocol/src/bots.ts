@@ -34,7 +34,7 @@ export interface Bot {
   createdAt: number
   /**
    * The deployment's default bot: it takes a source message that names no bot by handle. At most
-   * one bot is the default; absent from older daemons.
+   * one bot is the default; absent on the others.
    */
   isDefault?: boolean
   /**
@@ -73,7 +73,7 @@ export interface ConnectorStatus {
   error: string | null
   /**
    * The relay's features served now (`phone`, `discord`, … `webhooks`), from its `/health`
-   * (docs/specs/relay-settings.md). Absent on older daemons and relays.
+   * (docs/specs/relay-settings.md). Absent until the relay's health was read.
    */
   features?: string[]
   /** For a wanted source, the names of the secrets the relay still lacks; names only. */

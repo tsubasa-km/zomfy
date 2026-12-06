@@ -120,6 +120,8 @@ const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo
   createdAt: T0 - 10_000 + Number(id.slice(1)) * 100,
   turnStartedAt: null,
   lastActivityAt: T0 - 5_000 + Number(id.slice(1)) * 100,
+  // Its last turn ended then and handed it to the person, as the daemon states.
+  yourTurnSince: T0 - 5_000 + Number(id.slice(1)) * 100,
   agent: 'claude',
   ...extra
 })

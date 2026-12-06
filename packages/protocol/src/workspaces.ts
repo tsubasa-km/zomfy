@@ -181,8 +181,7 @@ export interface HarnessState {
   projects: Project[]
   workspaces: Workspace[]
   floatingWorkspaceId: string
-  /** Optional so an older daemon's state still parses. */
-  projectGroups?: ProjectGroup[]
+  projectGroups: ProjectGroup[]
 }
 
 export interface CreateWorkspaceParams {
@@ -219,8 +218,8 @@ export interface RemoveWorkspaceParams {
 export interface BranchList {
   current: string | null
   branches: string[]
-  /** Remote-tracking branches (`origin/main`); optional for older daemons. */
-  remoteBranches?: string[]
+  /** Remote-tracking branches (`origin/main`). */
+  remoteBranches: string[]
   /** What an unspecified base resolves to. */
   defaultBaseRef?: string
   /** Local branches already checked out in a worktree, which cannot be checked out again. */
@@ -400,7 +399,7 @@ export interface WorkspaceRequests {
    * `requireGit` (Orca's NonGitFolderDialog): a folder outside git fails with NOT_A_GIT_REPOSITORY
    * so the client can confirm first. Without it, such a folder is added as a folder project.
    */
-  /** `displayName` is set on a project this adds, not on one already added; older daemons ignore it. */
+  /** `displayName` is set on a project this adds, not on one already added. */
   [WORKSPACE_METHODS.projectAdd]: {
     params: { path: string; requireGit?: boolean; hostingAccount?: HostingAccountRef; displayName?: string; repos?: string[] }
     result: Project
@@ -421,9 +420,9 @@ export interface WorkspaceRequests {
   [WORKSPACE_METHODS.projectRelocate]: { params: { projectId: string; path: string }; result: { project: Project; waiting: number } }
   [WORKSPACE_METHODS.projectsReorder]: { params: { projectIds: string[] }; result: Record<string, never> }
   [WORKSPACE_METHODS.projectHooks]: { params: { projectId: string }; result: ProjectHookInfo }
-  /** Without `parentPath`, the host's ProjectCreationDefaults apply (an older daemon requires it). */
+  /** Without `parentPath`, the host's ProjectCreationDefaults apply. */
   [WORKSPACE_METHODS.projectClone]: {
-    /** `name` is the folder the clone makes; `displayName` the project's (older daemons ignore it). */
+    /** `name` is the folder the clone makes; `displayName` the project's. */
     params: { url: string; parentPath?: string; name?: string; hostingAccount?: HostingAccountRef; displayName?: string }
     result: Project
   }

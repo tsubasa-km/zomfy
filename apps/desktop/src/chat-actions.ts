@@ -331,8 +331,7 @@ export async function importThread(
   const { agent, conversationId } = conversation
   const info = await harnessRequest(
     HARNESS_METHODS.sessionResume,
-    // A daemon that predates thread import reads only the workspace and Claude's own parameter.
-    { ...(workspaceId ? { workspaceId } : {}), agent, conversationId, ...(agent === 'claude' ? { claudeSessionId: conversationId } : {}) },
+    { ...(workspaceId ? { workspaceId } : {}), agent, conversationId },
     hostId
   )
   const record = threadOfInfo(hostId, info)

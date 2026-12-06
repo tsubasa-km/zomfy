@@ -29,7 +29,7 @@ const state: HarnessState = {
   host: { id: 'local', label: 'Desk', platform: 'win32' },
   projects: [{ id: 'p1', name: 'zomfy', path: '/zomfy', kind: 'git' }],
   workspaces: [ws('main', 'p1', true), ws('wt-empty', 'p1'), ws('wt', 'p1'), ws('float', null)],
-  floatingWorkspaceId: 'float'
+  floatingWorkspaceId: 'float', projectGroups: []
 }
 
 describe('host tree', () => {

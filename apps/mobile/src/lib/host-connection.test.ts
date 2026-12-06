@@ -15,7 +15,7 @@ const harness: HarnessState = {
   host: { id: 'local', label: 'Desk', platform: 'win32' },
   projects: [],
   workspaces: [],
-  floatingWorkspaceId: 'float'
+  floatingWorkspaceId: 'float', projectGroups: []
 }
 const session = (id: string, status: SessionInfo['status'] = 'idle'): SessionInfo => ({
   id,

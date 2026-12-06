@@ -152,7 +152,6 @@ export async function pastConversations(deps: Deps, p: Params<'_harness/sessions
           return {
             agent,
             conversationId: c.conversationId,
-            claudeSessionId: c.conversationId,
             title: c.title,
             lastModified: c.lastModified,
             gitBranch: c.gitBranch,
@@ -180,9 +179,8 @@ export function importConversation(deps: Deps, p: Params<'_harness/sessions/resu
 
 async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Promise<SessionRecord> {
   const { sessions, workspaces, workspaceRoot } = deps
-  const agent = p.agent ?? 'claude'
-  if (!isChatAgentId(agent)) throw new Error(`Unknown agent ${String(p.agent)}`)
-  const conversationId = p.conversationId ?? p.claudeSessionId
+  const { agent, conversationId } = p
+  if (!isChatAgentId(agent)) throw new Error(`Unknown agent ${String(agent)}`)
   if (!conversationId) throw new Error('Name the conversation to import')
   const existing = shownBy(sessions.all(), agent, conversationId)
   if (existing) return existing
@@ -225,10 +223,10 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
     title: conversation.title.slice(0, TITLE_CHARS),
     lastActivityAt: conversation.lastModified || Date.now(),
     importedFrom: { agent, conversationId },
+    agent,
     ...(agent === 'claude'
       ? { claudeSessionId: resumes ? conversationId : null }
       : {
-          agent,
           // Its server starts with the first message, as after a daemon restart: an import of many starts none.
           agentState: { phase: 'ready', error: null, options: [], commands: [] },
           ...(resumes ? { agentSessionIds: { [agent]: conversationId } } : {})

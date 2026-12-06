@@ -239,7 +239,7 @@ export class WorkspaceManager {
 
   async listBranches(projectId: string): Promise<BranchList> {
     const project = this.requireProject(projectId)
-    if (project.kind !== 'git') return { current: null, branches: [] }
+    if (project.kind !== 'git') return { current: null, branches: [], remoteBranches: [] }
     const remotes = await git(project.path, ['for-each-ref', '--format=%(refname:short)', 'refs/remotes'], {
       quiet: true
     }).catch(() => '')

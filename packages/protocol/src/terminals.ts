@@ -17,8 +17,7 @@ export interface TerminalInfo {
   title: string
   /** Shell program the terminal was started with. */
   shell: string
-  /** Optional so older daemons stay readable. */
-  shellId?: string
+  shellId: string
   shellKind?: TerminalShellKind
   /** Follows OSC 7 when the shell reports directory changes. */
   cwd: string

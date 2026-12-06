@@ -32,7 +32,7 @@ export const NEW_CHAT_TITLE = 'New thread'
 /** The same, from daemons that still called a thread a chat. */
 export const LEGACY_NEW_CHAT_TITLE = 'New chat'
 
-/** Whether a chat still has the name it was created with; older daemons named a new chat after its agent. */
+/** Whether a chat still has the name it was created with (saved chats may still carry their agent's name). */
 export function isUntitledChat(title: string): boolean {
   return title === NEW_CHAT_TITLE || title === LEGACY_NEW_CHAT_TITLE || CHAT_AGENT_IDS.some((id) => chatAgentLabel(id) === title)
 }
@@ -64,7 +64,7 @@ export interface ChatAgentInfo {
   consent?: boolean
   /** Present when this daemon supports selecting how Codex connects. */
   codexConnection?: CodexConnection
-  /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). Absent on older daemons. */
+  /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
 }
 
