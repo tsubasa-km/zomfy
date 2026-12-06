@@ -37,7 +37,7 @@ export function newWindowForSidebarItem(
     if (shown) return { workspaceId: placeOfThread(shown).folderId, sessionId: shown.id }
   }
   if (item.kind === 'workspace') return workspaces.some((w) => w.id === item.id) ? { workspaceId: item.id } : null
-  const latest = latestProjectThread(sessions, workspaces, [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])])
+  const latest = latestProjectThread(sessions, [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])])
   if (latest) return { workspaceId: placeOfThread(latest).folderId, sessionId: latest.id }
   // A project with no thread yet: its main checkout.
   const primary = workspaces.find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)

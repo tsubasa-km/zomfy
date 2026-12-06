@@ -95,7 +95,8 @@ export class SessionRegistry {
 
   async load(): Promise<void> {
     try {
-      const stored: (SessionRecord & { agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      // Saved before C1, a record may state no project yet (withProjectIds gives it its folder's, once).
+      const stored: (Omit<SessionRecord, 'projectId'> & { projectId?: string | null; agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
       // Records from before threads stated their project get their folder's, saved once, the old index kept.
       const { records: saved, migrated } = withProjectIds(stored, this.folders)
       if (migrated > 0) {

@@ -8,8 +8,10 @@ import { windowHolds } from '../src/lib/window-holds'
 import type { ProjectRef } from '@/features/projects'
 import { releasedOutside } from '../src/lib/pointer-drag'
 import type { ThreadRecord } from '@/features/threads'
+// The daemon states each thread's project: its folder's (C1).
+const projectOfFolder = (workspaceId: string) => ({ 'w-main': 'p1', 'w-feat': 'p1', 'w-empty': 'p2' } as Record<string, string>)[workspaceId] ?? null
 const session = (id: string, workspaceId: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
-  ({ id, workspaceId, hostId: 'local', title: id, status: 'idle', createdAt: 1, updatedAt: 1, ...extra }) as unknown as ThreadRecord
+  ({ id, workspaceId, projectId: projectOfFolder(workspaceId), hostId: 'local', title: id, status: 'idle', createdAt: 1, updatedAt: 1, ...extra }) as unknown as ThreadRecord
 
 const workspaces = [
   { id: 'w-main', hostId: 'local', projectId: 'p1', isPrimary: true },

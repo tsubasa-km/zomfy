@@ -37,15 +37,16 @@ describe('project and thread mentions', () => {
 })
 
 describe('the thread a dropped project opens', () => {
-  const s = (id: string, workspaceId: string, at: number, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the rule reads.
-    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId, items: [], loaded: true, ...extra }) as ThreadRecord
   const workspaces = [
     { id: 'main', hostId: 'local', projectId: 'p' },
     { id: 'tree', hostId: 'local', projectId: 'p' },
     { id: 'wsl-main', hostId: 'wsl:ubuntu', projectId: 'p2' },
     { id: 'other', hostId: 'local', projectId: 'q' }
   ]
+  // The daemon states each thread's project: its folder's (docs/refactor/plan/thread-place.md, C1).
+  const s = (id: string, workspaceId: string, at: number, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the rule reads.
+    ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, lastActivityAt: at, hostId: 'local', workspaceId, projectId: workspaces.find((w) => w.id === workspaceId)?.projectId ?? null, items: [], loaded: true, ...extra }) as ThreadRecord
 
   test('the most recent live top-level thread, across its worktrees and hosts', () => {
     const sessions = [
@@ -57,11 +58,11 @@ describe('the thread a dropped project opens', () => {
       s('helper', 'main', 70, { parentId: 'old' }),
       s('wsl', 'wsl-main', 8, { hostId: 'wsl:ubuntu' })
     ]
-    expect(latestProjectThread(sessions, workspaces, [{ hostId: 'local', projectId: 'p' }])?.id).toBe('tree')
-    expect(latestProjectThread(sessions, workspaces, [{ hostId: 'local', projectId: 'p' }, { hostId: 'wsl:ubuntu', projectId: 'p2' }])?.id).toBe('wsl')
+    expect(latestProjectThread(sessions, [{ hostId: 'local', projectId: 'p' }])?.id).toBe('tree')
+    expect(latestProjectThread(sessions, [{ hostId: 'local', projectId: 'p' }, { hostId: 'wsl:ubuntu', projectId: 'p2' }])?.id).toBe('wsl')
   })
 
   test('none when the project has no thread, so the New thread screen opens', () => {
-    expect(latestProjectThread([s('elsewhere', 'other', 1)], workspaces, [{ hostId: 'local', projectId: 'p' }])).toBeNull()
+    expect(latestProjectThread([s('elsewhere', 'other', 1)], [{ hostId: 'local', projectId: 'p' }])).toBeNull()
   })
 })

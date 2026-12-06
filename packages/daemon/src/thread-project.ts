@@ -28,13 +28,13 @@ export function projectOfFolder(folders: FolderProjects, workspaceId: string | n
  * the home folder can be a project's path, and the floating threads that run there are No project.
  * Records that already state one are kept as they are. `migrated` counts the records given one.
  */
-export function withProjectIds<T extends Pick<SessionInfo, 'workspaceId' | 'projectId'>>(
+export function withProjectIds<T extends Pick<SessionInfo, 'workspaceId'> & { projectId?: string | null }>(
   records: readonly T[],
   folders: FolderProjects
-): { records: T[]; migrated: number } {
+): { records: (T & { projectId: string | null })[]; migrated: number } {
   let migrated = 0
   const out = records.map((record) => {
-    if (record.projectId !== undefined) return record
+    if (record.projectId !== undefined) return record as T & { projectId: string | null }
     migrated++
     return { ...record, projectId: projectOfFolder(folders, record.workspaceId) }
   })

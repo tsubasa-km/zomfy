@@ -44,9 +44,9 @@ export interface SessionInfo {
   /**
    * The host project the thread belongs to (this host's own project id), null for No project (the
    * floating folder, a scratch folder, an outside ACP client's session). Set by the daemon wherever it
-   * sets the folder; absent from older daemons (docs/refactor/plan/thread-place.md, step E1).
+   * sets the folder (docs/refactor/plan/thread-place.md, C1).
    */
-  projectId?: string | null
+  projectId: string | null
   title: string
   status: SessionStatus
   createdAt: number

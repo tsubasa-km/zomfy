@@ -119,9 +119,12 @@ const wslHarness = {
   floatingWorkspaceId: null
 } as unknown as HarnessState
 
+// The daemon states each thread's project: its folder's (docs/refactor/plan/thread-place.md, C1).
+const FOLDER_PROJECT: Record<string, string | null> = { w1: 'p1', w2: 'p1', w3: 'p2', wq: null, w9: 'p9' }
 const session = (id: string, workspaceId: string, title: string): SessionInfo => ({
   id,
   workspaceId,
+  projectId: FOLDER_PROJECT[workspaceId] ?? null,
   cwd: `C:/src/${workspaceId}`,
   title,
   status: 'idle',

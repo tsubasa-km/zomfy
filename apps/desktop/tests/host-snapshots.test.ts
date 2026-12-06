@@ -20,9 +20,9 @@ describe('host snapshots', () => {
     expect(snapshots.sessionsSnapshot('local')).toEqual([chat])
     expect(JSON.parse(storage.get('zomfy.host-snapshots.v1')!)).toEqual({ local: harness })
     // Chats are written a second later, once for a burst of changes.
-    expect(storage.has('zomfy.session-snapshots.v1')).toBe(false)
+    expect(storage.has('zomfy.session-snapshots.v2')).toBe(false)
     await Bun.sleep(1100)
-    expect(JSON.parse(storage.get('zomfy.session-snapshots.v1')!)).toEqual({ local: [chat] })
+    expect(JSON.parse(storage.get('zomfy.session-snapshots.v2')!)).toEqual({ local: [chat] })
   })
 
   test('forget a removed host entirely', async () => {
@@ -32,6 +32,6 @@ describe('host snapshots', () => {
     snapshots.forgetHostSnapshot('ssh:box')
     expect(snapshots.hostSnapshot('ssh:box')).toBeNull()
     expect(snapshots.sessionsSnapshot('ssh:box')).toEqual([])
-    expect(JSON.parse(storage.get('zomfy.session-snapshots.v1')!)['ssh:box']).toBeUndefined()
+    expect(JSON.parse(storage.get('zomfy.session-snapshots.v2')!)['ssh:box']).toBeUndefined()
   })
 })

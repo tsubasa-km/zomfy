@@ -18,8 +18,8 @@ test('saved records without a project get their folder’s; those that state one
   const stated: Saved = { id: 'b', workspaceId: 'main', projectId: null }
   const saved: Saved[] = [{ id: 'a', workspaceId: 'main' }, stated, { id: 'c', workspaceId: null }]
   const { records, migrated } = withProjectIds(saved, folders)
-  expect(records).toEqual([{ id: 'a', workspaceId: 'main', projectId: 'project-a' }, stated, { id: 'c', workspaceId: null, projectId: null }])
-  expect(records[1]).toBe(stated)
+  expect(records).toEqual([{ id: 'a', workspaceId: 'main', projectId: 'project-a' }, { id: 'b', workspaceId: 'main', projectId: null }, { id: 'c', workspaceId: null, projectId: null }])
+  expect(records[1] === stated).toBe(true)
   expect(migrated).toBe(2)
   expect(withProjectIds(records, folders).migrated).toBe(0)
 })
