@@ -9,7 +9,6 @@ import type {
 import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
 import {
   setTabMeta,
-  showChat,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -335,12 +334,11 @@ function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string):
 
 /**
  * A chat this window just started (features/threads has added it), in folder `folderId`: with `focus`
- * it gets a tab, in front; without, it only joins the sidebar. A side chat lives in its main chat's
- * drawer and never has a tab.
+ * it comes to the front (its caller opens its tab); without, it only joins the sidebar. A side chat lives
+ * in its main chat's drawer and never has a tab.
  */
 export function showNewChat(chat: { id: string; sideOf?: string }, folderId: string, focus = true): void {
   if (!focus || chat.sideOf) return
-  showChat(chat.id)
   set(withTabFocus(state, folderId, chat.id))
 }
 
