@@ -101,6 +101,14 @@ gains a violation fails, and so does an importer that now reaches the moved file
 A copy (the original stays) or a move rewritten past the threshold is a new file, and its entries are new.
 Git sees a move once the new path is tracked (`git mv`, or staged). Tests: `scripts/arch/ratchet.test.ts`.
 
+**Merged renames are followed too** (accepted by the person 2026-12-06). A move can land before the base:
+made on a parallel branch and merged while another branch wrote a baseline entry under the old path. Then
+a baseline path (in any baseline: dependency rules, source rules with TP1–TP3, sizes) that the working tree
+no longer has is read under the path git's history renamed it to (`git log -M`, through every later rename),
+on the base side and the working tree's side alike, by the same helper (`followRulesToTree`,
+`followSizesToTree` in `ratchet.ts`). Counts and new keys still fail as before; a path that went without a
+rename stays as it is and drops out as fixed. Tests: `scripts/arch/ratchet-merged.test.ts`.
+
 When a change removes known violations, the check says so ("N fixed"). Lock the gain in, in the same
 change:
 
