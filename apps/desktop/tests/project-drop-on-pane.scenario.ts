@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { dropProjectOnPane } from '../src/app/pane-projects'
-import { getProjectMemory, layoutFor, leafGroupIds, newWindowLayout, rememberProjectTabs, storeReconciledLayout } from '../src/features/layout'
+import { dropProjectOnPane, openProjectPane, switchPaneProject } from '../src/app/pane-projects'
+import { getProjectMemory, layoutFor, leafGroupIds, newWindowLayout, rememberProjectTabs, restoreProjectMemory, storeReconciledLayout } from '../src/features/layout'
 import { WINDOW_TABS } from '../src/lib/window-role'
 
 // A project card dropped on a pane switches the pane to it as the header menu does; on an edge a new split
@@ -15,14 +15,14 @@ const panes = () => {
 }
 
 describe('a project dropped on a pane', () => {
-  test('on its middle the pane opens the project: its remembered tabs come in, other tabs stay', () => {
-    storeReconciledLayout(WINDOW_TABS, newWindowLayout(p1, ['other'], 'other'))
+  test('on its middle the pane opens the project: all its tabs swap', () => {
+    storeReconciledLayout(WINDOW_TABS, newWindowLayout(p1, ['other', 'start:1'], 'other'))
     rememberProjectTabs({ project: p2, tabOrder: ['m1', 'm2'], activeTabId: 'm1' }, same)
     const [pane] = panes()
     dropProjectOnPane(pane!.id, p2, null)
     const [after] = panes()
-    expect(after).toMatchObject({ id: pane!.id, project: p2, tabOrder: ['other', 'm1', 'm2'], activeTabId: 'm1' })
-    expect(getProjectMemory().some((m) => same(m.project, p2))).toBe(false)
+    expect(after).toMatchObject({ id: pane!.id, project: p2, tabOrder: ['m1', 'm2'], activeTabId: 'm1' })
+    expect(getProjectMemory()).toEqual([{ project: p1, tabOrder: ['other', 'start:1'], activeTabId: 'other' }])
   })
 
   test("on the pane's own project nothing changes", () => {
@@ -32,10 +32,35 @@ describe('a project dropped on a pane', () => {
   })
 
   test('on an edge a new split of the project opens there, with what it remembers', () => {
-    rememberProjectTabs({ project: p1, tabOrder: ['k1'], activeTabId: 'k1' }, same)
     const [pane] = panes()
     dropProjectOnPane(pane!.id, p1, 'left')
-    expect(panes().map((g) => [g.project, g.tabOrder])).toEqual([[p1, ['k1']], [p2, ['other', 'm1', 'm2']]])
+    expect(panes().map((g) => [g.project, g.tabOrder])).toEqual([[p1, ['other', 'start:1']], [p2, ['m1', 'm2']]])
     expect(layoutFor(WINDOW_TABS).focusedGroupId).toBe(panes()[0]!.id)
+  })
+})
+
+// A pane is its project's workplace (docs/specs/project-panes.md, "The model").
+describe("a pane's project changes", () => {
+  test('the whole set, New thread tab and other projects tabs included, comes back with its front tab', () => {
+    restoreProjectMemory([])
+    storeReconciledLayout(WINDOW_TABS, newWindowLayout(p1, ['a', 'of-docs', 'start:1'], 'start:1'))
+    const id = panes()[0]!.id
+    switchPaneProject(id, p2)
+    expect(panes()[0]).toMatchObject({ project: p2, tabOrder: [], activeTabId: null })
+    switchPaneProject(id, p1)
+    expect(panes()[0]).toMatchObject({ project: p1, tabOrder: ['a', 'of-docs', 'start:1'], activeTabId: 'start:1' })
+    expect(getProjectMemory()).toEqual([])
+  })
+
+  test('opening from the sidebar a project no pane has swaps the focused pane; one a pane has only takes the focus', () => {
+    rememberProjectTabs({ project: p2, tabOrder: ['m1'], activeTabId: 'm1' }, same)
+    openProjectPane(p2, 'new')
+    expect(panes().map((g) => [g.project, g.tabOrder])).toEqual([[p2, ['m1']]])
+    expect(getProjectMemory()).toEqual([{ project: p1, tabOrder: ['a', 'of-docs', 'start:1'], activeTabId: 'start:1' }])
+    const docs = panes()[0]!.id
+    dropProjectOnPane(docs, p1, 'left')
+    openProjectPane(p2, 'new')
+    expect(layoutFor(WINDOW_TABS).focusedGroupId).toBe(docs)
+    expect(panes().map((g) => g.tabOrder)).toEqual([['a', 'of-docs', 'start:1'], ['m1']])
   })
 })

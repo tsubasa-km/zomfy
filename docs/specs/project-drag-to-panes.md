@@ -33,11 +33,11 @@ the project's threads as a tab):
 | A pane's edge band (left, right, top, bottom of its body) | A new split on that side opens the project | that half |
 
 "Switches to the project" is exactly what choosing the project in the pane's header menu does
-([project panes](project-panes.md#the-header-row)): the pane's tabs of its old project go into that
-project's memory and leave the pane, the dropped project's remembered tabs come in (its last front tab in
-front), and tabs of other projects stay. With nothing remembered, the pane shows the project with the tabs
-it keeps (an empty pane when it had none), as the header-menu switch does; its `+` and New thread start in
-the project. A new split from an edge opens the project the same way: its remembered tabs, or empty.
+([project panes](project-panes.md#the-header-row)): all the pane's tabs, whatever project they are
+from, go into the old project's memory and leave the pane, and the dropped project's remembered set comes in
+(its last front tab in front). With nothing remembered, the pane is empty; its `+` and New thread start in
+the project. A new split from an edge opens the project the same way: its remembered tabs, or
+empty; the focus moves to it ([project panes](project-panes.md#the-model)).
 
 - Dropped on a pane that already opens the project, nothing changes.
 - The project the pane opens is the card's own (its host); the project's other hosts stay its copies.
@@ -49,9 +49,9 @@ the project. A new split from an edge opens the project the same way: its rememb
 # Acceptance checks
 
 - Dragging a project card to a pane's right band shows the right-half hint and, on release, a new right
-  split opening the project, with the tabs it remembers.
+  split opening the project, with the tabs it remembers, and the focus moves to the new pane.
 - Dragging it to a pane's centre or tab row shows the whole-pane hint; on release the pane's header shows
-  the project, its old project's tabs are gone into that project's memory, other projects' tabs stay.
+  the project, all its old tabs are gone into the old project's memory and the dropped project's are back.
 - Dropping a pane's own project changes nothing.
 - Clicking a project header still folds it.
 - Unit tests cover the switch, the split and the pane's own project.

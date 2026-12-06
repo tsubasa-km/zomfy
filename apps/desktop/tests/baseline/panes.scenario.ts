@@ -37,6 +37,7 @@ const node = (): Record<string, unknown> => ({
   getBoundingClientRect: () => ({ x: 0, y: 0, width: 0, height: 0 })
 })
 g.open = () => null
+g.HTMLElement ??= class {}
 g.document ??= {
   documentElement: node(),
   body: node(),
@@ -85,6 +86,7 @@ const { setSetting } = await import('../../src/stores/settings-store')
 const { DEFAULT_SHELL_PIN, shellPin } = await import('../../src/lib/new-tab-pins')
 const { installTerminalCommands } = await import('../../src/components/tab-layout/terminal-commands')
 const { runCommand } = await import('../../src/keybindings/keybinding-registry')
+const groupCommands = await import('../../src/components/tab-layout/tab-group-commands')
 installTerminalCommands()
 
 // ── The daemons' world ───────────────────────────────────────────────────
@@ -311,25 +313,25 @@ describe('panes baseline', () => {
     await pin('02 app thread')
   })
 
-  test('03 open a docs thread: the focused pane opens docs, the app tab stays', async () => {
+  test('03 open a docs thread: the focused pane switches to docs, the app tab leaves with app', async () => {
     nav.selectSession('s3')
     await pin('03 docs thread')
   })
 
-  test('04 open the app thread again: its open tab comes to the front, the pane stays docs', async () => {
+  test('04 open the app thread again: the pane switches back to app, its tab back', async () => {
     nav.selectSession('s1')
     await pin('04 app again')
   })
 
-  test('05 split the docs thread to the right: the new pane takes its front tab project', async () => {
+  test('05 drop the docs thread, which docs remembers, on the right edge: a new pane of docs', async () => {
     const group = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
-    layoutStore.splitWithTab(WINDOW_TABS, 's3', group, 'right')
+    groupCommands.openChatAt(WINDOW_TABS, 's3', { kind: 'split', groupId: group, side: 'right' })
     await pin('05 split')
   })
 
   test('06 focus the left pane and press the default terminal pin: a shell in its tools folder', async () => {
     const left = panes()[0]!.groupId
-    layoutStore.focusGroup(WINDOW_TABS, left)
+    groupCommands.focusGroup(WINDOW_TABS, left)
     runPin(DEFAULT_SHELL_PIN)
     await pin('06 default terminal')
   })
@@ -349,7 +351,7 @@ describe('panes baseline', () => {
     await pin('08 browser tab')
   })
 
-  test('09 open a quick thread: the focused pane opens No project, its tabs stay', async () => {
+  test('09 open a quick thread: the focused pane switches to No project, its tabs leave with app', async () => {
     nav.selectSession('s6')
     await pin('09 quick thread')
   })
@@ -361,7 +363,7 @@ describe('panes baseline', () => {
     await pin('10b new thread no project')
   })
 
-  test('11 preview a worktree thread: no app pane, so the focused pane opens app', async () => {
+  test('11 preview a worktree thread: no app pane, so the focused pane switches to app, whose tabs come back', async () => {
     nav.previewSession('s2')
     await pin('11 preview worktree thread')
   })
@@ -385,12 +387,8 @@ describe('panes baseline', () => {
     await pin('12b close the worktree thread')
   })
 
-  test('14 split docs to the right, focus the app pane, open another docs thread: it opens in the docs pane', async () => {
-    const left = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
-    layoutStore.splitWithTab(WINDOW_TABS, 's3', left, 'right')
-    await settle()
-    panes()
-    layoutStore.focusGroup(WINDOW_TABS, left)
+  test('14 with the app pane focused, open another docs thread: it opens in the docs pane', async () => {
+    groupCommands.focusGroup(WINDOW_TABS, panes()[0]!.groupId)
     nav.selectSession('s8')
     await pin('14 a pane of its project')
   })
@@ -402,5 +400,29 @@ describe('panes baseline', () => {
     panes()
     runCommand('terminal.new')
     await pin('15 terminal.new follows the focused pane')
+  })
+
+  // A split that makes a new pane moves the focus to it (docs/specs/project-panes.md, "The model").
+  test('16 split right from the header: the new pane, empty, takes the focus', async () => {
+    const from = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
+    groupCommands.splitProjectRight(WINDOW_TABS, from)
+    await pin('16 split right')
+    expect(focusedPane().groupId).not.toBe(from)
+    expect(focusedPane().tabs).toEqual([])
+  })
+
+  test('17 a project dropped on the edge of a pane not focused: its new pane takes the focus', async () => {
+    const before = panes().map((p) => p.groupId)
+    groupCommands.dropProjectAt(WINDOW_TABS, before[0]!, { hostId: 'local', projectId: 'p2' }, 'left')
+    await pin('17 project on an edge')
+    expect(before).not.toContain(focusedPane().groupId)
+  })
+
+  test('18 a tab split off: its new pane takes the focus', async () => {
+    const from = panes().find((p) => p.tabs.length > 1)!
+    groupCommands.splitTabTo(WINDOW_TABS, from.tabs[0]!, from.groupId, 'down')
+    await pin('18 tab split off')
+    expect(focusedPane().groupId).not.toBe(from.groupId)
+    expect(focusedPane().tabs).toEqual([from.tabs[0]!])
   })
 })

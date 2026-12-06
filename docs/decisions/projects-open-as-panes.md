@@ -171,3 +171,16 @@ Accepted by the person on 2026-12-06 after the first leaves of the
   `Close pane` (ペインを閉じる), `Empty pane` (空のペイン), `Show in this pane` (このペインで表示), and
   the tour and command descriptions that spoke of a workspace beside or at the edge of another. This
   amends point 7's "the UI says project" for those words; a pane's header still shows its project.
+
+# Follow-up decisions (2026-12-07)
+
+Decided by the person on 2026-12-07; recorded by the agent.
+
+- **A pane is its project's workplace**: "プロジェクト（ペイン）はそのプロジェクトの作業場所なので、プロジェクトが
+  置き換わったらタブも全部入れ替わりますよね？" When a pane's project changes (header menu, a project dropped on
+  it, or a thread opened from the sidebar whose project has no pane), the pane's whole tab set, tabs of other
+  projects and the New thread tab included, goes into the old project's memory and the new project's
+  remembered set comes in. This supersedes "tabs of other projects stay" in the 2026-12-05 follow-ups and "the
+  tabs it had stay as tabs of another project" in point 4, and it settles which New thread tab a switched pane
+  has: each project's set has its own.
+- **A split that makes a new pane moves the focus to it.**

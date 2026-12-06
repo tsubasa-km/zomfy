@@ -3,17 +3,22 @@ import { createExternalStore } from '@/stores/external-store'
 import { readStored, writeStored } from '@/shared/persistence'
 import type { RememberedTabs } from './types'
 
-// Each project's last pane's tabs (docs/specs/project-panes.md, "A project remembers its tabs"; plan leaf
-// P6b): opening a project in a pane that has none of its tabs brings them back. One entry per project; the
-// pane that changed last wins. Filled by the saved-layout migration and, from leaf P6c on, when a pane
-// leaves a project; saved across restarts (shared/persistence). Projects are compared through the
+// Each project's tab set (docs/specs/project-panes.md, "A project remembers its tabs"; plan leaf P6b): all
+// the tabs of the pane that left it, whatever project they are from; opening the project in a pane brings
+// them back. One entry per project. Filled by the saved-layout migration and when a pane leaves a project;
+// saved across restarts and shared by every window (shared/persistence). Projects are compared through the
 // catalog by the caller (`same`, features/projects' sameProject), as two refs may name one project.
 
 type Same = (a: ProjectRef | null, b: ProjectRef | null) => boolean
 
 const STORAGE_KEY = 'zomfy.project-memory.v1'
 
-const store = createExternalStore<readonly RememberedTabs[]>(readStored<RememberedTabs[]>(STORAGE_KEY, []), (all) => writeStored(STORAGE_KEY, all))
+/** Set while another window's save is applied here, which is not saved again. */
+let fromElsewhere = false
+
+const store = createExternalStore<readonly RememberedTabs[]>(readStored<RememberedTabs[]>(STORAGE_KEY, []), (all) => {
+  if (!fromElsewhere) writeStored(STORAGE_KEY, all)
+})
 
 export function getProjectMemory(): readonly RememberedTabs[] {
   return store.get()
@@ -37,13 +42,17 @@ export function takeRememberedTabs(project: ProjectRef | null, same: Same): Reme
 }
 
 /**
- * `entry` becomes its project's memory (`keep`: unless it has one already); no tabs leave it empty.
+ * `entry` joins its project's memory, before the tabs it already had (`keep`: after them), so no tab of
+ * another pane of the project is lost.
  */
 export function rememberProjectTabs(entry: RememberedTabs, same: Same, keep = false): void {
   store.update((all) => {
-    if (keep && all.some((other) => same(other.project, entry.project))) return all
-    const rest = all.filter((other) => !same(other.project, entry.project))
-    return entry.tabOrder.length > 0 ? [...rest, entry] : rest
+    if (entry.tabOrder.length === 0) return all
+    const had = all.find((other) => same(other.project, entry.project))
+    if (!had) return [...all, entry]
+    const [first, then] = keep ? [had, entry] : [entry, had]
+    const tabOrder = [...first.tabOrder, ...then.tabOrder.filter((id) => !first.tabOrder.includes(id))]
+    return [...all.filter((other) => other !== had), { ...first, tabOrder }]
   })
 }
 
@@ -63,4 +72,19 @@ export function forgetRememberedTabs(ids: ReadonlySet<string>): void {
 /** The memory as saved or migrated, replacing what the window had. */
 export function restoreProjectMemory(entries: readonly RememberedTabs[]): void {
   store.set(entries)
+}
+
+/** Takes the other windows' saves as they land. Started with the window (main.tsx). */
+export function watchProjectMemorySaves(): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== STORAGE_KEY) return
+    fromElsewhere = true
+    try {
+      store.set(readStored<RememberedTabs[]>(STORAGE_KEY, []))
+    } finally {
+      fromElsewhere = false
+    }
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
 }

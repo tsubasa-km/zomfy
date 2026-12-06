@@ -12,7 +12,7 @@ import { getProjectCatalog } from '@/stores/project-catalog-store'
 import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Folder } from '@zomfy/protocol'
-import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/features/layout'
+import { groupOfTab, insertPane, layoutFor, storeReconciledLayout } from '@/features/layout'
 import { leafGroupIds, type SplitSide } from '@/features/layout'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
@@ -45,19 +45,10 @@ export function adoptPaneProjects(folderOfTab: (tabId: string) => string | null)
   storeReconciledLayout(THIS_WINDOW, { ...layout, groups: { ...layout.groups, ...layouts[THIS_WINDOW]!.groups } })
 }
 
-/** The folder of a tab the window knows by id: a thread's, a terminal's, an editor tab's. */
-function folderOfKnownTab(tabId: string): string | null {
-  const s = getState()
-  const thread = getThread(tabId)
-  if (thread) return placeOfThread(thread).folderId
-  return s.terminals.find((t) => t.id === tabId)?.folderId ?? s.editorTabs.find((t) => t.id === tabId)?.folderId ?? null
-}
-
 /**
  * Where a thread or a project opened from the sidebar goes (docs/specs/project-panes.md, "Opening a thread
  * from the sidebar"): a tab already in a pane stays there (the layout focuses it); else a pane of its
- * project takes the focus; else the focused pane opens the project, keeping its tabs, and when it has none
- * of the project's tabs the project's remembered tabs come back into it.
+ * project takes the focus; else the focused pane switches to the project, swapping its tabs.
  */
 export function openProjectPane(project: ProjectRef | null, tabId?: string): void {
   const layout = layoutFor(THIS_WINDOW)
@@ -65,21 +56,8 @@ export function openProjectPane(project: ProjectRef | null, tabId?: string): voi
   const own = leafGroupIds(layout.root)
     .map((id) => layout.groups[id])
     .find((g) => g !== undefined && g.project !== undefined && same(g.project, project))
-  if (own) {
-    if (layout.focusedGroupId !== own.id) storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: own.id })
-    return
-  }
-  const focused = layout.groups[layout.focusedGroupId]
-  if (!focused) return
-  setPaneProject(THIS_WINDOW, focused.id, project)
-  const holds = focused.tabOrder.some((id) => {
-    const folder = folderOfKnownTab(id)
-    const of = folder === null ? undefined : projectOfFolder(folder)
-    return of !== undefined && same(of, project)
-  })
-  if (holds) return
-  const back = takeRememberedTabs(project, same)
-  for (const id of back?.tabOrder ?? []) placeTab(THIS_WINDOW, id, focused.id, Number.MAX_SAFE_INTEGER)
+  if (!own) return switchPaneProject(layout.focusedGroupId, project)
+  if (layout.focusedGroupId !== own.id) storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: own.id })
 }
 
 /** openProjectPane for a thread of this window. */
@@ -89,28 +67,19 @@ export function openThreadPane(threadId: string): void {
 }
 
 /**
- * The pane's header menu opens `project` in the pane (docs/specs/project-panes.md, "The header row"): its
- * tabs of the old project go into that project's memory and leave it, the new project's remembered tabs
- * come in, and tabs of other projects stay.
+ * The pane opens `project` (docs/specs/project-panes.md, "The model"): the pane is its project's workplace,
+ * so all its tabs, whatever project they are from, go into the old project's memory, and the new project's
+ * remembered set comes in.
  */
 export function switchPaneProject(groupId: string, project: ProjectRef | null): void {
   const layout = layoutFor(THIS_WINDOW)
   const group = layout.groups[groupId]
   if (!group || (group.project !== undefined && same(group.project, project))) return
-  const old = group.project ?? null
-  const ofOld = (id: string) => {
-    const folder = folderOfKnownTab(id)
-    const of = folder === null ? undefined : projectOfFolder(folder)
-    return of !== undefined && same(of, old)
-  }
-  const leaving = group.tabOrder.filter(ofOld)
-  rememberProjectTabs({ project: old, tabOrder: leaving, activeTabId: group.recentTabIds.filter(ofOld).at(-1) ?? leaving[0] ?? null }, same)
+  rememberProjectTabs({ project: group.project ?? null, tabOrder: group.tabOrder, activeTabId: group.activeTabId }, same)
   const back = takeRememberedTabs(project, same)
-  const gone = new Set(leaving)
-  const tabOrder = [...group.tabOrder.filter((id) => !gone.has(id)), ...(back?.tabOrder ?? [])]
-  const recentTabIds = [...group.recentTabIds.filter((id) => !gone.has(id) && !back?.tabOrder.includes(id)), ...(back?.activeTabId ? [back.activeTabId] : [])]
-  const activeTabId = back?.activeTabId ?? (group.activeTabId !== null && !gone.has(group.activeTabId) ? group.activeTabId : (recentTabIds.at(-1) ?? null))
-  storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: { ...group, tabOrder, recentTabIds, activeTabId, project } } })
+  const activeTabId = back?.activeTabId ?? null
+  const swapped = { ...group, tabOrder: back?.tabOrder ?? [], recentTabIds: activeTabId === null ? [] : [activeTabId], activeTabId, project }
+  storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: swapped } })
 }
 
 /**

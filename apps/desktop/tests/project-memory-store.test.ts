@@ -24,20 +24,20 @@ test('a project recalls the tabs it last remembered, through any of its location
   expect(recallProjectTabs(docs, same)).toBeNull()
 })
 
-test('the pane that changed last wins, one entry per project; No project is a project too', () => {
+test('one entry per project, the pane that left last first, no tab lost; No project is a project too', () => {
   rememberProjectTabs({ project: app, tabOrder: ['s1'], activeTabId: 's1' }, same)
   rememberProjectTabs({ project: null, tabOrder: ['s6'], activeTabId: 's6' }, same)
   rememberProjectTabs({ project: appOnWsl, tabOrder: ['t2'], activeTabId: 't2' }, same)
   expect(getProjectMemory()).toEqual([
     { project: null, tabOrder: ['s6'], activeTabId: 's6' },
-    { project: appOnWsl, tabOrder: ['t2'], activeTabId: 't2' }
+    { project: appOnWsl, tabOrder: ['t2', 's1'], activeTabId: 't2' }
   ])
 })
 
-test('remembering no tabs empties the project memory', () => {
+test('a pane left empty leaves what the project remembers', () => {
   rememberProjectTabs({ project: docs, tabOrder: ['s3'], activeTabId: 's3' }, same)
   rememberProjectTabs({ project: docs, tabOrder: [], activeTabId: null }, same)
-  expect(recallProjectTabs(docs, same)).toBeNull()
+  expect(recallProjectTabs(docs, same)).toEqual({ project: docs, tabOrder: ['s3'], activeTabId: 's3' })
 })
 
 test('gone tabs leave every memory; the front falls to the first left; an emptied memory goes', () => {
