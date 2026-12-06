@@ -430,7 +430,7 @@ export const SOURCE_RULES: SourceRule[] = [
   },
   {
     name: 'R12-windows-not-fixed-to-a-folder',
-    severity: 'warn',
+    severity: 'error',
     comment:
       'R12: a window is not fixed to one folder. Every window shows a split tree of project panes saved by ' +
       'window id; do not read or pass a window workspace (WINDOW_WORKSPACE_ID). ' + PANES,

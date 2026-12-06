@@ -137,7 +137,6 @@
       "apps/desktop/src/lib/lsp/lsp-documents.ts: setWorkspaceEditApplier",
       "apps/desktop/src/lib/lsp/lsp-events.ts: onLspEvent",
       "apps/desktop/src/session-store.ts: handleSessionPicks",
-      "apps/desktop/src/session-store.ts: onPoppedOutSelect",
       "apps/desktop/src/stores/workflows-store.ts: setWorkflowsLeaveGuard",
       "packages/daemon/src/log.ts: setLogFilter"
     ]
@@ -286,12 +285,8 @@
     "entries": []
   },
   "R12-windows-not-fixed-to-a-folder": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/WorkspaceWindow.tsx",
-      "apps/desktop/src/lib/window-role.ts",
-      "apps/desktop/src/session-store.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R12-one-window-factory": {
     "severity": "error",
