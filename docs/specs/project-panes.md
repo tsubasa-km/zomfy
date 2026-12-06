@@ -102,7 +102,9 @@ right edge where the sidebar opens. There are no headings, no helper sentences a
 - **The project menu** (slot 1): a filterable list of projects (mark, name), `No project` first, the
   pane's project checked. Picking one opens it in this pane: the pane's tabs of its old project go back
   into that project's memory and leave the pane, the new project's remembered tabs come in, and tabs of
-  other projects stay. It also has `Open in new window` and `Split right` for the pane's project.
+  other projects stay. It also has `Open in new window` and `Split right` for the pane's project. A pane `Split right`
+  makes with nothing to bring back stays empty, across restarts, until it is closed; a pane emptied by
+  moving or closing its last tab closes.
 - **Dragging the header** out of the window opens the pane in a window of its own; onto another pane
   splits there ([open-in-new-window](open-in-new-window.md)).
 

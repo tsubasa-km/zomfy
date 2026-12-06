@@ -44,10 +44,14 @@ export function dropGroup(layout: WindowLayout, groupId: string): WindowLayout {
   return { root, groups, focusedGroupId: layout.focusedGroupId === groupId ? neighbour : layout.focusedGroupId }
 }
 
-export function collapseEmptyGroups(layout: WindowLayout): WindowLayout {
+/**
+ * Closes the panes a change emptied: empty in `layout` and holding tabs in `before`, the layout before the
+ * change. A pane made empty on purpose (`Split right` with nothing remembered) stays until it is closed.
+ */
+export function collapseEmptyGroups(layout: WindowLayout, before: WindowLayout): WindowLayout {
   let next = layout
   for (const id of leafGroupIds(layout.root)) {
-    if (next.groups[id]?.tabOrder.length === 0) next = dropGroup(next, id)
+    if (next.groups[id]?.tabOrder.length === 0 && (before.groups[id]?.tabOrder.length ?? 0) > 0) next = dropGroup(next, id)
   }
   return next
 }
@@ -60,9 +64,9 @@ export function newWindowLayout(project: ProjectRef | null, tabIds: readonly str
   return { root: { type: 'leaf', groupId: placed.id }, groups: { [placed.id]: placed }, focusedGroupId: placed.id }
 }
 
-/** Takes tabs out of every pane of a layout, closing the panes left empty. */
+/** Takes tabs out of every pane of a layout, closing the panes that leaves empty. */
 export const withoutTabsIn = (layout: WindowLayout, ids: ReadonlySet<string>): WindowLayout =>
-  collapseEmptyGroups({ ...layout, groups: Object.fromEntries(Object.entries(layout.groups).map(([id, g]) => [id, withoutTabs(g, ids)])) })
+  collapseEmptyGroups({ ...layout, groups: Object.fromEntries(Object.entries(layout.groups).map(([id, g]) => [id, withoutTabs(g, ids)])) }, layout)
 
 /**
  * The layout as one pane: every pane's tabs, in reading order, in the focused one, which keeps its project and
