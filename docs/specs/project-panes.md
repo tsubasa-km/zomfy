@@ -164,6 +164,13 @@ leaves the pane as it is.
 
 The floating panel is one project pane: header row, tabs, `+`, pins; it does not split.
 
+- Its tabs are its own folder's (the floating folder), so its header shows that folder's project (No project
+  for a scratch folder) with no project menu, and its tools act on that folder.
+- Its header row is also the panel's title bar: dragged by its empty space it moves the panel, and a
+  double-click maximizes it.
+- Its edges take a dropped tab into the pane as its body does; there is no split zone and no `Move Tab to
+  Split`. A layout saved while it could split becomes one pane, its tabs in reading order.
+
 # Every window
 
 A pop-out window has the same panes, header rows and split tree as the main window

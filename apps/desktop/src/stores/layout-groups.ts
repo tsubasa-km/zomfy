@@ -63,3 +63,18 @@ export function newWindowLayout(project: ProjectRef | null, tabIds: readonly str
 /** Takes tabs out of every pane of a layout, closing the panes left empty. */
 export const withoutTabsIn = (layout: WorkspaceLayout, ids: ReadonlySet<string>): WorkspaceLayout =>
   collapseEmptyGroups({ ...layout, groups: Object.fromEntries(Object.entries(layout.groups).map(([id, g]) => [id, withoutTabs(g, ids)])) })
+
+/**
+ * The layout as one pane: every pane's tabs, in reading order, in the focused one, which keeps its project and
+ * front tab (the floating panel's layout saved while it could split; plan leaf W6).
+ */
+export function onePane(layout: WorkspaceLayout): WorkspaceLayout {
+  const order = leafGroupIds(layout.root)
+  if (order.length <= 1) return layout
+  const kept = layout.groups[layout.focusedGroupId] ?? layout.groups[order[0]!]!
+  const groups = order.flatMap((id) => layout.groups[id] ?? [])
+  const tabOrder = groups.flatMap((g) => g.tabOrder)
+  const recentTabIds = [...groups.filter((g) => g.id !== kept.id).flatMap((g) => g.recentTabIds), ...kept.recentTabIds]
+  const group: TabGroup = { ...kept, tabOrder, recentTabIds }
+  return { root: { type: 'leaf', groupId: group.id }, groups: { [group.id]: group }, focusedGroupId: group.id }
+}

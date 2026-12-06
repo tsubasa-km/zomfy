@@ -56,6 +56,16 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
     switchPaneProject(pane.groupId, ref)
   }
   const row = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none'
+  const mark = current ? <ProjectBadge name={current.name} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />
+  // The floating panel's pane stays on its folder's project: its mark and name show it, with no menu.
+  if (!holdsProjectPanes(pane.layoutKey)) {
+    return (
+      <div data-pane-project={pane.project ? `${pane.project.hostId}:${pane.project.projectId}` : 'none'} className="flex min-w-[4.5rem] shrink-[0.2] items-center gap-2 px-1.5 py-1">
+        {mark}
+        <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{name}</span>
+      </div>
+    )
+  }
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -64,7 +74,7 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
           data-pane-project={pane.project ? `${pane.project.hostId}:${pane.project.projectId}` : 'none'}
           className="flex min-w-[4.5rem] shrink-[0.2] items-center gap-2 rounded-md px-1.5 py-1 hover:bg-accent/50"
         >
-          {current ? <ProjectBadge name={current.name} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />}
+          {mark}
           <span className="min-w-0 truncate text-[13px] font-semibold text-foreground">{name}</span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>

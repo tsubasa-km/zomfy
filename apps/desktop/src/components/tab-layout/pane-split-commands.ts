@@ -1,5 +1,5 @@
 import { getState } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
@@ -53,7 +53,7 @@ function isChatTab(tabId: string): boolean {
 /** Orca's moveTabToNewPaneColumn: only a chat sharing its group with other tabs can move out. */
 export function canSplitActiveChat(): boolean {
   const context = activeTabContext()
-  return !!context && isChatTab(context.tabId) && (layoutFor(layoutKeyOf(context.workspaceId)).groups[context.groupId]?.tabOrder.length ?? 0) > 1
+  return !!context && isChatTab(context.tabId) && layoutSplits(layoutKeyOf(context.workspaceId)) && (layoutFor(layoutKeyOf(context.workspaceId)).groups[context.groupId]?.tabOrder.length ?? 0) > 1
 }
 
 export function splitActiveChat(direction: SplitDirection): boolean {

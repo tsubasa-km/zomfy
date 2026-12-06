@@ -19,6 +19,9 @@ import {
   type PanelBounds
 } from '@/components/floating-workspace/floating-workspace-panel-bounds'
 import { cn } from '@/lib/utils'
+import { layoutFor, storeReconciledLayout, useTabLayout } from '@/stores/tab-layout-store'
+import { leafGroupIds } from '@/stores/layout-tree'
+import { onePane } from '@/stores/layout-groups'
 import { t } from '@/i18n/i18n'
 
 // Orca's floating workspace (floating-terminal/*, app-shell/use-floating-workspace-panel.ts): a panel
@@ -28,12 +31,12 @@ import { t } from '@/i18n/i18n'
 /** Chrome inside the title row that a press must reach instead of moving the panel. */
 const NO_DRAG_SELECTOR = 'button,input,textarea,select,[role="menuitem"],[data-tab-id],[data-floating-workspace-no-drag]'
 
-/** Only a tab row touching the panel's top edge is its title bar; split panes lower down are not. */
+/** The pane's header row (docs/specs/project-panes.md), or a tab row touching the panel's top edge, is its title bar. */
 function isTitlebarTarget(panel: HTMLElement, target: EventTarget | null): boolean {
   if (!(target instanceof Element) || target.closest(NO_DRAG_SELECTOR)) return false
-  const strip = target.closest('[data-tab-group-strip-id]')
-  if (!strip || !panel.contains(strip)) return false
-  return strip.getBoundingClientRect().top - panel.getBoundingClientRect().top < 4
+  const row = target.closest('[data-pane-header], [data-tab-group-strip-id]')
+  if (!row || !panel.contains(row)) return false
+  return row.hasAttribute('data-pane-header') || row.getBoundingClientRect().top - panel.getBoundingClientRect().top < 4
 }
 
 function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId: string; open: boolean; maximized: boolean }) {
@@ -77,6 +80,13 @@ function FloatingWorkspacePanel({ workspaceId, open, maximized }: { workspaceId:
   }, [reconcile])
 
   const toggleMaximized = () => setFloating({ maximized: !maximized })
+
+  // The panel is one project pane that does not split (docs/specs/project-panes.md, "The floating panel"): a
+  // layout saved while it could split becomes one pane.
+  const panes = useTabLayout((s) => (s.layouts[workspaceId] ? leafGroupIds(s.layouts[workspaceId].root).length : 1))
+  useEffect(() => {
+    if (panes > 1) storeReconciledLayout(workspaceId, onePane(layoutFor(workspaceId)))
+  }, [panes, workspaceId])
 
   return (
     // Above notification cards, below the z-50 dialog layer. The shadow sits on the outer shell and
