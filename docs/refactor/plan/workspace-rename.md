@@ -2,7 +2,8 @@
 type: Research
 title: "W0: the Workspace rename table, every name classified"
 description: "Step W0 of the thread place plan: every identifier, file, wire method, agent tool, stored key and Tauri command that says workspace, classified as the folder record (renamed to Folder by thread-place), a split area, window or layout (renamed by the pane lane in V1) or an LSP/Orca word (kept), with its new name; the decisions it needs and the TP3 rule it sets up."
-status: draft
+status: stable
+x-zomfy-implementation: done
 tags: [refactoring, vocabulary, rename, codemod, plan]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-06T00:00:00Z" }
 sources:
@@ -10,6 +11,12 @@ sources:
   - { id: panes, resource: "project-panes.md", title: "Plan: project panes, V1 (pane-side names)" }
   - { id: decision, resource: "../../decisions/projects-open-as-panes.md", title: "Decision: projects open as panes, point 7 and follow-ups" }
 ---
+
+**Done (2026-12-07).** Every row is carried out: the meaning-1 names by thread-place R1a–R1d, R2 and
+R3 (the daemon's `workspace-manager.ts` became `project-registry.ts`, after its class), the
+meaning-2 names by the pane lane (V1a–V1c), the strings by R4; the meaning-3 words stay, and TP3 leaves
+the LSP's capability keys (decided 2026-12-06). TP3 is at 0 and runs at `error`, so a retired name can
+no longer come back. The table stays as the record of what each name became.
 
 # What this is
 

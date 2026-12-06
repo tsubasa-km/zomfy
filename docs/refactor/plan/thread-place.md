@@ -3,6 +3,7 @@ type: Research
 title: "Plan: a thread states its project, host and folder; Workspace is renamed"
 description: "Data side of the projects-open-as-panes decision (points 1 and 7): how a thread reaches its host, folder and project today with every reader measured, the design for a thread record that states them (protocol changes, project ids across hosts, No project, migration of the stored records), the sizing and one-shot steps of the Workspace rename (no backward compatibility, 2026-12-06), and the rules for the new boundary (TP1-TP3). Agreed by the person 2026-12-05."
 status: stable
+x-zomfy-implementation: done
 tags: [refactoring, threads, projects, hosts, protocol, vocabulary, plan]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T00:00:00Z" }
 sources:
@@ -29,6 +30,13 @@ Out of scope: moving a thread to another host; the pane side (the project panes 
 **Agreed by the person on 2026-12-05**, every choice as recommended below (recorded in the
 [decision's follow-up](../../decisions/projects-open-as-panes.md), "Follow-up decisions (2026-12-05)").
 The first leaf is E1.
+
+**Done (2026-12-07).** Every step is merged into `refactor/integration` (74d3da71, and the last leaf
+that stops reading the old `ACP_HARNESS_*` variables and `acp-harness.yaml`): a thread states its
+project, host and folder, and only the threads feature reads them (TP1, TP2 at 0, `error`); the folder
+record is Folder on the wire, in the daemon and in the window (R1a–R1d, R2, R3, with the pane lane's
+V1 and R4), with every stored file migrated once and no old name read anywhere; TP3 is at 0 and runs
+at `error`. What follows is the plan as it was carried out.
 
 **Progress.** E1, E2 and E3 are done (merged into `refactor/integration` by 2026-12-06): the daemon
 states every thread's project and migrated the saved records; `projectOfThread` and `placeOfThread`

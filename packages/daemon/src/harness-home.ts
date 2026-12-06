@@ -2,16 +2,14 @@ import { cpSync, existsSync, lstatSync, readFileSync, renameSync, rmSync, symlin
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-/** The legacy spelling of env vars, ACP_HARNESS_*: still read when the ZOMFY_* one is unset. */
-const LEGACY_ENV_PREFIX = 'ACP_HARNESS_' // legacy
 /** The home folder older builds used, migrated to `.zomfy` on first start. */
 export const LEGACY_HOME_NAME = '.acp-harness' // legacy
 /** Left in a legacy home that could only be copied, so it is never migrated twice. */
 export const LEGACY_MOVED_MARKER = 'MOVED-TO-ZOMFY.txt' // legacy home marker
 
-/** `ZOMFY_<name>`, else the variable's legacy `ACP_HARNESS_<name>` spelling. */
+/** `ZOMFY_<name>`, when it is set and not empty. */
 export function envVar(name: string, env: Record<string, string | undefined> = process.env): string | undefined {
-  return env[`ZOMFY_${name}`] || env[`${LEGACY_ENV_PREFIX}${name}`] || undefined
+  return env[`ZOMFY_${name}`] || undefined
 }
 
 export type HomeMigration =
