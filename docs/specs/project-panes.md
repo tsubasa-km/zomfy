@@ -51,7 +51,9 @@ flowchart LR
 - A pane **opens one project, or No project**. That is the pane's own state, saved with the window's
   layout. It never changes because a tab comes to the front, is dragged in or closed.
 - It changes only when the person asks: the header's project menu, opening a thread from the
-  sidebar (below), dropping a project card on the pane, or a split made from a project.
+  sidebar (below), dropping a project card on the pane, or a split made from a project. A project card
+  dropped on a pane's middle switches the pane as the header menu does; on its edge, a new split opens the
+  project ([project drag to panes](project-drag-to-panes.md), 2026-12-07).
 - A pane holds tabs of **any** project. The tabs of its own project show as today. A tab of another
   project shows that project's mark (below); nothing about the pane changes because of it.
 - Every pane shows **all** its tabs. Nothing is hidden by project any more: the "sets" of today's

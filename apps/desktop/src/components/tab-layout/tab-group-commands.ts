@@ -11,10 +11,7 @@ import {
 } from '@/features/layout'
 import { type SplitSide } from '@/features/layout'
 import { getState, openEditorTab } from '@/session-store'
-import { startTabOf } from '@/app/start-tabs'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
-import { getThreads } from '@/features/threads'
-import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
 import { closeTabs, syncFrontTab, type Tab } from './tab-model'
 import type { TabDropTarget } from './tab-drag'
 
@@ -54,20 +51,6 @@ export function openChatAt(layoutKey: string, sessionId: string, target: TabDrop
     showChat(id)
     return id
   }, [sessionId])
-}
-
-/**
- * A project card dragged from the left sidebar onto a pane (docs/specs/project-drag-to-panes.md):
- * its most recent thread opens there as a dragged thread would, or, with none, the New thread
- * screen with the project picked.
- */
-export function openProjectAt(layoutKey: string, members: ProjectOnHost[], target: TabDropTarget): void {
-  const chat = latestProjectThread(getThreads(), members)
-  if (chat) return openChatAt(layoutKey, chat.id, target)
-  const [first] = members
-  if (!first) return
-  const project = { hostId: first.hostId, projectId: first.projectId }
-  placeTabsAt(layoutKey, target, () => startTabOf(target.kind === 'none' ? '' : target.groupId, { project }), [project])
 }
 
 /** A drawer's tab dragged onto a pane leaves the drawer for the place the drop says. */
