@@ -56,6 +56,9 @@ flowchart LR
   project ([project drag to panes](project-drag-to-panes.md), 2026-12-07).
 - A pane holds tabs of **any** project. The tabs of its own project show as today. A tab of another
   project shows that project's mark (below); nothing about the pane changes because of it.
+- A split that makes a new pane **moves the focus to it** (decided by the person 2026-12-07): a project
+  dropped on a pane's edge, `Split right`, a tab, thread or file split off, a pane or tab dropped in from
+  another window. The new pane is the marked one, empty or not, and the keyboard acts on it.
 - Every pane shows **all** its tabs. Nothing is hidden by project any more: the "sets" of today's
   spec go away.
 
