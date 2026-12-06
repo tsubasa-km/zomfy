@@ -139,7 +139,6 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
   const startOpen = useStore((s) => s.startTab.open)
   // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
   const floating = useStore((s) => s.hosts.local?.harness?.floatingWorkspaceId ?? null)
-  const poppedOut = useStore((s) => s.poppedOut)
   // A string, not a list: the store hands out fresh workspace objects on every read.
   const known = useStore((s) => allWorkspaces(s).map((w) => w.id).join(' '))
   const holds = useWindowHolds(workspaceId)
@@ -169,8 +168,8 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
     // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
     if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
     return placed.sort((a, b) => a.createdAt - b.createdAt)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` and `poppedOut` change what inWindowTabs answers
-  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startOpen, floating, poppedOut, known, holds, paneWindow])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` changes what inWindowTabs answers
+  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startOpen, floating, known, holds, paneWindow])
   const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
   previous.current = tabs
   return tabs

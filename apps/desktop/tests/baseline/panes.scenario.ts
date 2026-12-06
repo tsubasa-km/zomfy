@@ -252,7 +252,6 @@ function readers() {
     frontTab: front.frontTab(),
     activeSessionByWorkspace: s.activeSessionByWorkspace,
     startTab: s.startTab,
-    poppedOut: s.poppedOut,
     focusedWorkspaceId: focusedWorkspaceId(),
     placeForNew: front.placeForNew(),
     openPanes: { open: [...open.open].sort(), focused: open.focused },
@@ -379,13 +378,6 @@ describe('panes baseline', () => {
     const tab = windowTabs().find((t) => t.id === front)!
     model.closeWorkspaceTabs(WINDOW_TABS, [tab])
     await pin('12b close the worktree thread')
-  })
-
-  test('13 docs popped out into a window of its own: it leaves the window', async () => {
-    ss.setPoppedOut('w3', true)
-    await pin('13 docs popped out')
-    ss.setPoppedOut('w3', false)
-    await pin('13b docs back')
   })
 
   test('14 split docs to the right, focus the app pane, open another docs thread: it opens in the docs pane', async () => {

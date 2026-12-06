@@ -214,9 +214,9 @@ of three things by it:
 | `lib/project-dialogs.ts:87`, `lib/ssh-connections.ts:19`, `lib/workflows-entry.ts:12` | a dialog's default folder or project | F | A3 |
 | `lib/workspace-navigation.ts:43` | the workspace to step on from (corrected at A3: what is on screen) | S (folder) | A3 |
 | `lib/workspace-navigation.ts:66` | the keyboard's target outside the panes | F | A3 |
-| `app/pane-projects.ts:151` | a pop-out window's folder for the keyboard | B | W4 |
-| `components/WorkspaceWindow.tsx:61` | a pop-out window puts its folder in front | B | W4 |
-| `components/pane-drop.ts:39` | the target of the old pane tree's drop (`paneTree`, `columns`) | B | W3b |
+| `app/pane-projects.ts:151` | a pop-out window's folder for the keyboard | B | W4 (done in W5: the pop-outs went) |
+| `components/WorkspaceWindow.tsx:61` | a pop-out window puts its folder in front | B | W4 (done in W5) |
+| `components/pane-drop.ts:39` | the target of the old pane tree's drop (`paneTree`, `columns`) | B | W3b (done in W5: the module went) |
 | `components/tab-layout/workspace-tab-model.ts:238` | the writer's guard (a window with no tab has no front workspace) | B | A4 (done: the guard reads the window's own front tab) |
 | session-store (43 reads) | writing it (`withTabFocus`, `selectTab`, `setActiveWorkspace`), the old pane tree (`openPaneColumn`, `placeInColumns`, `placePaneBeside`, `swapPanePlaces`, `currentPanes`, `setPoppedOut`), hosts coming and going (`updateHarnessState`, `removeHostEntry`, `restoredHosts`), the sidebar's workspace (`sidebarWorkspaceId`), saving it (`publish`) | B | A4, W3b |
 

@@ -18,7 +18,7 @@ import { t } from '@/i18n/i18n'
  * browser preview (apps/desktop/VERIFYING.md) draws the same bar, its window controls inert, so it looks
  * like the app.
  */
-export const OWN_TITLE_BAR = (WINDOW_ROLE === 'main' || WINDOW_ROLE === 'pane' || WINDOW_ROLE === 'workspace') && (!isTauri() || navigator.userAgent.includes('Windows'))
+export const OWN_TITLE_BAR = (WINDOW_ROLE === 'main' || WINDOW_ROLE === 'pane') && (!isTauri() || navigator.userAgent.includes('Windows'))
 
 /** The left sidebar, the settings and app updates are the main window's. */
 const MAIN = WINDOW_ROLE === 'main'

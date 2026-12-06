@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AppWindow, GitBranch, MoreHorizontal, Pin } from 'lucide-react'
+import { GitBranch, MoreHorizontal, Pin } from 'lucide-react'
 import type { Workspace } from '@zomfy/protocol'
 import { useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
@@ -85,7 +85,6 @@ export function WorkspaceCard({
   const dropMark = useSidebarStore((s) => (s.dropTarget?.id === workspace.id ? s.dropTarget.position : null))
   const unread = !!workspace.unread || sessionUnread
   const title = workspaceLabel(workspace)
-  const poppedOut = useStore((s) => s.poppedOut.includes(workspace.id))
   const show = (p: CardProperty) => props.includes(p)
   const dropRef = useSidebarDropTarget(workspace.id, drop?.accept ?? null, (item, position) => drop?.onDrop(item, position))
 
@@ -147,7 +146,6 @@ export function WorkspaceCard({
               {hostBadge}
             </span>
           )}
-          {poppedOut && <AppWindow className="size-3 shrink-0 text-muted-foreground" aria-label={t('Open in its own window')} />}
           {unread && <span className="size-1.5 shrink-0 rounded-full bg-agent-question" aria-label={t('Unread')} />}
         </div>
         <div className="flex shrink-0 items-center gap-1">
