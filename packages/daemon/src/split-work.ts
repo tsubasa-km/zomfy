@@ -290,6 +290,15 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
   const { request, parent, project, start } = plan;
   const names = partNames(parent.name, request.parts);
 
+  // One `git worktree add` at a time: two at once in one repository read each other's half-made
+  // .git/worktrees entry and fail ("failed to read .../commondir"). The parts' work still runs side by side.
+  let adding: Promise<unknown> = Promise.resolve();
+  const worktreeFor = (name: string): Promise<Workspace> => {
+    const made = adding.then(() => deps.createWorktree(parent, project, name, start));
+    adding = made.catch(() => undefined);
+    return made;
+  };
+
   // Run every part, a few at a time.
   const outcomes = await inSlots(request.parts, deps.partsAtOnce ?? PARTS_AT_ONCE, async (part, i): Promise<Outcome> => {
     const outcome: Outcome = { part, status: "failed", report: "", workspace: null, commits: 0, files: [], conflicts: [], notes: [] };
@@ -301,7 +310,7 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
     if (deps.stopped()) return stopped();
     try {
       // From the commit the split started at, whatever the chat committed since.
-      const workspace = await deps.createWorktree(parent, project, names[i]!, start);
+      const workspace = await worktreeFor(names[i]!);
       outcome.workspace = workspace;
       const setupNote = await deps.prepare(project, workspace);
       if (setupNote) outcome.notes.push(setupNote);

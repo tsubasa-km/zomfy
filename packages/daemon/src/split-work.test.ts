@@ -131,6 +131,30 @@ describe("splitWork", () => {
     expect((await git(main, ["log", "--format=%s", "-6"]))).toContain('Merge part "Greeting" (split_work)');
   });
 
+  test("worktrees are made one at a time: two `git worktree add` at once in one repository read each other's half-made entry", async () => {
+    let making = 0;
+    let most = 0;
+    const base = deps(async (part, cwd) => commit(cwd, part.owns[0]!, `${part.title}
+`));
+    const report = await splitWork(
+      {
+        ...base,
+        createWorktree: async (...args) => {
+          most = Math.max(most, ++making);
+          try {
+            return await base.createWorktree(...args);
+          } finally {
+            making--;
+          }
+        },
+      },
+      "main",
+      twoParts,
+    );
+    expect(report).toContain("2 merged");
+    expect(most).toBe(1);
+  });
+
   test("a part that conflicts is not merged, the folder stays clean, and its worktree is kept", async () => {
     const report = await splitWork(
       deps(
