@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { ProjectRef } from '@/features/projects'
-import { readStored, writeStored } from '@/shared/persistence'
+import { readStored, removeStored, writeStored } from '@/shared/persistence'
 import { insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitSide } from './layout-tree'
 import { collapseEmptyGroups, dropGroup, newGroup, newWindowLayout, touch, withoutTabs, withoutTabsIn } from './layout-groups'
 
@@ -72,27 +72,28 @@ interface TabLayoutState {
   preview: Record<string, string>
 }
 
-/** v2 adds each pane's project; v1 is read once when there is no v2 yet, and left as it was. */
+/** v2 adds each pane's project (its panes get one in app/pane-projects); a v1 layout moves to v2 once. */
 const STORAGE_KEY = 'zomfy.tab-layout.v2'
 const V1_KEY = 'zomfy.tab-layout.v1'
 const MAX_CLOSED = 20
 
-type Saved = Partial<Pick<TabLayoutState, 'layouts' | 'meta' | 'open'>> & { hidden?: Record<string, true> }
+type Saved = Partial<Pick<TabLayoutState, 'layouts' | 'meta' | 'open'>>
 
-const readRaw = (): Saved => readStored<Saved | null>(STORAGE_KEY, null) ?? readStored<Saved | null>(V1_KEY, null) ?? {}
+/** The v1 layout, saved under v2 and its key removed, the first time a window starts with no v2. */
+function movedFromV1(): Saved | null {
+  const v1 = readStored<Saved | null>(V1_KEY, null)
+  if (v1 === null) return null
+  const saved = { layouts: v1.layouts ?? {}, meta: v1.meta ?? {}, open: v1.open ?? {} }
+  writeStored(STORAGE_KEY, saved)
+  removeStored(V1_KEY)
+  return saved
+}
 
 function readSaved(): Pick<TabLayoutState, 'layouts' | 'meta' | 'open'> {
-  const raw = readRaw()
+  const raw = readStored<Saved | null>(STORAGE_KEY, null) ?? movedFromV1() ?? {}
   return { layouts: raw.layouts ?? {}, meta: raw.meta ?? {}, open: raw.open ?? {} }
 }
 
-/** What storage held before chats were opened one by one: every chat had a tab unless it was listed here. */
-function readLegacyHidden(): Record<string, true> | null {
-  const raw = readRaw()
-  return raw.open === undefined ? (raw.hidden ?? {}) : null
-}
-
-const legacyHidden = readLegacyHidden()
 let state: TabLayoutState = { ...readSaved(), closed: {}, preview: {} }
 const listeners = new Set<() => void>()
 
@@ -217,16 +218,6 @@ export function storeReconciledLayout(workspaceId: string, layout: WorkspaceLayo
   const current = state.layouts[workspaceId]
   if (current && JSON.stringify(current) === JSON.stringify(layout)) return
   setLayout(workspaceId, layout)
-}
-
-/**
- * The window's layout starts from the one the workspace last in front had, so an update to window
- * tabs opens on the tabs the person left.
- */
-export function seedWindowLayout(fromWorkspaceId: string | null): void {
-  const from = fromWorkspaceId ? state.layouts[fromWorkspaceId] : undefined
-  if (state.layouts[WINDOW_TABS] || !from) return
-  commit({ ...state, layouts: { ...state.layouts, [WINDOW_TABS]: from } })
 }
 
 export function activateInGroup(workspaceId: string, groupId: string, tabId: string): void {
@@ -375,22 +366,6 @@ export function hideChats(ids: string[]): void {
 export function showChat(id: string): void {
   if (state.open[id]) return
   commit({ ...state, open: { ...state.open, [id]: true } })
-}
-
-/**
- * Storage from before chats were opened one by one: the chats that had a tab then keep it. `ids`
- * are the ones a host just listed in the workspaces the window was showing; null when there is
- * nothing to carry over.
- */
-export function carryOverOpenChats(ids: string[]): void {
-  if (!legacyHidden) return
-  const hidden = legacyHidden
-  const kept = ids.filter((id) => !hidden[id] && !state.open[id])
-  if (kept.length > 0) commit({ ...state, open: { ...state.open, ...Object.fromEntries(kept.map((id) => [id, true as const])) } })
-}
-
-export function carriesOverOpenChats(): boolean {
-  return legacyHidden !== null
 }
 
 /** The preview tab among the tabs `workspaceId`'s live in, if there is one. */

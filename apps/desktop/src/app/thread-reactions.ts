@@ -1,18 +1,16 @@
 // What the window does when a host's thread list changes (plan step L12): status transitions for
 // notifications and the follow-up queue, unread marks, the "Worked for Ns" line, the front tab
-// following a moved or closed chat, and carrying open chats into the window's tabs. features/threads
+// following a moved or closed chat. features/threads
 // stores the list (L18); this coordinator reads the threads and the layout around each change and writes
 // the reactions, so no store has to import another (rule R8, docs/refactor/to-be/design.md section 5).
 
 import type { SessionInfo, SessionStatus } from '@zomfy/protocol'
 import {
   batchUpdates,
-  floatingWorkspaceId,
   followMovedChat,
   getState,
   markUnread,
-  setFrontTab,
-  wasShownBefore
+  setFrontTab
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import {
@@ -24,11 +22,9 @@ import {
   isTranscriptLoaded,
   placeOfThread,
   removeThreads,
-  threadOfInfo,
   updateTranscript,
   type ThreadRecord
 } from '@/features/threads'
-import { carriesOverOpenChats, carryOverOpenChats } from '@/stores/tab-layout-store'
 import { getSetting } from '@/stores/settings-store'
 import { marksUnread } from '@/lib/child-threads'
 import { t } from '@/i18n/i18n'
@@ -48,12 +44,6 @@ function report(transitions: SessionTransition[]): void {
 
 /** Applies one host's session list and what the window does about what changed in it. */
 export function applySessionList(hostId: HostId, list: SessionInfo[]): void {
-  if (carriesOverOpenChats()) {
-    const floating = floatingWorkspaceId()
-    const carried = (thread: ThreadRecord | null) =>
-      thread && !thread.sideOf && !thread.archived && (wasShownBefore(placeOfThread(thread).folderId) || placeOfThread(thread).folderId === floating)
-    carryOverOpenChats(list.flatMap((info) => (carried(threadOfInfo(hostId, info)) ? [info.id] : [])))
-  }
   const before = new Map(getThreads().map((s) => [s.id, s]))
   const transitions: SessionTransition[] = []
   batchUpdates(() => {

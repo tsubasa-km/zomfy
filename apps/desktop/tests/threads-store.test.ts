@@ -8,7 +8,7 @@ const storage = new Map<string, string>()
 Object.assign(globalThis, {
   localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) }
 })
-mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_WORKSPACE_ID: null }))
+mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_ID: null }))
 
 const harness = { host: { id: 'local', label: 'This computer' }, projects: [], workspaces: [] } as unknown as HarnessState
 const info = (id: string, fields: Partial<SessionInfo> = {}) =>
