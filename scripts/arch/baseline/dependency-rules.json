@@ -306,7 +306,6 @@
       "apps/desktop/src/components/workflows/workflow-loop-view.tsx",
       "apps/desktop/src/lib/host-snapshots.ts",
       "apps/desktop/src/lib/lsp/lsp-documents.ts",
-      "apps/desktop/src/lib/migrate-legacy-storage.ts",
       "apps/desktop/src/lib/run-interruptions.ts",
       "apps/desktop/src/lib/tray-sync.ts",
       "apps/desktop/src/lib/untitled-files.ts",

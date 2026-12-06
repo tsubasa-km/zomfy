@@ -104,6 +104,9 @@ the webview's data are keyed by the identifier (`io.github.tsubasa-km.zomfy`), w
 
 - `legacy-home-retire.test.ts` (daemon) and `legacy-storage.test.ts` (desktop) cover the checks above,
   junctions included on Windows.
+- **Removed 2026-12-06** (the person: no compatibility code): the window's storage key copy
+  (`lib/legacy-storage.ts`, run at each start, with its test). Every installed copy has started since,
+  so its `acp-harness` keys are already `zomfy` keys.
 - A dry run on a copy of a real home's store files rewrote 6 files with no failures. What still
   mentions the old name there is prose and code inside transcripts and `~/.acp-harness` typed in old
   commands, not stored absolute paths, and it stays as written.
