@@ -8,35 +8,26 @@
    "meaning": 1,
    "new": "folderId",
    "note": "",
-   "count": 2415,
-   "areas": "desktop 1783, daemon 561, protocol 64, mobile 7"
+   "count": 2318,
+   "areas": "desktop 1686, daemon 561, protocol 64, mobile 7"
   },
   {
    "old": "workspaceId",
-   "where": "parameters that are a layout key: stores/tab-layout-store.ts, stores/layout-tree.ts, components/tab-layout/",
+   "where": "where it is a layout key: stores/tab-layout-store.ts, stores/layout-tree.ts, components/tab-layout/",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "the layout key, not a folder",
-   "count": 2415,
-   "areas": "desktop 1783, daemon 561, protocol 64, mobile 7"
+   "new": "layoutKey",
+   "note": "V1 (pane lane)",
+   "count": 2318,
+   "areas": "desktop 1686, daemon 561, protocol 64, mobile 7"
   },
   {
    "old": "workspace",
-   "where": "everywhere else (locals, params, fields)",
+   "where": "all",
    "meaning": 1,
    "new": "folder",
    "note": "",
-   "count": 1432,
-   "areas": "desktop 705, daemon 661, protocol 57, mobile 7, relay 1, relay-contract 1"
-  },
-  {
-   "old": "workspace",
-   "where": "meaning 2 locals in pane files",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "decided per file in V1",
-   "count": 1432,
-   "areas": "desktop 705, daemon 661, protocol 57, mobile 7, relay 1, relay-contract 1"
+   "count": 1382,
+   "areas": "daemon 661, desktop 655, protocol 57, mobile 7, relay 1, relay-contract 1"
   },
   {
    "old": "workspaces",
@@ -44,8 +35,8 @@
    "meaning": 1,
    "new": "folders",
    "note": "",
-   "count": 521,
-   "areas": "daemon 342, desktop 157, mobile 16, protocol 6"
+   "count": 515,
+   "areas": "daemon 342, desktop 151, mobile 16, protocol 6"
   },
   {
    "old": "allWorkspaces",
@@ -53,8 +44,8 @@
    "meaning": 1,
    "new": "allFolders",
    "note": "",
-   "count": 192,
-   "areas": "desktop 192"
+   "count": 190,
+   "areas": "desktop 190"
   },
   {
    "old": "Workspace",
@@ -62,8 +53,8 @@
    "meaning": 1,
    "new": "Folder",
    "note": "",
-   "count": 180,
-   "areas": "daemon 113, desktop 48, protocol 13, mobile 6"
+   "count": 178,
+   "areas": "daemon 113, desktop 46, protocol 13, mobile 6"
   },
   {
    "old": "workspaceRoot",
@@ -111,15 +102,6 @@
    "areas": "daemon 47"
   },
   {
-   "old": "selectWorkspace",
-   "where": "all",
-   "meaning": 1,
-   "new": "selectFolder",
-   "note": "pane lane confirms: folder-keyed window state",
-   "count": 46,
-   "areas": "desktop 46"
-  },
-  {
    "old": "requireWorkspace",
    "where": "all",
    "meaning": 1,
@@ -131,20 +113,11 @@
   {
    "old": "activeSessionByWorkspace",
    "where": "all",
-   "meaning": 1,
-   "new": "activeSessionByFolder",
-   "note": "pane lane confirms: folder-keyed window state",
+   "meaning": 2,
+   "new": "frontTabByKey",
+   "note": "V1 (pane lane); keys are folder ids and window layout keys since W4; the stored 'zomfy.layout.v1' field keeps its name",
    "count": 41,
    "areas": "desktop 41"
-  },
-  {
-   "old": "activeWorkspaceId",
-   "where": "all",
-   "meaning": 1,
-   "new": "activeFolderId",
-   "note": "pane lane confirms: folder-keyed window state",
-   "count": 40,
-   "areas": "desktop 40"
   },
   {
    "old": "findWorkspace",
@@ -152,8 +125,8 @@
    "meaning": 1,
    "new": "findFolder",
    "note": "",
-   "count": 38,
-   "areas": "desktop 38"
+   "count": 36,
+   "areas": "desktop 36"
   },
   {
    "old": "WORKSPACE_METHODS",
@@ -163,6 +136,15 @@
    "note": "",
    "count": 33,
    "areas": "protocol 33"
+  },
+  {
+   "old": "selectWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "selectFolder",
+   "note": "",
+   "count": 33,
+   "areas": "desktop 33"
   },
   {
    "old": "workspaceLabel",
@@ -264,15 +246,6 @@
    "areas": "daemon 14, desktop 3, protocol 2"
   },
   {
-   "old": "WorkspaceTabs",
-   "where": "all",
-   "meaning": 2,
-   "new": "PaneArea",
-   "note": "V1 (pane lane)",
-   "count": 17,
-   "areas": "desktop 17"
-  },
-  {
    "old": "HostedWorkspace",
    "where": "all",
    "meaning": 1,
@@ -285,10 +258,19 @@
    "old": "closeWorkspaceTabs",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "closeTabs",
+   "note": "V1 (pane lane)",
    "count": 17,
    "areas": "desktop 17"
+  },
+  {
+   "old": "WorkspaceTabs",
+   "where": "all",
+   "meaning": 2,
+   "new": "PaneArea",
+   "note": "V1 (pane lane)",
+   "count": 16,
+   "areas": "desktop 16"
   },
   {
    "old": "workspaceHost",
@@ -348,8 +330,8 @@
    "old": "layoutWorkspaceId",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "layoutKey",
+   "note": "V1 (pane lane)",
    "count": 14,
    "areas": "desktop 14"
   },
@@ -384,8 +366,8 @@
    "old": "syncWorkspaceFocus",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "syncFrontTab",
+   "note": "V1 (pane lane)",
    "count": 12,
    "areas": "desktop 12"
   },
@@ -421,45 +403,18 @@
    "where": "all",
    "meaning": 1,
    "new": "defaultTerminalFolder",
-   "note": "pane lane confirms: folder-keyed window state",
+   "note": "",
    "count": 11,
    "areas": "desktop 11"
   },
   {
    "old": "tabWorkspaceId",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "tabFolderId",
+   "note": "",
    "count": 11,
    "areas": "desktop 11"
-  },
-  {
-   "old": "WINDOW_WORKSPACE_ID",
-   "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
-   "count": 11,
-   "areas": "desktop 11"
-  },
-  {
-   "old": "Workspaces",
-   "where": "all",
-   "meaning": 1,
-   "new": "Folders",
-   "note": "",
-   "count": 10,
-   "areas": "desktop 6, daemon 2, protocol 1, mobile 1"
-  },
-  {
-   "old": "workspaceIds",
-   "where": "all",
-   "meaning": 1,
-   "new": "folderIds",
-   "note": "",
-   "count": 10,
-   "areas": "daemon 5, desktop 3, protocol 2"
   },
   {
    "old": "workspaceForFolder",
@@ -483,8 +438,8 @@
    "old": "useWorkspaceTabs",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "useTabs",
+   "note": "V1 (pane lane)",
    "count": 10,
    "areas": "desktop 10"
   },
@@ -496,6 +451,15 @@
    "note": "",
    "count": 10,
    "areas": "desktop 10"
+  },
+  {
+   "old": "Workspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "Folders",
+   "note": "",
+   "count": 9,
+   "areas": "desktop 5, daemon 2, protocol 1, mobile 1"
   },
   {
    "old": "FLOATING_WORKSPACE_ID",
@@ -552,11 +516,20 @@
    "areas": "daemon 4, protocol 2, desktop 2"
   },
   {
+   "old": "workspaceIds",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderIds",
+   "note": "",
+   "count": 8,
+   "areas": "daemon 5, protocol 2, desktop 1"
+  },
+  {
    "old": "FloatingWorkspaceTriggerMenu",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneTriggerMenu",
+   "note": "V1 (pane lane)",
    "count": 8,
    "areas": "desktop 8"
   },
@@ -582,8 +555,8 @@
    "old": "useWorkspacePanels",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "useProjectPanels",
+   "note": "V1 (pane lane)",
    "count": 8,
    "areas": "desktop 8"
   },
@@ -627,8 +600,8 @@
    "old": "WorkspacePanelView",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "ProjectPanelView",
+   "note": "V1 (pane lane)",
    "count": 7,
    "areas": "desktop 7"
   },
@@ -699,8 +672,8 @@
    "old": "FloatingWorkspaceTriggerLocation",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneTriggerLocation",
+   "note": "V1 (pane lane)",
    "count": 6,
    "areas": "desktop 6"
   },
@@ -743,18 +716,18 @@
   {
    "old": "workspaceOfTab",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "folderOfTab",
+   "note": "",
    "count": 6,
    "areas": "desktop 6"
   },
   {
    "old": "focusedWorkspaceId",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "focusedFolderId",
+   "note": "",
    "count": 6,
    "areas": "desktop 6"
   },
@@ -861,8 +834,8 @@
    "old": "useFloatingWorkspaceTrigger",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "useFloatingPaneTrigger",
+   "note": "V1 (pane lane)",
    "count": 5,
    "areas": "desktop 5"
   },
@@ -1068,8 +1041,8 @@
    "old": "FloatingWorkspaceToggleButton",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneToggleButton",
+   "note": "V1 (pane lane)",
    "count": 4,
    "areas": "desktop 4"
   },
@@ -1077,8 +1050,8 @@
    "old": "FloatingWorkspaceWindowControls",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneWindowControls",
+   "note": "V1 (pane lane)",
    "count": 4,
    "areas": "desktop 4"
   },
@@ -1131,26 +1104,17 @@
    "old": "WorkspacePanel",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
-   "count": 4,
-   "areas": "desktop 4"
-  },
-  {
-   "old": "workspaceWindowTitle",
-   "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "ProjectPanel",
+   "note": "V1 (pane lane)",
    "count": 4,
    "areas": "desktop 4"
   },
   {
    "old": "stepWorkspace",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "stepFolder",
+   "note": "",
    "count": 4,
    "areas": "desktop 4"
   },
@@ -1263,20 +1227,11 @@
    "areas": "daemon 3"
   },
   {
-   "old": "setActiveWorkspace",
-   "where": "all",
-   "meaning": 1,
-   "new": "setActiveFolder",
-   "note": "pane lane confirms: folder-keyed window state",
-   "count": 3,
-   "areas": "desktop 3"
-  },
-  {
    "old": "workspaceOfKnownTab",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "folderOfKnownTab",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1293,8 +1248,8 @@
    "old": "WorkspaceMain",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "MainArea",
+   "note": "V1 (pane lane)",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1302,8 +1257,8 @@
    "old": "installWorkspaceWindows",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "installPaneWindows",
+   "note": "V1 (pane lane)",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1311,8 +1266,8 @@
    "old": "FloatingWorkspaceResizeHandles",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneResizeHandles",
+   "note": "V1 (pane lane)",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1375,7 +1330,7 @@
    "where": "all",
    "meaning": 1,
    "new": "showFolder",
-   "note": "pane lane confirms: folder-keyed window state",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1445,18 +1400,18 @@
   {
    "old": "usePaneSidebarWorkspaceId",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "usePaneSidebarFolderId",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
   {
    "old": "sidebarWorkspace",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "sidebarFolder",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1465,7 +1420,7 @@
    "where": "all",
    "meaning": 1,
    "new": "useFolderPlace",
-   "note": "pane lane confirms: folder-keyed window state",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1473,8 +1428,8 @@
    "old": "useWorkspacePanel",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "useProjectPanel",
+   "note": "V1 (pane lane)",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1482,8 +1437,8 @@
    "old": "reconcileWorkspacePanes",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "reconcileTerminalPanes",
+   "note": "V1 (pane lane)",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1499,9 +1454,9 @@
   {
    "old": "selectWorkspaceByIndex",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "selectFolderByIndex",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1544,9 +1499,9 @@
   {
    "old": "visibleWorkspaceIds",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "visibleFolderIds",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1560,20 +1515,29 @@
    "areas": "desktop 3"
   },
   {
+   "old": "activeWorkspaceId",
+   "where": "all",
+   "meaning": 0,
+   "new": "(excluded)",
+   "note": "only LegacyLayout.activeWorkspaceId is left: a JSON key read once from the stored 'zomfy.layout.v1'; never renamed",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
    "old": "paneSidebarWorkspaceId",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "paneSidebarFolderId",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
   {
    "old": "fromWorkspaceId",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "fromFolderId",
+   "note": "",
    "count": 3,
    "areas": "desktop 3"
   },
@@ -1716,8 +1680,8 @@
    "old": "activeWorkspace",
    "where": "all",
    "meaning": 1,
-   "new": "activeFolder",
-   "note": "pane lane confirms: folder-keyed window state",
+   "new": "placeForNew",
+   "note": "AutomationsPage local holding usePlaceForNew() (pane lane review)",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1725,8 +1689,8 @@
    "old": "FloatingWorkspacePanel",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPanePanel",
+   "note": "V1 (pane lane)",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1734,8 +1698,8 @@
    "old": "WorkspacePane",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "PreviewPane",
+   "note": "V1 (pane lane)",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1770,8 +1734,8 @@
    "old": "FloatingWorkspacePane",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneSettings",
+   "note": "V1 (pane lane)",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1779,8 +1743,8 @@
    "old": "FloatingWorkspaceSection",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneSection",
+   "note": "V1 (pane lane)",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1824,17 +1788,17 @@
    "old": "FloatingWorkspaceSegment",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "FloatingPaneSegment",
+   "note": "V1 (pane lane)",
    "count": 2,
    "areas": "desktop 2"
   },
   {
    "old": "ownSidebarWorkspace",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "ownSidebarFolder",
+   "note": "",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1842,8 +1806,8 @@
    "old": "paneWorkspaceId",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "layoutKey",
+   "note": "V1 (pane lane); TabItem prop alias of the layout key",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1852,16 +1816,7 @@
    "where": "all",
    "meaning": 2,
    "new": "PaneWindow",
-   "note": "V1 (pane lane)",
-   "count": 2,
-   "areas": "desktop 2"
-  },
-  {
-   "old": "PoppedOutWorkspace",
-   "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "note": "V1 (pane lane); its inner PaneWindow becomes PaneWindowBody in V1",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1877,9 +1832,9 @@
   {
    "old": "WorkspaceColumns",
    "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "meaning": 1,
+   "new": "FolderColumns",
+   "note": "",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1906,7 +1861,7 @@
    "where": "all",
    "meaning": 1,
    "new": "TerminalPlaceFolder",
-   "note": "pane lane confirms: folder-keyed window state",
+   "note": "",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1915,7 +1870,7 @@
    "where": "all",
    "meaning": 1,
    "new": "currentFolderId",
-   "note": "pane lane confirms: folder-keyed window state",
+   "note": "",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1940,9 +1895,9 @@
   {
    "old": "activeTabByWorkspace",
    "where": "all",
-   "meaning": 1,
-   "new": "activeTabByFolder",
-   "note": "pane lane confirms: folder-keyed window state",
+   "meaning": 2,
+   "new": "frontTabByKey",
+   "note": "V1 (pane lane); the parameter activeSessionByWorkspace is passed into (side-chat-actions)",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1950,8 +1905,8 @@
    "old": "floatingWorkspaceEnabled",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "(V1; stored key kept or migrated)",
+   "note": "stored settings field: not renamed mechanically",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1959,8 +1914,8 @@
    "old": "floatingWorkspaceTriggerLocation",
    "where": "all",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
+   "new": "(V1; stored key kept or migrated)",
+   "note": "stored settings field: not renamed mechanically",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -1970,6 +1925,15 @@
    "meaning": 1,
    "new": "hostFolderIds",
    "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WINDOW_WORKSPACE_ID",
+   "where": "all",
+   "meaning": 0,
+   "new": "(excluded)",
+   "note": "gone since W5; two stale test mocks (host-snapshots, threads-store) still name it, the pane lane renames them to WINDOW_ID",
    "count": 2,
    "areas": "desktop 2"
   },
@@ -2017,15 +1981,6 @@
    "note": "decide: setup scripts read it; keep the old variable too, for good",
    "count": 1,
    "areas": "daemon 1"
-  },
-  {
-   "old": "workspaceColumn",
-   "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
-   "count": 1,
-   "areas": "desktop 1"
   },
   {
    "old": "NewWorkspaceComposerModal",
@@ -2091,24 +2046,6 @@
    "areas": "desktop 1"
   },
   {
-   "old": "canPopOutWorkspace",
-   "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
-   "count": 1,
-   "areas": "desktop 1"
-  },
-  {
-   "old": "popOutWorkspace",
-   "where": "all",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides in V1",
-   "count": 1,
-   "areas": "desktop 1"
-  },
-  {
    "old": "harnessWorkspaces",
    "where": "all",
    "meaning": 1,
@@ -2121,75 +2058,75 @@
  "files": [
   {
    "old": "apps/desktop/src/app/workspace-start.ts",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "meaning": 1,
+   "new": "folder-start.ts",
+   "note": ""
   },
   {
    "old": "apps/desktop/src/components/FloatingWorkspace.tsx",
    "meaning": 2,
    "new": "FloatingPane.tsx",
-   "note": "V1"
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/WorkspaceColumns.tsx",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "MainArea.tsx",
+   "note": "V1 (pane lane)"
   },
   {
    "old": "apps/desktop/src/components/WorkspaceTabs.tsx",
    "meaning": 2,
    "new": "PaneArea.tsx",
-   "note": "V1"
+   "note": "V1 (pane lane)"
   },
   {
    "old": "apps/desktop/src/components/WorkspaceWindow.tsx",
    "meaning": 2,
    "new": "PaneWindow.tsx",
-   "note": "V1"
+   "note": "V1 (pane lane)"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceResizeHandles.tsx",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/FloatingPaneResizeHandles.tsx",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceToggleButton.tsx",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/FloatingPaneToggleButton.tsx",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceTriggerMenu.tsx",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/FloatingPaneTriggerMenu.tsx",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceWindowControls.tsx",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/FloatingPaneWindowControls.tsx",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/floating-workspace-panel-bounds.ts",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/floating-pane-panel-bounds.ts",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/floating-workspace-trigger-position.ts",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/floating-pane-trigger-position.ts",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/floating-workspace/use-floating-workspace-trigger.ts",
    "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "new": "floating-pane/use-floating-pane-trigger.ts",
+   "note": "V1 (pane lane), following its component names"
   },
   {
    "old": "apps/desktop/src/components/sidebar/NewWorkspaceDialog.tsx",
@@ -2267,13 +2204,13 @@
    "old": "apps/desktop/src/components/tab-layout/workspace-panels.tsx",
    "meaning": 2,
    "new": "project-panels.tsx",
-   "note": "V1"
+   "note": "V1 (pane lane)"
   },
   {
    "old": "apps/desktop/src/components/tab-layout/workspace-tab-model.ts",
    "meaning": 2,
    "new": "tab-model.ts",
-   "note": "V1"
+   "note": "V1 (pane lane)"
   },
   {
    "old": "apps/desktop/src/components/terminal/TerminalWorkspaceDialogs.tsx",
@@ -2301,21 +2238,21 @@
   },
   {
    "old": "apps/desktop/src/lib/workspace-navigation.ts",
-   "meaning": 2,
-   "new": "(pane lane)",
-   "note": "pane lane decides"
+   "meaning": 1,
+   "new": "folder-navigation.ts",
+   "note": ""
   },
   {
    "old": "apps/desktop/src/lib/workspace-window.ts",
    "meaning": 2,
    "new": "windows.ts",
-   "note": "V1"
+   "note": "V1 (pane lane)"
   },
   {
    "old": "apps/desktop/tests/panes-as-workspaces.test.ts",
    "meaning": 2,
    "new": "(pane lane)",
-   "note": "pane lane decides"
+   "note": "the panes spec's test"
   },
   {
    "old": "apps/desktop/tests/workspace-status.test.ts",
@@ -2497,6 +2434,16 @@
    "old": "sessions/index.json: workspaceId",
    "new": "folderId",
    "step": "W5"
+  },
+  {
+   "old": "zomfy.layout.v1: activeWorkspaceId, activeSessionByWorkspace (fields)",
+   "new": "kept (read as stored)",
+   "step": "never"
+  },
+  {
+   "old": "settings: floatingWorkspaceEnabled, floatingWorkspaceTriggerLocation",
+   "new": "(V1: kept or migrated)",
+   "step": "V1"
   },
   {
    "old": "zomfy.floating-workspace.panel-bounds.v1",

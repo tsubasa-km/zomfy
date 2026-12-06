@@ -14,14 +14,15 @@ sources:
 # What this is
 
 The table the rename codemod (W3) reads: `scripts/codemods/workspace-rename-table.json`, generated at
-e3067a4b. Every name that says workspace (any case) in `packages/protocol`, `packages/daemon`,
+53461198 (after the pane lane's A4 and W5) and reviewed by the pane lane on 2026-12-06. Every name that says workspace (any case) in `packages/protocol`, `packages/daemon`,
 `apps/desktop` (source and tests), `apps/relay`, `packages/relay-contract` and `apps/mobile` is classified:
 
 | Meaning | What it is | Renamed by | Rows |
 |---|---|---|---|
-| **1** | the folder record (`Workspace`: a main checkout, worktree, scratch or plain folder) | thread-place, W1–W6, to **Folder** | 171 |
-| **2** | a split area, window or layout | the pane lane, V1 | 51 |
+| **1** | the folder record (`Workspace`: a main checkout, worktree, scratch or plain folder) | thread-place, W1–W6, to **Folder** | 180 |
+| **2** | a split area, window or layout | the pane lane, V1 | 33 |
 | **3** | the LSP's or Orca's own word | kept | 13 |
+| excluded | gone since A4/W5 but still named somewhere, or a stored JSON key | nobody | 2 |
 
 The codemod renames **declarations** (ts-morph language-service rename), so every reference follows and
 a name that only contains "workspace" elsewhere is untouched. A row with a `where` other than "all"
@@ -39,63 +40,51 @@ across two rows shows its total on both. Meaning-1 names are renamed mechanicall
 
 # Meaning 2: for the pane lane (V1)
 
-Names V1 already plans keep its names; the others are the pane lane's to name. Rows marked "confirm"
-under meaning 1 are folder-keyed window state next to the panes: proposed as meaning 1, the pane lane
-says if any is really a pane's.
+Named by the pane lane. The W3 codemod skips these rows; V1 renames them after W3 (the project panes
+plan's G gate). A stored field keeps its stored name: only the identifier changes, or V1 migrates it.
 
 | Name | Uses | New name | Note |
 |---|---|---|---|
-| `workspaceId` (parameters that are a layout key: stores/tab-layout-store.ts, stores/layout-tree.ts, components/tab-layout/) | 2415 | (pane lane) | the layout key, not a folder |
-| `workspace` (meaning 2 locals in pane files) | 1432 | (pane lane) | decided per file in V1 |
+| `workspaceId` (where it is a layout key: stores/tab-layout-store.ts, stores/layout-tree.ts, components/tab-layout/) | 2318 | layoutKey | V1 (pane lane) |
 | `WorkspaceTab` | 63 | Tab | V1 (pane lane) |
+| `activeSessionByWorkspace` | 41 | frontTabByKey | V1 (pane lane); keys are folder ids and window layout keys since W4; the stored 'zomfy.layout.v1' field keeps its name |
 | `WorkspaceLayout` (apps/desktop (stores, components)) | 30 | WindowLayout | the window's tab layout (V1) |
-| `WorkspaceTabs` | 17 | PaneArea | V1 (pane lane) |
-| `closeWorkspaceTabs` | 17 | (pane lane) | pane lane decides in V1 |
-| `layoutWorkspaceId` | 14 | (pane lane) | pane lane decides in V1 |
-| `syncWorkspaceFocus` | 12 | (pane lane) | pane lane decides in V1 |
-| `tabWorkspaceId` | 11 | (pane lane) | pane lane decides in V1 |
-| `WINDOW_WORKSPACE_ID` | 11 | (pane lane) | pane lane decides in V1 |
-| `useWorkspaceTabs` | 10 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspaceTriggerMenu` | 8 | (pane lane) | pane lane decides in V1 |
-| `useWorkspacePanels` | 8 | (pane lane) | pane lane decides in V1 |
-| `WorkspacePanelView` | 7 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspaceTriggerLocation` | 6 | (pane lane) | pane lane decides in V1 |
-| `workspaceOfTab` | 6 | (pane lane) | pane lane decides in V1 |
-| `focusedWorkspaceId` | 6 | (pane lane) | pane lane decides in V1 |
-| `useFloatingWorkspaceTrigger` | 5 | (pane lane) | pane lane decides in V1 |
+| `closeWorkspaceTabs` | 17 | closeTabs | V1 (pane lane) |
+| `WorkspaceTabs` | 16 | PaneArea | V1 (pane lane) |
+| `layoutWorkspaceId` | 14 | layoutKey | V1 (pane lane) |
+| `syncWorkspaceFocus` | 12 | syncFrontTab | V1 (pane lane) |
+| `useWorkspaceTabs` | 10 | useTabs | V1 (pane lane) |
+| `FloatingWorkspaceTriggerMenu` | 8 | FloatingPaneTriggerMenu | V1 (pane lane) |
+| `useWorkspacePanels` | 8 | useProjectPanels | V1 (pane lane) |
+| `WorkspacePanelView` | 7 | ProjectPanelView | V1 (pane lane) |
+| `FloatingWorkspaceTriggerLocation` | 6 | FloatingPaneTriggerLocation | V1 (pane lane) |
+| `useFloatingWorkspaceTrigger` | 5 | useFloatingPaneTrigger | V1 (pane lane) |
 | `FloatingWorkspace` | 4 | FloatingPane | V1 (pane lane) |
-| `FloatingWorkspaceToggleButton` | 4 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspaceWindowControls` | 4 | (pane lane) | pane lane decides in V1 |
-| `WorkspacePanel` | 4 | (pane lane) | pane lane decides in V1 |
-| `workspaceWindowTitle` | 4 | (pane lane) | pane lane decides in V1 |
-| `stepWorkspace` | 4 | (pane lane) | pane lane decides in V1 |
-| `workspaceOfKnownTab` | 3 | (pane lane) | pane lane decides in V1 |
-| `WorkspaceMain` | 3 | (pane lane) | pane lane decides in V1 |
-| `installWorkspaceWindows` | 3 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspaceResizeHandles` | 3 | (pane lane) | pane lane decides in V1 |
-| `usePaneSidebarWorkspaceId` | 3 | (pane lane) | pane lane decides in V1 |
-| `sidebarWorkspace` | 3 | (pane lane) | pane lane decides in V1 |
-| `useWorkspacePanel` | 3 | (pane lane) | pane lane decides in V1 |
-| `reconcileWorkspacePanes` | 3 | (pane lane) | pane lane decides in V1 |
-| `selectWorkspaceByIndex` | 3 | (pane lane) | pane lane decides in V1 |
-| `visibleWorkspaceIds` | 3 | (pane lane) | pane lane decides in V1 |
-| `paneSidebarWorkspaceId` | 3 | (pane lane) | pane lane decides in V1 |
-| `fromWorkspaceId` | 3 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspacePanel` | 2 | (pane lane) | pane lane decides in V1 |
-| `WorkspacePane` | 2 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspacePane` | 2 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspaceSection` | 2 | (pane lane) | pane lane decides in V1 |
-| `FloatingWorkspaceSegment` | 2 | (pane lane) | pane lane decides in V1 |
-| `ownSidebarWorkspace` | 2 | (pane lane) | pane lane decides in V1 |
-| `paneWorkspaceId` | 2 | (pane lane) | pane lane decides in V1 |
-| `WorkspaceWindow` | 2 | PaneWindow | V1 (pane lane) |
-| `PoppedOutWorkspace` | 2 | (pane lane) | pane lane decides in V1 |
-| `WorkspaceColumns` | 2 | (pane lane) | pane lane decides in V1 |
-| `floatingWorkspaceEnabled` | 2 | (pane lane) | pane lane decides in V1 |
-| `floatingWorkspaceTriggerLocation` | 2 | (pane lane) | pane lane decides in V1 |
-| `workspaceColumn` | 1 | (pane lane) | pane lane decides in V1 |
-| `canPopOutWorkspace` | 1 | (pane lane) | pane lane decides in V1 |
-| `popOutWorkspace` | 1 | (pane lane) | pane lane decides in V1 |
+| `FloatingWorkspaceToggleButton` | 4 | FloatingPaneToggleButton | V1 (pane lane) |
+| `FloatingWorkspaceWindowControls` | 4 | FloatingPaneWindowControls | V1 (pane lane) |
+| `WorkspacePanel` | 4 | ProjectPanel | V1 (pane lane) |
+| `WorkspaceMain` | 3 | MainArea | V1 (pane lane) |
+| `installWorkspaceWindows` | 3 | installPaneWindows | V1 (pane lane) |
+| `FloatingWorkspaceResizeHandles` | 3 | FloatingPaneResizeHandles | V1 (pane lane) |
+| `useWorkspacePanel` | 3 | useProjectPanel | V1 (pane lane) |
+| `reconcileWorkspacePanes` | 3 | reconcileTerminalPanes | V1 (pane lane) |
+| `FloatingWorkspacePanel` | 2 | FloatingPanePanel | V1 (pane lane) |
+| `WorkspacePane` | 2 | PreviewPane | V1 (pane lane) |
+| `FloatingWorkspacePane` | 2 | FloatingPaneSettings | V1 (pane lane) |
+| `FloatingWorkspaceSection` | 2 | FloatingPaneSection | V1 (pane lane) |
+| `FloatingWorkspaceSegment` | 2 | FloatingPaneSegment | V1 (pane lane) |
+| `paneWorkspaceId` | 2 | layoutKey | V1 (pane lane); TabItem prop alias of the layout key |
+| `WorkspaceWindow` | 2 | PaneWindow | V1 (pane lane); its inner PaneWindow becomes PaneWindowBody in V1 |
+| `activeTabByWorkspace` | 2 | frontTabByKey | V1 (pane lane); the parameter activeSessionByWorkspace is passed into (side-chat-actions) |
+| `floatingWorkspaceEnabled` | 2 | (V1; stored key kept or migrated) | stored settings field: not renamed mechanically |
+| `floatingWorkspaceTriggerLocation` | 2 | (V1; stored key kept or migrated) | stored settings field: not renamed mechanically |
+
+# Excluded
+
+| Name | Uses | Why |
+|---|---|---|
+| `activeWorkspaceId` | 3 | only LegacyLayout.activeWorkspaceId is left: a JSON key read once from the stored 'zomfy.layout.v1'; never renamed |
+| `WINDOW_WORKSPACE_ID` | 2 | gone since W5; two stale test mocks (host-snapshots, threads-store) still name it, the pane lane renames them to WINDOW_ID |
 
 # Meaning 3: kept
 
@@ -117,40 +106,32 @@ says if any is really a pane's.
 
 # Meaning 1: the folder record → Folder
 
-Names with a note (a decision, a non-mechanical name, or a pane-lane confirmation) first, then the
-mechanical ones, most used first.
+Names with a note (a decision or a non-mechanical name) first, then the mechanical ones, most used
+first. The pane lane's review moved `tabWorkspaceId`, `workspaceOfTab`, `focusedWorkspaceId` and the
+other folder ids next to the panes here.
 
 | Name | Uses | Where used | New name | Note |
 |---|---|---|---|---|
 | `WorkspaceManager` | 47 | daemon 47 | `FolderManager` | decide (above): it keeps projects too; FolderManager or ProjectStore |
-| `selectWorkspace` | 46 | desktop 46 | `selectFolder` | pane lane confirms: folder-keyed window state |
-| `activeSessionByWorkspace` | 41 | desktop 41 | `activeSessionByFolder` | pane lane confirms: folder-keyed window state |
-| `activeWorkspaceId` | 40 | desktop 40 | `activeFolderId` | pane lane confirms: folder-keyed window state |
 | `WorkspaceLayout` (packages/protocol, packages/daemon) | 30 | desktop 21, daemon 7, protocol 2 | `FolderLayout` | a folder's repositories |
-| `defaultTerminalWorkspace` | 11 | desktop 11 | `defaultTerminalFolder` | pane lane confirms: folder-keyed window state |
 | `workspaceForFolder` | 10 | daemon 10 | `folderAtPath` | the mechanical name would repeat itself |
-| `setActiveWorkspace` | 3 | desktop 3 | `setActiveFolder` | pane lane confirms: folder-keyed window state |
-| `showWorkspace` | 3 | desktop 3 | `showFolder` | pane lane confirms: folder-keyed window state |
-| `useWorkspacePlace` | 3 | desktop 3 | `useFolderPlace` | pane lane confirms: folder-keyed window state |
 | `WorkspaceNode` | 3 | mobile 3 | `FolderNode` | mobile app |
 | `list_workspaces` | 2 | protocol 1, desktop 1 | `list_folders` | decide (above): agent tool; lists projects and their folders (alias until W6) |
 | `create_workspace` | 2 | protocol 1, daemon 1 | `create_worktree` | decide (above): agent tool; it makes a git worktree (old name kept as an alias until W6) |
-| `activeWorkspace` | 2 | desktop 2 | `activeFolder` | pane lane confirms: folder-keyed window state |
-| `TerminalPlaceWorkspace` | 2 | desktop 2 | `TerminalPlaceFolder` | pane lane confirms: folder-keyed window state |
-| `currentWorkspaceId` | 2 | desktop 2 | `currentFolderId` | pane lane confirms: folder-keyed window state |
-| `activeTabByWorkspace` | 2 | desktop 2 | `activeTabByFolder` | pane lane confirms: folder-keyed window state |
+| `activeWorkspace` | 2 | desktop 2 | `placeForNew` | AutomationsPage local holding usePlaceForNew() (pane lane review) |
 | `ZOMFY_WORKSPACE_NAME` | 1 | daemon 1 | `ZOMFY_FOLDER_NAME` | decide (above): setup scripts read it; keep the old variable too, for good |
-| `workspaceId` (everywhere else) | 2415 | desktop 1783, daemon 561, protocol 64, mobile 7 | `folderId` |  |
-| `workspace` (everywhere else (locals, params, fields)) | 1432 | desktop 705, daemon 661, protocol 57, mobile 7, relay 1, relay-contract 1 | `folder` |  |
-| `workspaces` | 521 | daemon 342, desktop 157, mobile 16, protocol 6 | `folders` |  |
-| `allWorkspaces` | 192 | desktop 192 | `allFolders` |  |
-| `Workspace` | 180 | daemon 113, desktop 48, protocol 13, mobile 6 | `Folder` |  |
+| `workspaceId` (everywhere else) | 2318 | desktop 1686, daemon 561, protocol 64, mobile 7 | `folderId` |  |
+| `workspace` | 1382 | daemon 661, desktop 655, protocol 57, mobile 7, relay 1, relay-contract 1 | `folder` |  |
+| `workspaces` | 515 | daemon 342, desktop 151, mobile 16, protocol 6 | `folders` |  |
+| `allWorkspaces` | 190 | desktop 190 | `allFolders` |  |
+| `Workspace` | 178 | daemon 113, desktop 46, protocol 13, mobile 6 | `Folder` |  |
 | `workspaceRoot` | 69 | daemon 69 | `folderRoot` |  |
 | `workspacePath` | 58 | daemon 32, desktop 26 | `folderPath` |  |
 | `floatingWorkspaceId` | 48 | desktop 39, mobile 6, daemon 2, protocol 1 | `floatingFolderId` |  |
 | `requireWorkspace` | 42 | daemon 42 | `requireFolder` |  |
-| `findWorkspace` | 38 | desktop 38 | `findFolder` |  |
+| `findWorkspace` | 36 | desktop 36 | `findFolder` |  |
 | `WORKSPACE_METHODS` | 33 | protocol 33 | `FOLDER_METHODS` |  |
+| `selectWorkspace` | 33 | desktop 33 | `selectFolder` |  |
 | `workspaceLabel` | 31 | desktop 28, mobile 3 | `folderLabel` |  |
 | `removeWorkspace` | 29 | daemon 29 | `removeFolder` |  |
 | `homeWorkspaceId` | 24 | daemon 15, desktop 6, protocol 2, mobile 1 | `homeFolderId` |  |
@@ -172,16 +153,18 @@ mechanical ones, most used first.
 | `filesWorkspaceId` | 12 | desktop 12 | `filesFolderId` |  |
 | `owningWorkspace` | 11 | daemon 11 | `owningFolder` |  |
 | `workspaceProject` | 11 | desktop 11 | `folderProject` |  |
-| `Workspaces` | 10 | desktop 6, daemon 2, protocol 1, mobile 1 | `Folders` |  |
-| `workspaceIds` | 10 | daemon 5, desktop 3, protocol 2 | `folderIds` |  |
+| `defaultTerminalWorkspace` | 11 | desktop 11 | `defaultTerminalFolder` |  |
+| `tabWorkspaceId` | 11 | desktop 11 | `tabFolderId` |  |
 | `workspaceSummary` | 10 | daemon 10 | `folderSummary` |  |
 | `containingWorkspace` | 10 | desktop 10 | `containingFolder` |  |
+| `Workspaces` | 9 | desktop 5, daemon 2, protocol 1, mobile 1 | `Folders` |  |
 | `FLOATING_WORKSPACE_ID` | 9 | daemon 9 | `FLOATING_FOLDER_ID` |  |
 | `workspaceName` | 9 | desktop 9 | `folderName` |  |
 | `WorkspaceRepo` | 8 | daemon 6, protocol 2 | `FolderRepo` |  |
 | `WorkspaceStatusId` | 8 | desktop 6, protocol 2 | `FolderStatusId` |  |
 | `WorkspacePatch` | 8 | daemon 3, desktop 3, protocol 2 | `FolderPatch` |  |
 | `WorkspaceInspection` | 8 | daemon 4, protocol 2, desktop 2 | `FolderInspection` |  |
+| `workspaceIds` | 8 | daemon 5, protocol 2, desktop 1 | `folderIds` |  |
 | `WorkspaceStatusIcon` | 8 | desktop 8 | `FolderStatusIcon` |  |
 | `openNewWorkspace` | 8 | desktop 8 | `openNewFolder` |  |
 | `CreateWorkspaceParams` | 7 | daemon 5, protocol 2 | `CreateFolderParams` |  |
@@ -198,6 +181,8 @@ mechanical ones, most used first.
 | `useWorkspaceReview` | 6 | desktop 6 | `useFolderReview` |  |
 | `NewWorkspaceDialog` | 6 | desktop 6 | `NewFolderDialog` |  |
 | `NewWorkspaceRequest` | 6 | desktop 6 | `NewFolderRequest` |  |
+| `workspaceOfTab` | 6 | desktop 6 | `folderOfTab` |  |
+| `focusedWorkspaceId` | 6 | desktop 6 | `focusedFolderId` |  |
 | `hostedWorkspaces` | 6 | desktop 6 | `hostedFolders` |  |
 | `workspaceOf` | 6 | desktop 6 | `folderOf` |  |
 | `workspaceRemove` | 5 | protocol 2, desktop 2, daemon 1 | `folderRemove` |  |
@@ -234,6 +219,7 @@ mechanical ones, most used first.
 | `workspaceById` | 4 | desktop 4 | `folderById` |  |
 | `DeleteWorkspaceDialog` | 4 | desktop 4 | `DeleteFolderDialog` |  |
 | `newWorkspace` | 4 | desktop 4 | `newFolder` |  |
+| `stepWorkspace` | 4 | desktop 4 | `stepFolder` |  |
 | `LINK_WORKSPACE_ATTR` | 4 | desktop 4 | `LINK_FOLDER_ATTR` |  |
 | `hostOfWorkspace` | 4 | desktop 4 | `hostOfFolder` |  |
 | `WorkspaceRequests` | 3 | protocol 3 | `FolderRequests` |  |
@@ -244,6 +230,7 @@ mechanical ones, most used first.
 | `killWorkspacePort` | 3 | daemon 3 | `killFolderPort` |  |
 | `listWorkspaceFiles` | 3 | daemon 3 | `listFolderFiles` |  |
 | `registerWorkspaceHandlers` | 3 | daemon 3 | `registerFolderHandlers` |  |
+| `workspaceOfKnownTab` | 3 | desktop 3 | `folderOfKnownTab` |  |
 | `showNewWorkspace` | 3 | desktop 3 | `showNewFolder` |  |
 | `WorkspacePicker` | 3 | desktop 3 | `FolderPicker` |  |
 | `branchesByWorkspace` | 3 | desktop 3 | `branchesByFolder` |  |
@@ -251,6 +238,7 @@ mechanical ones, most used first.
 | `terminalWorkspaces` | 3 | desktop 3 | `terminalFolders` |  |
 | `ParentWorkspaceField` | 3 | desktop 3 | `ParentFolderField` |  |
 | `workItemWorkspaceName` | 3 | desktop 3 | `workItemFolderName` |  |
+| `showWorkspace` | 3 | desktop 3 | `showFolder` |  |
 | `useWorkspaceSummaries` | 3 | desktop 3 | `useFolderSummaries` |  |
 | `WorkspaceMenuItems` | 3 | desktop 3 | `FolderMenuItems` |  |
 | `WorkspaceCard` | 3 | desktop 3 | `FolderCard` |  |
@@ -258,10 +246,17 @@ mechanical ones, most used first.
 | `useNewWorkspaceRequest` | 3 | desktop 3 | `useNewFolderRequest` |  |
 | `workspaceFiles` | 3 | desktop 3 | `folderFiles` |  |
 | `fileWorkspaceId` | 3 | desktop 3 | `fileFolderId` |  |
+| `usePaneSidebarWorkspaceId` | 3 | desktop 3 | `usePaneSidebarFolderId` |  |
+| `sidebarWorkspace` | 3 | desktop 3 | `sidebarFolder` |  |
+| `useWorkspacePlace` | 3 | desktop 3 | `useFolderPlace` |  |
 | `draggedWorkspace` | 3 | desktop 3 | `draggedFolder` |  |
+| `selectWorkspaceByIndex` | 3 | desktop 3 | `selectFolderByIndex` |  |
 | `workspaceLists` | 3 | desktop 3 | `folderLists` |  |
 | `workspaceFileOf` | 3 | desktop 3 | `folderFileOf` |  |
+| `visibleWorkspaceIds` | 3 | desktop 3 | `visibleFolderIds` |  |
 | `listWorkspaces` | 3 | desktop 3 | `listFolders` |  |
+| `paneSidebarWorkspaceId` | 3 | desktop 3 | `paneSidebarFolderId` |  |
+| `fromWorkspaceId` | 3 | desktop 3 | `fromFolderId` |  |
 | `WorkspaceRepoMode` | 2 | protocol 2 | `FolderRepoMode` |  |
 | `onWorkspaces` | 2 | daemon 2 | `onFolders` |  |
 | `BotWorkspaces` | 2 | daemon 2 | `BotFolders` |  |
@@ -280,8 +275,12 @@ mechanical ones, most used first.
 | `WorkspaceDropHandlers` | 2 | desktop 2 | `FolderDropHandlers` |  |
 | `markWorkspaceRead` | 2 | desktop 2 | `markFolderRead` |  |
 | `sleepWorkspace` | 2 | desktop 2 | `sleepFolder` |  |
+| `ownSidebarWorkspace` | 2 | desktop 2 | `ownSidebarFolder` |  |
 | `UNLISTED_WORKSPACE_WAIT_MS` | 2 | desktop 2 | `UNLISTED_FOLDER_WAIT_MS` |  |
+| `WorkspaceColumns` | 2 | desktop 2 | `FolderColumns` |  |
 | `openOutsideWorkspace` | 2 | desktop 2 | `openOutsideFolder` |  |
+| `TerminalPlaceWorkspace` | 2 | desktop 2 | `TerminalPlaceFolder` |  |
+| `currentWorkspaceId` | 2 | desktop 2 | `currentFolderId` |  |
 | `WorkspaceRef` | 2 | desktop 2 | `FolderRef` |  |
 | `startWorkspace` | 2 | desktop 2 | `startFolder` |  |
 | `hostWorkspaceIds` | 2 | desktop 2 | `hostFolderIds` |  |
@@ -300,18 +299,18 @@ Moved with `git mv` by the codemod (the ratchet follows renames).
 
 | File | Meaning | New name | Note |
 |---|---|---|---|
-| `apps/desktop/src/app/workspace-start.ts` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/FloatingWorkspace.tsx` | 2 | `FloatingPane.tsx` | V1 |
-| `apps/desktop/src/components/WorkspaceColumns.tsx` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/WorkspaceTabs.tsx` | 2 | `PaneArea.tsx` | V1 |
-| `apps/desktop/src/components/WorkspaceWindow.tsx` | 2 | `PaneWindow.tsx` | V1 |
-| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceResizeHandles.tsx` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceToggleButton.tsx` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceTriggerMenu.tsx` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceWindowControls.tsx` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/floating-workspace/floating-workspace-panel-bounds.ts` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/floating-workspace/floating-workspace-trigger-position.ts` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/components/floating-workspace/use-floating-workspace-trigger.ts` | 2 | `(pane lane)` | pane lane decides |
+| `apps/desktop/src/app/workspace-start.ts` | 1 | `folder-start.ts` |  |
+| `apps/desktop/src/components/FloatingWorkspace.tsx` | 2 | `FloatingPane.tsx` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/WorkspaceColumns.tsx` | 2 | `MainArea.tsx` | V1 (pane lane) |
+| `apps/desktop/src/components/WorkspaceTabs.tsx` | 2 | `PaneArea.tsx` | V1 (pane lane) |
+| `apps/desktop/src/components/WorkspaceWindow.tsx` | 2 | `PaneWindow.tsx` | V1 (pane lane) |
+| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceResizeHandles.tsx` | 2 | `floating-pane/FloatingPaneResizeHandles.tsx` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceToggleButton.tsx` | 2 | `floating-pane/FloatingPaneToggleButton.tsx` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceTriggerMenu.tsx` | 2 | `floating-pane/FloatingPaneTriggerMenu.tsx` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/floating-workspace/FloatingWorkspaceWindowControls.tsx` | 2 | `floating-pane/FloatingPaneWindowControls.tsx` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/floating-workspace/floating-workspace-panel-bounds.ts` | 2 | `floating-pane/floating-pane-panel-bounds.ts` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/floating-workspace/floating-workspace-trigger-position.ts` | 2 | `floating-pane/floating-pane-trigger-position.ts` | V1 (pane lane), following its component names |
+| `apps/desktop/src/components/floating-workspace/use-floating-workspace-trigger.ts` | 2 | `floating-pane/use-floating-pane-trigger.ts` | V1 (pane lane), following its component names |
 | `apps/desktop/src/components/sidebar/NewWorkspaceDialog.tsx` | 1 | `NewFolderDialog.tsx` |  |
 | `apps/desktop/src/components/sidebar/WorkspaceBoard.tsx` | 1 | `FolderBoard.tsx` |  |
 | `apps/desktop/src/components/sidebar/WorkspaceCard.tsx` | 1 | `FolderCard.tsx` |  |
@@ -324,15 +323,15 @@ Moved with `git mv` by the codemod (the ratchet follows renames).
 | `apps/desktop/src/components/sidebar/workspace-status-icons.tsx` | 1 | `folder-status-icons.tsx` |  |
 | `apps/desktop/src/components/sidebar/workspace-visibility.ts` | 1 | `folder-visibility.ts` |  |
 | `apps/desktop/src/components/tab-layout/workspace-file-index.ts` | 1 | `folder-file-index.ts` |  |
-| `apps/desktop/src/components/tab-layout/workspace-panels.tsx` | 2 | `project-panels.tsx` | V1 |
-| `apps/desktop/src/components/tab-layout/workspace-tab-model.ts` | 2 | `tab-model.ts` | V1 |
+| `apps/desktop/src/components/tab-layout/workspace-panels.tsx` | 2 | `project-panels.tsx` | V1 (pane lane) |
+| `apps/desktop/src/components/tab-layout/workspace-tab-model.ts` | 2 | `tab-model.ts` | V1 (pane lane) |
 | `apps/desktop/src/components/terminal/TerminalWorkspaceDialogs.tsx` | 1 | `TerminalFolderDialogs.tsx` |  |
 | `apps/desktop/src/components/workspace-dialogs.tsx` | 1 | `folder-dialogs.tsx` |  |
 | `apps/desktop/src/lib/lsp/lsp-workspace-edit.ts` | 3 | `lsp-workspace-edit.ts` | LSP |
 | `apps/desktop/src/lib/workspace-name-suggestion.ts` | 1 | `folder-name-suggestion.ts` |  |
-| `apps/desktop/src/lib/workspace-navigation.ts` | 2 | `(pane lane)` | pane lane decides |
-| `apps/desktop/src/lib/workspace-window.ts` | 2 | `windows.ts` | V1 |
-| `apps/desktop/tests/panes-as-workspaces.test.ts` | 2 | `(pane lane)` | pane lane decides |
+| `apps/desktop/src/lib/workspace-navigation.ts` | 1 | `folder-navigation.ts` |  |
+| `apps/desktop/src/lib/workspace-window.ts` | 2 | `windows.ts` | V1 (pane lane) |
+| `apps/desktop/tests/panes-as-workspaces.test.ts` | 2 | `(pane lane)` | the panes spec's test |
 | `apps/desktop/tests/workspace-status.test.ts` | 1 | `folder-status.test.ts` |  |
 | `packages/daemon/src/handlers/workspace-handlers.ts` | 1 | `folder-handlers.ts` |  |
 | `packages/daemon/src/workspace-file-bytes.ts` | 1 | `folder-file-bytes.ts` |  |
@@ -371,6 +370,8 @@ Moved with `git mv` by the codemod (the ratchet follows renames).
 | agent tool | `list_workspaces` | `list_folders` | W1 (alias), W6 |
 | stored | `state.json: workspaces` | `folders` | W5 |
 | stored | `sessions/index.json: workspaceId` | `folderId` | W5 |
+| stored | `zomfy.layout.v1: activeWorkspaceId, activeSessionByWorkspace (fields)` | `kept (read as stored)` | never |
+| stored | `settings: floatingWorkspaceEnabled, floatingWorkspaceTriggerLocation` | `(V1: kept or migrated)` | V1 |
 | stored | `zomfy.floating-workspace.panel-bounds.v1` | `(pane lane)` | V1 |
 | stored | `zomfy.floating-workspace.trigger-position.v1` | `(pane lane)` | V1 |
 
@@ -388,5 +389,5 @@ keys say workspace. They are classified with W4, string by string, as meaning 1 
 
 After this table is agreed: rule `TP3-retired-workspace-names` counts, per file, occurrences of the
 meaning-1 names in this table (outside meaning-3 rows and the meaning-2 `where` scopes) in the folders
-above; its first baseline is the count on the day it lands (about 6,100 occurrences today), recorded
+above; its first baseline is the count on the day it lands (at most about 5,900 occurrences today: the layout-key uses of `workspaceId` are counted with it here), recorded
 through `approvals.json` under the projects-open-as-panes decision, and goes down with W3 to 0 at W6.
