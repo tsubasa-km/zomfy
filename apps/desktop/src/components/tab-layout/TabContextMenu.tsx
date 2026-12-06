@@ -49,6 +49,7 @@ import {
 import { moveToDrawer, moveToTabStrip } from './drawer-tab-moves'
 import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/workspace-window'
 import { closeGroup, splitTabTo } from './tab-group-commands'
+import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { shortcutLabel } from './tab-shortcuts'
 import { ForkChatTabMenuItem } from '@/components/native-chat/NativeChatForkMenuItem'
 import { ContinueInTerminalTabMenuItem } from '@/components/native-chat/NativeChatTerminalMenuItem'
@@ -146,7 +147,7 @@ export function TabContextMenu({
           onRename()
         }}
       >
-        {groupTabs.length > 1 && !inDrawer && (
+        {groupTabs.length > 1 && !inDrawer && layoutSplits(layoutKeyOf(workspaceId)) && (
           <>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="[&>svg:last-child]:size-3.5">

@@ -1,4 +1,4 @@
-import { layoutKeyOf } from "@/lib/layout-key";
+import { layoutKeyOf, layoutSplits } from "@/lib/layout-key";
 import { useSyncExternalStore } from 'react'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
@@ -149,7 +149,8 @@ export function resolveTabDropTarget(drag: DraggedTab, groupId: string, pane: HT
   }
 
   const sourceCount = layout.groups[drag.groupId]?.tabOrder.length ?? 0
-  const side = resolvePaneEdgeZone(pane.getBoundingClientRect(), body.getBoundingClientRect(), point, sidebar)
+  // The floating panel does not split: its edges add to the pane as its body does.
+  const side = layoutSplits(layoutKeyOf(drag.workspaceId)) ? resolvePaneEdgeZone(pane.getBoundingClientRect(), body.getBoundingClientRect(), point, sidebar) : null
   if (side && !isSplitDropNoOp(layout.root, drag.groupId, sourceCount, groupId, side)) return { kind: 'split', groupId, side }
   // A no-op edge falls back to the pane body, as Orca's pane-body droppable does.
   return drag.groupId === groupId ? { kind: 'none' } : { kind: 'move', groupId }

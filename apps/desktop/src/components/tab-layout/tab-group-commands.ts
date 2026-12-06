@@ -11,7 +11,7 @@ import {
 } from '@/stores/tab-layout-store'
 import { type SplitSide } from '@/stores/layout-tree'
 import { allWorkspaces, getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { setStartProject } from '@/stores/sidebar-store'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
@@ -26,6 +26,7 @@ export function focusGroup(workspaceId: string, groupId: string): void {
 }
 
 export function splitTabTo(workspaceId: string, tabId: string, groupId: string, side: SplitSide): void {
+  if (!layoutSplits(layoutKeyOf(workspaceId))) return
   splitWithTab(layoutKeyOf(workspaceId), tabId, groupId, side)
   syncWorkspaceFocus(workspaceId)
 }
@@ -90,7 +91,7 @@ function placeTabsAt<T>(layoutWorkspaceId: string, target: TabDropTarget, open: 
     if (!tabId) continue
     keepTab(tabId)
     placeTab(layoutKeyOf(layoutWorkspaceId), tabId, groupId, index)
-    if (target.kind === 'split' && i === 0) {
+    if (target.kind === 'split' && i === 0 && layoutSplits(layoutKeyOf(layoutWorkspaceId))) {
       splitWithTab(layoutKeyOf(layoutWorkspaceId), tabId, groupId, target.side)
       // The rest follow the first into the new pane.
       groupId = layoutFor(layoutKeyOf(layoutWorkspaceId)).focusedGroupId

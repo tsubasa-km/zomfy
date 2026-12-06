@@ -16,6 +16,12 @@ export const isPaneWindowKey = (key: string): boolean => key.startsWith('pane-')
 /** Whether a layout holds project panes: the main window's or a pane window's. */
 export const holdsProjectPanes = (key: string): boolean => key === WINDOW_TABS || isPaneWindowKey(key)
 
+/**
+ * Whether a layout splits: a window's project panes do; the floating panel, the one layout keyed by its folder,
+ * is one pane that does not split (docs/specs/project-panes.md, "The floating panel"; plan leaf W6).
+ */
+export const layoutSplits = (key: string): boolean => holdsProjectPanes(key)
+
 export function layoutKeyOf(workspaceId: string): string {
   if (WINDOW_ID) return WINDOW_ID
   return workspaceId === WINDOW_TABS || inWindowTabs(workspaceId) ? WINDOW_TABS : workspaceId
