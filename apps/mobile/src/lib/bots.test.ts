@@ -26,6 +26,7 @@ const bot = (id: string, patch: Partial<Bot> = {}): Bot => ({
 
 const chat = (id: string, patch: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
+  projectId: null,
   workspaceId: 'w1',
   cwd: '/repo',
   title: id,

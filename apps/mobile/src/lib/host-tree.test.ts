@@ -13,6 +13,7 @@ const ws = (id: string, projectId: string | null, isPrimary = false): Workspace 
 })
 const chat = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
+  projectId: null,
   workspaceId,
   cwd: '/',
   title: id,

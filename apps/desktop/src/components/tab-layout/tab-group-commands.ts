@@ -10,7 +10,7 @@ import {
   splitWithTab
 } from '@/stores/tab-layout-store'
 import { type SplitSide } from '@/stores/layout-tree'
-import { allWorkspaces, getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
+import { getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
 import { layoutKeyOf } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { setStartProject } from '@/stores/sidebar-store'
@@ -61,7 +61,7 @@ export function openChatAt(layoutWorkspaceId: string, sessionId: string, target:
  * screen with the project picked.
  */
 export function openProjectAt(layoutWorkspaceId: string, members: ProjectOnHost[], target: TabDropTarget): void {
-  const chat = latestProjectThread(getThreads(), allWorkspaces(), members)
+  const chat = latestProjectThread(getThreads(), members)
   if (chat) return openChatAt(layoutWorkspaceId, chat.id, target)
   const [first] = members
   if (!first) return

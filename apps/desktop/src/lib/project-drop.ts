@@ -1,4 +1,4 @@
-import { projectOfThreadIn, type ThreadRecord } from '@/features/threads'
+import { projectOfThread, type ThreadRecord } from '@/features/threads'
 import { activityOf } from '@/lib/chat-list'
 
 // docs/specs/project-drag-to-panes.md: a project card dropped on a pane shows the project's tab set
@@ -16,11 +16,10 @@ export interface ProjectOnHost {
  */
 export function latestProjectThread(
   sessions: readonly ThreadRecord[],
-  workspaces: readonly { id: string; hostId: string; projectId: string | null }[],
   members: readonly ProjectOnHost[]
 ): ThreadRecord | null {
   const inProject = (s: ThreadRecord) => {
-    const project = projectOfThreadIn(s, workspaces)
+    const project = projectOfThread(s)
     return project !== null && members.some((m) => m.hostId === project.hostId && m.projectId === project.projectId)
   }
   let latest: ThreadRecord | null = null

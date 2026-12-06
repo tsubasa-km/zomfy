@@ -7,14 +7,12 @@
 
 import { useRef, useSyncExternalStore } from 'react'
 import { allWorkspaces, getState, subscribeStore, useStore, type StoreState } from '@/session-store'
-import type { ProjectRef } from '@/features/projects'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
 import { keepIfEqual, shallowEqual } from '@/stores/external-store'
 import { getThreadsState, subscribeThreadRecords, type ThreadsState } from './threads-store'
 import { getTranscriptEntry, getTranscriptItems, subscribeTranscripts, useTranscriptLoadedFlag, useTranscriptSelection } from './transcript-store'
 import type { ThreadItem, ThreadRecord } from './types'
-import { projectOfThreadIn } from './thread-project'
 import { isThreadInFolder } from './thread-place'
 import { chatFolderBelow } from '@/lib/link-targets'
 
@@ -58,14 +56,6 @@ const subscribeThreadsAndSessionStore = subscribeAll(subscribeThreadRecords, sub
 /** Every thread this window knows, oldest first. */
 export function getThreads(): ThreadRecord[] {
   return threadsOf(getThreadsState())
-}
-
-/**
- * The project `thread` belongs to, as a ProjectRef (its host project on its host); null for No project.
- * The only way to a thread's project: never work it out from its folder (rule TP2).
- */
-export function projectOfThread(thread: ThreadRecord): ProjectRef | null {
-  return projectOfThreadIn(thread, allWorkspaces())
 }
 
 /** The threads that run in folder `folderId`, oldest first. */
