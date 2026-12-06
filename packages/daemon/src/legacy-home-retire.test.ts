@@ -58,7 +58,7 @@ describe('retireLegacyHome', () => {
       { id: 's2', cwd: join(user, 'acp-harness', 'workspaces', 'repo', 'wt'), claudeSessionId: null } // legacy worktree root stays
     ]
     writeFileSync(join(home, 'sessions', 'index.json'), JSON.stringify(index, null, 2) + '\n')
-    writeFileSync(join(home, 'state.json'), JSON.stringify({ workspaces: [{ id: 'w', path: scratch }], [scratch]: 1 }))
+    writeFileSync(join(home, 'state.json'), JSON.stringify({ folders: [{ id: 'w', path: scratch }], [scratch]: 1 }))
     mkdirSync(join(home, 'inline-terminals'))
     writeFileSync(join(home, 'inline-terminals', 't.json'), JSON.stringify({ cwd: legacy }))
     const untouched = JSON.stringify({ sessionUpdate: 'agent_message_chunk', content: { text: 'hello' } })
@@ -84,7 +84,7 @@ describe('retireLegacyHome', () => {
     expect(json('sessions/index.json')[0].title).toBe(`@${join(home, 'attachments', 'a.txt')} look`)
     expect(json('sessions/index.json')[1].cwd).toBe(index[1]!.cwd)
     expect(read('sessions/index.json')).toBe(JSON.stringify(json('sessions/index.json'), null, 2) + '\n')
-    expect(json('state.json')).toEqual({ workspaces: [{ id: 'w', path: newScratch }], [newScratch]: 1 })
+    expect(json('state.json')).toEqual({ folders: [{ id: 'w', path: newScratch }], [newScratch]: 1 })
     expect(json('inline-terminals/t.json')).toEqual({ cwd: home })
     const lines = read('sessions/s1.jsonl').split('\n')
     expect(lines[0]).toBe(untouched)
@@ -100,7 +100,7 @@ describe('retireLegacyHome', () => {
   })
 
   test('a second run changes nothing', async () => {
-    writeFileSync(join(home, 'state.json'), JSON.stringify({ workspaces: [{ path: join(legacy, 'scratch') }] }))
+    writeFileSync(join(home, 'state.json'), JSON.stringify({ folders: [{ path: join(legacy, 'scratch') }] }))
     await run()
     const after = read('state.json')
     rmSync(join(home, RETIRED_MARKER))

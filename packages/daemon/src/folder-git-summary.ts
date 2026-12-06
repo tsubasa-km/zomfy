@@ -4,8 +4,8 @@ import { git } from './git-cli.ts'
 // Card badges and delete-dialog facts. Git 2.25: diff --numstat, rev-list --left-right --count, @{u}.
 
 /** `mergeTarget` is what "merged" is judged against (B1); badges count against upstream or `baseRef`. */
-export async function workspaceSummary(workspace: Folder, baseRef: string, mergeTarget = baseRef): Promise<FolderSummary | null> {
-  const cwd = workspace.path
+export async function folderSummary(folder: Folder, baseRef: string, mergeTarget = baseRef): Promise<FolderSummary | null> {
+  const cwd = folder.path
   const [numstat, untracked, upstream] = await Promise.all([
     git(cwd, ['diff', '--numstat', 'HEAD'], { quiet: true }).catch(() => null),
     git(cwd, ['ls-files', '--others', '--exclude-standard'], { quiet: true }).catch(() => ''),
@@ -25,24 +25,24 @@ export async function workspaceSummary(workspace: Folder, baseRef: string, merge
   }
   changedFiles += untracked ? untracked.split('\n').length : 0
 
-  const compareRef = upstream ?? (workspace.isPrimary ? null : baseRef)
+  const compareRef = upstream ?? (folder.isPrimary ? null : baseRef)
   const counts = compareRef ? await leftRight(cwd, compareRef) : null
   const aheadOfTarget = compareRef === mergeTarget ? (counts?.ahead ?? null) : await countRange(cwd, `${mergeTarget}..HEAD`)
   return {
-    folderId: workspace.id,
+    folderId: folder.id,
     additions,
     deletions,
     changedFiles,
     ahead: counts?.ahead ?? null,
     behind: counts?.behind ?? null,
     compareRef,
-    merged: !workspace.isPrimary && changedFiles === 0 && aheadOfTarget === 0,
+    merged: !folder.isPrimary && changedFiles === 0 && aheadOfTarget === 0,
     mergeTarget
   }
 }
 
-export async function inspectWorkspace(workspace: Folder, baseRef: string): Promise<FolderChanges> {
-  const status = await git(workspace.path, ['status', '--porcelain=v1', '--untracked-files=all'], { quiet: true }).catch(
+export async function inspectFolderChanges(folder: Folder, baseRef: string): Promise<FolderChanges> {
+  const status = await git(folder.path, ['status', '--porcelain=v1', '--untracked-files=all'], { quiet: true }).catch(
     () => ''
   )
   let modifiedFiles = 0
@@ -52,8 +52,8 @@ export async function inspectWorkspace(workspace: Folder, baseRef: string): Prom
     if (line.startsWith('??')) untrackedFiles++
     else modifiedFiles++
   }
-  const compare = (await upstreamOf(workspace.path)) ?? baseRef
-  return { modifiedFiles, untrackedFiles, unpushedCommits: await countRange(workspace.path, `${compare}..HEAD`) }
+  const compare = (await upstreamOf(folder.path)) ?? baseRef
+  return { modifiedFiles, untrackedFiles, unpushedCommits: await countRange(folder.path, `${compare}..HEAD`) }
 }
 
 async function upstreamOf(cwd: string): Promise<string | null> {

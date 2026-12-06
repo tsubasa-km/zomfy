@@ -20,7 +20,7 @@ setDefaultTimeout(60_000);
 let root: string;
 let repo: string;
 let chatPath: string;
-let workspaces: Map<string, Folder>;
+let folders: Map<string, Folder>;
 let records: Map<string, SessionRecord>;
 let pending: Map<string, AbortController>;
 let notices: string[];
@@ -65,27 +65,27 @@ function deps(extra: Partial<SplitCoordinatorDeps> = {}): SplitCoordinatorDeps {
       create: (fields) => chat({ ...fields, id: `helper-${++n}`, folderId: fields.folderId! }),
       update: (id, patch) => void Object.assign(records.get(id)!, patch),
       transcript: async () => [],
-      removeWorkspace: async (workspaceId) => {
-        for (const [id, r] of records) if (r.folderId === workspaceId) records.delete(id);
+      removeFolder: async (folderId) => {
+        for (const [id, r] of records) if (r.folderId === folderId) records.delete(id);
       },
     },
-    workspaces: {
-      requireWorkspace: (id) => {
-        const workspace = workspaces.get(id);
-        if (!workspace) throw new Error(`Unknown workspace ${id}`);
-        return { workspace, project: project() };
+    folders: {
+      requireFolder: (id) => {
+        const folder = folders.get(id);
+        if (!folder) throw new Error(`Unknown workspace ${id}`);
+        return { folder, project: project() };
       },
       isScratch: () => false,
-      createWorkspace: async (p) => {
+      createFolder: async (p) => {
         const path = join(root, p.name);
         await git(repo, ["worktree", "add", "-b", `me/${p.name}`, path, p.baseRef!]);
-        const workspace: Folder = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
-        workspaces.set(workspace.id, workspace);
-        return workspace;
+        const folder: Folder = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
+        folders.set(folder.id, folder);
+        return folder;
       },
-      removeWorkspace: async (p) => {
-        await git(repo, ["worktree", "remove", workspaces.get(p.folderId)!.path]);
-        workspaces.delete(p.folderId);
+      removeFolder: async (p) => {
+        await git(repo, ["worktree", "remove", folders.get(p.folderId)!.path]);
+        folders.delete(p.folderId);
       },
     },
     pendingTurns: pending,
@@ -159,7 +159,7 @@ beforeEach(async () => {
   chatPath = join(root, "chat");
   storePath = join(root, "splits.json");
   n = 0;
-  workspaces = new Map();
+  folders = new Map();
   records = new Map();
   pending = new Map();
   notices = [];
@@ -176,8 +176,8 @@ beforeEach(async () => {
   };
   await copyRepo(template.path, repo);
   await git(repo, ["worktree", "add", "-b", "me/chat", chatPath]);
-  workspaces.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
-  workspaces.set("chat", { id: "chat", projectId: "p", name: "chat", path: chatPath, branch: "me/chat", isPrimary: false, createdAt: 0 });
+  folders.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
+  folders.set("chat", { id: "chat", projectId: "p", name: "chat", path: chatPath, branch: "me/chat", isPrimary: false, createdAt: 0 });
   chat({ id: "c1", folderId: "chat", cwd: chatPath });
 }, 30_000);
 
@@ -209,7 +209,7 @@ describe("SplitCoordinator", () => {
     expect(await readFile(join(chatPath, "hello.txt"), "utf8")).toBe("Greeting\n");
     // Merged into the chat's branch, so deleted from there; nothing is left behind.
     expect((await git(repo, ["branch", "--list", "me/chat-*"])).trim()).toBe("");
-    expect([...workspaces.keys()].sort()).toEqual(["chat", "main"]);
+    expect([...folders.keys()].sort()).toEqual(["chat", "main"]);
     // Helpers are known as helpers, and may not split in turn.
     expect(splits.offered("helper-1")).toBe(false);
     expect(splits.isHelper("helper-1")).toBe(true);
@@ -318,7 +318,7 @@ describe("SplitCoordinator", () => {
     await git(chatPath, ["add", "a.txt"]);
     await git(chatPath, ["commit", "--no-edit"]);
     expect((await splits.manage("c1", { action: "tidy" })).result).toContain("Removed me/chat-farewell");
-    expect(workspaces.has("chat-farewell")).toBe(false);
+    expect(folders.has("chat-farewell")).toBe(false);
   });
 
   test("after a restart, aborts a merge that was under way and tells the chat", async () => {
@@ -338,7 +338,7 @@ describe("SplitCoordinator", () => {
             titles: ["A", "B"],
             startedAt: 0,
             merging: true,
-            worktrees: [{ workspaceId: "other", name: "other", branch: "other", path: join(root, "other") }],
+            worktrees: [{ folderId: "other", name: "other", branch: "other", path: join(root, "other") }],
           },
         ],
         kept: [],
@@ -501,7 +501,7 @@ describe("SplitCoordinator, the person's say", () => {
     expect(asked).toHaveLength(1);
     expect(asked[0]).toEqual(parts);
     expect(splits.running("c1")).toBe(false);
-    expect([...workspaces.keys()].sort()).toEqual(["chat", "main"]);
+    expect([...folders.keys()].sort()).toEqual(["chat", "main"]);
   });
 
   test("is not asked about a split that cannot run", async () => {

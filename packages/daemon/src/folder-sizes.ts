@@ -73,10 +73,10 @@ interface Persisted {
 }
 
 /** Measured sizes, kept across restarts; one measurement runs at a time. */
-export class WorkspaceSizes {
+export class FolderSizes {
   private sizes = new Map<string, FolderSize & { path: string }>()
   private roots = new Map<string, Pick<MeasuredTree, 'dependencyRoots' | 'buildRoots'>>()
-  private queue: { workspace: Folder; done: Array<() => void> }[] = []
+  private queue: { folder: Folder; done: Array<() => void> }[] = []
   private running: Promise<void> | null = null
   private loaded: Promise<void> | null = null
 
@@ -96,16 +96,16 @@ export class WorkspaceSizes {
   }
 
   /** Sizes known for these workspaces; missing or stale ones are measured, and `wait` waits for them. */
-  async get(workspaces: Folder[], options: { wait?: boolean } = {}): Promise<FolderSize[]> {
+  async get(folders: Folder[], options: { wait?: boolean } = {}): Promise<FolderSize[]> {
     await this.load()
     const waits: Promise<void>[] = []
-    for (const workspace of workspaces) {
-      const known = this.sizes.get(workspace.id)
-      const fresh = known && known.path === workspace.path && this.now() - known.measuredAt < SIZE_MAX_AGE_MS
-      if (!fresh) waits.push(this.enqueue(workspace))
+    for (const folder of folders) {
+      const known = this.sizes.get(folder.id)
+      const fresh = known && known.path === folder.path && this.now() - known.measuredAt < SIZE_MAX_AGE_MS
+      if (!fresh) waits.push(this.enqueue(folder))
     }
     if (options.wait) await Promise.all(waits)
-    return workspaces.flatMap((w) => {
+    return folders.flatMap((w) => {
       const size = this.sizes.get(w.id)
       if (!size) return []
       const { path: _path, ...rest } = size
@@ -114,28 +114,28 @@ export class WorkspaceSizes {
   }
 
   /** Measures now, ahead of the queue (after a Free space, say). */
-  async refresh(workspace: Folder): Promise<FolderSize> {
+  async refresh(folder: Folder): Promise<FolderSize> {
     await this.load()
-    return this.measure(workspace)
+    return this.measure(folder)
   }
 
   /** The folders Free space would delete, from a fresh walk. */
-  async freeableRoots(workspace: Folder): Promise<Pick<MeasuredTree, 'dependencyRoots' | 'buildRoots'>> {
-    await this.measure(workspace)
-    return this.roots.get(workspace.id) ?? { dependencyRoots: [], buildRoots: [] }
+  async freeableRoots(folder: Folder): Promise<Pick<MeasuredTree, 'dependencyRoots' | 'buildRoots'>> {
+    await this.measure(folder)
+    return this.roots.get(folder.id) ?? { dependencyRoots: [], buildRoots: [] }
   }
 
-  forget(workspaceId: string): void {
-    this.sizes.delete(workspaceId)
-    this.roots.delete(workspaceId)
+  forget(folderId: string): void {
+    this.sizes.delete(folderId)
+    this.roots.delete(folderId)
     void this.save()
   }
 
-  private enqueue(workspace: Folder): Promise<void> {
-    const queued = this.queue.find((q) => q.workspace.id === workspace.id)
+  private enqueue(folder: Folder): Promise<void> {
+    const queued = this.queue.find((q) => q.folder.id === folder.id)
     const promise = new Promise<void>((done) => {
       if (queued) queued.done.push(done)
-      else this.queue.push({ workspace, done: [done] })
+      else this.queue.push({ folder, done: [done] })
     })
     this.running ??= this.drain().finally(() => (this.running = null))
     return promise
@@ -143,17 +143,17 @@ export class WorkspaceSizes {
 
   private async drain(): Promise<void> {
     for (let next = this.queue.shift(); next; next = this.queue.shift()) {
-      await this.measure(next.workspace).catch((error) => log(`measuring ${next!.workspace.path} failed: ${String(error)}`))
+      await this.measure(next.folder).catch((error) => log(`measuring ${next!.folder.path} failed: ${String(error)}`))
       for (const done of next.done) done()
     }
   }
 
-  private async measure(workspace: Folder): Promise<FolderSize> {
+  private async measure(folder: Folder): Promise<FolderSize> {
     // A thread's folder of repositories counts as a whole; links are not followed (docs/specs/multi-repo-projects.md).
-    const tree = await measureTree(workspace.layout?.root ?? workspace.path)
-    const size = { folderId: workspace.id, path: workspace.path, total: tree.total, dependencies: tree.dependencies, build: tree.build, measuredAt: this.now() }
-    this.sizes.set(workspace.id, size)
-    this.roots.set(workspace.id, { dependencyRoots: tree.dependencyRoots, buildRoots: tree.buildRoots })
+    const tree = await measureTree(folder.layout?.root ?? folder.path)
+    const size = { folderId: folder.id, path: folder.path, total: tree.total, dependencies: tree.dependencies, build: tree.build, measuredAt: this.now() }
+    this.sizes.set(folder.id, size)
+    this.roots.set(folder.id, { dependencyRoots: tree.dependencyRoots, buildRoots: tree.buildRoots })
     await this.save()
     const { path: _path, ...rest } = size
     return rest

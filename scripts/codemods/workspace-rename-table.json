@@ -2305,8 +2305,8 @@
   {
    "old": "packages/daemon/src/workspace-manager.ts",
    "meaning": 1,
-   "new": "folder-manager.ts",
-   "note": ""
+   "new": "project-registry.ts",
+   "note": "named after its class, ProjectRegistry (decided 2026-12-06)"
   },
   {
    "old": "packages/daemon/src/workspace-ports.ts",

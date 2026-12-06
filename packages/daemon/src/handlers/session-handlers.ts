@@ -33,7 +33,7 @@ function cliOptions(options: SessionRecord["options"]): string[] {
 }
 
 export function registerSessionHandlers(ctx: HandlerContext): void {
-  const { handle, sessions, pendingTurns, acpAgents, autoResume, emit, workspaceRoot, moveSession } = ctx;
+  const { handle, sessions, pendingTurns, acpAgents, autoResume, emit, folderRoot, moveSession } = ctx;
   handle(HARNESS_METHODS.sessionsList, async () => sessions.list());
   handle(HARNESS_METHODS.sessionMove, (p) => moveSession(p));
   handle(HARNESS_METHODS.sessionContinueInTerminal, async (p) => {
@@ -103,12 +103,12 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const parentId = requested && !p.role ? (sessions.parentFor(requested) ?? requested) : undefined;
     // MCP servers for this chat alone (docs/specs/relay-settings.md); only Claude chats take them.
     const connectors = !p.agent || p.agent === "claude" ? connectorPresets(p.connectors) : undefined;
-    const cwd = workspaceRoot(p.folderId);
+    const cwd = folderRoot(p.folderId);
     const agent = p.agent ?? "claude";
     let project = null;
     if (!requested && !p.role && !connectors) {
       // Scratch and floating workspaces have no project settings.
-      try { project = ctx.workspaces.requireWorkspace(p.folderId).project; } catch {}
+      try { project = ctx.folders.requireFolder(p.folderId).project; } catch {}
     }
     const initial = agent === "claude" || agent === "codex" ? initialThreadOptions(project, agent, p.threadOptions) : undefined;
     const permissionMode = p.permissionMode && PERMISSION_MODES.has(p.permissionMode) ? p.permissionMode : DEFAULT_SESSION_OPTIONS.permissionMode;
@@ -254,9 +254,9 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     return publicInfo(session);
   });
 
-  handle(HARNESS_METHODS.sessionCatalog, async (p) => chatCatalog(workspaceRoot(p.folderId), p.refresh));
+  handle(HARNESS_METHODS.sessionCatalog, async (p) => chatCatalog(folderRoot(p.folderId), p.refresh));
 
-  handle(HARNESS_METHODS.sessionMentionFiles, async (p) => mentionFiles(workspaceRoot(p.folderId)));
+  handle(HARNESS_METHODS.sessionMentionFiles, async (p) => mentionFiles(folderRoot(p.folderId)));
 
   handle(HARNESS_METHODS.sessionFork, async (p) => {
     const source = requireSession(p.sessionId);

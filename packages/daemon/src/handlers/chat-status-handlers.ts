@@ -23,7 +23,7 @@ const chatKey = (sessionId: string) => `chat:${sessionId}`;
 const CHAT_CONTROLS = 4;
 
 export function registerChatStatusHandlers(ctx: HandlerContext): void {
-  const { handle, sessions, workspaces } = ctx;
+  const { handle, sessions, folders: folders } = ctx;
 
   const claudeChat = (sessionId: string) => {
     const session = sessions.get(sessionId);
@@ -37,7 +37,7 @@ export function registerChatStatusHandlers(ctx: HandlerContext): void {
     const session = sessions.get(sessionId);
     let project = null;
     try {
-      project = session?.folderId ? workspaces.requireWorkspace(session.folderId).project : null;
+      project = session?.folderId ? folders.requireFolder(session.folderId).project : null;
     } catch {}
     return claudeChromeOn(await chatAgentLaunch("claude"), project);
   };

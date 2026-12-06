@@ -1,14 +1,14 @@
 import { readFile, stat } from 'node:fs/promises'
 import { dirname, relative, sep } from 'node:path'
 import type { FileBinaryContent, FileRevisionContent, FileRevisionParams, FileStat } from '@zomfy/protocol'
-import { resolveInside } from './workspace-files.ts'
+import { resolveInside } from './folder-files'
 import { bomLength, decodeBytes, detectBufferEncoding } from './text-encodings.ts'
 
 /** Images and PDFs past this are refused rather than shipped over the socket. */
 const BINARY_READ_LIMIT = 50 * 1024 * 1024
 const TEXT_REVISION_LIMIT = 5 * 1024 * 1024
 
-export async function readWorkspaceFileBinary(root: string, path: string): Promise<FileBinaryContent> {
+export async function readFolderFileBinary(root: string, path: string): Promise<FileBinaryContent> {
   const absolute = await resolveInside(root, path)
   const info = await stat(absolute)
   if (!info.isFile()) throw new Error(`${path} is not a file`)
@@ -17,7 +17,7 @@ export async function readWorkspaceFileBinary(root: string, path: string): Promi
   return { path, base64: bytes.toString('base64'), size: info.size, mtimeMs: info.mtimeMs }
 }
 
-export async function statWorkspaceFile(root: string, path: string): Promise<FileStat> {
+export async function statFolderFile(root: string, path: string): Promise<FileStat> {
   const absolute = await resolveInside(root, path)
   const info = await stat(absolute).catch(() => null)
   return info?.isFile()
@@ -26,7 +26,7 @@ export async function statWorkspaceFile(root: string, path: string): Promise<Fil
 }
 
 /** `git show` of the committed or staged copy; a path missing there is `exists: false`, not an error. */
-export async function readWorkspaceFileRevision(root: string, params: FileRevisionParams): Promise<FileRevisionContent> {
+export async function readFolderFileRevision(root: string, params: FileRevisionParams): Promise<FileRevisionContent> {
   const absolute = await resolveInside(root, params.path)
   // A leading dash would read as a git option.
   if (!/^[\w./~^-]+$/.test(params.revision) || params.revision.startsWith('-')) {

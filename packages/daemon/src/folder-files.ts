@@ -38,7 +38,7 @@ export async function listDirectory(root: string, dir: string): Promise<FileEntr
     )
 }
 
-export async function readWorkspaceFile(root: string, path: string): Promise<FileContent> {
+export async function readFolderFile(root: string, path: string): Promise<FileContent> {
   const absolute = await resolveInside(root, path)
   const info = await stat(absolute)
   if (!info.isFile()) throw new Error(`${path} is not a file`)
@@ -64,7 +64,7 @@ export async function readWorkspaceFile(root: string, path: string): Promise<Fil
 }
 
 /** Saves through a temp file and rename, refusing when the file changed after the editor read it. */
-export async function writeWorkspaceFile(
+export async function writeFolderFile(
   root: string,
   path: string,
   content: string,

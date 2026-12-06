@@ -14,7 +14,7 @@ import {
   isTextEncoding,
   UnrepresentableTextError
 } from './text-encodings.ts'
-import { resolveInside } from './workspace-files.ts'
+import { resolveInside } from './folder-files'
 
 // A text file of any size and encoding, moved in pieces: read as decoded chunks that end on a
 // character, and saved as chunks encoded into a temp file that replaces the file only on commit.

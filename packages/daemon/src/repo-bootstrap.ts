@@ -5,7 +5,7 @@ import { isAbsolute, join, resolve } from 'node:path'
 import type { ProjectCreationDefaults } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 import { CLONE_ROOT, PROJECTS_ROOT } from './harness-home.ts'
-import { sanitizeWorkspaceName } from './worktree-naming.ts'
+import { sanitizeFolderName } from './worktree-naming.ts'
 import { log } from './log.ts'
 
 // Orca's Add Project dialog: "Clone from URL" and "Create new" (AddRepoCloneStep, useCreateRepo,
@@ -14,7 +14,7 @@ import { log } from './log.ts'
 /** `owner/repo.git`, `git@host:owner/repo`, or a local path → `repo`. */
 export function repoNameFromUrl(url: string): string {
   const last = url.trim().replace(/[\\/]+$/, '').split(/[\\/:]/).at(-1) ?? ''
-  return sanitizeWorkspaceName(last.replace(/\.git$/i, ''))
+  return sanitizeFolderName(last.replace(/\.git$/i, ''))
 }
 
 /** Typed host paths (SSH) often start with `~`; only the daemon knows its home. */
@@ -64,7 +64,7 @@ export async function cloneRepository(url: string, parentPath: string | undefine
   if (!url.trim()) throw new Error('Enter a repository URL')
   await requireGit()
   const parent = await prepareParent(parentPath, CLONE_ROOT)
-  const target = join(parent, name?.trim() ? sanitizeWorkspaceName(name) : repoNameFromUrl(url))
+  const target = join(parent, name?.trim() ? sanitizeFolderName(name) : repoNameFromUrl(url))
   if (existsSync(target)) throw new Error(`${target} already exists`)
   await git(parent, [...(auth?.configArgs ?? []), 'clone', '--', url.trim(), target], auth ? { env: auth.env } : {})
   log(`cloned ${url} into ${target}`)
@@ -78,7 +78,7 @@ export async function createRepository(parentPath: string | undefined, name: str
   if (!name.trim()) throw new Error('Enter a name')
   await requireGit()
   const parent = await prepareParent(parentPath, PROJECTS_ROOT)
-  const target = join(parent, sanitizeWorkspaceName(name))
+  const target = join(parent, sanitizeFolderName(name))
   // An empty folder made beforehand (in Explorer, say) is fine; files in one are never overwritten.
   let createdDir = false
   if (existsSync(target)) {

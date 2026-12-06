@@ -5,7 +5,7 @@ const MAX_MATCHES = 2000
 const MAX_LINE = 400
 
 /** Text search across a workspace: ripgrep when the host has it (respects .gitignore), else git grep. */
-export async function searchWorkspace(root: string, params: SearchParams): Promise<SearchResult> {
+export async function searchFolder(root: string, params: SearchParams): Promise<SearchResult> {
   if (!params.query) return { matches: [], truncated: false }
   const rg = Bun.which('rg')
   if (rg) return ripgrep(rg, root, params)

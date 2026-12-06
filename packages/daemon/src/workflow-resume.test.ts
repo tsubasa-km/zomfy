@@ -27,12 +27,12 @@ function engine(workflow: Workflow) {
     save: async (run: WorkflowRun) => void runs.set(run.id, structuredClone(run))
   }
   const deps = {
-    workspaces: {
+    folders: {
       snapshot: async () => ({
         projects: [{ id: 'p', name: 'p', path: dir, kind: 'folder' }],
         folders: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
       }),
-      workspacePath: () => dir
+      folderPath: () => dir
     },
     sessions: { get: () => undefined },
     pendingTurns: new Map(),

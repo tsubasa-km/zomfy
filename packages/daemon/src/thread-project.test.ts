@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { folderProjects, projectOfFolder, withProjectIds } from './thread-project.ts'
-import { WorkspaceManager, FLOATING_WORKSPACE_ID } from './workspace-manager.ts'
+import { ProjectRegistry, FLOATING_FOLDER_ID } from './project-registry'
 
 const folders = { projectIdOf: (id: string) => ({ main: 'project-a', scratch: null })[id] ?? null }
 
@@ -28,19 +28,19 @@ test('a folder’s project as the host stores it: none for the floating folder, 
   const dir = await mkdtemp(join(tmpdir(), 'thread-project-'))
   try {
     const path = join(dir, 'state.json')
-    const workspace = (id: string, projectId: string | null, extra = {}) => ({
+    const folder = (id: string, projectId: string | null, extra = {}) => ({
       id, projectId, name: id, path: join(dir, id), branch: null, isPrimary: false, createdAt: 0, ...extra
     })
     await writeFile(path, JSON.stringify({
       projects: [{ id: 'project-a', name: 'a', path: join(dir, 'main'), kind: 'git', createdAt: 0 }],
-      folders: [workspace('main', 'project-a', { isPrimary: true }), workspace('scratch', null, { scratch: true }), workspace('orphan', 'project-gone')]
+      folders: [folder('main', 'project-a', { isPrimary: true }), folder('scratch', null, { scratch: true }), folder('orphan', 'project-gone')]
     }))
-    const manager = new WorkspaceManager(path)
+    const manager = new ProjectRegistry(path)
     await manager.load()
     const folders = folderProjects(manager)
     expect(folders.projectIdOf('main')).toBe('project-a')
     expect(folders.projectIdOf('scratch')).toBeNull()
-    expect(folders.projectIdOf(FLOATING_WORKSPACE_ID)).toBeNull()
+    expect(folders.projectIdOf(FLOATING_FOLDER_ID)).toBeNull()
     expect(folders.projectIdOf('gone')).toBeNull()
     expect(folders.projectIdOf('orphan')).toBeNull()
   } finally {

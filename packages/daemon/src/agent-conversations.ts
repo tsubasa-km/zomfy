@@ -5,11 +5,11 @@ import { acpConversationUpdates, listAcpConversations } from './acp-agent-histor
 import { importHandoff } from './agent-handoff.ts'
 import { conversationUpdates, findConversation, listConversations } from './claude-history.ts'
 import { codexConversationUpdates, findCodexConversation, listCodexConversations } from './codex-history.ts'
-import { folderBelow, folderUnder, owningWorkspace, sameFolder } from './folder-paths.ts'
+import { folderBelow, folderUnder, owningFolder, sameFolder } from './folder-paths.ts'
 import type { HandlerContext } from './handlers/handler-context.ts'
 import { log } from './log.ts'
 import type { SessionRecord } from './session-registry.ts'
-import { FLOATING_WORKSPACE_ID } from './workspace-manager.ts'
+import { FLOATING_FOLDER_ID } from './project-registry'
 
 // Conversations the person had in an agent's own CLI, listed and imported as threads. Each agent's
 // record is read where that agent keeps it, and only read: Claude Code's through its SDK, Codex's
@@ -42,7 +42,7 @@ const FOLDER_LIMIT = 100
 const HOST_LIMIT = 300
 const TITLE_CHARS = 80
 
-type Deps = Pick<HandlerContext, 'sessions' | 'workspaces' | 'workspaceRoot'>
+type Deps = Pick<HandlerContext, 'sessions' | 'folders' | 'folderRoot'>
 type Params<M extends HarnessMethod> = HarnessRequests[M]['params']
 
 function sourceOf(agent: ChatAgentId): ConversationSource {
@@ -124,8 +124,8 @@ function merged(...lists: AgentConversation[][]): AgentConversation[] {
 /** `_harness/sessions/history`. */
 export async function pastConversations(deps: Deps, p: Params<'_harness/sessions/history'>): Promise<PastConversation[]> {
   const agents = (p.agents ?? ['claude']).filter(isChatAgentId)
-  const cwd = p.folderId ? deps.workspaceRoot(p.folderId) : null
-  const workspaces = (await deps.workspaces.snapshot()).folders.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
+  const cwd = p.folderId ? deps.folderRoot(p.folderId) : null
+  const folders = (await deps.folders.snapshot()).folders.filter((w) => w.id !== FLOATING_FOLDER_ID)
   const sessions = deps.sessions.all()
   const isFolder = folderCheck()
   const lists = await Promise.all(
@@ -148,7 +148,7 @@ export async function pastConversations(deps: Deps, p: Params<'_harness/sessions
         listed.map(async (c): Promise<PastConversation> => {
           // Each conversation names the workspace of its own folder, whichever folder it was found from.
           const present = c.cwd ? await isFolder(c.cwd) : false
-          const owner = c.cwd && present ? owningWorkspace(c.cwd, workspaces) : null
+          const owner = c.cwd && present ? owningFolder(c.cwd, folders) : null
           return {
             agent,
             conversationId: c.conversationId,
@@ -178,7 +178,7 @@ export function importConversation(deps: Deps, p: Params<'_harness/sessions/resu
 }
 
 async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Promise<SessionRecord> {
-  const { sessions, workspaces, workspaceRoot } = deps
+  const { sessions, folders, folderRoot: folderRoot } = deps
   const { agent, conversationId } = p
   if (!isChatAgentId(agent)) throw new Error(`Unknown agent ${String(agent)}`)
   if (!conversationId) throw new Error('Name the conversation to import')
@@ -186,13 +186,13 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
   if (existing) return existing
   const label = chatAgentLabel(agent)
   const source = sourceOf(agent)
-  const named = p.folderId ? { id: p.folderId, path: workspaceRoot(p.folderId) } : null
+  const named = p.folderId ? { id: p.folderId, path: folderRoot(p.folderId) } : null
   const conversation = await source.find(conversationId, named?.path ?? null)
   if (!conversation) throw new Error(`${label} has no conversation ${conversationId} on this host`)
   const updates = await source.updates(conversation)
   const recorded = conversation.cwd
   const present = recorded ? await folderCheck()(recorded) : false
-  const known = (await workspaces.snapshot()).folders.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
+  const known = (await folders.snapshot()).folders.filter((w) => w.id !== FLOATING_FOLDER_ID)
   let target: { id: string; path: string }
   /** Where the thread runs: the recorded folder whenever it lies in the thread's workspace. */
   let cwd: string
@@ -200,15 +200,15 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
     // Asked for: the thread goes there, and keeps its folder only when that is the workspace's own.
     target = named
     const below = recorded && present ? folderBelow(recorded, named.path) : null
-    const owner = recorded && below !== null ? owningWorkspace(recorded, known) : null
+    const owner = recorded && below !== null ? owningFolder(recorded, known) : null
     cwd = below !== null && (!owner || owner.id === named.id) ? folderUnder(named.path, below) : named.path
   } else {
     if (!recorded) throw new Error(`${label} did not record this conversation's folder: choose the workspace to import it into`)
     const gone = (): Error => new Error(`This conversation's folder is gone (${recorded}): choose the workspace to import it into`)
     if (!present) throw gone()
     target =
-      owningWorkspace(recorded, known) ??
-      (await workspaces.workspaceForFolder(recorded).catch((error: unknown) => {
+      owningFolder(recorded, known) ??
+      (await folders.folderAtPath(recorded).catch((error: unknown) => {
         // No folder to work in any more (a removed worktree); anything else is the project's own trouble.
         if (!/^No folder at /.test(error instanceof Error ? error.message : '')) throw error
         throw gone()

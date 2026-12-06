@@ -2,17 +2,17 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { WorkspaceManager } from "./workspace-manager.ts";
+import { ProjectRegistry } from "./project-registry";
 
 // docs/specs/add-project-dialog.md: the display name the Add a project dialog sends with a new project.
 
 let root: string;
-let manager: WorkspaceManager;
+let manager: ProjectRegistry;
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "display-name-")));
   // Its own state file: never the person's ~/.zomfy/state.json.
-  manager = new WorkspaceManager(join(root, "home", "state.json"));
+  manager = new ProjectRegistry(join(root, "home", "state.json"));
   for (const folder of ["home", "plain", "named", "same"]) await mkdir(join(root, folder), { recursive: true });
 });
 

@@ -16,10 +16,10 @@ import {
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
 import { removeTree } from './safe-remove.ts'
-import { inspectWorkspace, workspaceSummary } from './workspace-git-summary.ts'
-import type { WorkspaceManager } from './workspace-manager.ts'
-import { measureTree, type WorkspaceSizes } from './workspace-sizes.ts'
-import { sanitizeWorkspaceName } from './worktree-naming.ts'
+import { inspectFolderChanges, folderSummary } from './folder-git-summary'
+import type { ProjectRegistry } from './project-registry'
+import { measureTree, type FolderSizes } from './folder-sizes'
+import { sanitizeFolderName } from './worktree-naming.ts'
 import { inspectLayout, unlinkLinksUnder } from './repo-layout.ts'
 
 // Cleaning up worktrees (spec worktree-skills-and-storage B4–B6): the dialog's list, Free space,
@@ -37,13 +37,13 @@ export interface CleanupSession {
 }
 
 export interface CleanupDeps {
-  workspaces: WorkspaceManager
-  sizes: WorkspaceSizes
+  folders: ProjectRegistry
+  sizes: FolderSizes
   sessions: () => CleanupSession[]
   terminals: () => TerminalInfo[]
-  closeTerminals: (workspaceId: string) => void
+  closeTerminals: (folderId: string) => void
   /** Moves a chat out of a worktree about to go, and tells it why. */
-  moveChat: (sessionId: string, workspaceId: string, notice: string) => Promise<void>
+  moveChat: (sessionId: string, folderId: string, notice: string) => Promise<void>
   /** Why a chat's folder must stay (its split parts merge there); null when it may go. */
   splitBusy: (sessionId: string) => string | null
   runArchiveHook: (project: Project, path: string) => Promise<void>
@@ -96,26 +96,26 @@ export class WorktreeCleanup {
   // ── The dialog ──
 
   async list(projectId: string): Promise<CleanupList> {
-    const project = (await this.deps.workspaces.snapshot()).projects.find((p) => p.id === projectId)
+    const project = (await this.deps.folders.snapshot()).projects.find((p) => p.id === projectId)
     if (!project) throw new Error(`Unknown project ${projectId}`)
     if (project.kind !== 'git') return { mergeTarget: null, candidates: [], leftovers: [] }
-    const [base, target] = await Promise.all([this.deps.workspaces.baseRefOf(project), this.deps.workspaces.mergeTargetOf(project)])
+    const [base, target] = await Promise.all([this.deps.folders.baseRefOf(project), this.deps.folders.mergeTargetOf(project)])
     const own = this.worktreesOf(project.id)
     const sizes = new Map((await this.deps.sizes.get(own)).map((s) => [s.folderId, s]))
     const candidates: CleanupCandidate[] = []
-    for (const workspace of own) {
-      const [summary, inspection] = workspace.layout
-        ? await inspectLayout(project, workspace.layout).then((i) => [i, i] as const, () => [null, null] as const)
-        : await Promise.all([workspaceSummary(workspace, base, target).catch(() => null), inspectWorkspace(workspace, target).catch(() => null)])
+    for (const folder of own) {
+      const [summary, inspection] = folder.layout
+        ? await inspectLayout(project, folder.layout).then((i) => [i, i] as const, () => [null, null] as const)
+        : await Promise.all([folderSummary(folder, base, target).catch(() => null), inspectFolderChanges(folder, target).catch(() => null)])
       candidates.push({
-        folderId: workspace.id,
+        folderId: folder.id,
         merged: summary?.merged ?? false,
         modifiedFiles: inspection?.modifiedFiles ?? 0,
         untrackedFiles: inspection?.untrackedFiles ?? 0,
         unpushedCommits: inspection?.unpushedCommits ?? null,
-        lastActivityAt: this.lastActivity(workspace),
-        busy: this.busy(workspace),
-        size: sizes.get(workspace.id) ?? null
+        lastActivityAt: this.lastActivity(folder),
+        busy: this.busy(folder),
+        size: sizes.get(folder.id) ?? null
       })
     }
     candidates.sort((a, b) => (b.size?.total.ownBytes ?? 0) - (a.size?.total.ownBytes ?? 0))
@@ -128,24 +128,24 @@ export class WorktreeCleanup {
   }
 
   /** Deletes a worktree's dependencies and build output (git-ignored ones only), keeping the rest. */
-  async freeSpace(workspaceId: string): Promise<{ freedBytes: number }> {
-    const { workspace, project } = this.deps.workspaces.requireWorkspace(workspaceId)
-    if (workspace.isPrimary || project.kind !== 'git') throw new Error('Only a worktree can have its space freed')
-    const busy = this.busy(workspace)
+  async freeSpace(folderId: string): Promise<{ freedBytes: number }> {
+    const { folder, project } = this.deps.folders.requireFolder(folderId)
+    if (folder.isPrimary || project.kind !== 'git') throw new Error('Only a worktree can have its space freed')
+    const busy = this.busy(folder)
     if (busy) throw new Error(busy === 'turn' ? 'A chat is working in this worktree.' : 'A terminal is running in this worktree.')
-    const before = await this.deps.sizes.refresh(workspace)
-    const roots = await this.deps.sizes.freeableRoots(workspace)
+    const before = await this.deps.sizes.refresh(folder)
+    const roots = await this.deps.sizes.freeableRoots(folder)
     for (const path of [...roots.dependencyRoots, ...roots.buildRoots]) {
-      if (!(await ignoredByGit(workspace.path, path))) continue
-      await removeTree(path, { release: () => this.deps.closeTerminals(workspace.id) })
+      if (!(await ignoredByGit(folder.path, path))) continue
+      await removeTree(path, { release: () => this.deps.closeTerminals(folder.id) })
     }
-    await this.deps.workspaces.setSpaceFreed(workspace.id, this.now())
-    const after = await this.deps.sizes.refresh(workspace)
+    await this.deps.folders.setSpaceFreed(folder.id, this.now())
+    const after = await this.deps.sizes.refresh(folder)
     return { freedBytes: Math.max(0, before.total.ownBytes - after.total.ownBytes) }
   }
 
   async removeLeftover(projectId: string, path: string): Promise<void> {
-    const project = (await this.deps.workspaces.snapshot()).projects.find((p) => p.id === projectId)
+    const project = (await this.deps.folders.snapshot()).projects.find((p) => p.id === projectId)
     if (!project) throw new Error(`Unknown project ${projectId}`)
     // Only a folder the list offered: never anything a caller names.
     const offered = (await this.leftovers(project, false)).some((l) => samePath(l.path, path))
@@ -166,40 +166,40 @@ export class WorktreeCleanup {
     const state = await this.load()
     const host = { ...DEFAULT_WORKTREE_CLEANUP_POLICY, ...(await this.deps.hostPolicy()) }
     const run: CleanupRun = { at: this.now(), deleted: 0, freed: 0, freedBytes: 0, errors: [] }
-    const snapshot = await this.deps.workspaces.snapshot()
+    const snapshot = await this.deps.folders.snapshot()
     const known = new Set<string>()
     for (const project of snapshot.projects.filter((p) => p.kind === 'git' && existsSync(p.path))) {
       const policy = { ...host, ...project.cleanup }
       const primary = snapshot.folders.find((w) => w.projectId === project.id && w.isPrimary)
-      const [base, target] = await Promise.all([this.deps.workspaces.baseRefOf(project), this.deps.workspaces.mergeTargetOf(project)])
-      for (const workspace of this.worktreesOf(project.id)) {
-        known.add(workspace.id)
-        if (!existsSync(workspace.path)) continue
-        const summary = workspace.layout
-          ? await inspectLayout(project, workspace.layout).catch(() => null)
-          : await workspaceSummary(workspace, base, target).catch(() => null)
-        if (summary?.merged) state.mergedSince[workspace.id] ??= this.now()
-        else delete state.mergedSince[workspace.id]
-        if (policy.keepPinned && workspace.pinned) continue
-        if (this.busy(workspace) || this.splitRunning(workspace)) continue
-        const idleFor = this.now() - this.lastActivity(workspace)
-        const mergedFor = summary?.merged ? this.now() - state.mergedSince[workspace.id]! : -1
+      const [base, target] = await Promise.all([this.deps.folders.baseRefOf(project), this.deps.folders.mergeTargetOf(project)])
+      for (const folder of this.worktreesOf(project.id)) {
+        known.add(folder.id)
+        if (!existsSync(folder.path)) continue
+        const summary = folder.layout
+          ? await inspectLayout(project, folder.layout).catch(() => null)
+          : await folderSummary(folder, base, target).catch(() => null)
+        if (summary?.merged) state.mergedSince[folder.id] ??= this.now()
+        else delete state.mergedSince[folder.id]
+        if (policy.keepPinned && folder.pinned) continue
+        if (this.busy(folder) || this.splitRunning(folder)) continue
+        const idleFor = this.now() - this.lastActivity(folder)
+        const mergedFor = summary?.merged ? this.now() - state.mergedSince[folder.id]! : -1
         try {
           if (policy.deleteMerged && primary && mergedFor >= policy.deleteMergedAfterDays * DAY_MS && idleFor >= policy.deleteMergedAfterDays * DAY_MS) {
-            if (await this.deleteMerged(project, workspace, primary, target)) {
+            if (await this.deleteMerged(project, folder, primary, target)) {
               run.deleted++
-              delete state.mergedSince[workspace.id]
-              known.delete(workspace.id)
+              delete state.mergedSince[folder.id]
+              known.delete(folder.id)
             }
             continue
           }
-          if (policy.freeIdle && !workspace.spaceFreedAt && idleFor >= policy.freeIdleAfterDays * DAY_MS) {
-            const { freedBytes } = await this.freeSpace(workspace.id)
+          if (policy.freeIdle && !folder.spaceFreedAt && idleFor >= policy.freeIdleAfterDays * DAY_MS) {
+            const { freedBytes } = await this.freeSpace(folder.id)
             run.freed++
             run.freedBytes += freedBytes
           }
         } catch (error) {
-          run.errors.push(`${workspace.path}: ${error instanceof Error ? error.message : String(error)}`)
+          run.errors.push(`${folder.path}: ${error instanceof Error ? error.message : String(error)}`)
         }
       }
     }
@@ -211,56 +211,56 @@ export class WorktreeCleanup {
   }
 
   /** Checks again right before deleting: anything uncommitted, untracked or unpushed keeps it. */
-  private async deleteMerged(project: Project, workspace: Folder, primary: Folder, target: string): Promise<boolean> {
-    const inspection = workspace.layout ? await inspectLayout(project, workspace.layout) : await inspectWorkspace(workspace, target)
+  private async deleteMerged(project: Project, folder: Folder, primary: Folder, target: string): Promise<boolean> {
+    const inspection = folder.layout ? await inspectLayout(project, folder.layout) : await inspectFolderChanges(folder, target)
     if (inspection.modifiedFiles || inspection.untrackedFiles || inspection.unpushedCommits !== 0) return false
-    const before = (await this.deps.sizes.get([workspace])).at(0)?.total.ownBytes ?? 0
-    const label = workspace.branch ?? workspace.name
-    for (const session of this.deps.sessions().filter((s) => s.folderId === workspace.id)) {
+    const before = (await this.deps.sizes.get([folder])).at(0)?.total.ownBytes ?? 0
+    const label = folder.branch ?? folder.name
+    for (const session of this.deps.sessions().filter((s) => s.folderId === folder.id)) {
       await this.deps.moveChat(session.id, primary.id, `Zomfy removed the merged worktree ${label}; this chat moved to the main checkout`)
     }
     // A chat that could not move keeps the worktree.
-    if (this.deps.sessions().some((s) => s.folderId === workspace.id)) return false
-    this.deps.closeTerminals(workspace.id)
-    await this.deps.runArchiveHook(project, workspace.path)
-    await this.deps.workspaces.removeWorkspace({ folderId: workspace.id, deleteBranch: true })
-    this.deps.sizes.forget(workspace.id)
-    log(`worktree cleanup deleted merged ${workspace.path} (${before} bytes of its own)`)
+    if (this.deps.sessions().some((s) => s.folderId === folder.id)) return false
+    this.deps.closeTerminals(folder.id)
+    await this.deps.runArchiveHook(project, folder.path)
+    await this.deps.folders.removeFolder({ folderId: folder.id, deleteBranch: true })
+    this.deps.sizes.forget(folder.id)
+    log(`worktree cleanup deleted merged ${folder.path} (${before} bytes of its own)`)
     return true
   }
 
   // ── Facts about a worktree ──
 
   private worktreesOf(projectId: string): Folder[] {
-    return this.deps.workspaces
-      .projectWorkspaces()
-      .filter(({ workspace, project }) => project.id === projectId && !workspace.isPrimary && !workspace.scratch)
-      .map(({ workspace }) => workspace)
+    return this.deps.folders
+      .projectFolders()
+      .filter(({ folder, project }) => project.id === projectId && !folder.isPrimary && !folder.scratch)
+      .map(({ folder: folder }) => folder)
   }
 
   /** The latest turn, terminal or creation in it. */
-  lastActivity(workspace: Folder): number {
-    let latest = workspace.createdAt
-    for (const s of this.deps.sessions()) if (s.folderId === workspace.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
-    for (const t of this.deps.terminals()) if (t.folderId === workspace.id) latest = Math.max(latest, t.startedAt ?? t.createdAt, t.exitCode === null ? this.now() : 0)
+  lastActivity(folder: Folder): number {
+    let latest = folder.createdAt
+    for (const s of this.deps.sessions()) if (s.folderId === folder.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
+    for (const t of this.deps.terminals()) if (t.folderId === folder.id) latest = Math.max(latest, t.startedAt ?? t.createdAt, t.exitCode === null ? this.now() : 0)
     return latest
   }
 
-  busy(workspace: Folder): 'turn' | 'terminal' | null {
-    if (this.deps.sessions().some((s) => s.folderId === workspace.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
-    if (this.deps.terminals().some((t) => t.folderId === workspace.id && t.exitCode === null)) return 'terminal'
+  busy(folder: Folder): 'turn' | 'terminal' | null {
+    if (this.deps.sessions().some((s) => s.folderId === folder.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
+    if (this.deps.terminals().some((t) => t.folderId === folder.id && t.exitCode === null)) return 'terminal'
     return null
   }
 
-  private splitRunning(workspace: Folder): boolean {
-    return this.deps.sessions().some((s) => s.folderId === workspace.id && this.deps.splitBusy(s.id) !== null)
+  private splitRunning(folder: Folder): boolean {
+    return this.deps.sessions().some((s) => s.folderId === folder.id && this.deps.splitBusy(s.id) !== null)
   }
 
   /** Folders under the project's worktree root that are no workspace and no git worktree. */
   private async leftovers(project: Project, measure = true): Promise<LeftoverFolder[]> {
     const root = this.deps.worktreeRoot(project)
     const names = await readdir(root).catch(() => [] as string[])
-    const snapshot = await this.deps.workspaces.snapshot()
+    const snapshot = await this.deps.folders.snapshot()
     const listed = await git(project.path, ['worktree', 'list', '--porcelain'], { quiet: true }).catch(() => '')
     const worktrees = [...listed.matchAll(/^worktree (.+)$/gm)].map((m) => resolve(m[1]!))
     const out: LeftoverFolder[] = []
@@ -293,7 +293,7 @@ export class WorktreeCleanup {
 
 /** The project's folder of worktrees, as createWorkspace makes it. */
 export function projectWorktreeRoot(project: Project, defaultRoot: string): string {
-  return join(project.worktreeRoot || defaultRoot, sanitizeWorkspaceName(project.name))
+  return join(project.worktreeRoot || defaultRoot, sanitizeFolderName(project.name))
 }
 
 /** bun's cache, when the project uses bun and the cache sits on another volume than its worktrees. */
@@ -320,21 +320,21 @@ function samePath(a: string, b: string): boolean {
  * The note a freed worktree's next turn starts with: its setup script runs first when it has one;
  * otherwise the agent is told to put the dependencies back. Null when nothing was freed.
  */
-export async function restoreFreedWorkspace(
-  workspaces: WorkspaceManager,
-  workspaceId: string | null,
+export async function restoreFreedFolder(
+  folders: ProjectRegistry,
+  folderId: string | null,
   runSetup: (project: Project, path: string) => Promise<string | null>,
   hasSetup: (project: Project, path: string) => Promise<boolean>,
   notice: (title: string) => Promise<void>
 ): Promise<string | null> {
-  if (!workspaceId) return null
-  const found = workspaces.projectWorkspaces().find((x) => x.workspace.id === workspaceId)
-  if (!found?.workspace.spaceFreedAt) return null
-  const { workspace, project } = found
-  await workspaces.setSpaceFreed(workspace.id, null)
-  if (await hasSetup(project, workspace.path)) {
+  if (!folderId) return null
+  const found = folders.projectFolders().find((x) => x.folder.id === folderId)
+  if (!found?.folder.spaceFreedAt) return null
+  const { folder, project } = found
+  await folders.setSpaceFreed(folder.id, null)
+  if (await hasSetup(project, folder.path)) {
     await notice("Running the project's setup script to put back this worktree's dependencies")
-    const failed = await runSetup(project, workspace.path)
+    const failed = await runSetup(project, folder.path)
     if (!failed) return null
     return `Zomfy removed this worktree's node_modules and build output to save space and ran the project's setup script to put them back, which failed: ${failed}. Run it (or the install command) before building.`
   }

@@ -15,7 +15,7 @@ import {
 } from '@zomfy/protocol'
 import { RUNS_KEPT_PER_AUTOMATION, loadAutomations, saveAutomations } from './automation-store.ts'
 import { DEFAULT_SESSION_OPTIONS, type SessionRegistry } from './session-registry.ts'
-import type { WorkspaceManager } from './workspace-manager.ts'
+import type { ProjectRegistry } from './project-registry'
 import { log } from './log.ts'
 import { refuseUnattended } from './chat-agent-launch-specs.ts'
 import { automationRule, checkSourceTrigger, isSourceTrigger } from './bot-automations.ts'
@@ -34,7 +34,7 @@ export interface BotAutomationRunner {
 const TICK_MS = 15_000
 
 export interface AutomationServiceDeps {
-  workspaces: WorkspaceManager
+  folders: ProjectRegistry
   sessions: SessionRegistry
   runTurn(sessionId: string, text: string): Promise<acp.StopReason>
   broadcast(method: string, params: unknown): void
@@ -48,7 +48,7 @@ export interface AutomationServiceDeps {
 export class AutomationService {
   private automations: Automation[] = []
   private runs: AutomationRun[] = []
-  private knownWorkspaces = new Set<string>()
+  private knownFolders = new Set<string>()
   private lastStatus = new Map<string, SessionInfo['status']>()
   private timer: ReturnType<typeof setInterval> | null = null
   private bots: BotAutomationRunner | null = null
@@ -104,10 +104,10 @@ export class AutomationService {
         ? { ...r, status: 'failed', error: 'The daemon stopped during this run', completedAt: r.completedAt ?? Date.now() }
         : r
     )
-    const state = await this.deps.workspaces.snapshot()
-    this.knownWorkspaces = new Set(state.folders.map((w) => w.id))
+    const state = await this.deps.folders.snapshot()
+    this.knownFolders = new Set(state.folders.map((w) => w.id))
     for (const s of this.deps.sessions.list()) this.lastStatus.set(s.id, s.status)
-    this.deps.workspaces.onChange((next) => this.onWorkspaces(next.folders))
+    this.deps.folders.onChange((next) => this.onFolders(next.folders))
     this.deps.sessions.onChange((list) => this.onSessions(list))
     this.tick()
     this.timer = setInterval(() => this.tick(), TICK_MS)
@@ -161,9 +161,9 @@ export class AutomationService {
     this.changed()
   }
 
-  runNow(id: string, workspaceId?: string): AutomationRun {
+  runNow(id: string, folderId?: string): AutomationRun {
     const automation = this.require(id)
-    return this.dispatch(automation, 'manual', workspaceId ?? automation.folderId, Date.now())
+    return this.dispatch(automation, 'manual', folderId ?? automation.folderId, Date.now())
   }
 
   /** Sessions a run opened; their finished turns never trigger agent-finished automations. */
@@ -190,16 +190,16 @@ export class AutomationService {
     if (changed) this.changed()
   }
 
-  private onWorkspaces(workspaces: { id: string; projectId: string | null; name: string }[]): void {
-    const added = workspaces.filter((w) => !this.knownWorkspaces.has(w.id))
-    this.knownWorkspaces = new Set(workspaces.map((w) => w.id))
-    for (const workspace of added) {
-      if (workspace.projectId === null) continue
+  private onFolders(folders: { id: string; projectId: string | null; name: string }[]): void {
+    const added = folders.filter((w) => !this.knownFolders.has(w.id))
+    this.knownFolders = new Set(folders.map((w) => w.id))
+    for (const folder of added) {
+      if (folder.projectId === null) continue
       for (const automation of this.automations) {
         const trigger = automation.trigger
         if (!automation.enabled || trigger.kind !== 'workspace-created') continue
-        if (trigger.projectId !== null && trigger.projectId !== workspace.projectId) continue
-        this.dispatch(automation, 'event', workspace.id, Date.now(), `The workspace "${workspace.name}" was just created.`)
+        if (trigger.projectId !== null && trigger.projectId !== folder.projectId) continue
+        this.dispatch(automation, 'event', folder.id, Date.now(), `The workspace "${folder.name}" was just created.`)
       }
     }
   }
@@ -230,20 +230,20 @@ export class AutomationService {
   private dispatch(
     automation: Automation,
     trigger: AutomationRunTrigger,
-    workspaceId: string | null,
+    folderId: string | null,
     scheduledFor: number,
     eventContext?: string
   ): AutomationRun {
-    const cwd = workspaceId ? this.deps.workspaces.workspacePath(workspaceId) : null
-    if (!workspaceId || !cwd) {
-      const run = this.newRun(automation, trigger, workspaceId, scheduledFor, 'skipped_unavailable', 'The workspace no longer exists')
+    const cwd = folderId ? this.deps.folders.folderPath(folderId) : null
+    if (!folderId || !cwd) {
+      const run = this.newRun(automation, trigger, folderId, scheduledFor, 'skipped_unavailable', 'The workspace no longer exists')
       this.record(run)
       return run
     }
-    const run = this.newRun(automation, trigger, workspaceId, scheduledFor, 'dispatched', null)
+    const run = this.newRun(automation, trigger, folderId, scheduledFor, 'dispatched', null)
     let sessionId: string
     try {
-      sessionId = automation.bot && this.bots ? this.bots.session(automation, run.title) : this.sessionFor(automation, workspaceId, cwd, run.title)
+      sessionId = automation.bot && this.bots ? this.bots.session(automation, run.title) : this.sessionFor(automation, folderId, cwd, run.title)
     } catch (error) {
       const failed = { ...run, status: 'dispatch_failed' as const, error: error instanceof Error ? error.message : String(error), completedAt: Date.now() }
       this.record(failed)
@@ -258,21 +258,21 @@ export class AutomationService {
       (stopReason) => this.finish(run.id, 'completed', stopReason === 'cancelled' ? 'Stopped before it finished' : null),
       (error: unknown) => this.finish(run.id, 'failed', error instanceof Error ? error.message : String(error))
     )
-    log(`automation ${automation.name}: run ${run.runNumber} in ${workspaceId}`)
+    log(`automation ${automation.name}: run ${run.runNumber} in ${folderId}`)
     return run
   }
 
   /** Orca's reuseSession continues the last run's chat when it is still open and idle. */
-  private sessionFor(automation: Automation, workspaceId: string, cwd: string, title: string): string {
+  private sessionFor(automation: Automation, folderId: string, cwd: string, title: string): string {
     if (automation.reuseSession) {
-      const previous = this.runs.find((r) => r.automationId === automation.id && r.folderId === workspaceId && r.sessionId)
+      const previous = this.runs.find((r) => r.automationId === automation.id && r.folderId === folderId && r.sessionId)
       const session = previous?.sessionId ? this.deps.sessions.get(previous.sessionId) : undefined
       if (session && session.status !== 'working' && session.status !== 'needs-you') return session.id
     }
     // One saved before the agent was guarded still never starts it.
     refuseUnattended(automation.agent, 'automations')
     const record = this.deps.sessions.create({
-      folderId: workspaceId,
+      folderId,
       cwd,
       title,
       options: {
@@ -288,7 +288,7 @@ export class AutomationService {
   private newRun(
     automation: Automation,
     trigger: AutomationRunTrigger,
-    workspaceId: string | null,
+    folderId: string | null,
     scheduledFor: number,
     status: AutomationRunStatus,
     error: string | null
@@ -303,7 +303,7 @@ export class AutomationService {
       trigger,
       scheduledFor,
       status,
-      folderId: workspaceId,
+      folderId,
       sessionId: null,
       error,
       startedAt: null,
@@ -357,7 +357,7 @@ export class AutomationService {
     } else if (trigger.kind !== 'workspace-created' && trigger.kind !== 'agent-finished' && !isSourceTrigger(trigger)) {
       throw new Error('Unknown trigger')
     }
-    if (input.folderId && !this.deps.workspaces.workspacePath(input.folderId)) {
+    if (input.folderId && !this.deps.folders.folderPath(input.folderId)) {
       throw new Error('That workspace does not exist on this host')
     }
     const grace = input.missedRunGraceMinutes

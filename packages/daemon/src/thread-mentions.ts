@@ -29,7 +29,7 @@ export interface MentionLookup {
   /** A workflow run on this host: its state, the step it is on and what it waits for; null when unknown here. */
   run?(runId: string): Promise<{ status: string; step: string | null; waitingFor: string | null } | null>;
   /** A worktree on this host: its folder and branch; null when it is not here. */
-  worktree?(workspaceId: string): { name: string; path: string; branch: string | null } | null;
+  worktree?(folderId: string): { name: string; path: string; branch: string | null } | null;
   /** The worktree of the chat's project that has the branch checked out, if any. */
   branchWorktree?(branch: string): { name: string; path: string } | null;
 }

@@ -1,6 +1,6 @@
 import type { Project, Folder } from "@zomfy/protocol";
 import { git, GitError } from "./git-cli.ts";
-import { sanitizeWorkspaceName } from "./worktree-naming.ts";
+import { sanitizeFolderName } from "./worktree-naming.ts";
 
 // split_work: one chat splits a large task into parts that run at the same time, each by a helper
 // agent in a worktree of its own branched from the chat's last commit, and the harness merges the
@@ -60,15 +60,15 @@ export interface HelperReport {
 }
 
 export interface SplitDeps {
-  requireWorkspace(workspaceId: string): { workspace: Folder; project: Project };
+  requireFolder(folderId: string): { folder: Folder; project: Project };
   /** A new worktree of `project` on a new branch from `base`, named after `name`. */
   createWorktree(parent: Folder, project: Project, name: string, base: string): Promise<Folder>;
   /** Readies a new worktree (the project's setup script); a note when that went wrong, else null. */
-  prepare(project: Project, workspace: Folder): Promise<string | null>;
+  prepare(project: Project, folder: Folder): Promise<string | null>;
   /** Runs one helper turn in `workspace` and returns what it reported. */
-  runHelper(workspace: Folder, part: SplitPart, prompt: string): Promise<HelperReport>;
+  runHelper(folder: Folder, part: SplitPart, prompt: string): Promise<HelperReport>;
   /** Removes a worktree whose work is merged (or that has none), with its branch. */
-  removeWorktree(workspace: Folder, project: Project): Promise<void>;
+  removeWorktree(folder: Folder, project: Project): Promise<void>;
   /** True once the split was stopped: no new helper starts and nothing more is merged. */
   stopped(): boolean;
   /** Resolves when the parts may be merged into the chat's folder, which stays untouched until afterMerge. */
@@ -80,7 +80,7 @@ export interface SplitDeps {
   /** A part's helper is starting. */
   partStarted?(part: SplitPart): void;
   /** How a part ended, for what a restart has to tell the chat. */
-  partEnded?(part: SplitPart, workspace: Folder | null, status: string): void;
+  partEnded?(part: SplitPart, folder: Folder | null, status: string): void;
   partsAtOnce?: number;
 }
 
@@ -91,7 +91,7 @@ interface Outcome {
   part: SplitPart;
   status: Status;
   report: string;
-  workspace: Folder | null;
+  folder: Folder | null;
   commits: number;
   files: string[];
   conflicts: string[];
@@ -188,7 +188,7 @@ export function outsideOwned(files: string[], owns: string[]): string[] {
 
 /** One worktree name per part, `<chat's>-<title>`, numbered where titles repeat. */
 export function partNames(parentName: string, parts: SplitPart[]): string[] {
-  const slugs = parts.map((p) => sanitizeWorkspaceName(p.title).toLowerCase().slice(0, 40));
+  const slugs = parts.map((p) => sanitizeFolderName(p.title).toLowerCase().slice(0, 40));
   return slugs.map((slug, i) => {
     const repeated = slugs.filter((s) => s === slug).length > 1;
     return `${parentName}-${slug}${repeated ? `-${slugs.slice(0, i + 1).filter((s) => s === slug).length}` : ""}`;
@@ -259,13 +259,13 @@ export interface SplitPlan {
 
 /** Everything that can be refused before a helper starts; throws with what to do instead. */
 export async function planSplit(
-  deps: Pick<SplitDeps, "requireWorkspace">,
-  workspaceId: string | null,
+  deps: Pick<SplitDeps, "requireFolder">,
+  folderId: string | null,
   args: Record<string, unknown>,
 ): Promise<SplitPlan> {
   const request = readSplitRequest(args);
-  if (!workspaceId) throw new Error("This chat has no project folder to split work in.");
-  const { workspace: parent, project } = deps.requireWorkspace(workspaceId);
+  if (!folderId) throw new Error("This chat has no project folder to split work in.");
+  const { folder: parent, project } = deps.requireFolder(folderId);
   if (project.kind !== "git") throw new Error("split_work needs a git project: each part gets a worktree of its own.");
   if (!parent.branch) throw new Error("Your folder is not on a branch (detached HEAD), so the parts have nothing to merge into.");
   if (await dirty(parent.path, true)) {
@@ -281,8 +281,8 @@ export async function planSplit(
 }
 
 /** Plans and runs a split in one go (the tool itself runs the two apart). */
-export async function splitWork(deps: SplitDeps, workspaceId: string | null, args: Record<string, unknown>): Promise<string> {
-  return runSplit(deps, await planSplit(deps, workspaceId, args));
+export async function splitWork(deps: SplitDeps, folderId: string | null, args: Record<string, unknown>): Promise<string> {
+  return runSplit(deps, await planSplit(deps, folderId, args));
 }
 
 /** Runs every part, merges the finished ones, and returns the report the chat reads. */
@@ -301,7 +301,7 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
 
   // Run every part, a few at a time.
   const outcomes = await inSlots(request.parts, deps.partsAtOnce ?? PARTS_AT_ONCE, async (part, i): Promise<Outcome> => {
-    const outcome: Outcome = { part, status: "failed", report: "", workspace: null, commits: 0, files: [], conflicts: [], notes: [] };
+    const outcome: Outcome = { part, status: "failed", report: "", folder: null, commits: 0, files: [], conflicts: [], notes: [] };
     const stopped = (): Outcome => {
       outcome.status = "stopped";
       outcome.report ||= "Not started: the split was stopped.";
@@ -310,15 +310,15 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
     if (deps.stopped()) return stopped();
     try {
       // From the commit the split started at, whatever the chat committed since.
-      const workspace = await worktreeFor(names[i]!);
-      outcome.workspace = workspace;
-      const setupNote = await deps.prepare(project, workspace);
+      const folder = await worktreeFor(names[i]!);
+      outcome.folder = folder;
+      const setupNote = await deps.prepare(project, folder);
       if (setupNote) outcome.notes.push(setupNote);
-      const setupTouched = await trackedFileHashes(workspace.path);
-      const setupAdded = new Set(lines(await git(workspace.path, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"])));
+      const setupTouched = await trackedFileHashes(folder.path);
+      const setupAdded = new Set(lines(await git(folder.path, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"])));
       if (deps.stopped()) return stopped();
       deps.partStarted?.(part);
-      const helper = await deps.runHelper(workspace, part, helperPrompt(request, part, workspace.branch ?? workspace.name));
+      const helper = await deps.runHelper(folder, part, helperPrompt(request, part, folder.branch ?? folder.name));
       outcome.report = helper.text.trim();
       if (deps.stopped()) return stopped();
       if (!helper.finished) {
@@ -328,13 +328,13 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
         return outcome;
       }
       outcome.status = "ready";
-      if (await dirty(workspace.path)) await commitLeftovers(workspace.path, part, outcome, setupTouched, setupAdded);
+      if (await dirty(folder.path)) await commitLeftovers(folder.path, part, outcome, setupTouched, setupAdded);
     } catch (error) {
       outcome.status = "failed";
       outcome.notes.push(`Failed: ${errorText(error)}`);
     } finally {
       deps.progress?.(`${part.title}: ${outcome.status === "ready" ? "done" : outcome.status}`);
-      deps.partEnded?.(part, outcome.workspace, outcome.status);
+      deps.partEnded?.(part, outcome.folder, outcome.status);
     }
     return outcome;
   });
@@ -356,21 +356,21 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
   for (const o of outcomes) {
     if (o.status !== "ready" || !deps.stopped()) continue;
     o.status = "stopped";
-    o.notes.push(`Its helper had finished before the stop: run git merge ${o.workspace?.branch ?? "<branch>"} in your folder to bring it in.`);
+    o.notes.push(`Its helper had finished before the stop: run git merge ${o.folder?.branch ?? "<branch>"} in your folder to bring it in.`);
   }
 
   // Worktrees go once the merges are done: merged ones, and kept ones with nothing in them (stopped
   // or failed before the helper did anything). A failure to remove one is only a note.
   for (const outcome of outcomes) {
-    const workspace = outcome.workspace;
-    if (!workspace) continue;
+    const worktree = outcome.folder;
+    if (!worktree) continue;
     const done = outcome.status === "merged" || outcome.status === "no-changes";
-    if (!done && !(await empty(workspace, start))) continue;
+    if (!done && !(await empty(worktree, start))) continue;
     try {
-      await deps.removeWorktree(workspace, project);
+      await deps.removeWorktree(worktree, project);
       if (!done) {
         outcome.notes.push("Its worktree had nothing in it and was removed.");
-        outcome.workspace = null;
+        outcome.folder = null;
       }
     } catch (error) {
       outcome.notes.push(`Its worktree could not be removed: ${errorText(error)}`);
@@ -381,7 +381,7 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
 }
 
 async function mergePart(deps: SplitDeps, parent: Folder, start: string, outcome: Outcome): Promise<void> {
-  const branch = outcome.workspace!.branch!;
+  const branch = outcome.folder!.branch!;
   if (deps.stopped()) return;
   try {
     outcome.commits = Number((await git(parent.path, ["rev-list", "--count", `HEAD..${branch}`])).trim());
@@ -421,10 +421,10 @@ async function mergePart(deps: SplitDeps, parent: Folder, start: string, outcome
 }
 
 /** A part's worktree holds no work: nothing committed beyond `start` and nothing uncommitted. */
-async function empty(workspace: Folder, start: string): Promise<boolean> {
+async function empty(folder: Folder, start: string): Promise<boolean> {
   try {
-    const ahead = Number((await git(workspace.path, ["rev-list", "--count", `${start}..HEAD`])).trim());
-    return ahead === 0 && !(await dirty(workspace.path));
+    const ahead = Number((await git(folder.path, ["rev-list", "--count", `${start}..HEAD`])).trim());
+    return ahead === 0 && !(await dirty(folder.path));
   } catch {
     return false;
   }
@@ -500,7 +500,7 @@ const HEADINGS: Record<Status, string> = {
 
 function splitReport(parent: Folder, start: string, outcomes: Outcome[]): string {
   const merged = outcomes.filter((o) => o.status === "merged").length;
-  const kept = outcomes.filter((o) => o.status !== "merged" && o.status !== "no-changes" && o.workspace);
+  const kept = outcomes.filter((o) => o.status !== "merged" && o.status !== "no-changes" && o.folder);
   const out: string[] = [
     `Split into ${outcomes.length} parts from ${start.slice(0, 8)} on ${parent.branch}; ${merged} merged into your branch.`,
   ];
@@ -510,8 +510,8 @@ function splitReport(parent: Folder, start: string, outcomes: Outcome[]): string
     if (o.status === "conflict") {
       out.push(`It conflicts with your branch (a part merged before it, or your own commits) in ${o.conflicts.join(", ")}; the merge was aborted, so your folder is as it was.`);
     }
-    if (o.workspace && o.status !== "merged" && o.status !== "no-changes") {
-      out.push(`Its work is kept on branch ${o.workspace.branch ?? "?"} in ${o.workspace.path} (folder id ${o.workspace.id}).`);
+    if (o.folder && o.status !== "merged" && o.status !== "no-changes") {
+      out.push(`Its work is kept on branch ${o.folder.branch ?? "?"} in ${o.folder.path} (folder id ${o.folder.id}).`);
     }
     out.push(...o.notes);
     if (o.report) out.push("", o.report);

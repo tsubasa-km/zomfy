@@ -23,7 +23,7 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
 }))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
-const { WorkspaceManager } = await import('./workspace-manager.ts')
+const { ProjectRegistry } = await import('./project-registry')
 const { SessionRegistry } = await import('./session-registry.ts')
 const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
@@ -40,8 +40,8 @@ class SlowChunkWrites extends SessionRegistry {
   }
 }
 
-const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SlowChunkWrites(folderProjects(workspaces))
+const folders = new ProjectRegistry(join(home, 'state.json'))
+const sessions = new SlowChunkWrites(folderProjects(folders))
 const terminals = new TerminalManager()
 /** What the daemon sent the client, in the order it arrived. */
 const received: Record<string, unknown>[] = []
@@ -65,10 +65,10 @@ function tap(): TransformStream<Uint8Array, Uint8Array> {
 }
 
 beforeAll(async () => {
-  await workspaces.load()
+  await folders.load()
   await sessions.load()
   await mkdir(homedir(), { recursive: true })
-  const app = createHarnessAgent(workspaces, sessions, terminals)
+  const app = createHarnessAgent(folders, sessions, terminals)
   const path = join(home, 'project')
   await mkdir(path, { recursive: true })
   await git(path, ['init', '-b', 'main'])
@@ -76,8 +76,8 @@ beforeAll(async () => {
   await writeFile(join(path, 'a.txt'), 'one\n')
   await git(path, ['add', 'a.txt'])
   await git(path, ['commit', '-m', 'one'])
-  const project = await workspaces.addProject(path)
-  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
+  const project = await folders.addProject(path)
+  const found = (await folders.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
 

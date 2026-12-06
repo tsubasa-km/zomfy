@@ -9,7 +9,7 @@ import { runHostingCli } from './hosting-cli.ts'
 import { parseRemoteUrl, resolveHostingRemote } from './hosting-remote.ts'
 import type { CloneAuth } from './repo-bootstrap.ts'
 import { log } from './log.ts'
-import type { WorkspaceManager } from './workspace-manager.ts'
+import type { ProjectRegistry } from './project-registry'
 
 // The Add a project dialog's account step on the daemon (docs/specs/add-project-dialog.md,
 // docs/specs/project-hosting-accounts.md): what a folder is, cloning as an account, giving a new
@@ -45,14 +45,14 @@ export async function cloneAuth(accounts: HostingAccounts, url: string, account:
 
 /** Sets a new project's account and writes its credential helper; failures are logged, the project stays. */
 export async function giveAccount(
-  workspaces: WorkspaceManager,
+  folders: ProjectRegistry,
   accounts: HostingAccounts,
   project: Project,
   account: HostingAccountRef | undefined
 ): Promise<Project> {
   if (!account || project.kind !== 'git' || !validAccount(account)) return project
   const previous = project.hostingAccount
-  const updated = await workspaces.updateProject(project.id, { hostingAccount: account })
+  const updated = await folders.updateProject(project.id, { hostingAccount: account })
   await accounts.applyGitCredential(updated.path, previous, updated.hostingAccount).catch((error: unknown) => log(`credential helper for ${updated.path} not written: ${String(error)}`))
   return updated
 }

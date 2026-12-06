@@ -10,8 +10,8 @@ const MAX_ANCESTRY = 64
  * Every listener on this host, tied to a workspace when it descends from one of that workspace's
  * terminals or runs inside its folder (Orca's cwd/command attribution, by process tree here).
  */
-export async function scanWorkspacePorts(
-  workspaces: Pick<Folder, 'id' | 'path'>[],
+export async function scanFolderPorts(
+  folders: Pick<Folder, 'id' | 'path'>[],
   shellPids: Map<number, string>
 ): Promise<PortScanResult> {
   const base = { platform: process.platform, scannedAt: Date.now() }
@@ -25,7 +25,7 @@ export async function scanWorkspacePorts(
     () => new Map<number, ProcessEntry>()
   )
   // Longest path first, so a worktree nested in its project's folder wins.
-  const roots = workspaces
+  const roots = folders
     .map((w) => ({ id: w.id, path: comparable(w.path) }))
     .sort((a, b) => b.path.length - a.path.length)
 
@@ -38,7 +38,7 @@ export async function scanWorkspacePorts(
       connectHost: LOCALHOST_BINDS.has(listener.host) ? 'localhost' : listener.host,
       pid: listener.pid,
       processName: (listener.pid && processes.get(listener.pid)?.name) || null,
-      folderId: owner?.workspaceId ?? null,
+      folderId: owner?.folderId ?? null,
       attribution: owner?.attribution ?? null
     }
   })
@@ -51,19 +51,19 @@ function attribute(
   processes: Map<number, ProcessEntry>,
   shellPids: Map<number, string>,
   roots: { id: string; path: string }[]
-): { workspaceId: string; attribution: PortAttribution } | null {
+): { folderId: string; attribution: PortAttribution } | null {
   const seen = new Set<number>()
   for (let current: number | null = pid; current && !seen.has(current) && seen.size < MAX_ANCESTRY; ) {
     seen.add(current)
-    const workspaceId = shellPids.get(current)
-    if (workspaceId) return { workspaceId, attribution: 'terminal' }
+    const folderId = shellPids.get(current)
+    if (folderId) return { folderId, attribution: 'terminal' }
     current = processes.get(current)?.ppid ?? null
   }
   const cwd = processes.get(pid)?.cwd
   if (cwd) {
     const path = comparable(cwd)
     const root = roots.find((r) => path === r.path || path.startsWith(r.path + sep))
-    if (root) return { workspaceId: root.id, attribution: 'cwd' }
+    if (root) return { folderId: root.id, attribution: 'cwd' }
   }
   return null
 }
@@ -85,14 +85,14 @@ function dedupe(listeners: RawListener[]): RawListener[] {
 }
 
 /** Stops a listener's process, only when the current scan still ties it to a workspace. */
-export async function killWorkspacePort(
-  workspaces: Pick<Folder, 'id' | 'path'>[],
+export async function killFolderPort(
+  folders: Pick<Folder, 'id' | 'path'>[],
   shellPids: Map<number, string>,
   pid: number,
   port: number
 ): Promise<void> {
   if (pid === process.pid) throw new Error('Refusing to stop the harness daemon')
-  const scan = await scanWorkspacePorts(workspaces, shellPids)
+  const scan = await scanFolderPorts(folders, shellPids)
   const listener = scan.ports.find((p) => p.pid === pid && p.port === port)
   if (!listener) throw new Error(`Nothing is listening on :${port} with PID ${pid} any more`)
   if (!listener.folderId) throw new Error(`:${port} does not belong to a workspace; stop it yourself`)

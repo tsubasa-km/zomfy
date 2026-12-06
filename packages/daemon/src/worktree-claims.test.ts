@@ -10,8 +10,8 @@ const all = [ws("main", "/repo", true), ws("a", "/wt/a"), ws("b", "/wt/b")];
 
 function claimsWith(busy: Record<string, boolean> = {}) {
   return new WorktreeClaims({
-    projectWorkspaces: () => all.map((workspace) => ({ workspace, project })),
-    chatsIn: (workspaceId) => [{ id: `chat-${workspaceId}`, busy: busy[workspaceId] ?? false }],
+    projectFolders: () => all.map((folder) => ({ folder, project })),
+    chatsIn: (folderId) => [{ id: `chat-${folderId}`, busy: busy[folderId] ?? false }],
   });
 }
 
@@ -38,7 +38,7 @@ describe("WorktreeClaims", () => {
 
   test("worktrees inside the main checkout are not fenced out of themselves", () => {
     const nested = [ws("main", "/repo", true), ws("n", "/repo/.worktrees/n")];
-    const claims = new WorktreeClaims({ projectWorkspaces: () => nested.map((workspace) => ({ workspace, project })), chatsIn: () => [] });
+    const claims = new WorktreeClaims({ projectFolders: () => nested.map((folder) => ({ folder, project })), chatsIn: () => [] });
     expect(guardedUse(claims.guards("chat-n", "n"), "Edit", { file_path: "/repo/.worktrees/n/x.ts" }, "/repo/.worktrees/n")).toBeNull();
   });
 

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import iconv from 'iconv-lite'
 import { TEXT_ENCODINGS, type TextEncoding } from '@zomfy/protocol'
 import { completeLength, decodeBytes, detectBufferEncoding, encodeText, UnrepresentableTextError } from './text-encodings.ts'
-import { readWorkspaceFile } from './workspace-files.ts'
+import { readFolderFile } from './folder-files'
 import {
   abortTextWrite,
   beginTextWrite,
@@ -13,8 +13,8 @@ import {
   pendingTextWrites,
   readTextChunk,
   writeTextChunk
-} from './workspace-text-files.ts'
-import { fileLineIndex, findInFile, MAX_LINE_CHARS, readFileLines } from './workspace-file-lines.ts'
+} from './folder-text-files'
+import { fileLineIndex, findInFile, MAX_LINE_CHARS, readFileLines } from './folder-file-lines'
 
 // The large-file cases scan many megabytes; a busy CI runner needs more than bun's 5 s.
 setDefaultTimeout(30_000)
@@ -163,7 +163,7 @@ describe('reading in pieces', () => {
 
   test('the old whole-file read cuts on a character', async () => {
     const path = await put('old-limit.txt', Buffer.from('a' + 'あ'.repeat(400_000)))
-    const file = await readWorkspaceFile(root, path)
+    const file = await readFolderFile(root, path)
     expect(file.truncated).toBe(true)
     expect(file.content.endsWith('�')).toBe(false)
     expect(file.content).toBe('a' + 'あ'.repeat(file.content.length - 1))

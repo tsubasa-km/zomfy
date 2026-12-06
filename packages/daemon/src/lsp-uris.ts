@@ -53,7 +53,7 @@ export class LspUriTranslator {
 
   /** `roots` are the workspace folder and any other spelling of it a server may answer with (its real path). */
   constructor(
-    private readonly workspaceId: string,
+    private readonly folderId: string,
     roots: string[],
     private readonly flavor: PathFlavor = HOST_FLAVOR
   ) {
@@ -68,7 +68,7 @@ export class LspUriTranslator {
   toServer(uri: string): string {
     const doc = parseLspDocumentUri(uri)
     if (doc) {
-      if (doc.folderId !== this.workspaceId) return uri
+      if (doc.folderId !== this.folderId) return uri
       const sep = this.flavor === 'win32' ? '\\' : '/'
       const root = this.roots[0]!.replace(/[\\/]+$/, '')
       return pathToFileUri(doc.path ? `${root}${sep}${doc.path.replaceAll('/', sep)}` : root, this.flavor)
@@ -84,14 +84,14 @@ export class LspUriTranslator {
     const key = comparable(path, this.flavor)
     for (const root of this.roots) {
       const rootKey = comparable(root, this.flavor)
-      if (key === rootKey) return lspDocumentUri(this.workspaceId, '')
+      if (key === rootKey) return lspDocumentUri(this.folderId, '')
       if (key.startsWith(`${rootKey}/`)) {
         const rel = path.replaceAll('\\', '/').replace(/\/+$/, '').slice(rootKey.length + 1)
-        return lspDocumentUri(this.workspaceId, rel)
+        return lspDocumentUri(this.folderId, rel)
       }
     }
     this.externals.add(key)
-    return `${LSP_EXTERNAL_ROOT}/${this.workspaceId}/${this.externalSegments(path).map(encodeLspUriSegment).join('/')}`
+    return `${LSP_EXTERNAL_ROOT}/${this.folderId}/${this.externalSegments(path).map(encodeLspUriSegment).join('/')}`
   }
 
   /** The host path behind an external window URI, if this server pointed there; null otherwise. */
@@ -107,7 +107,7 @@ export class LspUriTranslator {
   }
 
   private externalPathOf(uri: string): string | null {
-    const prefix = `${LSP_EXTERNAL_ROOT}/${this.workspaceId}/`
+    const prefix = `${LSP_EXTERNAL_ROOT}/${this.folderId}/`
     if (!uri.startsWith(prefix)) return null
     let segments: string[]
     try {

@@ -17,9 +17,9 @@ describe("SplitStore", () => {
     const path = join(root, "splits.json");
     const before = new SplitStore(path);
     await before.start({ sessionId: "c1", parentPath: "/x", titles: ["A"], startedAt: 1, worktrees: [] });
-    await before.update("c1", (s) => s.worktrees.push({ workspaceId: "w2", name: "x-a", branch: "me/x-a", path: "/x-a" }));
+    await before.update("c1", (s) => s.worktrees.push({ folderId: "w2", name: "x-a", branch: "me/x-a", path: "/x-a" }));
     await before.addHelper("h1");
-    await before.keep([{ sessionId: "c1", workspaceId: "w1" }]);
+    await before.keep([{ sessionId: "c1", folderId: "w1" }]);
 
     const after = new SplitStore(path);
     const { interrupted, helpers } = await after.load();
@@ -27,7 +27,7 @@ describe("SplitStore", () => {
     expect(helpers).toEqual(["h1"]);
     expect(after.isKept("w1")).toBe(true);
     // The interrupted split's worktree is now a kept part its chat can tidy.
-    expect(after.keptFor("c1").map((k) => k.workspaceId).sort()).toEqual(["w1", "w2"]);
+    expect(after.keptFor("c1").map((k) => k.folderId).sort()).toEqual(["w1", "w2"]);
     // Handed back once: the file no longer lists it as running.
     expect(JSON.parse(await readFile(path, "utf8")).running).toEqual([]);
     expect((await new SplitStore(path).load()).interrupted).toEqual([]);
@@ -35,7 +35,7 @@ describe("SplitStore", () => {
 
   test("forgetting a chat drops what was recorded for it", async () => {
     const store = new SplitStore(join(root, "splits.json"));
-    await store.keep([{ sessionId: "c1", workspaceId: "w1" }]);
+    await store.keep([{ sessionId: "c1", folderId: "w1" }]);
     await store.forget("c1");
     expect(store.keptFor("c1")).toEqual([]);
   });
@@ -51,8 +51,8 @@ describe("interruptedSplitNote", () => {
         titles: ["A", "B"],
         startedAt: 0,
         worktrees: [
-          { workspaceId: "w1", name: "chat-a", branch: "me/chat-a", path: "/a", finished: true },
-          { workspaceId: "w2", name: "chat-b", branch: "me/chat-b", path: "/b" },
+          { folderId: "w1", name: "chat-a", branch: "me/chat-a", path: "/a", finished: true },
+          { folderId: "w2", name: "chat-b", branch: "me/chat-b", path: "/b" },
         ],
       },
       false,

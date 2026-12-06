@@ -312,11 +312,11 @@ export async function removeLayout(project: Project, layout: FolderLayout, optio
 /** Turns a linked or checked-out repository of the thread into a worktree on its branch. */
 export async function claimRepo(
   project: Project,
-  workspace: Folder,
+  folder: Folder,
   repoPath: string,
   defaultBase: (main: string) => Promise<string>
 ): Promise<{ layout: FolderLayout; repo: FolderRepo }> {
-  const layout = workspace.layout
+  const layout = folder.layout
   if (!layout) throw new Error('This thread has no layout of repositories; claim another worktree with workspaceId instead.')
   const path = normalizeRepoPath(repoPath)
   const index = layout.repos.findIndex((r) => r.path === path)
@@ -327,7 +327,7 @@ export async function claimRepo(
   const holder = layout.repos.find((r) => r !== entry && r.mode === 'link' && holds(placeIn(layout, r), placeIn(layout, entry)))
   if (holder) throw new Error(`${entry.path} is reached through the link of ${holder.path}; claim ${holder.path} first`)
   const main = repoMain(project, entry.path)
-  const name = workspace.branch ?? workspace.name
+  const name = folder.branch ?? folder.name
   const branch = await freeBranch(main, name)
   if (entry.mode === 'checkout') {
     await git(entry.folder, ['switch', '-c', branch])
@@ -375,12 +375,12 @@ export async function inspectLayout(project: Project, layout: FolderLayout): Pro
 }
 
 /** What the agent is told about its folder. */
-export function layoutPrompt(project: Project, workspace: Folder): string | null {
-  const layout = workspace.layout
+export function layoutPrompt(project: Project, folder: Folder): string | null {
+  const layout = folder.layout
   if (!layout) return null
   const lines = layout.repos.map((repo) => {
     const name = repo.path === OWN ? `${project.name} (the project's own folder)` : repo.path
-    const here = sameFolder(repo.folder, workspace.path) ? ' This is your working folder.' : ''
+    const here = sameFolder(repo.folder, folder.path) ? ' This is your working folder.' : ''
     switch (repo.mode) {
       case 'worktree':
         return `- ${name}: ${repo.folder} is a git worktree on branch ${repo.branch}; yours to change.${here}`

@@ -3,8 +3,8 @@ import type { HandlerContext } from "./handler-context.ts";
 import { AutomationService } from "../automation-service.ts";
 import { log } from "../log.ts";
 
-export function registerAutomationHandlers({ handle, workspaces, sessions, runTurn, broadcast, services }: HandlerContext): void {
-  const service = new AutomationService({ workspaces, sessions, runTurn, broadcast });
+export function registerAutomationHandlers({ handle, folders, sessions, runTurn, broadcast, services }: HandlerContext): void {
+  const service = new AutomationService({ folders, sessions, runTurn, broadcast });
   // The bots run their schedules and triggers through it (bot-handlers.ts).
   services.automations = service;
   // Started with the daemon, not a window: runs go on while no client is connected.

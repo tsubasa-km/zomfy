@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { git } from './git-cli.ts'
 import { gitRepositories, repositoryRoot } from './git-repositories.ts'
 import { gitStatus } from './git-changes.ts'
-import { readWorkspaceFileRevision } from './workspace-file-bytes.ts'
+import { readFolderFileRevision } from './folder-file-bytes'
 
 // Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
 setDefaultTimeout(30_000)
@@ -16,7 +16,7 @@ setDefaultTimeout(30_000)
 let root = ''
 // Git is slow to start on Windows: one workspace for all the tests.
 beforeAll(async () => {
-  root = await workspace()
+  root = await folder()
 }, 60_000)
 afterAll(async () => {
   await rm(root, { recursive: true, force: true })
@@ -30,7 +30,7 @@ async function repo(dir: string, file: string, content: string): Promise<void> {
   await git(dir, ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'init'])
 }
 
-async function workspace(): Promise<string> {
+async function folder(): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'git-repositories-'))
   await mkdir(join(root, 'inner'), { recursive: true })
   await writeFile(join(root, '.gitignore'), '/inner/\n/apps/node_modules/\n')
@@ -57,7 +57,7 @@ test("a repository below the workspace has its own changes, and its files' commi
   expect((await gitStatus(root)).unstaged.map((c) => c.path)).not.toContain('inner/b.txt')
   const inner = await repositoryRoot(root, 'inner')
   expect((await gitStatus(inner)).unstaged.map((c) => c.path)).toEqual(['b.txt'])
-  const committed = await readWorkspaceFileRevision(root, { folderId: 'w', path: 'inner/b.txt', revision: 'HEAD' })
+  const committed = await readFolderFileRevision(root, { folderId: 'w', path: 'inner/b.txt', revision: 'HEAD' })
   expect(committed.content).toBe('inner\n')
 })
 

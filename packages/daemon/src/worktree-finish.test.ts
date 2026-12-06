@@ -19,7 +19,7 @@ const worktree = (): Folder => ({ id: "wt", projectId: "p", name: "wt", path: tr
 
 function deps(finishWith?: Project["finishWith"]): FinishDeps {
   return {
-    requireWorkspace: (id) => ({ workspace: id === "wt" ? worktree() : primary(), project: project(finishWith) }),
+    requireFolder: (id) => ({ folder: id === "wt" ? worktree() : primary(), project: project(finishWith) }),
     primaryOf: () => primary(),
     hosting: () => Promise.reject(new Error("no remote in tests")),
   };
