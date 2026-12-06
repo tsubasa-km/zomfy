@@ -1,4 +1,4 @@
-import { setRightSidebar } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import { useReviewPolling, useWorkspaceReview } from '@/stores/hosting-store'
 import { Button } from '@/components/ui/button'
 import { HostedReviewIcon, reviewShortLabel } from '../checks/review-presentation'

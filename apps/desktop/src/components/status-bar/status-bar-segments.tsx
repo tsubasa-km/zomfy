@@ -7,9 +7,9 @@ import {
   getState,
   setDashboardOpen,
   setFloating,
-  setRightSidebar,
   useStore
 } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import { isThreadInFolder, useThreads, useThreadsWith } from '@/features/threads'
 import { openSettings } from '@/stores/app-overlay-store'
 import { requestDrawer } from '@/stores/drawer-request-store'

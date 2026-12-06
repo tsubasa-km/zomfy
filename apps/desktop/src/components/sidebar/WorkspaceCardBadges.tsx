@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { WorkspaceSummary } from '@zomfy/protocol'
-import { setRightSidebar } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import type { ThreadRecord } from '@/features/threads'
 import { selectWorkspace } from '@/app/thread-navigation'
 import { useCardReview } from '@/stores/hosting-store'

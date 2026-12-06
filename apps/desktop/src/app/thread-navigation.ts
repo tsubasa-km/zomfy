@@ -10,9 +10,9 @@ import {
   handsOffSessionPicks,
   inWindowTabs,
   selectTab,
-  setDashboardOpen,
-  setRightSidebar,
+  setDashboardOpen
 } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import { getThread, getThreads, isThreadInFolder, placeOfThread } from '@/features/threads'
 import {
   getTabLayoutState,

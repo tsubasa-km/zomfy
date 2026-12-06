@@ -8,13 +8,11 @@ import type {
 } from '@zomfy/protocol'
 import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
 import {
-  layoutFor,
   setTabMeta,
   showChat,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
 import { openWorkflows } from '@/stores/workflows-store'
-import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
@@ -497,26 +495,9 @@ export function focusTab(workspaceId: string, tabId: string): void {
   set(focused)
 }
 
-/** The panel id (components/tab-layout/workspace-panels.tsx) of what a right sidebar tab showed. */
-function panelOf(tab: RightSidebarTab): string {
-  return tab.startsWith('plugin:') ? `plugin:${tab}` : `panel:${tab}`
-}
-
-/**
- * The right sidebar is each split pane's own (stores/pane-sidebar-store, docs/specs/pane-sidebars.md),
- * so this shows (with `tab`) or hides the focused pane's.
- */
-export function setRightSidebar(change: Partial<StoreState['rightSidebar']>): void {
+/** The right sidebar's last state (app/right-sidebar shows or hides the focused pane's own). */
+export function setRightSidebarState(change: Partial<StoreState['rightSidebar']>): void {
   set({ ...state, rightSidebar: { ...state.rightSidebar, ...change } })
-  const key = focusedPaneSidebarKey()
-  if (change.open === false) hidePaneSidebar(key)
-  else showPaneSidebar(key, change.tab ? panelOf(change.tab) : undefined)
-}
-
-/** The sidebar of the pane being worked in, in this window's panes: the main window's, or a pane window's. */
-export function focusedPaneSidebarKey(): string {
-  const scope = WINDOW_ID ?? WINDOW_TABS
-  return paneSidebarKey(scope, layoutFor(scope).focusedGroupId)
 }
 
 /**
@@ -531,11 +512,6 @@ export function paneSidebarWorkspaceId(scope: string, s: StoreState = state): st
 /** paneSidebarWorkspaceId as a hook: a string, so the pane redraws only when it changes. */
 export function usePaneSidebarWorkspaceId(scope: string): string | null {
   return useStore((s) => paneSidebarWorkspaceId(scope, s))
-}
-
-/** The focused pane's sidebar on `tab`, or closed when it already shows that (or, without `tab`, anything). */
-export function toggleActivePaneSidebar(tab?: RightSidebarTab): void {
-  togglePaneSidebar(focusedPaneSidebarKey(), tab ? panelOf(tab) : undefined)
 }
 
 /** A chat's latest turn ended, or asked for approval, while the person was not looking. */
