@@ -1,6 +1,6 @@
 import { isSshHost } from '@/daemon-connection'
 import { findFolder } from '@/session-store'
-import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
 import { absolutePath } from '@/components/right-sidebar/explorer-paths'
 
 // A workspace file handed to the OS: shown selected in its file manager, or opened in the app the

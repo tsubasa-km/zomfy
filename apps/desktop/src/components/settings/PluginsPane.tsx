@@ -50,7 +50,7 @@ function PluginAvatar({ name }: { name: string }) {
 
 function openFolder(path: string): void {
   if (!isTauri()) return
-  void invoke('open_workspace_in', { target: 'explorer', host: LOCAL_HOST, path }).catch((e: unknown) => window.alert(String(e)))
+  void invoke('open_folder_in', { target: 'explorer', host: LOCAL_HOST, path }).catch((e: unknown) => window.alert(String(e)))
 }
 
 function PluginRow({ plugin, onReview }: { plugin: PluginListEntry; onReview: (plugin: PluginListEntry) => void }) {

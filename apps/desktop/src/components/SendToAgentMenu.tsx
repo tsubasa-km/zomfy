@@ -6,7 +6,7 @@ import { useThreadsInFolder, createSession } from '@/features/threads'
 import { submitPrompt } from '@/chat-actions'
 import { ClaudeIcon } from '@/components/agent-icons'
 import { AgentStateDot } from '@/components/AgentStateDot'
-import { SESSION_DOT } from '@/components/sidebar/WorkspaceCardBadges'
+import { SESSION_DOT } from '@/components/sidebar/FolderCardBadges'
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -4,7 +4,7 @@ import { openWorkflows } from '@/stores/workflows-store'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { placeForNew } from '@/lib/front-tab'
 
 /** The Workflows page of the project in front (else the first project); false when there is none. */

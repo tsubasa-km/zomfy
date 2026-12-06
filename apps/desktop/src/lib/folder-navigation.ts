@@ -11,8 +11,8 @@ import { placeForNew } from '@/lib/front-tab'
 /** Workspace ids in sidebar order; falls back to creation order when the sidebar is not rendered. */
 export function visibleFolderIds(): string[] {
   const seen = new Set<string>()
-  for (const card of document.querySelectorAll<HTMLElement>('[data-workspace-id]')) {
-    const id = card.dataset.workspaceId
+  for (const card of document.querySelectorAll<HTMLElement>('[data-folder-id]')) {
+    const id = card.dataset.folderId
     if (id && !card.closest('[data-floating-workspace]')) seen.add(id)
   }
   if (seen.size > 0) return [...seen]

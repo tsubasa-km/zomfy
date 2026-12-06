@@ -14,7 +14,7 @@ import {
   useBots
 } from '@/stores/bots-store'
 import { openSettings } from '@/stores/app-overlay-store'
-import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotEditorDialog } from '@/components/bots/BotEditorDialog'
 import { AccessRequestRow } from '@/components/bots/AccessRequestRow'

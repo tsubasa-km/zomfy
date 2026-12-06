@@ -1,5 +1,5 @@
 import type { Folder } from '@zomfy/protocol'
-import { folderLabel } from '@/components/sidebar/workspace-visibility'
+import { folderLabel } from '@/components/sidebar/folder-visibility'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { t } from '@/i18n/i18n'

@@ -127,7 +127,7 @@ pub struct CopyResult {
     errors: Vec<CopyError>,
 }
 
-fn workspace_root(host: &str, path: &str) -> Result<PathBuf, CopyError> {
+fn folder_root(host: &str, path: &str) -> Result<PathBuf, CopyError> {
     if host == "local" && Path::new(path).is_absolute() {
         return Ok(PathBuf::from(path));
     }
@@ -289,7 +289,7 @@ impl CopyPlan {
         dir: String,
         paths: Vec<PathBuf>,
     ) -> Result<Self, CopyError> {
-        let root = workspace_root(host, root)?;
+        let root = folder_root(host, root)?;
         let dest = destination(&root, &dir)?;
         let mut files = Vec::new();
         let mut errors = Vec::new();
@@ -497,9 +497,9 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn wsl_workspace_uses_the_selected_distros_share() {
+    fn wsl_folder_uses_the_selected_distros_share() {
         assert_eq!(
-            workspace_root("wsl:Ubuntu-24.04", "/home/me/my project").unwrap(),
+            folder_root("wsl:Ubuntu-24.04", "/home/me/my project").unwrap(),
             PathBuf::from(r"\\wsl.localhost\Ubuntu-24.04\home\me\my project")
         );
     }

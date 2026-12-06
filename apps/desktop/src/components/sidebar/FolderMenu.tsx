@@ -39,7 +39,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
-import { FolderStatusIcon } from './WorkspaceStatusIcon'
+import { FolderStatusIcon } from './FolderStatusIcon'
 import { t } from '@/i18n/i18n'
 
 // Items and order follow Orca's WorktreeContextMenuView: Update, status, Open in, Copy Path,
@@ -47,7 +47,7 @@ import { t } from '@/i18n/i18n'
 
 /** `shell` is one of the local daemon's shell ids, for a terminal; none is the terminal app's default. */
 export function openFolderIn(target: 'vscode' | 'explorer' | 'terminal' | 'reveal' | 'default', hostId: HostId, path: string, shell?: string): void {
-  void invoke('open_workspace_in', { target, host: hostId, path, shell: shell ?? null }).catch((e: unknown) => window.alert(String(e)))
+  void invoke('open_folder_in', { target, host: hostId, path, shell: shell ?? null }).catch((e: unknown) => window.alert(String(e)))
 }
 
 /**

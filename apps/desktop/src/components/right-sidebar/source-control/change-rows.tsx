@@ -4,7 +4,7 @@ import type { GitChange } from '@zomfy/protocol'
 import { allFolders, openEditorTab, useStore } from '@/session-store'
 import { setRightSidebar } from '@/app/right-sidebar'
 import { GIT_STATUS_COLOR, GIT_STATUS_LETTER } from '@/hooks/use-git-status'
-import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,

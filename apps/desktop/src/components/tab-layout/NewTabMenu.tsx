@@ -556,7 +556,7 @@ function QuickPick({
 }
 
 export function NewTabMenu({ pane }: { pane: PaneValue }) {
-  const { layoutKey, toolsFolder: workspaceId, groupId } = pane
+  const { layoutKey, toolsFolder, groupId } = pane
   const [open, setOpen] = useState(false)
   return (
     <Popover
@@ -586,7 +586,7 @@ export function NewTabMenu({ pane }: { pane: PaneValue }) {
         onOpenAutoFocus={(e) => e.preventDefault()}
         onEscapeKeyDown={keepOpenForSubmenu}
       >
-        <QuickPick layoutKey={layoutKey} folderId={workspaceId} onClose={() => setOpen(false)} />
+        <QuickPick layoutKey={layoutKey} folderId={toolsFolder} onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

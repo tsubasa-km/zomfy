@@ -13,7 +13,7 @@ import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { addSetup, addTarget, confirmNonGitFolder } from '@/lib/project-dialogs'
 import { placeInProject } from '@/stores/project-catalog-store'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 
 // Orca's repo-add-actions + finishProjectAddWithDefaultCheckout: toast, then land in the project's
 // own checkout; a new folder project also starts a chat with the default agent.

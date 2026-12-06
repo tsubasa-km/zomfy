@@ -3,7 +3,7 @@ import { CircleDot, List, LoaderCircle, RefreshCw, Search, X } from 'lucide-reac
 import type { HostedWorkItem, HostingProviderId, WorkItemKind, WorkItemPreset } from '@zomfy/protocol'
 import { allProjects, allFolders, useStore, type HostedProject } from '@/session-store'
 import { openNewFolder, rememberProjectProvider, setTasks, useTasks } from '@/stores/tasks-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { Button } from '@/components/ui/button'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

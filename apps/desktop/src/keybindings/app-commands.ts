@@ -4,7 +4,7 @@ import { getAppOverlays, openSettings, setCommandPalette, setQuickOpen } from '@
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { stepZoom } from '@/lib/ui-zoom'
 import { setAutomationsPageOpen } from '@/stores/automation-store'
-import { focusedFolderId, jumpToAgentNeedingYou, selectFolderByIndex, stepFolder } from '@/lib/workspace-navigation'
+import { focusedFolderId, jumpToAgentNeedingYou, selectFolderByIndex, stepFolder } from '@/lib/folder-navigation'
 import { openNewFolderDialog } from '@/lib/project-dialogs'
 import { registerCommandHandler, type CommandHandler } from './keybinding-registry'
 

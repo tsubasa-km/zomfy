@@ -50,8 +50,8 @@ test('seen from a workspace, a row says where its import runs when that is not t
   const here = { id: 'w-repo', path: String.raw`C:\work\Repo` }
   expect(threadPlace({ cwd: String.raw`C:\work\Repo`, folderId: 'w-repo' }, here)).toEqual({ kind: 'here' })
   expect(threadPlace({ cwd: 'c:/work/repo/packages/App', folderId: 'w-repo' }, here)).toEqual({ kind: 'below', path: 'packages/App' })
-  expect(threadPlace({ cwd: String.raw`C:\work\Repo-wt`, folderId: 'w-wt' }, here)).toEqual({ kind: 'elsewhere', workspaceId: 'w-wt' })
-  expect(threadPlace({ cwd: String.raw`D:\loose`, folderId: null }, here)).toEqual({ kind: 'elsewhere', workspaceId: null })
+  expect(threadPlace({ cwd: String.raw`C:\work\Repo-wt`, folderId: 'w-wt' }, here)).toEqual({ kind: 'elsewhere', folderId: 'w-wt' })
+  expect(threadPlace({ cwd: String.raw`D:\loose`, folderId: null }, here)).toEqual({ kind: 'elsewhere', folderId: null })
   expect(threadPlace({ cwd: String.raw`C:\work\Repo\old`, folderId: null, folderMissing: true }, here)).toEqual({ kind: 'gone' })
 })
 

@@ -80,7 +80,7 @@ const { PaneArea } = await import('../../src/components/PaneArea')
 const model = await import('../../src/components/tab-layout/tab-model')
 const { useOpenPaneProjects } = await import('../../src/components/tab-layout/PaneContext')
 const { usePinnedLeaves } = await import('../../src/components/tab-layout/NewTabMenu')
-const { focusedFolderId } = await import('../../src/lib/workspace-navigation')
+const { focusedFolderId } = await import('../../src/lib/folder-navigation')
 const { setSetting } = await import('../../src/stores/settings-store')
 const { DEFAULT_SHELL_PIN, shellPin } = await import('../../src/lib/new-tab-pins')
 const { installTerminalCommands } = await import('../../src/components/tab-layout/terminal-commands')
@@ -243,9 +243,9 @@ function panes() {
       active: leaf.props.activeId,
       context: (strip.props.pane as { toolsFolder: string | null }).toolsFolder,
       shown: (strip.props.tabs as { id: string }[]).map((t) => t.id),
-      sidebar: sidebar ? sidebar.props.workspaceId : null,
-      empty: empty ? empty.props.workspaceId : find(pane, 'WindowEmptyPane') ? 'window' : null,
-      drawer: drawer ? drawer.props.workspaceId : null
+      sidebar: sidebar ? sidebar.props.folderId : null,
+      empty: empty ? empty.props.folderId : find(pane, 'WindowEmptyPane') ? 'window' : null,
+      drawer: drawer ? drawer.props.folderId : null
     }
   })
 }
@@ -257,7 +257,7 @@ function readers() {
     frontTab: front.frontTab(),
     frontTabByKey: s.frontTabByKey,
     startTabs: getStartTabs(),
-    focusedWorkspaceId: focusedFolderId(),
+    focusedFolderId: focusedFolderId(),
     placeForNew: front.placeForNew(),
     openPanes: { open: [...open.open].sort(), focused: open.focused },
     scopes: { w1: layoutKey.layoutKeyOf('w1'), w3: layoutKey.layoutKeyOf('w3'), w9: layoutKey.layoutKeyOf('w9') }

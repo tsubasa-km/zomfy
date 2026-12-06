@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 
 type Listing = { status: 'loading' } | { status: 'ready'; threads: ImportableThread[] } | { status: 'failed'; error: string }
 type RowState = 'importing' | { sessionId: string } | { error: string }

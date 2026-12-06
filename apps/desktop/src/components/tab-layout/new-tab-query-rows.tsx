@@ -6,7 +6,7 @@ import { looksLikeSearchQuery, normalizeAddress } from '@/stores/browser-tab-sto
 import { groupOfTab, layoutFor, useTabLayout } from '@/features/layout'
 import { FileIcon } from '@/components/FileIcon'
 import { TabKindIcon } from './TabKindIcon'
-import { matchFiles, folderFiles } from './workspace-file-index'
+import { matchFiles, folderFiles } from './folder-file-index'
 import { activateTab, openBrowserTab, tabTitle, useTabs } from './tab-model'
 import type { NewTabItem } from './new-tab-items'
 import { t } from '@/i18n/i18n'

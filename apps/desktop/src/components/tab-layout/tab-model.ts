@@ -52,7 +52,7 @@ import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, t
 import { panelLabel } from '@/components/tab-layout/project-panels'
 import { tabPaneTerminalIds } from '@/components/terminal/terminal-pane-commands'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 
 /** Every kind of tab the tab groups hold, in one shape. */

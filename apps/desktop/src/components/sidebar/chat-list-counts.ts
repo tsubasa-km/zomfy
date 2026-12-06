@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { floatingFolderId } from '@/session-store'
 import { placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import { useSidebarStore } from '@/stores/sidebar-store'
-import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
 
 /** How many chats the list holds and how many the search keeps, for the search field's counter. */
 export function useChatListCounts(): { total: number; matched: number } {

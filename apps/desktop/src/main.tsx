@@ -1,3 +1,5 @@
+// First, so the stored state is in its current form before any store reads it.
+import "./storage-at-start";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { WINDOW_ROLE } from "./lib/window-role";

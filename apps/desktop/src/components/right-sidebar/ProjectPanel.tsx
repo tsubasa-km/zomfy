@@ -6,7 +6,7 @@ import { allProjects, allFolders, useStore, type HostedProject } from '@/session
 import { projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { catalogEntryOf, useProjectCatalog } from '@/stores/project-catalog-store'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
-import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'

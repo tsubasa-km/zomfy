@@ -12,8 +12,8 @@ export interface DraggedPaths {
 export const filePathDrag = createPointerDragChannel<DraggedPaths>([
   {
     selector: CHAT_COMPOSER_DROP_SELECTOR,
-    target: chatComposerDropTarget<DraggedPaths>('harness:file-drop', ({ folderId: folderId, paths }) =>
-      paths.map((path) => ({ workspaceId: folderId, path }))
+    target: chatComposerDropTarget<DraggedPaths>('harness:file-drop', ({ folderId, paths }) =>
+      paths.map((path) => ({ folderId, path }))
     )
   }
 ])

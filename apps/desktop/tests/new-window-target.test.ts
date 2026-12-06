@@ -34,11 +34,11 @@ describe('a drag released outside the window', () => {
 
 describe('what opens in the new window', () => {
   test('a chat tab opens its workspace with that chat in front', () => {
-    expect(newWindowForTab({ tabId: 's1', kind: 'chat' }, () => 'w-feat')).toEqual({ workspaceId: 'w-feat', sessionId: 's1' })
+    expect(newWindowForTab({ tabId: 's1', kind: 'chat' }, () => 'w-feat')).toEqual({ folderId: 'w-feat', sessionId: 's1' })
   })
 
   test('a terminal or file tab opens its workspace', () => {
-    expect(newWindowForTab({ tabId: 't1', kind: 'terminal' }, () => 'w-main')).toEqual({ workspaceId: 'w-main' })
+    expect(newWindowForTab({ tabId: 't1', kind: 'terminal' }, () => 'w-main')).toEqual({ folderId: 'w-main' })
   })
 
   test('the New thread tab belongs to no workspace and opens nothing', () => {
@@ -48,24 +48,24 @@ describe('what opens in the new window', () => {
   test('a thread row opens its workspace with the thread in front', () => {
     const sessions = [session('s1', 'w-feat')]
     const item = { kind: 'workspace' as const, id: 'w-feat', hostId: 'local', sessionId: 's1' }
-    expect(newWindowForSidebarItem(item, sessions, folders)).toEqual({ workspaceId: 'w-feat', sessionId: 's1' })
+    expect(newWindowForSidebarItem(item, sessions, folders)).toEqual({ folderId: 'w-feat', sessionId: 's1' })
   })
 
   test('a side chat row opens the chat it came from', () => {
     const sessions = [session('main', 'w-main'), session('side', 'w-main', { sideOf: 'main' })]
     const item = { kind: 'workspace' as const, id: 'w-main', hostId: 'local', sessionId: 'side' }
-    expect(newWindowForSidebarItem(item, sessions, folders)).toEqual({ workspaceId: 'w-main', sessionId: 'main' })
+    expect(newWindowForSidebarItem(item, sessions, folders)).toEqual({ folderId: 'w-main', sessionId: 'main' })
   })
 
   test("a project card opens the project's latest thread", () => {
     const sessions = [session('old', 'w-main', { lastActivityAt: 1 }), session('new', 'w-feat', { lastActivityAt: 5 })]
     const item = { kind: 'project' as const, id: 'p1', hostId: 'local' }
-    expect(newWindowForSidebarItem(item, sessions, folders)).toEqual({ workspaceId: 'w-feat', sessionId: 'new' })
+    expect(newWindowForSidebarItem(item, sessions, folders)).toEqual({ folderId: 'w-feat', sessionId: 'new' })
   })
 
   test('a project with no thread opens its main checkout', () => {
     const item = { kind: 'project' as const, id: 'p2', hostId: 'local' }
-    expect(newWindowForSidebarItem(item, [], folders)).toEqual({ workspaceId: 'w-empty' })
+    expect(newWindowForSidebarItem(item, [], folders)).toEqual({ folderId: 'w-empty' })
   })
 
   test('an unknown workspace opens nothing', () => {

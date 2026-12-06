@@ -27,7 +27,7 @@ import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfir
 import { validateWorkflow } from '@/components/workflows/workflow-model'
 import { copyOfWorkflow, workflowFromSpec } from './workflow-tools'
 import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMentionOf, workflowMentionOf } from './workflow-run-views'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
 import { hostConnected, listHosts, listProjects, listSessions, pendingApprovalsOf, sessionSummary, statusOf } from './session-listing'

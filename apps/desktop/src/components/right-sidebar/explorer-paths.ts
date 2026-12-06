@@ -1,4 +1,4 @@
-import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
 import type { HostId } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 

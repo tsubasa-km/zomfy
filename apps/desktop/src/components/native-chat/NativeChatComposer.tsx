@@ -184,7 +184,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     const onFileDrop = (event: Event) => {
       if (!(event instanceof CustomEvent) || typeof event.detail?.path !== 'string') return
-      if (event.detail.workspaceId === place.folderId) mentionFile(session, event.detail.path)
+      if (event.detail.folderId === place.folderId) mentionFile(session, event.detail.path)
     }
     // A project card or a thread row from the left sidebar (docs/specs/thread-and-project-mentions.md).
     const onSidebarDrop = (event: Event) => {

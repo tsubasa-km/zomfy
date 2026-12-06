@@ -15,19 +15,19 @@ import {
 } from '@/stores/sidebar-store'
 import StatusIndicator from '@/components/sidebar/StatusIndicator'
 import { setTasks } from '@/stores/tasks-store'
-import { FolderStatusIcon } from '@/components/sidebar/WorkspaceStatusIcon'
-import { FolderMenuItems, updateFolder } from '@/components/sidebar/WorkspaceMenu'
-import { AgentBadge, DiffStatsBadge, ReviewBadge, SyncBadge } from '@/components/sidebar/WorkspaceCardBadges'
+import { FolderStatusIcon } from '@/components/sidebar/FolderStatusIcon'
+import { FolderMenuItems, updateFolder } from '@/components/sidebar/FolderMenu'
+import { AgentBadge, DiffStatsBadge, ReviewBadge, SyncBadge } from '@/components/sidebar/FolderCardBadges'
 import { SessionRow } from '@/components/sidebar/SessionRow'
 import { beginSidebarDrag, useSidebarDropTarget, type DragItem } from '@/components/sidebar/sidebar-drag'
-import { folderLabel } from '@/components/sidebar/workspace-visibility'
+import { folderLabel } from '@/components/sidebar/folder-visibility'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { WorktreeStatus } from '@/lib/worktree-status'
 import { openWorkflows } from '@/stores/workflows-store'
 import { cn } from '@/lib/utils'
 import { keepTextUnselected } from '@/stores/list-selection'
 import { t } from '@/i18n/i18n'
-import { sizeLabel } from '@/components/sidebar/workspace-size'
+import { sizeLabel } from '@/components/sidebar/folder-size'
 import { frontTab } from '@/lib/front-tab'
 
 // Markup follows Orca's worktree-card-surface / worktree-card-header / worktree-card-meta-row, with the
@@ -109,7 +109,7 @@ export function FolderCard({
       data-worktree-card-surface="true"
       data-worktree-card-active={active ? 'primary' : undefined}
       data-worktree-card-selected={selected ? 'true' : undefined}
-      data-workspace-id={folder.id}
+      data-folder-id={folder.id}
       data-depth={depth}
       ref={dropRef}
       onPointerDown={(e) => beginSidebarDrag(e, { kind: 'workspace', id: folder.id, hostId, projectId: folder.projectId }, title)}
@@ -211,8 +211,8 @@ export function FolderCard({
 /** Card ids in drawn order within the list (sidebar or board) holding `card`. */
 export function renderedOrder(card: Element): string[] {
   const root = card.closest('[data-workspace-list]') ?? document
-  return [...root.querySelectorAll<HTMLElement>('[data-worktree-card-surface][data-workspace-id]')].map(
-    (el) => el.dataset.workspaceId!
+  return [...root.querySelectorAll<HTMLElement>('[data-worktree-card-surface][data-folder-id]')].map(
+    (el) => el.dataset.folderId!
   )
 }
 

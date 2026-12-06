@@ -11,7 +11,7 @@ import {
 import { harnessRequest } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
-import { showNewFolder } from '@/app/workspace-start'
+import { showNewFolder } from '@/app/folder-start'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'
 import { setTasks, type NewFolderRequest } from '@/stores/tasks-store'
@@ -19,8 +19,8 @@ import { WorkItemPicker } from '@/components/tasks/WorkItemPicker'
 import { buildWorkItemPrompt, workItemLabel, workItemFolderName } from '@/components/tasks/work-item-prompt'
 import { HostedReviewIcon } from '@/components/right-sidebar/checks/review-presentation'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
-import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
-import { NO_PARENT, ParentFolderField, fieldLabel } from './new-workspace-fields'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
+import { NO_PARENT, ParentFolderField, fieldLabel } from './new-folder-fields'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -31,7 +31,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { openAddProjectDialog } from '@/lib/project-dialogs'
-import { suggestFolderName } from '@/lib/workspace-name-suggestion'
+import { suggestFolderName } from '@/lib/folder-name-suggestion'
 import { IS_MAC } from '@/keybindings/keybinding-chords'
 import { ProjectCombobox } from '@/components/sidebar/ProjectCombobox'
 import { t } from '@/i18n/i18n'
@@ -46,7 +46,7 @@ const textareaClass =
 type StartFrom = 'new-branch' | 'existing-branch'
 type AgentChoice = ChatAgentId | 'none'
 
-export type { NewFolderRequest as NewWorkspaceRequest }
+export type { NewFolderRequest }
 
 export function NewFolderDialog({ request, onClose }: { request: NewFolderRequest | null; onClose: () => void }) {
   const [project, setProject] = useState<HostedProject | null>(null)

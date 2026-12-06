@@ -9,9 +9,9 @@ describe('containingWorkspace', () => {
   ]
 
   test('finds the checkout a full path lies in, the deepest root first', () => {
-    expect(containingFolder('/home/me/repo/src/a.ts', folders)).toEqual({ workspaceId: 'main', path: 'src/a.ts' })
-    expect(containingFolder('/home/me/repo/.worktrees/fix/src/a.ts', folders)).toEqual({ workspaceId: 'wt', path: 'src/a.ts' })
-    expect(containingFolder('c:/DEV/app/README.md', folders)).toEqual({ workspaceId: 'win', path: 'README.md' })
+    expect(containingFolder('/home/me/repo/src/a.ts', folders)).toEqual({ folderId: 'main', path: 'src/a.ts' })
+    expect(containingFolder('/home/me/repo/.worktrees/fix/src/a.ts', folders)).toEqual({ folderId: 'wt', path: 'src/a.ts' })
+    expect(containingFolder('c:/DEV/app/README.md', folders)).toEqual({ folderId: 'win', path: 'README.md' })
   })
 
   test('nothing for a path in no workspace, or a relative one', () => {

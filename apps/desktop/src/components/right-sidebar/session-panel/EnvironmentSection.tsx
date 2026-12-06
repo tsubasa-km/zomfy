@@ -1,6 +1,6 @@
 import { Folder, GitBranch, Monitor, type LucideIcon } from 'lucide-react'
 import { allProjects, allFolders, hostLabel, useStore } from '@/session-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { Section } from './panel-parts'
 import { t } from '@/i18n/i18n'
 

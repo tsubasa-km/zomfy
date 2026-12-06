@@ -115,7 +115,7 @@ fn read_dropped_image(path: String) -> Result<tauri::ipc::Response, String> {
 }
 
 #[tauri::command]
-fn open_workspace_in(target: String, host: String, path: String, shell: Option<String>) -> Result<(), String> {
+fn open_folder_in(target: String, host: String, path: String, shell: Option<String>) -> Result<(), String> {
     open_in::open_in(&target, &host, &path, shell.as_deref())
 }
 
@@ -214,7 +214,7 @@ pub fn run() {
             ssh_config_hosts,
             start_ssh_daemon,
             disconnect_ssh_host,
-            open_workspace_in,
+            open_folder_in,
             read_dropped_image,
             copy_dropped_files,
             resolve_dropped_copy,

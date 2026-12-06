@@ -49,7 +49,7 @@ function ImportBody({ request }: { request: ImportRequest }) {
   const [start] = useState(() => {
     const folder = findFolder(request.folderId ?? placeForNew() ?? '')
     const hostId = request.hostId ?? folder?.hostId ?? LOCAL_HOST
-    return { hostId, workspaceId: folder && folder.hostId === hostId ? folder.id : null }
+    return { hostId, folderId: folder && folder.hostId === hostId ? folder.id : null }
   })
   const [hostId, setHostId] = useState<HostId>(start.hostId)
   const [orca, setOrca] = useState<Answer<OrcaProject[]> | null>(null)
@@ -159,7 +159,7 @@ function ImportBody({ request }: { request: ImportRequest }) {
           hostId={hostId}
           agent={source as ChatAgentId}
           threadsInAllFolders={agentAnswer.items}
-          startFolderId={hostId === start.hostId ? start.workspaceId : null}
+          startFolderId={hostId === start.hostId ? start.folderId : null}
         />
       ) : (
         <>

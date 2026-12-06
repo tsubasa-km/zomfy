@@ -6,7 +6,7 @@ import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { isSshHost } from '@/daemon-connection'
 import { folderHost } from '@/lib/host-lists'
 import { t } from '@/i18n/i18n'
-import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
 import { openBrowserTab, folderPath } from '@/components/tab-layout/tab-model'
 import { IS_MAC } from '@/keybindings/keybinding-chords'
 import {
@@ -28,7 +28,7 @@ import { placeForNew } from '@/lib/front-tab'
 /** Marks a subtree whose path links its component resolves itself (the markdown preview). */
 export const SELF_ROUTED_PATHS_ATTR = 'data-link-paths-self'
 /** Set on a container (a chat) whose links belong to that workspace rather than the active one. */
-export { LINK_FOLDER_ID_ATTR as LINK_WORKSPACE_ATTR }
+export { LINK_FOLDER_ID_ATTR }
 
 const nativeWindowOpen = window.open.bind(window)
 
@@ -78,7 +78,7 @@ async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, folde
   const line = target.line ? { line: target.line } : {}
   const path = folderId ? folderRelativePath(target.path, folderPath(folderId)) : null
   if (folderId && path !== null) {
-    openEditorTab({ folderId: folderId, kind: 'file', path, staged: false, ...line })
+    openEditorTab({ folderId, kind: 'file', path, staged: false, ...line })
     return
   }
   const hostId = (folderId ? findFolder(folderId)?.hostId : null) ?? LOCAL_HOST

@@ -3,7 +3,7 @@ import { projectOfThread } from '@/features/threads'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { ProjectBadge } from '@/components/sidebar/project-mark'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { tabFolderId, type Tab } from './tab-model'
 import { t } from '@/i18n/i18n'
 

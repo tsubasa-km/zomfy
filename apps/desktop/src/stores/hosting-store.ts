@@ -162,8 +162,8 @@ export function useCardReviewSummaries(): void {
       for (const host of Object.values(getState().hosts)) {
         if (host.connection.kind !== 'connected') continue
         try {
-          for (const { folderId: workspaceId, review } of await harnessRequest(HARNESS_METHODS.hostingReviewSummaries, {}, host.id)) {
-            cards[workspaceId] = review
+          for (const { folderId, review } of await harnessRequest(HARNESS_METHODS.hostingReviewSummaries, {}, host.id)) {
+            cards[folderId] = review
           }
         } catch {
           // A host without gh/glab, or one that went away: cards just show no review.

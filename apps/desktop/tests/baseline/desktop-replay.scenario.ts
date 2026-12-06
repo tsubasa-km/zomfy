@@ -197,7 +197,7 @@ function storeState() {
   const s = ss.getState()
   return {
     hosts: Object.fromEntries(
-      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.folders.map((w) => w.id) ?? null }])
+      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessFolders: h.harness?.folders.map((w) => w.id) ?? null }])
     ),
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
@@ -249,9 +249,9 @@ function selectors() {
       )
     },
     placeForNew: front.placeForNew(),
-    floatingWorkspaceId: ss.floatingFolderId(),
+    floatingFolderId: ss.floatingFolderId(),
     projects: ss.allProjects().map((p) => `${p.hostId}:${p.id}`),
-    workspaces: folders,
+    folders,
     pages: {
       dashboard: s.dashboardOpen,
       board: getSidebarState().boardOpen,

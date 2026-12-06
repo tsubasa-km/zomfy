@@ -94,8 +94,8 @@ function PinnedButton({ layoutKey, groupId, pin, item }: { layoutKey: string; gr
 }
 
 export function PinnedTabButtons({ pane }: Props) {
-  const { layoutKey, toolsFolder: workspaceId, groupId } = pane
-  const pinned = usePinnedLeaves(workspaceId)
+  const { layoutKey, toolsFolder: folderId, groupId } = pane
+  const pinned = usePinnedLeaves(folderId)
   return (
     <>
       {pinned.map(({ pin, item }) => (

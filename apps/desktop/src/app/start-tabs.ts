@@ -64,14 +64,16 @@ function startOf(paneId: string | null, paneProject: ProjectRef | null, at?: Sta
 export function moveOldStartTab(): void {
   const layoutKey = 'zomfy.layout.v1'
   const sidebarKey = 'zomfy.sidebar.v1'
-  const { startTab, ...layout } = readStored<Record<string, unknown> & { startTab?: { open?: boolean; workspaceId?: string | null } }>(layoutKey, {})
+  const { startTab, ...layout } = readStored<Record<string, unknown> & { startTab?: { open?: boolean; 'workspaceId'?: string | null } }>(layoutKey, {})
   const { startProject, ...sidebar } = readStored<Record<string, unknown> & { startProject?: string | null }>(sidebarKey, {})
   if (startTab === undefined && startProject === undefined) return
   if (startTab?.open) {
     const id = newStartTabId()
     const cut = startProject ? startProject.lastIndexOf(':') : -1
     const project = startProject && cut > 0 ? { hostId: startProject.slice(0, cut), projectId: startProject.slice(cut + 1) } : null
-    setStartTab(id, { folderId: startTab.workspaceId ?? null, project: startTab.workspaceId ? null : project })
+    // The window layout saved before plan leaf V1, by its stored key.
+    const folderId = startTab['workspaceId'] ?? null
+    setStartTab(id, { folderId, project: folderId ? null : project })
     renameTab(WINDOW_TABS, 'start', id)
     if (getState().frontTabByKey[WINDOW_TABS] === 'start') setFrontTab(WINDOW_TABS, id)
   }

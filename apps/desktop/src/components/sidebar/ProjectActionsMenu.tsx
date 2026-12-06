@@ -3,9 +3,9 @@ import { GitBranch, Settings2, Trash2, Unlink, Workflow as WorkflowIcon } from '
 import { type HostedProject, type HostedFolder } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
-import { ProjectMenuItems } from '@/components/sidebar/WorkspaceMenu'
+import { ProjectMenuItems } from '@/components/sidebar/FolderMenu'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
-import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
 import {
   DropdownMenuItem,
   DropdownMenuLabel,

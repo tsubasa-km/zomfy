@@ -15,12 +15,12 @@ import {
   type StatusFilterId
 } from '@/stores/sidebar-store'
 import StatusIndicator from '@/components/sidebar/StatusIndicator'
-import { FolderStatusIcon } from '@/components/sidebar/WorkspaceStatusIcon'
-import { AgentBadge, DiffStatsBadge, SyncBadge } from '@/components/sidebar/WorkspaceCardBadges'
-import { DropLine, renderedOrder } from '@/components/sidebar/WorkspaceCard'
-import { updateFolder } from '@/components/sidebar/WorkspaceMenu'
+import { FolderStatusIcon } from '@/components/sidebar/FolderStatusIcon'
+import { AgentBadge, DiffStatsBadge, SyncBadge } from '@/components/sidebar/FolderCardBadges'
+import { DropLine, renderedOrder } from '@/components/sidebar/FolderCard'
+import { updateFolder } from '@/components/sidebar/FolderMenu'
 import { beginSidebarDrag, useSidebarDropTarget } from '@/components/sidebar/sidebar-drag'
-import { projectLabel, reorderIds, folderLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, reorderIds, folderLabel } from '@/components/sidebar/folder-visibility'
 import { Input } from '@/components/ui/input'
 import type { WorktreeStatus } from '@/lib/worktree-status'
 import { cn } from '@/lib/utils'
@@ -217,7 +217,7 @@ function BoardCard({
       )}
       data-worktree-card-surface="true"
       data-worktree-card-selected={selected ? 'true' : undefined}
-      data-workspace-id={folder.id}
+      data-folder-id={folder.id}
       data-board-card={folder.id}
       ref={dropRef}
       onPointerDown={(e) =>

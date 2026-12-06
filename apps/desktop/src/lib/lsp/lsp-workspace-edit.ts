@@ -57,12 +57,12 @@ export async function applyWorkspaceEdit(session: LspSession, edit: LspWorkspace
     const uri = step.kind === 'rename' ? step.oldUri : step.uri
     const file = parseLspDocumentUri(uri)
     if (!file) return fail(t('{file} is outside the folder and was left alone', { file: uri }))
-    const { folderId: workspaceId, path } = file
+    const { folderId, path } = file
     try {
       if (step.kind === 'edit') {
         if (step.edits.length === 0) continue
         const model = monaco.editor.getModel(monacoUri(uri))
-        const tabs = fileTabs(workspaceId, path)
+        const tabs = fileTabs(folderId, path)
         if (model && tabs.length > 0) {
           editModel(model, step.edits)
           // A tab that is not showing has no editor to notice the change; without the mark, coming
@@ -71,30 +71,30 @@ export async function applyWorkspaceEdit(session: LspSession, edit: LspWorkspace
           outcome.inEditors++
           continue
         }
-        const current = await harnessRequest(HARNESS_METHODS.fsRead, { folderId: workspaceId, path }, hostId)
+        const current = await harnessRequest(HARNESS_METHODS.fsRead, { folderId, path }, hostId)
         if (current.binary || current.truncated) return fail(t('{file} is too large or not text, so it was left alone', { file: path }))
         const next = applyTextEdits(current.content, step.edits)
-        await harnessRequest(HARNESS_METHODS.fsWrite, { folderId: workspaceId, path, content: next, expectedMtimeMs: current.mtimeMs }, hostId)
+        await harnessRequest(HARNESS_METHODS.fsWrite, { folderId, path, content: next, expectedMtimeMs: current.mtimeMs }, hostId)
         // A model with no tab (loaded for a peek) would otherwise keep showing the old text.
         if (model) model.setValue(next)
         outcome.onDisk++
       } else if (step.kind === 'create') {
         try {
-          await harnessRequest(HARNESS_METHODS.fsCreate, { folderId: workspaceId, path, kind: 'file' }, hostId)
+          await harnessRequest(HARNESS_METHODS.fsCreate, { folderId, path, kind: 'file' }, hostId)
         } catch (error) {
-          if (step.options?.overwrite) await harnessRequest(HARNESS_METHODS.fsWrite, { folderId: workspaceId, path, content: '' }, hostId)
+          if (step.options?.overwrite) await harnessRequest(HARNESS_METHODS.fsWrite, { folderId, path, content: '' }, hostId)
           else if (!step.options?.ignoreIfExists) throw error
         }
         outcome.onDisk++
       } else if (step.kind === 'rename') {
         const to = parseLspDocumentUri(step.newUri)
-        if (!to || to.folderId !== workspaceId) return fail(t('{file} is outside the folder and was left alone', { file: step.newUri }))
-        await harnessRequest(HARNESS_METHODS.fsRename, { folderId: workspaceId, from: path, to: to.path }, hostId)
-        moveEditorTabs(workspaceId, path, to.path)
+        if (!to || to.folderId !== folderId) return fail(t('{file} is outside the folder and was left alone', { file: step.newUri }))
+        await harnessRequest(HARNESS_METHODS.fsRename, { folderId, from: path, to: to.path }, hostId)
+        moveEditorTabs(folderId, path, to.path)
         outcome.onDisk++
       } else {
         // To the host's trash only: a server's edit never deletes for good.
-        const result = await harnessRequest(HARNESS_METHODS.fsDelete, { folderId: workspaceId, paths: [path] }, hostId)
+        const result = await harnessRequest(HARNESS_METHODS.fsDelete, { folderId, paths: [path] }, hostId)
         if (result.status === 'trash-unavailable') return fail(t('{file} could not be moved to the trash, so it was not deleted', { file: path }))
         outcome.onDisk++
       }

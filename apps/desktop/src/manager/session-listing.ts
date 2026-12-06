@@ -7,7 +7,7 @@ import type { HostId } from '@/daemon/hosts'
 import { getThreads, getTranscript, isThreadInFolder, placeOfThread, projectOfThread, folderStatus, type ThreadItem, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
 import { catalogEntryOf } from '@/stores/project-catalog-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { optString } from './tool-args'
 
 export function hostConnected(hostId: HostId): boolean {

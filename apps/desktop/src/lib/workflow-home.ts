@@ -3,7 +3,7 @@ import type { HostId } from '@/daemon/hosts'
 import { listedProject, type ProjectRef } from '@/features/projects'
 import { placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { mainLocationOf } from '@/stores/project-catalog-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { openWorkflows } from '@/stores/workflows-store'
 
 // Where a chat's workflows and runs live: its project's main member, which may be on another host

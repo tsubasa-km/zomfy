@@ -58,7 +58,7 @@ function isLocalOrModuleDeclaration(node: Node): boolean {
     Node.isInterfaceDeclaration(node) ||
     Node.isTypeAliasDeclaration(node) ||
     Node.isEnumDeclaration(node) ||
-    (Node.isBindingElement(node) && !node.getPropertyNameNode())
+    Node.isBindingElement(node)
   )
 }
 
