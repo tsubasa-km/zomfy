@@ -3,8 +3,7 @@ import { AppWindow, ChevronDown, Columns2 } from 'lucide-react'
 import { allProjects, useStore } from '@/session-store'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { switchPaneProject } from '@/app/pane-projects'
-import { splitProjectRight } from './tab-group-commands'
+import { openProjectIn, splitProjectRight } from './tab-group-commands'
 import { holdsProjectPanes } from '@/lib/layout-key'
 import { DragChip } from '@/components/PointerDragLayer'
 import { paneHeaderDrag } from './window-drop'
@@ -56,7 +55,7 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
   const pick = (ref: ProjectRef | null) => {
     setOpen(false)
     setQuery('')
-    switchPaneProject(pane.groupId, ref)
+    openProjectIn(pane.layoutKey, pane.groupId, ref)
   }
   const row = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none'
   const mark = current ? <ProjectBadge name={current.name} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />

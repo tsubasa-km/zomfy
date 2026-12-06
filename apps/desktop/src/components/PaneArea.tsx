@@ -3,6 +3,7 @@ import { allFolders, getState, useStore } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import {
   emptyLayout,
+  groupOfTab,
   layoutFor,
   reconcileLayout,
   storeReconciledLayout,
@@ -18,6 +19,7 @@ import { syncFrontTab, tabFolderId, useTabs, type Tab } from '@/components/tab-l
 import { TerminalFolderDialogs } from '@/components/terminal/TerminalFolderDialogs'
 import { reconcileTerminalPanes } from '@/components/terminal/terminal-pane-commands'
 import { paneOwnerTab, setActivePane, useTerminalPaneState } from '@/stores/terminal-pane-store'
+import { adoptsNewTabs, usePaneWindows } from '@/stores/pane-windows-store'
 import { syncPaneSidebars } from '@/features/layout'
 import { forgetRememberedTabs, useRememberedTabIds } from '@/features/layout'
 import { adoptPaneProjects } from '@/app/pane-projects'
@@ -44,17 +46,21 @@ export function PaneArea({
   sidebars?: boolean
 }) {
   const allTabs = useTabs(layoutKey)
-  // Tabs a project remembers are in no pane until their project brings them back (docs/specs/project-panes.md).
-  const rememberedKey = useRememberedTabIds()
-  const tabs = useMemo(() => {
-    if (!holdsProjectPanes(layoutKey) || !rememberedKey) return allTabs
-    const remembered = new Set(rememberedKey.split(' '))
-    return allTabs.filter((tab) => !remembered.has(tab.id))
-  }, [allTabs, rememberedKey, layoutKey])
   const focusedId = useStore((s) => s.frontTabByKey[layoutKey])
   const panes = useTerminalPaneState()
   // Focusing a split pane's terminal (a notification, Jump to agent) focuses its tab and that pane.
   const focusTabId = useMemo(() => (focusedId ? paneOwnerTab(focusedId) : undefined), [focusedId, panes])
+  const stored = useTabLayout((s) => s.layouts[layoutKeyOf(layoutKey)])
+  // Tabs a project remembers are in no pane until their project brings them back, or the person opens one
+  // itself: in front or placed in a pane, it shows and leaves the memory (docs/specs/project-panes.md).
+  const rememberedKey = useRememberedTabIds()
+  const tabs = useMemo(() => {
+    if (!holdsProjectPanes(layoutKey) || !rememberedKey) return allTabs
+    const remembered = new Set(rememberedKey.split(' '))
+    return allTabs.filter((tab) => !remembered.has(tab.id) || tab.id === focusTabId || (stored && groupOfTab(stored, tab.id)))
+  }, [allTabs, rememberedKey, layoutKey, focusTabId, stored])
+  // Only the window new tabs open in sees every tab no pane holds, so only it can tell a remembered one is gone.
+  const adopts = usePaneWindows((s) => adoptsNewTabs(s, layoutKey, WINDOW_TABS))
   // Gone tabs are pruned only once the owning host has listed its sessions and terminals: for the
   // window's tabs, every host it reconnects to, so a slow one does not lose its tabs' places.
   const hostListed = useStore((s) => {
@@ -66,7 +72,6 @@ export function PaneArea({
     const hostId = allFolders(s).find((w) => w.id === layoutKey)?.hostId
     return hostId !== undefined && s.hosts[hostId]?.connection.kind === 'connected'
   })
-  const stored = useTabLayout((s) => s.layouts[layoutKeyOf(layoutKey)])
   const liveIds = useMemo(() => tabs.map((t) => t.id), [tabs])
   const layout = useMemo(
     () => reconcileLayout(stored ?? emptyLayout(), liveIds, focusTabId, hostListed),
@@ -85,13 +90,14 @@ export function PaneArea({
   }, [layoutKey, layout, liveIds, focusTabId, hostListed])
 
   // A pane of the window with no project yet (a v1 layout, a new split) takes its front tab's; a tab a
-  // project remembered that is gone leaves the memory (docs/specs/project-panes.md).
+  // project remembered that is gone, or is in a pane again, leaves the memory (docs/specs/project-panes.md).
   useEffect(() => {
     if (!holdsProjectPanes(layoutKey) || !hostListed) return
     const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? tab.start.folderId : tabFolderId(tab)]))
     adoptPaneProjects((tabId) => folders.get(tabId) ?? null)
-    if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter((id) => !folders.has(id))))
-  }, [layoutKey, hostListed, allTabs, rememberedKey, layout])
+    const gone = (id: string) => (adopts && !folders.has(id)) || groupOfTab(layoutFor(layoutKeyOf(layoutKey)), id) !== null
+    if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter(gone)))
+  }, [layoutKey, hostListed, allTabs, rememberedKey, layout, adopts])
 
   // Panes that went away take their sidebars' state with them; until the hosts have listed their
   // tabs the layout may still change, so it waits for them.

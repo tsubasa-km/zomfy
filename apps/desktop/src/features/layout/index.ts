@@ -6,7 +6,8 @@ export {
   rememberProjectTabs,
   restoreProjectMemory,
   takeRememberedTabs,
-  useRememberedTabIds
+  useRememberedTabIds,
+  watchProjectMemorySaves
 } from './model/project-memory-store'
 export type { RememberedTabs } from './model/types'
 export {
@@ -37,7 +38,6 @@ export {
   removeTabsFromLayout,
   renameTab,
   returnWindowTabs,
-  setPaneProject,
   setPreviewTab,
   setSplitRatio,
   setTabMeta,

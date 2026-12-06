@@ -12,7 +12,7 @@ import {
 import { type SplitSide } from '@/features/layout'
 import { getState, openEditorTab } from '@/session-store'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
-import { dropProjectOnPane, splitPaneRight } from '@/app/pane-projects'
+import { dropProjectOnPane, splitPaneRight, switchPaneProject } from '@/app/pane-projects'
 import type { ProjectRef } from '@/features/projects'
 import { closeTabs, syncFrontTab, type Tab } from './tab-model'
 import type { TabDropTarget } from './tab-drag'
@@ -43,6 +43,12 @@ export function splitTabTo(layoutKey: string, tabId: string, groupId: string, si
 /** The header menu's `Split right`. */
 export function splitProjectRight(layoutKey: string, groupId: string): void {
   splitAndFocus(layoutKey, () => splitPaneRight(groupId))
+}
+
+/** The header menu's projects: the pane opens `project`, whose front tab, or none, comes to the front. */
+export function openProjectIn(layoutKey: string, groupId: string, project: ProjectRef | null): void {
+  switchPaneProject(groupId, project)
+  syncFrontTab(layoutKey)
 }
 
 /** A project card dropped on a pane (docs/specs/project-drag-to-panes.md); `side` null for its middle. */

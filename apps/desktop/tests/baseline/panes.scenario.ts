@@ -313,25 +313,25 @@ describe('panes baseline', () => {
     await pin('02 app thread')
   })
 
-  test('03 open a docs thread: the focused pane opens docs, the app tab stays', async () => {
+  test('03 open a docs thread: the focused pane switches to docs, the app tab leaves with app', async () => {
     nav.selectSession('s3')
     await pin('03 docs thread')
   })
 
-  test('04 open the app thread again: its open tab comes to the front, the pane stays docs', async () => {
+  test('04 open the app thread again: the pane switches back to app, its tab back', async () => {
     nav.selectSession('s1')
     await pin('04 app again')
   })
 
-  test('05 split the docs thread to the right: the new pane takes its front tab project', async () => {
+  test('05 drop the docs thread, which docs remembers, on the right edge: a new pane of docs', async () => {
     const group = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
-    layoutStore.splitWithTab(WINDOW_TABS, 's3', group, 'right')
+    groupCommands.openChatAt(WINDOW_TABS, 's3', { kind: 'split', groupId: group, side: 'right' })
     await pin('05 split')
   })
 
   test('06 focus the left pane and press the default terminal pin: a shell in its tools folder', async () => {
     const left = panes()[0]!.groupId
-    layoutStore.focusGroup(WINDOW_TABS, left)
+    groupCommands.focusGroup(WINDOW_TABS, left)
     runPin(DEFAULT_SHELL_PIN)
     await pin('06 default terminal')
   })
@@ -351,7 +351,7 @@ describe('panes baseline', () => {
     await pin('08 browser tab')
   })
 
-  test('09 open a quick thread: the focused pane opens No project, its tabs stay', async () => {
+  test('09 open a quick thread: the focused pane switches to No project, its tabs leave with app', async () => {
     nav.selectSession('s6')
     await pin('09 quick thread')
   })
@@ -363,7 +363,7 @@ describe('panes baseline', () => {
     await pin('10b new thread no project')
   })
 
-  test('11 preview a worktree thread: no app pane, so the focused pane opens app', async () => {
+  test('11 preview a worktree thread: no app pane, so the focused pane switches to app, whose tabs come back', async () => {
     nav.previewSession('s2')
     await pin('11 preview worktree thread')
   })
@@ -387,12 +387,8 @@ describe('panes baseline', () => {
     await pin('12b close the worktree thread')
   })
 
-  test('14 split docs to the right, focus the app pane, open another docs thread: it opens in the docs pane', async () => {
-    const left = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
-    layoutStore.splitWithTab(WINDOW_TABS, 's3', left, 'right')
-    await settle()
-    panes()
-    layoutStore.focusGroup(WINDOW_TABS, left)
+  test('14 with the app pane focused, open another docs thread: it opens in the docs pane', async () => {
+    groupCommands.focusGroup(WINDOW_TABS, panes()[0]!.groupId)
     nav.selectSession('s8')
     await pin('14 a pane of its project')
   })

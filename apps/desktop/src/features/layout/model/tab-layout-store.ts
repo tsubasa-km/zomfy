@@ -225,14 +225,6 @@ export function activateInGroup(layoutKey: string, groupId: string, tabId: strin
   setLayout(layoutKey, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: touch(group, tabId) } })
 }
 
-/** The pane opens `project` (docs/specs/project-panes.md); its tabs stay as they are. */
-export function setPaneProject(layoutKey: string, groupId: string, project: ProjectRef | null): void {
-  const layout = layoutFor(layoutKey)
-  const group = layout.groups[groupId]
-  if (!group || (group.project !== undefined && JSON.stringify(group.project) === JSON.stringify(project))) return
-  setLayout(layoutKey, { ...layout, groups: { ...layout.groups, [groupId]: { ...group, project } } })
-}
-
 export function focusGroup(layoutKey: string, groupId: string): void {
   const layout = layoutFor(layoutKey)
   if (layout.focusedGroupId === groupId || !layout.groups[groupId]) return
