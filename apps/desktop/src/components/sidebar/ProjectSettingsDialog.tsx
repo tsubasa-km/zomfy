@@ -332,7 +332,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     id="project-worktree-root"
                     value={worktreeRoot}
                     onChange={(e) => setWorktreeRoot(e.target.value)}
-                    placeholder={t('Default (the harness workspaces folder)')}
+                    placeholder={t('Default (the harness worktrees folder)')}
                     className="font-mono text-xs"
                   />
                   {isTauri() && (

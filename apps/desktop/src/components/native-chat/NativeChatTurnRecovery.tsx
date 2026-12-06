@@ -70,7 +70,7 @@ const RESUMED_LABELS: Record<TurnResumeKind, string> = {
   retry: t('Retried'),
   resume: t('Resumed after the usage limit'),
   auto: t('Resumed automatically after the usage limit reset'),
-  moved: t('Continued in the new workspace')
+  moved: t('Continued in the new worktree')
 }
 
 /** A recovery prompt is not something the user typed, so it reads as a divider, not a bubble. */

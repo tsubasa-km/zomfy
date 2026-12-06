@@ -36,13 +36,13 @@ export function installAgentNotifications(): void {
     if (!speaksToPerson(session, to, settings.notifyHelperThreads)) return
     const parent = settings.notifyHelperThreads ? null : parentThread(session, getThreads())
     if (settings.notifySuppressWhenFocused && isOnScreen(session)) return
-    const workspace = allWorkspaces().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('workspace')
+    const workspace = allWorkspaces().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('folder')
     const title =
       to === 'needs-you'
-        ? t('Claude needs you · {workspace}', { workspace })
+        ? t('Claude needs you · {folder}', { folder: workspace })
         : to === 'error'
-          ? t('Claude stopped with an error · {workspace}', { workspace })
-          : t('Claude finished · {workspace}', { workspace })
+          ? t('Claude stopped with an error · {folder}', { folder: workspace })
+          : t('Claude finished · {folder}', { folder: workspace })
     void ensurePermission().then((granted) => {
       if (granted) sendNotification({ title, body: parent ? t('{thread} · from {helper}', { thread: parent.title, helper: session.title }) : session.title })
     })
@@ -53,8 +53,8 @@ export function installAgentNotifications(): void {
 export function notifyAutoResumed(sessionId: string): void {
   const session = getThread(sessionId)
   if (!session || !getSettings().notificationsEnabled) return
-  const workspace = allWorkspaces().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('workspace')
+  const workspace = allWorkspaces().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('folder')
   void ensurePermission().then((granted) => {
-    if (granted) sendNotification({ title: t('Usage limit reset: resumed · {workspace}', { workspace }), body: session.title })
+    if (granted) sendNotification({ title: t('Usage limit reset: resumed · {folder}', { folder: workspace }), body: session.title })
   })
 }

@@ -106,7 +106,7 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
     <Dialog open={project !== null} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="flex max-h-[calc(100vh-2rem)] flex-col sm:max-w-2xl" data-cleanup-dialog>
         <DialogHeader>
-          <DialogTitle>{t('Clean up workspaces')}</DialogTitle>
+          <DialogTitle>{t('Clean up worktrees')}</DialogTitle>
           <DialogDescription>
             {list?.mergeTarget
               ? t('Worktrees of {project}, largest first. Merged means every commit is in {branch} and nothing is uncommitted.', {

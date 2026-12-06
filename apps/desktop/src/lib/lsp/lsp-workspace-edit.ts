@@ -56,7 +56,7 @@ export async function applyWorkspaceEdit(session: LspSession, edit: LspWorkspace
   for (const step of workspaceEditSteps(edit)) {
     const uri = step.kind === 'rename' ? step.oldUri : step.uri
     const file = parseLspDocumentUri(uri)
-    if (!file) return fail(t('{file} is outside the workspace and was left alone', { file: uri }))
+    if (!file) return fail(t('{file} is outside the folder and was left alone', { file: uri }))
     const { workspaceId, path } = file
     try {
       if (step.kind === 'edit') {
@@ -88,7 +88,7 @@ export async function applyWorkspaceEdit(session: LspSession, edit: LspWorkspace
         outcome.onDisk++
       } else if (step.kind === 'rename') {
         const to = parseLspDocumentUri(step.newUri)
-        if (!to || to.workspaceId !== workspaceId) return fail(t('{file} is outside the workspace and was left alone', { file: step.newUri }))
+        if (!to || to.workspaceId !== workspaceId) return fail(t('{file} is outside the folder and was left alone', { file: step.newUri }))
         await harnessRequest(HARNESS_METHODS.fsRename, { workspaceId, from: path, to: to.path }, hostId)
         moveEditorTabs(workspaceId, path, to.path)
         outcome.onDisk++

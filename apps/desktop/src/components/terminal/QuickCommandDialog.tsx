@@ -182,7 +182,7 @@ export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
               value={body}
               aria-label={isAgent ? t('Prompt') : t('Command')}
               onChange={(e) => update(isAgent ? { prompt: e.target.value } : { command: e.target.value })}
-              placeholder={isAgent ? t('Ask the agent to investigate this workspace') : 'npm run dev'}
+              placeholder={isAgent ? t('Ask the agent to investigate this folder') : 'npm run dev'}
               spellCheck={isAgent}
               rows={10}
               className={cn(

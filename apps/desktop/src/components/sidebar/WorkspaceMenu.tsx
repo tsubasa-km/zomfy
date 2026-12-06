@@ -149,7 +149,7 @@ export function WorkspaceMenuItems({
 }) {
   return (
     <>
-      <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">{t('Workspace')}</DropdownMenuLabel>
+      <DropdownMenuLabel className="px-2 py-1 text-[11px] font-medium text-muted-foreground">{t('Folder')}</DropdownMenuLabel>
       <DropdownMenuItem data-workspace-action="update" onSelect={onUpdate}>
         <Pencil className="size-3.5" />
         {t('Update')}
@@ -195,7 +195,7 @@ export function WorkspaceMenuItems({
       {onNewChild && (
         <DropdownMenuItem data-workspace-action="new-child" onSelect={onNewChild}>
           <GitFork className="size-3.5" />
-          {t('New Child Workspace…')}
+          {t('New Child Worktree…')}
         </DropdownMenuItem>
       )}
       {workspace.parentFolderId && (
@@ -237,7 +237,7 @@ export function WorkspaceMenuItems({
           <DropdownMenuSeparator />
           <DropdownMenuItem data-workspace-action="delete" variant="destructive" onSelect={onDelete}>
             <Trash2 className="size-3.5" />
-            {workspace.branch ? t('Delete Worktree') : t('Remove Workspace')}
+            {workspace.branch ? t('Delete Worktree') : t('Remove Folder from the List')}
           </DropdownMenuItem>
         </>
       )}

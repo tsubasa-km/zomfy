@@ -97,7 +97,7 @@ export function QuickCommandsButton({ workspaceId }: { workspaceId: string }) {
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          {projectId ? t('Save a quick command for this project') : t('Save a quick command for this workspace')}
+          {projectId ? t('Save a quick command for this project') : t('Save a quick command for this folder')}
         </TooltipContent>
       </Tooltip>
     )
