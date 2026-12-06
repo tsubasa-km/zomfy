@@ -11,7 +11,7 @@ import { containsPoint, resolvePaneEdgeZone } from './tab-drop-geometry'
 // tab-group-panel-split-target.ts), on pointer events.
 
 export interface DraggedTab {
-  workspaceId: string
+  layoutKey: string
   tabId: string
   groupId: string
   kind: Tab['kind']
@@ -26,7 +26,7 @@ export const TAB_DRAG_ACTIVATION_DISTANCE_PX = 12
 export const tabDrag = createPointerDragChannel<DraggedTab>([
   {
     selector: CHAT_COMPOSER_DROP_SELECTOR,
-    target: chatComposerDropTarget<DraggedTab>('harness:tab-drop', ({ workspaceId, tabId, kind }) => [{ workspaceId, tabId, kind }])
+    target: chatComposerDropTarget<DraggedTab>('harness:tab-drop', ({ layoutKey, tabId, kind }) => [{ layoutKey, tabId, kind }])
   }
 ])
 
@@ -134,7 +134,7 @@ export function rowInsertion(
  * would go. A split divides the whole pane, so the zones are measured on it, sidebar included.
  */
 export function resolveTabDropTarget(drag: DraggedTab, groupId: string, pane: HTMLElement, point: DragPoint): TabDropTarget {
-  const layout = layoutFor(layoutKeyOf(drag.workspaceId))
+  const layout = layoutFor(layoutKeyOf(drag.layoutKey))
   const order = layout.groups[groupId]?.tabOrder ?? []
   const strip = pane.querySelector('[data-tab-group-strip-id]')
   const body = pane.querySelector('[data-tab-group-body-id]')
@@ -150,7 +150,7 @@ export function resolveTabDropTarget(drag: DraggedTab, groupId: string, pane: HT
 
   const sourceCount = layout.groups[drag.groupId]?.tabOrder.length ?? 0
   // The floating panel does not split: its edges add to the pane as its body does.
-  const side = layoutSplits(layoutKeyOf(drag.workspaceId)) ? resolvePaneEdgeZone(pane.getBoundingClientRect(), body.getBoundingClientRect(), point, sidebar) : null
+  const side = layoutSplits(layoutKeyOf(drag.layoutKey)) ? resolvePaneEdgeZone(pane.getBoundingClientRect(), body.getBoundingClientRect(), point, sidebar) : null
   if (side && !isSplitDropNoOp(layout.root, drag.groupId, sourceCount, groupId, side)) return { kind: 'split', groupId, side }
   // A no-op edge falls back to the pane body, as Orca's pane-body droppable does.
   return drag.groupId === groupId ? { kind: 'none' } : { kind: 'move', groupId }

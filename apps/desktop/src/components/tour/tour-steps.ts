@@ -71,7 +71,7 @@ export const TOUR_STEPS: TourStep[] = [
     chapter: t('Layout'),
     title: t('Side by side'),
     body: t('Drag a thread or a project from the sidebar onto any edge of a pane to open it in a new pane beside it, or onto its middle to open it there. Drag a pane by its header out of the window to give it a window of its own; drag the dividers to resize.'),
-    target: '[data-workspace-main]'
+    target: '[data-main-area]'
   },
   {
     chapter: t('Layout'),

@@ -117,7 +117,7 @@ export function PaneArea({
   const trailingGroup = topRightGroupId(layout.root)
 
   return (
-    <div ref={rootRef} data-workspace-tabs={layoutKey} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div ref={rootRef} data-pane-area={layoutKey} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SplitLayout
         layoutKey={layoutKey}
         node={layout.root}

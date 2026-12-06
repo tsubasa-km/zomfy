@@ -1,7 +1,6 @@
 // Japanese for the chat area, keyed by the English text as the code writes it.
 export const CHAT: Record<string, string> = {
   // agent-notifications.ts
-  workspace: 'フォルダー',
   'Claude needs you · {folder}': 'Claude が対応を待っています · {folder}',
   'Question from {from}': '{from} からの質問',
   'Instructions for "{step}" from the workflow "{workflow}"': 'ワークフロー「{workflow}」のステップ「{step}」への指示',

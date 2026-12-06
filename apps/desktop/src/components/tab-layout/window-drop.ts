@@ -20,7 +20,7 @@ export function acceptWindowDrop(drop: WindowDrop): void {
   const pane = document.elementFromPoint(point.x, point.y)?.closest<HTMLElement>('[data-tab-group-id]') ?? null
   const groupId = pane?.dataset.tabGroupId ?? layoutFor(THIS_WINDOW).focusedGroupId
   // As a drag from no tab here: the strip inserts, every edge splits, the body adds to the pane.
-  const target = pane ? resolveTabDropTarget({ workspaceId: THIS_WINDOW, tabId: '', groupId: '', kind: 'editor' }, groupId, pane, point) : null
+  const target = pane ? resolveTabDropTarget({ layoutKey: THIS_WINDOW, tabId: '', groupId: '', kind: 'editor' }, groupId, pane, point) : null
   if (drop.kind === 'pane') {
     insertPane(THIS_WINDOW, groupId, target?.kind === 'split' ? target.side : 'right', drop.pane, drop.from)
     return

@@ -333,7 +333,7 @@ export function ToolDrawer({
   const sprung = useRef(false)
   useEffect(() => () => clearTimeout(springTimer.current), [])
   const takes = (drag: DraggedTab) =>
-    drag.workspaceId === folderId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
+    drag.layoutKey === folderId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
   /** Where on the drawer's tab row a drop goes; undefined off the row, null over the dragged tab itself. */
   const rowSlot = (drag: DraggedTab, point: { x: number; y: number }) => {
     const row = drawerRef.current?.querySelector('[data-drawer-tab-row]')
