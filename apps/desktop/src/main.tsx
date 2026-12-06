@@ -31,7 +31,7 @@ if (import.meta.env.VITE_ZOMFY_PERF) void import("./dev/perf-hook").then((m) => 
 const Root =
   WINDOW_ROLE === "dashboard"
     ? React.lazy(() => import("./components/DashboardWindow"))
-    : WINDOW_ROLE === "workspace"
+    : WINDOW_ROLE === "workspace" || WINDOW_ROLE === "pane"
       ? React.lazy(() => import("./components/WorkspaceWindow"))
       : React.lazy(() => import("./App"));
 

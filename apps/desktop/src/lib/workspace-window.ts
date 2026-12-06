@@ -2,15 +2,14 @@ import { isTauri } from '@tauri-apps/api/core'
 import { emitTo, listen } from '@tauri-apps/api/event'
 import { Window, getCurrentWindow } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
-import { allProjects, allWorkspaces, findWorkspace, getState, onPoppedOutSelect, setPoppedOut } from '@/session-store'
-import { openInColumn, selectWorkspace } from '@/app/thread-navigation'
-import { getThreads } from '@/features/threads'
+import { allProjects, findWorkspace, getState, onPoppedOutSelect, setPoppedOut } from '@/session-store'
+import { openInColumn, selectWorkspace, showTab } from '@/app/thread-navigation'
 import { dropPaneAt } from '@/components/pane-drop'
 import type { DragPoint } from '@/lib/pointer-drag'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
-import { newWindowForSidebarItem, newWindowForTab, type NewWindowTarget } from '@/lib/new-window-target'
-import { WINDOW_ROLE } from '@/lib/window-role'
+import type { newWindowForSidebarItem } from '@/lib/new-window-target'
+import { canOpenPaneWindow, openSidebarItemInPaneWindow, openTabInPaneWindow, reopenPaneWindows, SHOW_TAB_EVENT } from '@/lib/pane-window'
 import { openAppWindow } from '@/features/layout'
 
 // A workspace popped out into a window of its own (`?window=workspace&workspace=<id>`), so two
@@ -64,28 +63,21 @@ export async function popOutWorkspace(workspaceId: string, at?: DragPoint, sessi
   void window.once('tauri://destroyed', () => setPoppedOut(workspaceId, false))
 }
 
-function openTarget(target: NewWindowTarget | null, screen: DragPoint | undefined): void {
-  if (target) void popOutWorkspace(target.workspaceId, screen, target.sessionId)
-}
+/** The main window and pane windows open pane windows (docs/specs/open-in-new-window.md). */
+export const canOpenInNewWindow = (): boolean => canOpenPaneWindow()
 
-/** The main window only: a pop-out window shows one workspace and opens no further windows. */
-export const canOpenInNewWindow = (): boolean => canPopOutWorkspace() && WINDOW_ROLE === 'main'
-
-/** A tab released outside the main window (or its menu's item): its workspace opens in a window there. */
+/** A tab released outside the window (or its menu's item): a pane window there, the tab in a pane of its project. */
 export function openTabInNewWindow(
   tab: { tabId: string; kind: string },
   screen: DragPoint | undefined,
   workspaceOf: (tabId: string) => string | null
 ): void {
-  if (canOpenInNewWindow()) openTarget(newWindowForTab(tab, workspaceOf), screen)
+  if (canOpenInNewWindow()) openTabInPaneWindow(tab, screen, workspaceOf)
 }
 
-/** A thread row or project card released outside the main window (or its menu's item). */
+/** A thread row or project card released outside the window (or its menu's item). */
 export function openSidebarItemInNewWindow(item: Parameters<typeof newWindowForSidebarItem>[0], screen?: DragPoint): void {
-  if (!canOpenInNewWindow()) return
-  const s = getState()
-  const threads = getThreads()
-  openTarget(newWindowForSidebarItem(item, threads, allWorkspaces(s)), screen)
+  if (canOpenInNewWindow()) openSidebarItemInPaneWindow(item, screen)
 }
 
 /** Main window: selecting a popped-out workspace focuses its window; "back" returns it here. */
@@ -99,6 +91,9 @@ export function installWorkspaceWindows(): () => void {
       selectWorkspace(workspaceId)
     })
   })
+  // A pane window asks for a tab this window holds; the pane windows open at the last quit come back.
+  const unlistenShow = listen<string>(SHOW_TAB_EVENT, (event) => showTab(event.payload))
+  reopenPaneWindows()
   const unlisten = listen<string | ReturnPayload>(RETURN_EVENT, (event) => {
     // An older window sends the bare id.
     const { workspaceId, at } = typeof event.payload === 'string' ? { workspaceId: event.payload, at: undefined } : event.payload
@@ -112,7 +107,10 @@ export function installWorkspaceWindows(): () => void {
     // The user asked for the workspace back here, so bringing this window forward is intended.
     void getCurrentWindow().setFocus()
   })
-  return () => void unlisten.then((stop) => stop())
+  return () => {
+    void unlisten.then((stop) => stop())
+    void unlistenShow.then((stop) => stop())
+  }
 }
 
 /** Workspace window: hands its workspace back to the main window and closes. */

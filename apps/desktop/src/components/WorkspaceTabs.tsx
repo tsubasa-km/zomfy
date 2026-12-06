@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { allWorkspaces, getState, useStore } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import {
   emptyLayout,
   layoutFor,
@@ -28,7 +28,8 @@ const EMPTY_TABS: WorkspaceTab[] = []
 
 // A set of tabs, as Orca draws it: a split tree of tab groups (TabGroupSplitNodeTree), each with its
 // own tab strip (tab-bar/) and body. `workspaceId` names one workspace's tabs (the floating panel, a
-// pop-out window), or with WINDOW_TABS the main window's, which hold every workspace's.
+// pop-out window the old way), with WINDOW_TABS the main window's or with a pane window's id that window's,
+// which hold any workspace's.
 
 export function WorkspaceTabs({
   workspaceId,
@@ -47,7 +48,7 @@ export function WorkspaceTabs({
   // Tabs a project remembers are in no pane until their project brings them back (docs/specs/project-panes.md).
   const rememberedKey = useRememberedTabIds()
   const tabs = useMemo(() => {
-    if (workspaceId !== WINDOW_TABS || !rememberedKey) return allTabs
+    if (!holdsProjectPanes(workspaceId) || !rememberedKey) return allTabs
     const remembered = new Set(rememberedKey.split(' '))
     return allTabs.filter((tab) => !remembered.has(tab.id))
   }, [allTabs, rememberedKey, workspaceId])
@@ -58,7 +59,7 @@ export function WorkspaceTabs({
   // Gone tabs are pruned only once the owning host has listed its sessions and terminals: for the
   // window's tabs, every host it reconnects to, so a slow one does not lose its tabs' places.
   const hostListed = useStore((s) => {
-    if (workspaceId === WINDOW_TABS) {
+    if (holdsProjectPanes(workspaceId)) {
       const hosts = Object.values(s.hosts)
       const settled = (id: string) => s.hosts[id] !== undefined && s.hosts[id]!.connection.kind !== 'connecting'
       return hosts.some((h) => h.connection.kind === 'connected') && hosts.every((h) => settled(h.id)) && s.rememberedHosts.every(settled)
@@ -87,7 +88,7 @@ export function WorkspaceTabs({
   // A pane of the window with no project yet (a v1 layout, a new split) takes its front tab's; a tab a
   // project remembered that is gone leaves the memory (docs/specs/project-panes.md).
   useEffect(() => {
-    if (workspaceId !== WINDOW_TABS || !hostListed) return
+    if (!holdsProjectPanes(workspaceId) || !hostListed) return
     const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? getState().startTab.workspaceId : tabWorkspaceId(tab)]))
     adoptPaneProjects((tabId) => folders.get(tabId) ?? null)
     if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter((id) => !folders.has(id))))
@@ -113,7 +114,7 @@ export function WorkspaceTabs({
   const focusedTabs = tabsByGroup.get(layout.focusedGroupId) ?? EMPTY_TABS
   const focusedPane = usePane(workspaceId, layout.focusedGroupId, focusedTabs, focusedGroup?.activeTabId ?? null).pane
   const switcher = useTabKeyboard({ workspaceId, rootRef, tabs, layout })
-  const dialogsFor = workspaceId === WINDOW_TABS ? (focusedPane.toolsFolder ?? WINDOW_TABS) : workspaceId
+  const dialogsFor = holdsProjectPanes(workspaceId) ? (focusedPane.toolsFolder ?? WINDOW_TABS) : workspaceId
   const trailingGroup = topRightGroupId(layout.root)
 
   return (

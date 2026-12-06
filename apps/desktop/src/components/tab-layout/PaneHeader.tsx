@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { AppWindow, ChevronDown } from 'lucide-react'
 import { allProjects, useStore } from '@/session-store'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { switchPaneProject } from '@/app/pane-projects'
+import { canPaneOpenInNewWindow, openPaneInNewWindow } from '@/lib/pane-window'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ProjectBadge } from '@/components/sidebar/project-mark'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
@@ -90,6 +91,20 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
             </button>
           ))}
         </div>
+        {canPaneOpenInNewWindow(pane.layoutKey) && (
+          <button
+            type="button"
+            data-pane-action="open-window"
+            className={cn(row, 'mt-1 border-t border-border pt-2')}
+            onClick={() => {
+              setOpen(false)
+              openPaneInNewWindow(pane.groupId)
+            }}
+          >
+            <AppWindow className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{t('Open in new window')}</span>
+          </button>
+        )}
       </PopoverContent>
     </Popover>
   )

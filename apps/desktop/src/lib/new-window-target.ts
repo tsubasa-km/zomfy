@@ -1,5 +1,6 @@
 import { placeOfThread, type ThreadRecord } from '@/features/threads'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
+import type { ProjectRef } from '@/features/projects'
 
 // What a drag released outside the window opens in a window of its own: a tab, a thread row or a
 // project card becomes its workspace's window, with the dragged chat in front. Pure, so the choice
@@ -41,4 +42,28 @@ export function newWindowForSidebarItem(
   // A project with no thread yet: its main checkout.
   const primary = workspaces.find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)
   return primary ? { workspaceId: primary.id } : null
+}
+
+/** What a pane window opens with: one pane of `project` holding `tabIds`, `activeTabId` in front. */
+export interface PaneWindowSeed {
+  project: ProjectRef | null
+  tabIds: string[]
+  activeTabId: string | null
+}
+
+/**
+ * What the pane window opened for `target` holds (docs/specs/open-in-new-window.md, "Opening a window"): one
+ * pane of the target folder's project (`projectOf`) with the dragged tab (`tabId`), else the target's chat,
+ * in front; a project card brings back the tabs its project remembers (`remembered`) when it has some.
+ */
+export function paneWindowSeed(
+  target: NewWindowTarget,
+  projectOf: (folderId: string) => ProjectRef | null,
+  tabId?: string,
+  remembered?: { tabOrder: readonly string[]; activeTabId: string | null } | null
+): PaneWindowSeed {
+  const project = projectOf(target.workspaceId)
+  if (remembered && remembered.tabOrder.length > 0) return { project, tabIds: [...remembered.tabOrder], activeTabId: remembered.activeTabId }
+  const front = tabId ?? target.sessionId
+  return front ? { project, tabIds: [front], activeTabId: front } : { project, tabIds: [], activeTabId: null }
 }

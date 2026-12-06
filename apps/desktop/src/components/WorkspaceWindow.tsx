@@ -1,10 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { Window, getCurrentWindow } from '@tauri-apps/api/window'
 import { AppWindow, Undo2 } from 'lucide-react'
 import { connectAllHosts } from '@/daemon-connection'
 import { getState, useStore } from '@/session-store'
-import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { selectSession, selectWorkspace, showTab } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
 import { OWN_TITLE_BAR, TitleBar } from '@/components/TitleBar'
@@ -19,9 +19,12 @@ import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { installKeybindingDispatcher } from '@/keybindings/keybinding-registry'
 import { installChatCommands } from '@/components/native-chat/native-chat-commands'
-import { WINDOW_SESSION_ID, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
+import { WINDOW_ID, WINDOW_SESSION_ID, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
 import { SHOW_EVENT, returnByDrop, returnToMainWindow, workspaceWindowTitle } from '@/lib/workspace-window'
 import { listen } from '@tauri-apps/api/event'
+import { closeEmptyPaneWindow, installPaneWindow, SHOW_TAB_EVENT } from '@/lib/pane-window'
+import { watchWindowFocus } from '@/stores/pane-windows-store'
+import { useTabLayout } from '@/stores/tab-layout-store'
 import { installTheme } from '@/lib/theme'
 import { installUiZoom } from '@/lib/ui-zoom'
 import '@/assets/main.css'
@@ -32,8 +35,60 @@ installUiZoom()
 installChatCommands()
 if (WINDOW_WORKSPACE_ID) selectWorkspace(WINDOW_WORKSPACE_ID)
 
-/** Root of a workspace popped out into its own window: its tabs, each with its drawer, and no app chrome. */
+/** Root of a window other than the main one: a pane window, or (until plan leaf W5) a workspace popped out the old way. */
 export default function WorkspaceWindow() {
+  return WINDOW_ID ? <PaneWindow id={WINDOW_ID} /> : <PoppedOutWorkspace />
+}
+
+/**
+ * A pane window (docs/specs/open-in-new-window.md): Zomfy's title bar over split project panes kept under the
+ * window's id, as the main window's are; the left sidebar and the status bar are the main window's only.
+ */
+function PaneWindow({ id }: { id: string }) {
+  const tabCount = useTabLayout((s) => Object.values(s.layouts[id]?.groups ?? {}).reduce((n, g) => n + g.tabOrder.length, 0))
+  const hadTabs = useRef(false)
+
+  useEffect(() => {
+    document.getElementById('boot')?.remove()
+    connectAllHosts()
+    const stopKeys = installKeybindingDispatcher()
+    const stopFocus = watchWindowFocus(id)
+    const stopWindow = installPaneWindow(id)
+    // Another window asks for a tab this one holds (a thread picked in the main window's sidebar).
+    const unlistenShow = isTauri() ? listen<string>(SHOW_TAB_EVENT, (event) => showTab(event.payload)) : null
+    return () => {
+      stopKeys()
+      stopFocus()
+      stopWindow()
+      void unlistenShow?.then((stop) => stop())
+    }
+  }, [id])
+
+  // Its last tab gone elsewhere (dragged to another window, closed), the window closes by itself.
+  useEffect(() => {
+    if (tabCount > 0) hadTabs.current = true
+    else if (hadTabs.current) closeEmptyPaneWindow()
+  }, [tabCount])
+
+  return (
+    <TooltipProvider delayDuration={300}>
+      <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
+        {OWN_TITLE_BAR && <TitleBar />}
+        <main className="flex min-h-0 min-w-0 flex-1">
+          <WorkspaceTabs workspaceId={id} emptyHint={t('No tabs yet. Start one here, or find more under + in the tab bar.')} />
+        </main>
+      </div>
+      <PointerDragLayer />
+      <Toaster />
+      <ChatLightbox />
+      <WorkflowStartConfirmDialog />
+      <UntitledDialogs />
+    </TooltipProvider>
+  )
+}
+
+/** Root of a workspace popped out into its own window the old way: its tabs, each with its drawer, and no app chrome. */
+function PoppedOutWorkspace() {
   const workspaceId = WINDOW_WORKSPACE_ID
   const known = useStore((s) => Object.values(s.hosts).some((h) => h.harness?.workspaces.some((w) => w.id === workspaceId)))
 

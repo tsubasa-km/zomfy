@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { newWindowForSidebarItem, newWindowForTab } from '../src/lib/new-window-target'
+import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed } from '../src/lib/new-window-target'
+import { getTabLayoutState, layoutFor, newWindowLayout, returnWindowTabs, storeReconciledLayout, WINDOW_TABS } from '../src/stores/tab-layout-store'
+import { leafGroupIds } from '../src/stores/layout-tree'
+import { adoptsNewTabs } from '../src/stores/pane-windows-store'
+import { windowHolds } from '../src/lib/window-holds'
+import type { ProjectRef } from '@/features/projects'
 import { releasedOutside } from '../src/lib/pointer-drag'
 import type { ThreadRecord } from '@/features/threads'
 const session = (id: string, workspaceId: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
@@ -62,5 +67,91 @@ describe('what opens in the new window', () => {
   test('an unknown workspace opens nothing', () => {
     const item = { kind: 'workspace' as const, id: 'gone', hostId: 'local' }
     expect(newWindowForSidebarItem(item, [], workspaces)).toBeNull()
+  })
+})
+
+const ref = (projectId: string): ProjectRef => ({ hostId: 'local', projectId })
+const projectOf = (folderId: string) => (folderId === 'w-empty' ? ref('p2') : folderId.startsWith('w-') ? ref('p1') : null)
+const sameRef = (a: ProjectRef | null, b: ProjectRef | null) => JSON.stringify(a) === JSON.stringify(b)
+
+describe('what a pane window opens with (docs/specs/open-in-new-window.md)', () => {
+  test("a tab: one pane of its folder's project with the tab in front", () => {
+    expect(paneWindowSeed({ workspaceId: 'w-feat' }, projectOf, 't1')).toEqual({ project: ref('p1'), tabIds: ['t1'], activeTabId: 't1' })
+  })
+
+  test("a thread row: the thread's project with the thread", () => {
+    expect(paneWindowSeed({ workspaceId: 'w-main', sessionId: 's1' }, projectOf)).toEqual({ project: ref('p1'), tabIds: ['s1'], activeTabId: 's1' })
+  })
+
+  test('a project card: the tabs its project remembers, its last front tab in front', () => {
+    const remembered = { tabOrder: ['a', 'b'], activeTabId: 'a' }
+    expect(paneWindowSeed({ workspaceId: 'w-main', sessionId: 'new' }, projectOf, undefined, remembered)).toEqual({ project: ref('p1'), tabIds: ['a', 'b'], activeTabId: 'a' })
+  })
+
+  test('a project with neither remembered tabs nor a thread: an empty pane of it', () => {
+    expect(paneWindowSeed({ workspaceId: 'w-empty' }, projectOf)).toEqual({ project: ref('p2'), tabIds: [], activeTabId: null })
+  })
+
+  test("the window's first layout is one pane of the project, the front tab active", () => {
+    const layout = newWindowLayout(ref('p1'), ['a', 'b'], 'a')
+    const [only] = leafGroupIds(layout.root)
+    expect(leafGroupIds(layout.root)).toHaveLength(1)
+    expect(layout.groups[only!]).toMatchObject({ tabOrder: ['a', 'b'], activeTabId: 'a', project: ref('p1') })
+    expect(layout.focusedGroupId).toBe(only!)
+  })
+})
+
+describe('closing a pane window', () => {
+  test("each pane's tabs go into a main pane of the same project, else a new split on the right", () => {
+    storeReconciledLayout(WINDOW_TABS, newWindowLayout(ref('p1'), ['m1'], 'm1'))
+    const closing = newWindowLayout(ref('p1'), ['x1', 'x2'], 'x1')
+    const other = newWindowLayout(ref('p3'), ['y1'], 'y1')
+    const [a] = leafGroupIds(closing.root)
+    const [b] = leafGroupIds(other.root)
+    storeReconciledLayout('pane-test', {
+      root: { type: 'split', direction: 'horizontal', first: { type: 'leaf', groupId: a! }, second: { type: 'leaf', groupId: b! } },
+      groups: { ...closing.groups, ...other.groups },
+      focusedGroupId: a!
+    })
+    returnWindowTabs('pane-test', WINDOW_TABS, sameRef)
+    const main = layoutFor(WINDOW_TABS)
+    const panes = leafGroupIds(main.root).map((id) => main.groups[id]!)
+    expect(panes.map((g) => g.tabOrder)).toEqual([['m1', 'x1', 'x2'], ['y1']])
+    expect(panes[1]!.project).toEqual(ref('p3'))
+    expect(getTabLayoutState().layouts['pane-test']).toBeUndefined()
+  })
+})
+
+describe('which window takes a new tab no window holds (decided 2026-12-06)', () => {
+  const main = WINDOW_TABS
+  test('the focused window does', () => {
+    const state = { windows: ['pane-a'], focused: 'pane-a' }
+    expect(adoptsNewTabs(state, 'pane-a', main)).toBe(true)
+    expect(adoptsNewTabs(state, main, main)).toBe(false)
+  })
+
+  test('with no window focused, or a focused window that is gone, the main window does', () => {
+    expect(adoptsNewTabs({ windows: ['pane-a'], focused: null }, main, main)).toBe(true)
+    expect(adoptsNewTabs({ windows: ['pane-a'], focused: null }, 'pane-a', main)).toBe(false)
+    expect(adoptsNewTabs({ windows: [], focused: 'pane-a' }, main, main)).toBe(true)
+  })
+})
+
+describe('which window holds a tab', () => {
+  const layouts = {
+    [WINDOW_TABS]: newWindowLayout(null, ['a', 'both'], 'a'),
+    'pane-x': newWindowLayout(null, ['b', 'both'], 'b'),
+    'w-main': newWindowLayout(null, ['old-way'], 'old-way')
+  }
+  test("a tab placed in a window's layout is that window's; a pane window's wins over the main one's", () => {
+    expect(['a', 'b', 'both'].map((id) => windowHolds(WINDOW_TABS, layouts, false)({ id }))).toEqual([true, false, false])
+    expect(['a', 'b', 'both'].map((id) => windowHolds('pane-x', layouts, false)({ id }))).toEqual([false, true, true])
+  })
+
+  test('a tab no window holds goes to the window that takes new tabs; New thread stays in the main window', () => {
+    expect(windowHolds('pane-x', layouts, true)({ id: 'new' })).toBe(true)
+    expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'new' })).toBe(false)
+    expect(windowHolds('pane-x', layouts, true)({ id: 'start' })).toBe(false)
+    expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'start' })).toBe(true)
   })
 })

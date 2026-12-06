@@ -18,7 +18,8 @@ import {
   useStore,
   type EditorTab,
   type StoreState } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { isPaneWindowKey, layoutKeyOf } from '@/lib/layout-key'
+import { useWindowHolds } from '@/lib/window-holds'
 import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import {
   addBrowserTab,
@@ -121,9 +122,11 @@ export function workspaceOfTab(tabId: string): string | null {
  * terminals and browsers kept in a workspace's pull-down drawer instead of the strip.
  */
 export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' = 'strip'): WorkspaceTab[] {
+  // A pane window holds tabs of any folder (docs/specs/open-in-new-window.md): which ones, its layout says.
+  const paneWindow = isPaneWindowKey(workspaceId)
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
-  const inScope = (id: string, s: StoreState) => (workspaceId === WINDOW_TABS ? inWindowTabs(id, s) : id === workspaceId)
+  const inScope = (id: string, s: StoreState) => (paneWindow ? true : workspaceId === WINDOW_TABS ? inWindowTabs(id, s) : id === workspaceId)
   const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.workspaceId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
@@ -139,11 +142,12 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
   const poppedOut = useStore((s) => s.poppedOut)
   // A string, not a list: the store hands out fresh workspace objects on every read.
   const known = useStore((s) => allWorkspaces(s).map((w) => w.id).join(' '))
+  const holds = useWindowHolds(workspaceId)
   const previous = useRef<WorkspaceTab[]>([])
   const fresh = useMemo(() => {
     // A page or panel left behind by a deleted workspace is nobody's tab.
     const exists = new Set(known.split(' '))
-    const here = (id: string) => (workspaceId === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === workspaceId)
+    const here = (id: string) => (paneWindow ? exists.has(id) : workspaceId === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === workspaceId)
     const tabs: WorkspaceTab[] = [
       ...sessions
         // A chat has a tab only while it is open; the sidebar lists the rest.
@@ -160,12 +164,13 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
       ...panelTabs.filter((t) => here(t.workspaceId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
     ]
     if (workspaceId === WINDOW_TABS && startOpen && where === 'strip') tabs.push({ kind: 'start', id: START_TAB, createdAt: 0 })
-    const placed = tabs.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
+    const held = where === 'drawer' ? tabs : tabs.filter(holds)
+    const placed = held.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
     // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
     if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
     return placed.sort((a, b) => a.createdAt - b.createdAt)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` and `poppedOut` change what inWindowTabs answers
-  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startOpen, floating, poppedOut, known])
+  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startOpen, floating, poppedOut, known, holds, paneWindow])
   const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
   previous.current = tabs
   return tabs
