@@ -76,7 +76,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
     return <p className="p-4 text-xs text-muted-foreground">{t('Open a thread to see its agent, context and activity.')}</p>
   }
 
-  const agent = session.agent ?? 'claude'
+  const agent = session.agent
   const phase = phaseOf(session, now, quietAfter)
   const phaseDot = turnPhaseDot(phase, session.status)
   const run = runs.find((r) => r.steps.some((s) => s.sessionIds.includes(session.id)))
@@ -99,8 +99,8 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
           </div>
           <div className="truncate text-[11px] text-muted-foreground">
             {chatAgentLabel(agent)}
-            {session.options?.model ? ` · ${session.options.model}` : ''}
-            {session.options?.permissionMode ? ` · ${session.options.permissionMode}` : ''}
+            {session.options.model ? ` · ${session.options.model}` : ''}
+            {session.options.permissionMode ? ` · ${session.options.permissionMode}` : ''}
           </div>
         </div>
       </div>

@@ -180,7 +180,7 @@ export function onComposerFocusRequest(sessionId: string, focus: () => void): ()
 
 export async function setSessionOptions(sessionId: string, options: Partial<SessionOptions>): Promise<void> {
   const target = session(sessionId)
-  if (!target?.options) return
+  if (!target) return
   const previous = target.options
   // The pick shows at once; the daemon's broadcast confirms or reverts it.
   overlayThread(sessionId, { options: { ...previous, ...options } })
@@ -331,8 +331,7 @@ export async function importThread(
   const { agent, conversationId } = conversation
   const info = await harnessRequest(
     HARNESS_METHODS.sessionResume,
-    // A daemon that predates thread import reads only the workspace and Claude's own parameter.
-    { ...(workspaceId ? { workspaceId } : {}), agent, conversationId, ...(agent === 'claude' ? { claudeSessionId: conversationId } : {}) },
+    { ...(workspaceId ? { workspaceId } : {}), agent, conversationId },
     hostId
   )
   const record = threadOfInfo(hostId, info)

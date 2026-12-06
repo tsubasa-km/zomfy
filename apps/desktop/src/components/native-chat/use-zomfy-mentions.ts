@@ -42,7 +42,7 @@ export function useZomfyMentions({
         branchesByWorkspace.set(workspaceId, found)
         if (live) setBranches(found)
       })
-      // An older daemon, or a folder that is no repository: worktrees' branches still show.
+      // A folder that is no repository: worktrees' branches still show.
       .catch(() => undefined)
     return () => {
       live = false

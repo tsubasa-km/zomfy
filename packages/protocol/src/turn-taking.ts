@@ -28,8 +28,7 @@ export function nextWakeUpAt(info: Pick<SessionInfo, 'background'>): number | nu
 }
 
 /**
- * The thread's turn-taking state. `quietAfterMs` null never lets a thread go quiet. A daemon that
- * predates `yourTurnSince` reads as Your turn for a thread whose last turn was within `quietAfterMs`.
+ * The thread's turn-taking state. `quietAfterMs` null never lets a thread go quiet.
  */
 export function turnPhase(info: PhaseFields, now: number, quietAfterMs: number | null = DEFAULT_QUIET_AFTER_MS): TurnPhase {
   if (info.status === 'needs-you' || info.status === 'error') return 'needs-answer'
@@ -37,11 +36,8 @@ export function turnPhase(info: PhaseFields, now: number, quietAfterMs: number |
   if (hasBackgroundWork(info)) return 'background'
   const lastActivity = info.lastActivityAt ?? null
   const stale = quietAfterMs !== null && lastActivity !== null && now - lastActivity >= quietAfterMs
-  if (info.yourTurnSince === undefined) {
-    // An older daemon: only when a turn last ended is known.
-    return lastActivity !== null && !stale ? 'your-turn' : 'quiet'
-  }
-  if (info.yourTurnSince === null) return 'quiet'
+  // Before the first turn ends (absent) and while one runs (null), nothing is handed to the person.
+  if (info.yourTurnSince == null) return 'quiet'
   const seen = info.seenAt != null && info.seenAt >= info.yourTurnSince
   return seen && stale ? 'quiet' : 'your-turn'
 }

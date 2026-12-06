@@ -86,12 +86,12 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setRemote(undefined)
     if (project) {
       void harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: project.path }, project.hostId).then(
-        (inspection) => setFoundRepos(inspection.nestedRepos ?? []),
+        (inspection) => setFoundRepos(inspection.nestedRepos),
         () => undefined
       )
     }
     if (project?.kind === 'git') {
-      // docs/specs/project-hosting-accounts.md; an older daemon has no accounts, and the field stays away.
+      // docs/specs/project-hosting-accounts.md; a host that could not be asked shows no account field.
       void harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path: project.path }, project.hostId).then(setRemote, () => setRemote(undefined))
       void harnessRequest(HARNESS_METHODS.branchesList, { projectId: project.id }, project.hostId).then(setBranches, () => undefined)
       void harnessRequest(HARNESS_METHODS.projectHooks, { projectId: project.id }, project.hostId).then(setHooks, () => undefined)

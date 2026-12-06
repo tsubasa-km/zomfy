@@ -3,7 +3,6 @@ import type { PastConversation } from '@zomfy/protocol'
 import { folderName, listedThreads, matchesSearch, recentConversations, threadGroups, threadPlace } from '../src/lib/thread-import.ts'
 
 const conversation = (fields: Partial<PastConversation>): PastConversation => ({
-  claudeSessionId: fields.conversationId ?? 'c1',
   title: 'Fix the login bug',
   lastModified: 0,
   gitBranch: null,
@@ -14,12 +13,6 @@ const conversation = (fields: Partial<PastConversation>): PastConversation => ({
 test('a daemon’s answer becomes the asked agent’s threads, keyed apart from other agents’', () => {
   const listed = listedThreads('codex', [conversation({ agent: 'codex', conversationId: 'c1' })])
   expect(listed).toMatchObject([{ agent: 'codex', conversationId: 'c1', key: 'codex:c1' }])
-})
-
-test('a daemon that predates thread import lists Claude’s whoever is asked: its answer counts for Claude alone', () => {
-  const old = [{ claudeSessionId: 'c1', title: 'Fix the login bug', lastModified: 1, gitBranch: null, openSessionId: null }]
-  expect(listedThreads('codex', old)).toEqual([])
-  expect(listedThreads('claude', old)).toMatchObject([{ agent: 'claude', conversationId: 'c1', key: 'claude:c1' }])
 })
 
 test('search matches every word against the title, folder and branch', () => {

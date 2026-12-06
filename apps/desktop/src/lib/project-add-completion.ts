@@ -69,7 +69,7 @@ export async function completeProjectAdd(hostId: HostId, add: () => Promise<Proj
 
 /**
  * Adds a folder the user picked. A folder outside git is not added until the user confirms it
- * (Orca's NonGitFolderDialog); returns null then. An older daemon ignores `requireGit` and adds it.
+ * (Orca's NonGitFolderDialog); returns null then.
  */
 export async function addPickedProject(hostId: HostId, path: string, extra: { displayName?: string; repos?: string[] } = {}): Promise<Project | null> {
   try {

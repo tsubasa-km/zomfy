@@ -135,6 +135,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -151,6 +152,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -166,6 +168,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
     ],
     "startTabs": {},
@@ -425,6 +428,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -441,6 +445,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -456,6 +461,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -470,6 +476,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -790,6 +797,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -806,6 +814,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -821,6 +830,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -835,6 +845,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -1227,6 +1238,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -1243,6 +1255,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -1258,6 +1271,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -1272,6 +1286,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -1700,6 +1715,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -1716,6 +1732,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -1731,6 +1748,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -1745,6 +1763,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -2160,6 +2179,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -2176,6 +2196,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -2191,6 +2212,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -2205,6 +2227,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -2629,6 +2652,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -2645,6 +2669,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -2660,6 +2685,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -2674,6 +2700,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -3102,6 +3129,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -3118,6 +3146,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -3133,6 +3162,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -3147,6 +3177,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -3583,6 +3614,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -3599,6 +3631,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -3614,6 +3647,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -3628,6 +3662,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -4056,6 +4091,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -4072,6 +4108,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -4087,6 +4124,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -4101,6 +4139,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -4537,6 +4576,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -4553,6 +4593,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -4568,6 +4609,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -4582,6 +4624,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -5035,6 +5078,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -5051,6 +5095,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -5066,6 +5111,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -5080,6 +5126,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -5522,6 +5569,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -5538,6 +5586,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -5553,6 +5602,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -5567,6 +5617,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "Broken build",
         "turnStartedAt": 1767258009000,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -6015,6 +6066,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -6031,6 +6083,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -6046,6 +6099,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -6066,6 +6120,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -6517,6 +6572,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -6533,6 +6589,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -6548,6 +6605,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -6568,6 +6626,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -7024,6 +7083,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -7040,6 +7100,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -7055,6 +7116,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -7075,6 +7137,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -7553,6 +7616,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -7569,6 +7633,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -7584,6 +7649,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -7604,6 +7670,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -8108,6 +8175,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -8124,6 +8192,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -8139,6 +8208,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -8159,6 +8229,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -8684,6 +8755,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -8700,6 +8772,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -8715,6 +8788,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -8735,6 +8809,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -9258,6 +9333,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -9274,6 +9350,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -9289,6 +9366,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -9309,6 +9387,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -9841,6 +9920,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -9857,6 +9937,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -9872,6 +9953,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -9892,6 +9974,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -10407,6 +10490,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -10423,6 +10507,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -10438,6 +10523,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -10458,6 +10544,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -10983,6 +11070,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -10999,6 +11087,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -11014,6 +11103,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -11034,6 +11124,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -11599,6 +11690,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -11615,6 +11707,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -11630,6 +11723,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -11650,6 +11744,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -12232,6 +12327,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -12248,6 +12344,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -12263,6 +12360,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -12283,6 +12381,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -12848,6 +12947,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -12864,6 +12964,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -12879,6 +12980,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -12899,6 +13001,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -13476,6 +13579,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -13492,6 +13596,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -13507,6 +13612,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -13527,6 +13633,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -14144,6 +14251,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -14160,6 +14268,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "Step: review",
         "turnStartedAt": null,
         "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
@@ -14175,6 +14284,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -14195,6 +14305,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -14813,6 +14924,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -14828,6 +14940,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -14848,6 +14961,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -15458,6 +15572,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -15473,6 +15588,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -15493,6 +15609,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -16103,6 +16220,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -16118,6 +16236,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -16138,6 +16257,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -16763,6 +16883,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "title": "New thread",
         "turnStartedAt": null,
         "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
@@ -16778,6 +16899,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "title": "Old notes",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
@@ -16798,6 +16920,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "title": "Broken build",
         "turnStartedAt": null,
         "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
     "startTabs": {},
@@ -17115,6 +17238,612 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
   },
   "workspaces": [
     "w1",
+    "w3",
+    "wf",
+  ],
+}
+`;
+
+exports[`desktop store replay 16 a transcript load is one write, however long, and builds what applying it update by update builds: 15 offline — state 1`] = `
+{
+  "requests": [],
+  "state": {
+    "activeSessionByWorkspace": {
+      "w1": "s3",
+      "w2": "s4",
+      "window": "s4",
+    },
+    "dashboardOpen": true,
+    "editorTabs": [],
+    "floating": {
+      "maximized": false,
+      "open": false,
+    },
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "s4",
+    },
+    "hosts": {
+      "local": {
+        "connection": {
+          "daemon": "<undefined>",
+          "kind": "offline",
+          "reason": "Lost contact with the daemon; it may still be running there",
+        },
+        "harnessWorkspaces": [
+          "w1",
+          "w2",
+          "w3",
+          "wf",
+        ],
+        "label": "This computer",
+        "notice": "<undefined>",
+        "shells": [
+          {
+            "id": "pwsh",
+            "label": "PowerShell",
+            "path": "pwsh.exe",
+          },
+        ],
+      },
+    },
+    "rememberedHosts": [],
+    "sessions": [
+      {
+        "agent": "claude",
+        "createdAt": 1767257990100,
+        "cwd": "C:/src/w1",
+        "hostId": "local",
+        "id": "s1",
+        "items": [
+          {
+            "kind": "user",
+            "messageId": "m0",
+            "text": "Please fix the login form",
+          },
+          {
+            "kind": "agent",
+            "text": "Looking at it",
+          },
+          {
+            "id": "tc0",
+            "images": [],
+            "input": {
+              "path": "login.tsx",
+            },
+            "kind": "tool",
+            "output": "export function Login() {}",
+            "parentId": null,
+            "status": "completed",
+            "title": "Read login.tsx",
+            "toolKind": "read",
+          },
+          {
+            "kind": "agent",
+            "text": " (live)",
+          },
+          {
+            "images": [
+              {
+                "data": "AAAA",
+                "mimeType": "image/png",
+              },
+            ],
+            "kind": "user",
+            "messageId": "m1",
+            "text": "Also add a test",
+          },
+          {
+            "kind": "thought",
+            "text": "The form needs a test.",
+          },
+          {
+            "kind": "agent",
+            "text": "Adding a test now.",
+          },
+          {
+            "id": "tc1",
+            "images": [
+              {
+                "data": "BBBB",
+                "mimeType": "image/png",
+              },
+            ],
+            "input": {
+              "path": "login.test.ts",
+            },
+            "kind": "tool",
+            "output": 
+"1 file changed
+"
+,
+            "parentId": null,
+            "status": "completed",
+            "title": "Edit login.test.ts",
+            "toolKind": "edit",
+            "toolName": "Edit",
+          },
+          {
+            "id": "tc2",
+            "input": null,
+            "kind": "tool",
+            "output": "",
+            "parentId": "tc1",
+            "status": "failed",
+            "title": "Run tests (bun test)",
+            "toolKind": "execute",
+            "toolName": "Bash",
+          },
+          {
+            "id": "plan:9",
+            "input": {
+              "todos": [
+                {
+                  "content": "Write the test",
+                  "status": "completed",
+                },
+                {
+                  "content": "Run it",
+                  "status": "in_progress",
+                },
+              ],
+            },
+            "kind": "tool",
+            "output": "",
+            "parentId": null,
+            "status": "completed",
+            "title": "Plan",
+            "toolKind": "think",
+            "toolName": "TodoWrite",
+          },
+          {
+            "id": "c1",
+            "kind": "compaction",
+            "status": "completed",
+          },
+          {
+            "kind": "notice",
+            "severity": "warning",
+            "text": "Rate limited; retrying",
+          },
+          {
+            "kind": "user",
+            "messageId": "m2",
+            "text": "hello",
+          },
+          {
+            "kind": "agent",
+            "text": "Hi.",
+          },
+          {
+            "kind": "notice",
+            "text": "Worked for 3s",
+          },
+          {
+            "chosen": "expired",
+            "input": {
+              "command": "rm -rf build",
+            },
+            "kind": "permission",
+            "options": [
+              {
+                "kind": "allow_once",
+                "name": "Allow",
+                "optionId": "allow",
+              },
+              {
+                "kind": "reject_once",
+                "name": "Deny",
+                "optionId": "deny",
+              },
+            ],
+            "requestId": "<uuid:1>",
+            "title": "rm -rf build",
+            "toolName": "Bash",
+          },
+          {
+            "chosen": "expired",
+            "input": null,
+            "kind": "permission",
+            "options": [
+              {
+                "kind": "allow_once",
+                "name": "Allow",
+                "optionId": "allow",
+              },
+            ],
+            "requestId": "<uuid:2>",
+            "title": "git push",
+          },
+        ],
+        "lastActivityAt": 1767258007100,
+        "loaded": true,
+        "status": "needs-you",
+        "title": "Fix the login form",
+        "turnStartedAt": null,
+        "workspaceId": "w1",
+        "yourTurnSince": 1767258007100,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990200,
+        "cwd": "C:/src/w1",
+        "hostId": "local",
+        "id": "s2",
+        "items": [],
+        "lastActivityAt": 1767258001000,
+        "loaded": false,
+        "status": "idle",
+        "title": "Thread s2",
+        "turnStartedAt": null,
+        "workspaceId": "w1",
+        "yourTurnSince": 1767258001000,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990300,
+        "cwd": "C:/src/w1",
+        "hostId": "local",
+        "id": "s3",
+        "items": [],
+        "lastActivityAt": 1767257995300,
+        "loaded": false,
+        "status": "idle",
+        "title": "New thread",
+        "turnStartedAt": null,
+        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990400,
+        "cwd": "C:/src/w2",
+        "hostId": "local",
+        "id": "s4",
+        "items": [],
+        "lastActivityAt": 1767257995400,
+        "loaded": false,
+        "origin": "workflow",
+        "parentId": "s2",
+        "status": "idle",
+        "title": "Step: review",
+        "turnStartedAt": null,
+        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
+      },
+      {
+        "agent": "claude",
+        "archived": true,
+        "createdAt": 1767257990500,
+        "cwd": "C:/src/w3",
+        "hostId": "local",
+        "id": "s5",
+        "items": [],
+        "lastActivityAt": 1767257995500,
+        "loaded": false,
+        "status": "idle",
+        "title": "Old notes",
+        "turnStartedAt": null,
+        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990600,
+        "cwd": "C:/src/w3",
+        "hostId": "local",
+        "id": "s6",
+        "items": [],
+        "lastActivityAt": 1767257995600,
+        "loaded": false,
+        "status": "working",
+        "title": "Broken build",
+        "turnStartedAt": 1767258009000,
+        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
+      },
+    ],
+    "startTabs": {},
+    "terminals": [
+      {
+        "createdAt": 1767257999001,
+        "cwd": "C:/src/w1",
+        "exitCode": null,
+        "hostId": "local",
+        "id": "t1",
+        "shell": "pwsh",
+        "title": "pwsh",
+        "workspaceId": "w1",
+      },
+      {
+        "createdAt": 1767257999002,
+        "cwd": "C:/src/w1",
+        "exitCode": null,
+        "hostId": "local",
+        "id": "t2",
+        "shell": "pwsh",
+        "title": "bun test",
+        "workspaceId": "w1",
+      },
+    ],
+    "unread": {
+      "s1": true,
+      "s2": true,
+    },
+  },
+}
+`;
+
+exports[`desktop store replay 16 a transcript load is one write, however long, and builds what applying it update by update builds: 15 offline — other stores 1`] = `
+{
+  "automations": {
+    "byHost": {
+      "local": {
+        "automations": [
+          {
+            "enabled": true,
+            "id": "au1",
+            "name": "Nightly",
+          },
+        ],
+        "runs": [],
+      },
+    },
+    "pageOpen": true,
+    "selectedId": null,
+  },
+  "bots": {
+    "accessRequests": [],
+    "bots": "<undefined>",
+    "connector": null,
+    "notices": "<undefined>",
+    "pageOpen": true,
+    "selectedId": null,
+  },
+  "chat": {
+    "catalogs": {},
+    "mentionFiles": {},
+    "sessions": {
+      "s1": {
+        "draft": "",
+        "draftImages": [],
+        "queue": [],
+        "queuePauseReason": null,
+        "queuePaused": false,
+        "usage": {
+          "categories": [],
+          "costUsd": 0.42,
+          "estimated": true,
+          "items": [],
+          "mcpTools": [],
+          "memoryFiles": [],
+          "size": 200000,
+          "used": 12000,
+        },
+      },
+    },
+  },
+  "chatAgents": {
+    "agents": [
+      {
+        "id": "claude",
+        "label": "Claude",
+        "status": "ready",
+      },
+    ],
+    "kind": "ready",
+  },
+  "devices": {
+    "devices": [
+      {
+        "id": "phone1",
+        "name": "Phone",
+      },
+    ],
+    "pairing": null,
+  },
+  "hostSettings": {
+    "commitMessages": "claude",
+    "titleModel": null,
+  },
+  "inbox": {
+    "open": false,
+    "todos": [
+      {
+        "createdAt": 1767258000000,
+        "done": true,
+        "id": "todo1",
+        "text": "Read the review",
+      },
+    ],
+  },
+  "projectCatalog": [
+    {
+      "id": "cp1",
+      "locations": [
+        {
+          "hostId": "local",
+          "projectId": "p1",
+        },
+      ],
+      "name": "app",
+    },
+  ],
+  "tabLayout": {
+    "closed": {},
+    "layouts": {},
+    "meta": {},
+    "open": {
+      "s1": true,
+      "s3": true,
+      "s4": true,
+    },
+    "preview": {},
+  },
+  "workflowRuns": [
+    {
+      "createdAt": 1767258000000,
+      "currentNodeId": "n1",
+      "hostId": "local",
+      "id": "r1",
+      "projectId": "p1",
+      "rounds": {},
+      "sessionsByNode": {
+        "n1": [
+          "s4",
+        ],
+      },
+      "status": "running",
+      "steps": [
+        {
+          "endedAt": null,
+          "id": "st1",
+          "label": "Write",
+          "nodeId": "n1",
+          "outcome": null,
+          "sessionIds": [
+            "s4",
+          ],
+          "startedAt": 1767258000000,
+          "summary": "",
+        },
+      ],
+      "task": "Review the login form",
+      "workflow": {
+        "edges": [],
+        "id": "wfl1",
+        "name": "Review",
+        "nodes": [],
+        "projectId": "p1",
+        "updatedAt": 1767258000000,
+      },
+      "workflowId": "wfl1",
+      "workspaceId": "w2",
+    },
+  ],
+}
+`;
+
+exports[`desktop store replay 16 a transcript load is one write, however long, and builds what applying it update by update builds: 15 offline — selectors 1`] = `
+{
+  "floatingWorkspaceId": "wf",
+  "frontTab": {
+    "bySessionStore": {
+      "w1": "s3",
+      "w2": "s4",
+      "window": "s4",
+    },
+    "byTabLayout": {},
+  },
+  "mostPressing": "s1",
+  "pages": {
+    "automations": true,
+    "board": true,
+    "bots": true,
+    "dashboard": true,
+    "projects": true,
+    "skills": true,
+    "tasks": true,
+    "workflows": true,
+  },
+  "phases": {
+    "s1": {
+      "needsPerson": false,
+      "phase": "needs-answer",
+    },
+    "s2": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s3": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s4": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s5": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s6": {
+      "needsPerson": false,
+      "phase": "working",
+    },
+  },
+  "placeForNew": null,
+  "projects": [
+    "local:p1",
+    "local:p2",
+  ],
+  "sections": [
+    {
+      "id": "needs-answer",
+      "nodes": [
+        {
+          "children": [],
+          "id": "s1",
+          "phase": "needs-answer",
+          "status": "needs-you",
+        },
+      ],
+    },
+    {
+      "id": "your-turn",
+      "nodes": [
+        {
+          "children": [
+            "s4",
+          ],
+          "id": "s2",
+          "phase": "your-turn",
+          "status": "idle",
+        },
+        {
+          "children": [],
+          "id": "s3",
+          "phase": "your-turn",
+          "status": "idle",
+        },
+      ],
+    },
+    {
+      "id": "working",
+      "nodes": [
+        {
+          "children": [],
+          "id": "s6",
+          "phase": "working",
+          "status": "working",
+        },
+      ],
+    },
+    {
+      "id": "archived",
+      "nodes": [
+        {
+          "children": [],
+          "id": "s5",
+          "phase": "your-turn",
+          "status": "idle",
+        },
+      ],
+    },
+  ],
+  "unread": [
+    "s1",
+    "s2",
+  ],
+  "workspaceStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "workspaces": [
+    "w1",
+    "w2",
     "w3",
     "wf",
   ],

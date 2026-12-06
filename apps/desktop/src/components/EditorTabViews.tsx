@@ -85,7 +85,7 @@ async function loadDiffContent(tab: EditorTab): Promise<DiffContent> {
     modifiedExists: disk !== null,
     modifiedMtimeMs: disk?.mtimeMs,
     modifiedFormat: disk?.format,
-    editable: disk !== null && !disk.truncated
+    editable: disk !== null
   }
 }
 

@@ -229,7 +229,7 @@ export interface HostingRequests {
     params: { projectId: string; number: number }
     result: { branch: string }
   }
-  /** Every account this host's gh and glab hold, and the GitLab tokens Zomfy keeps. Newer daemons only. */
+  /** Every account this host's gh and glab hold, and the GitLab tokens Zomfy keeps. */
   [HOSTING_METHODS.hostingAccounts]: {
     params: { force?: boolean }
     result: { accounts: HostingAccount[]; cli: { gh: boolean; glab: boolean } }

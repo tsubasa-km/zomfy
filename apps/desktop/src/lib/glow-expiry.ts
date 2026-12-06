@@ -6,7 +6,7 @@ import type { SessionInfo } from '@zomfy/protocol'
 
 type Warmth = Pick<SessionInfo, 'cacheWarmUntil'>
 
-/** Whether the session's prompt cache is still warm; one from an older daemon, or mid-turn (null), always is. */
+/** Whether the session's prompt cache is still warm; one before its first turn ended, or mid-turn (null), always is. */
 export function cacheWarm(session: Warmth, now = Date.now()): boolean {
   const until = session.cacheWarmUntil
   return until === undefined || until === null || now < until

@@ -121,6 +121,8 @@ const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo
   createdAt: T0 - 10_000 + Number(id.slice(1)) * 100,
   turnStartedAt: null,
   lastActivityAt: T0 - 5_000 + Number(id.slice(1)) * 100,
+  // Its last turn ended then and handed it to the person, as the daemon states.
+  yourTurnSince: T0 - 5_000 + Number(id.slice(1)) * 100,
   agent: 'claude',
   ...extra
 })
@@ -409,7 +411,7 @@ describe('desktop store replay', () => {
     daemon.on('session/prompt', () => {
       throw new Error('Agent crashed')
     })
-    daemon.on('session/load', () => ({}))
+    daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
     await ensureSessionLoaded('s3')
     at(8_000)
     expect(await actions.sendPrompt('s3', 'try again')).toBe(true)
@@ -423,7 +425,7 @@ describe('desktop store replay', () => {
     await resumeTurn('s6', 'continue')
     await settle()
     pin('08a resume taken')
-    daemon.on('session/load', () => ({}))
+    daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
     await ensureSessionLoaded('s6')
     daemon.on(HARNESS_METHODS.sessionResumeTurn, () => {
       throw new Error('Nothing to resume')

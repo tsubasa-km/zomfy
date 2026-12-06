@@ -17,17 +17,9 @@ export interface ThreadGroup {
   threads: ImportableThread[]
 }
 
-/**
- * A daemon's answer for one agent. A daemon that predates thread import lists Claude's
- * conversations whichever agent is asked for, so its answer counts for Claude alone.
- */
+/** A daemon's answer for one agent: its conversations recorded by that agent. */
 export function listedThreads(asked: ChatAgentId, list: PastConversation[]): ImportableThread[] {
-  return list.flatMap((c): ImportableThread[] => {
-    const agent = c.agent ?? 'claude'
-    if (agent !== asked) return []
-    const conversationId = c.conversationId ?? c.claudeSessionId
-    return [{ ...c, agent, conversationId, key: `${agent}:${conversationId}` }]
-  })
+  return list.flatMap((c): ImportableThread[] => (c.agent === asked ? [{ ...c, key: `${c.agent}:${c.conversationId}` }] : []))
 }
 
 /** Whether every word of `query` is in the thread's title, folder or branch. */

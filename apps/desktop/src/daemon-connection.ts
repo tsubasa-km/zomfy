@@ -375,11 +375,11 @@ async function openConnection(hostId: HostId): Promise<void> {
     if (hostId !== LOCAL_HOST) rememberHost(hostId, true);
     // Runs interrupted while no window watched (the app was closed) are offered back.
     void offerInterruptedRuns(hostId);
-    // The person's todos live on this computer's daemon; an older daemon has none.
+    // The person's todos live on this computer's daemon.
     if (hostId === LOCAL_HOST) void opened.agent.request<TodoItem[]>(HARNESS_METHODS.todosList, {}).then(setTodos, () => undefined);
-    // The project catalog lives on this computer's daemon too; an older daemon has none.
+    // The project catalog lives on this computer's daemon too.
     if (hostId === LOCAL_HOST) void startProjectCatalog();
-    // Bots live on this computer's daemon; an older daemon has none.
+    // Bots live on this computer's daemon.
     if (hostId === LOCAL_HOST) void startBots();
     reconnectAttempts.delete(hostId);
   } catch (error) {
@@ -488,7 +488,7 @@ export function replaySession(hostId: HostId, sessionId: string, cwd: string): P
     .finally(() => replayBuffers.delete(sessionId));
 }
 
-/** The replay a daemon put in its response; none from one that notified it update by update. */
+/** The replay the daemon put in its response, as asked (SESSION_REPLAY_META.inResponse). */
 function replayFromResponse(sessionId: string, meta: Record<string, unknown> | null | undefined): acp.SessionNotification[] {
   const updates = meta?.[SESSION_REPLAY_META.updates];
   if (!Array.isArray(updates)) return [];

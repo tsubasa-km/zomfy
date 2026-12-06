@@ -27,6 +27,8 @@ const bot = (id: string, patch: Partial<Bot> = {}): Bot => ({
 const chat = (id: string, patch: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
   projectId: null,
+  agent: 'claude',
+  options: { model: null, permissionMode: 'default', effort: null },
   workspaceId: 'w1',
   cwd: '/repo',
   title: id,
@@ -92,7 +94,7 @@ describe('bots', () => {
 })
 
 const LAN = 'http://192.168.1.20:7802'
-const harness: HarnessState = { host: { id: 'local', label: 'Desk', platform: 'win32' }, projects: [], workspaces: [], floatingWorkspaceId: 'float' }
+const harness: HarnessState = { host: { id: 'local', label: 'Desk', platform: 'win32' }, projects: [], workspaces: [], floatingWorkspaceId: 'float', projectGroups: [] }
 
 async function connected(scopes: DeviceScope[], bots: Bot[] | 'missing' = [bot('a')]) {
   const g = new FakeGateway('host-1', 'Desk')

@@ -70,7 +70,7 @@ export interface SessionRecord extends SessionInfo {
 
 /** Records saved before a chat could change agents kept one `agentSessionId`, its only agent's. */
 export function savedAgentSessionIds(
-  saved: Pick<SessionRecord, 'agent' | 'agentSessionIds'> & { agentSessionId?: string | null }
+  saved: Partial<Pick<SessionRecord, 'agent' | 'agentSessionIds'>> & { agentSessionId?: string | null }
 ): SessionRecord['agentSessionIds'] {
   if (saved.agentSessionIds) return saved.agentSessionIds
   return saved.agentSessionId && saved.agent && saved.agent !== 'claude' ? { [saved.agent]: saved.agentSessionId } : undefined
@@ -96,7 +96,8 @@ export class SessionRegistry {
   async load(): Promise<void> {
     try {
       // Saved before C1, a record may state no project yet (withProjectIds gives it its folder's, once).
-      const stored: (Omit<SessionRecord, 'projectId'> & { projectId?: string | null; agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      // A record saved before agent was always stored has none: it is Claude's, filled in below.
+      const stored: (Omit<SessionRecord, 'projectId' | 'agent'> & { projectId?: string | null; agent?: ChatAgentId; agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
       // Records from before threads stated their project get their folder's, saved once, the old index kept.
       const { records: saved, migrated } = withProjectIds(stored, this.folders)
       if (migrated > 0) {
@@ -121,6 +122,7 @@ export class SessionRegistry {
         const legacyMode = !r.modeForEveryAgent && !!r.agent && r.agent !== 'claude'
         this.records.set(r.id, {
           ...r,
+          agent: r.agent ?? 'claude',
           options: { ...DEFAULT_SESSION_OPTIONS, ...r.options, ...(legacyMode ? { permissionMode: 'auto' as const } : {}) },
           modeForEveryAgent: true,
           agentSessionIds: savedAgentSessionIds({ ...r, agentSessionId }),
@@ -191,6 +193,7 @@ export class SessionRegistry {
       options: { ...DEFAULT_SESSION_OPTIONS },
       modeForEveryAgent: true,
       ...fields,
+      agent: fields.agent ?? 'claude',
       projectId: projectOfFolder(this.folders, fields.workspaceId)
     }
   }

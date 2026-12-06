@@ -48,7 +48,7 @@ export interface ChatCardInfo {
 function modelOf(session: ThreadRecord): string | null {
   const option = session.agentState?.options.find((o) => o.id === CHAT_AGENT_OPTION_IDS.model || o.category === 'model')
   if (option) return option.choices.find((c) => c.value === option.currentValue)?.name ?? option.currentValue
-  return session.options?.model ?? null
+  return session.options.model ?? null
 }
 
 function DiffStats({ summary }: { summary: WorkspaceSummary | undefined }) {

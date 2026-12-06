@@ -35,22 +35,22 @@ export interface Project {
   agentSplitWork?: boolean
   /**
    * Branch a worktree's work is finished into, which "merged" is judged against; unset is the main
-   * checkout's current branch, else `defaultBaseRef`. Newer daemons only.
+   * checkout's current branch, else `defaultBaseRef`.
    */
   mergeTarget?: string
-  /** This project's own automatic cleanup, over the host's (settings.ts). Newer daemons only. */
+  /** This project's own automatic cleanup, over the host's (settings.ts). */
   cleanup?: Partial<WorktreeCleanupPolicy>
   /** Zomfy's bundled skills turned on here: skill name to the agents it is on for (skills.ts). */
   bundledSkills?: Record<string, string[]>
   /** Claude in Chrome for this project's Claude chats: true or false overrides the host's setting; unset follows it. */
   claudeChrome?: boolean
-  /** The GitHub or GitLab account Zomfy, agents and git use for the project's remote; unset is the CLI's active one. Newer daemons only. */
+  /** The GitHub or GitLab account Zomfy, agents and git use for the project's remote; unset is the CLI's active one. */
   hostingAccount?: HostingAccountRef
   /** Starting model and effort for regular new threads on this project location. */
   threadDefaults?: ProjectThreadDefaults
   /**
    * More repositories or folders of the project, beside its own folder (docs/specs/multi-repo-projects.md).
-   * Unset or empty: a one-repository project, as before. Newer daemons only.
+   * Unset or empty: a one-repository project, as before.
    */
   repos?: ProjectRepo[]
   /** The repository new threads start in, as a `ProjectRepo.path`; unset is the project's own folder ("."). */
@@ -149,7 +149,7 @@ export interface Workspace {
   scratch?: boolean
   /** When Free space last deleted its dependencies and build output; cleared once its next turn put them back. */
   spaceFreedAt?: number
-  /** In a project with repositories: the layout of this thread's folder; `path` is its start repository's place. Newer daemons only. */
+  /** In a project with repositories: the layout of this thread's folder; `path` is its start repository's place. */
   layout?: WorkspaceLayout
 }
 
@@ -181,8 +181,7 @@ export interface HarnessState {
   projects: Project[]
   workspaces: Workspace[]
   floatingWorkspaceId: string
-  /** Optional so an older daemon's state still parses. */
-  projectGroups?: ProjectGroup[]
+  projectGroups: ProjectGroup[]
 }
 
 export interface CreateWorkspaceParams {
@@ -219,8 +218,8 @@ export interface RemoveWorkspaceParams {
 export interface BranchList {
   current: string | null
   branches: string[]
-  /** Remote-tracking branches (`origin/main`); optional for older daemons. */
-  remoteBranches?: string[]
+  /** Remote-tracking branches (`origin/main`). */
+  remoteBranches: string[]
   /** What an unspecified base resolves to. */
   defaultBaseRef?: string
   /** Local branches already checked out in a worktree, which cannot be checked out again. */
@@ -239,8 +238,8 @@ export interface WorkspaceSummary {
   compareRef: string | null
   /** Every commit is already in the merge target and nothing is uncommitted: safe to clean up. */
   merged: boolean
-  /** What `merged` was judged against: the project's merge target. Newer daemons only. */
-  mergeTarget?: string | null
+  /** What `merged` was judged against: the project's merge target. */
+  mergeTarget: string | null
 }
 
 /** Bytes on disk; `ownBytes` leaves out files hardlinked elsewhere (bun's cache), so it is what deleting frees. */
@@ -285,7 +284,7 @@ export interface CleanupList {
   mergeTarget: string | null
   /**
    * Set when the package manager's cache is on another volume than the worktrees, where it cannot
-   * hardlink and copies every package instead (spec B8). Newer daemons only.
+   * hardlink and copies every package instead (spec B8).
    */
   cacheElsewhere?: { cache: string; worktrees: string } | null
   candidates: CleanupCandidate[]
@@ -348,8 +347,8 @@ export interface FolderInspection {
   remote: HostingRemoteInfo | null
   /** Whether it has any remote at all. */
   hasRemote: boolean
-  /** Git repositories nested in it (relative paths, "/" separators), which may join the project as repositories. Newer daemons only. */
-  nestedRepos?: string[]
+  /** Git repositories nested in it (relative paths, "/" separators), which may join the project as repositories. */
+  nestedRepos: string[]
 }
 
 /** Publishing a new repository to GitHub as it is created. */
@@ -400,7 +399,7 @@ export interface WorkspaceRequests {
    * `requireGit` (Orca's NonGitFolderDialog): a folder outside git fails with NOT_A_GIT_REPOSITORY
    * so the client can confirm first. Without it, such a folder is added as a folder project.
    */
-  /** `displayName` is set on a project this adds, not on one already added; older daemons ignore it. */
+  /** `displayName` is set on a project this adds, not on one already added. */
   [WORKSPACE_METHODS.projectAdd]: {
     params: { path: string; requireGit?: boolean; hostingAccount?: HostingAccountRef; displayName?: string; repos?: string[] }
     result: Project
@@ -416,14 +415,13 @@ export interface WorkspaceRequests {
   /**
    * Points the project at another folder on its host (it was moved or renamed on disk); nothing is
    * moved on disk. Chats in its main checkout follow; `waiting` of them move once their turn ends.
-   * Newer daemons only.
    */
   [WORKSPACE_METHODS.projectRelocate]: { params: { projectId: string; path: string }; result: { project: Project; waiting: number } }
   [WORKSPACE_METHODS.projectsReorder]: { params: { projectIds: string[] }; result: Record<string, never> }
   [WORKSPACE_METHODS.projectHooks]: { params: { projectId: string }; result: ProjectHookInfo }
-  /** Without `parentPath`, the host's ProjectCreationDefaults apply (an older daemon requires it). */
+  /** Without `parentPath`, the host's ProjectCreationDefaults apply. */
   [WORKSPACE_METHODS.projectClone]: {
-    /** `name` is the folder the clone makes; `displayName` the project's (older daemons ignore it). */
+    /** `name` is the folder the clone makes; `displayName` the project's. */
     params: { url: string; parentPath?: string; name?: string; hostingAccount?: HostingAccountRef; displayName?: string }
     result: Project
   }
@@ -432,7 +430,6 @@ export interface WorkspaceRequests {
     params: { parentPath?: string; name: string; publish?: PublishRepoParams; displayName?: string }
     result: Project & { publishError?: string }
   }
-  /** Newer daemons only; an older one rejects it as an unknown method. */
   [WORKSPACE_METHODS.projectCreationDefaults]: { params: Record<string, never>; result: ProjectCreationDefaults }
   [WORKSPACE_METHODS.projectGroupCreate]: {
     params: { name: string; projectIds?: string[] }
@@ -449,17 +446,16 @@ export interface WorkspaceRequests {
   [WORKSPACE_METHODS.workspaceInspect]: { params: { workspaceId: string }; result: WorkspaceInspection }
   /**
    * Sizes measured so far (all workspaces when `workspaceIds` is absent); missing or day-old ones are
-   * queued for measuring, and `wait` resolves once those are in. Newer daemons only.
+   * queued for measuring, and `wait` resolves once those are in.
    */
   [WORKSPACE_METHODS.workspaceSizes]: { params: { workspaceIds?: string[]; wait?: boolean }; result: WorkspaceSize[] }
-  /** Every non-primary worktree of the project with its state, and leftover folders. Newer daemons only. */
+  /** Every non-primary worktree of the project with its state, and leftover folders. */
   [WORKSPACE_METHODS.cleanupList]: { params: { projectId: string }; result: CleanupList }
   /** Deletes the worktree's dependencies and build output, keeping its files and git state. */
   [WORKSPACE_METHODS.workspaceFreeSpace]: { params: { workspaceId: string }; result: { freedBytes: number } }
   /** Deletes a folder `cleanupList` offered as a leftover. */
   [WORKSPACE_METHODS.leftoverRemove]: { params: { projectId: string; path: string }; result: Record<string, never> }
   [WORKSPACE_METHODS.cleanupLastRun]: { params: Record<string, never>; result: CleanupRun | null }
-  /** Newer daemons only. */
   [WORKSPACE_METHODS.projectInspectFolder]: { params: { path: string }; result: FolderInspection }
   [WORKSPACE_METHODS.projectThreadCatalog]: {
     params: { projectId: string; agent: ProjectThreadAgent; model: string | null }

@@ -41,7 +41,7 @@ const CONFLICT_SCAN_BYTES = 4 * 1024 * 1024
 const AUTO_RELOAD_BYTES = 8 * 1024 * 1024
 
 type OpenFile =
-  | ({ kind: 'text' } & Pick<DocumentRecord, 'format' | 'malformed' | 'truncated' | 'legacy' | 'size'>)
+  | ({ kind: 'text' } & Pick<DocumentRecord, 'format' | 'malformed' | 'size'>)
   | { kind: 'binary' }
   | { kind: 'large'; opened: OpenedDocument; chosenEncoding: TextEncoding | undefined }
 
@@ -98,7 +98,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const show = useCallback(
     (record: DocumentRecord, model: TextModel) => {
       mtime.current = record.mtimeMs
-      setFile({ kind: 'text', format: record.format, malformed: record.malformed, truncated: record.truncated, legacy: record.legacy, size: record.size })
+      setFile({ kind: 'text', format: record.format, malformed: record.malformed, size: record.size })
       setLineEnding(lineEndingOf(model))
       if (hasPreview) setLiveText(model.getValue())
       setEditorDirty(tab.id, model.getAlternativeVersionId() !== record.savedVersionId)
@@ -127,9 +127,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
           mtimeMs: 0,
           size: 0,
           // Empty is clean; kept text from before a restart is unsaved.
-          savedVersionId: model.getValueLength() === 0 ? model.getAlternativeVersionId() : -1,
-          truncated: false,
-          legacy: false
+          savedVersionId: model.getValueLength() === 0 ? model.getAlternativeVersionId() : -1
         }
         documents.set(key, record)
         setExternalChange(null)
@@ -185,9 +183,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
           malformed: opened.malformed,
           mtimeMs: opened.mtimeMs,
           size: opened.size,
-          savedVersionId: keepEdits ? -1 : model.getAlternativeVersionId(),
-          truncated: opened.truncated,
-          legacy: opened.legacy
+          savedVersionId: keepEdits ? -1 : model.getAlternativeVersionId()
         }
         documents.set(key, record)
         show(record, model)
@@ -237,7 +233,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
     async (format?: TextFormat): Promise<boolean> => {
       const model = codeEditor?.getModel()
       const record = model ? documents.get(model.uri.toString()) : undefined
-      if (!model || !record || record.truncated || file?.kind !== 'text') return false
+      if (!model || !record || file?.kind !== 'text') return false
       if (tab.untitled) {
         // Asks where; the tab then becomes that file's and loads it from there.
         const saved = await saveUntitledTab(tab, model.getValue())
@@ -293,7 +289,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
     workspaceId: tab.workspaceId,
     path: tab.path,
     knownMtimeMs: mtime,
-    enabled: file?.kind === 'text' && !file.truncated && !tab.untitled,
+    enabled: file?.kind === 'text' && !tab.untitled,
     onChange: (stat: FileStat) => {
       // Orca reloads clean tabs silently and only asks when unsaved edits are at stake.
       if (isTabDirty(tab.id) || !stat.exists) setExternalChange(stat.exists ? 'changed' : 'deleted')
@@ -358,7 +354,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
 
   const text = file?.kind === 'text' ? file : null
   const busy = progress !== null || saving !== null
-  const readOnly = !text || text.truncated || busy
+  const readOnly = !text || busy
   const runEditorAction = (id: string): void => {
     if (!codeEditor) return
     codeEditor.focus()
@@ -390,7 +386,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         format={text.format}
         malformed={text.malformed}
         onReopen={(encoding) => reloadFromDisk(encoding)}
-        onSaveAs={text.legacy || readOnly ? undefined : (format) => void save(format)}
+        onSaveAs={readOnly ? undefined : (format) => void save(format)}
       />
       <LineEndingMenu
         value={lineEnding}
@@ -415,7 +411,6 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         }}
         status={
           <>
-            {text?.truncated && <span className="shrink-0 text-xs text-muted-foreground">{t('First 1 MB, read-only')}</span>}
             {text && progress && (
               <span className="shrink-0 text-xs text-muted-foreground" data-editor-transfer="load">
                 {t('Loading… {percent}', { percent: percent(progress.loaded, progress.total) })}

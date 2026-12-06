@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import {
   DocumentTransferError,
-  HOST_TOO_OLD,
   piecesOf,
   readDocumentWith,
   TRANSFER_CANCELLED,
@@ -12,7 +11,7 @@ import {
 
 type Call = { method: string; params: Record<string, unknown> }
 
-/** A host answering from `handlers`; a method it lacks fails the way an older daemon does. */
+/** A host answering from `handlers`; a method it lacks fails as JSON-RPC's method not found. */
 function host(handlers: Record<string, (params: any) => unknown>): { request: DocumentRequest; calls: Call[] } {
   const calls: Call[] = []
   const request = (async (method: string, params: Record<string, unknown>) => {
@@ -47,7 +46,7 @@ describe('reading a document', () => {
     const { request, calls } = host({ [HARNESS_METHODS.fsReadText]: chunked(text, 30) })
     const progress: number[] = []
     const opened = await readDocumentWith(request, 'w', 'a.txt', { ...options, onProgress: (loaded) => progress.push(loaded) })
-    expect(opened).toMatchObject({ kind: 'text', content: text, format: { encoding: 'shiftjis', bom: false }, truncated: false, legacy: false, size: 100 })
+    expect(opened).toMatchObject({ kind: 'text', content: text, format: { encoding: 'shiftjis', bom: false }, size: 100 })
     expect(progress).toEqual([30, 60, 90, 100])
     expect(calls[0]!.params.encoding).toBeUndefined()
     expect(calls.slice(1).every((call) => call.params.encoding === 'shiftjis')).toBe(true)
@@ -57,27 +56,6 @@ describe('reading a document', () => {
     const { request, calls } = host({ [HARNESS_METHODS.fsReadText]: chunked('x'.repeat(5000), 100) })
     const opened = await readDocumentWith(request, 'w', 'big.log', options)
     expect(opened).toMatchObject({ kind: 'large', size: 5000, content: '' })
-    expect(calls.length).toBe(1)
-  })
-
-  test('an older daemon is read the old way, and its truncation is passed on', async () => {
-    const { request, calls } = host({
-      [HARNESS_METHODS.fsRead]: () => ({ path: 'a.txt', content: 'first megabyte', binary: false, truncated: true, mtimeMs: 9 })
-    })
-    const opened = await readDocumentWith(request, 'w', 'a.txt', options)
-    expect(opened).toMatchObject({ kind: 'text', content: 'first megabyte', truncated: true, legacy: true, mtimeMs: 9, format: { encoding: 'utf8', bom: false } })
-    expect(calls.map((call) => call.method)).toEqual([HARNESS_METHODS.fsReadText, HARNESS_METHODS.fsRead])
-    await expect(readDocumentWith(request, 'w', 'a.txt', { ...options, encoding: 'shiftjis' })).rejects.toThrow(HOST_TOO_OLD)
-  })
-
-  test('other failures are not mistaken for an older daemon', async () => {
-    const { request, calls } = host({
-      [HARNESS_METHODS.fsReadText]: () => {
-        throw Object.assign(new Error('a.txt is not a file'), { code: -32000 })
-      },
-      [HARNESS_METHODS.fsRead]: () => ({})
-    })
-    await expect(readDocumentWith(request, 'w', 'a.txt', options)).rejects.toThrow('not a file')
     expect(calls.length).toBe(1)
   })
 
@@ -138,15 +116,5 @@ describe('saving a document', () => {
     })
     await expect(writeDocumentWith(request, 'w', 'a.txt', () => ['abcde😀'], format, undefined, { pieceChars: 5 })).rejects.toThrow('cannot be written in Shift_JIS')
     expect(calls.map((call) => call.method)).toEqual([HARNESS_METHODS.fsWriteBegin, HARNESS_METHODS.fsWriteChunk, HARNESS_METHODS.fsWriteAbort])
-  })
-
-  test('an older daemon gets the whole text in one write, but only as plain UTF-8', async () => {
-    const { request, calls } = host({ [HARNESS_METHODS.fsWrite]: () => ({ mtimeMs: 4 }) })
-    const utf8 = { encoding: 'utf8', bom: false } as const
-    expect((await writeDocumentWith(request, 'w', 'a.txt', () => ['abc', 'def'], utf8, 2, { pieceChars: 2 })).mtimeMs).toBe(4)
-    expect(calls.at(-1)).toEqual({ method: HARNESS_METHODS.fsWrite, params: { workspaceId: 'w', path: 'a.txt', content: 'abcdef', expectedMtimeMs: 2 } })
-    await expect(writeDocumentWith(request, 'w', 'a.txt', () => ['abc'], format, 2)).rejects.toThrow(HOST_TOO_OLD)
-    await expect(writeDocumentWith(request, 'w', 'a.txt', () => ['abc'], { encoding: 'utf8', bom: true }, 2)).rejects.toThrow(HOST_TOO_OLD)
-    expect(calls.filter((call) => call.method === HARNESS_METHODS.fsWrite).length).toBe(1)
   })
 })

@@ -101,10 +101,9 @@ export const TabItem = memo(function TabItem({
     setRenaming(null)
     const keepHere = () => setTabMeta(tab.id, { customTitle: next && next !== defaultTabTitle(tab) ? next : undefined })
     if (tab.kind !== 'chat' || !next) return keepHere()
-    // A chat's name lives on its daemon; an older one cannot take it, so this window keeps it instead.
+    // A chat's name lives on its daemon.
     void renameChat(tab.session.id, next).then((result) => {
       if (result === 'ok') setTabMeta(tab.id, { customTitle: undefined })
-      else if (result === 'unsupported') keepHere()
     })
   }
   // Whose turn the chat is (docs/specs/turn-taking-states.md); a quiet one shows its kind's icon.

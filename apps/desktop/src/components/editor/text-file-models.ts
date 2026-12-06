@@ -27,8 +27,6 @@ export interface DocumentRecord {
   size: number
   /** The model's version that is on disk; any other version is unsaved edits. */
   savedVersionId: number
-  truncated: boolean
-  legacy: boolean
 }
 
 export const documents = new Map<string, DocumentRecord>()

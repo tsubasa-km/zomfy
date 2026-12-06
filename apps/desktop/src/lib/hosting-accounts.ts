@@ -8,9 +8,8 @@ import type { HostId } from '@/daemon/hosts'
 // a host's daemon lists, which of them fit a remote, and the Select's value for each.
 
 export interface HostAccounts {
-  /** null while loading; 'unsupported' for a daemon that predates accounts. */
+  /** null while loading; empty when the request failed. */
   accounts: HostingAccount[] | null
-  unsupported: boolean
   cli: { gh: boolean; glab: boolean } | null
 }
 
@@ -20,10 +19,10 @@ const listeners = new Set<() => void>()
 export async function loadHostAccounts(hostId: HostId, force = false): Promise<HostAccounts> {
   try {
     const { accounts, cli } = await harnessRequest(HARNESS_METHODS.hostingAccounts, force ? { force: true } : {}, hostId)
-    cache.set(hostId, { accounts, cli, unsupported: false })
+    cache.set(hostId, { accounts, cli })
   } catch {
-    // An older daemon refuses the method: no account field there.
-    cache.set(hostId, { accounts: [], cli: null, unsupported: true })
+    // The host could not be asked (it went away): no accounts to offer.
+    cache.set(hostId, { accounts: [], cli: null })
   }
   for (const listener of listeners) listener()
   return cache.get(hostId)!
@@ -44,7 +43,6 @@ export function useHostAccounts(hostId: HostId | null, enabled = true): HostAcco
   const entry = hostId ? cache.get(hostId) : undefined
   return {
     accounts: entry?.accounts ?? null,
-    unsupported: entry?.unsupported ?? false,
     cli: entry?.cli ?? null,
     reload: async () => {
       if (hostId) await loadHostAccounts(hostId, true)

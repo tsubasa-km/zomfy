@@ -3,7 +3,7 @@ import './browser-globals'
 import * as React from 'react'
 import { startFakeDaemon } from './fake-daemon'
 import { normalise } from './normalise'
-import { HARNESS_METHODS, HARNESS_NOTIFICATIONS, type HarnessState, type SessionInfo, type TerminalInfo } from '@zomfy/protocol'
+import { HARNESS_METHODS, HARNESS_NOTIFICATIONS, SESSION_REPLAY_META, type HarnessState, type SessionInfo, type TerminalInfo } from '@zomfy/protocol'
 
 // Panes baseline (docs/refactor/plan/project-panes.md, leaf P0): what each split pane of the window
 // shows and acts on, pinned before the panes refactor and updated at leaf P6c to project panes
@@ -153,7 +153,7 @@ for (const [daemon, harness, sessions, terminals, shells] of [
   daemon.on(HARNESS_METHODS.shellsList, () => shells)
   daemon.on(HARNESS_METHODS.workflowRunsInterrupted, () => [])
   daemon.on(HARNESS_METHODS.todosList, () => [])
-  daemon.on('session/load', () => ({}))
+  daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
   daemon.on('_test/ping', () => ({}))
 }
 let nextTerminal = 1

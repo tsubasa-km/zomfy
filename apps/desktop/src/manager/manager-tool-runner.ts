@@ -48,8 +48,6 @@ export async function runManagerTool(params: ManagerCallParams): Promise<Manager
 }
 
 function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<unknown> | unknown {
-  // An older daemon (another host not yet upgraded) still names the ask tool ask_lead.
-  if ((tool as string) === 'ask_lead') return askRequester(callerSessionId, reqString(args, 'question'))
   switch (tool) {
     case 'list_hosts':
       return listHosts()
@@ -141,7 +139,7 @@ async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> 
   const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.projectId }, project.hostId).catch(() => [])
   const run = runs.find((r) => (r.status === 'running' || r.status === 'waiting') && r.steps.some((s) => s.sessionIds.includes(session.id)))
   const origin = run?.originSessionId ? getThread(run.originSessionId) : undefined
-  return origin && origin.id !== session.id && (origin.agent ?? 'claude') === 'claude' && !origin.localOnly ? origin : null
+  return origin && origin.id !== session.id && origin.agent === 'claude' && !origin.localOnly ? origin : null
 }
 
 /** A project by id, on whichever host has it. */

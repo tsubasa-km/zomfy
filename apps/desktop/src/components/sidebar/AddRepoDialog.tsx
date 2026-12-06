@@ -40,7 +40,7 @@ import { placeForNew } from '@/lib/front-tab'
 // only with more than one host, three tabs for the way in, and the project's GitHub or GitLab
 // account (docs/specs/project-hosting-accounts.md) asked only when there is a choice.
 
-/** null: the host's daemon predates creation defaults (or the probe failed); fields start empty. */
+/** null: the probe failed; fields start empty. */
 type HostDefaults = ProjectCreationDefaults | null
 
 function initialHost(requested: HostId | undefined): HostId {

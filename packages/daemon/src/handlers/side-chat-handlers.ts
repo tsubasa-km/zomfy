@@ -40,7 +40,7 @@ export function registerSideChatHandlers({ handle, sessions, acpAgents }: Handle
       seedContext: seedText(main.title, recent),
       // A quick aside, so Claude answers on low effort unless the user picks otherwise.
       options: { ...DEFAULT_SESSION_OPTIONS, effort: agent === "claude" ? "low" : null },
-      ...(agent !== "claude" ? { agent } : {}),
+      agent,
     });
     const notice: acp.SessionUpdate = {
       sessionUpdate: "notice",

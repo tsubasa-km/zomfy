@@ -20,7 +20,7 @@ export interface SearchMatch {
   line: number
   column: number
   text: string
-  /** Characters the first hit on the line spans, from `column`; absent from older daemons. */
+  /** Characters the first hit on the line spans, from `column`; set on the first hit of a line only. */
   length?: number
 }
 

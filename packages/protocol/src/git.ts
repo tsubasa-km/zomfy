@@ -174,6 +174,6 @@ export interface GitRequests {
   /** One-shot Claude call over the staged diff; rejects when cancelled. */
   [GIT_METHODS.gitGenerateCommitMessage]: { params: Ws; result: { message: string } }
   [GIT_METHODS.gitCancelCommitMessage]: { params: Ws; result: Empty }
-  /** The repository's local branches, most recently committed first (the `#` menu, docs/specs/mention-sigils.md); newer daemons only. */
+  /** The repository's local branches, most recently committed first (the `#` menu, docs/specs/mention-sigils.md). */
   [GIT_METHODS.gitLocalBranches]: { params: Ws; result: { branches: string[] } }
 }

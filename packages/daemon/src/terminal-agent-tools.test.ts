@@ -10,6 +10,7 @@ function setup(output: string, extra: Partial<TerminalInfo> = {}) {
     workspaceId: 'w1',
     title: 'db',
     shell: 'ssh',
+    shellId: 'ssh',
     cwd: '/',
     createdAt: 0,
     exitCode: null,

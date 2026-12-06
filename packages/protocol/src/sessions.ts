@@ -52,12 +52,11 @@ export interface SessionInfo {
   createdAt: number
   /** Set while a turn runs. */
   turnStartedAt: number | null
-  /** When a turn last started or ended, for ordering chats by recency; absent from older daemons and until the first turn. */
+  /** When a turn last started or ended, for ordering chats by recency; absent until the first turn. */
   lastActivityAt?: number
-  /** Absent from daemons that predate composer options. */
-  options?: SessionOptions
-  /** The agent the session runs; absent (older daemons) means Claude. */
-  agent?: ChatAgentId
+  options: SessionOptions
+  /** The agent the session runs. */
+  agent: ChatAgentId
   /** An external ACP agent's own options and commands; absent on Claude sessions. */
   agentState?: ChatAgentSessionState
   /** 'manager' for the Manager chat, which gets the orchestration system prompt. */
@@ -70,13 +69,13 @@ export interface SessionInfo {
    * One level only, so a parent never has a parent of its own. A side chat's parent is `sideOf`.
    */
   parentId?: string
-  /** Set while the daemon will resume this chat after a usage limit; absent from older daemons. */
+  /** Set while the daemon will resume this chat after a usage limit; absent or null when it will not. */
   autoResume?: AutoResumeState | null
   /** Claude's guess at the next prompt, offered as the composer's Tab completion; cleared by the next turn. */
   promptSuggestion?: string | null
   /** A workflow step's chat that works with local-only data: never relayed to the Lead or read by its tools. */
   localOnly?: boolean
-  /** Hidden from the sidebar and tab strip until unarchived; absent from older daemons. */
+  /** Hidden from the sidebar and tab strip until unarchived; absent when not archived. */
   archived?: boolean
   /**
    * 'workflow' for a chat a workflow run made for one of its steps or helpers; 'bot' for a bot's chat
@@ -89,27 +88,27 @@ export interface SessionInfo {
   botFrom?: BotChatFrom
   /**
    * The effort Claude's default resolved to on the chat's last turn run with no effort picked, and
-   * the chat's model option then (null: the default model). Absent until such a turn, and from older daemons.
+   * the chat's model option then (null: the default model). Absent until such a turn.
    */
   defaultEffort?: { model: string | null; effort: ChatEffort } | null
   /** MCP servers given to this chat alone when it was made (docs/specs/relay-settings.md); Claude only. */
   connectors?: ChatConnectorPreset[]
   /**
    * Work the chat has going after its turn ended, which brings it back on its own: null or absent
-   * when there is none, and from older daemons (docs/specs/turn-taking-states.md).
+   * when there is none (docs/specs/turn-taking-states.md).
    */
   background?: SessionBackground | null
   /**
    * When the agent's latest turn ended and handed the thread to the person; null while a turn
-   * runs and before the first. Absent from older daemons.
+   * runs and before the first; absent before the first too.
    */
   yourTurnSince?: number | null
-  /** When a window last showed the thread to the person (sessionMarkSeen). Absent until then and from older daemons. */
+  /** When a window last showed the thread to the person (sessionMarkSeen). Absent until then. */
   seenAt?: number | null
   /**
    * Until when the agent's prompt cache stays warm (epoch ms): the end of its last model call plus
    * its cache TTL, set when a turn ends or the agent stops to ask; null while a turn works. The
-   * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent from older daemons.
+   * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent before the first turn ends.
    */
   cacheWarmUntil?: number | null
 }
@@ -167,7 +166,7 @@ export interface ChatCommand {
   builtin?: boolean
   /**
    * What it is: a command, a skill (a SKILL.md the agent loads) or an MCP server's prompt. Absent
-   * from older daemons and from agents that do not say; read as a command.
+   * from agents that do not say; read as a command.
    */
   kind?: ChatCommandKind
 }
@@ -185,23 +184,21 @@ export interface ChatCatalog {
  * lists its sessions), shown by a thread or not.
  */
 export interface PastConversation {
-  /** The agent that recorded it. Absent from older daemons, which list Claude's only. */
-  agent?: ChatAgentId
-  /** The agent's own id for the conversation. Absent from older daemons (see `claudeSessionId`). */
-  conversationId?: string
-  /** The same id, under the name windows read before other agents' conversations were listed. */
-  claudeSessionId: string
+  /** The agent that recorded it. */
+  agent: ChatAgentId
+  /** The agent's own id for the conversation. */
+  conversationId: string
   title: string
   lastModified: number
   gitBranch: string | null
-  /** The folder it ran in, when the agent recorded one. Absent from older daemons. */
+  /** The folder it ran in, when the agent recorded one. */
   cwd?: string | null
   /**
    * The workspace that owns that folder, if any: the one whose folder it is, else the deepest whose
    * folder contains it. Importing it without naming a workspace puts the thread there.
    */
   workspaceId?: string | null
-  /** The recorded folder no longer exists. Absent from older daemons. */
+  /** The recorded folder no longer exists; absent when it does or none was recorded. */
   folderMissing?: boolean
   /** The harness session already showing it, if any. */
   openSessionId: string | null
@@ -246,7 +243,6 @@ export interface AgentSwitchMeta {
 
 /**
  * `_meta` keys that let a window splice a `session/load` replay with the live updates that raced it.
- * Older daemons send none, and the window then applies what it got in arrival order.
  */
 export const SESSION_REPLAY_META = {
   /** session/update (live): the update's place in its session's transcript, counted by this daemon run. */
@@ -257,8 +253,7 @@ export const SESSION_REPLAY_META = {
   replayedThrough: 'harness/replayedThrough',
   /**
    * session/load request: true asks for the replay inside the response (`updates`) rather than as one
-   * notification per update, which a long chat makes thousands of messages. A daemon that predates
-   * it ignores it and notifies as before.
+   * notification per update, which a long chat makes thousands of messages.
    */
   inResponse: 'harness/replayInResponse',
   /** session/load response to `inResponse`: the replayed updates, in order. */
@@ -268,15 +263,15 @@ export const SESSION_REPLAY_META = {
 export interface ContextUsageMeta {
   estimated: boolean
   /**
-   * The window's rows. Without `kind` (older daemons) a row is content in the window; newer daemons
-   * also send the free space, the autocompact buffer and the deferred tools (out of the window).
+   * The window's rows: content in the window (`kind` absent or 'used'), and the free space, the
+   * autocompact buffer and the deferred tools (out of the window).
    */
   categories: { name: string; tokens: number; id?: string; kind?: 'used' | 'free' | 'buffer' | 'deferred' }[]
-  /** Claude: each skill, MCP server, memory file and subagent in the context (absent from older daemons). */
+  /** Claude: each skill, MCP server, memory file and subagent in the context. */
   items?: { kind: 'skill' | 'mcp' | 'memory' | 'agent'; name: string; tokens: number }[]
-  /** Claude: each MCP tool, and whether its schema is loaded or deferred (absent from older daemons). */
+  /** Claude: each MCP tool, and whether its schema is loaded or deferred. */
   mcpTools?: { name: string; server: string; tokens: number; loaded: boolean }[]
-  /** Claude: each memory file (CLAUDE.md, AGENTS.md, auto-memory) in the context (absent from older daemons). */
+  /** Claude: each memory file (CLAUDE.md, AGENTS.md, auto-memory) in the context. */
   memoryFiles?: { path: string; type: string; tokens: number }[]
 }
 
@@ -311,15 +306,11 @@ export const SESSION_METHODS = {
   sessionMove: '_harness/sessions/move',
   sessionAddContext: '_harness/sessions/addContext',
   sessionConsultLead: '_harness/sessions/consultLead',
-  /** Absent from older daemons: the request fails as an unknown method. */
   sessionRename: '_harness/sessions/rename',
   sessionSetArchived: '_harness/sessions/setArchived',
   sessionSetAgent: '_harness/sessions/setAgent',
-  /** Absent from older daemons: the request fails as an unknown method. */
   sessionContinueInTerminal: '_harness/sessions/continueInTerminal',
-  /** Absent from older daemons: the request fails as an unknown method. */
   sessionClaudeSignIn: '_harness/sessions/claudeSignIn',
-  /** Absent from older daemons: the request fails as an unknown method. */
   sessionMarkSeen: '_harness/sessions/markSeen'
 } as const
 
@@ -346,9 +337,9 @@ export interface SessionRequests {
   [SESSION_METHODS.sessionsList]: { params: Record<string, never>; result: SessionInfo[] }
   /** `agent` defaults to Claude. */
   [SESSION_METHODS.sessionCreate]: {
-    /** `permissionMode`: the mode a Claude chat starts in (older daemons start in 'default'). */
-    /** `parentId`: the chat that started this one (an agent's create_session); older daemons ignore it. */
-    /** `connectors`: MCP servers for this chat alone, Claude only; older daemons ignore it. */
+    /** `permissionMode`: the mode a Claude chat starts in. */
+    /** `parentId`: the chat that started this one (an agent's create_session). */
+    /** `connectors`: MCP servers for this chat alone, Claude only. */
     /** `threadOptions`: explicit model and effort for this thread, over its project's settings. */
     params: { workspaceId: string; agent?: ChatAgentId; role?: SessionRole; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[]; threadOptions?: ThreadModelOptions }
     result: SessionInfo
@@ -366,8 +357,8 @@ export interface SessionRequests {
   [SESSION_METHODS.sessionRewind]: { params: { sessionId: string; messageId: string }; result: { text: string } }
   /**
    * The conversations agents recorded on this host, newest first. `workspaceId` keeps those of that
-   * workspace's folder; without it every folder's are listed (older daemons need it). `agents`
-   * names whose to list; without it Claude's only, which is all an older daemon lists.
+   * workspace's folder; without it every folder's are listed. `agents` names whose to list; without
+   * it Claude's only.
    */
   [SESSION_METHODS.sessionHistory]: {
     params: { workspaceId?: string; agents?: ChatAgentId[] }
@@ -383,7 +374,7 @@ export interface SessionRequests {
    * selection of the imported thread. The agent's files are only read.
    */
   [SESSION_METHODS.sessionResume]: {
-    params: { workspaceId?: string; agent?: ChatAgentId; conversationId?: string; claudeSessionId?: string }
+    params: { workspaceId?: string; agent: ChatAgentId; conversationId: string }
     result: SessionInfo
   }
   /** Workspace-relative paths for the composer's @ menu, gitignore respected. */
@@ -419,7 +410,7 @@ export interface SessionRequests {
    * Replaces the agent behind a chat; its transcript, title and place stay. The new agent gets a
    * selection of the conversation as text with its next prompt, not the old agent's own context.
    * Refused while a turn runs, and a no-op for the agent the chat already has. `permissionMode`: the
-   * mode Claude starts in when it has not answered in this chat before. Absent from older daemons.
+   * mode Claude starts in when it has not answered in this chat before.
    */
   [SESSION_METHODS.sessionSetAgent]: {
     params: { sessionId: string; agent: ChatAgentId; permissionMode?: ChatPermissionMode }
