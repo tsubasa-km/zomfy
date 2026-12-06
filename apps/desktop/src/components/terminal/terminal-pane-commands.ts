@@ -1,6 +1,7 @@
 import type { TerminalInfo } from '@zomfy/protocol'
 import { closeTerminal, createTerminal } from '@/daemon-connection'
 import { getState, inWindowTabs, selectTab } from '@/session-store'
+import { WINDOW_ID } from '@/lib/window-role'
 import { layoutKeyOf } from '@/lib/layout-key'
 import { renameTab } from '@/stores/tab-layout-store'
 import {
@@ -67,11 +68,12 @@ export function tabPaneTerminalIds(tabId: string): string[] {
 
 /**
  * Drops panes whose terminals the host no longer lists, keeping each tab in its slot. `workspaceId`
- * names one workspace's tabs; null means the main window's, which hold every workspace's.
+ * names one workspace's tabs; null means this window's project panes (the main window's or a pane
+ * window's), which hold any workspace's.
  */
 export function reconcileWorkspacePanes(workspaceId: string | null, terminals: readonly TerminalInfo[]): void {
   const live = new Set(terminals.map((t) => t.id))
-  const own = new Set(terminals.filter((t) => (workspaceId === null ? inWindowTabs(t.workspaceId) : t.workspaceId === workspaceId)).map((t) => t.id))
+  const own = new Set(terminals.filter((t) => (workspaceId === null ? WINDOW_ID !== null || inWindowTabs(t.workspaceId) : t.workspaceId === workspaceId)).map((t) => t.id))
   const tabIds = paneTabIds().filter((tabId) => tabPaneTerminalIds(tabId).some((id) => own.has(id)))
   for (const [oldId, newId] of prunePanes(live, tabIds)) {
     const home = terminals.find((t) => t.id === newId)?.workspaceId ?? workspaceId

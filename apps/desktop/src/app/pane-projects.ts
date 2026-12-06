@@ -12,7 +12,7 @@ import { getProjectCatalog } from '@/stores/project-catalog-store'
 import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Workspace } from '@zomfy/protocol'
-import { groupOfTab, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/stores/tab-layout-store'
+import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/stores/tab-layout-store'
 import { leafGroupIds } from '@/stores/layout-tree'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
@@ -111,6 +111,18 @@ export function switchPaneProject(groupId: string, project: ProjectRef | null): 
   const recentTabIds = [...group.recentTabIds.filter((id) => !gone.has(id) && !back?.tabOrder.includes(id)), ...(back?.activeTabId ? [back.activeTabId] : [])]
   const activeTabId = back?.activeTabId ?? (group.activeTabId !== null && !gone.has(group.activeTabId) ? group.activeTabId : (recentTabIds.at(-1) ?? null))
   storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: { ...group, tabOrder, recentTabIds, activeTabId, project } } })
+}
+
+/**
+ * The header menu's `Split right` (docs/specs/project-panes.md, "The header row"): a new pane of the pane's
+ * project opens on its right, bringing back the tabs the project remembers.
+ */
+export function splitPaneRight(groupId: string): void {
+  const group = layoutFor(THIS_WINDOW).groups[groupId]
+  if (!group) return
+  const project = group.project ?? null
+  const back = takeRememberedTabs(project, same)
+  insertPane(THIS_WINDOW, groupId, 'right', { project, tabIds: back?.tabOrder ?? [], activeTabId: back?.activeTabId ?? null })
 }
 
 /**

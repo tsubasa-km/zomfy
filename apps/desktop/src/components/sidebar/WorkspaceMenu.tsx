@@ -30,7 +30,7 @@ import { getState, markSeen, useStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { threadsInFolder, cancelTurn } from '@/features/threads'
 import { WINDOW_ROLE } from '@/lib/window-role'
-import { canPopOutWorkspace, popOutWorkspace } from '@/lib/workspace-window'
+import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/workspace-window'
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -156,8 +156,11 @@ export function WorkspaceMenuItems({
       </DropdownMenuItem>
       {WINDOW_ROLE === 'main' && (
         <>
-          {canPopOutWorkspace() && (
-            <DropdownMenuItem data-workspace-action="open-window" onSelect={() => void popOutWorkspace(workspace.id)}>
+          {canOpenInNewWindow() && (
+            <DropdownMenuItem
+              data-workspace-action="open-window"
+              onSelect={() => openSidebarItemInNewWindow({ kind: 'workspace', id: workspace.id, hostId })}
+            >
               <AppWindow className="size-3.5" />
               {t('Open in New Window')}
             </DropdownMenuItem>

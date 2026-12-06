@@ -1536,4 +1536,5 @@ export const SHELL: Record<string, string> = {
   'File name': 'ファイル名',
   'New thread defaults': '新規スレッドの既定値',
   'Applies on {host}': '{host} に適用',
+  'Split right': '右に分割',
 }

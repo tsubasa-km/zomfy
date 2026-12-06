@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { ProjectRef } from '@/features/projects'
 import { readStored, writeStored } from '@/shared/persistence'
 import { insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitSide } from './layout-tree'
+import { collapseEmptyGroups, dropGroup, newGroup, newWindowLayout, touch, withoutTabs, withoutTabsIn } from './layout-groups'
 
 // Orca's tab-group model (shared/tab-types.ts, store/slices/tabs): a split tree whose leaves are tab
 // groups, each group its own tab order, active tab and MRU stack. The main window keeps one such
@@ -75,7 +76,6 @@ interface TabLayoutState {
 const STORAGE_KEY = 'zomfy.tab-layout.v2'
 const V1_KEY = 'zomfy.tab-layout.v1'
 const MAX_CLOSED = 20
-const MAX_RECENT = 30
 
 type Saved = Partial<Pick<TabLayoutState, 'layouts' | 'meta' | 'open'>> & { hidden?: Record<string, true> }
 
@@ -132,54 +132,9 @@ export function getTabLayoutState(): TabLayoutState {
 
 // ── Pure layout operations ──────────────────────────────────────────────
 
-function newGroup(tabOrder: string[] = []): TabGroup {
-  return { id: `group:${crypto.randomUUID()}`, tabOrder, activeTabId: tabOrder.at(-1) ?? null, recentTabIds: [] }
-}
-
 export function emptyLayout(): WorkspaceLayout {
   const group = newGroup()
   return { root: { type: 'leaf', groupId: group.id }, groups: { [group.id]: group }, focusedGroupId: group.id }
-}
-
-function touch(group: TabGroup, tabId: string): TabGroup {
-  return {
-    ...group,
-    activeTabId: tabId,
-    recentTabIds: [...group.recentTabIds.filter((id) => id !== tabId), tabId].slice(-MAX_RECENT)
-  }
-}
-
-/** Drops tabs from a group; an active tab that goes falls back to the previously active one. */
-function withoutTabs(group: TabGroup, ids: Set<string>): TabGroup {
-  if (!group.tabOrder.some((id) => ids.has(id)) && !group.recentTabIds.some((id) => ids.has(id))) return group
-  const tabOrder = group.tabOrder.filter((id) => !ids.has(id))
-  const recentTabIds = group.recentTabIds.filter((id) => !ids.has(id) && tabOrder.includes(id))
-  let activeTabId = group.activeTabId
-  if (activeTabId === null || ids.has(activeTabId)) {
-    const index = activeTabId ? group.tabOrder.indexOf(activeTabId) : -1
-    // The pane's most recently shown tab comes to the front (docs/specs/project-panes.md).
-    activeTabId = recentTabIds.at(-1) ?? tabOrder[Math.min(Math.max(index, 0), tabOrder.length - 1)] ?? null
-  }
-  return { ...group, tabOrder, recentTabIds, activeTabId }
-}
-
-/** Removes a group from the tree, focusing its neighbour; the last group always stays. */
-function dropGroup(layout: WorkspaceLayout, groupId: string): WorkspaceLayout {
-  const order = leafGroupIds(layout.root)
-  if (order.length <= 1 || !layout.groups[groupId]) return layout
-  const root = removeLeaf(layout.root, groupId) ?? layout.root
-  const { [groupId]: _gone, ...groups } = layout.groups
-  const index = order.indexOf(groupId)
-  const neighbour = order[index - 1] ?? order[index + 1] ?? leafGroupIds(root)[0]!
-  return { root, groups, focusedGroupId: layout.focusedGroupId === groupId ? neighbour : layout.focusedGroupId }
-}
-
-function collapseEmptyGroups(layout: WorkspaceLayout): WorkspaceLayout {
-  let next = layout
-  for (const id of leafGroupIds(layout.root)) {
-    if (next.groups[id]?.tabOrder.length === 0) next = dropGroup(next, id)
-  }
-  return next
 }
 
 export function groupOfTab(layout: WorkspaceLayout, tabId: string): TabGroup | null {
@@ -523,14 +478,6 @@ export function renameTab(workspaceId: string, oldId: string, newId: string): vo
 
 // ── Pane windows (docs/specs/open-in-new-window.md; plan leaf W4) ─────────────
 
-/** A pane window's first layout: one pane of `project` holding `tabIds`, `activeTabId` in front. */
-export function newWindowLayout(project: ProjectRef | null, tabIds: readonly string[], activeTabId: string | null): WorkspaceLayout {
-  const group = { ...newGroup([...tabIds]), project }
-  const front = activeTabId !== null && tabIds.includes(activeTabId) ? activeTabId : (tabIds.at(-1) ?? null)
-  const placed = front === null ? group : touch(group, front)
-  return { root: { type: 'leaf', groupId: placed.id }, groups: { [placed.id]: placed }, focusedGroupId: placed.id }
-}
-
 /**
  * A closed window's tabs go back into the layout `intoKey` and its own layout goes away, in one save: each
  * pane's tabs into a pane of the same project there (`same` compares projects), else into a new split on the
@@ -558,4 +505,44 @@ export function returnWindowTabs(fromKey: string, intoKey: string, same: (a: Pro
     })
   }
   commit({ ...state, layouts: { ...layouts, [intoKey]: into } })
+}
+
+/**
+ * A tab another window holds comes into the layout `toKey` (docs/specs/open-in-new-window.md, "Moving between
+ * windows"): out of `fromKey`'s panes and into `groupId` at `index` (its focused pane when that is gone), in one
+ * save, so no window is left without it or both with it.
+ */
+export function takeTabFrom(fromKey: string, toKey: string, tabId: string, groupId: string, index: number): void {
+  const layouts = { ...state.layouts }
+  const from = layouts[fromKey]
+  if (from && fromKey !== toKey) layouts[fromKey] = withoutTabsIn(from, new Set([tabId]))
+  const into = withoutTabsIn(layouts[toKey] ?? emptyLayout(), new Set([tabId]))
+  const target = into.groups[groupId] ?? into.groups[into.focusedGroupId]!
+  const order = [...target.tabOrder]
+  order.splice(Math.max(0, Math.min(index, order.length)), 0, tabId)
+  layouts[toKey] = { ...into, focusedGroupId: target.id, groups: { ...into.groups, [target.id]: touch({ ...target, tabOrder: order }, tabId) } }
+  commit({ ...state, layouts })
+}
+
+/**
+ * A pane comes into the layout `toKey` beside `targetGroupId` on `side`, opening `project` with `tabIds`: a pane's
+ * header dropped from another window (`fromKey`, whose panes its tabs leave), or `Split right` from the header
+ * menu. The new pane is kept when it has no tab.
+ */
+export function insertPane(
+  toKey: string,
+  targetGroupId: string,
+  side: SplitSide,
+  pane: { project: ProjectRef | null; tabIds: readonly string[]; activeTabId: string | null },
+  fromKey?: string
+): void {
+  const ids = new Set(pane.tabIds)
+  const layouts = { ...state.layouts }
+  const from = fromKey === undefined ? undefined : layouts[fromKey]
+  if (from && fromKey !== toKey) layouts[fromKey!] = withoutTabsIn(from, ids)
+  const into = withoutTabsIn(layouts[toKey] ?? emptyLayout(), ids)
+  const created = Object.values(newWindowLayout(pane.project, pane.tabIds, pane.activeTabId).groups)[0]!
+  const target = into.groups[targetGroupId] ? targetGroupId : into.focusedGroupId
+  layouts[toKey] = { root: insertBeside(into.root, target, created.id, side), groups: { ...into.groups, [created.id]: created }, focusedGroupId: created.id }
+  commit({ ...state, layouts })
 }

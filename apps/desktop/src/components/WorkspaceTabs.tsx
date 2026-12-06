@@ -79,7 +79,7 @@ export function WorkspaceTabs({
   }, [focusedId, focusTabId])
 
   useEffect(() => {
-    if (hostListed) reconcileWorkspacePanes(workspaceId === WINDOW_TABS ? null : workspaceId, getState().terminals)
+    if (hostListed) reconcileWorkspacePanes(holdsProjectPanes(workspaceId) ? null : workspaceId, getState().terminals)
     // Recomputed from the store, not the render's copy, so a move made since then is kept.
     storeReconciledLayout(layoutKeyOf(workspaceId), reconcileLayout(layoutFor(layoutKeyOf(workspaceId)), liveIds, focusTabId, hostListed))
     syncWorkspaceFocus(workspaceId)
