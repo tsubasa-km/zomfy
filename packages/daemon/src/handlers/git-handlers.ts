@@ -7,16 +7,16 @@ import { gitFetch, gitPull, gitPush, gitSync } from "../git-remote-sync.ts";
 import { gitRepositories, repositoryRoot } from "../git-repositories.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
-export function registerGitHandlers({ handle, workspaceRoot }: HandlerContext): void {
+export function registerGitHandlers({ handle, folderRoot: folderRoot }: HandlerContext): void {
   const done = async (work: Promise<unknown>) => {
     await work;
     return {};
   };
   /** Where git runs: the workspace, or the repository below it the call names. */
-  const repo = (p: { folderId: string; repo?: string }) => repositoryRoot(workspaceRoot(p.folderId), p.repo);
+  const repo = (p: { folderId: string; repo?: string }) => repositoryRoot(folderRoot(p.folderId), p.repo);
   /** One commit message is drafted at a time per repository. */
   const draftKey = (p: { folderId: string; repo?: string }) => (p.repo ? `${p.folderId}:${p.repo}` : p.folderId);
-  handle(HARNESS_METHODS.gitRepositories, async (p) => ({ repositories: await gitRepositories(workspaceRoot(p.folderId)) }));
+  handle(HARNESS_METHODS.gitRepositories, async (p) => ({ repositories: await gitRepositories(folderRoot(p.folderId)) }));
   handle(HARNESS_METHODS.gitStatus, async (p) => gitStatus(await repo(p)));
   handle(HARNESS_METHODS.gitDiff, async (p) => gitDiff(await repo(p), p.path, p.staged, p.compare));
   handle(HARNESS_METHODS.gitStage, async (p) => done(gitStage(await repo(p), p.paths)));

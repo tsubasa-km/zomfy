@@ -32,7 +32,7 @@ function setup(output: string, extra: Partial<TerminalInfo> = {}) {
       return () => personListeners.delete(listener)
     }
   }
-  const tools = createTerminalTools({ terminals, screens, chat: (id) => (id === 'chat' ? { workspaceId: 'w1', title: 'Fix it' } : null) })
+  const tools = createTerminalTools({ terminals, screens, chat: (id) => (id === 'chat' ? { folderId: 'w1', title: 'Fix it' } : null) })
   return { tools, writes, info, screens, typed: () => personListeners.forEach((l) => l('t1')) }
 }
 

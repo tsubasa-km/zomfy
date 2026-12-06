@@ -156,10 +156,10 @@ export const HARNESS_HOME = resolveHarnessHome(process.env, homedir(), { log: (m
  * Same shape as Orca's default `~/orca/workspaces/<repo>/<name>`. New worktrees go here; existing
  * ones keep the paths their workspace records hold, under the legacy `~/acp-harness` included.
  */
-export const WORKSPACE_ROOT = envVar('HOME') ? join(envVar('HOME')!, 'workspaces') : join(homedir(), 'zomfy', 'workspaces')
+export const FOLDER_ROOT = envVar('HOME') ? join(envVar('HOME')!, 'workspaces') : join(homedir(), 'zomfy', 'workspaces')
 
 /** Orca's `~/orca`: clones land here, beside the workspaces. */
-export const CLONE_ROOT = dirname(WORKSPACE_ROOT)
+export const CLONE_ROOT = dirname(FOLDER_ROOT)
 
 /** Orca's `~/orca/projects`, where "Create new project" puts new repositories. */
 export const PROJECTS_ROOT = join(CLONE_ROOT, 'projects')

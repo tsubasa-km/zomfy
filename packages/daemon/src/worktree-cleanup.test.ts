@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { TerminalInfo, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
-import { WorkspaceManager } from "./workspace-manager.ts";
-import { measureTree, WorkspaceSizes } from "./workspace-sizes.ts";
-import { projectWorktreeRoot, restoreFreedWorkspace, WorktreeCleanup, type CleanupSession } from "./worktree-cleanup.ts";
+import { ProjectRegistry } from "./project-registry";
+import { measureTree, FolderSizes } from "./folder-sizes";
+import { projectWorktreeRoot, restoreFreedFolder, WorktreeCleanup, type CleanupSession } from "./worktree-cleanup.ts";
 
 setDefaultTimeout(60_000);
 
@@ -18,7 +18,7 @@ const DAY = 24 * 60 * 60 * 1000;
 let root: string;
 let repo: string;
 let worktrees: string;
-let manager: WorkspaceManager;
+let manager: ProjectRegistry;
 let projectId: string;
 let clock = Date.now();
 const sessions: CleanupSession[] = [];
@@ -30,7 +30,7 @@ beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "cleanup-")));
   repo = join(root, "repo");
   worktrees = join(root, "worktrees");
-  manager = new WorkspaceManager(join(root, "home", "state.json"));
+  manager = new ProjectRegistry(join(root, "home", "state.json"));
   await mkdir(join(root, "home"), { recursive: true });
   await git(root, ["init", "-b", "main", repo]);
   for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"]]) await git(repo, ["config", k!, v!]);
@@ -42,17 +42,17 @@ beforeAll(async () => {
   const project = await manager.addProject(repo);
   projectId = project.id;
   await manager.updateProject(project.id, { worktreeRoot: worktrees });
-  const sizes = new WorkspaceSizes(join(root, "home", "sizes.json"), () => clock);
+  const sizes = new FolderSizes(join(root, "home", "sizes.json"), () => clock);
   cleanup = new WorktreeCleanup({
-    workspaces: manager,
+    folders: manager,
     sizes,
     sessions: () => sessions,
     terminals: () => terminals,
     closeTerminals: () => undefined,
-    moveChat: async (sessionId, workspaceId) => {
+    moveChat: async (sessionId, folderId) => {
       moved.push(sessionId);
       const s = sessions.find((x) => x.id === sessionId);
-      if (s) s.folderId = workspaceId;
+      if (s) s.folderId = folderId;
     },
     splitBusy: () => null,
     runArchiveHook: async () => undefined,
@@ -68,14 +68,14 @@ afterAll(async () => {
 }, 60_000);
 
 async function worktree(name: string): Promise<Folder> {
-  return manager.createWorkspace({ projectId, name, branchName: `t/${name}` });
+  return manager.createFolder({ projectId, name, branchName: `t/${name}` });
 }
 
-async function commitAndMerge(workspace: Folder, file: string): Promise<void> {
-  await writeFile(join(workspace.path, file), `${file}\n`);
-  await git(workspace.path, ["add", file]);
-  await git(workspace.path, ["commit", "-m", file]);
-  await git(repo, ["merge", "--no-ff", "--no-edit", workspace.branch!]);
+async function commitAndMerge(folder: Folder, file: string): Promise<void> {
+  await writeFile(join(folder.path, file), `${file}\n`);
+  await git(folder.path, ["add", file]);
+  await git(folder.path, ["commit", "-m", file]);
+  await git(repo, ["merge", "--no-ff", "--no-edit", folder.branch!]);
 }
 
 describe("sizes", () => {
@@ -101,41 +101,41 @@ describe("sizes", () => {
 
 describe("free space", () => {
   test("deletes ignored dependencies and build output and keeps files and git state", async () => {
-    const workspace = await worktree("free");
-    await writeFile(join(workspace.path, "work.txt"), "uncommitted\n");
-    await mkdir(join(workspace.path, "node_modules", "big"), { recursive: true });
-    await writeFile(join(workspace.path, "node_modules", "big", "index.js"), "b".repeat(200_000));
-    await mkdir(join(workspace.path, "apps", "desktop", "src-tauri", "target", "debug"), { recursive: true });
-    await writeFile(join(workspace.path, "apps", "desktop", "src-tauri", "target", "debug", "app.exe"), "e".repeat(300_000));
+    const folder = await worktree("free");
+    await writeFile(join(folder.path, "work.txt"), "uncommitted\n");
+    await mkdir(join(folder.path, "node_modules", "big"), { recursive: true });
+    await writeFile(join(folder.path, "node_modules", "big", "index.js"), "b".repeat(200_000));
+    await mkdir(join(folder.path, "apps", "desktop", "src-tauri", "target", "debug"), { recursive: true });
+    await writeFile(join(folder.path, "apps", "desktop", "src-tauri", "target", "debug", "app.exe"), "e".repeat(300_000));
     // A tracked folder named dist is source, not output: it stays.
-    await mkdir(join(workspace.path, "dist"), { recursive: true });
-    await writeFile(join(workspace.path, "dist", "keep.txt"), "tracked\n");
-    await git(workspace.path, ["add", "dist/keep.txt"]);
-    await git(workspace.path, ["commit", "-m", "dist"]);
+    await mkdir(join(folder.path, "dist"), { recursive: true });
+    await writeFile(join(folder.path, "dist", "keep.txt"), "tracked\n");
+    await git(folder.path, ["add", "dist/keep.txt"]);
+    await git(folder.path, ["commit", "-m", "dist"]);
 
-    const { freedBytes } = await cleanup.freeSpace(workspace.id);
+    const { freedBytes } = await cleanup.freeSpace(folder.id);
     expect(freedBytes).toBeGreaterThanOrEqual(500_000);
-    expect(existsSync(join(workspace.path, "node_modules"))).toBe(false);
-    expect(existsSync(join(workspace.path, "apps", "desktop", "src-tauri", "target"))).toBe(false);
-    expect(existsSync(join(workspace.path, "dist", "keep.txt"))).toBe(true);
-    expect(existsSync(join(workspace.path, "work.txt"))).toBe(true);
-    expect(await git(workspace.path, ["status", "--porcelain"])).toBe("?? work.txt");
+    expect(existsSync(join(folder.path, "node_modules"))).toBe(false);
+    expect(existsSync(join(folder.path, "apps", "desktop", "src-tauri", "target"))).toBe(false);
+    expect(existsSync(join(folder.path, "dist", "keep.txt"))).toBe(true);
+    expect(existsSync(join(folder.path, "work.txt"))).toBe(true);
+    expect(await git(folder.path, ["status", "--porcelain"])).toBe("?? work.txt");
     const list = await cleanup.list(projectId);
-    const row = list.candidates.find((c) => c.folderId === workspace.id)!;
+    const row = list.candidates.find((c) => c.folderId === folder.id)!;
     expect(row.size!.total.bytes).toBeLessThan(100 * 1024 * 1024);
     expect(row.untrackedFiles).toBe(1);
-    expect(manager.requireWorkspace(workspace.id).workspace.spaceFreedAt).toBe(clock);
+    expect(manager.requireFolder(folder.id).folder.spaceFreedAt).toBe(clock);
 
     // Its next turn is told (no setup script here), once.
-    const note = await restoreFreedWorkspace(manager, workspace.id, async () => null, async () => false, async () => undefined);
+    const note = await restoreFreedFolder(manager, folder.id, async () => null, async () => false, async () => undefined);
     expect(note).toContain("bun install");
-    expect(await restoreFreedWorkspace(manager, workspace.id, async () => null, async () => false, async () => undefined)).toBeNull();
+    expect(await restoreFreedFolder(manager, folder.id, async () => null, async () => false, async () => undefined)).toBeNull();
   });
 
   test("refused while a terminal runs there", async () => {
-    const workspace = await worktree("busy-terminal");
-    terminals.push({ id: "t1", folderId: workspace.id, title: "", shell: "", cwd: workspace.path, createdAt: clock, exitCode: null } as TerminalInfo);
-    await expect(cleanup.freeSpace(workspace.id)).rejects.toThrow(/terminal/);
+    const folder = await worktree("busy-terminal");
+    terminals.push({ id: "t1", folderId: folder.id, title: "", shell: "", cwd: folder.path, createdAt: clock, exitCode: null } as TerminalInfo);
+    await expect(cleanup.freeSpace(folder.id)).rejects.toThrow(/terminal/);
     terminals.length = 0;
   });
 });
@@ -165,7 +165,7 @@ describe("the policy", () => {
     await writeFile(join(dirty.path, "scratch.txt"), "not committed\n");
     const pinned = await worktree("pinned");
     await commitAndMerge(pinned, "p.txt");
-    await manager.updateWorkspace(pinned.id, { pinned: true });
+    await manager.updateFolder(pinned.id, { pinned: true });
     const working = await worktree("working");
     await commitAndMerge(working, "w.txt");
     sessions.push({ id: "chat-merged", folderId: merged.id, status: "idle", createdAt: clock, lastActivityAt: clock });

@@ -184,7 +184,7 @@ afterAll(() => {
 
 /** A daemon's sessions and workspaces, stood in for: nothing of the person's own state is read or written. */
 function host(
-  workspaces: { id: string; path: string }[] = [
+  folders: { id: string; path: string }[] = [
     { id: 'floating', path: root },
     { id: 'w-project', path: project },
     { id: 'w-other', path: other }
@@ -217,19 +217,19 @@ function host(
       update: (id: string, patch: Partial<SessionRecord>) => Object.assign(records.find((r) => r.id === id) ?? {}, patch)
     },
     pendingTurns: new Map(),
-    workspaces: {
-      snapshot: async () => ({ folders: workspaces }),
-      workspaceForFolder: async (path: string) => {
-        const existing = workspaces.find((w) => w.id !== 'floating' && w.path.toLowerCase() === path.toLowerCase())
+    folders: {
+      snapshot: async () => ({ folders }),
+      folderAtPath: async (path: string) => {
+        const existing = folders.find((w) => w.id !== 'floating' && w.path.toLowerCase() === path.toLowerCase())
         if (existing) return existing
         if (!existsSync(path)) throw new Error(`No folder at ${path}`)
-        const added = { id: `w-added-${workspaces.length}`, path }
-        workspaces.push(added)
+        const added = { id: `w-added-${folders.length}`, path }
+        folders.push(added)
         return added
       }
     },
-    workspaceRoot: (id: string) => {
-      const found = workspaces.find((w) => w.id === id)
+    folderRoot: (id: string) => {
+      const found = folders.find((w) => w.id === id)
       if (!found) throw new Error(`Unknown workspace ${id}`)
       return found.path
     }
@@ -239,7 +239,7 @@ function host(
   return {
     records,
     transcripts,
-    workspaces,
+    folders,
     history: (params: object = {}) => call<PastConversation[]>(HARNESS_METHODS.sessionHistory, params),
     resume: (params: object) => call<SessionInfo>(HARNESS_METHODS.sessionResume, params),
     fork: (params: object) => call<SessionInfo>(HARNESS_METHODS.sessionFork, params),
@@ -407,7 +407,7 @@ test('a conversation a thread already shows is marked, and importing it again re
 
 test('a folder no workspace has is added for the import; one that is gone needs a workspace named', async () => {
   const h = host()
-  h.workspaces.splice(2, 1)
+  h.folders.splice(2, 1)
   const info = await h.resume({ agent: 'codex', conversationId: CODEX.legacy })
   expect(info.folderId).toBe('w-added-2')
   expect(h.records[0]?.agentSessionIds).toEqual({ codex: CODEX.legacy })
@@ -534,7 +534,7 @@ test('imported without a workspace named, a conversation runs in its own folder,
   expect(h.records[1]).toMatchObject({ claudeSessionId: FOLDER.sibling })
   expect(await h.resume({ agent: 'claude', conversationId: FOLDER.exact })).toMatchObject({ folderId: 'w-repo', cwd: repo })
   // No project was added for the subfolder.
-  expect(h.workspaces.map((w) => w.id)).toEqual(['floating', 'w-repo', 'w-sibling'])
+  expect(h.folders.map((w) => w.id)).toEqual(['floating', 'w-repo', 'w-sibling'])
   await expect(h.resume({ agent: 'claude', conversationId: FOLDER.removed })).rejects.toThrow(`This conversation's folder is gone (${removed})`)
 })
 
@@ -558,7 +558,7 @@ test.if(WINDOWS)('a folder written with another case, slashes or a long-path pre
   // Under the workspace's own spelling of its folder.
   expect(await h.resume({ agent: 'claude', conversationId: FOLDER.slashes })).toMatchObject({ folderId: 'w-repo', cwd: sub })
   expect(await h.resume({ agent: 'claude', conversationId: FOLDER.longPrefix })).toMatchObject({ folderId: 'w-repo', cwd: repo })
-  expect(h.workspaces).toHaveLength(3)
+  expect(h.folders).toHaveLength(3)
 })
 
 test('a thread imported where Claude cannot reopen it forks and rewinds with the thread still to hand over', async () => {

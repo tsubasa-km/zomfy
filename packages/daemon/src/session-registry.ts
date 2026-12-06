@@ -271,9 +271,9 @@ export class SessionRegistry {
   }
 
   /** Removes every session of a workspace that no longer exists. */
-  async removeWorkspace(workspaceId: string): Promise<void> {
+  async removeFolder(folderId: string): Promise<void> {
     for (const record of [...this.records.values()]) {
-      if (record.folderId === workspaceId) await this.remove(record.id)
+      if (record.folderId === folderId) await this.remove(record.id)
     }
   }
 

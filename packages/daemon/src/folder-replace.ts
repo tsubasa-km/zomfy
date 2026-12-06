@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises'
 import type { ReplaceParams, ReplaceResult } from '@zomfy/protocol'
-import { resolveInside, writeWorkspaceFile } from './workspace-files.ts'
+import { resolveInside, writeFolderFile } from './folder-files'
 
 const MAX_FILE = 16 * 1024 * 1024
 
@@ -11,7 +11,7 @@ export function searchPattern(params: Pick<ReplaceParams, 'query' | 'regex' | 'c
 }
 
 /** Replaces matches in the given files (or one line of one file), through the same atomic save as the editor. */
-export async function replaceInWorkspace(root: string, params: ReplaceParams): Promise<ReplaceResult> {
+export async function replaceInFolder(root: string, params: ReplaceParams): Promise<ReplaceResult> {
   if (!params.query) return { files: 0, replacements: 0 }
   const pattern = searchPattern(params)
   // Literal mode inserts the text as typed; regex mode allows $1 group references, as VS Code does.
@@ -56,7 +56,7 @@ export async function replaceInWorkspace(root: string, params: ReplaceParams): P
       ;[next, count] = replace(content)
     }
     if (count === 0) continue
-    await writeWorkspaceFile(root, path, next, info.mtimeMs)
+    await writeFolderFile(root, path, next, info.mtimeMs)
     files++
     replacements += count
   }

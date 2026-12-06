@@ -7,20 +7,20 @@ import type { Project, SessionInfo, Folder } from '@zomfy/protocol'
 /** What the session registry needs of the folders: which host project a folder belongs to. */
 export interface FolderProjects {
   /** The folder's project; null for No project (the floating folder, a scratch folder) or a folder this host does not know. */
-  projectIdOf(workspaceId: string): string | null
+  projectIdOf(folderId: string): string | null
 }
 
 /**
  * The host's folders as FolderProjects: a folder's project as the host stores it. The floating folder and
  * scratch folders have none, nor does a folder whose project is gone.
  */
-export function folderProjects(folders: { projectWorkspaces(): { workspace: Folder; project: Project }[] }): FolderProjects {
-  return { projectIdOf: (workspaceId) => folders.projectWorkspaces().find((f) => f.workspace.id === workspaceId)?.project.id ?? null }
+export function folderProjects(folders: { projectFolders(): { folder: Folder; project: Project }[] }): FolderProjects {
+  return { projectIdOf: (folderId) => folders.projectFolders().find((f) => f.folder.id === folderId)?.project.id ?? null }
 }
 
 /** The project a thread in `workspaceId` belongs to; an outside ACP client's session (no folder) has none. */
-export function projectOfFolder(folders: FolderProjects, workspaceId: string | null): string | null {
-  return workspaceId === null ? null : folders.projectIdOf(workspaceId)
+export function projectOfFolder(folders: FolderProjects, folderId: string | null): string | null {
+  return folderId === null ? null : folders.projectIdOf(folderId)
 }
 
 /**

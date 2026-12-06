@@ -29,7 +29,7 @@ export function botsPath(home: string): string {
   return join(home, 'bots.json')
 }
 
-export type BotPatch = Partial<Omit<BotInput, 'homeWorkspaceId' | 'homePath'>>
+export type BotPatch = Partial<Omit<BotInput, 'homeFolderId' | 'homePath'>>
 
 /** Throws the reason a bot's fields are not usable, as the settings form shows it. */
 export function validateBotFields(fields: BotPatch & Pick<Bot, 'name' | 'handle' | 'agent'>): void {
@@ -89,7 +89,7 @@ export class BotStore {
     if (this.byHandle(input.handle.trim())) throw new Error(`Another bot is already @${input.handle.trim().toLowerCase()}`)
   }
 
-  add(input: BotInput, homeWorkspaceId: string, now = Date.now()): Bot {
+  add(input: BotInput, homeFolderId: string, now = Date.now()): Bot {
     this.checkNew(input)
     const bot: Bot = {
       id: crypto.randomUUID(),
@@ -101,7 +101,7 @@ export class BotStore {
       model: input.model ?? null,
       // Others can ask a bot, so it asks for approval unless told otherwise (the person's decision).
       permissionMode: input.permissionMode ?? 'default',
-      homeFolderId: homeWorkspaceId,
+      homeFolderId,
       owner: { ...input.owner },
       askers: normalizeAskers(input.askers),
       paused: false,

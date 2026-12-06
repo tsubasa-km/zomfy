@@ -35,13 +35,13 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
 }))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
-const { WorkspaceManager } = await import('./workspace-manager.ts')
+const { ProjectRegistry } = await import('./project-registry')
 const { SessionRegistry } = await import('./session-registry.ts')
 const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
 
-const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SessionRegistry(folderProjects(workspaces))
+const folders = new ProjectRegistry(join(home, 'state.json'))
+const sessions = new SessionRegistry(folderProjects(folders))
 const terminals = new TerminalManager()
 let client: acp.ClientConnection
 let projectId = ''
@@ -238,21 +238,21 @@ async function repo(name: string): Promise<string> {
 const answers: string[] = []
 
 beforeAll(async () => {
-  await workspaces.load()
+  await folders.load()
   await sessions.load()
   // The floating workspace is the (temporary) user home; it must exist to be used.
   await mkdir(homedir(), { recursive: true })
-  const app = createHarnessAgent(workspaces, sessions, terminals)
+  const app = createHarnessAgent(folders, sessions, terminals)
   // The daemon seeds the master bot, and its home folder as a project, in the background at start;
   // wait for it so the project list is the same every run.
-  for (let i = 0; i < 500 && !(await workspaces.snapshot()).projects.length; i++) await Bun.sleep(10)
-  if (!(await workspaces.snapshot()).projects.length) throw new Error('The master bot’s project never appeared')
-  const project = await workspaces.addProject(await repo('project'))
+  for (let i = 0; i < 500 && !(await folders.snapshot()).projects.length; i++) await Bun.sleep(10)
+  if (!(await folders.snapshot()).projects.length) throw new Error('The master bot’s project never appeared')
+  const project = await folders.addProject(await repo('project'))
   projectId = project.id
-  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await folders.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
-  worktree = (await workspaces.createWorkspace({ projectId, name: 'side', branchName: 'side', runSetup: false })).id
+  worktree = (await folders.createFolder({ projectId, name: 'side', branchName: 'side', runSetup: false })).id
 
   const toAgent = new TransformStream<Uint8Array, Uint8Array>()
   const toClient = new TransformStream<Uint8Array, Uint8Array>()
@@ -295,7 +295,7 @@ afterAll(async () => {
 
 const request = <T>(method: string, params: unknown) => client.agent.request(method, params) as Promise<T>
 const prompt = (sessionId: string, text: string) => client.agent.request(acp.methods.agent.session.prompt, { sessionId, prompt: [{ type: 'text', text }] })
-const create = (workspaceId = primary) => request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: workspaceId, agent: AGENT, permissionMode: 'default' })
+const create = (folderId = primary) => request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId, agent: AGENT, permissionMode: 'default' })
 
 /** Waits until the thread's agent process has started: how long that takes is not behaviour. */
 async function agentReady(id: string): Promise<void> {

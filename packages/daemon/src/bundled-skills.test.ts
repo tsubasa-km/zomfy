@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { BUNDLED_SKILLS, BundledSkills, skillDigest, type BundledSkillDefinition } from "./bundled-skills.ts";
 import { git } from "./git-cli.ts";
-import { WorkspaceManager } from "./workspace-manager.ts";
+import { ProjectRegistry } from "./project-registry";
 
 setDefaultTimeout(60_000);
 
@@ -67,12 +67,12 @@ describe("the shared copy", () => {
 
 describe("per project and agent", () => {
   let repo: string;
-  let manager: WorkspaceManager;
+  let manager: ProjectRegistry;
   let skills: BundledSkills;
 
   beforeAll(async () => {
     repo = join(root, "repo");
-    manager = new WorkspaceManager(join(root, "home", "state.json"));
+    manager = new ProjectRegistry(join(root, "home", "state.json"));
     await mkdir(join(root, "home"), { recursive: true });
     await git(root, ["init", "-b", "main", repo]);
     for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"]]) await git(repo, ["config", k!, v!]);
@@ -80,23 +80,23 @@ describe("per project and agent", () => {
     await git(repo, ["add", "a.txt"]);
     await git(repo, ["commit", "-m", "one"]);
     skills = new BundledSkills({ copyRoot: join(root, "home", "skills"), backupRoot: join(root, "home", "backups"), skills: [demo(v2)] });
-    manager.onWorktreeCreated(async (workspace, project) => {
-      if (project.bundledSkills) await skills.syncProject(project, [workspace]);
+    manager.onWorktreeCreated(async (folder, project) => {
+      if (project.bundledSkills) await skills.syncProject(project, [folder]);
     });
   });
 
   const all = async (projectId: string) => {
     const state = await manager.snapshot();
-    return { project: state.projects.find((p) => p.id === projectId)!, workspaces: state.folders.filter((w) => w.projectId === projectId) };
+    return { project: state.projects.find((p) => p.id === projectId)!, folders: state.folders.filter((w) => w.projectId === projectId) };
   };
 
   test("turning it on links every workspace, git stays clean, and off removes only the link", async () => {
     let project = await manager.addProject(repo);
     await manager.updateProject(project.id, { worktreeRoot: join(root, "worktrees") });
-    const existing = await manager.createWorkspace({ projectId: project.id, name: "before", branchName: "t/before" });
+    const existing = await manager.createFolder({ projectId: project.id, name: "before", branchName: "t/before" });
 
     project = await manager.setBundledSkill(project.id, "demo", ["claude", "codex"]);
-    await skills.syncProject(project, (await all(project.id)).workspaces);
+    await skills.syncProject(project, (await all(project.id)).folders);
     for (const path of [repo, existing.path]) {
       const claude = join(path, ".claude", "skills", "demo");
       expect((await lstat(claude)).isSymbolicLink()).toBe(true);
@@ -104,22 +104,22 @@ describe("per project and agent", () => {
       expect((await lstat(join(path, ".agents", "skills", "demo"))).isSymbolicLink()).toBe(true);
       expect(await git(path, ["status", "--porcelain"])).toBe("");
     }
-    const listed = await skills.describe(project, (await all(project.id)).workspaces);
+    const listed = await skills.describe(project, (await all(project.id)).folders);
     expect(listed[0]!.agents.map((a) => [a.agent, a.enabled, a.blocked])).toEqual([["claude", true, 0], ["codex", true, 0]]);
     expect(listed[0]!.copyState).toBe("current");
 
     // A worktree made later is linked as it is created.
-    const later = await manager.createWorkspace({ projectId: project.id, name: "after", branchName: "t/after" });
+    const later = await manager.createFolder({ projectId: project.id, name: "after", branchName: "t/after" });
     expect(existsSync(join(later.path, ".claude", "skills", "demo", "SKILL.md"))).toBe(true);
 
     project = await manager.setBundledSkill(project.id, "demo", ["codex"]);
-    await skills.syncProject(project, (await all(project.id)).workspaces);
+    await skills.syncProject(project, (await all(project.id)).folders);
     expect(existsSync(join(repo, ".claude", "skills", "demo"))).toBe(false);
     expect(existsSync(join(repo, ".agents", "skills", "demo"))).toBe(true);
     expect(existsSync(join(root, "home", "skills", "demo", "SKILL.md"))).toBe(true);
 
     // Deleting a worktree with a link keeps the shared copy.
-    await manager.removeWorkspace({ folderId: later.id, deleteBranch: true });
+    await manager.removeFolder({ folderId: later.id, deleteBranch: true });
     expect(existsSync(later.path)).toBe(false);
     expect(await readFile(join(root, "home", "skills", "demo", "SKILL.md"), "utf8")).toBe(v2);
   });
@@ -131,13 +131,13 @@ describe("per project and agent", () => {
     await mkdir(own, { recursive: true });
     await writeFile(join(own, "SKILL.md"), "mine\n");
     project = await manager.setBundledSkill(project.id, "demo", ["claude", "codex"]);
-    await skills.syncProject(project, (await all(project.id)).workspaces);
+    await skills.syncProject(project, (await all(project.id)).folders);
     expect(await readFile(join(own, "SKILL.md"), "utf8")).toBe("mine\n");
-    const listed = await skills.describe(project, (await all(project.id)).workspaces);
+    const listed = await skills.describe(project, (await all(project.id)).folders);
     expect(listed[0]!.agents.find((a) => a.agent === "claude")!.blocked).toBe(1);
 
     project = await manager.setBundledSkill(project.id, "demo", []);
-    await skills.syncProject(project, (await all(project.id)).workspaces);
+    await skills.syncProject(project, (await all(project.id)).folders);
     expect(await readFile(join(own, "SKILL.md"), "utf8")).toBe("mine\n");
     expect(existsSync(join(repo, ".agents", "skills", "demo"))).toBe(false);
     expect(project.bundledSkills).toBeUndefined();

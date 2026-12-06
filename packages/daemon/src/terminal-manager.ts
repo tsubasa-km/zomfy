@@ -269,8 +269,8 @@ export class TerminalManager {
   }
 
   /** Terminals of a workspace that no longer exists. */
-  closeWorkspace(workspaceId: string): void {
-    for (const t of this.list()) if (t.folderId === workspaceId) this.close(t.id)
+  closeFolder(folderId: string): void {
+    for (const t of this.list()) if (t.folderId === folderId) this.close(t.id)
   }
 
   /** Running shells' pids and their workspaces, for attributing listening ports. */

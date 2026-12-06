@@ -352,7 +352,7 @@ Moved with `git mv` by the codemod (the ratchet follows renames).
 | `packages/daemon/src/workspace-file-ops.ts` | 1 | `folder-file-ops.ts` |  |
 | `packages/daemon/src/workspace-files.ts` | 1 | `folder-files.ts` |  |
 | `packages/daemon/src/workspace-git-summary.ts` | 1 | `folder-git-summary.ts` |  |
-| `packages/daemon/src/workspace-manager.ts` | 1 | `folder-manager.ts` |  |
+| `packages/daemon/src/workspace-manager.ts` | 1 | `project-registry.ts` | named after its class, ProjectRegistry |
 | `packages/daemon/src/workspace-ports.ts` | 1 | `folder-ports.ts` |  |
 | `packages/daemon/src/workspace-remove.test.ts` | 1 | `folder-remove.test.ts` |  |
 | `packages/daemon/src/workspace-replace.ts` | 1 | `folder-replace.ts` |  |

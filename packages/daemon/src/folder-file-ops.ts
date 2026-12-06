@@ -1,7 +1,7 @@
 import { cp, lstat, mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join, posix } from 'node:path'
 import type { DeleteResult } from '@zomfy/protocol'
-import { resolveInside } from './workspace-files.ts'
+import { resolveInside } from './folder-files'
 import { moveToTrash } from './host-trash.ts'
 
 // Explorer mutations (Orca's useFileExplorerInlineInput, useFileDeletion, useFileDuplicate,

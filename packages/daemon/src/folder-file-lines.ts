@@ -10,8 +10,8 @@ import type {
   TextEncoding
 } from '@zomfy/protocol'
 import { bomLength, completeLength, decodeBytes, unitSize } from './text-encodings.ts'
-import { resolveInside } from './workspace-files.ts'
-import { describeTextFile } from './workspace-text-files.ts'
+import { resolveInside } from './folder-files'
+import { describeTextFile } from './folder-text-files'
 
 // Lines of a file too large to load: an index of where lines start, built in one pass and kept per
 // version of the file, then range reads and a find that go straight to the lines asked for.

@@ -11,7 +11,7 @@ const PRUNED_DIRS = [
 ]
 
 /** Every file Ctrl+P can open: ripgrep's `--files` (respects .gitignore), else `git ls-files`. */
-export async function listWorkspaceFiles(root: string): Promise<QuickOpenFileList> {
+export async function listFolderFiles(root: string): Promise<QuickOpenFileList> {
   const rg = Bun.which('rg')
   if (rg) {
     const globs = PRUNED_DIRS.flatMap((name) => ['--glob', `!**/${name}`])

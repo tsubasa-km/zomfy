@@ -73,7 +73,7 @@ async function behindArePatchEquivalent(cwd: string): Promise<boolean> {
 }
 
 export async function gitDiff(cwd: string, path: string, staged: boolean, compare?: GitDiffCompare): Promise<FileDiff> {
-  assertWorkspacePaths([path])
+  assertFolderPaths([path])
   if (compare) {
     assertRevisions([compare.base, compare.head])
     const patch = await git(cwd, ['diff', '--no-color', '--no-ext-diff', compare.base, compare.head, '--', path])
@@ -92,12 +92,12 @@ export async function gitDiff(cwd: string, path: string, staged: boolean, compar
 }
 
 export async function gitStage(cwd: string, paths: string[]): Promise<void> {
-  assertWorkspacePaths(paths)
+  assertFolderPaths(paths)
   for (const chunk of chunks(paths)) await git(cwd, ['add', '-A', '--', ...chunk])
 }
 
 export async function gitUnstage(cwd: string, paths: string[]): Promise<void> {
-  assertWorkspacePaths(paths)
+  assertFolderPaths(paths)
   const hasHead = await git(cwd, ['rev-parse', '--verify', '--quiet', 'HEAD'], { quiet: true }).then(
     () => true,
     () => false
@@ -110,7 +110,7 @@ export async function gitUnstage(cwd: string, paths: string[]): Promise<void> {
 
 /** Orca's discard: revert tracked paths, delete untracked ones; a staged discard also drops the index entry. */
 export async function gitDiscard(cwd: string, paths: string[], area: GitDiscardArea): Promise<void> {
-  assertWorkspacePaths(paths)
+  assertFolderPaths(paths)
   if (paths.length === 0) return
   if (area === 'untracked') {
     // Pathspec-scoped clean never follows symlinked parents the way a recursive delete could.
@@ -173,7 +173,7 @@ function chunks<T>(items: T[]): T[][] {
 }
 
 /** Paths come from the client; refuse anything that could name a file outside the workspace. */
-function assertWorkspacePaths(paths: string[]): void {
+function assertFolderPaths(paths: string[]): void {
   for (const p of paths) {
     if (!p || p.startsWith('/') || /^[a-zA-Z]:/.test(p) || p.split(/[\\/]/).includes('..')) {
       throw new Error(`Path "${p}" is outside the workspace`)

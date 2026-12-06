@@ -6,6 +6,7 @@
 // `homeFolderId` (`bots.json`); automations, their runs and an `agent-finished` trigger name `folderId`
 // (`automations/automations.json`), and so do a todo's link (`todos.json`) and a saved inline terminal
 // (`inline-terminals/*.json`); a phone's `workspaces:operate` scope is `folders:operate` (`devices.json`).
+// R2: a split's worktrees and kept parts name `folderId` (`splits.json`).
 // Each file is rewritten once, its old form kept beside it; nothing reads the old names afterwards.
 
 import { constants } from 'node:fs'
@@ -127,6 +128,17 @@ export function folderDevices(stored: Json): Json | null {
   return devices ? { ...stored, devices } : null
 }
 
+/** `splits.json` in its new form; null when it already is. */
+export function folderSplits(stored: Json): Json | null {
+  const running = eachRecord(stored.running, (split) => {
+    const worktrees = eachRecord(split.worktrees, (w) => renamed(w, 'workspaceId', 'folderId'))
+    return worktrees ? { ...split, worktrees } : split
+  })
+  const kept = eachRecord(stored.kept, (part) => renamed(part, 'workspaceId', 'folderId'))
+  if (!running && !kept) return null
+  return { ...stored, ...(running ? { running } : {}), ...(kept ? { kept } : {}) }
+}
+
 async function migrateFile<T>(path: string, migrate: (stored: T) => T | null, log: (line: string) => void): Promise<void> {
   const text = await readFile(path, 'utf8').catch(() => null)
   if (text === null) return
@@ -147,6 +159,7 @@ export async function migrateFolderRecord(home: string, log: (line: string) => v
   await migrateFile(join(home, 'automations', 'automations.json'), folderAutomations, log)
   await migrateFile(join(home, 'todos.json'), folderTodos, log)
   await migrateFile(join(home, 'devices.json'), folderDevices, log)
+  await migrateFile(join(home, 'splits.json'), folderSplits, log)
   const terminals = join(home, 'inline-terminals')
   for (const name of await readdir(terminals).catch(() => [] as string[])) {
     if (name.endsWith('.json')) await migrateFile(join(terminals, name), folderInlineTerminal, log)

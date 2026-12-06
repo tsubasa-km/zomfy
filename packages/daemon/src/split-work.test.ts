@@ -33,24 +33,24 @@ async function commit(cwd: string, file: string, text: string, message = `edit $
 /** Helpers that each do what `work` says in their own worktree. */
 function deps(work: (part: SplitPart, cwd: string) => Promise<void | HelperReport>, extra: Partial<SplitDeps> = {}): SplitDeps {
   return {
-    requireWorkspace: (id) => ({ workspace: id === "main" ? primary() : created.find((w) => w.id === id)!, project: project() }),
+    requireFolder: (id) => ({ folder: id === "main" ? primary() : created.find((w) => w.id === id)!, project: project() }),
     createWorktree: async (_parent, _project, name, base) => {
       const path = join(root, name);
       await git(repo, ["worktree", "add", "-b", `me/${name}`, path, base]);
-      const workspace: Folder = { id: name, projectId: "p", name, path, branch: `me/${name}`, isPrimary: false, createdAt: 0 };
-      created.push(workspace);
-      return workspace;
+      const folder: Folder = { id: name, projectId: "p", name, path, branch: `me/${name}`, isPrimary: false, createdAt: 0 };
+      created.push(folder);
+      return folder;
     },
     prepare: async () => null,
-    runHelper: async (workspace, part) => {
-      const report = await work(part, workspace.path);
+    runHelper: async (folder, part) => {
+      const report = await work(part, folder.path);
       return report ?? { text: `did ${part.title}`, finished: true };
     },
-    removeWorktree: async (workspace) => {
-      await git(repo, ["worktree", "remove", workspace.path]);
+    removeWorktree: async (folder) => {
+      await git(repo, ["worktree", "remove", folder.path]);
       // Merged into the chat's branch, not the checkout's: -d is checked from the chat's worktree.
-      await git(main, ["branch", "-d", workspace.branch!]);
-      removed.push(workspace.id);
+      await git(main, ["branch", "-d", folder.branch!]);
+      removed.push(folder.id);
     },
     stopped: () => false,
     ...extra,
@@ -337,9 +337,9 @@ describe("splitWork, where parts start and when the folder is used", () => {
         ...base,
         beforeMerge: async () => void events.push("hold"),
         afterMerge: () => void events.push("release"),
-        removeWorktree: async (workspace, project) => {
-          events.push(`remove ${workspace.id}`);
-          await base.removeWorktree(workspace, project);
+        removeWorktree: async (folder, project) => {
+          events.push(`remove ${folder.id}`);
+          await base.removeWorktree(folder, project);
         },
       },
       "main",
@@ -538,8 +538,8 @@ describe("splitWork, history and tooling", () => {
     const report = await splitWork(
       deps(async (part, cwd) => writeFile(join(cwd, part.owns[0]!), "mine\n"), {
         // The setup script rewrites a tracked file (a lockfile, say).
-        prepare: async (_project, workspace) => {
-          await writeFile(join(workspace.path, "a.txt"), "rewritten by setup\n");
+        prepare: async (_project, folder) => {
+          await writeFile(join(folder.path, "a.txt"), "rewritten by setup\n");
           return null;
         },
       }),

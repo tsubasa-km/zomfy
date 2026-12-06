@@ -9,10 +9,10 @@ import { resolveClaudeExecutable } from './claude-executable.ts'
 const STAGED_DIFF_BUDGET = 200_000
 const running = new Map<string, AbortController>()
 
-export async function generateCommitMessage(workspaceId: string, cwd: string): Promise<string> {
-  running.get(workspaceId)?.abort()
+export async function generateCommitMessage(folderId: string, cwd: string): Promise<string> {
+  running.get(folderId)?.abort()
   const abort = new AbortController()
-  running.set(workspaceId, abort)
+  running.set(folderId, abort)
   try {
     const [branch, summary, patch] = await Promise.all([
       git(cwd, ['symbolic-ref', '--quiet', '--short', 'HEAD'], { quiet: true }).catch(() => ''),
@@ -48,12 +48,12 @@ export async function generateCommitMessage(workspaceId: string, cwd: string): P
     if (abort.signal.aborted) throw new Error('Commit message generation was cancelled.')
     throw error
   } finally {
-    if (running.get(workspaceId) === abort) running.delete(workspaceId)
+    if (running.get(folderId) === abort) running.delete(folderId)
   }
 }
 
-export function cancelCommitMessage(workspaceId: string): void {
-  running.get(workspaceId)?.abort()
+export function cancelCommitMessage(folderId: string): void {
+  running.get(folderId)?.abort()
 }
 
 function buildCommitMessagePrompt(branch: string | null, stagedSummary: string, stagedPatch: string): string {

@@ -4,7 +4,7 @@ import { resolveTerminalPaths } from "../terminal-path-links.ts";
 import { detectInstalledAgents } from "../tui-agent-detection.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
-export function registerTerminalHandlers({ handle, terminals, workspaceRoot }: HandlerContext): void {
+export function registerTerminalHandlers({ handle, terminals, folderRoot: folderRoot }: HandlerContext): void {
   const quickCommands = new QuickCommandStore();
 
   handle(HARNESS_METHODS.shellsList, async () => terminals.listShells());
@@ -20,7 +20,7 @@ export function registerTerminalHandlers({ handle, terminals, workspaceRoot }: H
       prompt: p.prompt,
       command: p.command,
       inline: p.inline,
-      cwd: workspaceRoot(p.folderId),
+      cwd: folderRoot(p.folderId),
     }),
   );
   handle(HARNESS_METHODS.terminalAttach, async (p) => ({ buffer: terminals.replay(p.terminalId) }));
@@ -41,7 +41,7 @@ export function registerTerminalHandlers({ handle, terminals, workspaceRoot }: H
   handle(HARNESS_METHODS.terminalSetInline, async (p) => terminals.setInline(p.terminalId, p.inline));
   handle(HARNESS_METHODS.terminalResolvePaths, async (p) => {
     const info = terminals.get(p.terminalId);
-    return resolveTerminalPaths(info.cwd, workspaceRoot(info.folderId), p.paths);
+    return resolveTerminalPaths(info.cwd, folderRoot(info.folderId), p.paths);
   });
   handle(HARNESS_METHODS.terminalAgentControl, async (p) => terminals.setAgentControl(p.terminalId, p.action));
   handle(HARNESS_METHODS.agentsDetect, async (p) => detectInstalledAgents(p.refresh === true));

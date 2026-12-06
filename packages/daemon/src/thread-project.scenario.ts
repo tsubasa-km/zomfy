@@ -15,8 +15,8 @@ const { SessionRegistry } = await import('./session-registry.ts')
 const FOLDERS: Record<string, string | null> = { main: 'project-a', worktree: 'project-a', other: 'project-b', scratch: null }
 const folders = { projectIdOf: (id: string) => FOLDERS[id] ?? null }
 
-const saved = (id: string, workspaceId: string | null, extra: Record<string, unknown> = {}) => ({
-  id, workspaceId, cwd: '/home/person', title: id, status: 'idle', createdAt: 1, turnStartedAt: null,
+const saved = (id: string, folderId: string | null, extra: Record<string, unknown> = {}) => ({
+  id, 'workspaceId': folderId, cwd: '/home/person', title: id, status: 'idle', createdAt: 1, turnStartedAt: null,
   claudeSessionId: null, options: { model: null, permissionMode: 'default', effort: null }, ...extra
 })
 

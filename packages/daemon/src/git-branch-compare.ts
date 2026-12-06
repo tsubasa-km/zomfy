@@ -1,7 +1,7 @@
 import type { GitBranchCompareResult, GitBranchCompareSummary } from '@zomfy/protocol'
 import { changesBetween } from './git-changes.ts'
 import { git } from './git-cli.ts'
-import { defaultBaseRef } from './workspace-manager.ts'
+import { defaultBaseRef } from './project-registry'
 
 // Orca's "Committed on Branch": what HEAD changed since it forked from the base ref
 // (main/git/source-control/branch-compare.ts), compared commit-to-commit, never the working tree.

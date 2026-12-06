@@ -32,10 +32,10 @@ import { BotDeliveries, linksPath, type BotChats } from './bot-deliveries'
 import { botsPath, BotStore, helloBot, type BotPatch } from './bot-store'
 import { defaultBotsRoot, homeLayout, SIDE_RULES, writeBotHome } from './bot-home'
 
-export interface BotWorkspaces {
-  workspacePath(workspaceId: string): string | null
+export interface BotFolders {
+  folderPath(folderId: string): string | null
   /** The workspace whose folder is `path`, added as a project when it is not one yet. */
-  workspaceForFolder(path: string): Promise<{ id: string }>
+  folderAtPath(path: string): Promise<{ id: string }>
 }
 
 /** The chats layer, plus how a new chat starts: its first turn's hidden seed and, for a run, its permission mode. */
@@ -50,7 +50,7 @@ export interface BotServiceOptions {
   home: string
   /** Where new bot homes go; `~/zomfy/bots` by default. */
   botsRoot?: string
-  workspaces: BotWorkspaces
+  folders: BotFolders
   chats: BotServiceChats
   broadcast(method: string, params: unknown): void
   hostName?: string
@@ -175,7 +175,7 @@ export class BotService {
     this.store.checkNew(input)
     let path: string
     if (input.homeFolderId) {
-      const found = this.options.workspaces.workspacePath(input.homeFolderId)
+      const found = this.options.folders.folderPath(input.homeFolderId)
       if (!found) throw new Error('That workspace does not exist on this host')
       path = found
     } else if (input.homePath) {
@@ -189,8 +189,8 @@ export class BotService {
       }
       mkdirSync(path, { recursive: true })
     }
-    const workspace = input.homeFolderId ? { id: input.homeFolderId } : await this.options.workspaces.workspaceForFolder(path)
-    const bot = this.store.add(input, workspace.id)
+    const folder = input.homeFolderId ? { id: input.homeFolderId } : await this.options.folders.folderAtPath(path)
+    const bot = this.store.add(input, folder.id)
     try {
       writeBotHome(path, bot)
     } catch (error) {
@@ -394,7 +394,7 @@ export class BotService {
   }
 
   private homePath(bot: Bot): string | null {
-    return this.options.workspaces.workspacePath(bot.homeFolderId)
+    return this.options.folders.folderPath(bot.homeFolderId)
   }
 
   private madeByZomfy(path: string): boolean {

@@ -72,23 +72,23 @@ async function requireContext(cwd: string, project: Pick<Project, 'hostingAccoun
   return { ctx, provider }
 }
 
-export function registerHostingHandlers({ handle, workspaces, workspaceRoot, terminals }: HandlerContext): void {
+export function registerHostingHandlers({ handle, folders, folderRoot, terminals }: HandlerContext): void {
   async function project(projectId: string): Promise<Project> {
-    const found = (await workspaces.snapshot()).projects.find((p) => p.id === projectId)
+    const found = (await folders.snapshot()).projects.find((p) => p.id === projectId)
     if (!found) throw new Error(`Unknown project ${projectId}`)
     return found
   }
   /** The workspace's project, whose account its calls use; null for the floating workspace. */
-  function projectOf(workspaceId: string): Project | null {
+  function projectOf(folderId: string): Project | null {
     try {
-      return workspaces.requireWorkspace(workspaceId).project
+      return folders.requireFolder(folderId).project
     } catch {
       return null
     }
   }
 
   handle(HARNESS_METHODS.hostingReview, async (p) => {
-    const root = workspaceRoot(p.folderId)
+    const root = folderRoot(p.folderId)
     const branch = await currentBranch(root)
     const { availability, ctx, provider } = await hostingContext(root, projectOf(p.folderId))
     if (!ctx || !provider || !branch) return { availability, branch, review: null }
@@ -105,10 +105,10 @@ export function registerHostingHandlers({ handle, workspaces, workspaceRoot, ter
   handle(HARNESS_METHODS.hostingReviewSummaries, async () => {
     type Target = { folderId: string; path: string; branch: string }
     const byProject = new Map<string, { project: Project; targets: Target[] }>()
-    for (const { workspace, project } of workspaces.projectWorkspaces()) {
-      if (project.kind !== 'git' || !workspace.branch) continue
+    for (const { folder, project } of folders.projectFolders()) {
+      if (project.kind !== 'git' || !folder.branch) continue
       const entry = byProject.get(project.id) ?? { project, targets: [] }
-      entry.targets.push({ folderId: workspace.id, path: workspace.path, branch: workspace.branch })
+      entry.targets.push({ folderId: folder.id, path: folder.path, branch: folder.branch })
       byProject.set(project.id, entry)
     }
     const results = await Promise.all(
@@ -135,7 +135,7 @@ export function registerHostingHandlers({ handle, workspaces, workspaceRoot, ter
   })
 
   handle(HARNESS_METHODS.hostingChecks, async (p) => {
-    const root = workspaceRoot(p.folderId)
+    const root = folderRoot(p.folderId)
     const { ctx, provider } = await requireContext(root, projectOf(p.folderId))
     const list = await checks.get(`${root}#${p.number}`, () => provider.checks(ctx, p.number), p.force).catch((e) => {
       throw friendly(e)
@@ -144,12 +144,12 @@ export function registerHostingHandlers({ handle, workspaces, workspaceRoot, ter
   })
 
   handle(HARNESS_METHODS.hostingReviewComments, async (p) => {
-    const { ctx, provider } = await requireContext(workspaceRoot(p.folderId), projectOf(p.folderId))
+    const { ctx, provider } = await requireContext(folderRoot(p.folderId), projectOf(p.folderId))
     return { comments: await provider.comments(ctx, p.number).catch((e) => Promise.reject(friendly(e))) }
   })
 
   handle(HARNESS_METHODS.hostingReviewFiles, async (p) => {
-    const root = workspaceRoot(p.folderId)
+    const root = folderRoot(p.folderId)
     const { ctx, provider } = await requireContext(root, projectOf(p.folderId))
     const result = await provider.reviewFiles(ctx, p.number).catch((e) => Promise.reject(friendly(e)))
     const { base, head } = await reviewDiffRevisions(root, ctx.remote, provider, p.number, result)
@@ -157,15 +157,15 @@ export function registerHostingHandlers({ handle, workspaces, workspaceRoot, ter
   })
 
   handle(HARNESS_METHODS.hostingCreateDefaults, async (p) => {
-    const root = workspaceRoot(p.folderId)
-    const { workspace, project } = workspaces.requireWorkspace(p.folderId)
+    const root = folderRoot(p.folderId)
+    const { folder, project } = folders.requireFolder(p.folderId)
     const { ctx } = await requireContext(root, project)
-    const branch = (await currentBranch(root)) ?? workspace.branch ?? ''
-    return createReviewDefaults(root, ctx.remote, branch, await workspaces.baseRefOf(project))
+    const branch = (await currentBranch(root)) ?? folder.branch ?? ''
+    return createReviewDefaults(root, ctx.remote, branch, await folders.baseRefOf(project))
   })
 
   handle(HARNESS_METHODS.hostingCreateReview, async (p) => {
-    const root = workspaceRoot(p.folderId)
+    const root = folderRoot(p.folderId)
     const branch = await currentBranch(root)
     if (!branch) throw new Error('Check out a branch before creating a review')
     if (!p.title.trim()) throw new Error('A title is required')
@@ -227,10 +227,10 @@ export function registerHostingHandlers({ handle, workspaces, workspaceRoot, ter
     const tool = p.provider === 'github' ? 'gh' : 'glab'
     const exe = Bun.which(tool)
     if (!exe) throw new Error(installHint(tool))
-    const workspaceId = p.folderId ?? (await workspaces.snapshot()).floatingFolderId
+    const folderId = p.folderId ?? (await folders.snapshot()).floatingFolderId
     return terminals.create({
-      folderId: workspaceId,
-      cwd: workspaceRoot(workspaceId),
+      folderId,
+      cwd: folderRoot(folderId),
       cols: 120,
       rows: 30,
       program: { argv: loginArgv(p.provider, host, exe), title: p.provider === 'github' ? 'Sign in to GitHub' : 'Sign in to GitLab' }

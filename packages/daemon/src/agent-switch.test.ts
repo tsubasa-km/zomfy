@@ -52,7 +52,7 @@ function chat(fields: Partial<SessionRecord> = {}, transcript: acp.SessionUpdate
     },
     autoResume: { disable: () => seen.autoResumeOff++ },
     emit: async (_id: string, update: acp.SessionUpdate) => void transcript.push(update),
-    workspaceRoot: () => session.cwd,
+    folderRoot: () => session.cwd,
     moveSession: async () => {
       throw new Error('not here')
     }

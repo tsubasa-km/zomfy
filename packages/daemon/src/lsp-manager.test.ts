@@ -39,7 +39,7 @@ function setup(overrides: Partial<LspManagerOptions> & { flags?: string[]; spec?
   const waiters: (() => void)[] = []
   const { flags = [], spec = FAKE, ...options } = overrides
   const manager = new LanguageServerManager({
-    workspaceRoot: (id) => {
+    folderRoot: (id) => {
       if (id !== WS) throw new Error(`Unknown workspace ${id}`)
       return root
     },

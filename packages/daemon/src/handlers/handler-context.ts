@@ -16,7 +16,7 @@ import type { StepOptions } from "../claude-turn.ts";
 import type { AcpAgentSessions } from "../acp-agent-sessions.ts";
 import type { SessionRegistry } from "../session-registry.ts";
 import type { TerminalManager } from "../terminal-manager.ts";
-import type { WorkspaceManager } from "../workspace-manager.ts";
+import type { ProjectRegistry } from "../project-registry";
 import type { ManagerRoute } from "../manager-mcp-server.ts";
 import type { CliConversations } from "../cli-conversations.ts";
 import type { AskEveryClient } from "../ask-every-client.ts";
@@ -41,7 +41,7 @@ export type Handle = <M extends HarnessMethod>(
 /** What every area's `_harness/*` handlers get; each area registers from its own file. */
 export interface HandlerContext {
   handle: Handle;
-  workspaces: WorkspaceManager;
+  folders: ProjectRegistry;
   sessions: SessionRegistry;
   terminals: TerminalManager;
   /** Running agent turns by session id. */
@@ -71,7 +71,7 @@ export interface HandlerContext {
   /** Runs one turn no client asked for (automations); permission asks go to an open window. */
   runTurn(sessionId: string, text: string): Promise<acp.StopReason>;
   /** The workspace's directory on this host; throws for unknown ids. */
-  workspaceRoot(workspaceId: string): string;
+  folderRoot(folderId: string): string;
   /** Sessions whose permission asks are answered "allow" without a window (a comparison's runs). */
   autoApprove: Set<string>;
   /** Chats whose conversation a `claude` terminal runs ("Continue in Terminal"); their turns wait for it to exit. */
