@@ -379,7 +379,7 @@ export const MANAGER_TOOLS = [
         },
         nodes: {
           type: 'array',
-          description: 'Steps: { id, kind, label, config? } with config fields such as prompt, command, question, result.',
+          description: "Steps: { id, kind, label, config? } with config fields such as prompt, command, question, result, and folder: where an agent, review or check step runs ('run-worktree', the default: a worktree made for the run; 'main': the project's main checkout).",
           items: { type: 'object' }
         },
         edges: {

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { folderSizes, folderState, migrateFolderRecord } from './folder-record-migration.ts'
+import { folderRuns, folderSizes, folderState, folderWorkflows, migrateFolderRecord } from './folder-record-migration.ts'
 
 test('state.json: workspaces become folders, a parent folder keeps its id under the new name', () => {
   const state = { projects: [], workspaces: [{ id: 'a' }, { id: 'b', parentWorkspaceId: 'a' }], floatingCwd: '' }
@@ -34,4 +34,19 @@ test('the files are rewritten once, their old form kept beside them; a second st
   } finally {
     await rm(home, { recursive: true, force: true })
   }
+})
+
+test('workflows.json: each step names its folder setting folder; workflows without one are kept as they are', () => {
+  const plain = { id: 'w2', nodes: [{ id: 'n', kind: 'agent', config: { prompt: 'x' } }] }
+  const stored = { p: [{ id: 'w1', nodes: [{ id: 'a', kind: 'agent', config: { prompt: 'x', workspace: 'main' } }, { id: 's', kind: 'start' }] }, plain] }
+  const next = folderWorkflows(stored)!
+  expect(next.p).toEqual([{ id: 'w1', nodes: [{ id: 'a', kind: 'agent', config: { prompt: 'x', folder: 'main' } }, { id: 's', kind: 'start' }] }, plain])
+  expect((next.p as unknown[])[1]).toBe(plain)
+  expect(folderWorkflows(next)).toBeNull()
+})
+
+test('workflow-runs.json: a run names its folder folderId, and its copy of the workflow is renamed too', () => {
+  const runs = [{ id: 'r', workspaceId: 'w', workflow: { id: 'w1', nodes: [{ id: 'a', config: { workspace: 'run-worktree' } }] } }]
+  expect(folderRuns(runs)).toEqual([{ id: 'r', folderId: 'w', workflow: { id: 'w1', nodes: [{ id: 'a', config: { folder: 'run-worktree' } }] } }])
+  expect(folderRuns(folderRuns(runs)!)).toBeNull()
 })

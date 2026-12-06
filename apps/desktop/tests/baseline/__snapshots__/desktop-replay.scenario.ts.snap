@@ -11240,6 +11240,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     {
       "createdAt": 1767258000000,
       "currentNodeId": "n1",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "projectId": "p1",
@@ -11274,7 +11275,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -11860,6 +11860,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     {
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "projectId": "p1",
@@ -11904,7 +11905,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -12497,6 +12497,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     {
       "createdAt": 1767258000000,
       "currentNodeId": "n1",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "projectId": "p1",
@@ -12531,7 +12532,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -13118,6 +13118,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -13163,7 +13164,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -13789,6 +13789,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -13834,7 +13835,6 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -14462,6 +14462,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -14507,7 +14508,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -15118,6 +15118,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -15163,7 +15164,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -15766,6 +15766,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -15811,7 +15812,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -16414,6 +16414,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -16459,7 +16460,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -17077,6 +17077,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -17122,7 +17123,6 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }

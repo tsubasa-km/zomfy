@@ -124,7 +124,7 @@ test('a run the daemon restarted under is interrupted and resumable', async () =
     task: 't',
     status: 'running',
     currentNodeId: 'dev',
-    workspaceId: 'main',
+    folderId: 'main',
     rounds: {},
     sessionsByNode: {},
     steps: [{ id: 's', nodeId: 'dev', label: 'Developer', startedAt: 1, endedAt: null, outcome: null, summary: '', sessionIds: [] }],
