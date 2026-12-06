@@ -116,24 +116,24 @@ interface Setup {
   home: string
   root: string
   broadcasts: Array<{ method: string; params: unknown }>
-  workspaces: Map<string, string>
+  folders: Map<string, string>
 }
 
-function makeService(options: { home?: string; root?: string; chats?: FakeChats; workspaces?: Map<string, string>; hub?: FakeHub; asks?: BotServiceOptions['asks'] } = {}): Setup {
+function makeService(options: { home?: string; root?: string; chats?: FakeChats; folders?: Map<string, string>; hub?: FakeHub; asks?: BotServiceOptions['asks'] } = {}): Setup {
   const home = options.home ?? tempDir()
   const root = options.root ?? join(tempDir(), 'bots')
   const chats = options.chats ?? new FakeChats()
-  const workspaces = options.workspaces ?? new Map<string, string>()
+  const folders = options.folders ?? new Map<string, string>()
   const broadcasts: Setup['broadcasts'] = []
   const service = new BotService({
     home,
     botsRoot: root,
-    workspaces: {
-      workspacePath: (id) => workspaces.get(id) ?? null,
-      workspaceForFolder: async (path) => {
-        for (const [id, p] of workspaces) if (p === path) return { id }
-        const id = `w-${workspaces.size + 1}`
-        workspaces.set(id, path)
+    folders: {
+      folderPath: (id) => folders.get(id) ?? null,
+      folderAtPath: async (path) => {
+        for (const [id, p] of folders) if (p === path) return { id }
+        const id = `w-${folders.size + 1}`
+        folders.set(id, path)
         return { id }
       }
     },
@@ -144,7 +144,7 @@ function makeService(options: { home?: string; root?: string; chats?: FakeChats;
     ...(options.asks ? { asks: options.asks } : {})
   })
   cleanups.push(() => service.stop())
-  return { service, chats, home, root, broadcasts, workspaces }
+  return { service, chats, home, root, broadcasts, folders: folders }
 }
 
 const reviewer: BotInput = { name: 'Reviewer', handle: 'reviewer', agent: 'claude', owner: { discord: 'u-owner' } }
@@ -180,7 +180,7 @@ describe('the master bot', () => {
     expect(bot).toMatchObject({ name: 'Zomfy', handle: 'zomfy', agent: 'claude', model: null, permissionMode: 'default', manager: true, isDefault: true })
     expect(s.service.list()).toHaveLength(1)
     const home = join(s.root, 'zomfy')
-    expect(s.workspaces.get(bot!.homeWorkspaceId)).toBe(home)
+    expect(s.folders.get(bot!.homeFolderId)).toBe(home)
     const rules = readFileSync(join(home, 'AGENTS.md'), 'utf8')
     expect(rules).toContain("The person's manager across their projects")
     expect(rules).toContain('## Manager')
@@ -195,7 +195,7 @@ describe('the master bot', () => {
     s.service.remove(bot.id, false)
     expect(await s.service.seedMasterBot()).toBeNull()
     // A new daemon on the same home remembers it too.
-    const again = makeService({ home: s.home, root: s.root, workspaces: s.workspaces })
+    const again = makeService({ home: s.home, root: s.root, folders: s.folders })
     expect(await again.service.seedMasterBot()).toBeNull()
     expect(again.service.list()).toHaveLength(0)
   })
@@ -244,7 +244,7 @@ describe('bot records and homes', () => {
     const s = makeService()
     const bot = await s.service.create(reviewer)
     const home = join(s.root, 'reviewer')
-    expect(s.workspaces.get(bot.homeWorkspaceId)).toBe(home)
+    expect(s.folders.get(bot.homeFolderId)).toBe(home)
     expect(bot.permissionMode).toBe('default')
     expect(readFileSync(join(home, 'SOUL.md'), 'utf8')).toBe('# Reviewer\n\nDescribe Reviewer here: what it is for, how it talks, and what it must never do.\n')
     expect(readFileSync(join(home, 'MEMORY.md'), 'utf8')).toContain('One line per fact, newest first.')
@@ -544,12 +544,12 @@ describe('the outbox and restarts', () => {
       reviewNotes: [],
       idempotencyKey: 's-9:t-9'
     })
-    const second = makeService({ home: first.home, root: first.root, workspaces: first.workspaces })
+    const second = makeService({ home: first.home, root: first.root, folders: first.folders })
     await online(second, hub, 2)
     await eventually(() => hub.eventsOf('reply').length === 1, 'queued reply')
     expect(new Outbox(outboxDir(first.home)).pending()).toEqual([])
     second.service.stop()
-    const third = makeService({ home: first.home, root: first.root, workspaces: first.workspaces })
+    const third = makeService({ home: first.home, root: first.root, folders: first.folders })
     await online(third, hub, 3)
     await Bun.sleep(50)
     expect(hub.eventsOf('reply')).toHaveLength(1)
@@ -566,7 +566,7 @@ describe('the outbox and restarts', () => {
     hub.push(start)
     await eventually(() => hub.eventsOf('turn-started').length === 1, 'turn-started')
     first.service.stop()
-    const second = makeService({ home: first.home, root: first.root, workspaces: first.workspaces, chats: first.chats })
+    const second = makeService({ home: first.home, root: first.root, folders: first.folders, chats: first.chats })
     await online(second, hub, 2)
     await eventually(() => hub.eventsOf('reply').length === 1, 'interrupted reply')
     expect(hub.eventsOf('reply')[0]).toMatchObject({ outcome: 'interrupted', turnId: hub.eventsOf('turn-started')[0]!.turnId })
@@ -613,7 +613,7 @@ describe('the connector from settings', () => {
     await first.service.create(reviewer)
     await online(first, hub)
     first.service.stop()
-    const second = makeService({ home: first.home, root: first.root, workspaces: first.workspaces })
+    const second = makeService({ home: first.home, root: first.root, folders: first.folders })
     second.service.start()
     await eventually(() => hub.connections === 2 && hub.hellos.length === 2, 'second link')
   })
@@ -910,7 +910,7 @@ function fakeAutomations(automations: Automation[]) {
         trigger: 'event',
         scheduledFor: Date.now(),
         status: 'dispatched',
-        workspaceId: automation.workspaceId,
+        folderId: automation.folderId,
         sessionId: null,
         error: null,
         startedAt: Date.now(),
@@ -934,7 +934,7 @@ function botAutomation(bot: Bot, extra: Partial<Automation>): Automation {
     effort: null,
     permissionMode: 'default',
     trigger: { kind: 'github-event', kinds: ['issue_opened'], places: ['github:1:acme/app'] },
-    workspaceId: bot.homeWorkspaceId,
+    folderId: bot.homeFolderId,
     reuseSession: false,
     enabled: true,
     nextRunAt: null,

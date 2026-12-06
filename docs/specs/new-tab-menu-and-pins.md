@@ -3,7 +3,7 @@ type: Spec
 title: Adding a tab — the "+" quick pick, pins in the header row, new threads and terminals in the pane's project
 description: The tab strip's "+" opens the quick pick of what the pane can open; any leaf can be pinned as a button in the pane's header row; everything the "+" and the pins open opens as a tab of this pane, for the pane's project at the tools' folder, a terminal on the picked host in the project's folder there.
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [desktop, tabs, terminal, chat, panes]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
 sources:

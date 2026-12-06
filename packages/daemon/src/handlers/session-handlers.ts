@@ -33,12 +33,12 @@ function cliOptions(options: SessionRecord["options"]): string[] {
 }
 
 export function registerSessionHandlers(ctx: HandlerContext): void {
-  const { handle, sessions, pendingTurns, acpAgents, autoResume, emit, workspaceRoot, moveSession } = ctx;
+  const { handle, sessions, pendingTurns, acpAgents, autoResume, emit, folderRoot, moveSession } = ctx;
   handle(HARNESS_METHODS.sessionsList, async () => sessions.list());
   handle(HARNESS_METHODS.sessionMove, (p) => moveSession(p));
   handle(HARNESS_METHODS.sessionContinueInTerminal, async (p) => {
     const record = sessions.get(p.sessionId);
-    if (!record?.workspaceId) throw new Error("This thread has no folder to open a terminal in.");
+    if (!record?.folderId) throw new Error("This thread has no folder to open a terminal in.");
     if (record.agent && record.agent !== "claude") throw new Error("Only Claude threads continue in a terminal.");
     if (pendingTurns.has(record.id) || record.status === "working") throw new Error("Wait for the thread's turn to end, or stop it, first.");
     if (!record.claudeSessionId) throw new Error("The thread has no conversation to continue yet: send it a message first.");
@@ -55,7 +55,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       // Started as the terminal's program, with the env the chat's turns get (a config dir, say), so
       // it opens the same conversation under the same account; the tab keeps its output after exit.
       const info = await ctx.terminals.create({
-        workspaceId: record.workspaceId,
+        folderId: record.folderId,
         cwd: record.cwd,
         cols: 120,
         rows: 30,
@@ -79,11 +79,11 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
   // docs/specs/claude-sign-in.md: the CLI's own login, under the account the chat's turns use.
   handle(HARNESS_METHODS.sessionClaudeSignIn, async (p) => {
     const record = sessions.get(p.sessionId);
-    if (!record?.workspaceId) throw new Error("This thread has no folder to open a terminal in.");
+    if (!record?.folderId) throw new Error("This thread has no folder to open a terminal in.");
     const exe = await resolveClaudeExecutable();
     if (!exe) throw new Error("Claude Code was not found on this host. Install it (npm i -g @anthropic-ai/claude-code), then sign in.");
     return ctx.terminals.create({
-      workspaceId: record.workspaceId,
+      folderId: record.folderId,
       cwd: record.cwd,
       cols: 120,
       rows: 30,
@@ -103,12 +103,12 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const parentId = requested && !p.role ? (sessions.parentFor(requested) ?? requested) : undefined;
     // MCP servers for this chat alone (docs/specs/relay-settings.md); only Claude chats take them.
     const connectors = !p.agent || p.agent === "claude" ? connectorPresets(p.connectors) : undefined;
-    const cwd = workspaceRoot(p.workspaceId);
+    const cwd = folderRoot(p.folderId);
     const agent = p.agent ?? "claude";
     let project = null;
     if (!requested && !p.role && !connectors) {
       // Scratch and floating workspaces have no project settings.
-      try { project = ctx.workspaces.requireWorkspace(p.workspaceId).project; } catch {}
+      try { project = ctx.folders.requireFolder(p.folderId).project; } catch {}
     }
     const initial = agent === "claude" || agent === "codex" ? initialThreadOptions(project, agent, p.threadOptions) : undefined;
     const permissionMode = p.permissionMode && PERMISSION_MODES.has(p.permissionMode) ? p.permissionMode : DEFAULT_SESSION_OPTIONS.permissionMode;
@@ -118,7 +118,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null) ? initial : undefined;
     const record = sessions.create({
       ...(connectors ? { connectors } : {}),
-      workspaceId: p.workspaceId,
+      folderId: p.folderId,
       cwd,
       ...(parentId ? { parentId } : {}),
       ...(p.agent && p.agent !== "claude" ? { agent: p.agent } : {}),
@@ -198,7 +198,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const session = requireSession(p.sessionId);
     if (!isChatAgentId(p.agent)) throw new Error(`Unknown agent ${String(p.agent)}`);
     const to = p.agent;
-    if (to === (session.agent ?? "claude")) return publicInfo(session);
+    if (to === session.agent) return publicInfo(session);
     // The agent taking over is handed another agent's conversation.
     refuseUnattended(to, "a thread another agent has worked in");
     const refuseBusy = () => {
@@ -220,7 +220,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     // a second change asked for meanwhile sees this one done.
     if (requireSession(session.id) !== session) throw new Error(`Unknown session ${session.id}`);
     refuseBusy();
-    const from: ChatAgentId = session.agent ?? "claude";
+    const from: ChatAgentId = session.agent;
     if (to === from) return publicInfo(session);
     const resumes = to === "claude" ? session.claudeSessionId !== null : !!session.agentSessionIds?.[to];
     const answered = answeredBefore(transcript, from, to);
@@ -230,12 +230,12 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     // A resume scheduled for the old agent's usage limit is not the new agent's to run.
     autoResume.disable(session.id);
     sessions.update(session.id, {
-      agent: to === "claude" ? undefined : to,
+      agent: to,
       // An external agent reports its own options once its session opens; Claude chats have none of these.
       agentState: to === "claude" ? undefined : emptyAgentState(),
       handoffContext,
       promptSuggestion: null,
-      // A chat an older daemon named after its agent would now carry the wrong one.
+      // A saved chat still named after its agent would now carry the wrong one.
       ...(session.title === chatAgentLabel(from) ? { title: NEW_CHAT_TITLE } : {}),
       // Claude keeps the options it had in this chat; where it never answered, it starts on the defaults.
       ...(to === "claude" && !answered
@@ -254,9 +254,9 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     return publicInfo(session);
   });
 
-  handle(HARNESS_METHODS.sessionCatalog, async (p) => chatCatalog(workspaceRoot(p.workspaceId), p.refresh));
+  handle(HARNESS_METHODS.sessionCatalog, async (p) => chatCatalog(folderRoot(p.folderId), p.refresh));
 
-  handle(HARNESS_METHODS.sessionMentionFiles, async (p) => mentionFiles(workspaceRoot(p.workspaceId)));
+  handle(HARNESS_METHODS.sessionMentionFiles, async (p) => mentionFiles(folderRoot(p.folderId)));
 
   handle(HARNESS_METHODS.sessionFork, async (p) => {
     const source = requireSession(p.sessionId);
@@ -273,7 +273,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     if (!claudeSessionId && awaitsImportHandoff(source, transcript)) {
       const copied = p.fromMessageId ? throughExchange(transcript, p.fromMessageId) : transcript;
       const fork = sessions.create({
-        workspaceId: source.workspaceId,
+        folderId: source.folderId,
         cwd: source.cwd,
         title: `${source.title} (fork)`,
         claudeSessionId: null,
@@ -285,7 +285,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       return publicInfo(fork);
     }
     const fork = sessions.create({
-      workspaceId: source.workspaceId,
+      folderId: source.folderId,
       cwd: source.cwd,
       title: `${source.title} (fork)`,
       claudeSessionId,

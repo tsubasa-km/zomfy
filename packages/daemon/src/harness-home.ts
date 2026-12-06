@@ -2,16 +2,14 @@ import { cpSync, existsSync, lstatSync, readFileSync, renameSync, rmSync, symlin
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 
-/** The legacy spelling of env vars, ACP_HARNESS_*: still read when the ZOMFY_* one is unset. */
-const LEGACY_ENV_PREFIX = 'ACP_HARNESS_' // legacy
 /** The home folder older builds used, migrated to `.zomfy` on first start. */
 export const LEGACY_HOME_NAME = '.acp-harness' // legacy
 /** Left in a legacy home that could only be copied, so it is never migrated twice. */
 export const LEGACY_MOVED_MARKER = 'MOVED-TO-ZOMFY.txt' // legacy home marker
 
-/** `ZOMFY_<name>`, else the variable's legacy `ACP_HARNESS_<name>` spelling. */
+/** `ZOMFY_<name>`, when it is set and not empty. */
 export function envVar(name: string, env: Record<string, string | undefined> = process.env): string | undefined {
-  return env[`ZOMFY_${name}`] || env[`${LEGACY_ENV_PREFIX}${name}`] || undefined
+  return env[`ZOMFY_${name}`] || undefined
 }
 
 export type HomeMigration =
@@ -156,10 +154,10 @@ export const HARNESS_HOME = resolveHarnessHome(process.env, homedir(), { log: (m
  * Same shape as Orca's default `~/orca/workspaces/<repo>/<name>`. New worktrees go here; existing
  * ones keep the paths their workspace records hold, under the legacy `~/acp-harness` included.
  */
-export const WORKSPACE_ROOT = envVar('HOME') ? join(envVar('HOME')!, 'workspaces') : join(homedir(), 'zomfy', 'workspaces')
+export const FOLDER_ROOT = envVar('HOME') ? join(envVar('HOME')!, 'workspaces') : join(homedir(), 'zomfy', 'workspaces')
 
 /** Orca's `~/orca`: clones land here, beside the workspaces. */
-export const CLONE_ROOT = dirname(WORKSPACE_ROOT)
+export const CLONE_ROOT = dirname(FOLDER_ROOT)
 
 /** Orca's `~/orca/projects`, where "Create new project" puts new repositories. */
 export const PROJECTS_ROOT = join(CLONE_ROOT, 'projects')

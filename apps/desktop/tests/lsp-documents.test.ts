@@ -66,7 +66,7 @@ let openResult: (params: any) => LspOpenResult = () => ({ languageId: 'typescrip
 let requestResult: (params: any) => unknown = () => ({ result: null })
 let reachable = true
 
-const state = { editorTabs: [] as { id: string; kind: string; workspaceId: string; path: string; dirty?: boolean }[], hosts: { local: { connection: { kind: 'connected' } } } as Record<string, { connection: { kind: string } }> }
+const state = { editorTabs: [] as { id: string; kind: string; folderId: string; path: string; dirty?: boolean }[], hosts: { local: { connection: { kind: 'connected' } } } as Record<string, { connection: { kind: string } }> }
 const stateListeners = new Set<() => void>()
 function setState(change: () => void): void {
   change()
@@ -89,7 +89,7 @@ mock.module('@/daemon-connection', () => ({
 mock.module('@/session-store', () => ({
   LOCAL_HOST: 'local',
   getState: () => state,
-  findWorkspace: (id: string) => (id === 'remote-ws' ? { hostId: 'ssh:box' } : { hostId: 'local' }),
+  findFolder: (id: string) => (id === 'remote-ws' ? { hostId: 'ssh:box' } : { hostId: 'local' }),
   hostLabel: (id: string) => id,
   whenState: (test: (s: typeof state) => boolean) =>
     new Promise<boolean>((resolve) => {
@@ -135,13 +135,13 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 const sent = (kind: 'notify' | 'request', method?: string) => calls.filter((c) => c.method === `_harness/lsp/${kind}` && (!method || c.params.method === method))
 const event = (body: Record<string, unknown>, hostId = 'local') => dispatchLspEvent(hostId, { clientId: LSP_CLIENT_ID, ...body } as LspEvent)
 
-async function openFile(text = 'let a = 1', info = sessionInfo(), workspaceId = 'ws', path = `src/file${counter}.ts`) {
+async function openFile(text = 'let a = 1', info = sessionInfo(), folderId = 'ws', path = `src/file${counter}.ts`) {
   openResult = () => ({ languageId: 'typescript', sessions: [info], failed: [], missing: [] })
-  const model = new FakeModel(fakeMonaco.Uri.parse(`file:///__harness/${workspaceId}/${path}`), text)
-  state.editorTabs.push({ id: `tab-${path}`, kind: 'file', workspaceId, path })
-  trackDocument(model as never, { workspaceId, path })
+  const model = new FakeModel(fakeMonaco.Uri.parse(`file:///__harness/${folderId}/${path}`), text)
+  state.editorTabs.push({ id: `tab-${path}`, kind: 'file', folderId: folderId, path })
+  trackDocument(model as never, { folderId, path })
   await settle()
-  return { model, info, path, uri: `file:///__harness/${workspaceId}/${path}`, doc: documentOf(model as never)! }
+  return { model, info, path, uri: `file:///__harness/${folderId}/${path}`, doc: documentOf(model as never)! }
 }
 
 beforeEach(() => {
@@ -159,7 +159,7 @@ describe('document sync', () => {
     const { info, uri } = await openFile('const x = 1', sessionInfo(), 'remote-ws', 'src/remote.ts')
     const open = calls.find((c) => c.method === '_harness/lsp/open')!
     expect(open.hostId).toBe('ssh:box')
-    expect(open.params).toEqual({ clientId: LSP_CLIENT_ID, workspaceId: 'remote-ws', path: 'src/remote.ts', languageId: 'typescript' })
+    expect(open.params).toEqual({ clientId: LSP_CLIENT_ID, folderId: 'remote-ws', path: 'src/remote.ts', languageId: 'typescript' })
     const [didOpen] = sent('notify')
     expect(didOpen!.hostId).toBe('ssh:box')
     expect(didOpen!.params).toEqual({
@@ -300,7 +300,7 @@ describe('servers coming and going', () => {
     const hint = { serverId: 'rust', name: 'rust-analyzer', command: 'rust-analyzer', install: 'rustup component add rust-analyzer' }
     for (const path of ['a.rs', 'b.rs']) {
       openResult = () => ({ languageId: 'rust', sessions: [], failed: [], missing: [hint] })
-      trackDocument(new FakeModel(fakeMonaco.Uri.parse(`file:///__harness/ws/${path}`), '', 'rust') as never, { workspaceId: 'ws', path })
+      trackDocument(new FakeModel(fakeMonaco.Uri.parse(`file:///__harness/ws/${path}`), '', 'rust') as never, { folderId: 'ws', path })
       await settle()
     }
     expect(toasts).toEqual([
@@ -323,7 +323,7 @@ describe('servers coming and going', () => {
   test('an unreachable host is quiet, and its documents open once it is back', async () => {
     reachable = false
     const model = new FakeModel(fakeMonaco.Uri.parse('file:///__harness/ws/src/late.ts'), 'late')
-    trackDocument(model as never, { workspaceId: 'ws', path: 'src/late.ts' })
+    trackDocument(model as never, { folderId: 'ws', path: 'src/late.ts' })
     await settle()
     expect(calls).toEqual([])
     expect(toasts).toEqual([])

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-07
+* **Update**: [Project panes](specs/project-panes.md) and [project drag to panes](specs/project-drag-to-panes.md): a pane is its project's workplace, so changing its project swaps all its tabs; a split that makes a new pane takes the focus. Done.
+* **Update**: the [thread place plan](refactor/plan/thread-place.md) and the [Workspace rename table](refactor/plan/workspace-rename.md) are done: the folder record is Folder everywhere, TP1–TP3 are at 0 and run at `error`, and the daemon no longer reads the `ACP_HARNESS_*` variables or `acp-harness.yaml`.
+
 ## 2026-12-05
 * **Update**: [Project panes](specs/project-panes.md), [pane sidebars](specs/pane-sidebars.md), [new tab menu and pins](specs/new-tab-menu-and-pins.md), [open in new window](specs/open-in-new-window.md) and the [project panes plan](refactor/plan/project-panes.md) agreed with the decision's follow-up decisions (the tools act on the folder of the project's thread last in front; no shortcuts slot); [R12](refactor/rules.md) accepted and in `bun run arch:check`.
 * **Creation**: [Project panes](specs/project-panes.md), draft, replacing [panes-as-workspaces](specs/panes-as-workspaces.md) once built; [pane sidebars](specs/pane-sidebars.md), [new tab menu and pins](specs/new-tab-menu-and-pins.md) and [open in new window](specs/open-in-new-window.md) rewritten as drafts for project panes.
@@ -116,3 +120,5 @@
 * **Creation**: [A new untitled file from the "+" menu, saved where the person picks](specs/new-untitled-file.md), done: "+" › File opens Untitled-N; Ctrl+S saves through the system dialog on this computer or Zomfy's path dialog elsewhere and turns the tab into the file's; closing one with text asks Save / Don't Save / Cancel; its text is kept across a restart.
 * **Creation**: [Test suite audit: time, flakiness and overlap](research/test-suite-audit.md), draft: the daemon's slow files and flaky tests measured and their causes fixed, `bun run test:fast` added in `packages/daemon` (CI unchanged), duplicate and implementation-detail tests listed as candidates.
 * **Creation**: [A turn's reply comes after the turn's last update](specs/turn-reply-after-its-updates.md), done: the daemon answers `session/prompt` only once every update the turn emitted has been recorded and sent; the protocol-stream baseline's prompt replies move after their turn's last chunk.
+* **Creation**: [A split area opens a project](specs/project-panes.md), done: every pane opens a project with its header row, pins, commands and sidebar; tabs of any project, marked; one New thread tab per pane; pane windows with their own panes; the floating panel one pane; the desktop checks D1–D12 wait for the release
+* **Change**: [Drag a project onto a split area](specs/project-drag-to-panes.md), done: a project card dropped on a pane's middle or tab row switches the pane to it as the header menu does; on an edge a new split opens it (asked by the person 2026-12-07)

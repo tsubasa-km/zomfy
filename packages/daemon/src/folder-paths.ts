@@ -61,17 +61,17 @@ export function folderAfterMove(folder: string, from: string, to: string): strin
 }
 
 /**
- * The workspace that owns a folder: the one whose folder it is, else the deepest whose folder holds
+ * The folder record that owns a folder: the one whose folder it is, else the deepest whose folder holds
  * it (a worktree nested in its project's folder owns its own files).
  */
-export function owningWorkspace<W extends { path: string }>(folder: string, workspaces: readonly W[]): W | null {
-  let best: { workspace: W; depth: number } | null = null
-  for (const workspace of workspaces) {
-    const below = folderBelow(folder, workspace.path)
+export function owningFolder<W extends { path: string }>(folder: string, folders: readonly W[]): W | null {
+  let best: { owner: W; depth: number } | null = null
+  for (const candidate of folders) {
+    const below = folderBelow(folder, candidate.path)
     if (below === null) continue
-    if (below === '') return workspace
-    const depth = plainFolder(workspace.path).length
-    if (!best || depth > best.depth) best = { workspace, depth }
+    if (below === '') return candidate
+    const depth = plainFolder(candidate.path).length
+    if (!best || depth > best.depth) best = { owner: candidate, depth }
   }
-  return best?.workspace ?? null
+  return best?.owner ?? null
 }

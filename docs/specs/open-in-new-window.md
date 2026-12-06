@@ -3,7 +3,7 @@ type: Spec
 title: Every window has project panes; drag a tab, a thread, a project or a pane out to open it in a new one
 description: "A pop-out window is the same as the main window: split project panes with header rows, its own saved layout, Zomfy's own title bar, tabs that move between windows; a tab, a thread row, a project card or a pane's header released outside the window opens a new window there."
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [desktop, windows, drag-and-drop, tabs, sidebar, panes]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
 sources:
@@ -47,6 +47,9 @@ forward with it in front instead.
 
 ## Moving between windows
 
+- **A new tab no window holds yet** (a terminal opened from a `+`, a thread an agent starts, a chat
+  opened from a notification) goes to the window the person is using, the focused one; with no Zomfy
+  window focused, to the main window (decided by the person 2026-12-06).
 - Dragging a tab onto another window drops it there as in its own window (into a pane, or into a new
   split at the edge).
 - Dragging a pane's header onto another window puts the pane there as a new split.

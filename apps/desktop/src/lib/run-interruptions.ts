@@ -67,7 +67,7 @@ export function noteRunChange(hostId: HostId, run: WorkflowRun): void {
 /** On connecting to a host: the runs it holds that were interrupted while no window watched. */
 export async function offerInterruptedRuns(hostId: HostId): Promise<void> {
   if (WINDOW_ROLE !== 'main') return
-  // An older daemon does not know the method; it simply offers nothing.
+  // A host that could not be asked offers nothing.
   const runs = await harnessRequest(HARNESS_METHODS.workflowRunsInterrupted, {}, hostId).catch(() => [])
   for (const run of runs.slice(0, 5)) {
     upsertWorkflowRun(hostId, run)

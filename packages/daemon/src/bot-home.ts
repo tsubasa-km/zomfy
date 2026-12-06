@@ -29,10 +29,10 @@ export const MEMORY_TEMPLATE = '# Memory\n\nOne line per fact, newest first. Lon
 const MANAGER_RULES = [
   '## Manager',
   '',
-  'You are the person’s manager across their projects. The `harness` tools let you see and drive the chats, workspaces and worktrees of every project on every host this Zomfy is linked to.',
+  'You are the person’s manager across their projects. The `harness` tools let you see and drive the chats, folders and worktrees of every project on every host this Zomfy is linked to.',
   '',
-  '- Look before you act: `list_hosts`, `list_workspaces` and `list_sessions` show what exists. Ids are exact; never guess them.',
-  '- Prefer an existing chat or workspace. Start a chat with `create_session`; make a workspace with `create_workspace` only when work needs its own branch.',
+  '- Look before you act: `list_hosts`, `list_projects` and `list_sessions` show what exists. Ids are exact; never guess them.',
+  '- Prefer an existing chat or folder. Start a chat with `create_session`; make a worktree with `create_worktree` only when work needs its own branch.',
   '- Code work goes to a worker chat in its own worktree, with a self-contained prompt: the area, the change, the constraints and how to check it.',
   '- After `send_prompt` or `create_*`, call `wait_for_session`, then read what the worker did with `read_session` before you report.',
   '- When a chat needs the person, `list_approvals` shows what it asks. Forward their decisions with `forward_to_person` rather than approving risky actions yourself.',

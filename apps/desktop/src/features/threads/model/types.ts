@@ -31,7 +31,7 @@ export type ThreadItem =
       title: string
       /** The tool call's input (an ExitPlanMode plan, a command). */
       input?: unknown
-      /** The tool asking, as the agent names it (absent from older daemons and other agents). */
+      /** The tool asking, as the agent names it (absent from agents that do not say). */
       toolName?: string
       options: acp.PermissionOption[]
       /** The picked option's id, EXPIRED_APPROVAL, or null while it waits. */
@@ -41,7 +41,7 @@ export type ThreadItem =
     }
 
 /** A thread as its daemon reports it, tagged with the host that runs it. */
-export interface ThreadRecord extends Omit<SessionInfo, 'workspaceId'> {
+export interface ThreadRecord extends Omit<SessionInfo, 'folderId'> {
   hostId: HostId
-  workspaceId: string
+  folderId: string
 }

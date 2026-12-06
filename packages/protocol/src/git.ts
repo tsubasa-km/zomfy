@@ -125,7 +125,7 @@ export interface GitRepository {
 }
 
 /** `repo` picks a repository below the workspace (a GitRepository path); without it, the workspace's own. */
-type Ws = { workspaceId: string; repo?: string }
+type Ws = { folderId: string; repo?: string }
 type Empty = Record<string, never>
 
 export const GIT_METHODS = {
@@ -151,7 +151,7 @@ export const GIT_METHODS = {
 
 export interface GitRequests {
   /** The workspace's repository and those in folders below it. */
-  [GIT_METHODS.gitRepositories]: { params: { workspaceId: string }; result: { repositories: GitRepository[] } }
+  [GIT_METHODS.gitRepositories]: { params: { folderId: string }; result: { repositories: GitRepository[] } }
   [GIT_METHODS.gitStatus]: { params: Ws; result: GitStatusResult }
   [GIT_METHODS.gitDiff]: { params: Ws & { path: string; staged: boolean; compare?: GitDiffCompare }; result: FileDiff }
   [GIT_METHODS.gitStage]: { params: Ws & { paths: string[] }; result: Empty }
@@ -174,6 +174,6 @@ export interface GitRequests {
   /** One-shot Claude call over the staged diff; rejects when cancelled. */
   [GIT_METHODS.gitGenerateCommitMessage]: { params: Ws; result: { message: string } }
   [GIT_METHODS.gitCancelCommitMessage]: { params: Ws; result: Empty }
-  /** The repository's local branches, most recently committed first (the `#` menu, docs/specs/mention-sigils.md); newer daemons only. */
+  /** The repository's local branches, most recently committed first (the `#` menu, docs/specs/mention-sigils.md). */
   [GIT_METHODS.gitLocalBranches]: { params: Ws; result: { branches: string[] } }
 }

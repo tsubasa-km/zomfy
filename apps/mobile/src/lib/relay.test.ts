@@ -26,7 +26,7 @@ const RELAY = 'https://relay.example.com'
 const RELAY_HOST = 'h_relayhost01'
 const random = testRandomBytes
 
-const harness: HarnessState = { host: { id: 'local', label: 'Desk', platform: 'win32' }, projects: [], workspaces: [], floatingWorkspaceId: 'float' }
+const harness: HarnessState = { host: { id: 'local', label: 'Desk', platform: 'win32' }, projects: [], folders: [], floatingFolderId: 'float', projectGroups: [] }
 
 describe('end-to-end channel', () => {
   const hostSecret = random(32)

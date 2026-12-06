@@ -28,7 +28,7 @@ function lineLabel(note: ReviewNote): string {
 
 function openNote(note: ReviewNote): void {
   openEditorTab({
-    workspaceId: note.workspaceId,
+    folderId: note.folderId,
     kind: 'diff',
     path: note.filePath,
     staged: note.staged,
@@ -37,8 +37,8 @@ function openNote(note: ReviewNote): void {
   })
 }
 
-export function ReviewNotesShelf({ workspaceId }: { workspaceId: string }) {
-  const notes = useReviewNotes(workspaceId)
+export function ReviewNotesShelf({ folderId: folderId }: { folderId: string }) {
+  const notes = useReviewNotes(folderId)
   const [expanded, setExpanded] = useState(true)
   const [copied, setCopied] = useState<string | null>(null)
   const handedOver = useRef<string[]>([])
@@ -71,14 +71,14 @@ export function ReviewNotesShelf({ workspaceId }: { workspaceId: string }) {
           <span className="text-[11px] leading-none text-muted-foreground tabular-nums">{notes.length}</span>
         </button>
         <SendToAgentMenu
-          workspaceId={workspaceId}
+          folderId={folderId}
           count={unsent.length}
           buildPrompt={() => {
-            const pending = getReviewNotes(workspaceId).filter((n) => !n.sentAt)
+            const pending = getReviewNotes(folderId).filter((n) => !n.sentAt)
             handedOver.current = pending.map((n) => n.id)
             return pending.length > 0 ? formatReviewNotes(pending) : null
           }}
-          onSent={() => markReviewNotesSent(workspaceId, handedOver.current)}
+          onSent={() => markReviewNotesSent(folderId, handedOver.current)}
         />
         <button type="button" className={ICON_BUTTON} aria-label={t('Copy all notes to clipboard')} title={t('Copy all notes')} onClick={() => copy('all', formatReviewNotes(notes))}>
           {copied === 'all' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
@@ -93,7 +93,7 @@ export function ReviewNotesShelf({ workspaceId }: { workspaceId: string }) {
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
               onSelect={() => {
-                if (window.confirm(t('Clear all {n} notes in this workspace?', { n: notes.length }))) clearReviewNotes(workspaceId)
+                if (window.confirm(t('Clear all {n} notes in this folder?', { n: notes.length }))) clearReviewNotes(folderId)
               }}
             >
               <Trash2 className="size-3.5" />
@@ -120,7 +120,7 @@ export function ReviewNotesShelf({ workspaceId }: { workspaceId: string }) {
                   className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/file:opacity-100 hover:text-destructive"
                   title={t('Clear notes in this file')}
                   aria-label={t('Clear notes in {file}', { file: filePath })}
-                  onClick={() => clearReviewNotes(workspaceId, filePath)}
+                  onClick={() => clearReviewNotes(folderId, filePath)}
                 >
                   <Trash2 className="size-3" />
                 </button>
@@ -147,7 +147,7 @@ export function ReviewNotesShelf({ workspaceId }: { workspaceId: string }) {
                       className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-destructive"
                       title={t('Delete note')}
                       aria-label={t('Delete note')}
-                      onClick={() => deleteReviewNote(workspaceId, note.id)}
+                      onClick={() => deleteReviewNote(folderId, note.id)}
                     >
                       <Trash className="size-3" />
                     </button>

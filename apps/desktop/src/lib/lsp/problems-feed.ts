@@ -19,7 +19,7 @@ function collect(): void {
     const severity = severityOf(marker.severity)
     const file = severity ? parseLspDocumentUri(marker.resource.toString()) : null
     if (!severity || !file) continue
-    const key = `${file.workspaceId}\0${file.path}`
+    const key = `${file.folderId}\0${file.path}`
     const entry = byFile.get(key) ?? { ...file, problems: [] }
     byFile.set(key, entry)
     const problem: Problem = {

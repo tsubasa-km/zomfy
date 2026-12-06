@@ -11,7 +11,7 @@ export interface ListeningPort {
   connectHost: string
   pid: number | null
   processName: string | null
-  workspaceId: string | null
+  folderId: string | null
   attribution: PortAttribution | null
 }
 
@@ -28,8 +28,8 @@ export const PORT_METHODS = {
 } as const
 
 export interface PortRequests {
-  /** `workspaceId` routes the request to that workspace's host; every listener on the host is returned. */
-  [PORT_METHODS.portsList]: { params: { workspaceId: string }; result: PortScanResult }
+  /** `folderId` routes the request to that workspace's host; every listener on the host is returned. */
+  [PORT_METHODS.portsList]: { params: { folderId: string }; result: PortScanResult }
   /** Only processes attributed to a workspace can be stopped. */
-  [PORT_METHODS.portsKill]: { params: { workspaceId: string; pid: number; port: number }; result: Record<string, never> }
+  [PORT_METHODS.portsKill]: { params: { folderId: string; pid: number; port: number }; result: Record<string, never> }
 }

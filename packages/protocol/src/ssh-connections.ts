@@ -49,7 +49,7 @@ export interface SshConnectionRequests {
   [SSH_CONNECTION_METHODS.sshConnectionDelete]: { params: { id: string }; result: SshConnection[] }
   /** Opens a terminal tab in the workspace that logs in to the connection. */
   [SSH_CONNECTION_METHODS.sshConnectionOpen]: {
-    params: { id: string; workspaceId: string; cols: number; rows: number }
+    params: { id: string; folderId: string; cols: number; rows: number }
     result: import('./terminals').TerminalInfo
   }
 }

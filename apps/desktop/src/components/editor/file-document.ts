@@ -32,11 +32,11 @@ export const MAX_EDITABLE_BYTES = 128 * 1024 * 1024
 const request: DocumentRequest = (method, params) => harnessRequest(method, params)
 
 export function readDocument(
-  workspaceId: string,
+  folderId: string,
   path: string,
   options: { encoding?: TextEncoding; onProgress?: (loadedBytes: number, totalBytes: number) => void; signal?: AbortSignal } = {}
 ): Promise<OpenedDocument> {
-  return readDocumentWith(request, workspaceId, path, { ...options, maxEditableBytes: MAX_EDITABLE_BYTES })
+  return readDocumentWith(request, folderId, path, { ...options, maxEditableBytes: MAX_EDITABLE_BYTES })
 }
 
 /**
@@ -44,7 +44,7 @@ export function readDocument(
  * after `expectedMtimeMs` was read, or when the encoding cannot represent a character of the text.
  */
 export function writeDocument(
-  workspaceId: string,
+  folderId: string,
   path: string,
   source: string | (() => Iterable<string>),
   format: TextFormat,
@@ -52,7 +52,7 @@ export function writeDocument(
   options: { onProgress?: (sentChars: number) => void; signal?: AbortSignal } = {}
 ): Promise<SavedFile> {
   const pieces = typeof source === 'string' ? () => [source] : source
-  return writeDocumentWith(request, workspaceId, path, pieces, format, expectedMtimeMs, options)
+  return writeDocumentWith(request, folderId, path, pieces, format, expectedMtimeMs, options)
 }
 
 /** A transfer failure in the window's language. */

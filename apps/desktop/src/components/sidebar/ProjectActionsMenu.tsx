@@ -1,11 +1,11 @@
 import { Fragment } from 'react'
 import { GitBranch, Settings2, Trash2, Unlink, Workflow as WorkflowIcon } from 'lucide-react'
-import { type HostedProject, type HostedWorkspace } from '@/session-store'
+import { type HostedProject, type HostedFolder } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { selectWorkspace } from '@/app/thread-navigation'
-import { ProjectMenuItems } from '@/components/sidebar/WorkspaceMenu'
+import { selectFolder } from '@/app/thread-navigation'
+import { ProjectMenuItems } from '@/components/sidebar/FolderMenu'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
 import {
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -47,7 +47,7 @@ export function ProjectActionsMenuItems({
   copies?: HostedProject[]
   badgeFor?: (hostId: HostId) => string | null
   /** Its worktrees no thread works in (lib/idle-worktrees.ts); the submenu shows only with some. */
-  idleWorktrees?: HostedWorkspace[]
+  idleWorktrees?: HostedFolder[]
 }) {
   const label = projectLabel(project)
   return (
@@ -91,7 +91,7 @@ export function ProjectActionsMenuItems({
 }
 
 /** Branches with no thread ›: each opens its worktree; its bin asks to delete it (DeleteWorkspaceDialog). */
-function IdleWorktreesSubmenu({ worktrees, onDelete }: { worktrees: HostedWorkspace[]; onDelete: SidebarActions['remove'] }) {
+function IdleWorktreesSubmenu({ worktrees, onDelete }: { worktrees: HostedFolder[]; onDelete: SidebarActions['remove'] }) {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-project-action="idle-worktrees">
@@ -100,10 +100,10 @@ function IdleWorktreesSubmenu({ worktrees, onDelete }: { worktrees: HostedWorksp
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-w-80 min-w-48">
         {worktrees.map((w) => {
-          const branch = w.branch ?? workspaceLabel(w)
+          const branch = w.branch ?? folderLabel(w)
           return (
             <div key={w.id} className="flex items-center" data-idle-worktree={w.id}>
-              <DropdownMenuItem className="min-w-0 flex-1" title={w.path} onSelect={() => selectWorkspace(w.id)}>
+              <DropdownMenuItem className="min-w-0 flex-1" title={w.path} onSelect={() => selectFolder(w.id)}>
                 <GitBranch className="size-3.5 opacity-70" />
                 <span className="min-w-0 truncate font-mono text-[11px]">{branch}</span>
               </DropdownMenuItem>

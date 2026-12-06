@@ -85,7 +85,7 @@ const ja: Record<string, string> = {
   'chats:read': 'チャットの閲覧',
   'chats:operate': 'チャットの操作',
   'terminals:operate': 'ターミナルの操作',
-  'workspaces:operate': 'ワークスペースの操作',
+  'folders:operate': 'フォルダーの操作',
   'bots:read': 'ボットの閲覧',
   'Untitled chat': '無題のチャット',
   'Waiting for the host': 'ホストを待っています',

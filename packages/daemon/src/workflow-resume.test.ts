@@ -27,12 +27,12 @@ function engine(workflow: Workflow) {
     save: async (run: WorkflowRun) => void runs.set(run.id, structuredClone(run))
   }
   const deps = {
-    workspaces: {
+    folders: {
       snapshot: async () => ({
         projects: [{ id: 'p', name: 'p', path: dir, kind: 'folder' }],
-        workspaces: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
+        folders: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
       }),
-      workspacePath: () => dir
+      folderPath: () => dir
     },
     sessions: { get: () => undefined },
     pendingTurns: new Map(),
@@ -124,7 +124,7 @@ test('a run the daemon restarted under is interrupted and resumable', async () =
     task: 't',
     status: 'running',
     currentNodeId: 'dev',
-    workspaceId: 'main',
+    folderId: 'main',
     rounds: {},
     sessionsByNode: {},
     steps: [{ id: 's', nodeId: 'dev', label: 'Developer', startedAt: 1, endedAt: null, outcome: null, summary: '', sessionIds: [] }],

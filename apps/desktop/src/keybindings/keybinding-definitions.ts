@@ -34,14 +34,14 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'workspace.palette',
-    title: 'Switch Workspace',
+    title: 'Switch Folder',
     group: 'Global',
     keywords: ['workspace', 'worktree', 'switch', 'jump', 'search'],
     defaultBindings: { mac: ['Mod+J'], other: ['Mod+Shift+J'] }
   },
   {
     id: 'workspace.create',
-    title: 'Create Workspace',
+    title: 'Create Worktree',
     group: 'Global',
     keywords: ['workspace', 'worktree', 'create', 'new workspace'],
     defaultBindings: ['Mod+N', 'Mod+Shift+N']
@@ -51,7 +51,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   { id: 'app.forceReload', title: 'Force Reload', group: 'Global', keywords: ['reload', 'refresh'], defaultBindings: ['Mod+Shift+R'] },
   {
     id: 'workspace.navigateUp',
-    title: 'Previous workspace',
+    title: 'Previous folder',
     group: 'Global',
     keywords: ['workspace', 'worktree', 'previous', 'up'],
     defaultBindings: ['Mod+Shift+ArrowUp'],
@@ -59,7 +59,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'workspace.navigateDown',
-    title: 'Next workspace',
+    title: 'Next folder',
     group: 'Global',
     keywords: ['workspace', 'worktree', 'next', 'down'],
     defaultBindings: ['Mod+Shift+ArrowDown'],
@@ -67,7 +67,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'workspace.selectByIndex',
-    title: 'Select Workspace 1–9',
+    title: 'Select Folder 1–9',
     group: 'Global',
     keywords: ['workspace', 'worktree', 'number', 'jump'],
     defaultBindings: ['Mod+1'],
@@ -108,7 +108,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'floatingWorkspace.toggle',
-    title: 'Toggle Floating Workspace',
+    title: 'Toggle Floating Panel',
     group: 'Global',
     keywords: ['floating', 'terminal', 'panel'],
     defaultBindings: ['Mod+Alt+A'],
@@ -116,7 +116,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'floatingWorkspace.maximize',
-    title: 'Maximize Floating Workspace Panel',
+    title: 'Maximize Floating Panel',
     group: 'Global',
     keywords: ['floating', 'workspace', 'panel', 'maximize', 'expand'],
     // Pairs with the toggle (Cmd+Opt+A) so maximize stays one-handed; unbound off macOS, as in Orca.
@@ -125,7 +125,7 @@ const APP_DEFINITIONS: KeybindingDefinition[] = [
   },
   {
     id: 'floatingWorkspace.minimize',
-    title: 'Minimize Floating Workspace Panel',
+    title: 'Minimize Floating Panel',
     group: 'Global',
     keywords: ['floating', 'workspace', 'panel', 'minimize', 'hide'],
     // The toggle owns show/hide; this is for a user-bound "hide panel" shortcut.

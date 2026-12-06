@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
-import { allWorkspaces, setDashboardOpen, useStore } from '@/session-store'
+import { allFolders, setDashboardOpen, useStore } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
-import { useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
+import { placeOfThread, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -43,7 +43,7 @@ export function AgentDashboard() {
   const sessions = useThreads((threads) => threads)
   const hosts = useStore((s) => s.hosts)
   const [showIdle, setShowIdle] = useState(false)
-  const workspaces = allWorkspaces({ hosts })
+  const folders = allFolders({ hosts })
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -105,8 +105,8 @@ export function AgentDashboard() {
                       key={session.id}
                       session={session}
                       bucket={bucket}
-                      workspace={workspaces.find((w) => w.id === session.workspaceId)?.name ?? ''}
-                      host={hosts[session.hostId]?.label ?? session.hostId}
+                      folder={folders.find((w) => w.id === placeOfThread(session).folderId)?.name ?? ''}
+                      host={hosts[placeOfThread(session).hostId]?.label ?? placeOfThread(session).hostId}
                     />
                   ))}
                 </div>
@@ -124,12 +124,12 @@ const DOT: Record<Bucket, AgentDotState> = { attention: 'waiting', working: 'wor
 function AgentCard({
   session,
   bucket,
-  workspace,
+  folder: folder,
   host
 }: {
   session: ThreadRecord
   bucket: Bucket
-  workspace: string
+  folder: string
   host: string
 }) {
   const items = useTranscript(session.id)
@@ -158,7 +158,7 @@ function AgentCard({
         </div>
         <div className="line-clamp-1 text-[11px] leading-snug text-muted-foreground">
           <span className="font-medium text-foreground/45">{host} · </span>
-          {workspace}
+          {folder}
         </div>
         {lastAgent?.kind === 'agent' && (
           <div className="line-clamp-2 w-full text-xs leading-snug text-foreground/90">{markdownExcerpt(lastAgent.text)}</div>

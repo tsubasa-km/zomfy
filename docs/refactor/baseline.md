@@ -1,10 +1,10 @@
 ---
 type: Research
 title: "Refactor baseline: characterization tests"
-description: "Phase 0: the golden-master suites that pin today's behaviour of the desktop stores and selectors and of the daemon's protocol stream, how to run and update them, and the deliberate breaks each one caught."
+description: "Phase 0: the golden-master suites that pin today's behaviour of the desktop stores and selectors, of the window's split panes, and of the daemon's protocol stream, how to run and update them, and the deliberate breaks each one caught."
 status: stable
 tags: [refactoring, testing, baseline]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-03T12:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-05T18:00:00Z" }
 ---
 
 # Refactor baseline (phase 0)
@@ -22,6 +22,7 @@ in that feature's commit, never in a refactor step.
 |---|---|---|---|
 | 1. Desktop store replay | the stores' state and the requests the window makes, after each step of a scripted daemon conversation | `apps/desktop/tests/baseline/desktop-replay.scenario.ts` (+ `fake-daemon.ts`, `normalise.ts`, `browser-globals.ts`) | `bun test` in `apps/desktop`, through `tests/desktop-baseline.test.ts` |
 | 2. Desktop selectors | what the sidebar, tabs and page switcher read from those states | same scenario, the `— selectors` snapshots | same |
+| 4. Panes | what each split pane of the window hands its strip, sidebar, drawer and empty pane (its context, the tabs it shows), the tab layout, the window's "current workspace" readers and the requests, after each step on two hosts | `apps/desktop/tests/baseline/panes.scenario.ts` | `bun test` in `apps/desktop`, through `tests/panes-baseline.test.ts` |
 | 3. Daemon protocol stream | every message the daemon sends a connected client in scripted scenarios with the fake ACP agent | `packages/daemon/src/protocol-stream.scenario.ts` | `bun test` in `packages/daemon`, through `src/protocol-stream.test.ts` |
 
 # How to run and update
@@ -33,10 +34,12 @@ cd packages/daemon && bun test
 
 # one suite alone, with readable diffs
 cd apps/desktop && ZOMFY_BASELINE=1 bun test ./tests/baseline/desktop-replay.scenario.ts
+cd apps/desktop && ZOMFY_BASELINE=1 bun test ./tests/baseline/panes.scenario.ts
 cd packages/daemon && bun test ./src/protocol-stream.test.ts
 
 # rewrite the snapshots (only for a behaviour change that has its own spec)
 cd apps/desktop && BASELINE_UPDATE=1 bun test ./tests/desktop-baseline.test.ts
+cd apps/desktop && BASELINE_UPDATE=1 bun test ./tests/panes-baseline.test.ts
 cd packages/daemon && BASELINE_UPDATE=1 bun test ./src/protocol-stream.test.ts
 ```
 
@@ -177,11 +180,72 @@ quiet and until each thread's last recorded `seq` reached the client. Workflow p
 D4 was missed while the snapshot held only `stream` and `broadcasts` (two orders, nothing across
 them); `order` was added for it. D3 was also re-run independently before commit.
 
+# Suite 4: panes
+
+Added for the [project panes plan](plan/project-panes.md) (leaf P0), before any of its steps.
+
+## How it drives the real path
+
+Two fake daemons: this computer (projects app with a worktree, docs, a quick-thread folder) and a
+WSL host (an app checkout), the second reached through a stand-in for the desktop app's
+`start_wsl_daemon`. The real `WorkspaceTabs` and `TabGroupPane` run under a stand-in hook dispatcher
+that answers stores with their snapshot and runs effects after each render (cleanups are not run), with
+no DOM: the scenario reads the elements they return and records, per pane, the props handed to
+`TabStrip` (`context`, the tabs shown), `PaneSidebar`, `ToolDrawer` and `EmptyPane`. A pin is run the way
+its button runs it: `usePinnedLeaves(context)`, then the leaf's `run`.
+
+## Steps and what each pins
+
+Updated at plan leaf P6c (2026-12-06) to [project panes](../specs/project-panes.md): each pane keeps the
+project stored with it, shows all its tabs and opens a thread by the three-step rule; the snapshots
+changed in that commit, by design. What each step pinned before is in the table's last column. At P9 the
+sidebar's open-pane marks became the panes' project keys (`local:p1`, `none`) and step 12b's front tab
+changed (closing a tab brings the pane's most recently shown tab forward); every pane's values stayed.
+
+| Step | Does | Pins now | Pinned before P6c |
+|---|---|---|---|
+| 01–02 | connect; open an app thread | an empty pane of No project; the pane taking app | the pane following its front tab |
+| 03 | open a docs thread in the same pane | the focused pane opening docs, the app tab staying (rule step 3) | the pane turning to docs and hiding app |
+| 04 | open the app thread again | its open tab coming to the front, the pane staying docs (step 1) | app's set coming back |
+| 05 | split the docs thread to the right | the new pane taking its front tab's project | two panes, two workspaces |
+| 06 | default terminal pin in the left pane | the shell in the pane's tools folder | the shell in the front tab's folder |
+| 07 | connect WSL; its shell pin | a WSL terminal tab in the pane, which keeps its project (problem 1 of the [decision](../decisions/projects-open-as-panes.md), fixed) | the pane turning to the WSL folder |
+| 08 | a browser tab in front | nothing changing about the pane | the pane keeping its last set |
+| 09–10 | a quick thread; the New thread tab from docs, then with No project | the focused pane opening No project, its tabs staying | the no-project set |
+| 11–11b | preview a worktree thread; the default terminal pin there | no app pane, so the focused pane opening app; the tools folder and the shell in the worktree (`w2`) | the preview taking the pane |
+| 12–12b | close the front tab twice | the tools folder going back to the app thread last in front (`w1`); since P9 the pane's most recently shown tab (the New thread tab) coming to the front | a browser tab keeping the worktree's set |
+| 13 | docs popped out, then back | its tabs leaving the window and coming back into the focused pane | the same |
+| 14 | split docs to the right, focus the app pane, open another docs thread | the thread opening in the docs pane, which takes the focus (step 2) | (added at P6c) |
+| 15 | a WSL terminal in front of the app pane, then `terminal.new` | a shell in the pane's tools folder (`w1`, this computer), not the WSL folder | (added at P8c; the window's front workspace would give `w9`) |
+
+## Breaks it caught
+
+Before P6c (the code they broke is the v1 rule, replaced at P6c and deleted at P9):
+
+| # | Break | File | First failing step |
+|---|---|---|---|
+| P-B1 | a front tab with no set no longer keeps the pane's last set | `lib/pane-context.ts` | 12b |
+| P-B2 | a shell opens in the host's default folder, not the pane's | `components/tab-layout/NewTabMenu.tsx` | 11b |
+| P-B3 | the last set wins over the front tab's | `lib/pane-context.ts` | 03 |
+| P-B4 | a popped-out workspace stays in the window's tabs | `session-store.ts` | 13 |
+
+P-B1 and P-B2 were missed by the first version: the pane was on a main checkout, where the host's
+default folder is the same, and the last set equalled the most recent tab's. Steps 11b and 12b were
+added for them.
+
+## Gaps
+
+- No pop-out window or floating panel is rendered (`WINDOW_ROLE` other than `main`); step 13 pins only
+  what the main window does. Dragging tabs, the `+` quick pick's tree and dialogs, restoring a saved
+  layout, the pane sidebars' own state and the keyboard are not driven.
+- Effect cleanups are not run, so a pane that goes away keeps its entry in the module-level last-set and
+  published-set maps for the rest of the scenario.
+
 # Time added
 
 | Package | Before | After |
 |---|---|---|
-| `apps/desktop` `bun test` | 4.8 s | 6.7 s (the scenario itself ≈1.1 s, plus the child process) |
+| `apps/desktop` `bun test` | 4.8 s | 6.7 s (the scenario itself ≈1.1 s, plus the child process); 5.2 s on 2026-12-05 with suite 4 (its scenario ≈1.2 s) |
 | `packages/daemon` `bun test` | 290.7 s | 304.7 s (the runner alone 12–17 s; both runs on a loaded machine) |
 
 # Gaps

@@ -34,7 +34,7 @@ import { WorktreeClaims } from "./worktree-claims.ts";
 import { finishWorktree } from "./worktree-finish.ts";
 import { hostingContext } from "./handlers/hosting-handlers.ts";
 import { layoutAwareHooks, layoutHookTargets, runRepoSetup } from "./project-hooks.ts";
-import { restoreFreedWorkspace } from "./worktree-cleanup.ts";
+import { restoreFreedFolder } from "./worktree-cleanup.ts";
 import { HELPER_RESULT_SCHEMA, helperResult, reportIn, splitWorkHint } from "./split-work.ts";
 import { SplitStore } from "./split-store.ts";
 import { SplitCoordinator } from "./split-coordinator.ts";
@@ -81,8 +81,8 @@ import { registerProjectCatalogHandlers } from "./handlers/project-catalog-handl
 import { registerWorkflowHandlers } from "./handlers/workflow-handlers.ts";
 import { registerSideChatHandlers } from "./handlers/side-chat-handlers.ts";
 import { registerTerminalHandlers } from "./handlers/terminal-handlers.ts";
-import { registerWorkspaceHandlers } from "./handlers/workspace-handlers.ts";
-import type { WorkspaceManager } from "./workspace-manager.ts";
+import { registerFolderHandlers } from "./handlers/folder-handlers";
+import type { ProjectRegistry } from "./project-registry";
 import { registerTodoHandlers } from "./handlers/todo-handlers.ts";
 import { registerSkillHandlers } from "./handlers/skill-handlers.ts";
 import { registerSshConnectionHandlers } from "./handlers/ssh-connection-handlers.ts";
@@ -124,7 +124,7 @@ function turnEndOf(updates: acp.SessionUpdate[]): TurnEndMeta | null {
 
 /** One agent app shared by every transport, so sessions outlive the connection that made them. */
 export function createHarnessAgent(
-  workspaces: WorkspaceManager,
+  folders: ProjectRegistry,
   sessions: SessionRegistry,
   terminals: TerminalManager,
   options: { remoteGateway?: boolean } = {},
@@ -137,7 +137,7 @@ export function createHarnessAgent(
   const measuredCacheTtls = new Map<string, number>();
   /** What a project or thread chip names on this host (thread-mentions.ts). */
   const mentionLookup = async (sessionId: string): Promise<MentionLookup> => {
-    const { projects, workspaces: trees } = await workspaces.snapshot();
+    const { projects, folders: trees } = await folders.snapshot();
     const projectId = projectOfSession(sessionId)?.id ?? null;
     const treeName = (w: (typeof trees)[number]) => w.displayName ?? w.name;
     return {
@@ -184,7 +184,7 @@ export function createHarnessAgent(
     const done = await (localTools.get(tool)?.route ?? managerRouting.route)(caller, tool, args);
     // The chat this call prompted reports back to the caller when its turn stops (child-threads-report-home.md).
     if (!done.isError) {
-      const prompted = tool === "send_prompt" ? args.sessionId : (tool === "create_session" || tool === "create_workspace") && typeof args.prompt === "string" && args.prompt ? (done.result as { sessionId?: unknown } | null)?.sessionId : undefined;
+      const prompted = tool === "send_prompt" ? args.sessionId : (tool === "create_session" || tool === "create_worktree") && typeof args.prompt === "string" && args.prompt ? (done.result as { sessionId?: unknown } | null)?.sessionId : undefined;
       if (typeof prompted === "string") childReports.launched(caller, prompted, at);
     }
     return done;
@@ -194,10 +194,10 @@ export function createHarnessAgent(
   const autoApprove = new Set<string>();
   // Made before anything that uses it; what it is given is only called once turns and tools run.
   // A thread's folder of repositories runs each worktree repository's own hooks (docs/specs/multi-repo-projects.md).
-  const { runSetupHook, runArchiveHook, hasSetup } = layoutAwareHooks((path) => workspaces.workspaceAt(path));
+  const { runSetupHook, runArchiveHook, hasSetup } = layoutAwareHooks((path) => folders.folderAt(path));
   const splits = new SplitCoordinator({
     sessions,
-    workspaces,
+    folders,
     pendingTurns,
     isStepTurn: (sessionId) => stepTurns.has(sessionId),
     leaving: (sessionId) => finishing.has(sessionId) || mover.hasPending(sessionId),
@@ -241,7 +241,7 @@ export function createHarnessAgent(
       };
     },
     releaseFinishedTurn,
-    closeTerminals: (workspaceId) => terminals.closeWorkspace(workspaceId),
+    closeTerminals: (folderId) => terminals.closeFolder(folderId),
     runSetupHook,
     runArchiveHook,
     store: new SplitStore(),
@@ -249,27 +249,27 @@ export function createHarnessAgent(
   void splits.recover();
   /** The project a chat works in, for its settings; null for a quick chat or the floating workspace. */
   const projectOfSession = (sessionId: string) => {
-    const workspaceId = sessions.get(sessionId)?.workspaceId;
-    if (!workspaceId) return null;
+    const folderId = sessions.get(sessionId)?.folderId;
+    if (!folderId) return null;
     try {
-      return workspaces.requireWorkspace(workspaceId).project;
+      return folders.requireFolder(folderId).project;
     } catch {
       return null;
     }
   };
   managerMcp.setToolRefusal((sessionId, tool) => projectToolRefusal(projectOfSession(sessionId), tool));
   const claims = new WorktreeClaims({
-    projectWorkspaces: () => workspaces.projectWorkspaces(),
-    chatsIn: (workspaceId) =>
+    projectFolders: () => folders.projectFolders(),
+    chatsIn: (folderId) =>
       sessions
         .list()
-        .filter((s) => s.workspaceId === workspaceId)
+        .filter((s) => s.folderId === folderId)
         .map((s) => ({ id: s.id, busy: pendingTurns.has(s.id) || s.status === "needs-you" })),
     // Listing part worktrees would change the chat's instructions, and so its prompt cache, as they come and go.
-    listed: (workspaceId) => !splits.isPartWorktree(workspaceId),
+    listed: (folderId) => !splits.isPartWorktree(folderId),
   });
   /** Chats whose worktree was merged this turn: they move to the main checkout and it goes when the turn ends. */
-  const finishing = new Map<string, { workspaceId: string; primaryId: string }>();
+  const finishing = new Map<string, { folderId: string; primaryId: string }>();
   localTools.set("finish_worktree", {
     offeredTo: () => true,
     route: async (caller, _tool, args) => {
@@ -280,18 +280,18 @@ export function createHarnessAgent(
       try {
         const done = await finishWorktree(
           {
-            requireWorkspace: (id) => workspaces.requireWorkspace(id),
-            primaryOf: (projectId) => workspaces.projectWorkspaces().find((w) => w.project.id === projectId && w.workspace.isPrimary)?.workspace,
+            requireFolder: (id) => folders.requireFolder(id),
+            primaryOf: (projectId) => folders.projectFolders().find((w) => w.project.id === projectId && w.folder.isPrimary)?.folder,
             hosting: async (cwd) => {
               const { availability, ctx, provider } = await hostingContext(cwd, projectOfSession(caller));
               if (!ctx || !provider) throw new Error(availability.message ?? "No GitHub or GitLab remote to open a pull request on.");
               return { ctx, provider };
             },
           },
-          session.workspaceId,
+          session.folderId,
           typeof args.title === "string" ? args.title : undefined,
         );
-        if (done.kind === "merged") finishing.set(caller, { workspaceId: done.workspaceId, primaryId: done.primaryId });
+        if (done.kind === "merged") finishing.set(caller, { folderId: done.folderId, primaryId: done.primaryId });
         const kept = splits.keptParts(caller);
         const note = kept > 0 ? ` You still have ${kept} kept part${kept === 1 ? "" : "s"} from split_work: bring in what you need, then call manage_split with action "tidy".` : "";
         return { result: done.message + note };
@@ -336,16 +336,16 @@ export function createHarnessAgent(
     offeredTo: () => true,
     route: async (caller, _tool, args) => {
       const session = sessions.get(caller);
-      const workspaceId = typeof args.workspaceId === "string" ? args.workspaceId : "";
+      const folderId = typeof args.folderId === "string" ? args.folderId : "";
       const repo = typeof args.repo === "string" ? args.repo.trim() : "";
       if (!session) return { result: "Unknown chat.", isError: true };
       if (splits.isHelper(caller)) return { result: "A split_work helper changes only its own worktree.", isError: true };
       // docs/specs/multi-repo-projects.md: a repository of this thread's own folder becomes a worktree on its branch.
-      if (repo && (!workspaceId || workspaceId === session.workspaceId)) {
-        if (!session.workspaceId) return { result: "This chat has no worktree of its own.", isError: true };
+      if (repo && (!folderId || folderId === session.folderId)) {
+        if (!session.folderId) return { result: "This chat has no worktree of its own.", isError: true };
         try {
-          const { workspace, project, repo: claimed } = await workspaces.claimRepo(session.workspaceId, repo);
-          const target = layoutHookTargets(project, workspace).find((t) => t.repo.path === claimed.path);
+          const { folder, project, repo: claimed } = await folders.claimRepo(session.folderId, repo);
+          const target = layoutHookTargets(project, folder).find((t) => t.repo.path === claimed.path);
           const failed = target ? await runRepoSetup(project, target.folder, target.repo) : null;
           return {
             result: `${claimed.folder} is now a git worktree of ${claimed.path} on branch ${claimed.branch}; change it there. finish_worktree brings it home with the rest.${failed ? ` Its setup failed: ${failed}` : ""}`,
@@ -355,7 +355,7 @@ export function createHarnessAgent(
         }
       }
       try {
-        return { result: claims.claim(caller, session.workspaceId, workspaceId) };
+        return { result: claims.claim(caller, session.folderId, folderId) };
       } catch (error) {
         return { result: error instanceof Error ? error.message : String(error), isError: true };
       }
@@ -379,7 +379,7 @@ export function createHarnessAgent(
   function broadcast(method: string, params: unknown): void {
     for (const client of clients) void client.notify(method, params).catch(() => undefined);
   }
-  workspaces.onChange((state) => broadcast(HARNESS_NOTIFICATIONS.stateChanged, state));
+  folders.onChange((state) => broadcast(HARNESS_NOTIFICATIONS.stateChanged, state));
   sessions.onChange((list) => broadcast(HARNESS_NOTIFICATIONS.sessionsChanged, list));
   terminals.onChange((list) => broadcast(HARNESS_NOTIFICATIONS.terminalsChanged, list));
   terminals.onOutput((terminalId, data) =>
@@ -394,7 +394,7 @@ export function createHarnessAgent(
     screens,
     chat: (sessionId) => {
       const session = sessions.get(sessionId);
-      return session?.workspaceId ? { workspaceId: session.workspaceId, title: session.title } : null;
+      return session?.folderId ? { folderId: session.folderId, title: session.title } : null;
     },
   });
   localTools.set("terminal_list", { offeredTo: () => true, route: async (caller) => terminalTools.list(caller) });
@@ -426,7 +426,7 @@ export function createHarnessAgent(
     (record) => agentInstructions(record.id),
   );
   // A Codex or ACP chat's process stops when it moves; its next turn reopens the conversation there.
-  const mover = new SessionMover({ workspaces, sessions, pendingTurns, emit, releaseAgent: (sessionId) => acpAgents.release(sessionId) });
+  const mover = new SessionMover({ folders, sessions, pendingTurns, emit, releaseAgent: (sessionId) => acpAgents.release(sessionId) });
   /** Workflow step turns: their tool policy and result shape, picked up when the turn starts. */
   const stepTurns = new Map<
     string,
@@ -441,7 +441,7 @@ export function createHarnessAgent(
     const session = sessions.get(sessionId);
     if (!session) return "gone";
     // A turn would be refused (the CLI has the conversation) or kept waiting (parts are merging).
-    if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.workspaceId)) return "busy";
+    if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.folderId)) return "busy";
     const blocks = recoveryPrompt(await sessions.transcript(sessionId));
     void prompt({ sessionId, prompt: blocks }, askAnyClient, null, kind).catch(() => undefined);
     return "started";
@@ -491,7 +491,7 @@ export function createHarnessAgent(
     fire: async (sessionId, wakeUp) => {
       const session = sessions.get(sessionId);
       if (!session) return "gone";
-      if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.workspaceId)) return "busy";
+      if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.folderId)) return "busy";
       void prompt({ sessionId, prompt: [{ type: "text", text: wakeUp.prompt || "Scheduled wake-up" }] }, askAnyClient, null, undefined, SCHEDULED_WAKE_UP).catch(
         (error) => log(`${sessionId} could not take its scheduled wake-up: ${String(error)}`),
       );
@@ -514,11 +514,11 @@ export function createHarnessAgent(
   function worktreeInstructions(sessionId: string): string | null {
     const session = sessions.get(sessionId);
     if (!session) return null;
-    const quickChat = workspaces.isScratch(session.workspaceId);
+    const quickChat = folders.isScratch(session.folderId);
     return (
       [
         // A helper's own instructions say what it may touch; the sibling-worktree rules are for chats.
-        quickChat || splits.isHelper(session.id) ? null : claims.prompt(session.workspaceId),
+        quickChat || splits.isHelper(session.id) ? null : claims.prompt(session.folderId),
         // Fixed for the chat's life, so it never breaks the prompt cache; a running split's state goes in the turn's own text.
         splits.offered(session.id) && !projectToolRefusal(projectOfSession(session.id), "split_work") ? splitWorkHint(SPLIT_TOOL) : null,
         // Changes only when the person changes the project's settings.
@@ -540,7 +540,7 @@ export function createHarnessAgent(
     if (session.role === "manager") return `${MANAGER_SYSTEM_PROMPT}
 
 ${MENTION_HINT}`;
-    if (workspaces.isScratch(session.workspaceId)) return QUICK_CHAT_SYSTEM_PROMPT;
+    if (folders.isScratch(session.folderId)) return QUICK_CHAT_SYSTEM_PROMPT;
     return worktreeInstructions(sessionId);
   }
 
@@ -608,7 +608,7 @@ ${MENTION_HINT}`;
     // The process already runs that turn: it cannot wait, nor take the place of one already running.
     if (woken && pendingTurns.has(params.sessionId)) return { stopReason: "cancelled" };
     // split_work merging into this chat's folder: the turn starts once that is done.
-    const folder = sessions.get(params.sessionId)?.workspaceId ?? null;
+    const folder = sessions.get(params.sessionId)?.folderId ?? null;
     if (!woken && splits.hold(folder)) {
       // Registered while it waits (unless a turn already is), so Stop reaches it.
       const waiting = pendingTurns.has(params.sessionId) ? null : new AbortController();
@@ -722,14 +722,14 @@ ${MENTION_HINT}`;
     // Free space took this worktree's dependencies: its setup script puts them back first, or the agent is told.
     const freedNote = woken
       ? null
-      : await restoreFreedWorkspace(
-          workspaces,
-          session.workspaceId,
+      : await restoreFreedFolder(
+          folders,
+          session.folderId,
           runSetupHook,
           hasSetup,
           (title) => emit(session.id, { sessionUpdate: "notice", severity: "info", title }).catch(() => undefined),
         ).catch((error) => {
-          log(`putting back ${session.workspaceId} failed: ${String(error)}`);
+          log(`putting back ${session.folderId} failed: ${String(error)}`);
           return null;
         });
     // A side chat's seed rides on its first turn only; the transcript shows just what was typed.
@@ -786,7 +786,7 @@ ${MENTION_HINT}`;
       return { stopReason: "cancelled" };
     };
 
-    const quickChat = workspaces.isScratch(session.workspaceId);
+    const quickChat = folders.isScratch(session.folderId);
     const managerBot = ctx.services.managerBotChat?.(session.id) === true;
     const worktreePrompt = worktreeInstructions(session.id);
     const claudeLaunch = await chatAgentLaunch("claude");
@@ -839,7 +839,7 @@ ${MENTION_HINT}` }
             : worktreePrompt
               ? { appendSystemPrompt: worktreePrompt }
               : {}),
-        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.workspaceId) }),
+        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.folderId) }),
         onTurnEnd: (turnEnd) => (outcome.end = turnEnd),
         onPromptSuggestion: (promptSuggestion) => sessions.update(session.id, { promptSuggestion }),
         attach: woken,
@@ -967,7 +967,7 @@ ${MENTION_HINT}` }
     .onRequest("authenticate", () => ({}))
     .onRequest("session/new", (ctx) => {
       // Outside ACP clients know only a cwd; harness UIs use `_harness/sessions/create`.
-      const record = sessions.create({ workspaceId: null, cwd: ctx.params.cwd });
+      const record = sessions.create({ folderId: null, cwd: ctx.params.cwd });
       log(`session ${record.id} in ${ctx.params.cwd}`);
       return { sessionId: record.id };
     })
@@ -1025,17 +1025,17 @@ ${MENTION_HINT}` }
     finishing.delete(sessionId);
     if (!plan) return;
     try {
-      await mover.move({ sessionId, workspaceId: plan.primaryId });
-      if (sessions.all().some((s) => s.workspaceId === plan.workspaceId)) {
+      await mover.move({ sessionId, folderId: plan.primaryId });
+      if (sessions.all().some((s) => s.folderId === plan.folderId)) {
         await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: "Kept the worktree: other chats still work there" });
         return;
       }
-      const { workspace, project } = workspaces.requireWorkspace(plan.workspaceId);
+      const { folder, project } = folders.requireFolder(plan.folderId);
       // Its terminals hold the folder open on Windows; they go first.
-      terminals.closeWorkspace(plan.workspaceId);
-      await runArchiveHook(project, workspace.path);
-      await workspaces.removeWorkspace({ workspaceId: plan.workspaceId, deleteBranch: true });
-      await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: `Removed the worktree ${workspace.branch ?? workspace.name}` });
+      terminals.closeFolder(plan.folderId);
+      await runArchiveHook(project, folder.path);
+      await folders.removeFolder({ folderId: plan.folderId, deleteBranch: true });
+      await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: `Removed the worktree ${folder.branch ?? folder.name}` });
     } catch (error) {
       log(`finishing ${sessionId} failed: ${String(error)}`);
       await emit(sessionId, {
@@ -1063,7 +1063,7 @@ ${MENTION_HINT}` }
 
   const ctx: HandlerContext = {
     handle,
-    workspaces,
+    folders,
     sessions,
     terminals,
     pendingTurns,
@@ -1114,9 +1114,9 @@ ${MENTION_HINT}` }
         stepTurns.delete(sessionId);
       }
     },
-    workspaceRoot(workspaceId) {
-      const root = workspaces.workspacePath(workspaceId);
-      if (!root) throw new Error(`Unknown workspace ${workspaceId}`);
+    folderRoot(folderId) {
+      const root = folders.folderPath(folderId);
+      if (!root) throw new Error(`Unknown workspace ${folderId}`);
       return root;
     },
   };
@@ -1135,7 +1135,7 @@ ${MENTION_HINT}` }
 
   // One register function per area, so each area's handlers live (and change) in their own file.
   for (const register of [
-    registerWorkspaceHandlers,
+    registerFolderHandlers,
     registerSessionHandlers,
     registerSessionNoteHandlers,
     registerChatAttachmentHandlers,

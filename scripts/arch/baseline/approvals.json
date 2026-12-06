@@ -55,6 +55,13 @@
       "count": 3,
       "decision": "docs/decisions/projects-open-as-panes.md",
       "reason": "The person accepted TP2 on 2026-12-05 starting from the 3 files the thread place plan measured; projectOfSession is deleted at plan step E3."
+    },
+    {
+      "rule": "TP3-retired-workspace-names",
+      "initial": true,
+      "count": 939,
+      "decision": "docs/decisions/projects-open-as-panes.md",
+      "reason": "The person accepted TP3 on 2026-12-05 with its baseline counted the day it lands (after C1): 939 file-and-name pairs on 2026-12-06, to go to 0 with the rename steps R1-R3."
     }
   ]
 }

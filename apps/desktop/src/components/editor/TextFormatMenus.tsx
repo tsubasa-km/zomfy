@@ -89,7 +89,7 @@ export function EncodingMenu({
   malformed: boolean
   /** Read the file again as `encoding`; null detects. */
   onReopen: (encoding: TextEncoding | null) => void
-  /** Absent where the file cannot be saved (a read-only view, an older host). */
+  /** Absent where the file cannot be saved (a read-only view). */
   onSaveAs?: (format: TextFormat) => void
 }): React.JSX.Element {
   return (

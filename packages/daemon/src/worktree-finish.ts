@@ -1,4 +1,4 @@
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { currentBranch, git, GitError } from "./git-cli.ts";
 import { gitPush } from "./git-remote-sync.ts";
 import type { HostingContext, HostingProvider } from "./hosting-provider.ts";
@@ -10,41 +10,41 @@ import { OWN, repoMain } from "./repo-layout.ts";
 // that would is left to the person, and every refusal says what to do instead.
 
 export interface FinishDeps {
-  requireWorkspace(workspaceId: string): { workspace: Workspace; project: Project };
-  primaryOf(projectId: string): Workspace | undefined;
+  requireFolder(folderId: string): { folder: Folder; project: Project };
+  primaryOf(projectId: string): Folder | undefined;
   hosting(cwd: string): Promise<{ ctx: HostingContext; provider: HostingProvider }>;
 }
 
 export type FinishResult =
-  | { kind: "merged"; message: string; workspaceId: string; primaryId: string }
+  | { kind: "merged"; message: string; folderId: string; primaryId: string }
   | { kind: "pull-request"; message: string };
 
 async function dirty(path: string): Promise<boolean> {
   return (await git(path, ["status", "--porcelain"])).trim().length > 0;
 }
 
-export async function finishWorktree(deps: FinishDeps, workspaceId: string | null, title?: string): Promise<FinishResult> {
-  if (!workspaceId) throw new Error("This chat has no worktree to finish.");
-  const { workspace, project } = deps.requireWorkspace(workspaceId);
-  if (workspace.layout) return finishLayout(deps, workspace, project, title);
-  if (project.kind !== "git" || workspace.isPrimary || !workspace.branch) {
+export async function finishWorktree(deps: FinishDeps, folderId: string | null, title?: string): Promise<FinishResult> {
+  if (!folderId) throw new Error("This chat has no worktree to finish.");
+  const { folder, project } = deps.requireFolder(folderId);
+  if (folder.layout) return finishLayout(deps, folder, project, title);
+  if (project.kind !== "git" || folder.isPrimary || !folder.branch) {
     throw new Error("This chat works in the main checkout, not a worktree of its own; there is nothing to finish.");
   }
   const primary = deps.primaryOf(project.id);
   if (!primary?.branch) throw new Error("The project's main checkout is not on a branch, so nothing can be merged into it.");
-  const branch = workspace.branch;
+  const branch = folder.branch;
   const base = primary.branch;
-  if (await dirty(workspace.path)) {
+  if (await dirty(folder.path)) {
     throw new Error("Your worktree has uncommitted changes. Commit what belongs to the work; to throw any away, ask the person (forward_to_person) first.");
   }
   const ahead = Number(await git(primary.path, ["rev-list", "--count", `${base}..${branch}`]));
 
   if ((project.finishWith ?? "merge") === "pull-request") {
     if (ahead === 0) throw new Error(`${branch} has no commits that ${base} lacks, so there is nothing to open a pull request for.`);
-    await gitPush(workspace.path);
-    const { ctx, provider } = await deps.hosting(workspace.path);
-    const subject = (await git(workspace.path, ["log", "-1", "--format=%s"])).trim();
-    const log = (await git(workspace.path, ["log", "--format=- %s", `${base}..${branch}`])).trim();
+    await gitPush(folder.path);
+    const { ctx, provider } = await deps.hosting(folder.path);
+    const subject = (await git(folder.path, ["log", "-1", "--format=%s"])).trim();
+    const log = (await git(folder.path, ["log", "--format=- %s", `${base}..${branch}`])).trim();
     const url = await provider.createReview(ctx, { title: title?.trim() || subject, body: log, base, head: branch, draft: false });
     return { kind: "pull-request", message: `Pushed ${branch} and opened a pull request into ${base}: ${url}. The worktree stays for follow-ups.` };
   }
@@ -68,7 +68,7 @@ export async function finishWorktree(deps: FinishDeps, workspaceId: string | nul
   return {
     kind: "merged",
     message: `${merged}. When this turn ends, this chat moves to the main checkout and the worktree and its branch are removed. End your turn now with a short summary.`,
-    workspaceId: workspace.id,
+    folderId: folder.id,
     primaryId: primary.id,
   };
 }
@@ -78,10 +78,10 @@ export async function finishWorktree(deps: FinishDeps, workspaceId: string | nul
  * into its main checkout's branch. All checks run before the first merge; a conflict after another
  * repository merged says which did, and calling again finishes the rest.
  */
-async function finishLayout(deps: FinishDeps, workspace: Workspace, project: Project, title?: string): Promise<FinishResult> {
+async function finishLayout(deps: FinishDeps, folder: Folder, project: Project, title?: string): Promise<FinishResult> {
   const primary = deps.primaryOf(project.id);
   if (!primary) throw new Error("The project has no main checkout to move this chat to.");
-  const repos = workspace.layout!.repos.filter((r) => r.mode === "worktree" && r.branch);
+  const repos = folder.layout!.repos.filter((r) => r.mode === "worktree" && r.branch);
   const name = (path: string) => (path === OWN ? project.name : path);
   const plans: { repo: string; folder: string; main: string; branch: string; base: string; ahead: number }[] = [];
   for (const repo of repos) {
@@ -134,7 +134,7 @@ async function finishLayout(deps: FinishDeps, workspace: Workspace, project: Pro
   return {
     kind: "merged",
     message: `${summary}. When this turn ends, this chat moves to the main checkout and this thread's folder, its links and its branches are removed. End your turn now with a short summary.`,
-    workspaceId: workspace.id,
+    folderId: folder.id,
     primaryId: primary.id,
   };
 }

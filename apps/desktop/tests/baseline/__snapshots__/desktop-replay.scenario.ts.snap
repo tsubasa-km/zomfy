@@ -56,21 +56,24 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {},
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
     },
+    "frontTab": {
+      "folderId": null,
+      "tabId": null,
+    },
+    "frontTabByKey": {},
     "hosts": {
       "local": {
         "connection": {
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -93,6 +96,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [],
@@ -101,13 +105,13 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767257996000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -116,13 +120,13 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "status": "working",
         "title": "Thread s2",
         "turnStartedAt": 1767257998000,
-        "workspaceId": "w1",
         "yourTurnSince": null,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -131,12 +135,13 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -147,13 +152,14 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -162,23 +168,20 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {},
@@ -237,7 +240,19 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
 
 exports[`desktop store replay 01 connect: initial state, sessions, terminals and shells arrive in one batch: 01 connect — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "idle",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {},
     "byTabLayout": {},
@@ -275,6 +290,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
       "phase": "your-turn",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -322,20 +338,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "idle",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
-  ],
 }
 `;
 
@@ -343,16 +346,19 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -360,7 +366,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -383,6 +389,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [],
@@ -391,13 +398,13 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767257996000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -406,13 +413,13 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -421,12 +428,13 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -437,13 +445,14 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -452,12 +461,13 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -466,23 +476,20 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -547,7 +554,19 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
 
 exports[`desktop store replay 02 the person opens threads; the session list changes status, moves a thread and adds one: 02 sessions changed — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -592,6 +611,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -645,22 +665,9 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -681,16 +688,19 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -698,7 +708,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -721,6 +731,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -756,13 +767,13 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767257996000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -771,13 +782,13 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -786,12 +797,13 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -802,13 +814,14 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -817,12 +830,13 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -831,23 +845,20 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -912,7 +923,19 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
 
 exports[`desktop store replay 03 a thread replays its transcript, with a live update racing the replay: 03 replay — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -957,6 +980,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -1010,22 +1034,9 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -1034,16 +1045,19 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -1051,7 +1065,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -1074,6 +1088,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -1193,13 +1208,13 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767257996000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -1208,13 +1223,13 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -1223,12 +1238,13 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -1239,13 +1255,14 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -1254,12 +1271,13 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -1268,23 +1286,20 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -1367,7 +1382,19 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
 
 exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan, usage, compaction and a notice: 04 stream — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -1412,6 +1439,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -1465,22 +1493,9 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -1507,16 +1522,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -1524,7 +1542,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -1547,6 +1565,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -1666,13 +1685,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "working",
         "title": "Fix the login form",
         "turnStartedAt": 1767258003000,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258002000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -1681,13 +1700,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -1696,12 +1715,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -1712,13 +1732,14 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -1727,12 +1748,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -1741,23 +1763,20 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -1840,7 +1859,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05a sent, before the daemon reports — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -1885,6 +1916,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -1943,22 +1975,9 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -1967,16 +1986,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -1984,7 +2006,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -2007,6 +2029,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -2126,13 +2149,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "working",
         "title": "Fix the login form",
         "turnStartedAt": 1767258003000,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258002000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -2141,13 +2164,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -2156,12 +2179,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -2172,13 +2196,14 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -2187,12 +2212,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -2201,23 +2227,20 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -2300,7 +2323,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05b stale list while in flight — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -2345,6 +2380,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -2403,22 +2439,9 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -2427,16 +2450,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -2444,7 +2470,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -2467,6 +2493,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -2595,13 +2622,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "working",
         "title": "Fix the login form",
         "turnStartedAt": 1767258003500,
-        "workspaceId": "w1",
         "yourTurnSince": null,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -2610,13 +2637,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -2625,12 +2652,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -2641,13 +2669,14 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -2656,12 +2685,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -2670,23 +2700,20 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -2769,7 +2796,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05c replied, before the next list — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -2814,6 +2853,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -2872,22 +2912,9 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -2896,16 +2923,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -2913,7 +2943,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -2936,6 +2966,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -3068,13 +3099,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258006600,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -3083,13 +3114,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -3098,12 +3129,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -3114,13 +3146,14 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -3129,12 +3162,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -3143,23 +3177,20 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -3242,7 +3273,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05d turn ended — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -3287,6 +3330,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -3340,22 +3384,9 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -3377,16 +3408,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -3394,7 +3428,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -3417,6 +3451,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -3549,13 +3584,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "working",
         "title": "Fix the login form",
         "turnStartedAt": 1767258007000,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -3564,13 +3599,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -3579,12 +3614,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -3595,13 +3631,14 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -3610,12 +3647,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -3624,23 +3662,20 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -3723,7 +3758,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05e fast turn, idle list held — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -3768,6 +3815,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -3826,22 +3874,9 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -3850,16 +3885,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -3867,7 +3905,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -3890,6 +3928,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -4022,13 +4061,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -4037,13 +4076,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -4052,12 +4091,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -4068,13 +4108,14 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -4083,12 +4124,13 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -4097,23 +4139,20 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -4196,7 +4235,19 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
 
 exports[`desktop store replay 05 an optimistic send: working before the daemon says so, held over a stale list, settled by the turn: 05f fast turn, held list applied by the reply — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -4241,6 +4292,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -4294,22 +4346,9 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -4331,16 +4370,19 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -4348,7 +4390,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -4371,6 +4413,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -4503,13 +4546,13 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -4518,13 +4561,13 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [],
@@ -4533,12 +4576,13 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -4549,13 +4593,14 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -4564,12 +4609,13 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -4578,23 +4624,20 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -4677,7 +4720,19 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
 
 exports[`desktop store replay 06 a send the daemon does not take puts the thread back: 06 not sent — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -4722,6 +4777,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -4775,22 +4831,9 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -4823,16 +4866,19 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -4840,7 +4886,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -4863,6 +4909,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -4995,13 +5042,13 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -5010,13 +5057,13 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -5031,12 +5078,13 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "status": "working",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -5047,13 +5095,14 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -5062,12 +5111,13 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -5076,23 +5126,20 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -5175,7 +5222,19 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
 
 exports[`desktop store replay 07 a send that fails adds an error notice: 07 send failed — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -5220,6 +5279,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -5278,22 +5338,9 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -5310,16 +5357,19 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -5327,7 +5377,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -5350,6 +5400,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -5482,13 +5533,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -5497,13 +5548,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -5518,12 +5569,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "working",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -5534,13 +5586,14 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -5549,12 +5602,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [],
@@ -5563,23 +5617,20 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "working",
         "title": "Broken build",
         "turnStartedAt": 1767258009000,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -5662,7 +5713,19 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
 
 exports[`desktop store replay 08 resuming a turn shows working at once, and reverts with a notice when the daemon refuses: 08a resume taken — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -5707,6 +5770,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -5760,22 +5824,9 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -5803,16 +5854,19 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -5820,7 +5874,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -5843,6 +5897,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -5975,13 +6030,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -5990,13 +6045,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -6011,12 +6066,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "working",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -6027,13 +6083,14 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -6042,12 +6099,13 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -6062,23 +6120,20 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "status": "working",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -6161,7 +6216,19 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
 
 exports[`desktop store replay 08 resuming a turn shows working at once, and reverts with a notice when the daemon refuses: 08b resume refused — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "working",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -6206,6 +6273,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -6259,22 +6327,9 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "working",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -6283,16 +6338,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -6300,7 +6358,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -6323,6 +6381,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -6477,13 +6536,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -6492,13 +6551,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -6513,12 +6572,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "working",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -6529,13 +6589,14 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -6544,12 +6605,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -6564,23 +6626,20 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "working",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -6663,7 +6722,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09a asked — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -6708,6 +6779,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -6766,22 +6838,9 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -6790,16 +6849,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -6807,7 +6869,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -6830,6 +6892,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -6984,13 +7047,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -6999,13 +7062,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -7020,12 +7083,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "working",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -7036,13 +7100,14 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -7051,12 +7116,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -7071,23 +7137,20 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "working",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -7170,7 +7233,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09b answered here — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -7215,6 +7290,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -7273,22 +7349,9 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -7297,16 +7360,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -7314,7 +7380,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -7337,6 +7403,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -7513,13 +7580,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258007100,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -7528,13 +7595,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -7549,12 +7616,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "working",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -7565,13 +7633,14 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -7580,12 +7649,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -7600,23 +7670,20 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "working",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -7699,7 +7766,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09c answered elsewhere — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -7744,6 +7823,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "working",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -7802,22 +7882,9 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w2": "idle",
-    "w3": "working",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -7826,16 +7893,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -7843,7 +7913,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -7866,6 +7936,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -8068,13 +8139,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -8083,13 +8154,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -8104,12 +8175,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -8120,13 +8192,14 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -8135,12 +8208,13 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -8155,23 +8229,20 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -8256,7 +8327,19 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
 
 exports[`desktop store replay 09 approvals: asked, answered here, answered elsewhere, and expired by the turn ending: 09d expired by the turn ending — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -8301,6 +8384,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -8354,24 +8438,11 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -8402,16 +8473,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "window": "s3",
-    },
-    "activeWorkspaceId": "w1",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w1",
+      "tabId": "s3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "window": "s3",
     },
     "hosts": {
       "local": {
@@ -8419,7 +8493,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -8442,6 +8516,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -8644,13 +8719,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -8659,13 +8734,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -8680,12 +8755,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -8696,13 +8772,14 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -8711,12 +8788,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -8731,33 +8809,30 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
     ],
     "unread": {
@@ -8842,7 +8917,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10a broadcast — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -8887,6 +8974,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -8940,24 +9028,11 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w1",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -8969,23 +9044,26 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "method": "_harness/terminals/create",
       "params": {
         "cols": 120,
+        "folderId": "w3",
         "rows": 30,
-        "workspaceId": "w3",
       },
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -8993,7 +9071,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -9016,6 +9094,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -9218,13 +9297,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -9233,13 +9312,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -9254,12 +9333,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -9270,13 +9350,14 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -9285,12 +9366,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -9305,43 +9387,40 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -9426,7 +9505,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10b created — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -9472,6 +9563,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -9525,24 +9617,11 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -9558,17 +9637,20 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -9576,7 +9658,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -9599,6 +9681,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -9801,13 +9884,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -9816,13 +9899,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -9837,12 +9920,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -9853,13 +9937,14 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -9868,12 +9953,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -9888,33 +9974,30 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -9999,7 +10082,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10c closed here — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -10045,6 +10140,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -10098,24 +10194,11 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -10124,17 +10207,20 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -10142,7 +10228,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -10165,6 +10251,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -10367,13 +10454,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -10382,13 +10469,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -10403,12 +10490,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -10419,13 +10507,14 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -10434,12 +10523,13 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -10454,43 +10544,40 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -10575,7 +10662,19 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
 
 exports[`desktop store replay 10 terminals: the broadcast, a create reply, a close, and a broadcast from before the close: 10d stale broadcast after the close — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -10621,6 +10720,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -10674,24 +10774,11 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -10700,17 +10787,20 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -10718,7 +10808,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -10741,6 +10831,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -10943,13 +11034,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -10958,13 +11049,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -10979,12 +11070,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -10995,13 +11087,14 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -11010,12 +11103,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -11030,43 +11124,40 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -11149,6 +11240,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     {
       "createdAt": 1767258000000,
       "currentNodeId": "n1",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "projectId": "p1",
@@ -11183,7 +11275,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -11191,7 +11282,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11a step 1 running — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -11237,6 +11340,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -11290,24 +11394,11 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -11316,17 +11407,20 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -11334,7 +11428,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -11357,6 +11451,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -11559,13 +11654,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -11574,13 +11669,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -11595,12 +11690,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -11611,13 +11707,14 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -11626,12 +11723,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -11646,43 +11744,40 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -11765,6 +11860,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     {
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "projectId": "p1",
@@ -11809,7 +11905,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -11817,7 +11912,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11b step 2 running — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -11863,6 +11970,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -11916,24 +12024,11 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -11949,17 +12044,20 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     },
   ],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -11967,7 +12065,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -11990,6 +12088,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -12192,13 +12291,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -12207,13 +12306,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -12228,12 +12327,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -12244,13 +12344,14 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -12259,12 +12360,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -12279,43 +12381,40 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -12398,6 +12497,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
     {
       "createdAt": 1767258000000,
       "currentNodeId": "n1",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "projectId": "p1",
@@ -12432,7 +12532,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -12440,7 +12539,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11c older resume reply — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -12486,6 +12597,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -12539,24 +12651,11 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -12565,17 +12664,20 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -12583,7 +12685,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -12606,6 +12708,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -12808,13 +12911,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -12823,13 +12926,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -12844,12 +12947,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -12860,13 +12964,14 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -12875,12 +12980,13 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -12895,43 +13001,40 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -13015,6 +13118,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -13060,7 +13164,6 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -13068,7 +13171,19 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
 
 exports[`desktop store replay 11 workflow runs: two steps broadcast, then an older resume reply, then an interruption: 11d interrupted — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -13114,6 +13229,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -13167,24 +13283,11 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -13193,17 +13296,20 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w3": "t3",
-      "window": "t3",
-    },
-    "activeWorkspaceId": "w3",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w3",
+      "tabId": "t3",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w3": "t3",
+      "window": "t3",
     },
     "hosts": {
       "local": {
@@ -13211,7 +13317,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -13234,6 +13340,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -13436,13 +13543,13 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -13451,13 +13558,13 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -13472,12 +13579,13 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -13488,13 +13596,14 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -13503,12 +13612,13 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -13523,43 +13633,40 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -13682,6 +13789,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -13727,7 +13835,6 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -13735,7 +13842,19 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
 
 exports[`desktop store replay 12 host facts: settings, automations, agents, todos, catalog, devices and bots: 12 host facts — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -13781,6 +13900,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -13834,24 +13954,11 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
       ],
     },
   ],
-  "sidebarWorkspaceId": "w3",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -13860,18 +13967,21 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w2": "s4",
-      "w3": "t3",
-      "window": "s4",
-    },
-    "activeWorkspaceId": "w2",
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "s4",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w2": "s4",
+      "w3": "t3",
+      "window": "s4",
     },
     "hosts": {
       "local": {
@@ -13879,7 +13989,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w2",
           "w3",
@@ -13902,6 +14012,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -14104,13 +14215,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -14119,13 +14230,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -14140,12 +14251,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990400,
         "cwd": "C:/src/w2",
+        "folderId": "w2",
         "hostId": "local",
         "id": "s4",
         "items": [],
@@ -14156,13 +14268,14 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Step: review",
         "turnStartedAt": null,
-        "workspaceId": "w2",
+        "yourTurnSince": 1767257995400,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -14171,12 +14284,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -14191,43 +14305,40 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -14351,6 +14462,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -14396,7 +14508,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -14404,7 +14515,19 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
 
 exports[`desktop store replay 13 the daemon deletes a worktree: its threads and the view on it go: 13a a thread of the worktree in front — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w2": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -14451,6 +14574,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -14504,24 +14628,11 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       ],
     },
   ],
-  "sidebarWorkspaceId": "w2",
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w2": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w2",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -14530,18 +14641,21 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w2": "s4",
-      "w3": "t3",
-      "window": "s4",
-    },
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w2": "s4",
+      "w3": "t3",
+      "window": "s4",
     },
     "hosts": {
       "local": {
@@ -14549,7 +14663,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -14571,6 +14685,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -14773,13 +14888,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -14788,13 +14903,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -14809,13 +14924,14 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -14824,12 +14940,13 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -14844,43 +14961,40 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -15004,6 +15118,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -15049,7 +15164,6 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -15057,7 +15171,17 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
 
 exports[`desktop store replay 13 the daemon deletes a worktree: its threads and the view on it go: 13b worktree deleted — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -15100,6 +15224,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -15151,22 +15276,11 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -15175,18 +15289,21 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w2": "s4",
-      "w3": "t3",
-      "window": "s4",
-    },
-    "activeWorkspaceId": null,
     "dashboardOpen": true,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w2": "s4",
+      "w3": "t3",
+      "window": "s4",
     },
     "hosts": {
       "local": {
@@ -15194,7 +15311,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -15216,6 +15333,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -15418,13 +15536,13 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -15433,13 +15551,13 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -15454,13 +15572,14 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -15469,12 +15588,13 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -15489,43 +15609,40 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -15649,6 +15766,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -15694,7 +15812,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -15702,7 +15819,17 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
 
 exports[`desktop store replay 14 pages: two opened together stay open until closePages runs: 14a every page flag set — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -15745,6 +15872,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -15796,22 +15924,11 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -15820,18 +15937,21 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w2": "s4",
-      "w3": "t3",
-      "window": "s4",
-    },
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w2": "s4",
+      "w3": "t3",
+      "window": "s4",
     },
     "hosts": {
       "local": {
@@ -15839,7 +15959,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
           "kind": "connected",
           "url": "ws://<fake-daemon>",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -15861,6 +15981,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -16063,13 +16184,13 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -16078,13 +16199,13 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -16099,13 +16220,14 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -16114,12 +16236,13 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -16134,43 +16257,40 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -16294,6 +16414,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -16339,7 +16460,6 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -16347,7 +16467,17 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
 
 exports[`desktop store replay 14 pages: two opened together stay open until closePages runs: 14b closePages keeps the board — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "idle",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -16390,6 +16520,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -16441,22 +16572,11 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "idle",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
   ],
 }
 `;
@@ -16465,18 +16585,21 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
 {
   "requests": [],
   "state": {
-    "activeSessionByWorkspace": {
-      "w1": "s3",
-      "w2": "s4",
-      "w3": "t3",
-      "window": "s4",
-    },
-    "activeWorkspaceId": null,
     "dashboardOpen": false,
     "editorTabs": [],
     "floating": {
       "maximized": false,
       "open": false,
+    },
+    "frontTab": {
+      "folderId": null,
+      "tabId": "s4",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w2": "s4",
+      "w3": "t3",
+      "window": "s4",
     },
     "hosts": {
       "local": {
@@ -16485,7 +16608,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
           "kind": "offline",
           "reason": "Lost contact with the daemon; it may still be running there",
         },
-        "harnessWorkspaces": [
+        "harnessFolders": [
           "w1",
           "w3",
           "wf",
@@ -16507,6 +16630,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "agent": "claude",
         "createdAt": 1767257990100,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s1",
         "items": [
@@ -16723,13 +16847,13 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "status": "needs-you",
         "title": "Fix the login form",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258009000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990200,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s2",
         "items": [],
@@ -16738,13 +16862,13 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "status": "idle",
         "title": "Thread s2",
         "turnStartedAt": null,
-        "workspaceId": "w1",
         "yourTurnSince": 1767258001000,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990300,
         "cwd": "C:/src/w1",
+        "folderId": "w1",
         "hostId": "local",
         "id": "s3",
         "items": [
@@ -16759,13 +16883,14 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "w1",
+        "yourTurnSince": 1767257995300,
       },
       {
         "agent": "claude",
         "archived": true,
         "createdAt": 1767257990500,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s5",
         "items": [],
@@ -16774,12 +16899,13 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "status": "idle",
         "title": "Old notes",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995500,
       },
       {
         "agent": "claude",
         "createdAt": 1767257990600,
         "cwd": "C:/src/w3",
+        "folderId": "w3",
         "hostId": "local",
         "id": "s6",
         "items": [
@@ -16794,43 +16920,40 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "status": "error",
         "title": "Broken build",
         "turnStartedAt": null,
-        "workspaceId": "w3",
+        "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t1",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999002,
         "cwd": "C:/src/w1",
         "exitCode": null,
+        "folderId": "w1",
         "hostId": "local",
         "id": "t2",
         "shell": "pwsh",
         "title": "bun test",
-        "workspaceId": "w1",
       },
       {
         "createdAt": 1767257999003,
         "cwd": "C:/src/w3",
         "exitCode": null,
+        "folderId": "w3",
         "hostId": "local",
         "id": "t3",
         "shell": "pwsh",
         "title": "pwsh",
-        "workspaceId": "w3",
       },
     ],
     "unread": {
@@ -16954,6 +17077,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       "createdAt": 1767258000000,
       "currentNodeId": "n2",
       "endReason": "The daemon closed",
+      "folderId": "w2",
       "hostId": "local",
       "id": "r1",
       "interrupted": true,
@@ -16999,7 +17123,6 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "updatedAt": 1767258000000,
       },
       "workflowId": "wfl1",
-      "workspaceId": "w2",
     },
   ],
 }
@@ -17007,7 +17130,17 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
 
 exports[`desktop store replay 15 the link drops: the host goes offline and open approvals expire: 15 offline — selectors 1`] = `
 {
-  "floatingWorkspaceId": "wf",
+  "floatingFolderId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w3": "error",
+    "wf": "none",
+  },
+  "folders": [
+    "w1",
+    "w3",
+    "wf",
+  ],
   "frontTab": {
     "bySessionStore": {
       "w1": "s3",
@@ -17050,6 +17183,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       "phase": "needs-answer",
     },
   },
+  "placeForNew": null,
   "projects": [
     "local:p1",
     "local:p2",
@@ -17101,22 +17235,11 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
       ],
     },
   ],
-  "sidebarWorkspaceId": null,
   "unread": [
     "s1",
     "s2",
     "s3",
     "s6",
-  ],
-  "workspaceStatus": {
-    "w1": "needs-you",
-    "w3": "error",
-    "wf": "none",
-  },
-  "workspaces": [
-    "w1",
-    "w3",
-    "wf",
   ],
 }
 `;

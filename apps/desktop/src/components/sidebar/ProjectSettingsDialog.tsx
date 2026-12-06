@@ -5,7 +5,7 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { catalogEntryOf, renameProject } from '@/stores/project-catalog-store'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { BundledSkillsSettings } from '@/components/sidebar/BundledSkillsSettings'
@@ -53,7 +53,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [foundRepos, setFoundRepos] = useState<string[]>([])
   /** undefined while asking the daemon; null without a GitHub or GitLab remote. */
   const [remote, setRemote] = useState<HostingRemoteInfo | null | undefined>(undefined)
-  const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.workspaces.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
+  const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.folders.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
   const [error, setError] = useState<string | null>(null)
 
   // What the project has saved, as the form holds it: Save is offered only when the form differs.
@@ -86,12 +86,12 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setRemote(undefined)
     if (project) {
       void harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: project.path }, project.hostId).then(
-        (inspection) => setFoundRepos(inspection.nestedRepos ?? []),
+        (inspection) => setFoundRepos(inspection.nestedRepos),
         () => undefined
       )
     }
     if (project?.kind === 'git') {
-      // docs/specs/project-hosting-accounts.md; an older daemon has no accounts, and the field stays away.
+      // docs/specs/project-hosting-accounts.md; a host that could not be asked shows no account field.
       void harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path: project.path }, project.hostId).then(setRemote, () => setRemote(undefined))
       void harnessRequest(HARNESS_METHODS.branchesList, { projectId: project.id }, project.hostId).then(setBranches, () => undefined)
       void harnessRequest(HARNESS_METHODS.projectHooks, { projectId: project.id }, project.hostId).then(setHooks, () => undefined)
@@ -255,7 +255,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     remote={remote}
                     value={account}
                     onChange={setAccount}
-                    workspaceId={primaryId}
+                    folderId={primaryId}
                     onLoginOpened={onClose}
                   />
                 </div>
@@ -332,7 +332,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     id="project-worktree-root"
                     value={worktreeRoot}
                     onChange={(e) => setWorktreeRoot(e.target.value)}
-                    placeholder={t('Default (the harness workspaces folder)')}
+                    placeholder={t('Default (the harness worktrees folder)')}
                     className="font-mono text-xs"
                   />
                   {isTauri() && (

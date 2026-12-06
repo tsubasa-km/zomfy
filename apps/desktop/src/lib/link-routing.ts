@@ -1,24 +1,25 @@
 import { isTauri } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { toast } from 'sonner'
-import { allWorkspaces, findWorkspace, getState, openEditorTab, whenState } from '@/session-store'
+import { allFolders, findFolder, getState, openEditorTab, whenState } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { isSshHost } from '@/daemon-connection'
-import { workspaceHost } from '@/lib/host-lists'
+import { folderHost } from '@/lib/host-lists'
 import { t } from '@/i18n/i18n'
-import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
-import { openBrowserTab, workspacePath } from '@/components/tab-layout/workspace-tab-model'
+import { openFolderIn } from '@/components/sidebar/FolderMenu'
+import { openBrowserTab, folderPath } from '@/components/tab-layout/tab-model'
 import { IS_MAC } from '@/keybindings/keybinding-chords'
 import {
-  LINK_WORKSPACE_ATTR,
+  LINK_FOLDER_ID_ATTR,
   classifyLinkHref,
-  containingWorkspace,
+  containingFolder,
   fromChatFolder,
   isAbsolutePath,
   linkScope,
-  workspaceRelativePath,
+  folderRelativePath,
   type LinkTarget
 } from './link-targets'
+import { placeForNew } from '@/lib/front-tab'
 
 // One route for every link the app shows, as Orca's http-link-routing: http(s) goes to the system
 // browser, Mod+click to an in-app browser tab, paths to the editor. The webview itself never
@@ -27,7 +28,7 @@ import {
 /** Marks a subtree whose path links its component resolves itself (the markdown preview). */
 export const SELF_ROUTED_PATHS_ATTR = 'data-link-paths-self'
 /** Set on a container (a chat) whose links belong to that workspace rather than the active one. */
-export { LINK_WORKSPACE_ATTR }
+export { LINK_FOLDER_ID_ATTR }
 
 const nativeWindowOpen = window.open.bind(window)
 
@@ -44,17 +45,17 @@ export function openExternalUrl(url: string): void {
   void openUrl(url).catch(() => undefined)
 }
 
-export function openLinkTarget(target: LinkTarget, options: { inApp: boolean; workspaceId: string | null; folder?: string | null }): void {
+export function openLinkTarget(target: LinkTarget, options: { inApp: boolean; folderId: string | null; folder?: string | null }): void {
   switch (target.kind) {
     case 'web':
-      if (options.inApp && options.workspaceId) openBrowserTab(options.workspaceId, target.url)
+      if (options.inApp && options.folderId) openBrowserTab(options.folderId, target.url)
       else openExternalUrl(target.url)
       return
     case 'system':
       openExternalUrl(target.url)
       return
     case 'file':
-      void openFileLink({ ...target, path: fromChatFolder(target.path, options.folder ?? null) }, options.workspaceId)
+      void openFileLink({ ...target, path: fromChatFolder(target.path, options.folder ?? null) }, options.folderId)
       return
     case 'anchor':
     case 'blocked':
@@ -69,25 +70,25 @@ const HOST_LISTING_WAIT_MS = 20_000
  * A path in the editor: relative to the chat's workspace, or a full path inside it or inside
  * another workspace of the same host (the project's main checkout, a sibling worktree).
  */
-async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, workspaceId: string | null): Promise<void> {
+async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, folderId: string | null): Promise<void> {
   // A workspace on a host still connecting has no root yet; its paths are not "outside" it.
-  if (workspaceId && workspaceHost(getState().hosts, workspaceId, LOCAL_HOST) === 'pending') {
-    await whenState((s) => workspaceHost(s.hosts, workspaceId, LOCAL_HOST) !== 'pending', HOST_LISTING_WAIT_MS)
+  if (folderId && folderHost(getState().hosts, folderId, LOCAL_HOST) === 'pending') {
+    await whenState((s) => folderHost(s.hosts, folderId, LOCAL_HOST) !== 'pending', HOST_LISTING_WAIT_MS)
   }
   const line = target.line ? { line: target.line } : {}
-  const path = workspaceId ? workspaceRelativePath(target.path, workspacePath(workspaceId)) : null
-  if (workspaceId && path !== null) {
-    openEditorTab({ workspaceId, kind: 'file', path, staged: false, ...line })
+  const path = folderId ? folderRelativePath(target.path, folderPath(folderId)) : null
+  if (folderId && path !== null) {
+    openEditorTab({ folderId, kind: 'file', path, staged: false, ...line })
     return
   }
-  const hostId = (workspaceId ? findWorkspace(workspaceId)?.hostId : null) ?? LOCAL_HOST
-  const other = containingWorkspace(target.path, allWorkspaces(getState()).filter((w) => w.hostId === hostId))
+  const hostId = (folderId ? findFolder(folderId)?.hostId : null) ?? LOCAL_HOST
+  const other = containingFolder(target.path, allFolders(getState()).filter((w) => w.hostId === hostId))
   if (other) {
-    openEditorTab({ workspaceId: other.workspaceId, kind: 'file', path: other.path, staged: false, ...line })
+    openEditorTab({ folderId: other.folderId, kind: 'file', path: other.path, staged: false, ...line })
     return
   }
   // The editor reads only the workspaces' files; one elsewhere goes to the OS.
-  openOutsideWorkspace(target.path, workspaceId)
+  openOutsideFolder(target.path, folderId)
 }
 
 /**
@@ -96,25 +97,25 @@ async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, works
  * cannot be shown (another computer's file, a preview without a file manager) the click says so
  * rather than doing nothing.
  */
-function openOutsideWorkspace(path: string, workspaceId: string | null): void {
+function openOutsideFolder(path: string, folderId: string | null): void {
   const cannot = (): void => {
-    toast.info(t('{path} is outside the workspace, so it cannot be opened here.', { path }))
+    toast.info(t('{path} is outside the folder, so it cannot be opened here.', { path }))
   }
   if (!isTauri() || !isAbsolutePath(path)) return cannot()
-  const workspace = workspaceId ? findWorkspace(workspaceId) : null
+  const folder = folderId ? findFolder(folderId) : null
   let hostId: HostId = LOCAL_HOST
   if (path.startsWith('/')) {
     // A POSIX path is the workspace's host's own: WSL's, or this computer's where it is not Windows.
-    hostId = workspace?.hostId ?? LOCAL_HOST
+    hostId = folder?.hostId ?? LOCAL_HOST
     if (isSshHost(hostId) || (hostId === LOCAL_HOST && IS_WINDOWS)) return cannot()
   }
-  openWorkspaceIn('reveal', hostId, path)
+  openFolderIn('reveal', hostId, path)
 }
 
 const IS_WINDOWS = navigator.userAgent.includes('Windows')
 
-export function openHref(href: string, options: { inApp: boolean; workspaceId?: string | null; folder?: string | null }): void {
-  openLinkTarget(classifyLinkHref(href), { inApp: options.inApp, workspaceId: options.workspaceId ?? getState().activeWorkspaceId, folder: options.folder ?? null })
+export function openHref(href: string, options: { inApp: boolean; folderId?: string | null; folder?: string | null }): void {
+  openLinkTarget(classifyLinkHref(href), { inApp: options.inApp, folderId: options.folderId ?? placeForNew(), folder: options.folder ?? null })
 }
 
 function onLinkClick(event: MouseEvent): void {
@@ -129,7 +130,7 @@ function onLinkClick(event: MouseEvent): void {
   const scoped = linkScope(anchor)
   openLinkTarget(target, {
     inApp: isLinkModifier(event),
-    workspaceId: scoped.workspaceId || getState().activeWorkspaceId,
+    folderId: scoped.folderId || placeForNew(),
     folder: scoped.folder
   })
 }

@@ -86,9 +86,6 @@
   "R8-stores-do-not-import-stores": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/pane-sidebar-store.ts",
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/sidebar-store.ts",
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/workflows-store.ts",
       "apps/desktop/src/stores/automation-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/claude-cli-store.ts -> apps/desktop/src/session-store.ts",
@@ -109,13 +106,6 @@
       "apps/desktop/src/components/FileIcon.tsx: import(virtual:file-icon-rules)",
       "apps/desktop/src/components/tab-layout/TabGroupPane.tsx: import(@/components/EditorTabViews)",
       "apps/desktop/src/components/tab-layout/TabGroupPane.tsx: import(@/components/FileEditorView)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/components/tab-layout/pane-split-commands)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/components/tab-layout/tab-group-commands)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/components/tab-layout/workspace-tab-model)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/daemon-connection)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/session-store)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/stores/settings-store)",
-      "apps/desktop/src/dev/perf-hook.ts: import(@/stores/tab-layout-store)",
       "apps/desktop/src/lib/native-file-drop.ts: import(@tauri-apps/api/webview)",
       "apps/desktop/src/lib/syntax-highlighting/oniguruma.ts: import(vscode-oniguruma)",
       "apps/desktop/src/lib/syntax-highlighting/syntax-highlighter.ts: import(shiki/langs)",
@@ -126,7 +116,7 @@
       "apps/desktop/src/lib/ui-zoom.ts: import(@tauri-apps/api/webview)",
       "apps/desktop/src/main.tsx: import(./App)",
       "apps/desktop/src/main.tsx: import(./components/DashboardWindow)",
-      "apps/desktop/src/main.tsx: import(./components/WorkspaceWindow)",
+      "apps/desktop/src/main.tsx: import(./components/PaneWindow)",
       "apps/desktop/src/main.tsx: import(./dev/feedback/install)",
       "apps/desktop/src/main.tsx: import(./dev/perf-hook)"
     ]
@@ -134,13 +124,10 @@
   "R1-no-injected-callbacks": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/components/sidebar/workspace-visibility.ts: setProjectNameLookup",
+      "apps/desktop/src/components/sidebar/folder-visibility.ts: setProjectNameLookup",
       "apps/desktop/src/lib/lsp/lsp-documents.ts: setWorkspaceEditApplier",
       "apps/desktop/src/lib/lsp/lsp-events.ts: onLspEvent",
       "apps/desktop/src/session-store.ts: handleSessionPicks",
-      "apps/desktop/src/session-store.ts: onPoppedOutSelect",
-      "apps/desktop/src/stores/tab-layout-store.ts: setTabScopeResolver",
-      "apps/desktop/src/stores/tab-layout-store.ts: setTabSetResolver",
       "apps/desktop/src/stores/workflows-store.ts: setWorkflowsLeaveGuard",
       "packages/daemon/src/log.ts: setLogFilter"
     ]
@@ -153,8 +140,6 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/chat-actions.ts",
-      "apps/desktop/src/chat-rename-archive.ts",
-      "apps/desktop/src/chat-seen.ts",
       "apps/desktop/src/components/EditorTabViews.tsx",
       "apps/desktop/src/components/QuickOpen.tsx",
       "apps/desktop/src/components/QuickStart.tsx",
@@ -170,6 +155,7 @@
       "apps/desktop/src/components/editor/file-document.ts",
       "apps/desktop/src/components/editor/untitled-save.tsx",
       "apps/desktop/src/components/editor/use-file-disk-watch.ts",
+      "apps/desktop/src/components/folder-dialogs.tsx",
       "apps/desktop/src/components/import/AgentThreadsPanel.tsx",
       "apps/desktop/src/components/import/ImportDialog.tsx",
       "apps/desktop/src/components/native-chat/NativeChatComposer.tsx",
@@ -202,17 +188,17 @@
       "apps/desktop/src/components/sidebar/AddRepoDialog.tsx",
       "apps/desktop/src/components/sidebar/BundledSkillsSettings.tsx",
       "apps/desktop/src/components/sidebar/CleanupMergedDialog.tsx",
+      "apps/desktop/src/components/sidebar/FolderBoard.tsx",
+      "apps/desktop/src/components/sidebar/FolderMenu.tsx",
       "apps/desktop/src/components/sidebar/HostingAccountField.tsx",
-      "apps/desktop/src/components/sidebar/NewWorkspaceDialog.tsx",
+      "apps/desktop/src/components/sidebar/NewFolderDialog.tsx",
       "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx",
-      "apps/desktop/src/components/sidebar/WorkspaceBoard.tsx",
-      "apps/desktop/src/components/sidebar/WorkspaceMenu.tsx",
-      "apps/desktop/src/components/sidebar/use-workspace-summaries.ts",
+      "apps/desktop/src/components/sidebar/use-folder-summaries.ts",
       "apps/desktop/src/components/skills/SkillDetailDialog.tsx",
       "apps/desktop/src/components/skills/SkillsPage.tsx",
       "apps/desktop/src/components/tab-layout/NewTabDialogs.tsx",
+      "apps/desktop/src/components/tab-layout/folder-file-index.ts",
       "apps/desktop/src/components/tab-layout/new-tab-items.tsx",
-      "apps/desktop/src/components/tab-layout/workspace-file-index.ts",
       "apps/desktop/src/components/tasks/WorkItemDetail.tsx",
       "apps/desktop/src/components/tasks/WorkItemPicker.tsx",
       "apps/desktop/src/components/tasks/use-work-items.ts",
@@ -227,7 +213,6 @@
       "apps/desktop/src/components/workflows/WorkflowSuggestDialog.tsx",
       "apps/desktop/src/components/workflows/WorkflowToolsEditor.tsx",
       "apps/desktop/src/components/workflows/WorkflowsPage.tsx",
-      "apps/desktop/src/components/workspace-dialogs.tsx",
       "apps/desktop/src/hooks/use-git-status.ts",
       "apps/desktop/src/lib/chat-agents.ts",
       "apps/desktop/src/lib/chat-attachments.ts",
@@ -245,7 +230,6 @@
       "apps/desktop/src/lib/terminal-screen-text.ts",
       "apps/desktop/src/manager/manager-tool-runner.ts",
       "apps/desktop/src/plugins/plugin-registry.ts",
-      "apps/desktop/src/side-chat-actions.ts",
       "apps/desktop/src/stores/automation-store.ts",
       "apps/desktop/src/stores/bots-store.ts",
       "apps/desktop/src/stores/chat-memo-store.ts",
@@ -284,58 +268,36 @@
     "entries": []
   },
   "R12-no-front-tab-context": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/app/thread-navigation.ts",
-      "apps/desktop/src/components/WorkspaceTabs.tsx",
-      "apps/desktop/src/components/sidebar/ChatList.tsx",
-      "apps/desktop/src/components/tab-layout/PaneContext.tsx",
-      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/lib/pane-context.ts",
-      "apps/desktop/src/session-store.ts",
-      "apps/desktop/src/stores/tab-layout-store.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R12-pane-tools-read-pane-project": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/right-sidebar/session-panel/UsageLimitsSegment.tsx",
-      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/components/tab-layout/pane-split-commands.ts",
-      "apps/desktop/src/components/tab-layout/terminal-commands.tsx",
-      "apps/desktop/src/components/tab-layout/use-tab-keyboard.tsx",
-      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R12-windows-not-fixed-to-a-folder": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/WorkspaceWindow.tsx",
-      "apps/desktop/src/lib/window-role.ts",
-      "apps/desktop/src/session-store.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R12-one-window-factory": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/lib/dashboard-window.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R9-localStorage-only-in-persistence": {
     "severity": "warn",
     "entries": [
       "apps/desktop/src/components/ErrorBoundary.tsx",
       "apps/desktop/src/components/editor/editor-preferences.ts",
-      "apps/desktop/src/components/floating-workspace/floating-workspace-panel-bounds.ts",
-      "apps/desktop/src/components/floating-workspace/floating-workspace-trigger-position.ts",
+      "apps/desktop/src/components/floating-pane/floating-pane-panel-bounds.ts",
+      "apps/desktop/src/components/floating-pane/floating-pane-trigger-position.ts",
       "apps/desktop/src/components/right-sidebar/SourceControl.tsx",
       "apps/desktop/src/components/right-sidebar/source-control/use-branch-context.ts",
       "apps/desktop/src/components/tab-layout/NewTabMenu.tsx",
       "apps/desktop/src/components/terminal/QuickCommandsButton.tsx",
       "apps/desktop/src/components/workflows/workflow-loop-view.tsx",
+      "apps/desktop/src/features/layout/model/pane-sidebar-store.ts",
       "apps/desktop/src/lib/host-snapshots.ts",
       "apps/desktop/src/lib/lsp/lsp-documents.ts",
-      "apps/desktop/src/lib/migrate-legacy-storage.ts",
       "apps/desktop/src/lib/run-interruptions.ts",
       "apps/desktop/src/lib/tray-sync.ts",
       "apps/desktop/src/lib/untitled-files.ts",
@@ -343,73 +305,27 @@
       "apps/desktop/src/stores/browser-tab-store.ts",
       "apps/desktop/src/stores/drawer-dock-store.ts",
       "apps/desktop/src/stores/new-thread-store.ts",
-      "apps/desktop/src/stores/pane-sidebar-store.ts",
       "apps/desktop/src/stores/panel-tab-store.ts",
       "apps/desktop/src/stores/project-catalog-store.ts",
       "apps/desktop/src/stores/review-notes-store.ts",
       "apps/desktop/src/stores/settings-store.ts",
       "apps/desktop/src/stores/sidebar-store.ts",
       "apps/desktop/src/stores/sidebar-width-store.ts",
-      "apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/stores/tasks-store.ts",
       "apps/desktop/src/stores/terminal-pane-store.ts",
       "apps/desktop/src/stores/usage-limits-store.ts"
     ]
   },
   "TP2-thread-project-only-from-threads": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/ThreadView.tsx",
-      "apps/desktop/src/components/native-chat/NativeChatComposer.tsx",
-      "apps/desktop/src/manager/manager-tool-runner.ts"
-    ]
+    "severity": "error",
+    "entries": []
+  },
+  "TP3-retired-workspace-names": {
+    "severity": "error",
+    "entries": []
   },
   "TP1-thread-place-only-in-threads": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/agent-notifications.ts",
-      "apps/desktop/src/app/host-reactions.ts",
-      "apps/desktop/src/app/thread-actions.ts",
-      "apps/desktop/src/app/thread-events.ts",
-      "apps/desktop/src/app/thread-navigation.ts",
-      "apps/desktop/src/app/thread-reactions.ts",
-      "apps/desktop/src/chat-actions.ts",
-      "apps/desktop/src/chat-rename-archive.ts",
-      "apps/desktop/src/chat-seen.ts",
-      "apps/desktop/src/components/AgentDashboard.tsx",
-      "apps/desktop/src/components/CommandPalette.tsx",
-      "apps/desktop/src/components/FloatingWorkspace.tsx",
-      "apps/desktop/src/components/SendToAgentMenu.tsx",
-      "apps/desktop/src/components/ThreadView.tsx",
-      "apps/desktop/src/components/inbox/InboxPanel.tsx",
-      "apps/desktop/src/components/layout-preview/ProjectGridPreview.tsx",
-      "apps/desktop/src/components/native-chat/NativeChatAttachMenu.tsx",
-      "apps/desktop/src/components/native-chat/NativeChatComposer.tsx",
-      "apps/desktop/src/components/native-chat/NativeChatEmptyState.tsx",
-      "apps/desktop/src/components/native-chat/use-composer-catalog.ts",
-      "apps/desktop/src/components/native-chat/use-zomfy-mentions.ts",
-      "apps/desktop/src/components/right-sidebar/AgentPanel.tsx",
-      "apps/desktop/src/components/right-sidebar/ProjectPanel.tsx",
-      "apps/desktop/src/components/right-sidebar/SideChatPanel.tsx",
-      "apps/desktop/src/components/sidebar/ChatList.tsx",
-      "apps/desktop/src/components/sidebar/SessionRow.tsx",
-      "apps/desktop/src/components/sidebar/WorkspaceBoard.tsx",
-      "apps/desktop/src/components/sidebar/WorkspaceCard.tsx",
-      "apps/desktop/src/components/sidebar/WorkspaceMenu.tsx",
-      "apps/desktop/src/components/sidebar/chat-list-counts.ts",
-      "apps/desktop/src/components/status-bar/status-bar-segments.tsx",
-      "apps/desktop/src/components/tab-layout/TabGroupPane.tsx",
-      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts",
-      "apps/desktop/src/lib/bot-state.ts",
-      "apps/desktop/src/lib/chat-after-send.ts",
-      "apps/desktop/src/lib/chat-attachments.ts",
-      "apps/desktop/src/lib/new-window-target.ts",
-      "apps/desktop/src/lib/project-drop.ts",
-      "apps/desktop/src/lib/session-project.ts",
-      "apps/desktop/src/manager/manager-tool-runner.ts",
-      "apps/desktop/src/manager/open-manager.ts",
-      "apps/desktop/src/session-store.ts",
-      "apps/desktop/src/side-chat-actions.ts"
-    ]
+    "severity": "error",
+    "entries": []
   }
 }

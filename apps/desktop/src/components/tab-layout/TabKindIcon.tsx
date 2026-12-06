@@ -4,10 +4,10 @@ import { TerminalTabIcon } from '@/components/terminal/TerminalTabIcon'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
 import { cn } from '@/lib/utils'
-import type { WorkspaceTab } from './workspace-tab-model'
-import { useWorkspacePanel } from './workspace-panels'
+import type { Tab } from './tab-model'
+import { useProjectPanel } from './project-panels'
 
-export function TabKindIcon({ tab, className }: { tab: WorkspaceTab; className?: string }) {
+export function TabKindIcon({ tab, className }: { tab: Tab; className?: string }) {
   switch (tab.kind) {
     case 'start':
       return <SquarePen className={cn('size-3.5', className)} />
@@ -30,6 +30,6 @@ export function TabKindIcon({ tab, className }: { tab: WorkspaceTab; className?:
 }
 
 function PanelIcon({ panel, className }: { panel: string; className?: string }) {
-  const Icon = useWorkspacePanel(panel).icon
+  const Icon = useProjectPanel(panel).icon
   return <Icon className={cn('size-3.5', className)} />
 }

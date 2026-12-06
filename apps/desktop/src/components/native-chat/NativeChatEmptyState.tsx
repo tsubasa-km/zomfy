@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { GitBranch, History, MessageSquare } from 'lucide-react'
 import { HARNESS_METHODS, chatAgentLabel, type PastConversation } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { ThreadRecord } from '@/features/threads'
+import { placeOfThread, type ThreadRecord } from '@/features/threads'
 import { importThread, showThread } from '@/chat-actions'
 import { recentConversations } from '@/lib/thread-import'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
@@ -24,19 +24,20 @@ export function NativeChatEmptyState({ session }: { session: ThreadRecord }) {
   const external = isExternalAgentSession(session)
   const label = chatAgentLabel(sessionAgent(session))
   const agentState = session.agentState
+  const { folderId, hostId } = placeOfThread(session)
   useEffect(() => {
     // Past conversations are Claude's own transcripts on disk.
     if (external) return
     let live = true
-    harnessRequest(HARNESS_METHODS.sessionHistory, { workspaceId: session.workspaceId }, session.hostId)
+    harnessRequest(HARNESS_METHODS.sessionHistory, { folderId: folderId }, hostId)
       .then((list) => live && setHistory(list))
       .catch((error) => live && setFailed(String(error)))
     return () => {
       live = false
     }
-  }, [session.workspaceId, session.hostId, external])
+  }, [folderId, hostId, external])
   // This folder's own (a subfolder's too) that no thread shows yet; the sidebar has the open ones.
-  const others = history ? recentConversations(history, session.workspaceId) : []
+  const others = history ? recentConversations(history, folderId) : []
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
@@ -64,13 +65,13 @@ export function NativeChatEmptyState({ session }: { session: ThreadRecord }) {
           </div>
           <ul className="scrollbar-sleek max-h-72 overflow-y-auto">
             {others.slice(0, 30).map((c) => (
-              <li key={c.claudeSessionId}>
+              <li key={c.conversationId}>
                 <button
                   type="button"
-                  data-claude-session={c.claudeSessionId}
+                  data-claude-session={c.conversationId}
                   onClick={() =>
                     // Into the workspace of its own folder, running there: the daemon places it.
-                    void importThread(session.hostId, { agent: 'claude', conversationId: c.conversationId ?? c.claudeSessionId }).then(showThread)
+                    void importThread(hostId, { agent: 'claude', conversationId: c.conversationId }).then(showThread)
                   }
                   className="flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-chat-foreground hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >

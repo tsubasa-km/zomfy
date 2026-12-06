@@ -25,7 +25,7 @@ function run(over: Partial<WorkflowRun> & Pick<WorkflowRun, 'id' | 'status' | 'c
     workflow,
     task: 'Port the next item',
     currentNodeId: 'tests',
-    workspaceId: 'ws-1',
+    folderId: 'ws-1',
     rounds: {},
     sessionsByNode: {},
     steps: [],
@@ -102,9 +102,9 @@ describe('runDetail', () => {
   })
 
   test('gives the whole task, the workspace, the waiting question and each step with its sessions', () => {
-    const detail = runDetail(long, { workspacePath: 'C:/dev/x', now: 10 })
+    const detail = runDetail(long, { folderPath: 'C:/dev/x', now: 10 })
     expect((detail.task as string).length).toBe(3000)
-    expect(detail.workspace).toEqual({ workspaceId: 'ws-1', path: 'C:/dev/x' })
+    expect(detail.folder).toEqual({ folderId: 'ws-1', path: 'C:/dev/x' })
     expect(detail.waiting).toEqual({ reason: 'ask', question: 'Stop the old run?' })
     expect(detail.currentStepStartedAt).toBe(5)
     const [step] = detail.steps as { summary: string; sessionIds: string[] }[]

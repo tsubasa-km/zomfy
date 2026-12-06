@@ -22,13 +22,20 @@ const THREAD_PLACE = 'See docs/refactor/plan/thread-place.md and docs/decisions/
 const DESKTOP = 'apps/desktop/src/'
 
 /** The fields that say where a thread is: its host, its folder (and the folder's path), its project. */
-const PLACE_FIELDS = new Set(['hostId', 'workspaceId', 'cwd', 'projectId'])
+const PLACE_FIELDS = new Set(['hostId', 'folderId', 'cwd', 'projectId'])
 /** The types a thread record has in the window: the window's own, and the wire's. */
-const THREAD_TYPES = /\b(ThreadRecord|SessionInfo)\b/
+const THREAD_TYPES = new Set(['ThreadRecord', 'SessionInfo'])
 
-function isThread(type: ts.Type, checker: ts.TypeChecker): boolean {
+/**
+ * Whether `field` read off a value of `type` is a thread's: the property, on the type or a member of its
+ * union, is declared by a thread type (so a Pick of one counts, and so does a type that extends one). A
+ * type that merely mentions a thread elsewhere (`{ hostId; sessions: ThreadRecord[] }`) does not.
+ */
+function isThreadField(type: ts.Type, field: string): boolean {
   const parts = type.isUnion() ? type.types : [type]
-  return parts.some((t) => THREAD_TYPES.test(checker.typeToString(t, undefined, ts.TypeFormatFlags.NoTruncation)))
+  return parts.some((t) =>
+    (t.getProperty(field)?.declarations ?? []).some((d) => ts.isInterfaceDeclaration(d.parent) && THREAD_TYPES.has(d.parent.name.text))
+  )
 }
 
 /** Reads of a thread's place fields: `thread.hostId` and `const { hostId } = thread`. */
@@ -36,13 +43,13 @@ function threadPlaceReads(file: ts.SourceFile, checker: ts.TypeChecker): number 
   let reads = 0
   const visit = (node: ts.Node): void => {
     if (ts.isPropertyAccessExpression(node) && PLACE_FIELDS.has(node.name.text)) {
-      if (isThread(checker.getTypeAtLocation(node.expression), checker)) reads++
+      if (isThreadField(checker.getTypeAtLocation(node.expression), node.name.text)) reads++
     } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
       const decl = node.parent.parent
       const name = node.propertyName ?? node.name
       if ((ts.isVariableDeclaration(decl) || ts.isParameter(decl)) && ts.isIdentifier(name) && PLACE_FIELDS.has(name.text)) {
         // The pattern's type: a variable declaration's own type is `any` while it destructures.
-        if (isThread(checker.getTypeAtLocation(node.parent), checker)) reads++
+        if (isThreadField(checker.getTypeAtLocation(node.parent), name.text)) reads++
       }
     }
     ts.forEachChild(node, visit)
@@ -54,11 +61,11 @@ function threadPlaceReads(file: ts.SourceFile, checker: ts.TypeChecker): number 
 export const TYPE_RULES: TypeRule[] = [
   {
     name: 'TP1-thread-place-only-in-threads',
-    severity: 'warn',
+    severity: 'error',
     comment:
-      "TP1: only the threads feature reads a thread's host, folder and project (`hostId`, `workspaceId`, " +
+      "TP1: only the threads feature reads a thread's host, folder and project (`hostId`, `folderId`, " +
       '`cwd`, `projectId` on a ThreadRecord or SessionInfo). Ask the feature instead: its selectors ' +
-      '(`threadProject`, the thread\'s folder) or an `api/` function that takes the thread id and finds the ' +
+      '(`projectOfThread`, the thread\'s folder) or an `api/` function that takes the thread id and finds the ' +
       'host itself. Passing the record through a loosely typed value to hide the read counts too. ' +
       THREAD_PLACE,
     tsconfig: 'apps/desktop/tsconfig.json',

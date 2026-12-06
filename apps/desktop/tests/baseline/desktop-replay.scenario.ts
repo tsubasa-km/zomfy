@@ -56,15 +56,17 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 const dc = await import('../../src/daemon-connection')
 const actions = await import('../../src/app/thread-actions')
 const ss = await import('../../src/session-store')
+const front = await import('../../src/lib/front-tab')
+const { getStartTabs } = await import('../../src/stores/start-tab-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, subscribeThreads, workspaceStatus } = await import('../../src/features/threads')
+const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, subscribeThreads, folderStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
 const { resumeWorkflowRun } = await import('../../src/lib/run-interruptions')
-const { getTabLayoutState } = await import('../../src/stores/tab-layout-store')
+const { getTabLayoutState } = await import('../../src/features/layout')
 const { getInbox } = await import('../../src/stores/inbox-store')
 const { getProjectCatalog } = await import('../../src/stores/project-catalog-store')
 const { getHostSettings } = await import('../../src/stores/host-settings-store')
@@ -83,7 +85,7 @@ const { resumeTurn } = await import('../../src/chat-actions')
 
 // ── The daemon's world ───────────────────────────────────────────────────
 
-const workspace = (id: string, projectId: string | null, name: string, extra: Record<string, unknown> = {}) => ({
+const folder = (id: string, projectId: string | null, name: string, extra: Record<string, unknown> = {}) => ({
   id,
   projectId,
   name,
@@ -94,31 +96,33 @@ const workspace = (id: string, projectId: string | null, name: string, extra: Re
   ...extra
 })
 
-const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
+const harness = (folders = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
   ({
     host: { id: 'local', label: 'This computer', platform: 'win32' },
     projects: [
       { id: 'p1', name: 'app', path: 'C:/src/app', kind: 'git' },
       { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
     ],
-    workspaces: [
-      workspace('w1', 'p1', 'app'),
-      workspace('w2', 'p1', 'app-feature', { isPrimary: false }),
-      workspace('w3', 'p2', 'docs'),
-      workspace('wf', null, 'quick', { scratch: true })
-    ].filter((w) => workspaces.includes(w.id)),
-    floatingWorkspaceId: 'wf'
+    folders: [
+      folder('w1', 'p1', 'app'),
+      folder('w2', 'p1', 'app-feature', { isPrimary: false }),
+      folder('w3', 'p2', 'docs'),
+      folder('wf', null, 'quick', { scratch: true })
+    ].filter((w) => folders.includes(w.id)),
+    floatingFolderId: 'wf'
   }) as HarnessState
 
-const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
+const sessionInfo = (id: string, folderId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
-  workspaceId,
-  cwd: `C:/src/${workspaceId}`,
+  folderId: folderId,
+  cwd: `C:/src/${folderId}`,
   title: `Thread ${id}`,
   status: 'idle',
   createdAt: T0 - 10_000 + Number(id.slice(1)) * 100,
   turnStartedAt: null,
   lastActivityAt: T0 - 5_000 + Number(id.slice(1)) * 100,
+  // Its last turn ended then and handed it to the person, as the daemon states.
+  yourTurnSince: T0 - 5_000 + Number(id.slice(1)) * 100,
   agent: 'claude',
   ...extra
 })
@@ -136,12 +140,12 @@ put(
 )
 const broadcastSessions = () => daemon.notify(HARNESS_NOTIFICATIONS.sessionsChanged, [...list.values()])
 
-const terminal = (id: string, workspaceId: string, title: string): TerminalInfo => ({
+const terminal = (id: string, folderId: string, title: string): TerminalInfo => ({
   id,
-  workspaceId,
+  folderId: folderId,
   title,
   shell: 'pwsh',
-  cwd: `C:/src/${workspaceId}`,
+  cwd: `C:/src/${folderId}`,
   createdAt: T0 - 1_000 + Number(id.slice(1)),
   exitCode: null
 })
@@ -155,7 +159,7 @@ const run = (status: WorkflowRun['status'], steps: number, extra: Partial<Workfl
     task: 'Review the login form',
     status,
     currentNodeId: steps === 2 ? 'n2' : 'n1',
-    workspaceId: 'w2',
+    folderId: 'w2',
     rounds: {},
     sessionsByNode: { n1: ['s4'] },
     steps: [
@@ -193,18 +197,18 @@ function storeState() {
   const s = ss.getState()
   return {
     hosts: Object.fromEntries(
-      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.workspaces.map((w) => w.id) ?? null }])
+      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessFolders: h.harness?.folders.map((w) => w.id) ?? null }])
     ),
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
-    activeWorkspaceId: s.activeWorkspaceId,
-    activeSessionByWorkspace: s.activeSessionByWorkspace,
+    frontTab: front.frontTab(),
+    frontTabByKey: s.frontTabByKey,
     unread: s.unread,
     rememberedHosts: s.rememberedHosts,
     dashboardOpen: s.dashboardOpen,
     editorTabs: s.editorTabs,
     floating: s.floating,
-    startTab: s.startTab
+    startTabs: getStartTabs()
   }
 }
 
@@ -230,24 +234,24 @@ function selectors() {
   const phase = (x: (typeof threads)[number]) => phaseOf(x, now, 6)
   const tree = chatTree(threads, phase)
   const node = (n: (typeof tree)[number]) => ({ id: n.chat.id, status: n.status, phase: n.phase, children: n.children.map((c) => c.id) })
-  const workspaces = ss.allWorkspaces().map((w) => w.id)
+  const folders = ss.allFolders().map((w) => w.id)
   const layout = getTabLayoutState()
   return {
     sections: chatSections(tree, getSidebarState().pinned ?? []).map((sec) => ({ id: sec.id, nodes: sec.nodes.map(node) })),
     mostPressing: mostPressing(tree)?.chat.id ?? null,
     phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
+    folderStatus: Object.fromEntries(folders.map((w) => [w, folderStatus(threads.filter((x) => x.folderId === w))])),
     frontTab: {
-      bySessionStore: s.activeSessionByWorkspace,
+      bySessionStore: s.frontTabByKey,
       byTabLayout: Object.fromEntries(
         Object.entries(layout.layouts).map(([scope, l]) => [scope, { focusedGroupId: l.focusedGroupId, active: Object.fromEntries(Object.entries(l.groups).map(([g, group]) => [g, group.activeTabId])) }])
       )
     },
-    sidebarWorkspaceId: ss.sidebarWorkspaceId(),
-    floatingWorkspaceId: ss.floatingWorkspaceId(),
+    placeForNew: front.placeForNew(),
+    floatingFolderId: ss.floatingFolderId(),
     projects: ss.allProjects().map((p) => `${p.hostId}:${p.id}`),
-    workspaces,
+    folders,
     pages: {
       dashboard: s.dashboardOpen,
       board: getSidebarState().boardOpen,
@@ -296,7 +300,7 @@ describe('desktop store replay', () => {
     at(1_000)
     change('s2', { status: 'idle', turnStartedAt: null, yourTurnSince: now, lastActivityAt: now })
     change('s1', { status: 'needs-you' })
-    change('s3', { workspaceId: 'w1', cwd: 'C:/src/w1' })
+    change('s3', { folderId: 'w1', cwd: 'C:/src/w1' })
     put(sessionInfo('s6', 'w3', { status: 'error', title: 'Broken build' }))
     broadcastSessions()
     await settle()
@@ -407,7 +411,7 @@ describe('desktop store replay', () => {
     daemon.on('session/prompt', () => {
       throw new Error('Agent crashed')
     })
-    daemon.on('session/load', () => ({}))
+    daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
     await ensureSessionLoaded('s3')
     at(8_000)
     expect(await actions.sendPrompt('s3', 'try again')).toBe(true)
@@ -421,7 +425,7 @@ describe('desktop store replay', () => {
     await resumeTurn('s6', 'continue')
     await settle()
     pin('08a resume taken')
-    daemon.on('session/load', () => ({}))
+    daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
     await ensureSessionLoaded('s6')
     daemon.on(HARNESS_METHODS.sessionResumeTurn, () => {
       throw new Error('Nothing to resume')

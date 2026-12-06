@@ -15,7 +15,7 @@ export const PR_EVENTS = [
   'review_comment',
   'reopened'
 ] as const
-/** Known events; an unknown one is kept as text so a newer Worker does not break an older daemon. */
+/** Known events; an unknown one (a new GitHub or GitLab event) is kept as text. */
 export const prEventSchema = z.union([z.enum(PR_EVENTS), z.string().min(1).max(64)])
 
 export const prEventFieldsSchema = z.object({

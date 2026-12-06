@@ -3,7 +3,8 @@ import type { DiffOnMount } from '@monaco-editor/react'
 import { ArrowDown, ArrowUp, Columns2, FileText, Rows2 } from 'lucide-react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { getState, openEditorTab, setEditorDirty, type EditorTab } from '@/session-store'
+import { getState, openEditorTab, type EditorTab } from '@/session-store'
+import { setEditorDirty } from '@/app/editor-tabs'
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
 import { FileEditorView } from '@/components/FileEditorView'
 import { EditorHeaderButton, EditorPanelHeader } from '@/components/editor/EditorPanelHeader'
@@ -46,18 +47,18 @@ const DIFF_MARKDOWN_MODES: readonly MarkdownViewMode[] = ['source', 'preview']
  * on disk, as `git diff` and Orca's diff tabs do.
  */
 async function loadDiffContent(tab: EditorTab): Promise<DiffContent> {
-  const { workspaceId, path, staged } = tab
+  const { folderId: folderId, path, staged } = tab
   const kind = getEditorFileKind(path)
   if (tab.compare) return loadCommitDiffContent(tab, tab.compare)
   const originalRevision = staged ? 'HEAD' : 'index'
   if (kind === 'image') {
     const [original, modified] = await Promise.all([
-      harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: originalRevision, encoding: 'base64' }),
+      harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId, path, revision: originalRevision, encoding: 'base64' }),
       staged
-        ? harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: 'index', encoding: 'base64' }).then((r) =>
+        ? harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId, path, revision: 'index', encoding: 'base64' }).then((r) =>
             r.exists ? r.content : null
           )
-        : harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId, path }).then(
+        : harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId, path }).then(
             (r) => r.base64,
             () => null
           )
@@ -65,15 +66,15 @@ async function loadDiffContent(tab: EditorTab): Promise<DiffContent> {
     return { kind: 'image', original: original.exists ? original.content : null, modified }
   }
   if (kind === 'pdf') return { kind: 'binary' }
-  const original = await harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: originalRevision })
+  const original = await harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId, path, revision: originalRevision })
   if (original.binary) return { kind: 'binary' }
   if (staged) {
-    const index = await harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: 'index' })
+    const index = await harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId, path, revision: 'index' })
     if (index.binary) return { kind: 'binary' }
     return { kind: 'text', original: original.content, modified: index.content, modifiedExists: index.exists, editable: false }
   }
   // The working copy in its own encoding, which a save from here keeps.
-  const disk = await readDocument(workspaceId, path).catch(() => null)
+  const disk = await readDocument(folderId, path).catch(() => null)
   // A file too large to edit is too large to diff in the window.
   if (disk && disk.kind !== 'text') return { kind: 'binary' }
   if (disk && hasGitConflictMarkers(disk.content)) return { kind: 'conflict' }
@@ -84,19 +85,19 @@ async function loadDiffContent(tab: EditorTab): Promise<DiffContent> {
     modifiedExists: disk !== null,
     modifiedMtimeMs: disk?.mtimeMs,
     modifiedFormat: disk?.format,
-    editable: disk !== null && !disk.truncated
+    editable: disk !== null
   }
 }
 
 /** Two commits (history, compare with base): both sides come from git and are read-only. */
 async function loadCommitDiffContent(tab: EditorTab, compare: { base: string; head: string }): Promise<DiffContent> {
-  const { workspaceId, path } = tab
+  const { folderId: folderId, path } = tab
   const kind = getEditorFileKind(path)
   if (kind === 'pdf') return { kind: 'binary' }
   const encoding = kind === 'image' ? 'base64' : 'utf8'
   const [original, modified] = await Promise.all(
     [compare.base, compare.head].map((revision) =>
-      harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision, encoding })
+      harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId, path, revision, encoding })
     )
   )
   if (!original || !modified) return { kind: 'binary' }
@@ -148,7 +149,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
   }, [diffEditor])
 
   useFileDiskWatch({
-    workspaceId: tab.workspaceId,
+    folderId: tab.folderId,
     path: tab.path,
     knownMtimeMs: mtime,
     enabled: !tab.staged && !tab.compare && content?.kind === 'text',
@@ -163,7 +164,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
       if (content?.kind !== 'text' || !content.editable) return
       try {
         const format = content.modifiedFormat ?? { encoding: 'utf8', bom: false }
-        const result = await writeDocument(tab.workspaceId, tab.path, text, format, mtime.current)
+        const result = await writeDocument(tab.folderId, tab.path, text, format, mtime.current)
         mtime.current = result.mtimeMs
         savedText.current = text
         setExternalChange(false)
@@ -174,7 +175,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
         else setError(message)
       }
     },
-    [content, tab.id, tab.workspaceId, tab.path]
+    [content, tab.id, tab.folderId, tab.path]
   )
 
   if (content?.kind === 'conflict') return <FileEditorView tab={tab} />
@@ -187,7 +188,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-editor-surface" data-editor-tab={tab.id} data-diff-tab>
       <EditorPanelHeader
-        workspaceId={tab.workspaceId}
+        folderId={tab.folderId}
         path={tab.path}
         status={
           <>
@@ -201,11 +202,11 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
         }
         controls={
           <>
-            {isText && !showMarkdownPreview && <DiffNotesSendButton workspaceId={tab.workspaceId} path={tab.path} />}
+            {isText && !showMarkdownPreview && <DiffNotesSendButton folderId={tab.folderId} path={tab.path} />}
             <EditorHeaderButton
               label={t('Open file')}
               disabled={!canOpenFile}
-              onClick={() => openEditorTab({ workspaceId: tab.workspaceId, kind: 'file', path: tab.path, staged: false })}
+              onClick={() => openEditorTab({ folderId: tab.folderId, kind: 'file', path: tab.path, staged: false })}
             >
               <FileText size={14} />
             </EditorHeaderButton>
@@ -263,7 +264,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
           onReload={reload}
           onKeepEdits={() => {
             setExternalChange(false)
-            void harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path: tab.path }).then((stat) => {
+            void harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.folderId, path: tab.path }).then((stat) => {
               mtime.current = stat.exists ? stat.mtimeMs : undefined
             })
           }}
@@ -294,14 +295,14 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
               {t('Previewing the modified version of this diff. Switch to source mode to inspect changes.')}
             </div>
             <div className="min-h-0 flex-1">
-              <MarkdownPreview content={liveModified} workspaceId={tab.workspaceId} filePath={tab.path} />
+              <MarkdownPreview content={liveModified} folderId={tab.folderId} filePath={tab.path} />
             </div>
           </>
         )}
         {content?.kind === 'text' && !showMarkdownPreview && (
           <div className="min-h-0 flex-1">
             <MonacoDiffView
-              modelKey={`${tab.workspaceId}/${tab.path}#${tab.id}`}
+              modelKey={`${tab.folderId}/${tab.path}#${tab.id}`}
               original={content.original}
               modified={content.modified}
               sideBySide={sideBySide}
@@ -317,7 +318,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
               onSave={(text) => void save(text)}
             />
             {diffEditor && (
-              <DiffReviewNotes diffEditor={diffEditor} workspaceId={tab.workspaceId} path={tab.path} staged={tab.staged} compare={tab.compare} />
+              <DiffReviewNotes diffEditor={diffEditor} folderId={tab.folderId} path={tab.path} staged={tab.staged} compare={tab.compare} />
             )}
           </div>
         )}
@@ -327,22 +328,22 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
 }
 
 /** Orca's DiffNotesSendMenu in the diff header: this file's unsent notes to an agent. */
-function DiffNotesSendButton({ workspaceId, path }: { workspaceId: string; path: string }) {
-  const notes = useReviewNotes(workspaceId)
+function DiffNotesSendButton({ folderId: folderId, path }: { folderId: string; path: string }) {
+  const notes = useReviewNotes(folderId)
   const unsent = notes.filter((n) => n.filePath === path && !n.sentAt)
   const handedOver = useRef<string[]>([])
   return (
     <SendToAgentMenu
-      workspaceId={workspaceId}
+      folderId={folderId}
       count={unsent.length}
       disabledTooltip={notes.some((n) => n.filePath === path) ? t('All notes sent') : t('Hover a line and press + to add a note')}
       tooltip={t("Send this file's notes to an agent")}
       buildPrompt={() => {
-        const pending = getReviewNotes(workspaceId).filter((n) => n.filePath === path && !n.sentAt)
+        const pending = getReviewNotes(folderId).filter((n) => n.filePath === path && !n.sentAt)
         handedOver.current = pending.map((n) => n.id)
         return pending.length > 0 ? formatReviewNotes(pending) : null
       }}
-      onSent={() => markReviewNotesSent(workspaceId, handedOver.current)}
+      onSent={() => markReviewNotesSent(folderId, handedOver.current)}
     />
   )
 }

@@ -147,3 +147,40 @@ and the [thread place plan](../refactor/plan/thread-place.md); recorded by the a
   threads feature; `projectOfSession` only inside it; no new uses of the retired `Workspace` names) are
   accepted, starting from the baselines the plans measured (R12: 8, 6, 3 and 1 files; TP1: 43 files;
   TP2: 3 files; TP3: counted at step W0). Baselines only go down.
+
+# Follow-up decisions (2026-12-06)
+
+Accepted by the person on 2026-12-06 after the first leaves of the
+[project panes plan](../refactor/plan/project-panes.md); recorded by the agent.
+
+- **Moves are followed by the ratchet**: a file git sees as renamed keeps its known baseline entries
+  ([rules](../refactor/rules.md#baselines-only-go-down)).
+- **P1 is split**: session-store's layout operations move out first, so that it stops importing the two
+  layout stores; then the stores move into `features/layout`. No rule changes (a store reached through a
+  feature's `index.ts` would hide its store-to-store imports from R8).
+- **P4**: the five pane-tool readers of the window's workspace move to the behaviour-changing leaves
+  (P6c, P8c, P9); `UsageLimitsSegment`, the status bar's usage meter, moves to `components/status-bar/`
+  and its R12 entry goes with it.
+- **R12 accepts one exception**: `R12-no-front-tab-context` accepts an `// arch-exception:` comment naming
+  this accepted decision in the saved-layout migration file only
+  (`apps/desktop/src/features/layout/model/layout-migration.ts`), which reads the old front tab once, as the
+  [project panes spec](../specs/project-panes.md#migration-of-saved-layouts) says. Anywhere else the comment
+  has no effect on R12.
+- **The UI calls a split area a pane** (the person, 2026-12-06): where the UI names the split area
+  itself rather than its project, it says **pane** (Japanese ペイン): `Pane actions` (ペインの操作),
+  `Close pane` (ペインを閉じる), `Empty pane` (空のペイン), `Show in this pane` (このペインで表示), and
+  the tour and command descriptions that spoke of a workspace beside or at the edge of another. This
+  amends point 7's "the UI says project" for those words; a pane's header still shows its project.
+
+# Follow-up decisions (2026-12-07)
+
+Decided by the person on 2026-12-07; recorded by the agent.
+
+- **A pane is its project's workplace**: "プロジェクト（ペイン）はそのプロジェクトの作業場所なので、プロジェクトが
+  置き換わったらタブも全部入れ替わりますよね？" When a pane's project changes (header menu, a project dropped on
+  it, or a thread opened from the sidebar whose project has no pane), the pane's whole tab set, tabs of other
+  projects and the New thread tab included, goes into the old project's memory and the new project's
+  remembered set comes in. This supersedes "tabs of other projects stay" in the 2026-12-05 follow-ups and "the
+  tabs it had stay as tabs of another project" in point 4, and it settles which New thread tab a switched pane
+  has: each project's set has its own.
+- **A split that makes a new pane moves the focus to it.**

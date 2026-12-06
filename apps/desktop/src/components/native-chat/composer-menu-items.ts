@@ -32,7 +32,7 @@ export function composerAutocompleteQuery(
   return { mode: SIGIL_MODE[sigil]!, query, start: caret - query.length - 1, end: caret }
 }
 
-/** A row's kind; a row from an older daemon or another agent says none and is a command. */
+/** A row's kind; a row from an agent that says none is a command. */
 export function commandKindOf(command: ChatCommand): ChatCommandKind {
   return command.kind ?? 'command'
 }

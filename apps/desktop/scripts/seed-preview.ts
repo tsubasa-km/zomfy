@@ -15,6 +15,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
+import { folderState } from "../../../packages/daemon/src/folder-record-migration.ts";
 
 const [slotArg, ...flags] = process.argv.slice(2);
 const slot = Number(slotArg);
@@ -162,11 +163,11 @@ async function gitRepo(path: string, name: string): Promise<void> {
 async function seed(): Promise<void> {
   await mkdir(join(home, "sessions"), { recursive: true });
   const statePath = join(home, "state.json");
-  const state = existsSync(statePath)
-    ? (JSON.parse(await readFile(statePath, "utf8")) as { projects: any[]; workspaces: any[]; [key: string]: unknown })
-    : { projects: [], workspaces: [], projectGroups: [] };
+  // A home seeded before the folder record was renamed is carried over first, as the daemon would.
+  const stored = existsSync(statePath) ? (JSON.parse(await readFile(statePath, "utf8")) as Record<string, unknown>) : null;
+  const state = (stored ? (folderState(stored) ?? stored) : { projects: [], folders: [], projectGroups: [] }) as { projects: any[]; folders: any[]; [key: string]: unknown };
   state.projects = state.projects.filter((p) => !String(p.id).startsWith("seed-"));
-  state.workspaces = state.workspaces.filter((w) => !String(w.id).startsWith("seed-"));
+  state.folders = state.folders.filter((w) => !String(w.id).startsWith("seed-"));
 
   const indexPath = join(home, "sessions", "index.json");
   const records = existsSync(indexPath) ? (JSON.parse(await readFile(indexPath, "utf8")) as any[]) : [];
@@ -181,12 +182,12 @@ async function seed(): Promise<void> {
     const projectId = `seed-project-${project.key}`;
     const workspaceId = `seed-workspace-${project.key}`;
     state.projects.push({ id: projectId, name: project.name, path, kind: "git", sortOrder: order++ });
-    state.workspaces.push({ id: workspaceId, projectId, name: project.name, path, branch: "main", isPrimary: true, createdAt: now - 300 * HOUR });
+    state.folders.push({ id: workspaceId, projectId, name: project.name, path, branch: "main", isPrimary: true, createdAt: now - 300 * HOUR });
     project.threads.forEach((thread, i) => sessions.push(record(idOf(project.key, i), workspaceId, path, thread)));
   }
   const quickPath = join(home, "scratch", "seed-quick");
   await mkdir(quickPath, { recursive: true });
-  state.workspaces.push({ id: "seed-workspace-quick", projectId: null, name: "Quick chat", path: quickPath, branch: null, isPrimary: true, createdAt: now - 100 * HOUR, scratch: true });
+  state.folders.push({ id: "seed-workspace-quick", projectId: null, name: "Quick chat", path: quickPath, branch: null, isPrimary: true, createdAt: now - 100 * HOUR, scratch: true });
   QUICK.forEach((thread, i) => sessions.push(record(idOf("quick", i), "seed-workspace-quick", quickPath, thread)));
 
   for (const [i, s] of sessions.entries()) {

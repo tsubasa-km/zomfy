@@ -17,7 +17,7 @@ async function sshProgram(): Promise<string | null> {
   return Bun.which("ssh", { PATH: await hostPath() });
 }
 
-export function registerSshConnectionHandlers({ handle, terminals, workspaceRoot }: HandlerContext): void {
+export function registerSshConnectionHandlers({ handle, terminals, folderRoot: folderRoot }: HandlerContext): void {
   const connections = new SshConnectionStore();
 
   handle(HARNESS_METHODS.sshConnectionsList, async () => connections.list());
@@ -29,10 +29,10 @@ export function registerSshConnectionHandlers({ handle, terminals, workspaceRoot
     const ssh = await sshProgram();
     if (!ssh) throw new Error("ssh is not installed on this host (on Windows: Settings › System › Optional features › OpenSSH Client)");
     return terminals.create({
-      workspaceId: p.workspaceId,
+      folderId: p.folderId,
       cols: p.cols,
       rows: p.rows,
-      cwd: workspaceRoot(p.workspaceId),
+      cwd: folderRoot(p.folderId),
       program: { argv: [ssh, ...sshArgs(connection)], title: connection.name },
       connection: terminalConnection(connection),
     });

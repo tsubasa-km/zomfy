@@ -155,8 +155,8 @@ function settle(model: Monaco.editor.ITextModel): void {
 }
 
 /** Tells the source which delimiter the table reads a file with, so both colour and count the same columns. */
-export function showSourceDelimiter(workspaceId: string, path: string, delimiter: Delimiter): void {
-  const tail = `/${workspaceId}/${path}`
+export function showSourceDelimiter(folderId: string, path: string, delimiter: Delimiter): void {
+  const tail = `/${folderId}/${path}`
   chosen.delete(tail)
   if (chosen.size >= MAX_CHOSEN) chosen.delete(chosen.keys().next().value!)
   chosen.set(tail, delimiter)

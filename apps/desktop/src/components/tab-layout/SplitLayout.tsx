@@ -1,5 +1,7 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { setSplitRatio, type LayoutNode } from '@/stores/tab-layout-store'
+import { setSplitRatio } from '@/features/layout'
+import { type LayoutNode } from '@/features/layout'
 import { ratioAt, rectStyle, splitRects, toPx, withRatio, type SeamSlot } from './split-rects'
 
 // Orca's TabGroupSplitNodeTree, drawn flat: every pane is a sibling in one container, placed where
@@ -63,11 +65,11 @@ function Seam({
 }
 
 export function SplitLayout({
-  workspaceId,
+  layoutKey,
   node,
   renderLeaf
 }: {
-  workspaceId: string
+  layoutKey: string
   node: LayoutNode
   renderLeaf: (groupId: string) => React.ReactNode
 }) {
@@ -108,9 +110,9 @@ export function SplitLayout({
     (seam: SeamSlot) => {
       const done = dragged.current
       dragged.current = null
-      if (done && done.path === seam.path) setSplitRatio(workspaceId, seam.path, done.ratio)
+      if (done && done.path === seam.path) setSplitRatio(layoutKeyOf(layoutKey), seam.path, done.ratio)
     },
-    [workspaceId]
+    [layoutKey]
   )
 
   return (

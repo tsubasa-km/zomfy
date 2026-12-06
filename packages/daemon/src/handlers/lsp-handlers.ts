@@ -3,9 +3,9 @@ import { LanguageServerManager } from "../lsp-manager.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
 /** `_harness/lsp/*`: the window's editor talking to language servers on this host. */
-export function registerLspHandlers({ handle, broadcast, workspaceRoot }: HandlerContext): void {
+export function registerLspHandlers({ handle, broadcast, folderRoot: folderRoot }: HandlerContext): void {
   const manager = new LanguageServerManager({
-    workspaceRoot,
+    folderRoot,
     send: (event) => broadcast(LSP_NOTIFICATIONS.lspEvent, event),
   });
   handle(HARNESS_METHODS.lspOpen, (p) => manager.open(p));
@@ -29,6 +29,6 @@ export function registerLspHandlers({ handle, broadcast, workspaceRoot }: Handle
     return {};
   });
   handle(HARNESS_METHODS.lspReadExternal, (p) => manager.readExternal(p));
-  handle(HARNESS_METHODS.lspServers, (p) => manager.servers(p.workspaceId));
+  handle(HARNESS_METHODS.lspServers, (p) => manager.servers(p.folderId));
   handle(HARNESS_METHODS.lspSetServer, (p) => manager.setServer(p));
 }

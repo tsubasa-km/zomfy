@@ -67,14 +67,14 @@ async function atCommit(cwd: string, headSha: string): Promise<boolean> {
 
 /** Bot chats on the real session registry: turns run like an automation's, with no window needed. */
 function botChats(ctx: HandlerContext): BotServiceChats {
-  const { sessions, workspaces, pendingTurns, runTurn } = ctx;
+  const { sessions, folders, pendingTurns, runTurn } = ctx;
   return {
     create(bot: Bot, init) {
       refuseUnattended(bot.agent, "bots");
-      const cwd = workspaces.workspacePath(bot.homeWorkspaceId);
+      const cwd = folders.folderPath(bot.homeFolderId);
       if (!cwd) throw new Error(`${bot.name}'s home workspace is gone`);
       return sessions.create({
-        workspaceId: bot.homeWorkspaceId,
+        folderId: bot.homeFolderId,
         cwd,
         title: init.title,
         origin: "bot",
@@ -106,14 +106,14 @@ function botChats(ctx: HandlerContext): BotServiceChats {
     mark: async (sessionId) => (await sessions.transcript(sessionId)).length,
     resultSince: (sessionId, at) => turnResult(ctx, sessionId, at, "end_turn"),
     async prWorker(branch, headSha) {
-      const state = await workspaces.snapshot();
-      for (const workspace of state.workspaces.filter((w) => w.branch === branch)) {
-        const cwd = workspaces.workspacePath(workspace.id);
+      const state = await folders.snapshot();
+      for (const folder of state.folders.filter((w) => w.branch === branch)) {
+        const cwd = folders.folderPath(folder.id);
         if (!cwd || !(await atCommit(cwd, headSha))) continue;
         // The newest chat in that worktree, a bot's worker before any other.
         const chats = sessions
           .list()
-          .filter((s) => s.workspaceId === workspace.id && !s.sideOf)
+          .filter((s) => s.folderId === folder.id && !s.sideOf)
           .sort((a, b) => Number(!!b.botId || !!b.parentId) - Number(!!a.botId || !!a.parentId) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt));
         if (chats[0]) return chats[0].id;
       }
@@ -123,10 +123,10 @@ function botChats(ctx: HandlerContext): BotServiceChats {
 }
 
 export function registerBotHandlers(ctx: HandlerContext): void {
-  const { handle, workspaces, broadcast, sessions } = ctx;
+  const { handle, folders, broadcast, sessions } = ctx;
   const service = new BotService({
     home: HARNESS_HOME,
-    workspaces: { workspacePath: (id) => workspaces.workspacePath(id), workspaceForFolder: (path) => workspaces.workspaceForFolder(path) },
+    folders: { folderPath: (id) => folders.folderPath(id), folderAtPath: (path) => folders.folderAtPath(path) },
     chats: botChats(ctx),
     broadcast,
     log,

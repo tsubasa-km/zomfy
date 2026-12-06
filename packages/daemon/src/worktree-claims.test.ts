@@ -1,17 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { WorktreeClaims } from "./worktree-claims.ts";
 import { guardedUse } from "./step-path-guard.ts";
 
 const project = { id: "p", path: "/repo" } as Project;
-const ws = (id: string, path: string, isPrimary = false): Workspace =>
-  ({ id, projectId: "p", path, isPrimary, branch: isPrimary ? "main" : `me/${id}`, name: id }) as Workspace;
+const ws = (id: string, path: string, isPrimary = false): Folder =>
+  ({ id, projectId: "p", path, isPrimary, branch: isPrimary ? "main" : `me/${id}`, name: id }) as Folder;
 const all = [ws("main", "/repo", true), ws("a", "/wt/a"), ws("b", "/wt/b")];
 
 function claimsWith(busy: Record<string, boolean> = {}) {
   return new WorktreeClaims({
-    projectWorkspaces: () => all.map((workspace) => ({ workspace, project })),
-    chatsIn: (workspaceId) => [{ id: `chat-${workspaceId}`, busy: busy[workspaceId] ?? false }],
+    projectFolders: () => all.map((folder) => ({ folder, project })),
+    chatsIn: (folderId) => [{ id: `chat-${folderId}`, busy: busy[folderId] ?? false }],
   });
 }
 
@@ -38,7 +38,7 @@ describe("WorktreeClaims", () => {
 
   test("worktrees inside the main checkout are not fenced out of themselves", () => {
     const nested = [ws("main", "/repo", true), ws("n", "/repo/.worktrees/n")];
-    const claims = new WorktreeClaims({ projectWorkspaces: () => nested.map((workspace) => ({ workspace, project })), chatsIn: () => [] });
+    const claims = new WorktreeClaims({ projectFolders: () => nested.map((folder) => ({ folder, project })), chatsIn: () => [] });
     expect(guardedUse(claims.guards("chat-n", "n"), "Edit", { file_path: "/repo/.worktrees/n/x.ts" }, "/repo/.worktrees/n")).toBeNull();
   });
 

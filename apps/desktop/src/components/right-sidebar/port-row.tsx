@@ -29,7 +29,7 @@ export function openPortInBrowser(port: ListeningPort): void {
   if ('__TAURI_INTERNALS__' in window) {
     // The OS opener (explorer / open / xdg-open) hands a URL to the default browser; WSL2
     // forwards localhost, so a distro's ports open from Windows too.
-    void invoke('open_workspace_in', { target: 'explorer', host: 'local', path: url }).catch((e: unknown) => window.alert(String(e)))
+    void invoke('open_folder_in', { target: 'explorer', host: 'local', path: url }).catch((e: unknown) => window.alert(String(e)))
   } else {
     window.open(url, '_blank', 'noopener')
   }
@@ -80,7 +80,7 @@ export function PortSection({
 function PortRow({ port, owner, onStop }: { port: ListeningPort; owner: string; onStop: (port: ListeningPort) => void }) {
   const address = addressForPort(port)
   const processLabel = port.processName ?? (port.pid ? `PID ${port.pid}` : t('Unknown process'))
-  const canStop = port.workspaceId !== null && port.pid !== null
+  const canStop = port.folderId !== null && port.pid !== null
   return (
     <ContextMenu>
       <div data-port={port.port} className="group -mx-1 flex items-center gap-2 rounded px-1 py-1 transition-colors hover:bg-accent/50">

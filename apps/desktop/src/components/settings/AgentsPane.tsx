@@ -139,7 +139,7 @@ export function AgentsPane() {
   return (
     <div className="space-y-8">
       <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
-        <SettingsSubsectionHeader title={t('Default agent')} description={t('New workspaces start a thread with this agent; the + menu starts any of them.')} />
+        <SettingsSubsectionHeader title={t('Default agent')} description={t('New worktrees start a thread with this agent; the + menu starts any of them.')} />
         <SettingsRow label={t('Default agent')} keywords={['claude', 'agent']} control={<DefaultAgentSelect />} />
         <SettingsRow
           label={t('Default permissions')}

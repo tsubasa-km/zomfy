@@ -3,8 +3,8 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { BookOpen, ChevronDown, RefreshCw, Search } from 'lucide-react'
 import { HARNESS_METHODS, type DiscoveredSkill, type SkillDiscoveryResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, useStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { setSkillsPageOpen } from '@/stores/app-overlay-store'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,7 @@ import {
   type SkillsFilterState
 } from './skills-filter'
 import { t } from '@/i18n/i18n'
+import { useDefaultSkillsHost } from './default-skills-host'
 
 // Orca's Skills page (components/skills/SkillsPage.tsx and its header, filter toolbar and states).
 // The scan runs on one daemon host at a time — the active workspace's by default — so WSL and SSH
@@ -42,18 +43,11 @@ const COLUMN = 'w-full px-5 md:px-8'
 
 type ScanState = { hostId: HostId; result: SkillDiscoveryResult | null; error: string | null }
 
-function useDefaultSkillsHost(): HostId {
-  return useStore((s) => {
-    const active = allWorkspaces(s).find((w) => w.id === s.activeWorkspaceId)?.hostId
-    return active && s.hosts[active]?.connection.kind === 'connected' ? active : LOCAL_HOST
-  })
-}
-
 function revealSkill(hostId: HostId, skill: DiscoveredSkill): void {
   if (!isTauri()) return
   // An SSH host's folders can't open in the file manager; VS Code Remote can.
   const target = hostId.startsWith('ssh:') ? 'vscode' : 'explorer'
-  void invoke('open_workspace_in', { target, host: hostId, path: skill.directoryPath }).catch((e: unknown) => window.alert(String(e)))
+  void invoke('open_folder_in', { target, host: hostId, path: skill.directoryPath }).catch((e: unknown) => window.alert(String(e)))
 }
 
 export function SkillsPage() {

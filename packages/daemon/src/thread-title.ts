@@ -65,7 +65,7 @@ export function adoptAgentTitle(sessions: SessionRegistry, sessionId: string, ra
 /** The Claude thread while its title is still the first prompt's. */
 function claudePromptTitled(sessions: SessionRegistry, sessionId: string) {
   const session = sessions.get(sessionId)
-  return session && (session.agent ?? 'claude') === 'claude' && isAutoTitled(session) && !isUntitledChat(session.title)
+  return session && session.agent === 'claude' && isAutoTitled(session) && !isUntitledChat(session.title)
     && (session.autoTitleSource ?? 'prompt') === 'prompt'
     ? session
     : undefined

@@ -7,8 +7,8 @@ import { createExternalStore } from './external-store'
 // mode, model and effort. The next new thread starts from them. Settings keep the defaults every
 // other way of starting a chat uses; a pick here stands until that default is changed there.
 
-/** The draft's entry in the chat store (its text and images), beside the sessions' own. */
-export const NEW_THREAD_DRAFT = 'draft:new-thread'
+/** A New thread tab's draft entry in the chat store (its text and images), beside the sessions' own. */
+export const newThreadDraftId = (tabId: string): string => `draft:${tabId}`
 
 /** A pick, and the Settings default it was made over: a different default since then wins. */
 interface Remembered<T> {

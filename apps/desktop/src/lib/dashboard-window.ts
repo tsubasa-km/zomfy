@@ -3,6 +3,7 @@ import { emitTo, listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { setDashboardOpen } from '@/session-store'
+import { openAppWindow } from '@/features/layout'
 import { selectSession } from '@/app/thread-navigation'
 import { t } from '@/i18n/i18n'
 
@@ -22,7 +23,7 @@ export async function popOutDashboard(): Promise<void> {
     await existing.setFocus()
     return
   }
-  new WebviewWindow(DASHBOARD_WINDOW_LABEL, {
+  openAppWindow(DASHBOARD_WINDOW_LABEL, {
     url: '/index.html?window=dashboard',
     title: t('Agents — Zomfy'),
     width: 1100,

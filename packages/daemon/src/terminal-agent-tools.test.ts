@@ -7,9 +7,10 @@ import { asksForSecret, TerminalScreens } from './terminal-screen.ts'
 function setup(output: string, extra: Partial<TerminalInfo> = {}) {
   const info: TerminalInfo = {
     id: 't1',
-    workspaceId: 'w1',
+    folderId: 'w1',
     title: 'db',
     shell: 'ssh',
+    shellId: 'ssh',
     cwd: '/',
     createdAt: 0,
     exitCode: null,
@@ -20,7 +21,7 @@ function setup(output: string, extra: Partial<TerminalInfo> = {}) {
   const personListeners = new Set<(id: string) => void>()
   const screens = new TerminalScreens({ replay: () => output, size: () => ({ cols: 80, rows: 10 }) })
   const terminals = {
-    list: () => [info, { ...info, id: 't2', workspaceId: 'other' }],
+    list: () => [info, { ...info, id: 't2', folderId: 'other' }],
     get: () => info,
     agentWrite: (_id: string, data: string) => {
       if (info.agentControl?.state === 'held') throw new Error('The person took this terminal back.')
@@ -31,7 +32,7 @@ function setup(output: string, extra: Partial<TerminalInfo> = {}) {
       return () => personListeners.delete(listener)
     }
   }
-  const tools = createTerminalTools({ terminals, screens, chat: (id) => (id === 'chat' ? { workspaceId: 'w1', title: 'Fix it' } : null) })
+  const tools = createTerminalTools({ terminals, screens, chat: (id) => (id === 'chat' ? { folderId: 'w1', title: 'Fix it' } : null) })
   return { tools, writes, info, screens, typed: () => personListeners.forEach((l) => l('t1')) }
 }
 

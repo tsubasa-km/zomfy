@@ -7,7 +7,7 @@ import {
   type LspSessionInfo
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace } from '@/session-store'
+import { findFolder } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { onLspEvent } from './lsp-events'
 
@@ -62,7 +62,7 @@ export class LspSession {
 
   constructor(
     readonly hostId: HostId,
-    readonly workspaceId: string,
+    readonly folderId: string,
     info: LspSessionInfo
   ) {
     this.sessionId = info.sessionId
@@ -173,8 +173,8 @@ export function setLspListeners(listeners: { session: SessionListener; serversCh
   lostListener = listeners.lost
 }
 
-export function hostOfWorkspace(workspaceId: string): HostId {
-  return findWorkspace(workspaceId)?.hostId ?? LOCAL_HOST
+export function hostOfFolder(folderId: string): HostId {
+  return findFolder(folderId)?.hostId ?? LOCAL_HOST
 }
 
 export interface OpenedDocument {
@@ -185,14 +185,14 @@ export interface OpenedDocument {
 }
 
 /** Asks the workspace's host which servers serve a file, starting them if need be. */
-export async function openLspDocument(workspaceId: string, path: string, languageId: string): Promise<OpenedDocument> {
-  const hostId = hostOfWorkspace(workspaceId)
-  const result = await harnessRequest(HARNESS_METHODS.lspOpen, { clientId: LSP_CLIENT_ID, workspaceId, path, languageId }, hostId)
+export async function openLspDocument(folderId: string, path: string, languageId: string): Promise<OpenedDocument> {
+  const hostId = hostOfFolder(folderId)
+  const result = await harnessRequest(HARNESS_METHODS.lspOpen, { clientId: LSP_CLIENT_ID, folderId, path, languageId }, hostId)
   const opened = result.sessions.map((info) => {
     let session = sessions.get(info.sessionId)
     if (session) session.update(info)
     else {
-      session = new LspSession(hostId, workspaceId, info)
+      session = new LspSession(hostId, folderId, info)
       sessions.set(info.sessionId, session)
     }
     return session

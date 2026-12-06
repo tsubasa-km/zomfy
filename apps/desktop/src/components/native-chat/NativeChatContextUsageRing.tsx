@@ -70,7 +70,7 @@ function useContextCardOpen() {
 export interface ContextRingChat {
   hostId: HostId
   sessionId: string
-  workspaceId: string
+  folderId: string
 }
 
 /**
@@ -215,7 +215,7 @@ export function NativeChatContextUsageRing({ usage, chat, session }: { usage: Co
                 chat={chat}
                 onOpenPanel={() => {
                   setOpen(false)
-                  requestDrawer(chat.workspaceId, 'panel:agent', 'show')
+                  requestDrawer(chat.folderId, 'panel:agent', 'show')
                 }}
               />
             ) : null}

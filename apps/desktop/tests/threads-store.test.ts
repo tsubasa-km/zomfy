@@ -8,11 +8,11 @@ const storage = new Map<string, string>()
 Object.assign(globalThis, {
   localStorage: { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) }
 })
-mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_WORKSPACE_ID: null }))
+mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_ID: null }))
 
-const harness = { host: { id: 'local', label: 'This computer' }, projects: [], workspaces: [] } as unknown as HarnessState
+const harness = { host: { id: 'local', label: 'This computer' }, projects: [], folders: [] } as unknown as HarnessState
 const info = (id: string, fields: Partial<SessionInfo> = {}) =>
-  ({ id, title: id, status: 'idle', createdAt: 1, turnStartedAt: null, workspaceId: 'w1', ...fields }) as unknown as SessionInfo
+  ({ id, title: id, status: 'idle', createdAt: 1, turnStartedAt: null, folderId: 'w1', ...fields }) as unknown as SessionInfo
 
 const store = await import('../src/features/threads/model/threads-store.ts')
 // Seeded through the snapshot module itself: another test file may have loaded it already.
@@ -32,13 +32,13 @@ describe('threads store', () => {
   })
 
   test("a host's list replaces only that host's threads, skips folderless ones and keeps creation order", () => {
-    store.applyThreadList('wsl:ubuntu', [info('w2', { createdAt: 3 }), info('w1', { createdAt: 2 }), info('nofolder', { workspaceId: null })])
+    store.applyThreadList('wsl:ubuntu', [info('w2', { createdAt: 3 }), info('w1', { createdAt: 2 }), info('nofolder', { folderId: null })])
     store.applyThreadList('local', [info('l1', { createdAt: 4 })])
     expect(ids()).toEqual(['wsl:ubuntu:w1', 'wsl:ubuntu:w2', 'local:l1'])
   })
 
   test('a thread started here joins the list in place of one with its id', () => {
-    store.addThread({ ...info('l1', { createdAt: 4, title: 'renamed' }), hostId: 'local', workspaceId: 'w1' })
+    store.addThread({ ...info('l1', { createdAt: 4, title: 'renamed' }), hostId: 'local', folderId: 'w1' })
     expect(store.getThreadsState().records.filter((r) => r.id === 'l1').map((r) => r.title)).toEqual(['renamed'])
   })
 

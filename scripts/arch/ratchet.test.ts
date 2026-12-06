@@ -100,3 +100,9 @@ test("a dynamic import's @/ specifier of a moved desktop module moves with it; a
   )
   expect(movedEntry('apps/desktop/src/dev/perf-hook.ts: import(@/features/layout)', map)).toBe('apps/desktop/src/dev/perf-hook.ts: import(@/features/layout)')
 })
+
+test("a dynamic import's relative specifier of a moved desktop module moves with it", () => {
+  const map = new Map([['apps/desktop/src/components/WorkspaceWindow.tsx', 'apps/desktop/src/components/PaneWindow.tsx']])
+  expect(movedEntry('apps/desktop/src/main.tsx: import(./components/WorkspaceWindow)', map)).toBe('apps/desktop/src/main.tsx: import(./components/PaneWindow)')
+  expect(movedEntry('apps/desktop/src/main.tsx: import(./components/DashboardWindow)', map)).toBe('apps/desktop/src/main.tsx: import(./components/DashboardWindow)')
+})

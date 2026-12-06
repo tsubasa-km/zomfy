@@ -4,9 +4,9 @@
 
 import type { Bot } from '@zomfy/protocol'
 import { openEditorTab } from '@/session-store'
-import { selectSession, selectWorkspace } from '@/app/thread-navigation'
+import { selectSession, selectFolder } from '@/app/thread-navigation'
 import { getThread, getThreads, subscribeThreads, ensureSessionLoaded } from '@/features/threads'
-import { botChats } from '@/lib/bot-state'
+import { botChats } from '@/lib/bot-threads'
 import { createBotChat } from '@/stores/bots-store'
 import { closeSettings } from '@/stores/app-overlay-store'
 
@@ -57,6 +57,6 @@ export async function openBot(bot: Bot): Promise<void> {
 /** Opens a file of the bot's home (its SOUL.md, MEMORY.md) in an editor tab there, leaving Settings. */
 export function openBotHomeFile(bot: Bot, path: string): void {
   closeSettings()
-  selectWorkspace(bot.homeWorkspaceId)
-  openEditorTab({ workspaceId: bot.homeWorkspaceId, kind: 'file', path, staged: false })
+  selectFolder(bot.homeFolderId)
+  openEditorTab({ folderId: bot.homeFolderId, kind: 'file', path, staged: false })
 }

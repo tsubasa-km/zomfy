@@ -1,7 +1,7 @@
 import type { CatalogProject } from '@zomfy/protocol'
 import type { HostEntry, HostedProject } from '@/session-store'
 import { projectEntries } from '@/components/sidebar/project-entries'
-import { sortProjects } from '@/components/sidebar/workspace-visibility'
+import { sortProjects } from '@/components/sidebar/folder-visibility'
 import { catalogEntryOf } from '@/stores/project-catalog-store'
 
 // The projects to list: one per catalog project, its host projects as its locations. A project's

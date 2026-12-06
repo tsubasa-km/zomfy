@@ -1,7 +1,7 @@
 // Language servers run on the host where a workspace's files are; the window's editor reaches them
 // through the daemon. The daemon starts and supervises each server, speaks LSP to it over stdio and
 // relays messages both ways, translating document URIs at that boundary: the window only ever sees
-// `file:///__harness/<workspaceId>/<path>` (its editor models), the server real `file://` paths.
+// `file:///__harness/<folderId>/<path>` (its editor models), the server real `file://` paths.
 
 /** A window's editor URI for a workspace file. */
 export const LSP_DOCUMENT_ROOT = 'file:///__harness'
@@ -9,19 +9,19 @@ export const LSP_DOCUMENT_ROOT = 'file:///__harness'
 export const LSP_EXTERNAL_ROOT = 'file:///__harness-external'
 
 /** `path` is workspace-relative and '/'-separated. */
-export function lspDocumentUri(workspaceId: string, path: string): string {
-  return `${LSP_DOCUMENT_ROOT}/${workspaceId}/${path.split('/').map(encodeLspUriSegment).join('/')}`
+export function lspDocumentUri(folderId: string, path: string): string {
+  return `${LSP_DOCUMENT_ROOT}/${folderId}/${path.split('/').map(encodeLspUriSegment).join('/')}`
 }
 
 /** The workspace file a window URI names; null for anything else (external files included). */
-export function parseLspDocumentUri(uri: string): { workspaceId: string; path: string } | null {
+export function parseLspDocumentUri(uri: string): { folderId: string; path: string } | null {
   const prefix = `${LSP_DOCUMENT_ROOT}/`
   if (!uri.startsWith(prefix)) return null
   const rest = uri.slice(prefix.length).replace(/[?#].*$/, '')
   const slash = rest.indexOf('/')
   if (slash <= 0) return null
   try {
-    return { workspaceId: rest.slice(0, slash), path: rest.slice(slash + 1).split('/').map(decodeURIComponent).join('/') }
+    return { folderId: rest.slice(0, slash), path: rest.slice(slash + 1).split('/').map(decodeURIComponent).join('/') }
   } catch {
     return null
   }
@@ -68,7 +68,7 @@ export interface LspServerHint {
 
 export interface LspOpenParams {
   clientId: string
-  workspaceId: string
+  folderId: string
   /** Workspace-relative, '/'-separated. */
   path: string
   /** The editor's own language id, for languages the host knows no file extension of. */
@@ -140,7 +140,7 @@ export interface LspSetServerParams {
   /** Deletes an added server, or a built-in one's overrides. */
   remove?: boolean
   /** Looks under this workspace's `node_modules/.bin` too when reporting what was found. */
-  workspaceId?: string
+  folderId?: string
 }
 
 export const LSP_METHODS = {
@@ -188,7 +188,7 @@ export interface LspRequests {
     params: { clientId: string; sessionId: string; uri: string }
     result: { content: string; path: string }
   }
-  [LSP_METHODS.lspServers]: { params: { workspaceId?: string }; result: LspServerStatus[] }
+  [LSP_METHODS.lspServers]: { params: { folderId?: string }; result: LspServerStatus[] }
   [LSP_METHODS.lspSetServer]: { params: LspSetServerParams; result: LspServerStatus[] }
 }
 

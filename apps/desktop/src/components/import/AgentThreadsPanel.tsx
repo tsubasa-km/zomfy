@@ -3,7 +3,7 @@ import { Folder, FolderGit2, FolderPlus, FolderSymlink, FolderX, GitBranch, Sear
 import { HARNESS_METHODS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { importThread, showThread } from '@/chat-actions'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, useStore, type HostedWorkspace } from '@/session-store'
+import { allProjects, allFolders, useStore, type HostedFolder } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { closeImport } from '@/stores/import-store'
 import { folderName, listedThreads, threadGroups, threadPlace, type ImportableThread } from '@/lib/thread-import'
@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 import { chatFolderBelow } from '@/lib/link-targets'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 
 type Listing = { status: 'loading' } | { status: 'ready'; threads: ImportableThread[] } | { status: 'failed'; error: string }
 type RowState = 'importing' | { sessionId: string } | { error: string }
@@ -33,25 +33,25 @@ function relativeTime(ms: number): string {
 
 /**
  * The Import dialog's source for one chat agent: the conversations its own CLI recorded on the host,
- * to import as threads. `allFolders` is the dialog's listing across every folder.
+ * to import as threads. `threadsInAllFolders` is the dialog's listing across every folder.
  */
 export function AgentThreadsPanel({
   hostId,
   agent,
-  allFolders,
-  startWorkspaceId
+  threadsInAllFolders,
+  startFolderId: startFolderId
 }: {
   hostId: HostId
   agent: ChatAgentId
-  allFolders: ImportableThread[]
+  threadsInAllFolders: ImportableThread[]
   /** The workspace whose folder to start on, if any. */
-  startWorkspaceId: string | null
+  startFolderId: string | null
 }) {
   const hosts = useStore((s) => s.hosts)
-  const workspaces = useMemo(() => allWorkspaces({ hosts }), [hosts])
+  const folders = useMemo(() => allFolders({ hosts }), [hosts])
   const projects = useMemo(() => allProjects(hosts), [hosts])
   const here =
-    workspaces.find((w) => w.id === startWorkspaceId && w.hostId === hostId && w.id !== hosts[hostId]?.harness?.floatingWorkspaceId) ?? null
+    folders.find((w) => w.id === startFolderId && w.hostId === hostId && w.id !== hosts[hostId]?.harness?.floatingFolderId) ?? null
   const [wanted, setWanted] = useState<Scope>('workspace')
   const scope: Scope = here ? wanted : 'all'
   const [folderListing, setFolderListing] = useState<Listing>({ status: 'loading' })
@@ -66,7 +66,7 @@ export function AgentThreadsPanel({
     if (!folderId) return
     let live = true
     setFolderListing({ status: 'loading' })
-    harnessRequest(HARNESS_METHODS.sessionHistory, { workspaceId: folderId, agents: [agent] }, hostId).then(
+    harnessRequest(HARNESS_METHODS.sessionHistory, { folderId, agents: [agent] }, hostId).then(
       (list) => live && setFolderListing({ status: 'ready', threads: listedThreads(agent, list) }),
       (error: unknown) => live && setFolderListing({ status: 'failed', error: message(error) })
     )
@@ -75,7 +75,7 @@ export function AgentThreadsPanel({
     }
   }, [hostId, agent, folderId])
 
-  const listing: Listing = folderId ? folderListing : { status: 'ready', threads: allFolders }
+  const listing: Listing = folderId ? folderListing : { status: 'ready', threads: threadsInAllFolders }
   const threads = listing.status === 'ready' ? listing.threads : []
   const groups = threadGroups(threads, query)
   const reading = listing.status === 'loading'
@@ -89,11 +89,11 @@ export function AgentThreadsPanel({
     .flatMap((g) => g.threads)
     .filter((thread) => chosen.has(thread.key) && !shownBy(thread))
 
-  const place = (workspace: HostedWorkspace): string => {
-    const project = projects.find((p) => p.id === workspace.projectId && p.hostId === workspace.hostId)
-    const name = workspace.displayName ?? workspace.name
+  const place = (folder: HostedFolder): string => {
+    const project = projects.find((p) => p.id === folder.projectId && p.hostId === folder.hostId)
+    const name = folder.displayName ?? folder.name
     const projectName = project ? projectLabel(project) : null
-    return projectName && !workspace.isPrimary ? `${projectName} · ${name}` : (projectName ?? name)
+    return projectName && !folder.isPrimary ? `${projectName} · ${name}` : (projectName ?? name)
   }
 
   const toggle = (keys: string[], on: boolean): void => {
@@ -188,13 +188,13 @@ export function AgentThreadsPanel({
                 {group.threads.map((thread) => {
                   const row = rows[thread.key]
                   const open = shownBy(thread)
-                  const workspace = workspaces.find((w) => w.id === thread.workspaceId && w.hostId === hostId)
+                  const folder = folders.find((w) => w.id === thread.folderId && w.hostId === hostId)
                   const failure = typeof row === 'object' && 'error' in row ? row.error : null
                   // Seen from this workspace: where the import would run when that is not its own folder.
                   const where = scope === 'workspace' && here ? threadPlace(thread, here) : null
-                  const below = workspace ? chatFolderBelow(thread.cwd, workspace.path) : null
+                  const below = folder ? chatFolderBelow(thread.cwd, folder.path) : null
                   // Placing it here is the person's choice, offered where its own folder is not this one.
-                  const offerHere = !!here && thread.workspaceId !== here.id && (!!failure || (where !== null && where.kind !== 'here' && where.kind !== 'below'))
+                  const offerHere = !!here && thread.folderId !== here.id && (!!failure || (where !== null && where.kind !== 'here' && where.kind !== 'below'))
                   return (
                     <li key={thread.key} data-import-thread={thread.key} data-imported={open ? '' : undefined}>
                       <label className={cn('flex items-start gap-2.5 rounded-md px-2 py-1.5', open ? 'opacity-70' : 'cursor-pointer hover:bg-accent')}>
@@ -225,7 +225,7 @@ export function AgentThreadsPanel({
                                 data-import-thread-place="elsewhere"
                               >
                                 <FolderSymlink className="size-3 shrink-0" aria-label={t('Different folder')} />
-                                <span className="truncate">{workspace ? place(workspace) : thread.cwd ? folderName(thread.cwd) : ''}</span>
+                                <span className="truncate">{folder ? place(folder) : thread.cwd ? folderName(thread.cwd) : ''}</span>
                               </span>
                             )}
                             {thread.folderMissing && (
@@ -236,10 +236,10 @@ export function AgentThreadsPanel({
                             )}
                             {scope === 'all' &&
                               !thread.folderMissing &&
-                              (workspace ? (
+                              (folder ? (
                                 <span className="flex min-w-0 items-center gap-1" title={thread.cwd ?? undefined}>
                                   <FolderGit2 className="size-3 shrink-0" aria-hidden />
-                                  <span className="truncate">{below ? `${place(workspace)} / ${below}` : place(workspace)}</span>
+                                  <span className="truncate">{below ? `${place(folder)} / ${below}` : place(folder)}</span>
                                 </span>
                               ) : thread.cwd ? (
                                 <span className="flex min-w-0 items-center gap-1" title={t('{path}: importing adds this folder as a project', { path: thread.cwd })}>

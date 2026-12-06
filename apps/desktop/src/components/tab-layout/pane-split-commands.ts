@@ -1,8 +1,10 @@
 import { getState } from '@/session-store'
+import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
-import { layoutFor } from '@/stores/tab-layout-store'
+import { layoutFor } from '@/features/layout'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { equalizePanes, paneLayoutFor, paneOwnerTab, toggleExpandedPane } from '@/stores/terminal-pane-store'
 import {
   closeTerminalPane,
@@ -21,27 +23,28 @@ import { t } from '@/i18n/i18n'
 export type SplitDirection = 'right' | 'down'
 
 interface TabContext {
-  workspaceId: string
+  layoutKey: string
   groupId: string
   tabId: string
 }
 
 /**
- * The tab group under keyboard focus. With nothing focused, or from the command palette, the main
- * workspace's focused group; focus in other chrome (sidebar, panels) means no target.
+ * The tab group under keyboard focus. With nothing focused, or from the command palette, the focused
+ * pane of the window's tabs (a pop-out window's own); focus in other chrome (sidebar, panels) means no target.
  */
 function activeTabContext(): TabContext | null {
   const active = document.activeElement
-  const inWorkspace = active instanceof Element ? active.closest('[data-workspace-tabs]') : null
+  const inFolder = active instanceof Element ? active.closest('[data-pane-area]') : null
   const unfocused = !active || active === document.body || !!active.closest('[cmdk-root]')
-  if (!inWorkspace && !unfocused) return null
-  const focused = inWorkspace ? active : null
-  const workspaceId = inWorkspace ? inWorkspace.getAttribute('data-workspace-tabs') : getState().activeWorkspaceId
-  if (!workspaceId) return null
-  const layout = layoutFor(workspaceId)
+  if (!inFolder && !unfocused) return null
+  const focused = inFolder ? active : null
+  const shown = inFolder ?? document.querySelector(`[data-pane-area="${WINDOW_TABS}"]`) ?? document.querySelector('[data-pane-area]')
+  const layoutKey = shown?.getAttribute('data-pane-area') ?? null
+  if (!layoutKey) return null
+  const layout = layoutFor(layoutKeyOf(layoutKey))
   const groupId = focused ? focused.closest('[data-tab-group-id]')?.getAttribute('data-tab-group-id') : layout.focusedGroupId
   const tabId = groupId ? layout.groups[groupId]?.activeTabId : null
-  return groupId && tabId ? { workspaceId, groupId, tabId } : null
+  return groupId && tabId ? { layoutKey, groupId, tabId } : null
 }
 
 function isChatTab(tabId: string): boolean {
@@ -51,13 +54,13 @@ function isChatTab(tabId: string): boolean {
 /** Orca's moveTabToNewPaneColumn: only a chat sharing its group with other tabs can move out. */
 export function canSplitActiveChat(): boolean {
   const context = activeTabContext()
-  return !!context && isChatTab(context.tabId) && (layoutFor(context.workspaceId).groups[context.groupId]?.tabOrder.length ?? 0) > 1
+  return !!context && isChatTab(context.tabId) && layoutSplits(layoutKeyOf(context.layoutKey)) && (layoutFor(layoutKeyOf(context.layoutKey)).groups[context.groupId]?.tabOrder.length ?? 0) > 1
 }
 
 export function splitActiveChat(direction: SplitDirection): boolean {
   const context = activeTabContext()
   if (!context || !canSplitActiveChat()) return false
-  splitTabTo(context.workspaceId, context.tabId, context.groupId, direction)
+  splitTabTo(context.layoutKey, context.tabId, context.groupId, direction)
   return true
 }
 
@@ -74,7 +77,7 @@ function split(direction: SplitDirection): boolean {
   const pane = targetPane()
   const terminal = pane ? getState().terminals.find((t) => t.id === pane) : undefined
   if (terminal) {
-    void splitTerminalPane(terminal.workspaceId, terminal.id, direction)
+    void splitTerminalPane(terminal.folderId, terminal.id, direction)
     return true
   }
   return splitActiveChat(direction)
@@ -86,7 +89,7 @@ export function closeActivePane(): boolean {
   if (!pane || !paneLayoutFor(paneOwnerTab(pane))) return false
   const terminal = getState().terminals.find((t) => t.id === pane)
   if (!terminal) return false
-  closeTerminalPane(terminal.workspaceId, pane)
+  closeTerminalPane(terminal.folderId, pane)
   return true
 }
 

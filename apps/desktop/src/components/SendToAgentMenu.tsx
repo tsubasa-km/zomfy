@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { Plus, Send } from 'lucide-react'
 import { sendPrompt } from '@/app/thread-actions'
 import { selectSession } from '@/app/thread-navigation'
-import { useThreads, createSession } from '@/features/threads'
-import { shallowEqual } from '@/stores/external-store'
+import { useThreadsInFolder, createSession } from '@/features/threads'
 import { submitPrompt } from '@/chat-actions'
 import { ClaudeIcon } from '@/components/agent-icons'
 import { AgentStateDot } from '@/components/AgentStateDot'
-import { SESSION_DOT } from '@/components/sidebar/WorkspaceCardBadges'
+import { SESSION_DOT } from '@/components/sidebar/FolderCardBadges'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,19 +23,19 @@ import { t } from '@/i18n/i18n'
 // or a new one. A busy agent queues it behind its running turn.
 
 /** Sends `prompt` to an existing session, or a new Claude session when `sessionId` is null. */
-export async function sendToAgent(workspaceId: string, sessionId: string | null, prompt: string): Promise<void> {
+export async function sendToAgent(folderId: string, sessionId: string | null, prompt: string): Promise<void> {
   if (sessionId) {
     submitPrompt(sessionId, prompt, [])
     selectSession(sessionId)
     return
   }
-  const created = await createSession(workspaceId)
+  const created = await createSession(folderId)
   selectSession(created)
   await sendPrompt(created, prompt)
 }
 
 export function SendToAgentMenu({
-  workspaceId,
+  folderId: folderId,
   buildPrompt,
   count,
   disabledTooltip = t('All notes sent'),
@@ -45,7 +44,7 @@ export function SendToAgentMenu({
   onSent,
   className
 }: {
-  workspaceId: string
+  folderId: string
   /** Called on select so the prompt reflects the latest state; null means nothing to send. */
   buildPrompt: () => string | null
   count: number
@@ -56,7 +55,7 @@ export function SendToAgentMenu({
   onSent?: () => void
   className?: string
 }) {
-  const sessions = useThreads((threads) => threads.filter((x) => x.workspaceId === workspaceId), shallowEqual)
+  const sessions = useThreadsInFolder(folderId)
   const [error, setError] = useState<string | null>(null)
   const disabled = count === 0
 
@@ -64,7 +63,7 @@ export function SendToAgentMenu({
     const prompt = buildPrompt()
     if (!prompt) return
     setError(null)
-    void sendToAgent(workspaceId, sessionId, prompt).then(onSent, (e) => setError(e instanceof Error ? e.message : String(e)))
+    void sendToAgent(folderId, sessionId, prompt).then(onSent, (e) => setError(e instanceof Error ? e.message : String(e)))
   }
 
   return (

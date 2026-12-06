@@ -13,7 +13,7 @@ import {
   type ProjectCreationDefaults
 } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
-import { findWorkspace, getState, useStore } from '@/session-store'
+import { findFolder, getState, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { defaultHostId } from '@/lib/default-host'
 import { closeAddProjectDialog, useAddProjectRequest } from '@/lib/project-dialogs'
@@ -34,19 +34,19 @@ import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { placeForNew } from '@/lib/front-tab'
 
 // One "Add a project" dialog (docs/specs/add-project-dialog.md): the host as a row of pills shown
 // only with more than one host, three tabs for the way in, and the project's GitHub or GitLab
 // account (docs/specs/project-hosting-accounts.md) asked only when there is a choice.
 
-/** null: the host's daemon predates creation defaults (or the probe failed); fields start empty. */
+/** null: the probe failed; fields start empty. */
 type HostDefaults = ProjectCreationDefaults | null
 
 function initialHost(requested: HostId | undefined): HostId {
   if (requested) return requested
-  const { hosts, activeWorkspaceId } = getState()
-  const active = findWorkspace(activeWorkspaceId ?? '')?.hostId
-  return active && hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
+  const active = findFolder(placeForNew() ?? '')?.hostId
+  return active && getState().hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
 }
 
 /** The native picker reaches this computer and its WSL distros only; other hosts take a typed path. */

@@ -4,7 +4,7 @@ title: "Refactor rules in CI: R1–R10 and their baselines"
 description: "How the to-be dependency rules R1–R10 are checked (dependency-cruiser, identifier scans, size budget), today's violation count per rule that the refactor drives to zero, how to run the check locally, and how to turn a rule into an error."
 status: stable
 tags: [architecture, refactoring, ci]
-generated: { by: "claude-code/opus-5.5", at: "2026-12-06T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-06T12:00:00Z" }
 sources:
   - { id: design, resource: "to-be/design.md", title: "Zomfy's target structure, section 6: dependency rules" }
   - { id: enforcement, resource: "../decisions/refactor-enforcement.md", title: "Decision: how the dependency rules are enforced" }
@@ -55,7 +55,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R4 | `R4-contexts-through-index` | a context importing another context other than through its `index.ts` | 0 (no `contexts/` yet) |
 | R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **8** (`session-store` and 7 stores; was 9 before L16) |
 | R6 | `R6-only-feature-api-requests` | importing the to-be `desktop/src/daemon/request.ts` outside `features/*/api/` | 0 (no `daemon/` yet) |
-| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **109** files |
+| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **106** files |
 | R4 | `R4-outside-contexts-through-index` | daemon code outside `contexts/` importing a context other than through its `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-outside-features-through-index` | code in `apps/desktop/src` outside `features/` importing a feature other than through its top-level `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
@@ -64,8 +64,8 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | R8 | `R8-stores-do-not-import-stores` | a store (`session-store.ts`, `stores/*-store.ts`, `features/*/model/*-store.ts`) importing another store, type-only included | **23** |
 | R8 | `R8-cross-store-reads-only-in-selectors` | a file in `features/<x>/model/` other than a store or `selectors.ts` importing a store outside `features/<x>/model/` | 0 (no `features/` yet) |
 | R8 | `R8-selectors-read-only` | `features/*/model/selectors.ts` importing from a store anything but readers (`get*`, `use*`, `subscribe*`, `select*`, `is*`, `has*`, `find*`, `all*`, `when*`) or types | 0 (no `features/` yet) |
-| R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **30** files |
-| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **37** files (may not grow); exceptions: 0 |
+| R9 | `R9-localStorage-only-in-persistence` | files mentioning `localStorage` outside `desktop/src/shared/persistence/` | **28** files |
+| R10 | size budget | non-test source over 400 lines in `apps/desktop/src/components`, over 600 elsewhere; a breach fails | **33** files (may not grow); exceptions: 0 |
 
 The exact entries are in the baseline files. `bun run arch:check` prints the current count next to the
 baseline for every rule.
@@ -194,13 +194,25 @@ are recorded in `scripts/arch/baseline/approvals.json` naming the decision. Coun
 
 | # | Rule (name in the output) | Checks | Baseline | Goes to 0 at |
 |---|---|---|---|---|
-| R12 | `R12-no-front-tab-context` | an identifier `resolvePaneContext`, `usePaneSet`, `usePaneContext`, `paneTabSet`, `startTabSetOf`, `startTabSet`, `workspaceSet`, `NO_PROJECT_SET`, `setTabSetResolver`, `usePublishPaneWorkspace` or `useOpenPaneWorkspaces` in `apps/desktop/src`: a pane's project or tab set worked out from its tabs, and its copy kept in sync by an effect | **8** files | plan leaf P9 (contract) |
-| R12 | `R12-pane-tools-read-pane-project` | in `components/tab-layout/`, `components/right-sidebar/` and the to-be `features/layout/`: an identifier `activeWorkspaceId`, `sidebarWorkspaceId`, `focusedWorkspaceId`, `paneSidebarWorkspaceId` or `focusedPaneSidebarKey` (a tab's own folder, `tabWorkspaceId`, stays allowed: the tab and the drawer use it) | **6** files (`TabGroupPane`, `pane-split-commands`, `terminal-commands`, `use-tab-keyboard`, `workspace-tab-model`, `UsageLimitsSegment`) | P4 |
-| R12 | `R12-windows-not-fixed-to-a-folder` | the identifier `WINDOW_WORKSPACE_ID` in `apps/desktop/src` | **3** files (`window-role.ts`, `WorkspaceWindow.tsx`, `session-store.ts`) | W5 |
-| R12 | `R12-one-window-factory` | `new WebviewWindow(` in `apps/desktop/src` outside the one module that makes windows (today `lib/workspace-window.ts`, to-be `features/layout/windows`) | **1** file (`lib/dashboard-window.ts`) | W1 |
+| R12 | `R12-no-front-tab-context` | an identifier `resolvePaneContext`, `usePaneSet`, `usePaneContext`, `paneTabSet`, `startTabSetOf`, `startTabSet`, `workspaceSet`, `NO_PROJECT_SET`, `setTabSetResolver`, `usePublishPaneWorkspace` or `useOpenPaneWorkspaces` in `apps/desktop/src`: a pane's project or tab set worked out from its tabs, and its copy kept in sync by an effect | **8** files; **0** and `error` since plan leaf P9 | plan leaf P9 (contract) |
+| R12 | `R12-pane-tools-read-pane-project` | in `components/tab-layout/`, `components/right-sidebar/` and the to-be `features/layout/`: an identifier `activeWorkspaceId`, `sidebarWorkspaceId`, `focusedWorkspaceId`, `paneSidebarWorkspaceId` or `focusedPaneSidebarKey` (a tab's own folder, `tabWorkspaceId`, stays allowed: the tab and the drawer use it) | **6** files (`TabGroupPane`, `pane-split-commands`, `terminal-commands`, `use-tab-keyboard`, `workspace-tab-model`, `UsageLimitsSegment`) | 6 → 1 by P4, P8c and P9; the last, `workspace-tab-model`, with the window's front workspace: **0** and `error` since plan leaf A4 |
+| R12 | `R12-windows-not-fixed-to-a-folder` | the identifier `WINDOW_WORKSPACE_ID` in `apps/desktop/src` | **3** files (`window-role.ts`, `WorkspaceWindow.tsx`, `session-store.ts`); **0** and `error` since W5 | W5 (done) |
+| R12 | `R12-one-window-factory` | `new WebviewWindow(` in `apps/desktop/src` outside the one module that makes windows (today `lib/workspace-window.ts`, to-be `features/layout/windows`) | **1** file (`lib/dashboard-window.ts`); **0** and `error` since W1 | W1 (done) |
 
-Also planned, without a new rule: `R1-no-injected-callbacks` goes from 9 to 7 when `setTabScopeResolver`
-and `setTabSetResolver` go (leaves W3, P9).
+Also, without a new rule: `R1-no-injected-callbacks` went from 9 to 7 when `setTabSetResolver` (P9) and
+`setTabScopeResolver` (W3a) went; `R8-stores-do-not-import-stores` lost `session-store` → `sidebar-store` when
+the right sidebar's front workspace went (A4); `R1-no-injected-callbacks` went from 7 to 6 when the old
+pop-outs' `onPoppedOutSelect` went (W5); `R8-stores-do-not-import-stores` went from 10 to 8 when session-store stopped
+importing the layout stores (P1a), and `R1-no-dynamic-import` from 23 to 16 when the profiling hook's imports
+became static (P1b).
+
+**One exception** (accepted by the person 2026-12-06, the decision's follow-up section):
+`R12-no-front-tab-context` does not count `apps/desktop/src/features/layout/model/layout-migration.ts` when
+that file carries `// arch-exception: docs/decisions/projects-open-as-panes.md` and the decision is accepted.
+The saved-layout migration reads the old front tab once, as the spec says. The comment has no effect on R12
+in any other file, and an exception naming a missing or unaccepted decision still fails
+(`arch-exception-names-accepted-decision`) and does not exempt the file. Tests:
+`scripts/arch/source-rules.test.ts`.
 
 All four are identifier scans in `scripts/arch/source-rules.ts` (any identifier: a name, a property
 name, a declaration), counted per file, at severity `warn` with the baseline, to be flipped to `error`
@@ -213,24 +225,44 @@ pane's value reaches them as one `pane` ([plan](plan/project-panes.md), leaf P3)
 
 Accepted by the person on 2026-12-05 with these baselines ([decision](../decisions/projects-open-as-panes.md),
 "Follow-up decisions"; [plan](plan/thread-place.md)): a thread's host, folder and project are read only
-through the threads feature. TP1 and TP2 run in `arch:check` at severity `warn` with their baselines
-(first baselines recorded in `scripts/arch/baseline/approvals.json`); TP3 is added with plan step W0.
+through the threads feature. TP1 and TP2 run in `arch:check` at severity `error` (both reached 0)
+(first baselines recorded in `scripts/arch/baseline/approvals.json`); TP3 runs at `warn` from 2026-12-06.
 Measured at 7228b398.
 
 | # | Rule (name in the output) | Checks | Where | Baseline |
 |---|---|---|---|---|
-| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **43** files (206 reads) |
-| TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **3** files (`NativeChatComposer.tsx`, `ThreadView.tsx`, `manager/manager-tool-runner.ts`) |
-| TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
+| TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `folderId` (`workspaceId` before R1b), `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **0**, severity `error` since it reached 0 (was 43 files when accepted) |
+| TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
+| TP3 | `TP3-retired-workspace-names` | a name the rename table retires (its meaning-1 rows: `Workspace`, `workspaceId`, `allWorkspaces`, … as the folder record) or a `_harness/workspaces/` method string, in any source file; counted per file and name. Every file counts: a tab layout's key is `layoutKey` since V1, so the layout files are no longer left out (the person's decision, 2026-12-07) | `scripts/arch/source-rules.ts`, names from `scripts/arch/retired-names.ts` reading `scripts/codemods/workspace-rename-table.json` | **7** file-and-name pairs (939 when it landed); 0 after R3, then `error`; **0** and `error` since V1c (after R3) |
 
 Not seen by the rules:
 
+- **TP1 counts a field only when a thread type declares it**: the property read is declared by
+  `ThreadRecord` or `SessionInfo` (through a `Pick` or a type extending them too), not merely found on a
+  type whose text mentions one. Accepted by the person on 2026-12-06 as the accepted wording's meaning;
+  it took out two false matches (a props object holding threads beside its own `hostId`, and the host of
+  a `sessionsChanged` payload).
 - **TP1 sees the type at the read.** A thread passed on as a loosely typed value (`any`, `unknown`, a
   structural type of its own) and read there is not counted; that is a dodge, and reviewers look for it.
   `*.typecheck.ts` files (compile-time type tests) are left out.
+- **The threads feature's entry loads without a browser**, so pure modules and their tests can use its
+  pure parts (`placeOfThread`, `projectOfThreadIn`) through `@/features/threads`, as R7 asks.
+  `apps/desktop/tests/threads-index-bare.test.ts` imports it in a bare process; code on its import path
+  reads no `window`, `document` or `localStorage` and starts nothing at module load (start-up wiring
+  goes to `main.tsx`).
 - **TP2 sees `projectOfSession` only.** Another copy of the folder-to-project lookup
   (`allWorkspaces().find(...)` → `projectId` on a thread's folder) is not detected; with E3 the feature's
-  `threadProject` is the only way, and the lookup is deleted.
+  `projectOfThread` is the only way, and the lookup is deleted.
+- **TP3 counts pairs, not occurrences**: a file that already uses a retired name may use it more
+  without failing; the count drops when a file stops using a name.
+- **TP3 has no layout-file exception** (decided by the person on 2026-12-07): `workspaceId` in the tab-layout
+  files was a layout key and not counted until the pane lane named every one `layoutKey` (V1b, V1c); the
+  exception is gone, so a folder-meaning `workspaceId` there now fails like anywhere else
+  (`scripts/arch/source-rules.test.ts`).
+- **TP3 leaves the LSP's own word** (decided by the person on 2026-12-06, the rename table's meaning 3:
+  LSP terms stay): a key of an LSP capability object, an object literal assigned to a variable named
+  `LSP_*CAPABILITIES` (`LSP_CLIENT_CAPABILITIES = { workspace: { ... } }`), is not counted. The same name
+  anywhere else is; `scripts/arch/source-rules.test.ts` checks both.
 - **The daemon is not covered**: its 84 reads of a record's `workspaceId` and `cwd` in 15 files wait for
   `contexts/threads`, where "only the threads context" has a folder to name.
 

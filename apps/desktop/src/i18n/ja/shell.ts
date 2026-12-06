@@ -29,34 +29,33 @@ export const SHELL: Record<string, string> = {
 
   // components/CommandPalette.tsx
   'Command Palette': 'コマンドパレット',
-  'Run a command or switch workspace': 'コマンドを実行するか、フォルダーを切り替えます',
-  'Search workspaces...': 'フォルダーを検索...',
-  'Type a command or workspace name...': 'コマンド名またはフォルダー名を入力...',
-  'No matching workspaces.': '一致するフォルダーはありません。',
-  'No matching commands or workspaces.': '一致するコマンドやフォルダーはありません。',
-  Workspaces: 'フォルダー',
+  'Run a command or switch folder': 'コマンドを実行するか、フォルダーを切り替えます',
+  'Search folders...': 'フォルダーを検索...',
+  'Type a command or folder name...': 'コマンド名またはフォルダー名を入力...',
+  'No matching folders.': '一致するフォルダーはありません。',
+  'No matching commands or folders.': '一致するコマンドやフォルダーはありません。',
   'Quick Actions': 'クイックアクション',
   Commands: 'コマンド',
   'Split Thread Right': 'スレッドを右に分割',
-  'Open the active thread in a new workspace to the right.': 'アクティブなスレッドを右側の新しいワークスペースで開きます。',
+  'Open the active thread in a new pane to the right.': 'アクティブなスレッドを右側の新しいペインで開きます。',
   'Split Thread Down': 'スレッドを下に分割',
-  'Open the active thread in a new workspace below.': 'アクティブなスレッドを下側の新しいワークスペースで開きます。',
+  'Open the active thread in a new pane below.': 'アクティブなスレッドを下側の新しいペインで開きます。',
   'Go to File': 'ファイルに移動',
-  'Switch Workspace': 'フォルダーを切り替え',
-  'Create Workspace': 'ワークツリーを作成',
+  'Switch Folder': 'フォルダーを切り替え',
+  'Create Worktree': 'ワークツリーを作成',
   'Open Settings': '設定を開く',
   'Open Keyboard Shortcuts': 'キーボード ショートカットを開く',
   'Force Reload': '強制再読み込み',
-  'Previous workspace': '前のフォルダー',
-  'Next workspace': '次のフォルダー',
-  'Select Workspace 1–9': 'フォルダー 1–9 を選択',
+  'Previous folder': '前のフォルダー',
+  'Next folder': '次のフォルダー',
+  'Select Folder 1–9': 'フォルダー 1–9 を選択',
   'Jump to agent that needs you': '対応待ちのエージェントに移動',
   'Toggle Agent Dashboard': 'エージェント ダッシュボードの切り替え',
   'Toggle Inbox': '受信箱の切り替え',
   'Open Manager Agent': 'マネージャー エージェントを開く',
-  'Toggle Floating Workspace': 'フローティングパネルの切り替え',
-  'Maximize Floating Workspace Panel': 'フローティングパネルを最大化',
-  'Minimize Floating Workspace Panel': 'フローティングパネルを最小化',
+  'Toggle Floating Panel': 'フローティングパネルの切り替え',
+  'Maximize Floating Panel': 'フローティングパネルを最大化',
+  'Minimize Floating Panel': 'フローティングパネルを最小化',
   'Toggle Right Sidebar': '右サイドバーの切り替え',
   'Toggle Drawer': '引き出しの切り替え',
   'Toggle Sidebar': 'サイドバーの切り替え',
@@ -124,8 +123,6 @@ export const SHELL: Record<string, string> = {
 
   // components/editor/document-transfer.ts
   'Cancelled.': 'キャンセルしました。',
-  "This file's host runs an older daemon that only reads and writes UTF-8; update Zomfy there first.":
-    'このファイルのホストでは古いデーモンが動いていて、UTF-8 でしか読み書きできません。先にそのホストの Zomfy を更新してください。',
   'The file kept changing while it was being read; reload it.': '読み込み中にファイルが変更され続けました。再読み込みしてください。',
 
   // components/EditorTabViews.tsx
@@ -150,7 +147,6 @@ export const SHELL: Record<string, string> = {
 
   // components/FileEditorView.tsx
   Save: '保存',
-  'First 1 MB, read-only': '先頭 1 MB のみ・読み取り専用',
   'Discard unsaved changes and reload from disk?': '保存されていない変更を破棄して、ディスクから再読み込みしますか？',
   'Reload from Disk': 'ディスクから再読み込み',
   'Go to Line…': '指定行へ移動…',
@@ -160,8 +156,8 @@ export const SHELL: Record<string, string> = {
   'Loading…': '読み込み中…',
 
   // components/FloatingWorkspace.tsx
-  'Floating workspace': 'フローティングパネル',
-  'Floating workspace in {path}. Use + to start Claude here.': '{path} のフローティングパネルです。+ で Claude を開始できます。',
+  'Floating panel': 'フローティングパネル',
+  'Floating panel in {path}. Use + to start Claude here.': '{path} のフローティングパネルです。+ で Claude を開始できます。',
 
   // components/OrcaImportDialog.tsx
   'Import from Orca': 'Orca からインポート',
@@ -179,7 +175,7 @@ export const SHELL: Record<string, string> = {
   'Search for a file to open': '開くファイルを検索します',
   'Go to file in {name}...': '{name} 内のファイルに移動...',
   'Go to file...': 'ファイルに移動...',
-  'Select a workspace to search its files.': 'ファイルを検索するフォルダーを選択してください。',
+  'Select a folder to search its files.': 'ファイルを検索するフォルダーを選択してください。',
   'Loading files...': 'ファイルを読み込み中...',
   'No matching files.': '一致するファイルはありません。',
   'More matches may be available. Refine your search to narrow the results.': 'ほかにも一致する項目がある可能性があります。検索語を絞り込んでください。',
@@ -229,11 +225,10 @@ export const SHELL: Record<string, string> = {
   'Open beside': '横に開く',
   'Quick thread': 'クイックスレッド',
   'Open in new window': '新しいウィンドウで開く',
-  'Drag onto the main window to put this workspace back there': 'メインウィンドウへドラッグすると、そこへ戻せます',
   'Close column': '列を閉じる',
 
   // components/WorkspaceTabs.tsx
-  'Empty workspace': '空のワークスペース',
+  'Empty pane': '空のペイン',
 
   // components/WorkspaceWindow.tsx
   'Show right sidebar': '右サイドバーを表示',
@@ -246,7 +241,7 @@ export const SHELL: Record<string, string> = {
   '{n} modified files will be lost.': '変更済みの {n} 件のファイルが失われます。',
   '{n} untracked file will be lost.': '未追跡の {n} 件のファイルが失われます。',
   '{n} untracked files will be lost.': '未追跡の {n} 件のファイルが失われます。',
-  'Delete Workspace': 'ワークツリーを削除',
+  'Delete Folder': 'フォルダーを削除',
   'Moves the quick thread\'s folder {path} to the trash and closes its threads.': 'クイックスレッドのフォルダー {path} をごみ箱に移動し、そのスレッドを閉じます。',
   'Removes the worktree at {path}.': '{path} のワークツリーを削除します。',
   '{n} commit is not on upstream or the base branch; the branch keeps them unless it is deleted.': '{n} 件のコミットがアップストリームにもベース ブランチにもありません。ブランチを削除しない限り、コミットはブランチに残ります。',
@@ -254,10 +249,10 @@ export const SHELL: Record<string, string> = {
   'Also delete branch {branch} if merged': 'マージ済みならブランチ {branch} も削除',
   'Force delete discards uncommitted changes.': '強制削除すると、コミットされていない変更は破棄されます。',
   'Force Delete': '強制削除',
-  'Workspace details': 'フォルダーの詳細',
+  'Folder details': 'フォルダーの詳細',
   'Display name': '表示名',
   Notes: 'ノート',
-  'What is this workspace for?': 'このフォルダーの用途は？',
+  'What is this folder for?': 'このフォルダーの用途は？',
 
   // components/sidebar/sidebar-nav-controls.tsx
   'Hide from sidebar': 'サイドバーから隠す',
@@ -308,7 +303,7 @@ export const SHELL: Record<string, string> = {
   // components/sidebar/ProjectChatList.tsx
 
   // components/sidebar/SidebarSearch.tsx
-  'Search workspaces': 'フォルダーを検索',
+  'Search folders': 'フォルダーを検索',
   'Clear search': '検索をクリア',
   'Remove filter': 'フィルターを解除',
   'Agent running': 'エージェント実行中',
@@ -365,7 +360,7 @@ export const SHELL: Record<string, string> = {
 
   // components/sidebar/SidebarHeader.tsx
   Projects: 'プロジェクト',
-  'Workspace board': 'フォルダー ボード',
+  'Folder board': 'フォルダー ボード',
   Add: '追加',
   'Clone from URL…': 'URL からクローン…',
   'Create new project…': '新しいプロジェクトを作成…',
@@ -424,7 +419,7 @@ export const SHELL: Record<string, string> = {
 
   // components/sidebar/WorkspaceCard.tsx
   Pinned: 'ピン留め済み',
-  'Workspace actions for {name}': '{name} のフォルダー操作',
+  'Folder actions for {name}': '{name} のフォルダー操作',
 
   // components/sidebar/SidebarFilterMenu.tsx
   'No status': 'ステータスなし',
@@ -511,7 +506,7 @@ export const SHELL: Record<string, string> = {
   'Merge into the main checkout, then remove the worktree': 'メインのチェックアウトにマージし、ワークツリーを削除',
   'Push and open a pull request, keep the worktree': 'プッシュしてプルリクエストを作成し、ワークツリーは残す',
   'Worktree location': 'ワークツリーの場所',
-  'Default (the harness workspaces folder)': 'デフォルト（harness のワークツリー用フォルダー）',
+  'Default (the harness worktrees folder)': 'デフォルト（harness のワークツリー用フォルダー）',
   'Browse…': '参照…',
   'Folder': 'フォルダー',
   'Project folder': 'プロジェクトのフォルダー',
@@ -538,16 +533,15 @@ export const SHELL: Record<string, string> = {
   'Open in': 'アプリで開く',
   'File Explorer': 'ファイル エクスプローラー',
   Terminal: 'ターミナル',
-  Workspace: 'フォルダー',
   Update: '更新',
   'Open in New Column': '新しい列で開く',
   'Open in New Window': '新しいウィンドウで開く',
-  'New Child Workspace…': '子ワークツリーを作成…',
+  'New Child Worktree…': '子ワークツリーを作成…',
   'Detach from Parent': '親から切り離す',
   'Copy Path': 'パスをコピー',
   'Copy Worktree Name': 'ワークツリー名をコピー',
   'Delete Worktree': 'ワークツリーを削除',
-  'Remove Workspace': 'フォルダーを一覧から外す',
+  'Remove Folder from the List': 'フォルダーを一覧から外す',
   'Project Settings…': 'プロジェクトの設定…',
   'Move to Group': 'グループに移動',
   'New Group…': '新しいグループ…',
@@ -556,7 +550,7 @@ export const SHELL: Record<string, string> = {
 
   // components/sidebar/ProjectSection.tsx
   'New thread in {project}': '{project} で新しいスレッド',
-  'New workspace…': '新しいワークツリー…',
+  'New worktree…': '新しいワークツリー…',
   'Project actions for {project}': '{project} のプロジェクト操作',
   'Workflows…': 'ワークフロー…',
   '{project} on {host}': '{host} 上の {project}',
@@ -568,10 +562,10 @@ export const SHELL: Record<string, string> = {
 
   // components/sidebar/NewWorkspaceDialog.tsx
   'Pick the branch to check out': 'チェックアウトするブランチを選んでください',
-  'Create Folder Workspace': 'フォルダーで新規作成',
+  'Create in the Folder': 'フォルダーで新規作成',
   'A child of {parent} in {project}.': '{project} の {parent} の子です。',
   'A new git worktree and branch in {project}.': '{project} に新しい git ワークツリーとブランチを作ります。',
-  'A new workspace in {project}. Folder workspaces share the folder.': '{project} のフォルダーを共有して、新しく作業を始めます。',
+  'Starts new work in {project}, sharing its folder.': '{project} のフォルダーを共有して、新しく作業を始めます。',
   'Checks out the review\'s head': 'レビューの head をチェックアウトします',
   Unlink: 'リンクを解除',
   'Defaults to the branch name': '既定はブランチ名',
@@ -592,7 +586,7 @@ export const SHELL: Record<string, string> = {
   'Branch to check out': 'チェックアウトするブランチ',
   'Pick a branch': 'ブランチを選択',
   'checked out': 'チェックアウト済み',
-  'Parent workspace': '親ワークツリー',
+  'Parent worktree': '親ワークツリー',
   Note: 'ノート',
   'Write a note': 'ノートを書く',
   '{file} + local': '{file} + ローカル',
@@ -642,10 +636,10 @@ export const SHELL: Record<string, string> = {
   Ports: 'ポート',
   'Refresh Ports': 'ポートを再読み込み',
   'Port scan unavailable on {platform}: {reason}': '{platform} ではポートをスキャンできません: {reason}',
-  'Active Workspace': 'アクティブなフォルダー',
+  'Active Folder': 'アクティブなフォルダー',
   'No ports detected': 'ポートは検出されませんでした',
   'Scanning...': 'スキャン中...',
-  'Other Workspaces': 'ほかのフォルダー',
+  'Other Folders': 'ほかのフォルダー',
   External: '外部',
   'No local ports detected': 'ローカル ポートは検出されませんでした',
 
@@ -677,7 +671,7 @@ export const SHELL: Record<string, string> = {
   'Copy all notes to clipboard': 'すべてのノートをクリップボードにコピー',
   'Copy all notes': 'すべてのノートをコピー',
   'More note actions': 'ノートのその他の操作',
-  'Clear all {n} notes in this workspace?': 'このフォルダーの {n} 件のノートをすべて消去しますか？',
+  'Clear all {n} notes in this folder?': 'このフォルダーの {n} 件のノートをすべて消去しますか？',
   'Clear all notes...': 'すべてのノートを消去...',
   'Clear notes in this file': 'このファイルのノートを消去',
   'Clear notes in {file}': '{file} のノートを消去',
@@ -728,18 +722,18 @@ export const SHELL: Record<string, string> = {
 
   // components/right-sidebar/SideChatPanel.tsx
   'Beside “{title}”': '「{title}」の横',
-  'No thread in this workspace': 'このフォルダーにスレッドはありません',
+  'No thread in this folder': 'このフォルダーにスレッドはありません',
   'Send last answer to main thread': '最後の回答をメインのスレッドに送る',
   'New side chat': '新しいサイドチャット',
-  'Start a thread in this workspace first; a side chat asks about it without interrupting.': '先にこのフォルダーでスレッドを始めてください。サイドチャットは、そのスレッドを中断せずに質問できます。',
-  'Ask a quick question about this workspace. The main thread keeps working and its conversation is not touched.': 'このフォルダーについて手早く質問できます。メインのスレッドは作業を続け、その会話には影響しません。',
+  'Start a thread in this folder first; a side chat asks about it without interrupting.': '先にこのフォルダーでスレッドを始めてください。サイドチャットは、そのスレッドを中断せずに質問できます。',
+  'Ask a quick question about this folder. The main thread keeps working and its conversation is not touched.': 'このフォルダーについて手早く質問できます。メインのスレッドは作業を続け、その会話には影響しません。',
   'Side chat agent': 'サイドチャットのエージェント',
   'Claude (low effort)': 'Claude（思考量: 低）',
   'Include recent messages from “{title}”': '「{title}」の最近のメッセージを含める',
   'Starting…': '開始中…',
   'Start side chat': 'サイドチャットを開始',
   // components/right-sidebar/SideChatComposer.tsx
-  'Ask about this workspace without interrupting': 'このフォルダーについて、作業を止めずに質問',
+  'Ask about this folder without interrupting': 'このフォルダーについて、作業を止めずに質問',
   'Starting the side chat…': 'サイドチャットを開始中…',
   'Sees recent messages from “{title}”': '「{title}」の最近のメッセージを見る',
   'Claude answers a side chat on low effort; its model and effort can be changed once it has started.': 'サイドチャットの Claude は思考量「低」で答えます。モデルと思考量は、始まったあとに変えられます。',
@@ -984,7 +978,7 @@ export const SHELL: Record<string, string> = {
   "This thread's folder belongs to no project.": 'このスレッドのフォルダーはどのプロジェクトにも属していません。',
   'Git repository': 'Git リポジトリ',
   'Also on': 'ほかのホスト',
-  'This workspace': 'このフォルダー',
+  'This folder': 'このフォルダー',
   Kind: '種類',
   'Main checkout': 'メインのチェックアウト',
   Worktree: 'ワークツリー',
@@ -1041,7 +1035,7 @@ export const SHELL: Record<string, string> = {
   'If the browser ends on a page that does not load, paste that page’s address here:': 'ブラウザーが最後に開けないページで止まったら、そのページのアドレスをここに貼り付けてください:',
   'Connect it on the claude.ai page that opened, then press Reconnect.': '開いた claude.ai のページで接続してから、「再接続」を押してください。',
 
-  // components/right-sidebar/session-panel/UsageLimitsSegment.tsx
+  // components/status-bar/UsageLimitsSegment.tsx
   '5h': '5時間',
   Week: '週',
 
@@ -1078,7 +1072,7 @@ export const SHELL: Record<string, string> = {
   'Stage at least one file to generate a message.': 'メッセージを生成するには 1 つ以上のファイルをステージしてください。',
   'Clear the message to regenerate.': '再生成するにはメッセージを消去してください。',
   'vs {ref}': '{ref} との比較',
-  'This workspace is not a git repository.': 'このフォルダーは git リポジトリではありません。',
+  'This folder is not a git repository.': 'このフォルダーは git リポジトリではありません。',
   Repository: 'リポジトリ',
 
   // components/SidebarResizeHandle.tsx
@@ -1136,7 +1130,7 @@ export const SHELL: Record<string, string> = {
   '{n} agent sessions · open dashboard': '{n} 件のエージェント セッション · ダッシュボードを開く',
   'UI zoom': 'UI の拡大率',
   'Reset zoom': '拡大率をリセット',
-  'Floating workspace, new activity': 'フローティングパネル（新しいアクティビティあり）',
+  'Floating panel, new activity': 'フローティングパネル（新しいアクティビティあり）',
   Settings: '設定',
 
   // components/inbox/InboxPanel.tsx
@@ -1169,8 +1163,8 @@ export const SHELL: Record<string, string> = {
   Issues: 'Issue',
   'Merge requests': 'マージリクエスト',
   'Pull requests': 'プルリクエスト',
-  'Start workspace from issue': 'Issue からワークツリーを開始',
-  'Start workspace from {kind}': '{kind} からワークツリーを開始',
+  'Start worktree from issue': 'Issue からワークツリーを開始',
+  'Start worktree from {kind}': '{kind} からワークツリーを開始',
   'No description provided.': '説明はありません。',
 
   // components/tasks/WorkItemPicker.tsx
@@ -1208,8 +1202,8 @@ export const SHELL: Record<string, string> = {
   'Multi-project layout · preview': 'マルチプロジェクト レイアウト · プレビュー',
   'Hover just under a tab bar to pull down the project\'s terminals and browsers.': 'タブバーのすぐ下にカーソルを合わせると、プロジェクトのターミナルとブラウザーを引き出せます。',
   'Exit preview': 'プレビューを終了',
-  'Show in this workspace': 'このワークスペースに表示',
-  'No threads in this workspace': 'このフォルダーにスレッドはありません',
+  'Show in this pane': 'このペインで表示',
+  'No threads in this folder': 'このフォルダーにスレッドはありません',
 
   // components/ssh/SshHostPicker.tsx
   'Enter an alias or user@host[:port]': 'エイリアスまたは user@host[:port] を入力してください',
@@ -1222,19 +1216,19 @@ export const SHELL: Record<string, string> = {
   'Uses your OpenSSH setup and never asks for passwords: {command} must connect without a prompt (key auth or ssh-agent). Linux x64 and arm64 hosts are supported.': 'OpenSSH の設定をそのまま使い、パスワードは尋ねません。{command} がプロンプトなしで接続できる必要があります（鍵認証または ssh-agent）。Linux x64 と arm64 のホストに対応しています。',
 
   // components/floating-workspace/FloatingWorkspaceToggleButton.tsx
-  'Minimize floating workspace': 'フローティングパネルを最小化',
-  'Show floating workspace, new activity': 'フローティングパネルを表示（新しいアクティビティあり）',
-  'Show floating workspace': 'フローティングパネルを表示',
+  'Minimize floating panel': 'フローティングパネルを最小化',
+  'Show floating panel, new activity': 'フローティングパネルを表示（新しいアクティビティあり）',
+  'Show floating panel': 'フローティングパネルを表示',
 
   // components/floating-workspace/FloatingWorkspaceTriggerMenu.tsx
   'Move to Status Bar': 'ステータスバーに移動',
   'Move to Floating Button': 'フローティング ボタンに移動',
-  'Hide Floating Workspace': 'フローティングパネルを隠す',
+  'Hide Floating Panel': 'フローティングパネルを隠す',
 
   // components/floating-workspace/FloatingWorkspaceWindowControls.tsx
-  'Open {agent} in floating workspace': 'フローティングパネルで {agent} を開く',
-  'Restore floating workspace': 'フローティングパネルを元のサイズに戻す',
-  'Maximize floating workspace': 'フローティングパネルを最大化',
+  'Open {agent} in floating panel': 'フローティングパネルで {agent} を開く',
+  'Restore floating panel': 'フローティングパネルを元のサイズに戻す',
+  'Maximize floating panel': 'フローティングパネルを最大化',
 
   // components/sidebar/ChatList.tsx, ChatCard.tsx, lib/chat-list.ts
   Error: 'エラー',
@@ -1357,7 +1351,7 @@ export const SHELL: Record<string, string> = {
   'Hosts that are not connected keep theirs.': '接続していないホストにあるものはそのまま残ります。',
   'Could not remove {n} of the projects': '{n} 件のプロジェクトを外せませんでした',
   // components/sidebar/CleanupMergedDialog.tsx (Clean up workspaces)
-  'Clean up workspaces': 'ワークツリーを整理',
+  'Clean up worktrees': 'ワークツリーを整理',
   'Worktrees of {project}, largest first. Merged means every commit is in {branch} and nothing is uncommitted.':
     '{project} のワークツリーを大きい順に並べています。「マージ済み」は、すべてのコミットが {branch} に入っていて、コミットされていない変更がないものです。',
   'Worktrees of {project}, largest first.': '{project} のワークツリーを大きい順に並べています。',
@@ -1398,12 +1392,12 @@ export const SHELL: Record<string, string> = {
   "Zomfy's skills": 'Zomfy のスキル',
   "Work in git worktrees through Zomfy's harness tools instead of raw git or another tool's CLI.":
     'git のワークツリーでの作業を、git コマンドや他ツールの CLI ではなく Zomfy のハーネス ツールで行うためのスキルです。',
-  '{n} workspaces already have a folder of their own by this name; it is left alone.':
+  '{n} worktrees already have a folder of their own by this name; it is left alone.':
     '{n} 件のワークツリーには同じ名前の独自フォルダーがすでにあるため、そのままにしています。',
   'Edited by hand, so updates leave it alone.': '手で編集されているため、更新では上書きしません。',
   "Replace with Zomfy's version": 'Zomfy の版に置き換える',
-  'Applies right away to every workspace of the project, new ones included.': 'このプロジェクトのすべてのワークツリー（新しく作るものも含む）にすぐ反映されます。',
-  '{path} is outside the workspace, so it cannot be opened here.': '{path} はフォルダーの外にあるため、ここでは開けません。',
+  'Applies right away to every worktree of the project, new ones included.': 'このプロジェクトのすべてのワークツリー（新しく作るものも含む）にすぐ反映されます。',
+  '{path} is outside the folder, so it cannot be opened here.': '{path} はフォルダーの外にあるため、ここでは開けません。',
   // components/sidebar/AddRepoDialog.tsx, AddRepoPanels.tsx, AddRepoHostRow.tsx (docs/specs/add-project-dialog.md)
   Account: 'アカウント',
   'Created here, but not published to GitHub': 'ここには作成しましたが、GitHub には公開できませんでした',
@@ -1434,7 +1428,6 @@ export const SHELL: Record<string, string> = {
   'needs signing in again': '再サインインが必要',
   'Zomfy token': 'Zomfy のトークン',
   active: 'アクティブ',
-  "This host's Zomfy is too old to pick an account; update it to choose one.": 'このホストの Zomfy は古いため、アカウントを選べません。更新すると選べます。',
   'As {login} on {host}': '{host} では {login} として操作します',
   '{tool} is not installed on this host': 'このホストには {tool} がインストールされていません',
   'No {provider} account signed in on this host': 'このホストでサインインしている {provider} アカウントはありません',
@@ -1513,11 +1506,8 @@ export const SHELL: Record<string, string> = {
   'Cancel Copy': 'コピーを中止',
   Overwrite: '上書き',
   'The file drop is no longer available. Drop the files again.': 'ドロップしたファイルを受け取れませんでした。もう一度ドロップしてください。',
-  'Could not open the WSL workspace from Windows': 'Windows から WSL のワークスペースを開けませんでした',
-  'This workspace cannot receive files from this computer': 'このワークスペースには、このコンピューターからファイルをコピーできません',
   'Invalid destination folder': 'コピー先のフォルダーが無効です',
   'Could not open the destination folder: {reason}': 'コピー先のフォルダーを開けませんでした（{reason}）',
-  'The destination must be a folder inside the workspace': 'ワークスペース内のフォルダーをコピー先に選んでください',
   '{name} is not a file': '「{name}」をファイルとしてコピーできません',
   '{name} is not a valid destination file name': '「{name}」はコピー先のファイル名として使えません',
   '{name} already exists and is not a regular file': 'コピー先に「{name}」と同名の項目があり、ファイルを上書きできません',
@@ -1536,4 +1526,6 @@ export const SHELL: Record<string, string> = {
   'File name': 'ファイル名',
   'New thread defaults': '新規スレッドの既定値',
   'Applies on {host}': '{host} に適用',
+  'Split right': '右に分割',
+  'Folders': 'フォルダー',
 }

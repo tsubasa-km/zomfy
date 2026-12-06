@@ -1,9 +1,9 @@
 ---
 type: Spec
 title: "A split area opens a project: its header row, +, pins, commands and sidebar act on that project"
-description: "Every split area of every window is a project pane: it opens one project (or No project), stored with the window's layout; a header row above the tabs shows the project's mark and name with a menu to open another, its pins, its commands and the right sidebar's buttons; its tools act on the folder of the project's thread last in front; its tabs may come from any project, marked with their project; opening a thread from the sidebar finds or makes a pane of its project; each project remembers its last pane's tabs; saved layouts are migrated."
+description: "Every split area of every window is a project pane: it opens one project (or No project), stored with the window's layout; a header row above the tabs shows the project's mark and name with a menu to open another, its pins, its commands and the right sidebar's buttons; its tools act on the folder of the project's thread last in front; its tabs may come from any project, marked with their project; opening a thread from the sidebar finds or makes a pane of its project; a pane is its project's workplace, so changing its project swaps all its tabs, and each project remembers its set; saved layouts are migrated."
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: done
 tags: [desktop, panes, tabs, projects, sidebar, windows]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
 sources:
@@ -27,7 +27,8 @@ decision's follow-up decisions.
 
 # Words
 
-- **Project pane** (UI: the project; code: `pane`): a leaf of a window's split tree.
+- **Project pane** (UI: **pane**, ペイン, where the split area itself is named, its header showing its
+  project; code: `pane`): a leaf of a window's split tree (decided by the person 2026-12-06).
 - **Project**: a catalog project ([projects across hosts](projects-across-hosts.md)) or **No project**.
   A project has a folder on each host it is set up on: its main checkout, its worktrees.
 - **The tools' folder** of a pane: the folder (on its host) that the pane's `+`, `コマンド` and right
@@ -49,10 +50,19 @@ flowchart LR
 
 - A pane **opens one project, or No project**. That is the pane's own state, saved with the window's
   layout. It never changes because a tab comes to the front, is dragged in or closed.
+- A pane is its project's **workplace** (the person, 2026-12-07): every tab in it, whatever project the tab is
+  from, and its New thread tab, belong to that workplace. When the pane's project changes, **all its tabs
+  swap**: the whole set goes into the old project's memory, the new project's remembered set comes in, and
+  nothing of the old one stays. The old set comes back when its project is opened again.
 - It changes only when the person asks: the header's project menu, opening a thread from the
-  sidebar (below), dropping a project card on the pane, or a split made from a project.
+  sidebar (below), dropping a project card on the pane, or a split made from a project. A project card
+  dropped on a pane's middle switches the pane as the header menu does; on its edge, a new split opens the
+  project ([project drag to panes](project-drag-to-panes.md), 2026-12-07).
 - A pane holds tabs of **any** project. The tabs of its own project show as today. A tab of another
   project shows that project's mark (below); nothing about the pane changes because of it.
+- A split that makes a new pane **moves the focus to it** (decided by the person 2026-12-07): a project
+  dropped on a pane's edge, `Split right`, a tab, thread or file split off, a pane or tab dropped in from
+  another window. The new pane is the marked one, empty or not, and the keyboard acts on it.
 - Every pane shows **all** its tabs. Nothing is hidden by project any more: the "sets" of today's
   spec go away.
 
@@ -99,9 +109,10 @@ right edge where the sidebar opens. There are no headings, no helper sentences a
   then pins beyond the first into a `…` menu. The mark, the name (truncated) and the sidebar buttons
   always stay.
 - **The project menu** (slot 1): a filterable list of projects (mark, name), `No project` first, the
-  pane's project checked. Picking one opens it in this pane: the pane's tabs of its old project go back
-  into that project's memory and leave the pane, the new project's remembered tabs come in, and tabs of
-  other projects stay. It also has `Open in new window` and `Split right` for the pane's project.
+  pane's project checked. Picking one opens it in this pane: all the pane's tabs swap
+  ([the model](#the-model)). With nothing remembered, the pane is empty. It also has `Open in new window` and `Split right` for the pane's project. A pane `Split right`
+  makes with nothing to bring back stays empty, across restarts, until it is closed; a pane emptied by
+  moving or closing its last tab closes.
 - **Dragging the header** out of the window opens the pane in a window of its own; onto another pane
   splits there ([open-in-new-window](open-in-new-window.md)).
 
@@ -138,36 +149,58 @@ right edge where the sidebar opens. There are no headings, no helper sentences a
 1. If the thread's tab is open in this window, that tab comes to the front (its pane is focused).
 2. Else, if a pane of the thread's project is open in this window, the thread opens there as a tab
    (the preview-tab rule of the sidebar still holds).
-3. Else **the focused pane opens the thread's project** (its header changes to it) and the thread opens
-   in it. The tabs the pane had stay, now shown with their project's mark, so nothing is hidden.
+3. Else **the focused pane opens the thread's project** as its header menu does (its header
+   changes and all its tabs swap, [the model](#the-model)), with the thread in front, added to the
+   remembered set when it is not in it.
+
+A thread some other project's remembered set holds leaves that set when it is opened.
 
 A thread's tab lives in one window at a time: if it is open in another window, that window comes
 forward with the tab in front.
 
 # A project remembers its tabs
 
-- Each project keeps the tabs of the last pane that had it open: their order and the one in front.
-- Opening the project in a pane that has none of its tabs (a new pane, a new window, the header menu)
-  brings those tabs back, the one in front last in front.
-- The same project may be open in two panes, each with its own tabs; the memory is whichever changed
-  last.
+- Each project keeps the **whole tab set** of the last pane that left it: every tab, whatever project it is
+  from, and the New thread tab, in order, and the one in front.
+- Opening the project in a pane (a switch, a new pane, a new window) brings that set back, the tab last in
+  front in front. A remembered tab is in no pane until then, or until the person opens that tab itself, which
+  takes it out of the memory.
+- The same project may be open in two panes, each with its own tabs. When both leave it, the one that left
+  last comes first in the set, then the other's tabs: no tab is lost.
 - The memory is kept with the window layouts, across restarts. A tab whose thread, terminal or file
   is gone is dropped from it.
 
 # The New thread tab
 
-Each pane may have one New thread tab, starting in the pane's project at the tools' folder. Picking
+Each pane may have one New thread tab, part of its project's tab set, so each project's set has its own. It
+starts in the pane's project at the tools' folder. Picking
 another project on it turns it into a tab of that project (it then shows that project's mark) and
 leaves the pane as it is.
+
+- `New thread` (the sidebar's button, `Ctrl+N`, a pane's `+`, an empty pane) brings the focused pane's
+  New thread tab to the front, making one when the pane has none. Started from a folder or a project
+  (a sidebar project's `+`, a project card dropped on a pane), it starts there.
+- Each New thread tab keeps its own draft and where it starts, so two panes can each have one half
+  written. A pane window's panes have them too; the floating panel has none.
+- The one New thread tab older versions kept moves, once, into the pane that held it; its old entries
+  are removed.
 
 # The floating panel
 
 The floating panel is one project pane: header row, tabs, `+`, pins; it does not split.
 
+- Its tabs are its own folder's (the floating folder), so its header shows that folder's project (No project
+  for a scratch folder) with no project menu, and its tools act on that folder.
+- Its header row is also the panel's title bar: dragged by its empty space it moves the panel, and a
+  double-click maximizes it.
+- Its edges take a dropped tab into the pane as its body does; there is no split zone and no `Move Tab to
+  Split`. A layout saved while it could split becomes one pane, its tabs in reading order.
+
 # Every window
 
 A pop-out window has the same panes, header rows and split tree as the main window
-([open-in-new-window](open-in-new-window.md)). Each window saves its own layout.
+([open-in-new-window](open-in-new-window.md)). Each window saves its own layout. A new tab no window holds
+yet goes to the focused window, else the main window (decided 2026-12-06).
 
 # Migration of saved layouts
 
@@ -178,13 +211,16 @@ Once, when the new layout format is first read (`zomfy.tab-layout.v1` → v2):
   quick thread or the no-project set gives No project; nothing gives No project.
 - The pane **keeps the tabs of that project** (today's shown set) and its browser tabs. The tabs it was
   hiding (other sets) move into their projects' memory, so the screen looks as it did and nothing is
-  lost; if a project's memory is already filled by another pane, the pane with the more recent front
-  tab wins.
-- **A pop-out window's layout** (today keyed by its workspace id) becomes that window's layout, every
-  pane taking the workspace's project. **The floating panel's** becomes its one pane's.
-- **Right sidebars** (`zomfy.pane-sidebars.v1`) keep their state under the new pane keys.
+  lost; if two panes hid tabs of the same project, the focused pane's are remembered, then the others'
+  in reading order (a v1 layout keeps no time across panes).
+- **A pop-out window's layout** (keyed by its workspace id) is not carried over: the old pop-out windows
+  are gone (plan leaf W5) and their tabs show in the main window. **The floating panel's** becomes its one
+  pane's.
+- **Right sidebars** (`zomfy.pane-sidebars.v1`) keep the state already kept per pane; the older single
+  sidebar of a window is not carried over.
 - **Pins** (`newTabPins`) are unchanged.
-- The old key is left in place for one release, then removed.
+- The same migration removes the old key: no version reads it afterwards, and nothing keeps old
+  behaviour or old names alive for older versions (decided by the person 2026-12-06).
 
 # What it does not do
 
@@ -196,6 +232,10 @@ Once, when the new layout format is first read (`zomfy.tab-layout.v1` → v2):
 
 # Acceptance
 
+Built by the [project panes plan](../refactor/plan/project-panes.md) (done 2026-12-07). What only the
+desktop build shows (title bar, real windows, drags between windows, a window closing; the plan's checks
+D1–D12) is checked by the person after the release that carries it.
+
 - Two panes, storefront and billing-api: each header shows its project; `+` → a WSL shell in the
   storefront pane opens a WSL terminal tab there and the header still shows storefront.
 - A storefront pane with a thread in a worktree in front: the sidebar and `+` act on that worktree;
@@ -203,9 +243,11 @@ Once, when the new layout format is first read (`zomfy.tab-layout.v1` → v2):
 - Dragging a billing-api tab into the storefront pane: the tab shows billing-api's mark; the header,
   `+` and sidebar stay storefront.
 - Opening a thread from the sidebar: its open tab comes forward; else it opens in a pane of its
-  project; else the focused pane's header changes to its project and the old tabs stay, marked.
-- The header menu: picking billing-api in a storefront pane takes storefront's tabs out (into its
-  memory), brings billing-api's back, and leaves other projects' tabs.
+  project; else the focused pane's header changes to its project, its old tabs are gone, and
+  the project's remembered tabs are back with the thread in front.
+- The header menu: picking billing-api in a storefront pane takes every tab out (into
+  storefront's memory, other projects' tabs and the New thread tab too) and brings billing-api's set back;
+  picking storefront again brings the whole old set back, the same tab in front.
 - Closing storefront's last pane and opening storefront again brings its tabs back.
 - A saved layout from before shows the same tabs in each pane after the first start, each pane's
   header showing the project it had in front.

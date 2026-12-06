@@ -4,7 +4,7 @@ import { save as saveDialog } from '@tauri-apps/plugin-dialog'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, becomeSavedFile, type EditorTab } from '@/session-store'
+import { allFolders, becomeSavedFile, type EditorTab } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { describeDocumentError, writeDocument } from '@/components/editor/file-document'
 import { forgetUntitledText, relativeToRoot, savePathFromInput, suggestedFileName, untitledText } from '@/lib/untitled-files'
@@ -38,21 +38,21 @@ function askClose(name: string): Promise<'save' | 'discard' | 'cancel'> {
 
 /** Where to save `tab`, relative to its project folder; null when the person cancelled. */
 async function pickPath(tab: EditorTab): Promise<string | null> {
-  const workspace = allWorkspaces().find((w) => w.id === tab.workspaceId)
-  if (!workspace) return null
+  const folder = allFolders().find((w) => w.id === tab.folderId)
+  if (!folder) return null
   const name = suggestedFileName(tab.path)
-  if (isTauri() && workspace.hostId === LOCAL_HOST) {
-    const sep = workspace.path.includes('\\') ? '\\' : '/'
-    const picked = await saveDialog({ defaultPath: `${workspace.path.replace(/[\\/]+$/, '')}${sep}${name}` })
+  if (isTauri() && folder.hostId === LOCAL_HOST) {
+    const sep = folder.path.includes('\\') ? '\\' : '/'
+    const picked = await saveDialog({ defaultPath: `${folder.path.replace(/[\\/]+$/, '')}${sep}${name}` })
     if (!picked) return null
-    const relative = relativeToRoot(picked, workspace.path)
+    const relative = relativeToRoot(picked, folder.path)
     if (relative === null) {
-      toast.error(t('Save inside {folder}', { folder: workspace.path }))
+      toast.error(t('Save inside {folder}', { folder: folder.path }))
       return null
     }
     return relative
   }
-  return askPath(workspace.path, name)
+  return askPath(folder.path, name)
 }
 
 /**
@@ -63,9 +63,9 @@ export async function saveUntitledTab(tab: EditorTab, text: string): Promise<boo
   const path = await pickPath(tab)
   if (!path) return false
   try {
-    const stat = await harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path })
+    const stat = await harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.folderId, path })
     if (stat.exists && !window.confirm(t('Replace {name}?', { name: path }))) return false
-    await writeDocument(tab.workspaceId, path, text, { encoding: 'utf8', bom: false })
+    await writeDocument(tab.folderId, path, text, { encoding: 'utf8', bom: false })
   } catch (error) {
     toast.error(t("Couldn't save {name}", { name: path }), { description: describeDocumentError(error) })
     return false

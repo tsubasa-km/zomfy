@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { FileIcon } from '@/components/FileIcon'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace, floatingWorkspaceId, openEditorTab, setFloating, useStore } from '@/session-store'
+import { findFolder, floatingFolderId, openEditorTab, setFloating, useStore } from '@/session-store'
 import { setQuickOpen, useAppOverlays, closeSettings } from '@/stores/app-overlay-store'
 import { CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { indexPaths, rankPaths, type IndexedPath } from '@/lib/quick-open-ranking'
@@ -11,7 +11,7 @@ import { t } from '@/i18n/i18n'
 // Orca's QuickOpen (components/QuickOpen.tsx): Ctrl/Cmd+P lists the active workspace's files from
 // its host's daemon (ripgrep `--files`), ranked as you type; Enter opens it in an editor tab.
 
-type Listing = { workspaceId: string; files: IndexedPath[]; truncated: boolean }
+type Listing = { folderId: string; files: IndexedPath[]; truncated: boolean }
 
 function splitPath(path: string): { directory: string; filename: string } {
   const slash = path.lastIndexOf('/')
@@ -24,10 +24,10 @@ function FooterKey({ children }: { children: React.ReactNode }) {
 
 export function QuickOpen() {
   const open = useAppOverlays((s) => s.quickOpen.open)
-  const workspaceId = useAppOverlays((s) => s.quickOpen.workspaceId)
+  const folderId = useAppOverlays((s) => s.quickOpen.folderId)
   useStore((s) => s.hosts)
-  const workspace = workspaceId ? findWorkspace(workspaceId) : null
-  const workspaceName = workspace ? (workspace.displayName ?? workspace.name) : null
+  const folder = folderId ? findFolder(folderId) : null
+  const folderName = folder ? (folder.displayName ?? folder.name) : null
   const [listing, setListing] = useState<Listing | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState('')
@@ -35,15 +35,15 @@ export function QuickOpen() {
 
   useEffect(() => {
     if (!open) return
-    const target = workspaceId
+    const target = folderId
     setQuery('')
     setError(null)
     if (!target) return
     let cancelled = false
     // Re-list on every open so new files show up; the previous list stays visible meanwhile.
-    harnessRequest(HARNESS_METHODS.quickOpenFiles, { workspaceId: target })
+    harnessRequest(HARNESS_METHODS.quickOpenFiles, { folderId: target })
       .then((result) => {
-        if (!cancelled) setListing({ workspaceId: target, files: indexPaths(result.files), truncated: result.truncated })
+        if (!cancelled) setListing({ folderId: target, files: indexPaths(result.files), truncated: result.truncated })
       })
       .catch((e: unknown) => {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -51,15 +51,15 @@ export function QuickOpen() {
     return () => {
       cancelled = true
     }
-  }, [open, workspaceId])
+  }, [open, folderId])
 
-  const files = listing && listing.workspaceId === workspaceId ? listing.files : null
+  const files = listing && listing.folderId === folderId ? listing.files : null
   const results = useMemo(() => (files ? rankPaths(deferredQuery, files) : []), [files, deferredQuery])
 
   const select = (path: string) => {
-    if (!workspaceId) return
-    openEditorTab({ workspaceId, kind: 'file', path, staged: false })
-    if (workspaceId === floatingWorkspaceId()) setFloating({ open: true })
+    if (!folderId) return
+    openEditorTab({ folderId: folderId, kind: 'file', path, staged: false })
+    if (folderId === floatingFolderId()) setFloating({ open: true })
     closeSettings()
     setQuickOpen(null)
   }
@@ -76,14 +76,14 @@ export function QuickOpen() {
       onCloseAutoFocus={(e) => e.preventDefault()}
     >
       <CommandInput
-        placeholder={workspaceName ? t('Go to file in {name}...', { name: workspaceName }) : t('Go to file...')}
+        placeholder={folderName ? t('Go to file in {name}...', { name: folderName }) : t('Go to file...')}
         value={query}
         onValueChange={setQuery}
         className="!h-9 !py-2"
       />
       <CommandList className="p-2" data-quick-open-list>
-        {!workspaceId ? (
-          <div className="py-6 text-center text-sm text-muted-foreground">{t('Select a workspace to search its files.')}</div>
+        {!folderId ? (
+          <div className="py-6 text-center text-sm text-muted-foreground">{t('Select a folder to search its files.')}</div>
         ) : error ? (
           <div className="px-4 py-6 text-center text-sm whitespace-pre-wrap text-muted-foreground">{error}</div>
         ) : !files ? (

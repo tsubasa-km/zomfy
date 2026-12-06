@@ -19,8 +19,7 @@ describe('spliceReplay', () => {
     expect(words(spliceReplay(buffered, 5))).toEqual(['a', 'b', 'c'])
   })
 
-  test('an older daemon (no marker) keeps arrival order', () => {
-    const buffered = [text('a'), text('b'), text('c')]
-    expect(spliceReplay(buffered, undefined)).toEqual(buffered)
+  test('a load response that names no last seq is refused', () => {
+    expect(() => spliceReplay([text('a')], undefined)).toThrow("says nothing of the live updates")
   })
 })

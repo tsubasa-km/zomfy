@@ -71,7 +71,7 @@ function detail(node: WorkflowNode): string {
     case 'agent':
       return c.runBy === 'lead'
         ? t('Your thread')
-        : [c.role, c.workspace === 'run-worktree' ? t('own worktree') : t('main workspace')].filter(Boolean).join(' · ')
+        : [c.role, c.folder === 'run-worktree' ? t('own worktree') : t('main folder')].filter(Boolean).join(' · ')
     case 'review':
       return `${c.runBy === 'lead' ? t('Your thread') : (c.role ?? t('Reviewer'))}${c.maxRounds ? ` · ${t('up to {n} rounds', { n: c.maxRounds })}` : ''}`
     case 'check':

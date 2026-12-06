@@ -10,7 +10,7 @@ import {
   isGuardedChatAgent
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { selectAutomation, type HostedAutomation } from '@/stores/automation-store'
 import { useChatAgents } from '@/lib/chat-agents'
@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Field, ToggleRow } from './editor-fields'
 import { Textarea } from '@/components/ui/textarea'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { useBots } from '@/stores/bots-store'
 import {
@@ -43,7 +43,7 @@ import { BotAutomationFields } from './BotAutomationFields'
 type TriggerKind = DraftTriggerKind
 const TRIGGER_LABEL: Record<TriggerKind, string> = {
   schedule: t('On a schedule'),
-  'workspace-created': t('When a workspace is created'),
+  'workspace-created': t('When a worktree is created'),
   'agent-finished': t('When an agent finishes a turn')
 }
 const PRESET_LABEL: Record<AutomationSchedulePreset, string> = {
@@ -67,13 +67,13 @@ const PERMISSION_MODES: ChatPermissionMode[] = ['default', 'acceptEdits', 'plan'
 export function AutomationEditorDialog({
   open,
   existing,
-  defaultWorkspace,
+  defaultFolder: defaultFolder,
   botPreset = null,
   onOpenChange
 }: {
   open: boolean
   existing: HostedAutomation | null
-  defaultWorkspace: { id: string; hostId: HostId } | null
+  defaultFolder: { id: string; hostId: HostId } | null
   /** A new automation for this bot: a schedule or a source trigger. */
   botPreset?: { bot: Bot; mode: 'schedule' | 'trigger' } | null
   onOpenChange: (open: boolean) => void
@@ -82,7 +82,7 @@ export function AutomationEditorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-automation-editor>
         {open ? (
-          <EditorBody existing={existing} defaultWorkspace={defaultWorkspace} botPreset={botPreset} onDone={() => onOpenChange(false)} />
+          <EditorBody existing={existing} defaultFolder={defaultFolder} botPreset={botPreset} onDone={() => onOpenChange(false)} />
         ) : null}
       </DialogContent>
     </Dialog>
@@ -98,7 +98,7 @@ function useBotPreset(existing: HostedAutomation | null, botPreset: { bot: Bot; 
   const bot = bots?.find((b) => b.id === target.botId) ?? {
     id: target.botId,
     agent: existing.agent,
-    homeWorkspaceId: existing.workspaceId ?? '',
+    homeFolderId: existing.folderId ?? '',
     permissionMode: existing.permissionMode
   }
   return { bot, mode: existing.trigger.kind === 'schedule' ? 'schedule' : 'trigger' }
@@ -106,17 +106,17 @@ function useBotPreset(existing: HostedAutomation | null, botPreset: { bot: Bot; 
 
 function EditorBody({
   existing,
-  defaultWorkspace,
+  defaultFolder: defaultFolder,
   botPreset,
   onDone
 }: {
   existing: HostedAutomation | null
-  defaultWorkspace: { id: string; hostId: HostId } | null
+  defaultFolder: { id: string; hostId: HostId } | null
   botPreset: { bot: Bot; mode: 'schedule' | 'trigger' } | null
   onDone: () => void
 }) {
   const preset = useBotPreset(existing, botPreset)
-  const [initialDraft] = useState<AutomationDraft>(() => initialAutomationDraft(existing, defaultWorkspace, LOCAL_HOST, preset))
+  const [initialDraft] = useState<AutomationDraft>(() => initialAutomationDraft(existing, defaultFolder, LOCAL_HOST, preset))
   const [draft, setDraft] = useState<AutomationDraft>(initialDraft)
   // An automation already saved is saved again only when something differs.
   const dirty = !existing || !sameFormValue(initialDraft, draft)
@@ -132,8 +132,8 @@ function EditorBody({
   // Antigravity never runs on a schedule (GUARDED_CHAT_AGENTS).
   const readyAgents = agents.filter((a) => a.id !== 'claude' && a.status === 'ready' && !isGuardedChatAgent(a.id))
   const connectedHosts = Object.values(hosts).filter((h) => h.connection.kind === 'connected')
-  const workspaces = useMemo(
-    () => allWorkspaces({ hosts }).filter((w) => w.hostId === draft.hostId),
+  const folders = useMemo(
+    () => allFolders({ hosts }).filter((w) => w.hostId === draft.hostId),
     [hosts, draft.hostId]
   )
   useProjectCatalog()
@@ -199,7 +199,7 @@ function EditorBody({
           <Field label={t('Host')}>
             <Select
               value={draft.hostId}
-              onValueChange={(hostId) => patch({ hostId, workspaceId: '', projectId: ANY })}
+              onValueChange={(hostId) => patch({ hostId, folderId: '', projectId: ANY })}
             >
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -303,7 +303,7 @@ function EditorBody({
           </div>
         ) : null}
         {bot ? null : draft.triggerKind === 'workspace-created' ? (
-          <Field label={t('Project')} hint={t('The run uses the new workspace.')}>
+          <Field label={t('Project')} hint={t('The run uses the new worktree.')}>
             <Select value={draft.projectId} onValueChange={(projectId) => patch({ projectId })}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -320,16 +320,16 @@ function EditorBody({
           </Field>
         ) : (
           <Field
-            label={t('Workspace')}
-            hint={draft.triggerKind === 'agent-finished' ? t('The run goes to the workspace whose agent finished.') : undefined}
+            label={t('Folder')}
+            hint={draft.triggerKind === 'agent-finished' ? t('The run goes to the folder whose agent finished.') : undefined}
           >
-            <Select value={draft.workspaceId} onValueChange={(workspaceId) => patch({ workspaceId })}>
+            <Select value={draft.folderId} onValueChange={(folderId) => patch({ folderId: folderId })}>
               <SelectTrigger className="w-full" data-automation-field="workspace">
-                <SelectValue placeholder={t('Pick a workspace')} />
+                <SelectValue placeholder={t('Pick a folder')} />
               </SelectTrigger>
               <SelectContent position="popper">
-                {draft.triggerKind === 'agent-finished' ? <SelectItem value={ANY}>{t('Any workspace')}</SelectItem> : null}
-                {workspaces.map((w) => (
+                {draft.triggerKind === 'agent-finished' ? <SelectItem value={ANY}>{t('Any folder')}</SelectItem> : null}
+                {folders.map((w) => (
                   <SelectItem key={w.id} value={w.id}>
                     {w.displayName || w.name}
                   </SelectItem>

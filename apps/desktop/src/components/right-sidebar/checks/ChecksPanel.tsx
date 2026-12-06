@@ -1,8 +1,8 @@
 import { Copy, Ellipsis, ExternalLink, RefreshCw, Wrench } from 'lucide-react'
 import type { HostingAvailability, HostedReview } from '@zomfy/protocol'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { useGitStatus } from '@/hooks/use-git-status'
-import { loadChecks, loadReview, useReviewPolling, useWorkspaceReview } from '@/stores/hosting-store'
+import { loadChecks, loadReview, useReviewPolling, useFolderReview } from '@/stores/hosting-store'
 import { SendToAgentMenu } from '@/components/SendToAgentMenu'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -55,22 +55,22 @@ function unavailableCopy(availability: HostingAvailability): { title: string; de
   }
 }
 
-export function ChecksPanel({ workspaceId }: { workspaceId: string }) {
+export function ChecksPanel({ folderId: folderId }: { folderId: string }) {
   const isFolder = useStore((s) => {
-    const workspace = allWorkspaces(s).find((w) => w.id === workspaceId)
-    const project = allProjects(s.hosts).find((p) => p.id === workspace?.projectId)
+    const folder = allFolders(s).find((w) => w.id === folderId)
+    const project = allProjects(s.hosts).find((p) => p.id === folder?.projectId)
     return !project || project.kind !== 'git'
   })
-  useReviewPolling(workspaceId, !isFolder)
-  const entry = useWorkspaceReview(workspaceId)
-  const { status } = useGitStatus(isFolder ? null : workspaceId)
+  useReviewPolling(folderId, !isFolder)
+  const entry = useFolderReview(folderId)
+  const { status } = useGitStatus(isFolder ? null : folderId)
 
   if (isFolder) {
     return <EmptyState title={t('Checks unavailable')} description={t('Checks require a Git branch and hosted review context')} />
   }
   const { availability, review, branch } = entry
   const refresh = () => {
-    void loadReview(workspaceId, true).then(() => loadChecks(workspaceId, true))
+    void loadReview(folderId, true).then(() => loadChecks(folderId, true))
   }
   const retry = (
     <Button size="xs" variant="outline" className="mt-3" disabled={entry.loading} onClick={refresh}>
@@ -114,7 +114,7 @@ export function ChecksPanel({ workspaceId }: { workspaceId: string }) {
       <div className="flex-1 overflow-auto">
         <EmptyState title={t('No {kind} found', { kind: long })} description={t('Create a {kind} to start checks and review.', { kind: long })}>
           <div className="mt-4 border-t border-border pt-3">
-            <CreateReviewComposer key={`${workspaceId}:${branch}`} workspaceId={workspaceId} provider={provider} branch={branch} needsPush={needsPush} blockedReason={trackedElsewhere ? t('{branch} tracks {upstream}; publish it under its own name before creating a {kind}.', { branch, upstream: trackedElsewhere, kind: long }) : null} />
+            <CreateReviewComposer key={`${folderId}:${branch}`} folderId={folderId} provider={provider} branch={branch} needsPush={needsPush} blockedReason={trackedElsewhere ? t('{branch} tracks {upstream}; publish it under its own name before creating a {kind}.', { branch, upstream: trackedElsewhere, kind: long }) : null} />
           </div>
           <Button size="xs" variant="outline" className="mt-3" disabled={entry.loading} onClick={refresh} aria-label={t('Refresh {kind} status', { kind: short })}>
             {entry.loading ? t('Refreshing…') : t('Refresh')}
@@ -123,11 +123,11 @@ export function ChecksPanel({ workspaceId }: { workspaceId: string }) {
       </div>
     )
   }
-  return <ActiveReview workspaceId={workspaceId} review={review} />
+  return <ActiveReview folderId={folderId} review={review} />
 }
 
-function ActiveReview({ workspaceId, review }: { workspaceId: string; review: HostedReview }) {
-  const entry = useWorkspaceReview(workspaceId)
+function ActiveReview({ folderId: folderId, review }: { folderId: string; review: HostedReview }) {
+  const entry = useFolderReview(folderId)
   const short = reviewShortLabel(review.provider)
   const broken = brokenChecks(entry.checks ?? [])
   const refreshing = entry.loading || entry.checksLoading
@@ -153,7 +153,7 @@ function ActiveReview({ workspaceId, review }: { workspaceId: string; review: Ho
             title={t('Refresh')}
             aria-label={t('Refresh')}
             disabled={refreshing}
-            onClick={() => void loadReview(workspaceId, true).then(() => loadChecks(workspaceId, true))}
+            onClick={() => void loadReview(folderId, true).then(() => loadChecks(folderId, true))}
           >
             <RefreshCw className={cn('size-3.5', refreshing && 'animate-spin')} />
           </button>
@@ -205,7 +205,7 @@ function ActiveReview({ workspaceId, review }: { workspaceId: string; review: Ho
             {broken.length === 1 ? t('{n} failing check', { n: broken.length }) : t('{n} failing checks', { n: broken.length })}
           </span>
           <SendToAgentMenu
-            workspaceId={workspaceId}
+            folderId={folderId}
             count={broken.length}
             label={t('Fix with AI')}
             tooltip={t('Send the failing checks to an agent')}
@@ -215,8 +215,8 @@ function ActiveReview({ workspaceId, review }: { workspaceId: string; review: Ho
       )}
 
       <ChecksList checks={entry.checks} loading={entry.checksLoading} error={entry.checksError} />
-      <ReviewFilesSection workspaceId={workspaceId} review={review} />
-      <ReviewCommentsSection workspaceId={workspaceId} review={review} />
+      <ReviewFilesSection folderId={folderId} review={review} />
+      <ReviewCommentsSection folderId={folderId} review={review} />
     </div>
   )
 }

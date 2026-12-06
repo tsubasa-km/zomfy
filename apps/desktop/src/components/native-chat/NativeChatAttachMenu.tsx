@@ -17,9 +17,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { useThreads, type ThreadRecord } from '@/features/threads'
+import { placeOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'
 
@@ -210,18 +210,19 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
   const others = useThreads((threads) => threads.filter((s) => s.id !== session.id && !s.sideOf), shallowEqual)
   const terminals = useStore((s) => s.terminals)
   const hosts = useStore((s) => s.hosts)
-  const workspaceName = useMemo(() => {
-    const names = new Map(allWorkspaces({ hosts }).map((w) => [w.id, w.displayName || w.name]))
+  const folderName = useMemo(() => {
+    const names = new Map(allFolders({ hosts }).map((w) => [w.id, w.displayName || w.name]))
     return (id: string) => names.get(id) ?? ''
   }, [hosts])
   // This workspace's first, then the newest.
-  const order = <T extends { workspaceId: string; createdAt: number }>(list: T[]) =>
+  const here = placeOfThread(session).folderId
+  const order = <T extends { createdAt: number }>(list: T[], folderOf: (item: T) => string) =>
     list
-      .toSorted((a, b) => Number(b.workspaceId === session.workspaceId) - Number(a.workspaceId === session.workspaceId) || b.createdAt - a.createdAt)
+      .toSorted((a, b) => Number(folderOf(b) === here) - Number(folderOf(a) === here) || b.createdAt - a.createdAt)
       .slice(0, MENU_LIMIT)
-  const chats = order(others)
+  const chats = order(others, (chat) => placeOfThread(chat).folderId)
   // Run terminals under code blocks count too; often they are the only ones open.
-  const shells = order(terminals)
+  const shells = order(terminals, (terminal) => terminal.folderId)
   const attach = (run: () => Promise<void>) => void run().catch(() => undefined)
 
   return (
@@ -237,7 +238,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
           {chats.map((chat) => (
             <DropdownMenuItem key={chat.id} data-attach-chat={chat.id} onSelect={() => mentionThread(session, chat.id)}>
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{workspaceName(chat.workspaceId)}</span>
+              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{folderName(placeOfThread(chat).folderId)}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuSubContent>
@@ -257,7 +258,7 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
             >
               <span className="min-w-0 flex-1 truncate">{terminal.customTitle || terminal.title}</span>
               <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
-                {terminal.inline ? t('Run in thread') : workspaceName(terminal.workspaceId)}
+                {terminal.inline ? t('Run in thread') : folderName(terminal.folderId)}
               </span>
             </DropdownMenuItem>
           ))}

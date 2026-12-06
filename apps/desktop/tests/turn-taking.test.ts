@@ -19,7 +19,7 @@ const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
     createdAt: ++clock,
     turnStartedAt: null,
     hostId: 'local',
-    workspaceId: 'w',
+    folderId: 'w',
     items: [],
     loaded: true,
     ...extra
@@ -55,10 +55,9 @@ describe('turnPhase', () => {
     expect(turnPhase(chat('a', { ...handed, seenAt: NOW }), NOW, null)).toBe('your-turn')
   })
 
-  test('a thread that never ran a turn is quiet; an older daemon’s idle thread goes by its last turn', () => {
+  test('a thread with no turn handed to the person (none ended yet, or one running) is quiet', () => {
     expect(turnPhase(chat('a', { yourTurnSince: null }), NOW)).toBe('quiet')
-    expect(turnPhase(chat('a', { lastActivityAt: NOW - HOUR }), NOW)).toBe('your-turn')
-    expect(turnPhase(chat('a', { lastActivityAt: NOW - 2 * DEFAULT_QUIET_AFTER_MS }), NOW)).toBe('quiet')
+    expect(turnPhase(chat('a', { lastActivityAt: NOW - HOUR }), NOW)).toBe('quiet')
     expect(turnPhase(chat('a', {}), NOW)).toBe('quiet')
   })
 

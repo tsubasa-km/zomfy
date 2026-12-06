@@ -1,9 +1,10 @@
 import { memo, type ReactNode } from 'react'
 import { BookOpen, BotMessageSquare, CalendarClock, Folders, Github, Gitlab, LayoutDashboard, List, Search, SquarePen, Workflow, type LucideIcon } from 'lucide-react'
 import type { HostingProviderId } from '@zomfy/protocol'
-import { allProjects, getState, setDashboardOpen, showQuickStart, START_TAB, useStore } from '@/session-store'
+import { allProjects, getState, setDashboardOpen, useStore } from '@/session-store'
+import { openStartTab } from '@/app/start-tabs'
+import { isStartTab } from '@/stores/start-tab-store'
 import { useThreads } from '@/features/threads'
-import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { setBoardOpen, useSidebarStore } from '@/stores/sidebar-store'
 import { setAutomationsPageOpen, useAutomationState } from '@/stores/automation-store'
 import { setCommandPalette, setProjectsPageOpen, setSkillsPageOpen, useAppOverlays } from '@/stores/app-overlay-store'
@@ -11,7 +12,7 @@ import { getTasks, setTasks, useTasks } from '@/stores/tasks-store'
 import { openWorkflows, useWorkflowsPage } from '@/stores/workflows-store'
 import { openWorkflowsHere } from '@/lib/workflows-entry'
 import { setBotsPageOpen, useBots } from '@/stores/bots-store'
-import { botActivity } from '@/lib/bot-state'
+import { botActivity } from '@/lib/bot-threads'
 import { closePages } from '@/lib/app-pages'
 import { setSetting, useSetting, type SettingKey } from '@/stores/settings-store'
 import { useShortcutKeys } from '@/keybindings/keybinding-registry'
@@ -23,6 +24,7 @@ import { SetupChecklistSidebarEntry } from './SetupChecklistSidebarEntry'
 import { HideSidebarMenu } from './sidebar-nav-controls'
 import { phaseOf } from '@/lib/turn-phase'
 import { t } from '@/i18n/i18n'
+import { useFrontTabId } from '@/lib/front-tab'
 
 // Orca's SidebarNav (sidebar/SidebarNav.tsx, SidebarTaskNavButton, AgentDashboardSidebarEntry): the
 // rows above the workspace list. Optional rows hide from their context menu or Settings › Appearance.
@@ -81,7 +83,7 @@ function SearchRow() {
     <button
       type="button"
       onClick={() => setCommandPalette(true, 'workspaces')}
-      aria-label={t('Search workspaces')}
+      aria-label={t('Search folders')}
       data-sidebar-nav="search"
       className="group flex w-full items-center gap-2 rounded-md bg-worktree-sidebar-foreground/5 px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
     >
@@ -214,7 +216,7 @@ export const SidebarNav = memo(function SidebarNav() {
   const automationsOpen = useAutomationState((s) => s.pageOpen)
   const dashboardOpen = useStore((s) => s.dashboardOpen)
   const showNewChat = useSetting('showNewChatButton')
-  const quickStartShown = useStore((s) => s.activeWorkspaceId === null && s.activeSessionByWorkspace[WINDOW_TABS] === START_TAB && !s.dashboardOpen)
+  const quickStartShown = isStartTab(useFrontTabId()) && !dashboardOpen
   const boardOpen = useSidebarStore((s) => s.boardOpen)
   const tasksOpen = useTasks((s) => s.open)
   const pages = {
@@ -237,7 +239,7 @@ export const SidebarNav = memo(function SidebarNav() {
           data="new-chat"
           active={quickStartShown && !Object.values(pages).some(Boolean)}
           onClick={() => {
-            if (closePages(pages)) showQuickStart()
+            if (closePages(pages)) openStartTab()
           }}
           hideSetting="showNewChatButton"
         />

@@ -1,10 +1,11 @@
-import { getState, setDashboardOpen, setFloating, toggleActivePaneSidebar, floatingWorkspaceId, type RightSidebarTab } from '@/session-store'
+import { getState, setDashboardOpen, setFloating, floatingFolderId, type RightSidebarTab } from '@/session-store'
+import { toggleActivePaneSidebar } from '@/app/right-sidebar'
 import { getAppOverlays, openSettings, setCommandPalette, setQuickOpen } from '@/stores/app-overlay-store'
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { stepZoom } from '@/lib/ui-zoom'
 import { setAutomationsPageOpen } from '@/stores/automation-store'
-import { focusedWorkspaceId, jumpToAgentNeedingYou, selectWorkspaceByIndex, stepWorkspace } from '@/lib/workspace-navigation'
-import { openNewWorkspaceDialog } from '@/lib/project-dialogs'
+import { focusedFolderId, jumpToAgentNeedingYou, selectFolderByIndex, stepFolder } from '@/lib/folder-navigation'
+import { openNewFolderDialog } from '@/lib/project-dialogs'
 import { registerCommandHandler, type CommandHandler } from './keybinding-registry'
 
 /** Orca's right sidebar toggles, on the focused pane's own sidebar: open on that panel, or close when it shows it. */
@@ -15,7 +16,7 @@ function toggleRightSidebarTab(tab: RightSidebarTab): void {
 const APP_COMMAND_HANDLERS: Record<string, CommandHandler> = {
   'app.quickOpen': () => {
     if (getAppOverlays().quickOpen.open) return setQuickOpen(null)
-    const target = focusedWorkspaceId()
+    const target = focusedFolderId()
     if (!target) return false
     setQuickOpen(target)
   },
@@ -24,17 +25,17 @@ const APP_COMMAND_HANDLERS: Record<string, CommandHandler> = {
     const { commandPalette, commandPaletteMode } = getAppOverlays()
     setCommandPalette(!(commandPalette && commandPaletteMode === 'workspaces'), 'workspaces')
   },
-  'workspace.create': () => openNewWorkspaceDialog(),
+  'workspace.create': () => openNewFolderDialog(),
   'app.settings': () => openSettings(),
   'app.shortcuts': () => openSettings('shortcuts'),
   'app.forceReload': () => window.location.reload(),
-  'workspace.navigateUp': () => stepWorkspace(-1),
-  'workspace.navigateDown': () => stepWorkspace(1),
-  'workspace.selectByIndex': ({ index }) => selectWorkspaceByIndex(index),
+  'workspace.navigateUp': () => stepFolder(-1),
+  'workspace.navigateDown': () => stepFolder(1),
+  'workspace.selectByIndex': ({ index }) => selectFolderByIndex(index),
   'agent.jumpToNeedsYou': () => jumpToAgentNeedingYou(),
   'dashboard.toggle': () => setDashboardOpen(!getState().dashboardOpen),
   'floatingWorkspace.toggle': () => {
-    if (!floatingWorkspaceId() || !getSetting('floatingWorkspaceEnabled')) return false
+    if (!floatingFolderId() || !getSetting('floatingPaneEnabled')) return false
     setFloating({ open: !getState().floating.open })
   },
   'sidebar.left.toggle': () => setSetting('sidebarVisible', !getSetting('sidebarVisible')),

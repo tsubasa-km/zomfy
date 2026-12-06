@@ -42,12 +42,13 @@ mock.module('./claude-catalog.ts', () => ({
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
 const { releaseFinishedTurn, useQueryForTests } = await import('./claude-turn.ts')
-const { WorkspaceManager } = await import('./workspace-manager.ts')
+const { ProjectRegistry } = await import('./project-registry')
 const { SessionRegistry } = await import('./session-registry.ts')
+const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
 
-const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SessionRegistry()
+const folders = new ProjectRegistry(join(home, 'state.json'))
+const sessions = new SessionRegistry(folderProjects(folders))
 const terminals = new TerminalManager()
 /** The asks that reached the window, and how the window answers them. */
 const asked: acp.RequestPermissionRequest[] = []
@@ -67,18 +68,18 @@ async function repo(name: string): Promise<string> {
 }
 
 async function primaryOf(path: string): Promise<string> {
-  const project = await workspaces.addProject(path)
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const project = await folders.addProject(path)
+  const found = (await folders.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   return found.id
 }
 
 beforeAll(async () => {
-  await workspaces.load()
+  await folders.load()
   await sessions.load()
   first = await primaryOf(await repo('first'))
   second = await primaryOf(await repo('second'))
-  const app = createHarnessAgent(workspaces, sessions, terminals)
+  const app = createHarnessAgent(folders, sessions, terminals)
   const toAgent = new TransformStream<Uint8Array, Uint8Array>()
   const toClient = new TransformStream<Uint8Array, Uint8Array>()
   app.connect(acp.ndJsonStream(toClient.writable, toAgent.readable))
@@ -102,8 +103,8 @@ afterAll(async () => {
 
 const request = <T>(method: string, params: unknown) => client.agent.request(method, params) as Promise<T>
 
-async function chat(agent: ChatAgentId, permissionMode: ChatPermissionMode, workspaceId = first): Promise<string> {
-  const info = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId, agent, permissionMode })
+async function chat(agent: ChatAgentId, permissionMode: ChatPermissionMode, folderId = first): Promise<string> {
+  const info = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId, agent, permissionMode })
   return info.id
 }
 
@@ -132,7 +133,7 @@ for (const transport of ['acp', 'app-server'] as const) {
       const id = await chat('codex', 'acceptEdits')
       for (const prompt of ['first fact', 'second fact', 'third fact']) await say(id, prompt)
       if (transport === 'app-server') {
-        await request(HARNESS_METHODS.sessionMove, { sessionId: id, workspaceId: second })
+        await request(HARNESS_METHODS.sessionMove, { sessionId: id, folderId: second })
       } else {
         // Imported rollouts can predate recorded reply IDs. Their text can still identify a cutoff.
         const imported = (await sessions.transcript(id)).map((row) =>
@@ -147,7 +148,7 @@ for (const transport of ['acp', 'app-server'] as const) {
       expect(partial).toMatchObject({
         agent: 'codex',
         cwd: sessions.get(id)?.cwd,
-        workspaceId: transport === 'app-server' ? second : first
+        folderId: transport === 'app-server' ? second : first
       })
       expect(sessions.get(partial.id)?.options.permissionMode).toBe('acceptEdits')
       expect(await sessions.transcript(id)).toEqual(original)
@@ -156,7 +157,7 @@ for (const transport of ['acp', 'app-server'] as const) {
       expect(copied).not.toContainEqual(expect.objectContaining({ content: { type: 'text', text: 'third fact' } }))
 
       await sessions.flushed()
-      const restored = new SessionRegistry()
+      const restored = new SessionRegistry(folderProjects(folders))
       await restored.load()
       const ids = [id, partial.id, whole.id].map((id) => restored.get(id)?.agentSessionIds?.codex)
       expect(ids.every(Boolean)).toBe(true)
@@ -225,7 +226,7 @@ test('an ACP adapter without fork support leaves the source open and creates no 
   expect((await say(id, 'still here')).said).toBe('echo: still here')
 }, 15_000)
 test('a new Claude turn launches with the project defaults and validates the permission mode', async () => {
-  const project = workspaces.requireWorkspace(second).project
+  const project = folders.requireFolder(second).project
   const patch = (threadDefaults: typeof project.threadDefaults | null) =>
     request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults } })
   let launchOptions: Options | undefined
@@ -239,8 +240,8 @@ test('a new Claude turn launches with the project defaults and validates the per
   }) as unknown as typeof query)
   try {
     await patch({ claude: { model: 'test-claude', effort: 'high' } })
-    await expect(request(HARNESS_METHODS.sessionCreate, { workspaceId: second, permissionMode: 'auto' })).rejects.toThrow(/does not support Auto/)
-    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId: second, permissionMode: 'default' })
+    await expect(request(HARNESS_METHODS.sessionCreate, { folderId: second, permissionMode: 'auto' })).rejects.toThrow(/does not support Auto/)
+    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: second, permissionMode: 'default' })
     expect((await say(id, 'start with the project defaults')).stopReason).toBe('end_turn')
     expect(launchOptions).toMatchObject({ model: 'test-claude', effort: 'high', permissionMode: 'default' })
     await releaseFinishedTurn(id)
@@ -251,12 +252,12 @@ test('a new Claude turn launches with the project defaults and validates the per
 }, 15_000)
 
 test('project defaults apply to the first Codex turn through ACP and Direct', async () => {
-  const project = workspaces.requireWorkspace(first).project
+  const project = folders.requireFolder(first).project
   const defaults = { codex: { model: 'second-model', effort: 'high' }, claude: { model: null, effort: 'medium' } }
   await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: defaults } })
-  const saved = new WorkspaceManager(join(home, 'state.json'))
+  const saved = new ProjectRegistry(join(home, 'state.json'))
   await saved.load()
-  expect(saved.requireWorkspace(first).project.threadDefaults).toEqual(defaults)
+  expect(saved.requireFolder(first).project.threadDefaults).toEqual(defaults)
 
   for (const path of ['acp', 'app-server'] as const) {
     connection = path
@@ -264,14 +265,14 @@ test('project defaults apply to the first Codex turn through ACP and Direct', as
       projectId: project.id, agent: 'codex', model: 'second-model'
     })
     expect(catalog.efforts.map(({ value }) => value)).toEqual(['medium', 'high'])
-    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId: first, agent: 'codex' })
+    const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: first, agent: 'codex' })
     if (connection === 'acp') {
       expect(await say(id, 'model settings')).toEqual({ stopReason: 'end_turn', said: 'second-model · high' })
     } else {
       expect(JSON.parse((await say(id, 'params')).said).turn).toMatchObject({ model: 'second-model', effort: 'high' })
     }
     const explicit = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, {
-      workspaceId: first, agent: 'codex', threadOptions: { model: null, effort: null }
+      folderId: first, agent: 'codex', threadOptions: { model: null, effort: null }
     })
     if (connection === 'acp') {
       expect((await say(explicit.id, 'model settings')).said).toBe('test-model · low')
@@ -284,11 +285,11 @@ test('project defaults apply to the first Codex turn through ACP and Direct', as
 
   const count = sessions.all().length
   await expect(request(HARNESS_METHODS.sessionCreate, {
-    workspaceId: first, agent: 'codex', threadOptions: { model: 'second-model', effort: 'low' }
+    folderId: first, agent: 'codex', threadOptions: { model: 'second-model', effort: 'low' }
   })).rejects.toThrow(/does not offer effort/)
   expect(sessions.all()).toHaveLength(count)
   await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: null } })
-  expect(workspaces.requireWorkspace(first).project.threadDefaults).toBeUndefined()
+  expect(folders.requireFolder(first).project.threadDefaults).toBeUndefined()
 }, 30_000)
 
 test('Codex over ACP starts in the chat’s mode and follows a change to plan', async () => {
@@ -305,8 +306,8 @@ test('a scheduled Codex bot run starts read-only', async () => {
   connection = 'acp'
   // As bot-runs.ts opens a scheduled run's chat: origin bot, held to plan.
   const record = sessions.create({
-    workspaceId: first,
-    cwd: workspaces.workspacePath(first)!,
+    folderId: first,
+    cwd: folders.folderPath(first)!,
     origin: 'bot',
     agent: 'codex',
     options: { model: null, effort: null, permissionMode: 'plan' }
@@ -316,8 +317,8 @@ test('a scheduled Codex bot run starts read-only', async () => {
 
 test('a bot chat held read-only does not run on an agent with no such mode', async () => {
   const record = sessions.create({
-    workspaceId: first,
-    cwd: workspaces.workspacePath(first)!,
+    folderId: first,
+    cwd: folders.folderPath(first)!,
     origin: 'bot',
     agent: 'goose',
     options: { model: null, effort: null, permissionMode: 'plan' }
@@ -436,8 +437,8 @@ test('a Codex chat moves to another folder and goes on with the same conversatio
   const id = await chat('codex', 'auto')
   const before = (await say(id, 'cwd')).said
   const conversation = /session=(\S+)/.exec(before)?.[1]
-  expect(before).toContain(`cwd=${workspaces.workspacePath(first)}`)
-  await request(HARNESS_METHODS.sessionMove, { sessionId: id, workspaceId: second })
-  expect(sessions.get(id)?.workspaceId).toBe(second)
-  expect((await say(id, 'cwd')).said).toBe(`session=${conversation} cwd=${workspaces.workspacePath(second)}`)
+  expect(before).toContain(`cwd=${folders.folderPath(first)}`)
+  await request(HARNESS_METHODS.sessionMove, { sessionId: id, folderId: second })
+  expect(sessions.get(id)?.folderId).toBe(second)
+  expect((await say(id, 'cwd')).said).toBe(`session=${conversation} cwd=${folders.folderPath(second)}`)
 })

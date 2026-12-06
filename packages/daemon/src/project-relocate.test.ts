@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git } from "./git-cli.ts";
-import { WorkspaceManager } from "./workspace-manager.ts";
+import { ProjectRegistry } from "./project-registry";
 
 // Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
 setDefaultTimeout(30_000);
@@ -11,12 +11,12 @@ setDefaultTimeout(30_000);
 // A project whose repository moved on disk is pointed at the new folder; its worktree relinks.
 
 let root: string;
-let manager: WorkspaceManager;
+let manager: ProjectRegistry;
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "relocate-")));
   // Its own state file: never the person's ~/.zomfy/state.json.
-  manager = new WorkspaceManager(join(root, "home", "state.json"));
+  manager = new ProjectRegistry(join(root, "home", "state.json"));
   await mkdir(join(root, "home"), { recursive: true });
   await git(root, ["init", "-b", "main", join(root, "old")]);
   for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"]]) await git(join(root, "old"), ["config", k!, v!]);
@@ -58,7 +58,7 @@ describe("finding a folder's workspace", () => {
     const before = (await manager.snapshot()).projects.length;
     const folder = join(root, "new");
     for (const written of [folder.toUpperCase(), folder.replaceAll("\\", "/"), `${folder}\\`, `\\\\?\\${folder}`]) {
-      expect((await manager.workspaceForFolder(written)).path).toBe(folder);
+      expect((await manager.folderAtPath(written)).path).toBe(folder);
     }
     expect((await manager.snapshot()).projects).toHaveLength(before);
   });

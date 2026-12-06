@@ -15,7 +15,7 @@ const members = [
 
 describe("a project's worktrees no thread works in", () => {
   test('lists worktrees without a live thread, on every host of the project', () => {
-    const sessions = [{ workspaceId: 'feat-a' }]
+    const sessions = [{ folderId: 'feat-a' }]
     expect(idleWorktrees(ws, members, sessions).map((w) => w.id)).toEqual(['feat-b', 'remote-c'])
   })
 
@@ -25,12 +25,12 @@ describe("a project's worktrees no thread works in", () => {
   })
 
   test('a worktree whose only threads are archived counts as having none', () => {
-    const sessions = [{ workspaceId: 'feat-a', archived: true }, { workspaceId: 'feat-b' }, { workspaceId: 'remote-c' }]
+    const sessions = [{ folderId: 'feat-a', archived: true }, { folderId: 'feat-b' }, { folderId: 'remote-c' }]
     expect(idleWorktrees(ws, members, sessions).map((w) => w.id)).toEqual(['feat-a'])
   })
 
   test('none when every worktree has a thread', () => {
-    const sessions = [{ workspaceId: 'feat-a' }, { workspaceId: 'feat-b' }, { workspaceId: 'remote-c' }]
+    const sessions = [{ folderId: 'feat-a' }, { folderId: 'feat-b' }, { folderId: 'remote-c' }]
     expect(idleWorktrees(ws, members, sessions)).toEqual([])
   })
 })

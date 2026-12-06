@@ -160,7 +160,7 @@ export interface CreateReviewDefaults {
   commitCount: number
 }
 
-type Ws = { workspaceId: string }
+type Ws = { folderId: string }
 
 export const HOSTING_METHODS = {
   hostingReview: '_harness/hosting/review',
@@ -189,7 +189,7 @@ export interface HostingRequests {
   /** One batched lookup per project for the sidebar cards; workspaces without a review are left out. */
   [HOSTING_METHODS.hostingReviewSummaries]: {
     params: Record<string, never>
-    result: { workspaceId: string; review: HostedReview }[]
+    result: { folderId: string; review: HostedReview }[]
   }
   [HOSTING_METHODS.hostingChecks]: {
     params: Ws & { number: number; force?: boolean }
@@ -229,7 +229,7 @@ export interface HostingRequests {
     params: { projectId: string; number: number }
     result: { branch: string }
   }
-  /** Every account this host's gh and glab hold, and the GitLab tokens Zomfy keeps. Newer daemons only. */
+  /** Every account this host's gh and glab hold, and the GitLab tokens Zomfy keeps. */
   [HOSTING_METHODS.hostingAccounts]: {
     params: { force?: boolean }
     result: { accounts: HostingAccount[]; cli: { gh: boolean; glab: boolean } }
@@ -243,7 +243,7 @@ export interface HostingRequests {
   [HOSTING_METHODS.hostingAccountRemove]: { params: HostingAccountRef; result: Record<string, never> }
   /** A terminal running `gh auth login` / `glab auth login` for the host, in the workspace (else the floating one). */
   [HOSTING_METHODS.hostingAccountLogin]: {
-    params: { provider: HostingProviderId; host: string; workspaceId?: string }
+    params: { provider: HostingProviderId; host: string; folderId?: string }
     result: TerminalInfo
   }
   /** What a folder's remote (`origin`, else the first) or a clone URL points at; null when not GitHub or GitLab. */

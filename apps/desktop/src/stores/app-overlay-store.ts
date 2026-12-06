@@ -6,7 +6,7 @@ export type CommandPaletteMode = 'all' | 'workspaces'
 export interface AppOverlays {
   settings: { open: boolean; section: string }
   /** Open when it names the workspace whose files Ctrl+P lists. */
-  quickOpen: { open: boolean; workspaceId: string | null }
+  quickOpen: { open: boolean; folderId: string | null }
   commandPalette: boolean
   /** 'workspaces' is Orca's worktree palette (sidebar Search, Switch Workspace): commands are left out. */
   commandPaletteMode: CommandPaletteMode
@@ -22,7 +22,7 @@ export interface AppOverlays {
 
 const store = createExternalStore<AppOverlays>({
   settings: { open: false, section: 'general' },
-  quickOpen: { open: false, workspaceId: null },
+  quickOpen: { open: false, folderId: null },
   commandPalette: false,
   commandPaletteMode: 'all',
   skills: false,
@@ -53,11 +53,11 @@ export function selectSettingsSection(section: string): void {
 }
 
 /** Opens Ctrl+P on a workspace's files, or closes it with null. */
-export function setQuickOpen(workspaceId: string | null): void {
+export function setQuickOpen(folderId: string | null): void {
   store.update((s) => ({
     ...s,
-    quickOpen: workspaceId ? { open: true, workspaceId } : { ...s.quickOpen, open: false },
-    commandPalette: workspaceId ? false : s.commandPalette
+    quickOpen: folderId ? { open: true, folderId: folderId } : { ...s.quickOpen, open: false },
+    commandPalette: folderId ? false : s.commandPalette
   }))
 }
 

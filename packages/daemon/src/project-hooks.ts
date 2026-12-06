@@ -1,19 +1,15 @@
 import { existsSync } from 'node:fs'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import type { Project, ProjectHookInfo, ProjectHooks, Workspace } from '@zomfy/protocol'
+import type { Project, ProjectHookInfo, ProjectHooks, Folder } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
 // Orca's orca.yaml `scripts.setup` / `scripts.archive` (src/main/hooks.ts, worktree-runner-script.ts).
-// zomfy.yaml is read first so a repo can carry harness-specific hooks next to Orca's; repos set up
-// before the rename may still carry the legacy name for it.
+// zomfy.yaml is read first so a repo can carry harness-specific hooks next to Orca's.
 
-const LEGACY_HOOK_FILE = 'acp-harness.yaml'
-const HOOK_FILES = ['zomfy.yaml', LEGACY_HOOK_FILE, 'orca.yaml']
-/** Hook scripts written before the rename read these names. */
-const LEGACY_HOOK_ENV_PREFIX = 'ACP_HARNESS_'
+const HOOK_FILES = ['zomfy.yaml', 'orca.yaml']
 const ARCHIVE_TIMEOUT_MS = 120_000
 const SETUP_TIMEOUT_MS = 10 * 60_000
 
@@ -141,10 +137,7 @@ function hookEnv(project: Project, worktreePath: string, rootPath = project.path
     ORCA_WORKSPACE_NAME: name,
     ZOMFY_ROOT_PATH: rootPath,
     ZOMFY_WORKTREE_PATH: worktreePath,
-    ZOMFY_WORKSPACE_NAME: name,
-    [`${LEGACY_HOOK_ENV_PREFIX}ROOT_PATH`]: rootPath,
-    [`${LEGACY_HOOK_ENV_PREFIX}WORKTREE_PATH`]: worktreePath,
-    [`${LEGACY_HOOK_ENV_PREFIX}WORKSPACE_NAME`]: name
+    ZOMFY_FOLDER_NAME: name
   }
 }
 
@@ -166,8 +159,8 @@ export async function repoHook(project: Project, repoPath: string, kind: HookKin
 }
 
 /** Each worktree repository of the thread's folder, with what its hooks need. */
-export function layoutHookTargets(project: Project, workspace: Workspace): { folder: string; repo: RepoHookContext }[] {
-  const layout = workspace.layout
+export function layoutHookTargets(project: Project, folder: Folder): { folder: string; repo: RepoHookContext }[] {
+  const layout = folder.layout
   if (!layout) return []
   return layout.repos
     .filter((r) => r.mode === 'worktree')
@@ -179,10 +172,10 @@ export function layoutHookTargets(project: Project, workspace: Workspace): { fol
  * its workspace path, they run every worktree repository's own hook there. `lookup` finds the
  * workspace at a path; anything else runs as before.
  */
-export function layoutAwareHooks(lookup: (path: string) => Workspace | undefined) {
+export function layoutAwareHooks(lookup: (path: string) => Folder | undefined) {
   const targets = (project: Project, path: string) => {
-    const workspace = lookup(path)
-    return workspace?.layout ? layoutHookTargets(project, workspace) : null
+    const folder = lookup(path)
+    return folder?.layout ? layoutHookTargets(project, folder) : null
   }
   return {
     async runSetupHook(project: Project, path: string): Promise<string | null> {

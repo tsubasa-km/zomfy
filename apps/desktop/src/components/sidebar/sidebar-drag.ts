@@ -4,7 +4,7 @@ import { DragChip } from '@/components/PointerDragLayer'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
 import { setDropTarget, type DropTarget } from '@/stores/sidebar-store'
-import { openSidebarItemInNewWindow } from '@/lib/workspace-window'
+import { openSidebarItemInNewWindow } from '@/lib/windows'
 
 // Pointer drag and drop for the sidebar and board (Orca's worktree-sidebar-drag /
 // workspace-status-drag-data); the board shares the channel, so sidebar cards drop into lanes.

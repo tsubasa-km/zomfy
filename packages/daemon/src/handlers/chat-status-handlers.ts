@@ -23,12 +23,12 @@ const chatKey = (sessionId: string) => `chat:${sessionId}`;
 const CHAT_CONTROLS = 4;
 
 export function registerChatStatusHandlers(ctx: HandlerContext): void {
-  const { handle, sessions, workspaces } = ctx;
+  const { handle, sessions, folders: folders } = ctx;
 
   const claudeChat = (sessionId: string) => {
     const session = sessions.get(sessionId);
     if (!session) throw new Error("This thread is gone.");
-    if ((session.agent ?? "claude") !== "claude") throw new Error("Connectors are listed for Claude threads.");
+    if (session.agent !== "claude") throw new Error("Connectors are listed for Claude threads.");
     return session;
   };
 
@@ -37,7 +37,7 @@ export function registerChatStatusHandlers(ctx: HandlerContext): void {
     const session = sessions.get(sessionId);
     let project = null;
     try {
-      project = session?.workspaceId ? workspaces.requireWorkspace(session.workspaceId).project : null;
+      project = session?.folderId ? folders.requireFolder(session.folderId).project : null;
     } catch {}
     return claudeChromeOn(await chatAgentLaunch("claude"), project);
   };

@@ -10,7 +10,7 @@ export type CompactState = 'idle' | 'sent' | 'running' | 'done'
 
 /** Agents whose conversation Zomfy can compact. */
 export function canCompact(session: ThreadRecord): boolean {
-  return (session.agent ?? 'claude') === 'claude'
+  return session.agent === 'claude'
 }
 
 /** Whether Compact can run now, why not, and what it is doing since it was pressed. */

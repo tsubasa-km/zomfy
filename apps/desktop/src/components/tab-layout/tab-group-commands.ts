@@ -7,31 +7,58 @@ import {
   placeTab,
   setTabMeta,
   showChat,
-  splitWithTab,
-  type SplitSide
-} from '@/stores/tab-layout-store'
-import { allWorkspaces, getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
-import { getThreads } from '@/features/threads'
-import { setStartProject } from '@/stores/sidebar-store'
-import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
-import { closeWorkspaceTabs, syncWorkspaceFocus, type WorkspaceTab } from './workspace-tab-model'
+  splitWithTab
+} from '@/features/layout'
+import { type SplitSide } from '@/features/layout'
+import { getState, openEditorTab } from '@/session-store'
+import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
+import { dropProjectOnPane, splitPaneRight, switchPaneProject } from '@/app/pane-projects'
+import type { ProjectRef } from '@/features/projects'
+import { closeTabs, syncFrontTab, type Tab } from './tab-model'
 import type { TabDropTarget } from './tab-drag'
 
 // Layout commands that also move the app-wide focused tab, so the two stores never disagree.
 
-export function focusGroup(workspaceId: string, groupId: string): void {
-  focusLayoutGroup(workspaceId, groupId)
-  syncWorkspaceFocus(workspaceId)
+export function focusGroup(layoutKey: string, groupId: string): void {
+  focusLayoutGroup(layoutKey, groupId)
+  syncFrontTab(layoutKey)
 }
 
-export function splitTabTo(workspaceId: string, tabId: string, groupId: string, side: SplitSide): void {
-  splitWithTab(workspaceId, tabId, groupId, side)
-  syncWorkspaceFocus(workspaceId)
+/**
+ * Runs `split`; when it made a new pane, the focus moves there (docs/specs/project-panes.md, "The model"): its
+ * tab, or none, is the one in front, and the keys leave what had them in the old pane.
+ */
+export function splitAndFocus(layoutKey: string, split: () => void): void {
+  const focused = layoutFor(layoutKeyOf(layoutKey)).focusedGroupId
+  split()
+  if (layoutFor(layoutKeyOf(layoutKey)).focusedGroupId !== focused && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  syncFrontTab(layoutKey)
 }
 
-export function moveTabTo(workspaceId: string, tabId: string, groupId: string, index: number): void {
-  moveTab(workspaceId, tabId, groupId, index)
-  syncWorkspaceFocus(workspaceId)
+export function splitTabTo(layoutKey: string, tabId: string, groupId: string, side: SplitSide): void {
+  if (!layoutSplits(layoutKeyOf(layoutKey))) return
+  splitAndFocus(layoutKey, () => splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, side))
+}
+
+/** The header menu's `Split right`. */
+export function splitProjectRight(layoutKey: string, groupId: string): void {
+  splitAndFocus(layoutKey, () => splitPaneRight(groupId))
+}
+
+/** The header menu's projects: the pane opens `project`, whose front tab, or none, comes to the front. */
+export function openProjectIn(layoutKey: string, groupId: string, project: ProjectRef | null): void {
+  switchPaneProject(groupId, project)
+  syncFrontTab(layoutKey)
+}
+
+/** A project card dropped on a pane (docs/specs/project-drag-to-panes.md); `side` null for its middle. */
+export function dropProjectAt(layoutKey: string, groupId: string, project: ProjectRef, side: SplitSide | null): void {
+  splitAndFocus(layoutKey, () => dropProjectOnPane(groupId, project, side))
+}
+
+export function moveTabTo(layoutKey: string, tabId: string, groupId: string, index: number): void {
+  moveTab(layoutKeyOf(layoutKey), tabId, groupId, index)
+  syncFrontTab(layoutKey)
 }
 
 /**
@@ -39,48 +66,37 @@ export function moveTabTo(workspaceId: string, tabId: string, groupId: string, i
  * tab row they open at that place, on the pane's edge in a new split beside it, elsewhere at the end
  * of that pane's tabs. A file already open moves there. Tabs opened this way are kept, not previews.
  */
-export function openFilesAt(layoutWorkspaceId: string, fileWorkspaceId: string, paths: string[], target: TabDropTarget): void {
-  placeTabsAt(layoutWorkspaceId, target, (path) => {
-    openEditorTab({ workspaceId: fileWorkspaceId, kind: 'file', path, staged: false })
-    return getState().editorTabs.find((t) => t.workspaceId === fileWorkspaceId && t.kind === 'file' && t.path === path && !t.staged)?.id ?? null
+export function openFilesAt(layoutKey: string, fileFolderId: string, paths: string[], target: TabDropTarget): void {
+  placeTabsAt(layoutKey, target, (path) => {
+    openEditorTab({ folderId: fileFolderId, kind: 'file', path, staged: false })
+    return getState().editorTabs.find((t) => t.folderId === fileFolderId && t.kind === 'file' && t.path === path && !t.staged)?.id ?? null
   }, paths)
 }
 
 /** A thread dragged from the left sidebar onto a pane: its tab opens there as a file's does. */
-export function openChatAt(layoutWorkspaceId: string, sessionId: string, target: TabDropTarget): void {
-  placeTabsAt(layoutWorkspaceId, target, (id) => {
+export function openChatAt(layoutKey: string, sessionId: string, target: TabDropTarget): void {
+  placeTabsAt(layoutKey, target, (id) => {
     showChat(id)
     return id
   }, [sessionId])
 }
 
-/**
- * A project card dragged from the left sidebar onto a pane (docs/specs/project-drag-to-panes.md):
- * its most recent thread opens there as a dragged thread would, or, with none, the New thread
- * screen with the project picked.
- */
-export function openProjectAt(layoutWorkspaceId: string, members: ProjectOnHost[], target: TabDropTarget): void {
-  const chat = latestProjectThread(getThreads(), allWorkspaces(), members)
-  if (chat) return openChatAt(layoutWorkspaceId, chat.id, target)
-  const [first] = members
-  if (!first) return
-  placeTabsAt(layoutWorkspaceId, target, () => {
-    setStartProject(`${first.hostId}:${first.projectId}`)
-    openStartTab(null)
-    return START_TAB
-  }, [START_TAB])
-}
-
 /** A drawer's tab dragged onto a pane leaves the drawer for the place the drop says. */
-export function openDrawerTabAt(layoutWorkspaceId: string, tabId: string, target: TabDropTarget): void {
-  placeTabsAt(layoutWorkspaceId, target, (id) => {
+export function openDrawerTabAt(layoutKey: string, tabId: string, target: TabDropTarget): void {
+  placeTabsAt(layoutKey, target, (id) => {
     setTabMeta(id, { drawer: undefined, drawerRank: undefined })
     return id
   }, [tabId])
 }
 
 /** Puts the tabs `open` gives for `items` where a drop on a pane says, the first one splitting. */
-function placeTabsAt<T>(layoutWorkspaceId: string, target: TabDropTarget, open: (item: T) => string | null, items: T[]): void {
+function placeTabsAt<T>(layoutKey: string, target: TabDropTarget, open: (item: T) => string | null, items: T[]): void {
+  if (target.kind === 'split') return splitAndFocus(layoutKey, () => placeTabs(layoutKey, target, open, items))
+  placeTabs(layoutKey, target, open, items)
+  syncFrontTab(layoutKey)
+}
+
+function placeTabs<T>(layoutKey: string, target: TabDropTarget, open: (item: T) => string | null, items: T[]): void {
   if (target.kind === 'none') return
   let groupId = target.groupId
   let index = target.kind === 'insert' ? target.index : Number.MAX_SAFE_INTEGER
@@ -88,20 +104,19 @@ function placeTabsAt<T>(layoutWorkspaceId: string, target: TabDropTarget, open: 
     const tabId = open(item)
     if (!tabId) continue
     keepTab(tabId)
-    placeTab(layoutWorkspaceId, tabId, groupId, index)
-    if (target.kind === 'split' && i === 0) {
-      splitWithTab(layoutWorkspaceId, tabId, groupId, target.side)
+    placeTab(layoutKeyOf(layoutKey), tabId, groupId, index)
+    if (target.kind === 'split' && i === 0 && layoutSplits(layoutKeyOf(layoutKey))) {
+      splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, target.side)
       // The rest follow the first into the new pane.
-      groupId = layoutFor(layoutWorkspaceId).focusedGroupId
+      groupId = layoutFor(layoutKeyOf(layoutKey)).focusedGroupId
     }
     if (index !== Number.MAX_SAFE_INTEGER) index += 1
   }
-  syncWorkspaceFocus(layoutWorkspaceId)
 }
 
 /** Orca's "Close split pane": the pane's tabs close with it. */
-export function closeGroup(workspaceId: string, groupId: string, groupTabs: WorkspaceTab[]): void {
-  if (groupTabs.length > 0 && !closeWorkspaceTabs(workspaceId, groupTabs)) return
-  closeGroupLayout(workspaceId, groupId)
-  syncWorkspaceFocus(workspaceId)
+export function closeGroup(layoutKey: string, groupId: string, groupTabs: Tab[]): void {
+  if (groupTabs.length > 0 && !closeTabs(layoutKey, groupTabs)) return
+  closeGroupLayout(layoutKeyOf(layoutKey), groupId)
+  syncFrontTab(layoutKey)
 }

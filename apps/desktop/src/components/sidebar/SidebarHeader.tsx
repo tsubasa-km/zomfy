@@ -54,7 +54,7 @@ function BoardButton() {
         <Button
           size="icon-xs"
           variant="ghost"
-          aria-label={t('Workspace board')}
+          aria-label={t('Folder board')}
           aria-pressed={open}
           data-board-toggle
           className={cn('text-muted-foreground', open && 'bg-primary/15 text-primary hover:bg-primary/20')}
@@ -66,7 +66,7 @@ function BoardButton() {
           <Kanban className="size-3.5" strokeWidth={2.25} />
         </Button>
       </TooltipTrigger>
-      <TooltipContent side="bottom">{t('Workspace board')}</TooltipContent>
+      <TooltipContent side="bottom">{t('Folder board')}</TooltipContent>
     </Tooltip>
   )
 }
