@@ -83,7 +83,7 @@ function SearchRow() {
     <button
       type="button"
       onClick={() => setCommandPalette(true, 'workspaces')}
-      aria-label={t('Search workspaces')}
+      aria-label={t('Search folders')}
       data-sidebar-nav="search"
       className="group flex w-full items-center gap-2 rounded-md bg-worktree-sidebar-foreground/5 px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground/60 transition-colors hover:bg-worktree-sidebar-foreground/8"
     >

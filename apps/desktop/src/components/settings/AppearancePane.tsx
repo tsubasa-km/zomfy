@@ -58,7 +58,7 @@ function SidebarSection() {
   const checklist = useSetting('setupGuideSidebarDismissed')
   return (
     <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
-      <SettingsSubsectionHeader title={t('Sidebar')} description={t('Rows above the workspace list. Right-click a row to hide it.')} />
+      <SettingsSubsectionHeader title={t('Sidebar')} description={t('Rows above the sidebar list. Right-click a row to hide it.')} />
       <div className="divide-y divide-border/40">
         <SettingsSwitchRow
           label={t('Show New Thread Button')}

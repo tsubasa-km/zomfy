@@ -177,7 +177,7 @@ function FolderPreviewPane({ index, workspaceId }: { index: number; workspaceId:
         {chat ? (
           <ThreadView key={chat.id} session={chat} />
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('No threads in this workspace')}</div>
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('No threads in this folder')}</div>
         )}
         <ToolDrawer workspaceId={workspaceId} />
       </div>

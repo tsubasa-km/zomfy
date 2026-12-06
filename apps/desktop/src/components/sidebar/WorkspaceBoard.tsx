@@ -90,14 +90,14 @@ export function WorkspaceBoard() {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background" data-workspace-board>
       <div className="flex h-11 shrink-0 items-center gap-3 border-b border-border px-3">
         <PageCloseButton label={t('Close board')} onClick={() => setBoardOpen(false)} />
-        <div className="text-sm font-semibold">{t('Workspace board')}</div>
+        <div className="text-sm font-semibold">{t('Folder board')}</div>
         <div className="relative flex max-w-xs min-w-0 flex-1 items-center">
           <Search className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             ref={inputRef}
             value={query}
-            aria-label={t('Search workspaces')}
-            placeholder={t('Search workspaces')}
+            aria-label={t('Search folders')}
+            placeholder={t('Search folders')}
             data-board-search
             className="h-7 border-worktree-sidebar-border bg-background pr-16 pl-7 text-xs"
             onChange={(e) => setQuery(e.target.value)}

@@ -192,13 +192,13 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="flex max-h-[calc(100vh-2rem)] flex-col sm:max-w-lg" data-new-workspace-dialog>
         <DialogHeader>
-          <DialogTitle>{isGit ? t('Create Workspace') : t('Create Folder Workspace')}</DialogTitle>
+          <DialogTitle>{isGit ? t('Create Worktree') : t('Create in the Folder')}</DialogTitle>
           <DialogDescription>
             {isGit
               ? request?.parent
                 ? t('A child of {parent} in {project}.', { parent: workspaceLabel(request.parent), project: label })
                 : t('A new git worktree and branch in {project}.', { project: label })
-              : t('A new workspace in {project}. Folder workspaces share the folder.', { project: label })}
+              : t('Starts new work in {project}, sharing its folder.', { project: label })}
           </DialogDescription>
         </DialogHeader>
         <form

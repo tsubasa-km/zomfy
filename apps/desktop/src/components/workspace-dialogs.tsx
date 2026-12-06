@@ -73,7 +73,7 @@ export function DeleteWorkspaceDialog({
     <Dialog open={workspace !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('Delete Workspace')}</DialogTitle>
+          <DialogTitle>{t('Delete Folder')}</DialogTitle>
           <DialogDescription className="break-all">
             {workspace?.scratch
               ? t("Moves the quick thread's folder {path} to the trash and closes its threads.", { path: workspace.path })
@@ -132,7 +132,7 @@ export function DeleteWorkspaceDialog({
             </Button>
           ) : (
             <Button variant="destructive" disabled={busy} onClick={() => void remove(false)}>
-              {t('Delete Workspace')}
+              {t('Delete Folder')}
             </Button>
           )}
         </DialogFooter>
@@ -141,7 +141,7 @@ export function DeleteWorkspaceDialog({
   )
 }
 
-/** Orca's "Workspace details" (the Update item): display name and notes. */
+/** Orca's "Folder details" (the Update item): display name and notes. */
 export function UpdateWorkspaceDialog({
   workspace,
   onClose
@@ -185,7 +185,7 @@ export function UpdateWorkspaceDialog({
     <Dialog open={workspace !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('Workspace details')}</DialogTitle>
+          <DialogTitle>{t('Folder details')}</DialogTitle>
           <DialogDescription className="break-all">{workspace?.path}</DialogDescription>
         </DialogHeader>
         <form
@@ -214,7 +214,7 @@ export function UpdateWorkspaceDialog({
               id="workspace-comment"
               value={comment}
               onChange={(e) => setComment(e.target.value)}
-              placeholder={t('What is this workspace for?')}
+              placeholder={t('What is this folder for?')}
               className="min-h-20 w-full resize-y rounded-md border border-input bg-background px-2.5 py-1.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring dark:bg-input/30"
             />
           </div>

@@ -68,7 +68,7 @@ export function keyTokenFromCode(code: string): string | null {
 type KeyEventLike = Pick<KeyboardEvent, 'code' | 'key' | 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey'>
 
 /**
- * Whether the event is this chord. For digit-index commands (Orca's "Select Workspace 1–9")
+ * Whether the event is this chord. For digit-index commands (Orca's "Select Folder 1–9")
  * a trailing 1 stands for any of 1–9, and the result is the 0-based digit index.
  */
 export function matchChord(event: KeyEventLike, binding: string, digitIndex = false): number | null {

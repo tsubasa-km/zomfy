@@ -397,6 +397,17 @@ with every user of them (daemon, desktop, relay contract, phone app).
 keys say workspace. They are classified with R4, string by string, as meaning 1 (reworded here) or 2
 (the pane lane's), not in this table: a string is not a declaration.
 
+**R4 done on `refactor/r4-folder-strings`** (the pane lane, 2026-12-06). Classified string by string: the
+Japanese already said フォルダー or ワークツリー for every folder-record string, so the English keys were
+reworded to match it (about 75 keys: a git place that is made, cleaned up or branched from is a
+**worktree**; any other place, or one that may be either, is a **folder**; the project's main checkout is
+its **main folder**), keys renamed with their Japanese entries, and the five Japanese entries no code used
+any more removed. The notification and trigger placeholders `{workspace}` became `{folder}`; the code's own
+names (`workspace` locals, `allWorkspaces`) are left to R3. The split area's strings were already "pane"
+(V1). Left as they are: Slack's own "workspace" (the relay setup), and the device scope id
+`workspaces:operate`, a stored and wire key that goes with R1/R2 (its labels say Folders / フォルダーの操作
+now). No string here is a stored key, so no migration was needed.
+
 # TP3
 
 After this table is agreed: rule `TP3-retired-workspace-names` counts, per file, occurrences of the

@@ -66,7 +66,7 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
   const other = ports.filter((p) => p.folderId !== null && p.folderId !== workspaceId)
   const external = ports.filter((p) => p.folderId === null)
   const ownerName = (port: ListeningPort) =>
-    port.folderId ? (workspaceNames.get(port.folderId) ?? t('Workspace')) : t('Unassigned')
+    port.folderId ? (workspaceNames.get(port.folderId) ?? t('Folder')) : t('Unassigned')
   const sectionProps = (id: string) => ({
     collapsed: collapsed[id] ?? false,
     onToggle: () => setCollapsed((c) => ({ ...c, [id]: !c[id] })),
@@ -106,12 +106,12 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
         <>
           <PortSection
             id="active"
-            title={t('Active Workspace')}
+            title={t('Active Folder')}
             ports={active}
             emptyText={scan ? t('No ports detected') : t('Scanning...')}
             {...sectionProps('active')}
           />
-          <PortSection id="other" title={t('Other Workspaces')} ports={other} {...sectionProps('other')} />
+          <PortSection id="other" title={t('Other Folders')} ports={other} {...sectionProps('other')} />
           <PortSection id="external" title={t('External')} ports={external} {...sectionProps('external')} />
         </>
       )}

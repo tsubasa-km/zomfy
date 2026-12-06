@@ -37,7 +37,7 @@ const STATUS_LABEL: Record<AutomationRunStatus, string> = {
   failed: t('Failed'),
   dispatch_failed: t('Could not start'),
   skipped_missed: t('Skipped (missed)'),
-  skipped_unavailable: t('Skipped (workspace gone)')
+  skipped_unavailable: t('Skipped (folder gone)')
 }
 
 function formatTime(ms: number | null): string {
@@ -216,7 +216,7 @@ function AutomationDetail({
           <h2 className="truncate text-lg font-semibold">{automation.name}</h2>
           <p className="text-xs text-muted-foreground">
             {triggerLabel(automation.trigger, names)}
-            {automation.folderId ? ` · ${names.get(automation.folderId) ?? t('removed workspace')}` : ''} ·{' '}
+            {automation.folderId ? ` · ${names.get(automation.folderId) ?? t('removed folder')}` : ''} ·{' '}
             {chatAgentLabel(automation.agent)}
             {automation.effort ? ` (${automation.effort})` : ''}
           </p>
@@ -225,7 +225,7 @@ function AutomationDetail({
           size="sm"
           variant="outline"
           disabled={!runTarget}
-          title={runTarget ? undefined : t('Select a workspace on this host to run it in')}
+          title={runTarget ? undefined : t('Select a folder on this host to run it in')}
           data-automation-run-now
           onClick={() =>
             void act(() =>
@@ -271,7 +271,7 @@ function AutomationDetail({
                   <th className="px-3 py-2 font-medium">{t('Status')}</th>
                   <th className="px-3 py-2 font-medium">{t('Trigger')}</th>
                   <th className="px-3 py-2 font-medium">{t('Started')}</th>
-                  <th className="px-3 py-2 font-medium">{t('Workspace')}</th>
+                  <th className="px-3 py-2 font-medium">{t('Folder')}</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>

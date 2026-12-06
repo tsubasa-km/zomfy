@@ -58,7 +58,7 @@ export function SideChatComposer({
       <NativeChatComposerBox
         composer={composer}
         editorRef={editorRef}
-        placeholder={t('Ask about this workspace without interrupting')}
+        placeholder={t('Ask about this folder without interrupting')}
         left={<NativeChatAttachMenu session={null} onPickImages={composer.pickImages} onMentionFile={composer.startFileMention} />}
         right={
           <NativeChatAgentPicker

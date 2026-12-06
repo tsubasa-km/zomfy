@@ -83,7 +83,7 @@ export function QuickOpen() {
       />
       <CommandList className="p-2" data-quick-open-list>
         {!workspaceId ? (
-          <div className="py-6 text-center text-sm text-muted-foreground">{t('Select a workspace to search its files.')}</div>
+          <div className="py-6 text-center text-sm text-muted-foreground">{t('Select a folder to search its files.')}</div>
         ) : error ? (
           <div className="px-4 py-6 text-center text-sm whitespace-pre-wrap text-muted-foreground">{error}</div>
         ) : !files ? (

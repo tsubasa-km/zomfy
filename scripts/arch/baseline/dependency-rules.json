@@ -399,7 +399,6 @@
       "apps/desktop/src/components/automations/AutomationsPage.tsx: defaultWorkspace",
       "apps/desktop/src/components/automations/AutomationsPage.tsx: needsWorkspace",
       "apps/desktop/src/components/automations/AutomationsPage.tsx: workspace",
-      "apps/desktop/src/components/automations/trigger-labels.ts: workspace",
       "apps/desktop/src/components/editor/BinaryFileView.tsx: workspaceId",
       "apps/desktop/src/components/editor/DiffReviewNotes.tsx: workspaceId",
       "apps/desktop/src/components/editor/EditorBreadcrumbs.tsx: findWorkspace",

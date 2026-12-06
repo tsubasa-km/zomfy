@@ -44,7 +44,7 @@ async function readPathImage(path: string, workspaceId: string | null): Promise<
     const absolute = workspace && !/^([A-Za-z]:[\\/]|[\\/])/.test(path) ? joinPath(workspace.path, path) : path
     return readDroppedImage(absolute)
   }
-  throw new Error(t('Only images in the workspace, or on this computer, can be shown here.'))
+  throw new Error(t('Only images in the folder, or on this computer, can be shown here.'))
 }
 
 // Read once per window: a message re-rendered (a growing reply, windowing) shows them again at once.
