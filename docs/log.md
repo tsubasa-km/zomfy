@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-07
+* **Update**: [Project panes](specs/project-panes.md) and [project drag to panes](specs/project-drag-to-panes.md): a pane is its project's workplace, so changing its project swaps all its tabs; a split that makes a new pane takes the focus. Done.
 * **Update**: the [thread place plan](refactor/plan/thread-place.md) and the [Workspace rename table](refactor/plan/workspace-rename.md) are done: the folder record is Folder everywhere, TP1–TP3 are at 0 and run at `error`, and the daemon no longer reads the `ACP_HARNESS_*` variables or `acp-harness.yaml`.
 
 ## 2026-12-05
