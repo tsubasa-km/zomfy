@@ -454,8 +454,9 @@ export function moveEditorTabs(folderId: string, from: string, to: string): void
  */
 export function selectTab(folderId: string | null, tabId: string): void {
   const next = withTabFocus(state, folderId, tabId)
+  const own = WINDOW_ID ?? WINDOW_TABS
   if (
-    next.frontTabByKey[WINDOW_TABS] === state.frontTabByKey[WINDOW_TABS] &&
+    next.frontTabByKey[own] === state.frontTabByKey[own] &&
     (!folderId || state.frontTabByKey[folderId] === tabId)
   ) {
     return

@@ -16,7 +16,7 @@ import {
   type EditorTab,
   type StoreState } from '@/session-store'
 import { expectDrawerTerminal } from '@/app/terminals'
-import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf } from '@/lib/layout-key'
+import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf, THIS_WINDOW } from '@/lib/layout-key'
 import { useWindowHolds } from '@/lib/window-holds'
 import { isStartTab, removeStartTab, useStartTabs, type StartTab } from '@/stores/start-tab-store'
 import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
@@ -238,7 +238,7 @@ export function syncFrontTab(layoutKey: string): void {
   const layout = layoutFor(layoutKeyOf(layoutKey))
   const active = layout.groups[layout.focusedGroupId]?.activeTabId ?? null
   // A window left with no tab at all has none in front either, and offers a new chat.
-  if (active || getState().frontTabByKey[WINDOW_TABS]) selectLayoutTab(active, layoutKey)
+  if (active || getState().frontTabByKey[THIS_WINDOW]) selectLayoutTab(active, layoutKey)
 }
 
 /**
@@ -248,7 +248,7 @@ export function syncFrontTab(layoutKey: string): void {
  */
 export function selectLayoutTab(tabId: string | null, layoutKey: string): void {
   if (tabId) selectTab(isStartTab(tabId) ? null : (folderOfTab(tabId) ?? layoutKey), tabId)
-  else if (layoutKeyOf(layoutKey) === WINDOW_TABS) selectTab(null, '')
+  else if (layoutKeyOf(layoutKey) === THIS_WINDOW) selectTab(null, '')
 }
 
 export function activateTab(layoutKey: string, groupId: string, tabId: string): void {

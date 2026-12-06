@@ -12,6 +12,8 @@ import {
 import { type SplitSide } from '@/features/layout'
 import { getState, openEditorTab } from '@/session-store'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
+import { dropProjectOnPane, splitPaneRight } from '@/app/pane-projects'
+import type { ProjectRef } from '@/features/projects'
 import { closeTabs, syncFrontTab, type Tab } from './tab-model'
 import type { TabDropTarget } from './tab-drag'
 
@@ -22,10 +24,30 @@ export function focusGroup(layoutKey: string, groupId: string): void {
   syncFrontTab(layoutKey)
 }
 
+/**
+ * Runs `split`; when it made a new pane, the focus moves there (docs/specs/project-panes.md, "The model"): its
+ * tab, or none, is the one in front, and the keys leave what had them in the old pane.
+ */
+export function splitAndFocus(layoutKey: string, split: () => void): void {
+  const focused = layoutFor(layoutKeyOf(layoutKey)).focusedGroupId
+  split()
+  if (layoutFor(layoutKeyOf(layoutKey)).focusedGroupId !== focused && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+  syncFrontTab(layoutKey)
+}
+
 export function splitTabTo(layoutKey: string, tabId: string, groupId: string, side: SplitSide): void {
   if (!layoutSplits(layoutKeyOf(layoutKey))) return
-  splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, side)
-  syncFrontTab(layoutKey)
+  splitAndFocus(layoutKey, () => splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, side))
+}
+
+/** The header menu's `Split right`. */
+export function splitProjectRight(layoutKey: string, groupId: string): void {
+  splitAndFocus(layoutKey, () => splitPaneRight(groupId))
+}
+
+/** A project card dropped on a pane (docs/specs/project-drag-to-panes.md); `side` null for its middle. */
+export function dropProjectAt(layoutKey: string, groupId: string, project: ProjectRef, side: SplitSide | null): void {
+  splitAndFocus(layoutKey, () => dropProjectOnPane(groupId, project, side))
 }
 
 export function moveTabTo(layoutKey: string, tabId: string, groupId: string, index: number): void {
@@ -63,6 +85,12 @@ export function openDrawerTabAt(layoutKey: string, tabId: string, target: TabDro
 
 /** Puts the tabs `open` gives for `items` where a drop on a pane says, the first one splitting. */
 function placeTabsAt<T>(layoutKey: string, target: TabDropTarget, open: (item: T) => string | null, items: T[]): void {
+  if (target.kind === 'split') return splitAndFocus(layoutKey, () => placeTabs(layoutKey, target, open, items))
+  placeTabs(layoutKey, target, open, items)
+  syncFrontTab(layoutKey)
+}
+
+function placeTabs<T>(layoutKey: string, target: TabDropTarget, open: (item: T) => string | null, items: T[]): void {
   if (target.kind === 'none') return
   let groupId = target.groupId
   let index = target.kind === 'insert' ? target.index : Number.MAX_SAFE_INTEGER
@@ -78,7 +106,6 @@ function placeTabsAt<T>(layoutKey: string, target: TabDropTarget, open: (item: T
     }
     if (index !== Number.MAX_SAFE_INTEGER) index += 1
   }
-  syncFrontTab(layoutKey)
 }
 
 /** Orca's "Close split pane": the pane's tabs close with it. */

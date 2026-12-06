@@ -21,8 +21,7 @@ import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
 import { usePane } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
-import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, splitTabTo } from './tab-group-commands'
-import { dropProjectOnPane } from '@/app/pane-projects'
+import { dropProjectAt, focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, splitTabTo } from './tab-group-commands'
 import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
@@ -239,7 +238,7 @@ export const TabGroupPane = memo(function TabGroupPane({
       const session = droppedChat(item)
       const project = session ? null : droppedProject(item)
       if (session) openChatAt(layoutKey, session.id, target)
-      else if (project) dropProjectOnPane(groupId, { hostId: project[0]!.hostId, projectId: project[0]!.projectId }, target.kind === 'split' ? target.side : null)
+      else if (project) dropProjectAt(layoutKey, groupId, { hostId: project[0]!.hostId, projectId: project[0]!.projectId }, target.kind === 'split' ? target.side : null)
     }
   })
   const paneRef = useCallback(

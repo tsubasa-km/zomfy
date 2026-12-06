@@ -6,6 +6,7 @@ import { THIS_WINDOW } from '@/lib/layout-key'
 import { PANE_DROP_EVENT, type WindowDrop } from '@/lib/pane-window'
 import { insertPane, layoutFor, setTabMeta, showChat, splitWithTab, takeTabFrom } from '@/features/layout'
 import { resolveTabDropTarget } from './tab-drag'
+import { splitAndFocus } from './tab-group-commands'
 
 // A tab or a pane's header released over this window from another one (docs/specs/open-in-new-window.md,
 // "Moving between windows"; lib/pane-window sends it): it lands as it would from this window's own strip,
@@ -14,8 +15,12 @@ import { resolveTabDropTarget } from './tab-drag'
 /** A pane's header being dragged: it has no drop target in its own window, only outside it. */
 export const paneHeaderDrag = createPointerDragChannel<{ groupId: string }>()
 
-/** Places what another window dropped here, at the point it was released. */
+/** Places what another window dropped here, at the point it was released; the pane it lands in takes the focus. */
 export function acceptWindowDrop(drop: WindowDrop): void {
+  splitAndFocus(THIS_WINDOW, () => placeWindowDrop(drop))
+}
+
+function placeWindowDrop(drop: WindowDrop): void {
   const point = { x: drop.at.x / window.devicePixelRatio, y: drop.at.y / window.devicePixelRatio }
   const pane = document.elementFromPoint(point.x, point.y)?.closest<HTMLElement>('[data-tab-group-id]') ?? null
   const groupId = pane?.dataset.tabGroupId ?? layoutFor(THIS_WINDOW).focusedGroupId

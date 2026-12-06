@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { AppWindow, ChevronDown, Columns2 } from 'lucide-react'
 import { allProjects, useStore } from '@/session-store'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { splitPaneRight, switchPaneProject } from '@/app/pane-projects'
+import { switchPaneProject } from '@/app/pane-projects'
+import { splitProjectRight } from './tab-group-commands'
 import { holdsProjectPanes } from '@/lib/layout-key'
 import { DragChip } from '@/components/PointerDragLayer'
 import { paneHeaderDrag } from './window-drop'
@@ -46,6 +47,8 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
   const catalog = useProjectCatalog()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  // The menu closed by a split: the focus goes to the new pane, not back to this button.
+  const split = useRef(false)
   const project = pane.project
   const current = project ? choices.find((c) => sameProject(c.ref, project, catalog)) : undefined
   const name = current?.name ?? (pane.project === null ? t('No project') : '')
@@ -79,7 +82,15 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" sideOffset={4} className="w-64 gap-0 p-1">
+      <PopoverContent
+        align="start"
+        sideOffset={4}
+        className="w-64 gap-0 p-1"
+        onCloseAutoFocus={(event) => {
+          if (split.current) event.preventDefault()
+          split.current = false
+        }}
+      >
         <input
           autoFocus
           value={query}
@@ -111,7 +122,8 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
             className={cn(row, 'mt-1 border-t border-border pt-2')}
             onClick={() => {
               setOpen(false)
-              splitPaneRight(pane.groupId)
+              split.current = true
+              splitProjectRight(pane.layoutKey, pane.groupId)
             }}
           >
             <Columns2 className="size-4 shrink-0 text-muted-foreground" />

@@ -37,6 +37,7 @@ const node = (): Record<string, unknown> => ({
   getBoundingClientRect: () => ({ x: 0, y: 0, width: 0, height: 0 })
 })
 g.open = () => null
+g.HTMLElement ??= class {}
 g.document ??= {
   documentElement: node(),
   body: node(),
@@ -85,6 +86,7 @@ const { setSetting } = await import('../../src/stores/settings-store')
 const { DEFAULT_SHELL_PIN, shellPin } = await import('../../src/lib/new-tab-pins')
 const { installTerminalCommands } = await import('../../src/components/tab-layout/terminal-commands')
 const { runCommand } = await import('../../src/keybindings/keybinding-registry')
+const groupCommands = await import('../../src/components/tab-layout/tab-group-commands')
 installTerminalCommands()
 
 // ── The daemons' world ───────────────────────────────────────────────────
@@ -402,5 +404,29 @@ describe('panes baseline', () => {
     panes()
     runCommand('terminal.new')
     await pin('15 terminal.new follows the focused pane')
+  })
+
+  // A split that makes a new pane moves the focus to it (docs/specs/project-panes.md, "The model").
+  test('16 split right from the header: the new pane, empty, takes the focus', async () => {
+    const from = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
+    groupCommands.splitProjectRight(WINDOW_TABS, from)
+    await pin('16 split right')
+    expect(focusedPane().groupId).not.toBe(from)
+    expect(focusedPane().tabs).toEqual([])
+  })
+
+  test('17 a project dropped on the edge of a pane not focused: its new pane takes the focus', async () => {
+    const before = panes().map((p) => p.groupId)
+    groupCommands.dropProjectAt(WINDOW_TABS, before[0]!, { hostId: 'local', projectId: 'p2' }, 'left')
+    await pin('17 project on an edge')
+    expect(before).not.toContain(focusedPane().groupId)
+  })
+
+  test('18 a tab split off: its new pane takes the focus', async () => {
+    const from = panes().find((p) => p.tabs.length > 1)!
+    groupCommands.splitTabTo(WINDOW_TABS, from.tabs[0]!, from.groupId, 'down')
+    await pin('18 tab split off')
+    expect(focusedPane().groupId).not.toBe(from.groupId)
+    expect(focusedPane().tabs).toEqual([from.tabs[0]!])
   })
 })
