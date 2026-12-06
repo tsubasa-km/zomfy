@@ -506,9 +506,9 @@ export class WorkflowEngine {
     const kept = carried ? [carried.sessionId] : keep ? (run.sessionsByNode[node.id] ?? []) : [];
     const sessionIds = workspaces.map((ws, i) => {
       const existing = kept[i] && this.deps.sessions.get(kept[i]!);
-      if (existing && existing.workspaceId === ws.id && existing.agent === (stepAgent(node) ?? "claude")) return existing.id;
+      if (existing && existing.folderId === ws.id && existing.agent === (stepAgent(node) ?? "claude")) return existing.id;
       const record = this.deps.sessions.create({
-        workspaceId: ws.id,
+        folderId: ws.id,
         cwd: ws.path,
         title: `${node.label}${count > 1 ? ` ${i + 1}` : ""} · ${run.workflow.name}`,
         origin: "workflow",
@@ -696,7 +696,7 @@ export class WorkflowEngine {
     const { run, node, live, workspace } = spawner;
     if (live.stopped) return "Not run: the workflow was stopped.";
     const record = this.deps.sessions.create({
-      workspaceId: workspace.id,
+      folderId: workspace.id,
       cwd: workspace.path,
       title: `${node.label} · helper: ${part.title}`,
       origin: "workflow",
@@ -745,7 +745,7 @@ export class WorkflowEngine {
     const session = id ? this.deps.sessions.get(id) : undefined;
     if (!session || count > 1 || node.config.runBy === "lead") return null;
     if (session.agent !== (stepAgent(node) ?? "claude")) return null;
-    const workspace = (await this.deps.workspaces.snapshot()).folders.find((w) => w.id === session.workspaceId);
+    const workspace = (await this.deps.workspaces.snapshot()).folders.find((w) => w.id === session.folderId);
     return workspace ? { sessionId: session.id, workspace } : null;
   }
 

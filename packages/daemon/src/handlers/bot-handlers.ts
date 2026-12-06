@@ -74,7 +74,7 @@ function botChats(ctx: HandlerContext): BotServiceChats {
       const cwd = workspaces.workspacePath(bot.homeWorkspaceId);
       if (!cwd) throw new Error(`${bot.name}'s home workspace is gone`);
       return sessions.create({
-        workspaceId: bot.homeWorkspaceId,
+        folderId: bot.homeWorkspaceId,
         cwd,
         title: init.title,
         origin: "bot",
@@ -113,7 +113,7 @@ function botChats(ctx: HandlerContext): BotServiceChats {
         // The newest chat in that worktree, a bot's worker before any other.
         const chats = sessions
           .list()
-          .filter((s) => s.workspaceId === workspace.id && !s.sideOf)
+          .filter((s) => s.folderId === workspace.id && !s.sideOf)
           .sort((a, b) => Number(!!b.botId || !!b.parentId) - Number(!!a.botId || !!a.parentId) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt));
         if (chats[0]) return chats[0].id;
       }

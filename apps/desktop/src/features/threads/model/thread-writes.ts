@@ -35,7 +35,7 @@ export function restoreThreads(hostIds: HostId[]): void {
 export function applyThreadList(hostId: HostId, list: SessionInfo[]): ReadonlySet<string> {
   const before = getThreadsState().records.filter((r) => r.hostId === hostId).map((r) => r.id)
   const restored = applyRecords(hostId, list)
-  const listed = new Set(list.flatMap((info) => (info.workspaceId === null ? [] : [info.id])))
+  const listed = new Set(list.flatMap((info) => (info.folderId === null ? [] : [info.id])))
   removeTranscripts(before.filter((id) => !listed.has(id)))
   for (const id of listed) addTranscript(id, false)
   return restored

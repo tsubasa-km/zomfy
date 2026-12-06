@@ -24,11 +24,27 @@ export function projectOfFolder(folders: FolderProjects, workspaceId: string | n
 }
 
 /**
+ * Saved records from before a thread's folder was named `folderId` (rename step R1b), with the key
+ * renamed; the key's old name is read here only. `migrated` counts the records renamed.
+ */
+export function withFolderIds<T extends object>(records: readonly T[]): { records: (Omit<T, 'workspaceId'> & { folderId: string | null })[]; migrated: number } {
+  const OLD = 'workspaceId'
+  let migrated = 0
+  const out = records.map((record) => {
+    if (!(OLD in record)) return record as unknown as Omit<T, 'workspaceId'> & { folderId: string | null }
+    migrated++
+    const { [OLD]: folderId, ...rest } = record as Record<string, unknown>
+    return { ...rest, folderId } as unknown as Omit<T, 'workspaceId'> & { folderId: string | null }
+  })
+  return { records: out, migrated }
+}
+
+/**
  * Saved records from before threads stated their project, given their folder's. Never matched by path:
  * the home folder can be a project's path, and the floating threads that run there are No project.
  * Records that already state one are kept as they are. `migrated` counts the records given one.
  */
-export function withProjectIds<T extends Pick<SessionInfo, 'workspaceId'> & { projectId?: string | null }>(
+export function withProjectIds<T extends Pick<SessionInfo, 'folderId'> & { projectId?: string | null }>(
   records: readonly T[],
   folders: FolderProjects
 ): { records: (T & { projectId: string | null })[]; migrated: number } {
@@ -36,7 +52,7 @@ export function withProjectIds<T extends Pick<SessionInfo, 'workspaceId'> & { pr
   const out = records.map((record) => {
     if (record.projectId !== undefined) return record as T & { projectId: string | null }
     migrated++
-    return { ...record, projectId: projectOfFolder(folders, record.workspaceId) }
+    return { ...record, projectId: projectOfFolder(folders, record.folderId) }
   })
   return { records: out, migrated }
 }

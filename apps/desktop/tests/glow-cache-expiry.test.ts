@@ -12,7 +12,7 @@ const TTL = 5 * 60_000
 
 const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fields the rule reads.
-  ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, hostId: 'local', workspaceId: 'w', items: [], loaded: true, ...extra }) as ThreadRecord
+  ({ id, title: id, status: 'idle', createdAt: 0, turnStartedAt: null, hostId: 'local', folderId: 'w', items: [], loaded: true, ...extra }) as ThreadRecord
 
 describe('the glow ends with the prompt cache', () => {
   test('warm before the TTL passes, cold at and after it', () => {

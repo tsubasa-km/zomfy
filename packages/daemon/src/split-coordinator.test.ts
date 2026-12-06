@@ -45,7 +45,7 @@ class Tracked extends SplitCoordinator {
 
 const project = (): Project => ({ id: "p", name: "repo", path: repo, kind: "git" });
 
-function chat(fields: Partial<SessionRecord> & { id: string; workspaceId: string }): SessionRecord {
+function chat(fields: Partial<SessionRecord> & { id: string; folderId: string }): SessionRecord {
   const record = { title: "", status: "idle", createdAt: 0, turnStartedAt: null, claudeSessionId: null, cwd: "", options: { model: null, effort: null, permissionMode: "default" }, ...fields } as SessionRecord;
   records.set(record.id, record);
   return record;
@@ -62,11 +62,11 @@ function deps(extra: Partial<SplitCoordinatorDeps> = {}): SplitCoordinatorDeps {
     sessions: {
       get: (id) => records.get(id),
       all: () => [...records.values()],
-      create: (fields) => chat({ ...fields, id: `helper-${++n}`, workspaceId: fields.workspaceId! }),
+      create: (fields) => chat({ ...fields, id: `helper-${++n}`, folderId: fields.folderId! }),
       update: (id, patch) => void Object.assign(records.get(id)!, patch),
       transcript: async () => [],
       removeWorkspace: async (workspaceId) => {
-        for (const [id, r] of records) if (r.workspaceId === workspaceId) records.delete(id);
+        for (const [id, r] of records) if (r.folderId === workspaceId) records.delete(id);
       },
     },
     workspaces: {
@@ -178,7 +178,7 @@ beforeEach(async () => {
   await git(repo, ["worktree", "add", "-b", "me/chat", chatPath]);
   workspaces.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
   workspaces.set("chat", { id: "chat", projectId: "p", name: "chat", path: chatPath, branch: "me/chat", isPrimary: false, createdAt: 0 });
-  chat({ id: "c1", workspaceId: "chat", cwd: chatPath });
+  chat({ id: "c1", folderId: "chat", cwd: chatPath });
 }, 30_000);
 
 afterEach(async () => {
@@ -193,9 +193,9 @@ afterEach(async () => {
 describe("SplitCoordinator", () => {
   test("is offered to a chat in a worktree, not the main checkout, a side chat or a manager", () => {
     const splits = new Tracked(deps());
-    chat({ id: "primary", workspaceId: "main" });
-    chat({ id: "side", workspaceId: "chat", sideOf: "c1" });
-    chat({ id: "mgr", workspaceId: "chat", role: "manager" });
+    chat({ id: "primary", folderId: "main" });
+    chat({ id: "side", folderId: "chat", sideOf: "c1" });
+    chat({ id: "mgr", folderId: "chat", role: "manager" });
     expect(["c1", "primary", "side", "mgr"].map((id) => splits.offered(id))).toEqual([true, false, false, false]);
   });
 
@@ -228,7 +228,7 @@ describe("SplitCoordinator", () => {
     records.get("c1")!.options.permissionMode = "plan";
     expect((await splits.call("c1", parts)).result).toContain("plan mode");
     records.get("c1")!.options.permissionMode = "default";
-    chat({ id: "other", workspaceId: "chat" });
+    chat({ id: "other", folderId: "chat" });
     pending.set("other", new AbortController());
     expect((await splits.call("c1", parts)).result).toContain("Another chat is working in this folder");
   });
@@ -297,7 +297,7 @@ describe("SplitCoordinator", () => {
 
   test("is not offered to agents that cannot say whether a part is done", () => {
     const splits = new Tracked(deps());
-    chat({ id: "codex", workspaceId: "chat", agent: "codex" });
+    chat({ id: "codex", folderId: "chat", agent: "codex" });
     expect(splits.offered("codex")).toBe(false);
   });
 
@@ -385,7 +385,7 @@ describe("SplitCoordinator, after the split", () => {
     await splits.call("c1", { parts: [{ title: "Greeting", task: "x", owns: ["a.txt"] }, { title: "Farewell", task: "y", owns: ["b.txt"] }] });
     await reported();
     // finish_worktree moved the chat to the main checkout, where split_work is not offered.
-    records.get("c1")!.workspaceId = "main";
+    records.get("c1")!.folderId = "main";
     expect(splits.offered("c1")).toBe(false);
     expect(splits.manageOffered("c1")).toBe(true);
     expect((await splits.manage("c1", { action: "tidy" })).result).toContain("not in your branch yet");

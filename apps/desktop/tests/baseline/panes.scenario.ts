@@ -125,7 +125,7 @@ const wslHarness = {
 const FOLDER_PROJECT: Record<string, string | null> = { w1: 'p1', w2: 'p1', w3: 'p2', wq: null, w9: 'p9' }
 const session = (id: string, workspaceId: string, title: string): SessionInfo => ({
   id,
-  workspaceId,
+  folderId: workspaceId,
   projectId: FOLDER_PROJECT[workspaceId] ?? null,
   cwd: `C:/src/${workspaceId}`,
   title,

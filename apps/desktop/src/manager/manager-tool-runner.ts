@@ -425,11 +425,11 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
   }
   const result = await harnessRequest(
     HARNESS_METHODS.sessionMove,
-    { sessionId: session.id, ...(workspaceId ? { workspaceId } : { folder }) },
+    { sessionId: session.id, ...(workspaceId ? { folderId: workspaceId } : { folder }) },
     placeOfThread(session).hostId
   )
   return {
-    workspaceId: result.workspaceId,
+    workspaceId: result.folderId,
     moved: result.moved,
     next: result.moved ? 'Moved; your next turn runs there.' : 'The move happens when this turn ends and the chat continues there by itself. End your turn now.'
   }

@@ -230,7 +230,7 @@ export async function loadCatalog(workspaceId: string, refresh = false): Promise
   if (current && !refresh && current.status !== 'error') return
   setCatalog(workspaceId, { status: 'loading', value: current?.value ?? null })
   try {
-    const value = await harnessRequest(HARNESS_METHODS.sessionCatalog, { workspaceId, refresh })
+    const value = await harnessRequest(HARNESS_METHODS.sessionCatalog, { folderId: workspaceId, refresh })
     setCatalog(workspaceId, { status: 'ready', value })
   } catch (error) {
     setCatalog(workspaceId, { status: 'error', value: current?.value ?? null, error: String(error) })
@@ -242,7 +242,7 @@ export async function loadMentionFiles(workspaceId: string): Promise<void> {
   if (current?.status === 'loading') return
   setMentionFiles(workspaceId, { status: 'loading', value: current?.value ?? null })
   try {
-    const value = await harnessRequest(HARNESS_METHODS.sessionMentionFiles, { workspaceId })
+    const value = await harnessRequest(HARNESS_METHODS.sessionMentionFiles, { folderId: workspaceId })
     setMentionFiles(workspaceId, { status: 'ready', value })
   } catch (error) {
     setMentionFiles(workspaceId, { status: 'error', value: current?.value ?? null, error: String(error) })
@@ -331,7 +331,7 @@ export async function importThread(
   const { agent, conversationId } = conversation
   const info = await harnessRequest(
     HARNESS_METHODS.sessionResume,
-    { ...(workspaceId ? { workspaceId } : {}), agent, conversationId },
+    { ...(workspaceId ? { folderId: workspaceId } : {}), agent, conversationId },
     hostId
   )
   const record = threadOfInfo(hostId, info)

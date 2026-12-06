@@ -114,7 +114,7 @@ const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
 
 const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
-  workspaceId,
+  folderId: workspaceId,
   cwd: `C:/src/${workspaceId}`,
   title: `Thread ${id}`,
   status: 'idle',
@@ -241,7 +241,7 @@ function selectors() {
     mostPressing: mostPressing(tree)?.chat.id ?? null,
     phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
+    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.folderId === w))])),
     frontTab: {
       bySessionStore: s.frontTabByKey,
       byTabLayout: Object.fromEntries(
@@ -300,7 +300,7 @@ describe('desktop store replay', () => {
     at(1_000)
     change('s2', { status: 'idle', turnStartedAt: null, yourTurnSince: now, lastActivityAt: now })
     change('s1', { status: 'needs-you' })
-    change('s3', { workspaceId: 'w1', cwd: 'C:/src/w1' })
+    change('s3', { folderId: 'w1', cwd: 'C:/src/w1' })
     put(sessionInfo('s6', 'w3', { status: 'error', title: 'Broken build' }))
     broadcastSessions()
     await settle()

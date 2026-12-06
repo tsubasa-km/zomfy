@@ -16,7 +16,7 @@ const chat = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {})
   projectId: null,
   agent: 'claude',
   options: { model: null, permissionMode: 'default', effort: null },
-  workspaceId,
+  folderId: workspaceId,
   cwd: '/',
   title: id,
   status: 'idle',

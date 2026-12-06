@@ -48,11 +48,11 @@ export async function createSession(
   agent?: ChatAgentId,
   /** `parentId`: the chat that started this one, which the sidebar folds it under. */
   /** `connectors`: MCP servers for this chat alone (docs/specs/relay-settings.md); Claude only. */
-  extra: Omit<HarnessRequests[typeof HARNESS_METHODS.sessionCreate]['params'], 'workspaceId' | 'agent'> & { hostId?: string; focus?: boolean } = {}
+  extra: Omit<HarnessRequests[typeof HARNESS_METHODS.sessionCreate]['params'], 'folderId' | 'agent'> & { hostId?: string; focus?: boolean } = {}
 ): Promise<string> {
   const hostId = extra.hostId ?? findWorkspace(workspaceId)?.hostId ?? LOCAL_HOST
   const params = {
-    workspaceId,
+    folderId: workspaceId,
     ...(extra.connectors?.length && (!agent || agent === 'claude') ? { connectors: extra.connectors } : {}),
     ...(agent && agent !== 'claude' ? { agent } : {}),
     ...(extra.role ? { role: extra.role } : {}),
@@ -62,7 +62,7 @@ export async function createSession(
     permissionMode: extra.permissionMode ?? getSetting('defaultPermissionMode')
   }
   const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId)
-  const record = { ...info, hostId, workspaceId }
+  const record = { ...info, hostId, folderId: workspaceId }
   addThread(record, true)
   // A thread started in front gets its tab; a side chat has none.
   if ((extra.focus ?? true) && !record.sideOf) showChat(info.id)

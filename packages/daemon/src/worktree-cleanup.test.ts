@@ -52,7 +52,7 @@ beforeAll(async () => {
     moveChat: async (sessionId, workspaceId) => {
       moved.push(sessionId);
       const s = sessions.find((x) => x.id === sessionId);
-      if (s) s.workspaceId = workspaceId;
+      if (s) s.folderId = workspaceId;
     },
     splitBusy: () => null,
     runArchiveHook: async () => undefined,
@@ -168,8 +168,8 @@ describe("the policy", () => {
     await manager.updateWorkspace(pinned.id, { pinned: true });
     const working = await worktree("working");
     await commitAndMerge(working, "w.txt");
-    sessions.push({ id: "chat-merged", workspaceId: merged.id, status: "idle", createdAt: clock, lastActivityAt: clock });
-    sessions.push({ id: "chat-working", workspaceId: working.id, status: "working", createdAt: clock, lastActivityAt: clock });
+    sessions.push({ id: "chat-merged", folderId: merged.id, status: "idle", createdAt: clock, lastActivityAt: clock });
+    sessions.push({ id: "chat-working", folderId: working.id, status: "working", createdAt: clock, lastActivityAt: clock });
 
     // First seen merged now: not yet a day.
     let run = await cleanup.runPolicy();

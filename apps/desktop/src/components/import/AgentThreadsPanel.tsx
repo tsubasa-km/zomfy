@@ -66,7 +66,7 @@ export function AgentThreadsPanel({
     if (!folderId) return
     let live = true
     setFolderListing({ status: 'loading' })
-    harnessRequest(HARNESS_METHODS.sessionHistory, { workspaceId: folderId, agents: [agent] }, hostId).then(
+    harnessRequest(HARNESS_METHODS.sessionHistory, { folderId: folderId, agents: [agent] }, hostId).then(
       (list) => live && setFolderListing({ status: 'ready', threads: listedThreads(agent, list) }),
       (error: unknown) => live && setFolderListing({ status: 'failed', error: message(error) })
     )
@@ -188,13 +188,13 @@ export function AgentThreadsPanel({
                 {group.threads.map((thread) => {
                   const row = rows[thread.key]
                   const open = shownBy(thread)
-                  const workspace = workspaces.find((w) => w.id === thread.workspaceId && w.hostId === hostId)
+                  const workspace = workspaces.find((w) => w.id === thread.folderId && w.hostId === hostId)
                   const failure = typeof row === 'object' && 'error' in row ? row.error : null
                   // Seen from this workspace: where the import would run when that is not its own folder.
                   const where = scope === 'workspace' && here ? threadPlace(thread, here) : null
                   const below = workspace ? chatFolderBelow(thread.cwd, workspace.path) : null
                   // Placing it here is the person's choice, offered where its own folder is not this one.
-                  const offerHere = !!here && thread.workspaceId !== here.id && (!!failure || (where !== null && where.kind !== 'here' && where.kind !== 'below'))
+                  const offerHere = !!here && thread.folderId !== here.id && (!!failure || (where !== null && where.kind !== 'here' && where.kind !== 'below'))
                   return (
                     <li key={thread.key} data-import-thread={thread.key} data-imported={open ? '' : undefined}>
                       <label className={cn('flex items-start gap-2.5 rounded-md px-2 py-1.5', open ? 'opacity-70' : 'cursor-pointer hover:bg-accent')}>

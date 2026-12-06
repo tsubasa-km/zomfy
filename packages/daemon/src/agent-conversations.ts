@@ -124,7 +124,7 @@ function merged(...lists: AgentConversation[][]): AgentConversation[] {
 /** `_harness/sessions/history`. */
 export async function pastConversations(deps: Deps, p: Params<'_harness/sessions/history'>): Promise<PastConversation[]> {
   const agents = (p.agents ?? ['claude']).filter(isChatAgentId)
-  const cwd = p.workspaceId ? deps.workspaceRoot(p.workspaceId) : null
+  const cwd = p.folderId ? deps.workspaceRoot(p.folderId) : null
   const workspaces = (await deps.workspaces.snapshot()).folders.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
   const sessions = deps.sessions.all()
   const isFolder = folderCheck()
@@ -156,7 +156,7 @@ export async function pastConversations(deps: Deps, p: Params<'_harness/sessions
             lastModified: c.lastModified,
             gitBranch: c.gitBranch,
             cwd: c.cwd,
-            workspaceId: owner?.id ?? null,
+            folderId: owner?.id ?? null,
             ...(c.cwd && !present ? { folderMissing: true } : {}),
             openSessionId: shownBy(sessions, agent, c.conversationId)?.id ?? null
           }
@@ -186,7 +186,7 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
   if (existing) return existing
   const label = chatAgentLabel(agent)
   const source = sourceOf(agent)
-  const named = p.workspaceId ? { id: p.workspaceId, path: workspaceRoot(p.workspaceId) } : null
+  const named = p.folderId ? { id: p.folderId, path: workspaceRoot(p.folderId) } : null
   const conversation = await source.find(conversationId, named?.path ?? null)
   if (!conversation) throw new Error(`${label} has no conversation ${conversationId} on this host`)
   const updates = await source.updates(conversation)
@@ -218,7 +218,7 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
   const resumes = await source.resumesIn(conversation, cwd)
   const elsewhere = recorded && !sameFolder(recorded, cwd) ? recorded : null
   const record = sessions.create({
-    workspaceId: target.id,
+    folderId: target.id,
     cwd,
     title: conversation.title.slice(0, TITLE_CHARS),
     lastActivityAt: conversation.lastModified || Date.now(),
