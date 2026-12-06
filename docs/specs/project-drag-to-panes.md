@@ -1,9 +1,9 @@
 ---
 type: Spec
 title: Drag a project onto a split area to open it there
-description: A project card dragged from the left sidebar onto a pane's edge splits the pane and shows the project's tab set in the new pane (its most recent thread, or the New thread screen with the project picked); dropped on a pane's centre, that pane switches to the project.
+description: "A project card dragged from the left sidebar onto a pane switches that pane to the project, as choosing it in the pane's header menu does; dropped on a pane's edge, a new split opens the project the same way."
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [desktop, sidebar, panes, drag-and-drop]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-30T06:00:00Z" }
 ---
@@ -22,33 +22,39 @@ is a drag source on the sidebar's drag channel (`sidebar-drag.ts`, `kind: 'proje
 thread rows use. A plain click still folds and unfolds the card: the drag starts only past the
 activation distance. The No project card is not a source.
 
-Dropped on a pane of the window, the project goes where a thread row would, with the same zones and
-the same hint (`resolveTabDropTarget`, `tab-drop-geometry.ts`), so what the hint shows is what the
-drop does:
+Dropped on a pane of the window, the project **opens in that pane** ([project panes](project-panes.md)),
+with the zones and hint thread rows use (`resolveTabDropTarget`, `tab-drop-geometry.ts`), so what the hint
+shows is what the drop does (changed at the person's request on 2026-12-07; before, the drop opened one of
+the project's threads as a tab):
 
-| Dropped on | Result |
-|---|---|
-| A pane's edge band (left, right, top, bottom of its body) | A new split on that side shows the project |
-| A pane's centre | That pane shows the project |
-| The pane's tab row | The project's tab is placed there in the row |
+| Dropped on | Result | Hint |
+|---|---|---|
+| A pane's centre, or its tab row | That pane switches to the project | the whole pane |
+| A pane's edge band (left, right, top, bottom of its body) | A new split on that side opens the project | that half |
 
-"Shows the project" means the pane comes to the project's tab set: the project's most recent live
-thread (top-level, not archived, not a side chat, on any host the project is set up on, by last
-activity) comes to the front of that pane, which then works in that thread's workspace. A project
-with no thread gets the New thread screen there, with the project picked (`setStartProject`); the
-host is chosen on that screen as usual ([projects-across-hosts.md](projects-across-hosts.md)).
+"Switches to the project" is exactly what choosing the project in the pane's header menu does
+([project panes](project-panes.md#the-header-row)): the pane's tabs of its old project go into that
+project's memory and leave the pane, the dropped project's remembered tabs come in (its last front tab in
+front), and tabs of other projects stay. With nothing remembered, the pane shows the project with the tabs
+it keeps (an empty pane when it had none), as the header-menu switch does; its `+` and New thread start in
+the project. A new split from an edge opens the project the same way: its remembered tabs, or empty.
 
-Dropped elsewhere in the main area, the project opens as before (`WorkspaceMain`: its main
-checkout). A pop-out window or the floating panel takes no project drop.
+- Dropped on a pane that already opens the project, nothing changes.
+- The project the pane opens is the card's own (its host); the project's other hosts stay its copies.
+- A pane window has no sidebar, so a project card reaches no pane there: released outside the main
+  window, the card opens a window of its own ([open in new window](open-in-new-window.md)), as before.
+- Dropped elsewhere in the main area, the project opens as before (`MainArea`: its main checkout). The
+  floating panel takes no project drop.
 
 # Acceptance checks
 
-- Dragging a project card to a pane's right band shows the right-half hint and, on release, a new
-  right split showing the project's latest thread.
-- Dragging it to a pane's centre shows the whole-pane hint and switches that pane to the project.
-- A project with no threads opens the New thread screen in the new split, the project picked.
+- Dragging a project card to a pane's right band shows the right-half hint and, on release, a new right
+  split opening the project, with the tabs it remembers.
+- Dragging it to a pane's centre or tab row shows the whole-pane hint; on release the pane's header shows
+  the project, its old project's tabs are gone into that project's memory, other projects' tabs stay.
+- Dropping a pane's own project changes nothing.
 - Clicking a project header still folds it.
-- Unit tests cover which thread a project opens.
+- Unit tests cover the switch, the split and the pane's own project.
 
 # Out of scope
 
