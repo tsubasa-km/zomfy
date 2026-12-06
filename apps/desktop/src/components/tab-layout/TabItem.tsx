@@ -130,7 +130,7 @@ ${place}` : title}
         onPointerDown={(e) => {
           if (renaming !== null) return
           tabDrag.begin(e, {
-            payload: () => ({ workspaceId: folderId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
+            payload: () => ({ layoutKey: folderId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
             preview: <DragChip fill icon={dot ? <AgentStateDot state={dot} size="sm" /> : <TabKindIcon tab={tab} />} label={title} />,
             previewMatchesSource: true,
             activationDistance: TAB_DRAG_ACTIVATION_DISTANCE_PX,

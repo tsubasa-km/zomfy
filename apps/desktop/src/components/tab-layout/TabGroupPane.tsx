@@ -167,7 +167,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // A drawer's tab is in no group, so like a file it splits from every edge (docs/specs/drawer-tabs.md).
   const asDropped = (drag: DraggedTab): DraggedTab => (drag.fromDrawer ? { ...drag, groupId: '' } : drag)
   const dropRef = tabDrag.useDropTarget({
-    accepts: (drag) => layoutKeyOf(drag.workspaceId) === layoutKeyOf(layoutKey),
+    accepts: (drag) => layoutKeyOf(drag.layoutKey) === layoutKeyOf(layoutKey),
     over: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
@@ -188,7 +188,7 @@ export const TabGroupPane = memo(function TabGroupPane({
 
   // Files from the explorer open here, or in a new split from the pane's edge. As a drag they come
   // from no tab, so every edge splits and the body adds them to this pane.
-  const asTab = (drag: DraggedPaths): DraggedTab => ({ workspaceId: drag.folderId, tabId: '', groupId: '', kind: 'editor' })
+  const asTab = (drag: DraggedPaths): DraggedTab => ({ layoutKey: drag.folderId, tabId: '', groupId: '', kind: 'editor' })
   const fileDropRef = filePathDrag.useDropTarget({
     accepts: (drag) => (drag.files?.length ?? 0) > 0 && layoutKeyOf(drag.folderId) === layoutKeyOf(layoutKey),
     over: (drag, { point, element }) => {
@@ -215,7 +215,7 @@ export const TabGroupPane = memo(function TabGroupPane({
     item.kind === 'project' && !item.sessionId && holdsProjectPanes(layoutKeyOf(layoutKey))
       ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
       : null
-  const chatAsTab = (folder: string): DraggedTab => ({ workspaceId: folder, tabId: '', groupId: '', kind: 'chat' })
+  const chatAsTab = (folder: string): DraggedTab => ({ layoutKey: folder, tabId: '', groupId: '', kind: 'chat' })
   const droppedAsTab = (item: DragItem): DraggedTab => {
     const chat = droppedChat(item)
     return chatAsTab(chat ? placeOfThread(chat).folderId : layoutKey)

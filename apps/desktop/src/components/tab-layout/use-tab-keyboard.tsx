@@ -59,7 +59,7 @@ export function useTabKeyboard({
       if (!root) return false
       const focused = document.activeElement
       if (focused && root.contains(focused)) return true
-      const owner = focused?.closest('[data-workspace-tabs]')
+      const owner = focused?.closest('[data-pane-area]')
       return !owner && !isFloating(layoutKey)
     }
     const focusedGroupTabs = () => {

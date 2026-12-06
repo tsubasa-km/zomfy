@@ -321,16 +321,8 @@
     "entries": []
   },
   "TP3-retired-workspace-names": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/i18n/ja/chat.ts: workspace",
-      "apps/desktop/src/i18n/ja/devices.ts: Workspaces",
-      "apps/desktop/src/i18n/ja/pages.ts: Workspace",
-      "apps/desktop/src/i18n/ja/pages.ts: Workspaces",
-      "apps/desktop/src/i18n/ja/shell.ts: Workspace",
-      "apps/desktop/src/i18n/ja/shell.ts: Workspaces",
-      "apps/desktop/src/lib/layout-key.ts: workspaceId"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "TP1-thread-place-only-in-threads": {
     "severity": "error",

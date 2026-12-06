@@ -505,7 +505,7 @@ export const SOURCE_RULES: SourceRule[] = [
   },
   {
     name: 'TP3-retired-workspace-names',
-    severity: 'warn',
+    severity: 'error',
     comment:
       "TP3: the folder record is called Folder now (docs/refactor/plan/workspace-rename.md); don't add a " +
       'name the rename table retires (Workspace, workspaceId, allWorkspaces, ... as the folder record) or ' +

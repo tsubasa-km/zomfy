@@ -33,7 +33,7 @@ export function SurfaceList({
   useEffect(() => {
     if (focus === 'never') return
     const active = document.activeElement
-    const scope = root.current?.closest('[data-workspace-tabs]')
+    const scope = root.current?.closest('[data-pane-area]')
     const typing = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable)
     if (!active || active === document.body || (scope?.contains(active) && !typing)) root.current?.focus({ preventScroll: true })
   }, [focus])

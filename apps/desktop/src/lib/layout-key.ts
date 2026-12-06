@@ -25,7 +25,7 @@ export const layoutSplits = (key: string): boolean => holdsProjectPanes(key)
  * The layout key a tab layout's caller names, given a layout key (it comes back) or a folder (the layout its
  * tabs live in: this window's, or the floating panel's for its folder).
  */
-export function layoutKeyOf(workspaceId: string): string {
+export function layoutKeyOf(keyOrFolder: string): string {
   if (WINDOW_ID) return WINDOW_ID
-  return workspaceId === WINDOW_TABS || inWindowTabs(workspaceId) ? WINDOW_TABS : workspaceId
+  return keyOrFolder === WINDOW_TABS || inWindowTabs(keyOrFolder) ? WINDOW_TABS : keyOrFolder
 }
