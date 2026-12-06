@@ -12,7 +12,7 @@ import { t } from '@/i18n/i18n'
 export function WindowEmptyPane() {
   const surfaces: Surface[] = [
     { id: 'thread', key: 'N', label: t('New thread'), icon: <SquarePen className="size-4" />, open: () => openStartTab() },
-    { id: 'workspace', key: 'W', label: t('New workspace…'), icon: <FolderGit2 className="size-4" />, open: () => openNewWorkspaceDialog() },
+    { id: 'workspace', key: 'W', label: t('New worktree…'), icon: <FolderGit2 className="size-4" />, open: () => openNewWorkspaceDialog() },
     { id: 'add-project', key: 'A', label: t('Add a project'), icon: <FolderPlus className="size-4" />, open: () => openAddProjectDialog({ hostId: defaultHostId() }) },
     {
       id: 'clone',

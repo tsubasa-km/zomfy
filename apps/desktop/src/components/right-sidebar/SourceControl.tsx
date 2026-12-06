@@ -67,7 +67,7 @@ export function SourceControl({ workspaceId }: { workspaceId: string }) {
   const [chosen, setChosen] = useState(() => chosenRepos.get(workspaceId) ?? '')
   const repo = repositories === null || repositories.some((r) => r.path === chosen) ? chosen : (repositories[0]?.path ?? '')
   if (repositories?.length === 0) {
-    return <p className="px-3 py-4 text-xs text-muted-foreground">{t('This workspace is not a git repository.')}</p>
+    return <p className="px-3 py-4 text-xs text-muted-foreground">{t('This folder is not a git repository.')}</p>
   }
   const choose = (path: string) => {
     chosenRepos.set(workspaceId, path)
@@ -302,7 +302,7 @@ function RepositoryChanges({ workspaceId, repo }: { workspaceId: string; repo: s
   const loadBaseRefs = useCallback(() => harnessRequest(HARNESS_METHODS.gitBaseRefs, { folderId: workspaceId, repo }), [workspaceId, repo])
 
   if (status && !status.isRepo) {
-    return <p className="px-3 py-4 text-xs text-muted-foreground">{t('This workspace is not a git repository.')}</p>
+    return <p className="px-3 py-4 text-xs text-muted-foreground">{t('This folder is not a git repository.')}</p>
   }
 
   const notices = [

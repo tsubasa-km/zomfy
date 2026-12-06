@@ -338,7 +338,7 @@ function WorkItemRow({ item, onOpen, onStart }: { item: HostedWorkItem; onOpen: 
             e.stopPropagation()
             onStart()
           }}
-          title={item.kind === 'issue' ? t('Start workspace from issue') : t('Start workspace from {kind}', { kind: item.provider === 'gitlab' ? 'MR' : 'PR' })}
+          title={item.kind === 'issue' ? t('Start worktree from issue') : t('Start worktree from {kind}', { kind: item.provider === 'gitlab' ? 'MR' : 'PR' })}
           data-work-item-start
         >
           {t('Start')}

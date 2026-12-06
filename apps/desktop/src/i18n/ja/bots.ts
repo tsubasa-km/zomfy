@@ -179,6 +179,6 @@ export const BOTS: Record<string, string> = {
   Untitled: '無題',
   Master: 'マスター',
   'Manager across projects': 'プロジェクト横断のマネージャー',
-  'Sees and drives the chats, workspaces and worktrees of every project, as the Manager chat does.':
+  'Sees and drives the chats, folders and worktrees of every project, as the Manager chat does.':
     'Manager チャットと同じように、すべてのプロジェクトのチャット・フォルダー・ワークツリーを見て動かします。'
 }

@@ -115,11 +115,11 @@ export function ProjectPanel({ workspaceId }: { workspaceId: string }) {
         <Row label={t('Path')} value={project.path} mono />
         <Row label={t('Host')} value={hosts[project.hostId]?.label ?? project.hostId} />
         {otherHosts.length > 0 && <Row label={t('Also on')} value={otherHosts.join(', ')} />}
-        <Row label={t('Workspaces')} value={String(projectWorkspaces.length)} />
+        <Row label={t('Folders')} value={String(projectWorkspaces.length)} />
         <Row label={t('Threads')} value={String(threads)} />
       </Section>
 
-      <Section title={t('This workspace')}>
+      <Section title={t('This folder')}>
         <Row label={t('Name')} value={workspaceLabel(workspace)} />
         <Row label={t('Kind')} value={workspace.isPrimary ? t('Main checkout') : t('Worktree')} />
         {isGit && <Row label={t('Branch')} value={workspace.branch ?? t('Detached HEAD')} mono={!!workspace.branch} muted={!workspace.branch} />}

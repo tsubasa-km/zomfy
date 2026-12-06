@@ -20,13 +20,13 @@ function describeSchedule(rrule: string): string {
 export function triggerLabel(trigger: AutomationTrigger, names: Map<string, string>): string {
   if (trigger.kind === 'schedule') return describeSchedule(trigger.rrule)
   if (trigger.kind === 'workspace-created') {
-    return t('When a workspace is created in {project}', {
+    return t('When a worktree is created in {project}', {
       project: trigger.projectId ? (names.get(trigger.projectId) ?? t('a removed project')) : t('any project')
     })
   }
   if (trigger.kind !== 'agent-finished') return sourceTriggerLabel(trigger)
-  return t('When an agent finishes in {workspace}', {
-    workspace: trigger.folderId ? (names.get(trigger.folderId) ?? t('a removed workspace')) : t('any workspace')
+  return t('When an agent finishes in {folder}', {
+    folder: trigger.folderId ? (names.get(trigger.folderId) ?? t('a removed folder')) : t('any folder')
   })
 }
 

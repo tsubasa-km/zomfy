@@ -55,7 +55,7 @@ export function BundledSkillsSettings({ project }: { project: HostedProject }) {
                   </Label>
                   {agent.blocked > 0 && (
                     <p className="text-[11px] text-muted-foreground">
-                      {t('{n} workspaces already have a folder of their own by this name; it is left alone.', { n: agent.blocked })}
+                      {t('{n} worktrees already have a folder of their own by this name; it is left alone.', { n: agent.blocked })}
                     </p>
                   )}
                 </div>
@@ -87,7 +87,7 @@ export function BundledSkillsSettings({ project }: { project: HostedProject }) {
               </Button>
             </div>
           )}
-          <p className="text-[11px] text-muted-foreground">{t('Applies right away to every workspace of the project, new ones included.')}</p>
+          <p className="text-[11px] text-muted-foreground">{t('Applies right away to every worktree of the project, new ones included.')}</p>
         </div>
       ))}
       {error && <p className="text-xs break-words text-destructive">{error}</p>}

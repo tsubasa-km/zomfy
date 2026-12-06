@@ -198,7 +198,7 @@ export const MENTION_ICON_SVG: Record<ChatMentionKind, string> = {
 }
 
 export const MENTION_TITLE: Record<ChatMentionKind, string> = {
-  file: t('File in this workspace'),
+  file: t('File in this folder'),
   terminal: t('Terminal snapshot'),
   chat: t('Thread transcript snapshot'),
   mcp: t('MCP server'),

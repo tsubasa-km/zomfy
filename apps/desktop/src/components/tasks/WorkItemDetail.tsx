@@ -51,8 +51,8 @@ export function WorkItemDetail({
         </Button>
         <Button size="xs" onClick={() => onStart(full ?? item)} data-work-item-start>
           {item.kind === 'issue'
-            ? t('Start workspace from issue')
-            : t('Start workspace from {kind}', { kind: item.provider === 'gitlab' ? 'MR' : 'PR' })}
+            ? t('Start worktree from issue')
+            : t('Start worktree from {kind}', { kind: item.provider === 'gitlab' ? 'MR' : 'PR' })}
         </Button>
       </div>
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-auto px-5 py-4">

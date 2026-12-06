@@ -156,7 +156,7 @@ export function WorkspaceCard({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={t('Workspace actions for {name}', { name: title })}
+                aria-label={t('Folder actions for {name}', { name: title })}
                 className={cn(
                   'flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground',
                   menuOpen ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100'

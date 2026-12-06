@@ -101,7 +101,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     chapter: t('Layout'),
     title: t('Side chat'),
-    body: t('Ask a quick question about the workspace without adding to the main thread. It sees the main thread’s last few messages and leaves that conversation untouched.'),
+    body: t('Ask a quick question about the work in the folder without adding to the main thread. It sees the main thread’s last few messages and leaves that conversation untouched.'),
     target: '[data-drawer="open"] [data-drawer-panel="panel:side-chat"]',
     optional: true,
     action: { prompt: t('Click it to open the side chat panel.'), on: 'click' }
@@ -131,7 +131,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     chapter: t('Layout'),
     title: t('Commands and shortcuts'),
-    body: t('The command palette lists every action with its shortcut. {mod}+P finds a file, and {switch} switches workspace.', {
+    body: t('The command palette lists every action with its shortcut. {mod}+P finds a file, and {switch} switches folder.', {
       mod: MOD,
       switch: IS_MAC ? '⌘+J' : 'Ctrl+Shift+J'
     }),

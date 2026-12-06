@@ -97,7 +97,7 @@ export function AgentLaunchDialog({ workspaceId }: { workspaceId: string }) {
               rows={6}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder={t('Ask the agent to investigate this workspace')}
+              placeholder={t('Ask the agent to investigate this folder')}
             />
           </div>
         </div>

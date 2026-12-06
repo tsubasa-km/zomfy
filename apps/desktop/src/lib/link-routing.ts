@@ -99,7 +99,7 @@ async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, works
  */
 function openOutsideWorkspace(path: string, workspaceId: string | null): void {
   const cannot = (): void => {
-    toast.info(t('{path} is outside the workspace, so it cannot be opened here.', { path }))
+    toast.info(t('{path} is outside the folder, so it cannot be opened here.', { path }))
   }
   if (!isTauri() || !isAbsolutePath(path)) return cannot()
   const workspace = workspaceId ? findWorkspace(workspaceId) : null

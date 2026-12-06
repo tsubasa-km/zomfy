@@ -15,7 +15,7 @@ export const fieldLabel = 'text-xs font-medium text-muted-foreground'
 export function ParentWorkspaceField({ value, onChange, siblings }: { value: string; onChange: (id: string) => void; siblings: Folder[] }) {
   return (
     <div className="space-y-1.5">
-      <Label className={fieldLabel}>{t('Parent workspace')}</Label>
+      <Label className={fieldLabel}>{t('Parent worktree')}</Label>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger className="w-full" data-parent-select>
           <SelectValue />

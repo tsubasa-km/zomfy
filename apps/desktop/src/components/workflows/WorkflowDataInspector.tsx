@@ -36,7 +36,7 @@ export function WorkflowDataPanel({
           onChange={(e) => onChange({ path: e.target.value })}
           className="h-8 font-mono text-xs"
         />
-        <p className="text-[11px] text-muted-foreground">{t("A file or folder: absolute, or relative to the step's workspace.")}</p>
+        <p className="text-[11px] text-muted-foreground">{t("A file or folder: absolute, or relative to the step's folder.")}</p>
       </div>
       <div className="flex items-start justify-between gap-3" data-workflow-data-local-only>
         <div className="space-y-0.5">
