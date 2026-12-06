@@ -9,7 +9,7 @@ import { getThread, placeOfThread, projectOfThread, type ThreadRecord } from '@/
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
 import { getProjectCatalog } from '@/stores/project-catalog-store'
-import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
+import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Workspace } from '@zomfy/protocol'
 import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/stores/tab-layout-store'
@@ -163,6 +163,5 @@ export function paneToolsFolder(groupId: string): string | null {
 export function focusedPaneToolsFolder(): string | null {
   const floating = floatingWorkspaceId()
   if (floating && getState().floating.open && document.activeElement?.closest('[data-floating-workspace]')) return floating
-  if (WINDOW_ROLE === 'workspace') return getState().activeWorkspaceId
   return paneToolsFolder(layoutFor(THIS_WINDOW).focusedGroupId)
 }

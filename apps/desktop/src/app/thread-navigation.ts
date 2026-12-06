@@ -4,17 +4,13 @@
 // session-store's layout code reads no thread (docs/refactor/to-be/design.md section 5).
 
 import {
-  focusPoppedOutWindow,
   focusTab,
   getState,
   handOffSessionPick,
   handsOffSessionPicks,
   inWindowTabs,
-  openPaneColumn,
   openStartTab,
-  placePaneBeside,
   selectTab,
-  setActiveWorkspace,
   setDashboardOpen,
   setRightSidebar,
 } from '@/session-store'
@@ -32,10 +28,9 @@ import {
   showChat,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
-import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
+import { WINDOW_ID } from '@/lib/window-role'
 import { focusWindowHolding } from '@/lib/pane-window'
 import { openThreadPane } from './pane-projects'
-import type { PaneSide } from '@/lib/pane-tree'
 
 /** The workspace a tab of the window belongs to, for the kinds of tab the window knows. */
 function workspaceOfKnownTab(tabId: string): string | null {
@@ -67,8 +62,7 @@ function focusThreadTab(workspaceId: string, sessionId: string): void {
  * the "New thread" tab, set to start the chat there.
  */
 export function selectWorkspace(workspaceId: string): void {
-  if (focusPoppedOutWindow(workspaceId)) return
-  if (!inWindowTabs(workspaceId)) return setActiveWorkspace(workspaceId)
+  if (!inWindowTabs(workspaceId)) return
   const layout = layoutFor(WINDOW_TABS)
   const open = Object.values(layout.groups).flatMap((g) => g.tabOrder)
   const last = getState().activeSessionByWorkspace[workspaceId]
@@ -83,18 +77,6 @@ export function selectWorkspace(workspaceId: string): void {
     return focusThreadTab(workspaceId, chat.id)
   }
   openStartTab(workspaceId)
-}
-
-/** Shows `workspaceId` in a pane of its own at the right end, or focuses its pane; the main window brings it to the front. */
-export function openInColumn(workspaceId: string): void {
-  if (getState().poppedOut.includes(workspaceId) || WINDOW_ROLE === 'main') return selectWorkspace(workspaceId)
-  openPaneColumn(workspaceId)
-}
-
-/** Puts `workspaceId` on `side` of the pane showing `target`; the main window brings it to the front. */
-export function placePane(workspaceId: string, target: string, side: PaneSide): void {
-  if (getState().poppedOut.includes(workspaceId) || workspaceId === target || WINDOW_ROLE === 'main') return selectWorkspace(workspaceId)
-  if (!placePaneBeside(workspaceId, target, side)) selectWorkspace(workspaceId)
 }
 
 /**
