@@ -103,18 +103,18 @@ const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
       { id: 'p1', name: 'app', path: 'C:/src/app', kind: 'git' },
       { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
     ],
-    workspaces: [
+    folders: [
       workspace('w1', 'p1', 'app'),
       workspace('w2', 'p1', 'app-feature', { isPrimary: false }),
       workspace('w3', 'p2', 'docs'),
       workspace('wf', null, 'quick', { scratch: true })
     ].filter((w) => workspaces.includes(w.id)),
-    floatingWorkspaceId: 'wf'
+    floatingFolderId: 'wf'
   }) as HarnessState
 
 const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
-  workspaceId,
+  folderId: workspaceId,
   cwd: `C:/src/${workspaceId}`,
   title: `Thread ${id}`,
   status: 'idle',
@@ -197,7 +197,7 @@ function storeState() {
   const s = ss.getState()
   return {
     hosts: Object.fromEntries(
-      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.workspaces.map((w) => w.id) ?? null }])
+      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.folders.map((w) => w.id) ?? null }])
     ),
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
@@ -241,7 +241,7 @@ function selectors() {
     mostPressing: mostPressing(tree)?.chat.id ?? null,
     phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
+    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.folderId === w))])),
     frontTab: {
       bySessionStore: s.frontTabByKey,
       byTabLayout: Object.fromEntries(
@@ -300,7 +300,7 @@ describe('desktop store replay', () => {
     at(1_000)
     change('s2', { status: 'idle', turnStartedAt: null, yourTurnSince: now, lastActivityAt: now })
     change('s1', { status: 'needs-you' })
-    change('s3', { workspaceId: 'w1', cwd: 'C:/src/w1' })
+    change('s3', { folderId: 'w1', cwd: 'C:/src/w1' })
     put(sessionInfo('s6', 'w3', { status: 'error', title: 'Broken build' }))
     broadcastSessions()
     await settle()

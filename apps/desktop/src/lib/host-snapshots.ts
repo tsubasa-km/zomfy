@@ -6,9 +6,11 @@ import { WINDOW_ROLE } from './window-role'
 // tabs and threads it had when it closed, while the hosts are still connecting, and a WSL or SSH
 // host out of reach keeps showing what it had, instead of the screen building up as hosts answer.
 
-const KEY = 'zomfy.host-snapshots.v1'
-// v2: lists from before threads stated their project (C1) are not restored; a host sends its list again on connect.
-const SESSIONS_KEY = 'zomfy.session-snapshots.v2'
+// v2: host states from before the folder record was renamed (R1a) are not restored; a host sends its state again on connect.
+const KEY = 'zomfy.host-snapshots.v2'
+// v3: lists from before threads stated their project (C1) or named their folder folderId (R1b) are not restored;
+// a host sends its list again on connect.
+const SESSIONS_KEY = 'zomfy.session-snapshots.v3'
 
 function read<T>(key: string): Record<HostId, T> {
   try {

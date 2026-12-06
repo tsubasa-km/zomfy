@@ -19,7 +19,7 @@ const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
     createdAt: ++clock,
     turnStartedAt: null,
     hostId: 'local',
-    workspaceId: 'w',
+    folderId: 'w',
     items: [],
     loaded: true,
     ...extra

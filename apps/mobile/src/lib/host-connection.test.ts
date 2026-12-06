@@ -14,15 +14,15 @@ const TAILNET = 'http://100.64.0.2:7802'
 const harness: HarnessState = {
   host: { id: 'local', label: 'Desk', platform: 'win32' },
   projects: [],
-  workspaces: [],
-  floatingWorkspaceId: 'float', projectGroups: []
+  folders: [],
+  floatingFolderId: 'float', projectGroups: []
 }
 const session = (id: string, status: SessionInfo['status'] = 'idle'): SessionInfo => ({
   id,
   projectId: null,
   agent: 'claude',
   options: { model: null, permissionMode: 'default', effort: null },
-  workspaceId: 'w1',
+  folderId: 'w1',
   cwd: '/repo',
   title: id,
   status,
@@ -121,10 +121,10 @@ describe('host connection', () => {
     connection.start()
     await until(() => connection.state.get().status === 'connected')
     g.notify('_harness/sessions/changed', [session('s1', 'working'), session('s2')])
-    g.notify('_harness/state/changed', { ...harness, floatingWorkspaceId: 'f2' })
+    g.notify('_harness/state/changed', { ...harness, floatingFolderId: 'f2' })
     await until(() => connection.state.get().sessions.length === 2)
     expect(connection.state.get().sessions[0]!.status).toBe('working')
-    expect(connection.state.get().harness?.floatingWorkspaceId).toBe('f2')
+    expect(connection.state.get().harness?.floatingFolderId).toBe('f2')
     connection.stop()
   })
 

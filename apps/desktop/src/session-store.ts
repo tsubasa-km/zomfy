@@ -4,7 +4,7 @@ import type {
   Project,
   ShellOption,
   TerminalInfo,
-  Workspace
+  Folder
 } from '@zomfy/protocol'
 import { WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -16,7 +16,7 @@ import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
-export type HostedWorkspace = Workspace & { hostId: HostId }
+export type HostedWorkspace = Folder & { hostId: HostId }
 
 /**
  * What is known about a remote host's daemon while this window cannot use it. Loss of contact is
@@ -285,7 +285,7 @@ export function updateHarnessState(hostId: HostId, harness: HarnessState): void 
   const label = harness.host.id === hostId ? harness.host.label : hostLabel(hostId)
   const hosts = { ...state.hosts, [hostId]: { ...state.hosts[hostId]!, label, harness } }
   saveHostSnapshot(hostId, harness)
-  const known = new Set(Object.values(hosts).flatMap((h) => h.harness?.workspaces.map((w) => w.id) ?? []))
+  const known = new Set(Object.values(hosts).flatMap((h) => h.harness?.folders.map((w) => w.id) ?? []))
   // Until every host has listed its workspaces, an unknown one may belong to a host still connecting
   // (a WSL workspace at startup); once all have, it was deleted.
   const allListed = Object.values(hosts).every((h) => h.harness || h.connection.kind === 'offline')
@@ -309,7 +309,7 @@ export function findWorkspace(workspaceId: string): HostedWorkspace | null {
 }
 
 export function floatingWorkspaceId(s: StoreState = state): string | null {
-  return s.hosts[LOCAL_HOST]?.harness?.floatingWorkspaceId ?? null
+  return s.hosts[LOCAL_HOST]?.harness?.floatingFolderId ?? null
 }
 
 export function isFloating(workspaceId: string): boolean {

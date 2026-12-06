@@ -77,7 +77,7 @@ beforeAll(async () => {
   await git(path, ['add', 'a.txt'])
   await git(path, ['commit', '-m', 'one'])
   const project = await workspaces.addProject(path)
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
 
@@ -98,7 +98,7 @@ afterAll(async () => {
 })
 
 test('the prompt reply reaches the client after the turn’s last chunk, however slow the disk', async () => {
-  const { id } = (await client.agent.request(HARNESS_METHODS.sessionCreate, { workspaceId: primary, agent: 'goose', permissionMode: 'default' })) as SessionInfo
+  const { id } = (await client.agent.request(HARNESS_METHODS.sessionCreate, { folderId: primary, agent: 'goose', permissionMode: 'default' })) as SessionInfo
   // How long the agent's process takes to start is not what this checks.
   while (sessions.get(id)?.agentState?.phase !== 'ready') await Bun.sleep(10)
   sessions.slow = true

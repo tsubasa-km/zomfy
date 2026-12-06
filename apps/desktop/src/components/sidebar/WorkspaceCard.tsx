@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { GitBranch, MoreHorizontal, Pin } from 'lucide-react'
-import type { Workspace } from '@zomfy/protocol'
+import type { Folder } from '@zomfy/protocol'
 import { useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
@@ -62,7 +62,7 @@ export function WorkspaceCard({
   onNewChild,
   hostBadge
 }: {
-  workspace: Workspace
+  workspace: Folder
   hostId: HostId
   /** The host's short name when the card sits in a project merged across hosts. */
   hostBadge?: string

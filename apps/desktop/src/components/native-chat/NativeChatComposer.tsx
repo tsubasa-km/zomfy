@@ -64,7 +64,7 @@ type ComposerProps = {
 /** How long a host may take to (re)connect before the composer says it is waiting for it. */
 const OFFLINE_NOTICE_DELAY_MS = 1500
 
-const COMPOSER_SESSION_FIELDS = ['id', 'workspaceId', 'hostId', 'status', 'agent', 'agentState', 'options', 'promptSuggestion', 'sideOf', 'role', 'localOnly'] as const
+const COMPOSER_SESSION_FIELDS = ['id', 'folderId', 'hostId', 'status', 'agent', 'agentState', 'options', 'promptSuggestion', 'sideOf', 'role', 'localOnly'] as const
 
 export const NativeChatComposer = memo(
   Composer,

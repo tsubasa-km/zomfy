@@ -106,26 +106,26 @@ const localHarness = {
     { id: 'p1', name: 'app', path: 'C:/src/app', kind: 'git' },
     { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
   ],
-  workspaces: [
+  folders: [
     workspace('w1', 'p1', 'C:/src/app'),
     workspace('w2', 'p1', 'C:/src/app-feature', { isPrimary: false, branch: 'me/feature' }),
     workspace('w3', 'p2', 'C:/src/docs'),
     workspace('wq', null, 'C:/tmp/quick', { scratch: true })
   ],
-  floatingWorkspaceId: null
+  floatingFolderId: null
 } as unknown as HarnessState
 const wslHarness = {
   host: { id: WSL, label: 'Ubuntu', platform: 'linux' },
   projects: [{ id: 'p9', name: 'app', path: '/home/me/app', kind: 'git' }],
-  workspaces: [workspace('w9', 'p9', '/home/me/app')],
-  floatingWorkspaceId: null
+  folders: [workspace('w9', 'p9', '/home/me/app')],
+  floatingFolderId: null
 } as unknown as HarnessState
 
 // The daemon states each thread's project: its folder's (docs/refactor/plan/thread-place.md, C1).
 const FOLDER_PROJECT: Record<string, string | null> = { w1: 'p1', w2: 'p1', w3: 'p2', wq: null, w9: 'p9' }
 const session = (id: string, workspaceId: string, title: string): SessionInfo => ({
   id,
-  workspaceId,
+  folderId: workspaceId,
   projectId: FOLDER_PROJECT[workspaceId] ?? null,
   cwd: `C:/src/${workspaceId}`,
   title,

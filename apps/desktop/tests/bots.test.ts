@@ -28,7 +28,7 @@ function bot(handle: string, extra: Partial<Bot> = {}): Bot {
 }
 
 function chat(id: string, extra: Partial<ThreadRecord>): ThreadRecord {
-  return { id, hostId: 'local', workspaceId: 'w', title: id, status: 'idle', createdAt: 1, items: [], loaded: true, ...extra } as ThreadRecord
+  return { id, hostId: 'local', folderId: 'w', title: id, status: 'idle', createdAt: 1, items: [], loaded: true, ...extra } as ThreadRecord
 }
 
 describe('the bots store', () => {

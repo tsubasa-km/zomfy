@@ -10,7 +10,7 @@ import {
   type LeftoverFolder,
   type Project,
   type TerminalInfo,
-  type Workspace,
+  type Folder,
   type WorktreeCleanupPolicy
 } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
@@ -30,7 +30,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface CleanupSession {
   id: string
-  workspaceId: string | null
+  folderId: string | null
   status: string
   createdAt: number
   lastActivityAt?: number
@@ -101,14 +101,14 @@ export class WorktreeCleanup {
     if (project.kind !== 'git') return { mergeTarget: null, candidates: [], leftovers: [] }
     const [base, target] = await Promise.all([this.deps.workspaces.baseRefOf(project), this.deps.workspaces.mergeTargetOf(project)])
     const own = this.worktreesOf(project.id)
-    const sizes = new Map((await this.deps.sizes.get(own)).map((s) => [s.workspaceId, s]))
+    const sizes = new Map((await this.deps.sizes.get(own)).map((s) => [s.folderId, s]))
     const candidates: CleanupCandidate[] = []
     for (const workspace of own) {
       const [summary, inspection] = workspace.layout
         ? await inspectLayout(project, workspace.layout).then((i) => [i, i] as const, () => [null, null] as const)
         : await Promise.all([workspaceSummary(workspace, base, target).catch(() => null), inspectWorkspace(workspace, target).catch(() => null)])
       candidates.push({
-        workspaceId: workspace.id,
+        folderId: workspace.id,
         merged: summary?.merged ?? false,
         modifiedFiles: inspection?.modifiedFiles ?? 0,
         untrackedFiles: inspection?.untrackedFiles ?? 0,
@@ -170,7 +170,7 @@ export class WorktreeCleanup {
     const known = new Set<string>()
     for (const project of snapshot.projects.filter((p) => p.kind === 'git' && existsSync(p.path))) {
       const policy = { ...host, ...project.cleanup }
-      const primary = snapshot.workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+      const primary = snapshot.folders.find((w) => w.projectId === project.id && w.isPrimary)
       const [base, target] = await Promise.all([this.deps.workspaces.baseRefOf(project), this.deps.workspaces.mergeTargetOf(project)])
       for (const workspace of this.worktreesOf(project.id)) {
         known.add(workspace.id)
@@ -211,19 +211,19 @@ export class WorktreeCleanup {
   }
 
   /** Checks again right before deleting: anything uncommitted, untracked or unpushed keeps it. */
-  private async deleteMerged(project: Project, workspace: Workspace, primary: Workspace, target: string): Promise<boolean> {
+  private async deleteMerged(project: Project, workspace: Folder, primary: Folder, target: string): Promise<boolean> {
     const inspection = workspace.layout ? await inspectLayout(project, workspace.layout) : await inspectWorkspace(workspace, target)
     if (inspection.modifiedFiles || inspection.untrackedFiles || inspection.unpushedCommits !== 0) return false
     const before = (await this.deps.sizes.get([workspace])).at(0)?.total.ownBytes ?? 0
     const label = workspace.branch ?? workspace.name
-    for (const session of this.deps.sessions().filter((s) => s.workspaceId === workspace.id)) {
+    for (const session of this.deps.sessions().filter((s) => s.folderId === workspace.id)) {
       await this.deps.moveChat(session.id, primary.id, `Zomfy removed the merged worktree ${label}; this chat moved to the main checkout`)
     }
     // A chat that could not move keeps the worktree.
-    if (this.deps.sessions().some((s) => s.workspaceId === workspace.id)) return false
+    if (this.deps.sessions().some((s) => s.folderId === workspace.id)) return false
     this.deps.closeTerminals(workspace.id)
     await this.deps.runArchiveHook(project, workspace.path)
-    await this.deps.workspaces.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true })
+    await this.deps.workspaces.removeWorkspace({ folderId: workspace.id, deleteBranch: true })
     this.deps.sizes.forget(workspace.id)
     log(`worktree cleanup deleted merged ${workspace.path} (${before} bytes of its own)`)
     return true
@@ -231,7 +231,7 @@ export class WorktreeCleanup {
 
   // ── Facts about a worktree ──
 
-  private worktreesOf(projectId: string): Workspace[] {
+  private worktreesOf(projectId: string): Folder[] {
     return this.deps.workspaces
       .projectWorkspaces()
       .filter(({ workspace, project }) => project.id === projectId && !workspace.isPrimary && !workspace.scratch)
@@ -239,21 +239,21 @@ export class WorktreeCleanup {
   }
 
   /** The latest turn, terminal or creation in it. */
-  lastActivity(workspace: Workspace): number {
+  lastActivity(workspace: Folder): number {
     let latest = workspace.createdAt
-    for (const s of this.deps.sessions()) if (s.workspaceId === workspace.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
+    for (const s of this.deps.sessions()) if (s.folderId === workspace.id) latest = Math.max(latest, s.lastActivityAt ?? s.createdAt)
     for (const t of this.deps.terminals()) if (t.workspaceId === workspace.id) latest = Math.max(latest, t.startedAt ?? t.createdAt, t.exitCode === null ? this.now() : 0)
     return latest
   }
 
-  busy(workspace: Workspace): 'turn' | 'terminal' | null {
-    if (this.deps.sessions().some((s) => s.workspaceId === workspace.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
+  busy(workspace: Folder): 'turn' | 'terminal' | null {
+    if (this.deps.sessions().some((s) => s.folderId === workspace.id && (s.status === 'working' || s.status === 'needs-you'))) return 'turn'
     if (this.deps.terminals().some((t) => t.workspaceId === workspace.id && t.exitCode === null)) return 'terminal'
     return null
   }
 
-  private splitRunning(workspace: Workspace): boolean {
-    return this.deps.sessions().some((s) => s.workspaceId === workspace.id && this.deps.splitBusy(s.id) !== null)
+  private splitRunning(workspace: Folder): boolean {
+    return this.deps.sessions().some((s) => s.folderId === workspace.id && this.deps.splitBusy(s.id) !== null)
   }
 
   /** Folders under the project's worktree root that are no workspace and no git worktree. */
@@ -267,7 +267,7 @@ export class WorktreeCleanup {
     for (const name of names) {
       const path = join(root, name)
       if (!(await stat(path).then((s) => s.isDirectory(), () => false))) continue
-      if (snapshot.workspaces.some((w) => samePath(w.path, path) || (w.layout && samePath(w.layout.root, path))) || worktrees.some((w) => samePath(w, path))) continue
+      if (snapshot.folders.some((w) => samePath(w.path, path) || (w.layout && samePath(w.layout.root, path))) || worktrees.some((w) => samePath(w, path))) continue
       // A folder with a .git of its own is a checkout somebody may still use: never offered.
       if (existsSync(join(path, '.git'))) continue
       out.push({ path, size: measure ? (await measureTree(path).catch(() => null))?.total ?? null : null })

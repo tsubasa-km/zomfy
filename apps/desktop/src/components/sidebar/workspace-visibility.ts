@@ -1,4 +1,4 @@
-import type { Project, Workspace } from '@zomfy/protocol'
+import type { Project, Folder } from '@zomfy/protocol'
 
 // How projects and workspaces are named and ordered wherever they are listed.
 
@@ -17,7 +17,7 @@ export function projectLabel(project: Pick<Project, 'name' | 'displayName'> & { 
   return named ?? project.displayName ?? project.name
 }
 
-export function workspaceLabel(workspace: Pick<Workspace, 'name' | 'displayName'>): string {
+export function workspaceLabel(workspace: Pick<Folder, 'name' | 'displayName'>): string {
   return workspace.displayName ?? workspace.name
 }
 

@@ -27,7 +27,7 @@ import { TERMINAL_METHODS, type TerminalRequests } from './terminals'
 import { TODO_METHODS, type TodoRequests } from './todos'
 import { TURN_RECOVERY_METHODS, type TurnRecoveryRequests } from './turn-recovery'
 import { VOICE_METHODS, type VoiceRequests } from './voice'
-import { WORKSPACE_METHODS, type WorkspaceRequests } from './workspaces'
+import { FOLDER_METHODS, type FolderRequests } from './folders'
 import { CHAT_STATUS_METHODS, type ChatStatusRequests } from './chat-status'
 import { BOT_METHODS, type BotRequests } from './bots'
 import { REMOTE_DEVICE_METHODS, type RemoteDeviceRequests } from './remote-devices'
@@ -57,7 +57,7 @@ export * from './todos'
 export * from './tui-agents'
 export * from './turn-recovery'
 export * from './voice'
-export * from './workspaces'
+export * from './folders'
 export * from './workflows'
 export * from './workflow-access'
 export * from './workflow-scorecard'
@@ -74,7 +74,7 @@ export * from './secrets'
 export * from './agent-permissions'
 
 export const HARNESS_METHODS = {
-  ...WORKSPACE_METHODS,
+  ...FOLDER_METHODS,
   ...SESSION_METHODS,
   ...SESSION_NOTE_METHODS,
   ...TERMINAL_METHODS,
@@ -114,7 +114,7 @@ export const HARNESS_NOTIFICATIONS = {
 } as const
 
 export interface HarnessRequests
-  extends WorkspaceRequests,
+  extends FolderRequests,
     SessionRequests,
     SessionNoteRequests,
     TerminalRequests,

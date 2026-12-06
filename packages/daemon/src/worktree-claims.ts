@@ -1,4 +1,4 @@
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { realpathSync } from "node:fs";
 import type { PathGuard } from "./step-path-guard.ts";
 import { layoutPrompt, repoMain } from "./repo-layout.ts";
@@ -8,7 +8,7 @@ import { layoutPrompt, repoMain } from "./repo-layout.ts";
 // idle; the claim lasts until the claiming turn ends, and meanwhile the owners may only read.
 
 export interface ClaimDeps {
-  projectWorkspaces(): { workspace: Workspace; project: Project }[];
+  projectWorkspaces(): { workspace: Folder; project: Project }[];
   /** Chats in a workspace and whether each has a turn running or waiting on the person. */
   chatsIn(workspaceId: string): { id: string; busy: boolean }[];
   /** False for worktrees left out of the chat's instructions (split_work's parts, which come and go). */
@@ -21,7 +21,7 @@ export class WorktreeClaims {
 
   constructor(private deps: ClaimDeps) {}
 
-  private siblings(workspaceId: string | null): { workspace: Workspace; project: Project }[] {
+  private siblings(workspaceId: string | null): { workspace: Folder; project: Project }[] {
     const all = this.deps.projectWorkspaces();
     const own = all.find((w) => w.workspace.id === workspaceId);
     if (!own) return [];
@@ -122,6 +122,6 @@ function inside(path: string, root: string): boolean {
   return norm(path).startsWith(`${norm(root)}/`);
 }
 
-function label(workspace: Workspace): string {
+function label(workspace: Folder): string {
   return workspace.isPrimary ? "the main checkout" : (workspace.branch ?? workspace.displayName ?? workspace.name);
 }

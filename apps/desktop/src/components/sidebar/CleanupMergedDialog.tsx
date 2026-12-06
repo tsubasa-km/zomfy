@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { HARNESS_METHODS, type CleanupCandidate, type CleanupList, type Workspace } from '@zomfy/protocol'
+import { HARNESS_METHODS, type CleanupCandidate, type CleanupList, type Folder } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
 import { setSizes } from '@/stores/sidebar-store'
@@ -28,8 +28,8 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
   const [busy, setBusy] = useState<string | null>(null)
 
   const byId = useMemo(() => {
-    const map = new Map<string, Workspace>()
-    for (const w of project ? (hosts[project.hostId]?.harness?.workspaces ?? []) : []) map.set(w.id, w)
+    const map = new Map<string, Folder>()
+    for (const w of project ? (hosts[project.hostId]?.harness?.folders ?? []) : []) map.set(w.id, w)
     return map
   }, [hosts, project])
 
@@ -39,7 +39,7 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
       const next = await harnessRequest(HARNESS_METHODS.cleanupList, { projectId: project.id }, project.hostId)
       setList(next)
       setSizes(next.candidates.flatMap((c) => (c.size ? [c.size] : [])))
-      if (selectMerged) setChecked(next.candidates.filter(deletable).filter((c) => c.merged).map((c) => c.workspaceId))
+      if (selectMerged) setChecked(next.candidates.filter(deletable).filter((c) => c.merged).map((c) => c.folderId))
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : String(e))
     }
@@ -60,11 +60,11 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
     if (!project || !list) return
     setBusy('delete')
     const errors: Record<string, string> = {}
-    for (const c of list.candidates.filter((c) => checked.includes(c.workspaceId) && deletable(c))) {
+    for (const c of list.candidates.filter((c) => checked.includes(c.folderId) && deletable(c))) {
       try {
-        await harnessRequest(HARNESS_METHODS.workspaceRemove, { workspaceId: c.workspaceId, deleteBranch: c.merged }, project.hostId)
+        await harnessRequest(HARNESS_METHODS.folderRemove, { folderId: c.folderId, deleteBranch: c.merged }, project.hostId)
       } catch (e) {
-        errors[c.workspaceId] = e instanceof Error ? e.message : String(e)
+        errors[c.folderId] = e instanceof Error ? e.message : String(e)
       }
     }
     for (const path of checkedLeftovers) {
@@ -86,7 +86,7 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
     if (!project) return
     setBusy(workspaceId)
     try {
-      const { freedBytes } = await harnessRequest(HARNESS_METHODS.workspaceFreeSpace, { workspaceId }, project.hostId)
+      const { freedBytes } = await harnessRequest(HARNESS_METHODS.folderFreeSpace, { folderId: workspaceId }, project.hostId)
       setFreed((f) => ({ ...f, [workspaceId]: freedBytes }))
       setFailed(({ [workspaceId]: _gone, ...rest }) => rest)
       await load(false)
@@ -99,7 +99,7 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
 
   const candidates = list?.candidates ?? []
   const leftovers = list?.leftovers ?? []
-  const count = candidates.filter((c) => checked.includes(c.workspaceId) && deletable(c)).length + checkedLeftovers.length
+  const count = candidates.filter((c) => checked.includes(c.folderId) && deletable(c)).length + checkedLeftovers.length
   const total = candidates.reduce((sum, c) => sum + (c.size?.total.ownBytes ?? 0), 0)
 
   return (
@@ -127,18 +127,18 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
         {list && candidates.length === 0 && leftovers.length === 0 && <p className="text-sm text-muted-foreground">{t('Nothing to clean up.')}</p>}
         <ul className="min-h-0 space-y-1 overflow-y-auto">
           {candidates.map((c) => {
-            const workspace = byId.get(c.workspaceId)
+            const workspace = byId.get(c.folderId)
             if (!workspace) return null
             const canDelete = deletable(c)
             return (
-              <li key={c.workspaceId} className="flex items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted/40" data-cleanup-row={c.workspaceId}>
+              <li key={c.folderId} className="flex items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted/40" data-cleanup-row={c.folderId}>
                 <Checkbox
                   className="mt-0.5"
                   disabled={!canDelete}
-                  checked={canDelete && checked.includes(c.workspaceId)}
-                  data-cleanup-candidate={c.workspaceId}
+                  checked={canDelete && checked.includes(c.folderId)}
+                  data-cleanup-candidate={c.folderId}
                   aria-label={t('Delete {name}', { name: workspaceLabel(workspace) })}
-                  onCheckedChange={(v) => setChecked(v === true ? [...checked, c.workspaceId] : checked.filter((id) => id !== c.workspaceId))}
+                  onCheckedChange={(v) => setChecked(v === true ? [...checked, c.folderId] : checked.filter((id) => id !== c.folderId))}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-baseline gap-2">
@@ -149,10 +149,10 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
                   <span className="block text-xs text-muted-foreground">
                     {[activityLabel(c.lastActivityAt), c.size ? sizeLabel(c.size.total) : t('Not measured yet')].join(' · ')}
                   </span>
-                  {freed[c.workspaceId] !== undefined && (
-                    <span className="block text-xs text-muted-foreground">{t('Freed {size}', { size: formatBytes(freed[c.workspaceId]!) })}</span>
+                  {freed[c.folderId] !== undefined && (
+                    <span className="block text-xs text-muted-foreground">{t('Freed {size}', { size: formatBytes(freed[c.folderId]!) })}</span>
                   )}
-                  {failed[c.workspaceId] && <span className="block text-xs break-words text-destructive">{failed[c.workspaceId]}</span>}
+                  {failed[c.folderId] && <span className="block text-xs break-words text-destructive">{failed[c.folderId]}</span>}
                 </span>
                 <Button
                   size="sm"
@@ -160,10 +160,10 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
                   className="shrink-0"
                   disabled={busy !== null || c.busy !== null || !c.size || c.size.dependencies.bytes + c.size.build.bytes === 0}
                   title={t('Delete its dependencies and build output; its files and git state stay.')}
-                  data-cleanup-free={c.workspaceId}
-                  onClick={() => void freeSpace(c.workspaceId)}
+                  data-cleanup-free={c.folderId}
+                  onClick={() => void freeSpace(c.folderId)}
                 >
-                  {busy === c.workspaceId ? t('Freeing…') : t('Free Up Space')}
+                  {busy === c.folderId ? t('Freeing…') : t('Free Up Space')}
                 </Button>
               </li>
             )

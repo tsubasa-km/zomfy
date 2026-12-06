@@ -64,11 +64,11 @@ test('a later load changes nothing and keeps the first backup', async () => {
 test('a new thread states its folder’s project, and a moved one takes its new folder’s', async () => {
   const sessions = new SessionRegistry(folders)
   await sessions.load()
-  const thread = sessions.create({ workspaceId: 'worktree', cwd: '/work/worktree' })
+  const thread = sessions.create({ folderId: 'worktree', cwd: '/work/worktree' })
   expect(thread.projectId).toBe('project-a')
-  expect(sessions.create({ workspaceId: 'scratch', cwd: '/scratch' }).projectId).toBeNull()
+  expect(sessions.create({ folderId: 'scratch', cwd: '/scratch' }).projectId).toBeNull()
   // A patch that names a project of its own does not win over the folder's.
-  sessions.update(thread.id, { workspaceId: 'other', cwd: '/work/other', projectId: 'project-a' })
+  sessions.update(thread.id, { folderId: 'other', cwd: '/work/other', projectId: 'project-a' })
   expect(sessions.get(thread.id)?.projectId).toBe('project-b')
   sessions.update(thread.id, { cwd: '/work/other-moved' })
   expect(sessions.get(thread.id)?.projectId).toBe('project-b')

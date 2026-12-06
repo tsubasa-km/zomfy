@@ -137,7 +137,7 @@ export function createHarnessAgent(
   const measuredCacheTtls = new Map<string, number>();
   /** What a project or thread chip names on this host (thread-mentions.ts). */
   const mentionLookup = async (sessionId: string): Promise<MentionLookup> => {
-    const { projects, workspaces: trees } = await workspaces.snapshot();
+    const { projects, folders: trees } = await workspaces.snapshot();
     const projectId = projectOfSession(sessionId)?.id ?? null;
     const treeName = (w: (typeof trees)[number]) => w.displayName ?? w.name;
     return {
@@ -249,7 +249,7 @@ export function createHarnessAgent(
   void splits.recover();
   /** The project a chat works in, for its settings; null for a quick chat or the floating workspace. */
   const projectOfSession = (sessionId: string) => {
-    const workspaceId = sessions.get(sessionId)?.workspaceId;
+    const workspaceId = sessions.get(sessionId)?.folderId;
     if (!workspaceId) return null;
     try {
       return workspaces.requireWorkspace(workspaceId).project;
@@ -263,7 +263,7 @@ export function createHarnessAgent(
     chatsIn: (workspaceId) =>
       sessions
         .list()
-        .filter((s) => s.workspaceId === workspaceId)
+        .filter((s) => s.folderId === workspaceId)
         .map((s) => ({ id: s.id, busy: pendingTurns.has(s.id) || s.status === "needs-you" })),
     // Listing part worktrees would change the chat's instructions, and so its prompt cache, as they come and go.
     listed: (workspaceId) => !splits.isPartWorktree(workspaceId),
@@ -288,7 +288,7 @@ export function createHarnessAgent(
               return { ctx, provider };
             },
           },
-          session.workspaceId,
+          session.folderId,
           typeof args.title === "string" ? args.title : undefined,
         );
         if (done.kind === "merged") finishing.set(caller, { workspaceId: done.workspaceId, primaryId: done.primaryId });
@@ -341,10 +341,10 @@ export function createHarnessAgent(
       if (!session) return { result: "Unknown chat.", isError: true };
       if (splits.isHelper(caller)) return { result: "A split_work helper changes only its own worktree.", isError: true };
       // docs/specs/multi-repo-projects.md: a repository of this thread's own folder becomes a worktree on its branch.
-      if (repo && (!workspaceId || workspaceId === session.workspaceId)) {
-        if (!session.workspaceId) return { result: "This chat has no worktree of its own.", isError: true };
+      if (repo && (!workspaceId || workspaceId === session.folderId)) {
+        if (!session.folderId) return { result: "This chat has no worktree of its own.", isError: true };
         try {
-          const { workspace, project, repo: claimed } = await workspaces.claimRepo(session.workspaceId, repo);
+          const { workspace, project, repo: claimed } = await workspaces.claimRepo(session.folderId, repo);
           const target = layoutHookTargets(project, workspace).find((t) => t.repo.path === claimed.path);
           const failed = target ? await runRepoSetup(project, target.folder, target.repo) : null;
           return {
@@ -355,7 +355,7 @@ export function createHarnessAgent(
         }
       }
       try {
-        return { result: claims.claim(caller, session.workspaceId, workspaceId) };
+        return { result: claims.claim(caller, session.folderId, workspaceId) };
       } catch (error) {
         return { result: error instanceof Error ? error.message : String(error), isError: true };
       }
@@ -394,7 +394,7 @@ export function createHarnessAgent(
     screens,
     chat: (sessionId) => {
       const session = sessions.get(sessionId);
-      return session?.workspaceId ? { workspaceId: session.workspaceId, title: session.title } : null;
+      return session?.folderId ? { workspaceId: session.folderId, title: session.title } : null;
     },
   });
   localTools.set("terminal_list", { offeredTo: () => true, route: async (caller) => terminalTools.list(caller) });
@@ -441,7 +441,7 @@ export function createHarnessAgent(
     const session = sessions.get(sessionId);
     if (!session) return "gone";
     // A turn would be refused (the CLI has the conversation) or kept waiting (parts are merging).
-    if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.workspaceId)) return "busy";
+    if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.folderId)) return "busy";
     const blocks = recoveryPrompt(await sessions.transcript(sessionId));
     void prompt({ sessionId, prompt: blocks }, askAnyClient, null, kind).catch(() => undefined);
     return "started";
@@ -491,7 +491,7 @@ export function createHarnessAgent(
     fire: async (sessionId, wakeUp) => {
       const session = sessions.get(sessionId);
       if (!session) return "gone";
-      if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.workspaceId)) return "busy";
+      if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.folderId)) return "busy";
       void prompt({ sessionId, prompt: [{ type: "text", text: wakeUp.prompt || "Scheduled wake-up" }] }, askAnyClient, null, undefined, SCHEDULED_WAKE_UP).catch(
         (error) => log(`${sessionId} could not take its scheduled wake-up: ${String(error)}`),
       );
@@ -514,11 +514,11 @@ export function createHarnessAgent(
   function worktreeInstructions(sessionId: string): string | null {
     const session = sessions.get(sessionId);
     if (!session) return null;
-    const quickChat = workspaces.isScratch(session.workspaceId);
+    const quickChat = workspaces.isScratch(session.folderId);
     return (
       [
         // A helper's own instructions say what it may touch; the sibling-worktree rules are for chats.
-        quickChat || splits.isHelper(session.id) ? null : claims.prompt(session.workspaceId),
+        quickChat || splits.isHelper(session.id) ? null : claims.prompt(session.folderId),
         // Fixed for the chat's life, so it never breaks the prompt cache; a running split's state goes in the turn's own text.
         splits.offered(session.id) && !projectToolRefusal(projectOfSession(session.id), "split_work") ? splitWorkHint(SPLIT_TOOL) : null,
         // Changes only when the person changes the project's settings.
@@ -540,7 +540,7 @@ export function createHarnessAgent(
     if (session.role === "manager") return `${MANAGER_SYSTEM_PROMPT}
 
 ${MENTION_HINT}`;
-    if (workspaces.isScratch(session.workspaceId)) return QUICK_CHAT_SYSTEM_PROMPT;
+    if (workspaces.isScratch(session.folderId)) return QUICK_CHAT_SYSTEM_PROMPT;
     return worktreeInstructions(sessionId);
   }
 
@@ -608,7 +608,7 @@ ${MENTION_HINT}`;
     // The process already runs that turn: it cannot wait, nor take the place of one already running.
     if (woken && pendingTurns.has(params.sessionId)) return { stopReason: "cancelled" };
     // split_work merging into this chat's folder: the turn starts once that is done.
-    const folder = sessions.get(params.sessionId)?.workspaceId ?? null;
+    const folder = sessions.get(params.sessionId)?.folderId ?? null;
     if (!woken && splits.hold(folder)) {
       // Registered while it waits (unless a turn already is), so Stop reaches it.
       const waiting = pendingTurns.has(params.sessionId) ? null : new AbortController();
@@ -724,12 +724,12 @@ ${MENTION_HINT}`;
       ? null
       : await restoreFreedWorkspace(
           workspaces,
-          session.workspaceId,
+          session.folderId,
           runSetupHook,
           hasSetup,
           (title) => emit(session.id, { sessionUpdate: "notice", severity: "info", title }).catch(() => undefined),
         ).catch((error) => {
-          log(`putting back ${session.workspaceId} failed: ${String(error)}`);
+          log(`putting back ${session.folderId} failed: ${String(error)}`);
           return null;
         });
     // A side chat's seed rides on its first turn only; the transcript shows just what was typed.
@@ -786,7 +786,7 @@ ${MENTION_HINT}`;
       return { stopReason: "cancelled" };
     };
 
-    const quickChat = workspaces.isScratch(session.workspaceId);
+    const quickChat = workspaces.isScratch(session.folderId);
     const managerBot = ctx.services.managerBotChat?.(session.id) === true;
     const worktreePrompt = worktreeInstructions(session.id);
     const claudeLaunch = await chatAgentLaunch("claude");
@@ -839,7 +839,7 @@ ${MENTION_HINT}` }
             : worktreePrompt
               ? { appendSystemPrompt: worktreePrompt }
               : {}),
-        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.workspaceId) }),
+        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.folderId) }),
         onTurnEnd: (turnEnd) => (outcome.end = turnEnd),
         onPromptSuggestion: (promptSuggestion) => sessions.update(session.id, { promptSuggestion }),
         attach: woken,
@@ -967,7 +967,7 @@ ${MENTION_HINT}` }
     .onRequest("authenticate", () => ({}))
     .onRequest("session/new", (ctx) => {
       // Outside ACP clients know only a cwd; harness UIs use `_harness/sessions/create`.
-      const record = sessions.create({ workspaceId: null, cwd: ctx.params.cwd });
+      const record = sessions.create({ folderId: null, cwd: ctx.params.cwd });
       log(`session ${record.id} in ${ctx.params.cwd}`);
       return { sessionId: record.id };
     })
@@ -1025,8 +1025,8 @@ ${MENTION_HINT}` }
     finishing.delete(sessionId);
     if (!plan) return;
     try {
-      await mover.move({ sessionId, workspaceId: plan.primaryId });
-      if (sessions.all().some((s) => s.workspaceId === plan.workspaceId)) {
+      await mover.move({ sessionId, folderId: plan.primaryId });
+      if (sessions.all().some((s) => s.folderId === plan.workspaceId)) {
         await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: "Kept the worktree: other chats still work there" });
         return;
       }
@@ -1034,7 +1034,7 @@ ${MENTION_HINT}` }
       // Its terminals hold the folder open on Windows; they go first.
       terminals.closeWorkspace(plan.workspaceId);
       await runArchiveHook(project, workspace.path);
-      await workspaces.removeWorkspace({ workspaceId: plan.workspaceId, deleteBranch: true });
+      await workspaces.removeWorkspace({ folderId: plan.workspaceId, deleteBranch: true });
       await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: `Removed the worktree ${workspace.branch ?? workspace.name}` });
     } catch (error) {
       log(`finishing ${sessionId} failed: ${String(error)}`);

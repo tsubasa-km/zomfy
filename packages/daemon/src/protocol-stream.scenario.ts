@@ -105,7 +105,7 @@ async function settle(quietMs = 250): Promise<void> {
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const ISO = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g
 /** Keys whose values are made up per run (ids the daemon mints, not UUID-shaped). */
-const ID_KEYS = new Set(['id', 'sessionId', 'runId', 'workspaceId', 'projectId', 'askId', 'requestId', 'toolCallId', 'messageId', 'stepId', 'parentId', 'originSessionId', 'agentSessionId', 'conversationId'])
+const ID_KEYS = new Set(['id', 'sessionId', 'runId', 'workspaceId', 'folderId', 'projectId', 'askId', 'requestId', 'toolCallId', 'messageId', 'stepId', 'parentId', 'originSessionId', 'agentSessionId', 'conversationId'])
 /** Measured, not decided: how long things took and what they cost. */
 const VARYING_KEYS = new Set(['durationMs', 'duration_ms', 'durationApiMs', 'pid', 'elapsedMs'])
 
@@ -249,7 +249,7 @@ beforeAll(async () => {
   if (!(await workspaces.snapshot()).projects.length) throw new Error('The master bot’s project never appeared')
   const project = await workspaces.addProject(await repo('project'))
   projectId = project.id
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
   worktree = (await workspaces.createWorkspace({ projectId, name: 'side', branchName: 'side', runSetup: false })).id
@@ -295,7 +295,7 @@ afterAll(async () => {
 
 const request = <T>(method: string, params: unknown) => client.agent.request(method, params) as Promise<T>
 const prompt = (sessionId: string, text: string) => client.agent.request(acp.methods.agent.session.prompt, { sessionId, prompt: [{ type: 'text', text }] })
-const create = (workspaceId = primary) => request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId, agent: AGENT, permissionMode: 'default' })
+const create = (workspaceId = primary) => request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: workspaceId, agent: AGENT, permissionMode: 'default' })
 
 /** Waits until the thread's agent process has started: how long that takes is not behaviour. */
 async function agentReady(id: string): Promise<void> {
@@ -373,11 +373,11 @@ test('move a thread to another worktree of its project and go on there', async (
   const id = await freshThread()
   await prompt(id, 'before the move')
   await settle()
-  await request(HARNESS_METHODS.sessionMove, { sessionId: id, workspaceId: worktree })
+  await request(HARNESS_METHODS.sessionMove, { sessionId: id, folderId: worktree })
   await settle()
   await prompt(id, 'after the move')
   await settle()
-  expect(sessions.get(id)?.workspaceId).toBe(worktree)
+  expect(sessions.get(id)?.folderId).toBe(worktree)
   expect(transcript()).toMatchSnapshot()
 })
 

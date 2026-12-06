@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { HarnessState, SessionInfo, Workspace } from '@zomfy/protocol'
+import type { HarnessState, SessionInfo, Folder } from '@zomfy/protocol'
 import { hostTree, needsYouCount } from './host-tree'
 
-const ws = (id: string, projectId: string | null, isPrimary = false): Workspace => ({
+const ws = (id: string, projectId: string | null, isPrimary = false): Folder => ({
   id,
   projectId,
   name: id,
@@ -16,7 +16,7 @@ const chat = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {})
   projectId: null,
   agent: 'claude',
   options: { model: null, permissionMode: 'default', effort: null },
-  workspaceId,
+  folderId: workspaceId,
   cwd: '/',
   title: id,
   status: 'idle',
@@ -28,8 +28,8 @@ const chat = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {})
 const state: HarnessState = {
   host: { id: 'local', label: 'Desk', platform: 'win32' },
   projects: [{ id: 'p1', name: 'zomfy', path: '/zomfy', kind: 'git' }],
-  workspaces: [ws('main', 'p1', true), ws('wt-empty', 'p1'), ws('wt', 'p1'), ws('float', null)],
-  floatingWorkspaceId: 'float', projectGroups: []
+  folders: [ws('main', 'p1', true), ws('wt-empty', 'p1'), ws('wt', 'p1'), ws('float', null)],
+  floatingFolderId: 'float', projectGroups: []
 }
 
 describe('host tree', () => {

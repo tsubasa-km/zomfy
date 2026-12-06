@@ -140,7 +140,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
   }
 
   const siblings = useMemo(
-    () => (project ? (hosts[project.hostId]?.harness?.workspaces ?? []).filter((w) => w.projectId === project.id && w.branch) : []),
+    () => (project ? (hosts[project.hostId]?.harness?.folders ?? []).filter((w) => w.projectId === project.id && w.branch) : []),
     [hosts, project]
   )
   const setupScript = [hooks?.fileHooks.setup, hooks?.localHooks.setup].filter(Boolean).join('\n')
@@ -163,14 +163,14 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
       const existing = (isGit && startFrom === 'existing-branch') || reviewBranch !== null
       const linkedNote = workItem ? `${workItemLabel(workItem)}: ${workItem.title}` : ''
       const workspace = await harnessRequest(
-        HARNESS_METHODS.workspaceCreate,
+        HARNESS_METHODS.folderCreate,
         {
           projectId: project.id,
           name: name.trim() || (existing ? '' : suggestedName),
           ...(existing ? { existingBranch: reviewBranch ?? existingBranch } : {}),
           ...(!existing && baseRef ? { baseRef } : {}),
           ...(!existing && branchName.trim() ? { branchName: branchName.trim() } : {}),
-          ...(parentId !== NO_PARENT ? { parentWorkspaceId: parentId } : {}),
+          ...(parentId !== NO_PARENT ? { parentFolderId: parentId } : {}),
           ...(note.trim() || linkedNote ? { comment: note.trim() || linkedNote } : {}),
           runSetup: runSetup && !!setupScript
         },

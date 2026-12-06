@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import type { Project, ProjectHookInfo, ProjectHooks, Workspace } from '@zomfy/protocol'
+import type { Project, ProjectHookInfo, ProjectHooks, Folder } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
@@ -166,7 +166,7 @@ export async function repoHook(project: Project, repoPath: string, kind: HookKin
 }
 
 /** Each worktree repository of the thread's folder, with what its hooks need. */
-export function layoutHookTargets(project: Project, workspace: Workspace): { folder: string; repo: RepoHookContext }[] {
+export function layoutHookTargets(project: Project, workspace: Folder): { folder: string; repo: RepoHookContext }[] {
   const layout = workspace.layout
   if (!layout) return []
   return layout.repos
@@ -179,7 +179,7 @@ export function layoutHookTargets(project: Project, workspace: Workspace): { fol
  * its workspace path, they run every worktree repository's own hook there. `lookup` finds the
  * workspace at a path; anything else runs as before.
  */
-export function layoutAwareHooks(lookup: (path: string) => Workspace | undefined) {
+export function layoutAwareHooks(lookup: (path: string) => Folder | undefined) {
   const targets = (project: Project, path: string) => {
     const workspace = lookup(path)
     return workspace?.layout ? layoutHookTargets(project, workspace) : null

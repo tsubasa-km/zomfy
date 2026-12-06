@@ -8,8 +8,8 @@ Object.assign(globalThis, {
 })
 mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_ID: null }))
 
-const harness = { host: { id: 'local', label: 'This computer' }, projects: [], workspaces: [] } as unknown as HarnessState
-const chat = { id: 'c1', title: 'Fix the build', status: 'idle', createdAt: 1, turnStartedAt: null, workspaceId: 'w1' } as unknown as SessionInfo
+const harness = { host: { id: 'local', label: 'This computer' }, projects: [], folders: [] } as unknown as HarnessState
+const chat = { id: 'c1', title: 'Fix the build', status: 'idle', createdAt: 1, turnStartedAt: null, folderId: 'w1' } as unknown as SessionInfo
 
 describe('host snapshots', () => {
   test('keep a host listing and its chats for the next start', async () => {
@@ -18,11 +18,11 @@ describe('host snapshots', () => {
     snapshots.saveSessionsSnapshot('local', [chat])
     expect(snapshots.hostSnapshot('local')).toEqual(harness)
     expect(snapshots.sessionsSnapshot('local')).toEqual([chat])
-    expect(JSON.parse(storage.get('zomfy.host-snapshots.v1')!)).toEqual({ local: harness })
+    expect(JSON.parse(storage.get('zomfy.host-snapshots.v2')!)).toEqual({ local: harness })
     // Chats are written a second later, once for a burst of changes.
-    expect(storage.has('zomfy.session-snapshots.v2')).toBe(false)
+    expect(storage.has('zomfy.session-snapshots.v3')).toBe(false)
     await Bun.sleep(1100)
-    expect(JSON.parse(storage.get('zomfy.session-snapshots.v2')!)).toEqual({ local: [chat] })
+    expect(JSON.parse(storage.get('zomfy.session-snapshots.v3')!)).toEqual({ local: [chat] })
   })
 
   test('forget a removed host entirely', async () => {
@@ -32,6 +32,6 @@ describe('host snapshots', () => {
     snapshots.forgetHostSnapshot('ssh:box')
     expect(snapshots.hostSnapshot('ssh:box')).toBeNull()
     expect(snapshots.sessionsSnapshot('ssh:box')).toEqual([])
-    expect(JSON.parse(storage.get('zomfy.session-snapshots.v2')!)['ssh:box']).toBeUndefined()
+    expect(JSON.parse(storage.get('zomfy.session-snapshots.v3')!)['ssh:box']).toBeUndefined()
   })
 })

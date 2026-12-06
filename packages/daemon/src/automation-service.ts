@@ -105,9 +105,9 @@ export class AutomationService {
         : r
     )
     const state = await this.deps.workspaces.snapshot()
-    this.knownWorkspaces = new Set(state.workspaces.map((w) => w.id))
+    this.knownWorkspaces = new Set(state.folders.map((w) => w.id))
     for (const s of this.deps.sessions.list()) this.lastStatus.set(s.id, s.status)
-    this.deps.workspaces.onChange((next) => this.onWorkspaces(next.workspaces))
+    this.deps.workspaces.onChange((next) => this.onWorkspaces(next.folders))
     this.deps.sessions.onChange((list) => this.onSessions(list))
     this.tick()
     this.timer = setInterval(() => this.tick(), TICK_MS)
@@ -212,17 +212,17 @@ export class AutomationService {
       if (before === 'working' && session.status === 'idle') finished.push(session)
     }
     for (const session of finished) {
-      if (session.workspaceId === null || session.sideOf || this.isAutomationSession(session.id)) continue
+      if (session.folderId === null || session.sideOf || this.isAutomationSession(session.id)) continue
       for (const automation of this.automations) {
         const trigger = automation.trigger
         if (!automation.enabled || trigger.kind !== 'agent-finished') continue
-        if (trigger.workspaceId !== null && trigger.workspaceId !== session.workspaceId) continue
+        if (trigger.workspaceId !== null && trigger.workspaceId !== session.folderId) continue
         // One run at a time per workspace, so a busy chat cannot pile runs up.
         const busy = this.runs.some(
-          (r) => r.automationId === automation.id && r.workspaceId === session.workspaceId && r.status === 'dispatched'
+          (r) => r.automationId === automation.id && r.workspaceId === session.folderId && r.status === 'dispatched'
         )
         if (busy) continue
-        this.dispatch(automation, 'event', session.workspaceId, Date.now(), `The agent in the chat "${session.title}" just finished a turn.`)
+        this.dispatch(automation, 'event', session.folderId, Date.now(), `The agent in the chat "${session.title}" just finished a turn.`)
       }
     }
   }
@@ -272,7 +272,7 @@ export class AutomationService {
     // One saved before the agent was guarded still never starts it.
     refuseUnattended(automation.agent, 'automations')
     const record = this.deps.sessions.create({
-      workspaceId,
+      folderId: workspaceId,
       cwd,
       title,
       options: {

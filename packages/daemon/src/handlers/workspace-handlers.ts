@@ -1,4 +1,4 @@
-import { HARNESS_METHODS, type WorkspaceSummary } from "@zomfy/protocol";
+import { HARNESS_METHODS, type FolderSummary } from "@zomfy/protocol";
 import { readOrcaProjects } from "../orca-import.ts";
 import { effectiveHook, layoutAwareHooks, layoutHookTargets, projectHookInfo, repoHook, writeHookRunner } from "../project-hooks.ts";
 import { worktreeBaseOf } from "../workspace-manager.ts";
@@ -30,7 +30,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     closeTerminals: (workspaceId) => terminals.closeWorkspace(workspaceId),
     moveChat: async (sessionId, workspaceId, notice) => {
       try {
-        await ctx.moveSession({ sessionId, workspaceId });
+        await ctx.moveSession({ sessionId, folderId: workspaceId });
         await ctx.emit(sessionId, { sessionUpdate: "notice", severity: "info", title: notice });
       } catch (error) {
         log(`cleanup kept a worktree: ${sessionId} could not move: ${String(error)}`);
@@ -60,13 +60,13 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
   handle(HARNESS_METHODS.projectRemove, async (p) => {
     const state = await workspaces.snapshot();
     await workspaces.removeProject(p.projectId);
-    for (const w of state.workspaces.filter((w) => w.projectId === p.projectId)) {
+    for (const w of state.folders.filter((w) => w.projectId === p.projectId)) {
       await sessions.removeWorkspace(w.id);
       terminals.closeWorkspace(w.id);
     }
     return {};
   });
-  handle(HARNESS_METHODS.workspaceCreate, async (p) => {
+  handle(HARNESS_METHODS.folderCreate, async (p) => {
     const workspace = await workspaces.createWorkspace(p);
     const { project } = workspaces.requireWorkspace(workspace.id);
     if (p.runSetup === false) return workspace;
@@ -111,24 +111,24 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
       return workspace;
     }
   });
-  handle(HARNESS_METHODS.workspaceCreateScratch, () => workspaces.createScratchWorkspace());
-  handle(HARNESS_METHODS.workspaceRemove, async (p) => {
+  handle(HARNESS_METHODS.folderCreateScratch, () => workspaces.createScratchWorkspace());
+  handle(HARNESS_METHODS.folderRemove, async (p) => {
     // Parts split off merge into this folder: it stays until they are done.
-    const busy = sessions.all().filter((s) => s.workspaceId === p.workspaceId).map((s) => splitBusy(s.id)).find((b) => b);
+    const busy = sessions.all().filter((s) => s.folderId === p.folderId).map((s) => splitBusy(s.id)).find((b) => b);
     if (busy) throw new Error(`${busy} Remove the folder once they are done.`);
-    const scratch = (await workspaces.snapshot()).workspaces.some((w) => w.id === p.workspaceId && w.scratch);
+    const scratch = (await workspaces.snapshot()).folders.some((w) => w.id === p.folderId && w.scratch);
     if (!scratch) {
-      const { workspace, project } = workspaces.requireWorkspace(p.workspaceId);
+      const { workspace, project } = workspaces.requireWorkspace(p.folderId);
       if ((project.kind === "git" || workspace.layout) && !workspace.isPrimary) await runArchiveHook(project, workspace.path);
     }
     // Its terminals hold the folder open on Windows; they go first.
-    terminals.closeWorkspace(p.workspaceId);
+    terminals.closeWorkspace(p.folderId);
     await workspaces.removeWorkspace(p);
-    await sessions.removeWorkspace(p.workspaceId);
-    sizes.forget(p.workspaceId);
+    await sessions.removeWorkspace(p.folderId);
+    sizes.forget(p.folderId);
     return {};
   });
-  handle(HARNESS_METHODS.workspaceUpdate, (p) => workspaces.updateWorkspace(p.workspaceId, p.patch));
+  handle(HARNESS_METHODS.folderUpdate, (p) => workspaces.updateWorkspace(p.folderId, p.patch));
   handle(HARNESS_METHODS.branchesList, (p) => workspaces.listBranches(p.projectId));
   handle(HARNESS_METHODS.floatingCwdSet, (p) => workspaces.setFloatingCwd(p.path));
   handle(HARNESS_METHODS.orcaProjects, () => readOrcaProjects());
@@ -144,11 +144,11 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     return project;
   });
   handle(HARNESS_METHODS.projectRelocate, async (p) => {
-    const before = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === p.projectId && w.isPrimary)?.path ?? null;
+    const before = (await workspaces.snapshot()).folders.find((w) => w.projectId === p.projectId && w.isPrimary)?.path ?? null;
     const { project, primary } = await workspaces.relocateProject(p.projectId, expandHome(p.path));
     let waiting = 0;
     if (primary) {
-      for (const session of sessions.all().filter((s) => s.workspaceId === primary.id)) {
+      for (const session of sessions.all().filter((s) => s.folderId === primary.id)) {
         // A chat in a subfolder (an imported conversation's own) follows to that subfolder when it is there.
         const cwd = before ? folderAfterMove(session.cwd, before, primary.path) : primary.path;
         if (await followFolder(session.id, existsSync(cwd) ? cwd : primary.path)) waiting++;
@@ -186,11 +186,11 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
     await workspaces.removeProjectGroup(p.groupId);
     return {};
   });
-  handle(HARNESS_METHODS.workspacesReorder, async (p) => {
-    await workspaces.reorderWorkspaces(p.workspaceIds);
+  handle(HARNESS_METHODS.foldersReorder, async (p) => {
+    await workspaces.reorderWorkspaces(p.folderIds);
     return {};
   });
-  handle(HARNESS_METHODS.workspaceSummaries, async () => {
+  handle(HARNESS_METHODS.folderSummaries, async () => {
     const refs = new Map<string, Promise<[string, string]>>();
     const summaries = await Promise.all(
       workspaces
@@ -203,22 +203,22 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
           return workspaceSummary(workspace, base, target).catch(() => null);
         }),
     );
-    return summaries.filter((s): s is WorkspaceSummary => s !== null);
+    return summaries.filter((s): s is FolderSummary => s !== null);
   });
-  handle(HARNESS_METHODS.workspaceSizes, async (p) => {
+  handle(HARNESS_METHODS.folderSizes, async (p) => {
     const all = workspaces.projectWorkspaces().map((x) => x.workspace).filter((w) => !w.scratch);
-    const wanted = p.workspaceIds ? all.filter((w) => p.workspaceIds!.includes(w.id)) : all;
+    const wanted = p.folderIds ? all.filter((w) => p.folderIds!.includes(w.id)) : all;
     return sizes.get(wanted, { wait: p.wait === true });
   });
   handle(HARNESS_METHODS.cleanupList, (p) => cleanup.list(p.projectId));
-  handle(HARNESS_METHODS.workspaceFreeSpace, (p) => cleanup.freeSpace(p.workspaceId));
+  handle(HARNESS_METHODS.folderFreeSpace, (p) => cleanup.freeSpace(p.folderId));
   handle(HARNESS_METHODS.leftoverRemove, async (p) => {
     await cleanup.removeLeftover(p.projectId, p.path);
     return {};
   });
   handle(HARNESS_METHODS.cleanupLastRun, () => cleanup.lastRun());
-  handle(HARNESS_METHODS.workspaceInspect, async (p) => {
-    const { workspace, project } = workspaces.requireWorkspace(p.workspaceId);
+  handle(HARNESS_METHODS.folderInspect, async (p) => {
+    const { workspace, project } = workspaces.requireWorkspace(p.folderId);
     if (project.kind !== "git") return { modifiedFiles: 0, untrackedFiles: 0, unpushedCommits: null };
     return inspectWorkspace(workspace, await workspaces.mergeTargetOf(project));
   });

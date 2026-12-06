@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
-import type { Workspace, WorkspaceInspection } from '@zomfy/protocol'
+import type { Folder, FolderChanges } from '@zomfy/protocol'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { Button } from '@/components/ui/button'
@@ -35,20 +35,20 @@ export function DeleteWorkspaceDialog({
   workspace,
   onClose
 }: {
-  workspace: Workspace | null
+  workspace: Folder | null
   onClose: () => void
 }) {
   const [deleteBranch, setDeleteBranch] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [inspection, setInspection] = useState<WorkspaceInspection | null>(null)
+  const [inspection, setInspection] = useState<FolderChanges | null>(null)
   const dirty = !!inspection && inspection.modifiedFiles + inspection.untrackedFiles > 0
 
   useEffect(() => {
     setError(null)
     setInspection(null)
     if (workspace?.branch) {
-      void harnessRequest(HARNESS_METHODS.workspaceInspect, { workspaceId: workspace.id }).then(setInspection, () => undefined)
+      void harnessRequest(HARNESS_METHODS.folderInspect, { folderId: workspace.id }).then(setInspection, () => undefined)
     }
   }, [workspace])
 
@@ -56,8 +56,8 @@ export function DeleteWorkspaceDialog({
     if (!workspace) return
     setBusy(true)
     try {
-      await harnessRequest(HARNESS_METHODS.workspaceRemove, {
-        workspaceId: workspace.id,
+      await harnessRequest(HARNESS_METHODS.folderRemove, {
+        folderId: workspace.id,
         deleteBranch,
         force
       })
@@ -146,7 +146,7 @@ export function UpdateWorkspaceDialog({
   workspace,
   onClose
 }: {
-  workspace: Workspace | null
+  workspace: Folder | null
   onClose: () => void
 }) {
   const [displayName, setDisplayName] = useState('')
@@ -165,8 +165,8 @@ export function UpdateWorkspaceDialog({
   async function save(): Promise<boolean> {
     if (!workspace) return false
     try {
-      await harnessRequest(HARNESS_METHODS.workspaceUpdate, {
-        workspaceId: workspace.id,
+      await harnessRequest(HARNESS_METHODS.folderUpdate, {
+        folderId: workspace.id,
         patch: {
           // Typing the original name back clears the override.
           displayName: displayName.trim() === workspace.name ? '' : displayName,

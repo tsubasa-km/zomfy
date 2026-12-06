@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { HARNESS_METHODS, type Workspace } from '@zomfy/protocol'
+import { HARNESS_METHODS, type Folder } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import type { HostedProject } from '@/session-store'
 import { DeleteWorkspaceDialog, UpdateWorkspaceDialog } from '@/components/workspace-dialogs'
@@ -32,8 +32,8 @@ export function Sidebar() {
   const width = useSidebarWidth('left')
   const chatCounts = useChatListCounts()
   const newWorkspace = useNewWorkspaceRequest()
-  const [deleting, setDeleting] = useState<Workspace | null>(null)
-  const [updating, setUpdating] = useState<Workspace | null>(null)
+  const [deleting, setDeleting] = useState<Folder | null>(null)
+  const [updating, setUpdating] = useState<Folder | null>(null)
   const [settingsFor, setSettingsFor] = useState<HostedProject | null>(null)
   const [cleanUp, setCleanUp] = useState<HostedProject | null>(null)
   useWorkspaceSummaries()

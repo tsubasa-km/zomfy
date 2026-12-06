@@ -1,5 +1,5 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import type { MoveSessionParams, MoveSessionResult, Workspace } from "@zomfy/protocol";
+import type { MoveSessionParams, MoveSessionResult, Folder } from "@zomfy/protocol";
 import { chatAgentLaunch } from "./chat-agent-launch-settings.ts";
 import { moveClaudeConversation } from "./claude-conversation-move.ts";
 import { releaseFinishedTurn } from "./claude-turn.ts";
@@ -31,19 +31,19 @@ export class SessionMover {
     const { sessions, workspaces, pendingTurns } = this.deps;
     const session = sessions.get(params.sessionId);
     if (!session) throw new Error(`Unknown session ${params.sessionId}`);
-    const target = params.workspaceId
-      ? await this.workspace(params.workspaceId)
+    const target = params.folderId
+      ? await this.workspace(params.folderId)
       : params.folder
         ? await workspaces.workspaceForFolder(params.folder)
         : null;
     if (!target) throw new Error("Give the workspace or folder to move to");
-    if (target.id === session.workspaceId) return { session: publicInfo(session), workspaceId: target.id, moved: true };
+    if (target.id === session.folderId) return { session: publicInfo(session), folderId: target.id, moved: true };
     if (pendingTurns.has(session.id)) {
       this.pending.set(session.id, target.id);
-      return { session: publicInfo(session), workspaceId: target.id, moved: false };
+      return { session: publicInfo(session), folderId: target.id, moved: false };
     }
     await this.apply(session.id, target);
-    return { session: publicInfo(sessions.get(session.id) ?? session), workspaceId: target.id, moved: true };
+    return { session: publicInfo(sessions.get(session.id) ?? session), folderId: target.id, moved: true };
   }
 
   /**
@@ -102,17 +102,17 @@ export class SessionMover {
     await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: `The project moved; this chat now runs in ${cwd}` });
   }
 
-  private async workspace(workspaceId: string): Promise<Workspace> {
-    const found = (await this.deps.workspaces.snapshot()).workspaces.find((w) => w.id === workspaceId);
+  private async workspace(workspaceId: string): Promise<Folder> {
+    const found = (await this.deps.workspaces.snapshot()).folders.find((w) => w.id === workspaceId);
     if (!found || found.id === "floating") throw new Error(`Unknown workspace ${workspaceId}`);
     return found;
   }
 
-  private async apply(sessionId: string, target: Workspace): Promise<void> {
+  private async apply(sessionId: string, target: Folder): Promise<void> {
     const { sessions, workspaces, emit } = this.deps;
     const session = sessions.get(sessionId);
     if (!session) return;
-    const from = session.workspaceId;
+    const from = session.folderId;
     if (session.claudeSessionId) {
       await releaseFinishedTurn(sessionId);
       await moveClaudeConversation(session.claudeSessionId, session.cwd, target.path, (await chatAgentLaunch("claude")).env);
@@ -123,7 +123,7 @@ export class SessionMover {
     const kept = agent ? session.agentSessionIds?.[agent] : undefined;
     this.deps.releaseAgent?.(sessionId);
     sessions.update(sessionId, {
-      workspaceId: target.id,
+      folderId: target.id,
       cwd: target.path,
       promptSuggestion: null,
       // Other agents that ran this chat keep their conversations by folder, and ACP cannot move them:
@@ -145,6 +145,6 @@ export class SessionMover {
       severity: "info",
       title: `Moved to ${target.displayName ?? target.name} · ${target.path}`,
     });
-    if (from && !sessions.all().some((s) => s.workspaceId === from)) await workspaces.removeScratchIfEmpty(from);
+    if (from && !sessions.all().some((s) => s.folderId === from)) await workspaces.removeScratchIfEmpty(from);
   }
 }

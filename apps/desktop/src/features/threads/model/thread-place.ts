@@ -20,8 +20,8 @@ const places = new WeakMap<ThreadRecord, ThreadPlace>()
 /** The thread's place; the same object for the same record, so selectors can compare by reference. */
 export function placeOfThread(thread: ThreadRecord): ThreadPlace {
   let place = places.get(thread)
-  if (!place || place.hostId !== thread.hostId || place.folderId !== thread.workspaceId || place.path !== thread.cwd) {
-    place = { hostId: thread.hostId, folderId: thread.workspaceId, path: thread.cwd }
+  if (!place || place.hostId !== thread.hostId || place.folderId !== thread.folderId || place.path !== thread.cwd) {
+    place = { hostId: thread.hostId, folderId: thread.folderId, path: thread.cwd }
     places.set(thread, place)
   }
   return place
@@ -32,7 +32,7 @@ export function placeOfThread(thread: ThreadRecord): ThreadPlace {
  * folder ids are random, except the floating folder's, which is the same on every host.
  */
 export function isThreadInFolder(thread: ThreadRecord, folderId: string): boolean {
-  return thread.workspaceId === folderId
+  return thread.folderId === folderId
 }
 
 /**
@@ -41,5 +41,5 @@ export function isThreadInFolder(thread: ThreadRecord, folderId: string): boolea
  * ACP client opened by folder alone, which the window does not list.
  */
 export function threadOfInfo(hostId: HostId, info: SessionInfo): ThreadRecord | null {
-  return info.workspaceId === null ? null : { ...info, hostId, workspaceId: info.workspaceId }
+  return info.folderId === null ? null : { ...info, hostId, folderId: info.folderId }
 }

@@ -1,5 +1,5 @@
 import { resolve, sep } from 'node:path'
-import type { ListeningPort, PortAttribution, PortScanResult, Workspace } from '@zomfy/protocol'
+import type { ListeningPort, PortAttribution, PortScanResult, Folder } from '@zomfy/protocol'
 import { readProcesses, scanListeners, type ProcessEntry, type RawListener } from './listening-ports.ts'
 
 // Wildcard and loopback binds both open as localhost.
@@ -11,7 +11,7 @@ const MAX_ANCESTRY = 64
  * terminals or runs inside its folder (Orca's cwd/command attribution, by process tree here).
  */
 export async function scanWorkspacePorts(
-  workspaces: Pick<Workspace, 'id' | 'path'>[],
+  workspaces: Pick<Folder, 'id' | 'path'>[],
   shellPids: Map<number, string>
 ): Promise<PortScanResult> {
   const base = { platform: process.platform, scannedAt: Date.now() }
@@ -86,7 +86,7 @@ function dedupe(listeners: RawListener[]): RawListener[] {
 
 /** Stops a listener's process, only when the current scan still ties it to a workspace. */
 export async function killWorkspacePort(
-  workspaces: Pick<Workspace, 'id' | 'path'>[],
+  workspaces: Pick<Folder, 'id' | 'path'>[],
   shellPids: Map<number, string>,
   pid: number,
   port: number
