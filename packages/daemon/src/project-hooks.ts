@@ -12,8 +12,6 @@ import { spawnEnvironment } from './user-environment.ts'
 
 const LEGACY_HOOK_FILE = 'acp-harness.yaml'
 const HOOK_FILES = ['zomfy.yaml', LEGACY_HOOK_FILE, 'orca.yaml']
-/** Hook scripts written before the rename read these names. */
-const LEGACY_HOOK_ENV_PREFIX = 'ACP_HARNESS_'
 const ARCHIVE_TIMEOUT_MS = 120_000
 const SETUP_TIMEOUT_MS = 10 * 60_000
 
@@ -141,10 +139,7 @@ function hookEnv(project: Project, worktreePath: string, rootPath = project.path
     ORCA_WORKSPACE_NAME: name,
     ZOMFY_ROOT_PATH: rootPath,
     ZOMFY_WORKTREE_PATH: worktreePath,
-    ZOMFY_FOLDER_NAME: name,
-    [`${LEGACY_HOOK_ENV_PREFIX}ROOT_PATH`]: rootPath,
-    [`${LEGACY_HOOK_ENV_PREFIX}WORKTREE_PATH`]: worktreePath,
-    [`${LEGACY_HOOK_ENV_PREFIX}WORKSPACE_NAME`]: name
+    ZOMFY_FOLDER_NAME: name
   }
 }
 

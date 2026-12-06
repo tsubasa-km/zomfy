@@ -40,3 +40,17 @@ test('an exception naming a file that is not an accepted decision fails on its o
   expect(check(MIGRATION, text)).toEqual([MIGRATION])
   expect(exceptionRule.check(parse(MIGRATION, text))).toHaveLength(1)
 })
+
+// TP3 leaves the LSP's own word (the person's decision, 2026-12-06): a key of an LSP capability object is
+// not counted; the same name anywhere else still is.
+const tp3 = rule('TP3-retired-workspace-names')
+const LSP = 'packages/protocol/src/lsp.ts'
+
+test('a key of an LSP capability object is not counted', () => {
+  expect(tp3.check(parse(LSP, 'export const LSP_CLIENT_CAPABILITIES = { workspace: { applyEdit: true } }'))).toEqual([])
+})
+
+test('the same key in another object, or as a variable, is counted', () => {
+  expect(tp3.check(parse(LSP, 'export const settings = { workspace: { applyEdit: true } }'))).toEqual([`${LSP}: workspace`])
+  expect(tp3.check(parse(LSP, 'const workspace = LSP_CLIENT_CAPABILITIES'))).toEqual([`${LSP}: workspace`])
+})

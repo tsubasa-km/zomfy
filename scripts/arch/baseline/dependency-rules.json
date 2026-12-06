@@ -826,8 +826,7 @@
       "apps/desktop/src/stores/start-tab-store.ts: workspaceId",
       "apps/desktop/src/stores/tasks-store.ts: NewWorkspaceRequest",
       "apps/desktop/src/stores/tasks-store.ts: openNewWorkspace",
-      "apps/desktop/src/stores/tasks-store.ts: useNewWorkspaceRequest",
-      "packages/protocol/src/lsp.ts: workspace"
+      "apps/desktop/src/stores/tasks-store.ts: useNewWorkspaceRequest"
     ]
   },
   "TP1-thread-place-only-in-threads": {
