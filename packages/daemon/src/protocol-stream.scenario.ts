@@ -35,12 +35,13 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
 }))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
-const { WorkspaceManager } = await import('./workspace-manager.ts')
+const { ProjectRegistry } = await import('./project-registry')
 const { SessionRegistry } = await import('./session-registry.ts')
+const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
 
-const workspaces = new WorkspaceManager(join(home, 'state.json'))
-const sessions = new SessionRegistry()
+const folders = new ProjectRegistry(join(home, 'state.json'))
+const sessions = new SessionRegistry(folderProjects(folders))
 const terminals = new TerminalManager()
 let client: acp.ClientConnection
 let projectId = ''
@@ -104,7 +105,7 @@ async function settle(quietMs = 250): Promise<void> {
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const ISO = /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g
 /** Keys whose values are made up per run (ids the daemon mints, not UUID-shaped). */
-const ID_KEYS = new Set(['id', 'sessionId', 'runId', 'workspaceId', 'projectId', 'askId', 'requestId', 'toolCallId', 'messageId', 'stepId', 'parentId', 'originSessionId', 'agentSessionId', 'conversationId'])
+const ID_KEYS = new Set(['id', 'sessionId', 'runId', 'workspaceId', 'folderId', 'projectId', 'askId', 'requestId', 'toolCallId', 'messageId', 'stepId', 'parentId', 'originSessionId', 'agentSessionId', 'conversationId'])
 /** Measured, not decided: how long things took and what they cost. */
 const VARYING_KEYS = new Set(['durationMs', 'duration_ms', 'durationApiMs', 'pid', 'elapsedMs'])
 
@@ -237,21 +238,21 @@ async function repo(name: string): Promise<string> {
 const answers: string[] = []
 
 beforeAll(async () => {
-  await workspaces.load()
+  await folders.load()
   await sessions.load()
   // The floating workspace is the (temporary) user home; it must exist to be used.
   await mkdir(homedir(), { recursive: true })
-  const app = createHarnessAgent(workspaces, sessions, terminals)
+  const app = createHarnessAgent(folders, sessions, terminals)
   // The daemon seeds the master bot, and its home folder as a project, in the background at start;
   // wait for it so the project list is the same every run.
-  for (let i = 0; i < 500 && !(await workspaces.snapshot()).projects.length; i++) await Bun.sleep(10)
-  if (!(await workspaces.snapshot()).projects.length) throw new Error('The master bot’s project never appeared')
-  const project = await workspaces.addProject(await repo('project'))
+  for (let i = 0; i < 500 && !(await folders.snapshot()).projects.length; i++) await Bun.sleep(10)
+  if (!(await folders.snapshot()).projects.length) throw new Error('The master bot’s project never appeared')
+  const project = await folders.addProject(await repo('project'))
   projectId = project.id
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await folders.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
-  worktree = (await workspaces.createWorkspace({ projectId, name: 'side', branchName: 'side', runSetup: false })).id
+  worktree = (await folders.createFolder({ projectId, name: 'side', branchName: 'side', runSetup: false })).id
 
   const toAgent = new TransformStream<Uint8Array, Uint8Array>()
   const toClient = new TransformStream<Uint8Array, Uint8Array>()
@@ -294,7 +295,7 @@ afterAll(async () => {
 
 const request = <T>(method: string, params: unknown) => client.agent.request(method, params) as Promise<T>
 const prompt = (sessionId: string, text: string) => client.agent.request(acp.methods.agent.session.prompt, { sessionId, prompt: [{ type: 'text', text }] })
-const create = (workspaceId = primary) => request<SessionInfo>(HARNESS_METHODS.sessionCreate, { workspaceId, agent: AGENT, permissionMode: 'default' })
+const create = (folderId = primary) => request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId, agent: AGENT, permissionMode: 'default' })
 
 /** Waits until the thread's agent process has started: how long that takes is not behaviour. */
 async function agentReady(id: string): Promise<void> {
@@ -372,11 +373,11 @@ test('move a thread to another worktree of its project and go on there', async (
   const id = await freshThread()
   await prompt(id, 'before the move')
   await settle()
-  await request(HARNESS_METHODS.sessionMove, { sessionId: id, workspaceId: worktree })
+  await request(HARNESS_METHODS.sessionMove, { sessionId: id, folderId: worktree })
   await settle()
   await prompt(id, 'after the move')
   await settle()
-  expect(sessions.get(id)?.workspaceId).toBe(worktree)
+  expect(sessions.get(id)?.folderId).toBe(worktree)
   expect(transcript()).toMatchSnapshot()
 })
 
@@ -387,8 +388,8 @@ test('a workflow run with two agent steps', async () => {
     name: 'Baseline',
     nodes: [
       { id: 'start', kind: 'start', label: 'Start', x: 0, y: 0, config: {} },
-      { id: 'plan', kind: 'agent', label: 'Plan', x: 100, y: 0, config: { role: 'Planner', prompt: 'Plan it.', agent: AGENT, workspace: 'main' } },
-      { id: 'build', kind: 'agent', label: 'Build', x: 200, y: 0, config: { role: 'Developer', prompt: 'Build it.', agent: AGENT, workspace: 'main' } },
+      { id: 'plan', kind: 'agent', label: 'Plan', x: 100, y: 0, config: { role: 'Planner', prompt: 'Plan it.', agent: AGENT, folder: 'main' } },
+      { id: 'build', kind: 'agent', label: 'Build', x: 200, y: 0, config: { role: 'Developer', prompt: 'Build it.', agent: AGENT, folder: 'main' } },
       { id: 'done', kind: 'end', label: 'Done', x: 300, y: 0, config: { result: 'done' } }
     ],
     edges: [

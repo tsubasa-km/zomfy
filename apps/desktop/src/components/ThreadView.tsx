@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
-import { allWorkspaces, markSeen, openEditorTab, useStore } from '@/session-store'
-import { useTranscript, useTranscriptLoaded, latestTurnEnd, type ThreadRecord } from '@/features/threads'
+import { markSeen, openEditorTab, useStore } from '@/session-store'
+import { useTranscript, useTranscriptLoaded, latestTurnEnd, placeOfThread, useThreadFolderBelow, type ThreadRecord } from '@/features/threads'
 import { usePendingApproval } from '@/components/thread-approval'
-import { chatFolderBelow } from '@/lib/link-targets'
-import { projectOfSession } from '@/lib/session-project'
-import { mainLocationOf } from '@/stores/project-catalog-store'
+import { workflowHomeOfThread } from '@/lib/workflow-home'
 import { runCommandInline } from '@/lib/terminal-command-run'
 import { NativeChatCommandRunContext } from '@/components/native-chat/NativeChatRunCommandButton'
 import {
@@ -67,7 +65,6 @@ import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
 import { BackgroundWorkStatus, TranscriptLoading, WorkingStatus } from '@/components/ThreadStatus'
 import { NextStepsGlowContext, waitingGlowTarget } from '@/components/native-chat/waiting-glow-target'
 import { cacheWarm, useNowAtExpiry } from '@/lib/glow-expiry'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { useTabShown } from '@/components/tab-layout/tab-shown'
 import { useFollowBottom } from '@/components/native-chat/use-follow-bottom'
 
@@ -94,6 +91,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
     message: null
   })
   const [rewindTarget, setRewindTarget] = useState<string | null>(null)
+  const place = placeOfThread(session)
   const items = useTranscript(session.id)
   const loaded = useTranscriptLoaded(session.id)
   const working = isWorking(session)
@@ -103,17 +101,11 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   const running = working || session.turnStartedAt !== null
   // Grouped again on every streamed chunk, but only from the latest prompt on.
   const [buildTranscript] = useState(createTranscriptBuilder)
-  const model = useMemo(() => buildTranscript(items, running, session.cwd), [buildTranscript, items, running, session.cwd])
+  const model = useMemo(() => buildTranscript(items, running, place.path), [buildTranscript, items, running, place.path])
   // The latest turn ended short and nothing came after: its row offers Continue or Retry.
   const turnEnd = running ? null : latestTurnEnd(items)
   // Runs this chat starts live with the project's main member (workflows are saved there).
-  const project = projectOfSession(session)
-  const main = project ? mainLocationOf({ hostId: project.hostId, projectId: project.id }) : null
-  const workflowHome = {
-    hostId: main?.hostId ?? session.hostId,
-    projectId: main?.projectId ?? project?.id ?? null,
-    projectName: project ? projectLabel(project) : ''
-  }
+  const workflowHome = workflowHomeOfThread(session)
   const agentName = chatAgentLabel(sessionAgent(session))
   const sessionTitle = session.title
   const recoveryRow = turnEnd ? model.rows.findLastIndex((row) => row.kind === 'notice' && row.turnEnd !== undefined) : -1
@@ -123,17 +115,17 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       ...(working || !claudeOnly ? {} : { onRewind: setRewindTarget }),
       onForkFrom: (messageId) => void forkChat(session.id, messageId),
       ...(forkReason ? { forkUnavailable: forkReason } : {}),
-      cwd: session.cwd,
+      cwd: place.path,
       workflows: { hostId: workflowHome.hostId, projectId: workflowHome.projectId, projectName: workflowHome.projectName },
-      onRevealFile: (path) => openEditorTab({ workspaceId: session.workspaceId, kind: 'file', path, staged: false }),
+      onRevealFile: (path) => openEditorTab({ folderId: place.folderId, kind: 'file', path, staged: false }),
       nextSteps: {
         agentName,
         agent: sessionAgent(session),
         onFollowUp: (text) => submitPrompt(session.id, text, []),
-        onAddTodo: (text) => addTodo(text, { hostId: session.hostId, workspaceId: session.workspaceId, sessionId: session.id }, sessionTitle)
+        onAddTodo: (text) => addTodo(text, { hostId: place.hostId, folderId: place.folderId, sessionId: session.id }, sessionTitle)
       }
     }),
-    [working, claudeOnly, forkReason, session.id, session.cwd, session.workspaceId, session.hostId, sessionTitle, agentName, workflowHome.hostId, workflowHome.projectId, workflowHome.projectName]
+    [working, claudeOnly, forkReason, session.id, place, sessionTitle, agentName, workflowHome.hostId, workflowHome.projectId, workflowHome.projectName]
   )
   const recoveryActions = useMemo(
     (): TranscriptRowActions => ({
@@ -146,17 +138,17 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   const limitResetsAt = turnEnd?.reason === 'usage-limit' ? turnEnd.resetsAt : null
   const showLimitBanner = !running && (turnEnd?.reason === 'usage-limit' || Boolean(session.autoResume))
   const find = useNativeChatFind(columnRef, model.rows, revealRow)
-  const shells = useStore((s) => s.hosts[session.hostId]?.shells)
+  const shells = useStore((s) => s.hosts[place.hostId]?.shells)
   // A chat imported from a subfolder runs there: its relative paths start from it.
-  const folder = useStore((s) => chatFolderBelow(session.cwd, allWorkspaces(s).find((w) => w.id === session.workspaceId)?.path))
+  const folder = useThreadFolderBelow(session)
   const commandRunner = useMemo(
     () => ({
       shells: shells ?? [],
       sessionId: session.id,
       run: (request: { shellId: string; input: string; title: string }, blockKey: string) =>
-        void runCommandInline(session.workspaceId, { sessionId: session.id, blockKey }, request).catch(() => undefined)
+        void runCommandInline(place.folderId, { sessionId: session.id, blockKey }, request).catch(() => undefined)
     }),
-    [shells, session.workspaceId, session.id]
+    [shells, place.folderId, session.id]
   )
 
   useEffect(() => onComposerFocusRequest(session.id, () => composerRef.current?.focus()), [session.id])
@@ -201,7 +193,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       ref={rootRef}
       data-native-chat-root
       data-chat-session-id={session.id}
-      data-link-workspace-id={session.workspaceId}
+      data-link-workspace-id={place.folderId}
       data-link-folder={folder ?? undefined}
       className="native-chat-appearance flex min-h-0 min-w-0 flex-1 flex-col bg-chat-canvas text-chat-foreground"
       onKeyDown={(event) => {
@@ -328,7 +320,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       </NativeChatCommandRunContext.Provider>
       <NativeChatSelectionQuote rootRef={rootRef} onQuote={quote} onAskInSideChat={askSide} />
       {pendingPermission && (
-        <NativeChatApprovalCard permission={pendingPermission} cwd={helper?.cwd ?? session.cwd} from={helper?.title} glow={glow?.at === 'card'} />
+        <NativeChatApprovalCard permission={pendingPermission} cwd={(helper ? placeOfThread(helper) : place).path} from={helper?.title} glow={glow?.at === 'card'} />
       )}
       <NativeChatDockedTaskList list={model.taskList} />
       {phase === 'background' && <BackgroundWorkStatus session={session} />}

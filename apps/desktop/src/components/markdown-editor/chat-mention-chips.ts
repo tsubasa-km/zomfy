@@ -29,8 +29,8 @@ class MentionChip extends WidgetType {
     chip.addEventListener('mousedown', (event) => {
       // Opening, not placing the caret; the chat's workspace comes from the surrounding chat view.
       event.preventDefault()
-      const { workspaceId, folder } = linkScope(chip)
-      openChatMention(this.mention, workspaceId, folder)
+      const { folderId: folderId, folder } = linkScope(chip)
+      openChatMention(this.mention, folderId, folder)
     })
     return chip
   }

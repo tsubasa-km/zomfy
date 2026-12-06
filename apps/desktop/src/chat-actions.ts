@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
-import { HARNESS_METHODS, type ChatAgentId, type SessionInfo, type SessionOptions, type TurnResumeKind } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatAgentId, type SessionOptions, type TurnResumeKind } from '@zomfy/protocol'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
-import { keepTab } from '@/stores/tab-layout-store'
+import { keepTab } from '@/features/layout'
 import { continueChatInTerminal, harnessRequest, openClaudeSignIn } from '@/daemon-connection'
 import { sendPrompt } from '@/app/thread-actions'
 import {
@@ -9,7 +9,28 @@ import {
   batchUpdates
 } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
-import { addThread, beginSend, cancelTurn, ensureSessionLoaded, getThread, getThreads, overlayThread, reloadSessionTranscript, updateTranscript, type ChatImage, type ThreadRecord } from '@/features/threads'
+import {
+  addThread,
+  beginSend,
+  cancelTurn,
+  ensureSessionLoaded,
+  getThread,
+  getThreads,
+  overlayThread,
+  placeOfThread,
+  reloadSessionTranscript,
+  requestAgentOption,
+  requestAutoResume,
+  requestFork,
+  requestResumeTurn,
+  requestRewind,
+  requestThreadAgent,
+  requestThreadOptions,
+  threadOfInfo,
+  updateTranscript,
+  type ChatImage,
+  type ThreadRecord
+} from '@/features/threads'
 import { finishSend, onSessionTransition } from '@/app/thread-reactions'
 import {
   chatSession,
@@ -159,12 +180,12 @@ export function onComposerFocusRequest(sessionId: string, focus: () => void): ()
 
 export async function setSessionOptions(sessionId: string, options: Partial<SessionOptions>): Promise<void> {
   const target = session(sessionId)
-  if (!target?.options) return
+  if (!target) return
   const previous = target.options
   // The pick shows at once; the daemon's broadcast confirms or reverts it.
   overlayThread(sessionId, { options: { ...previous, ...options } })
   try {
-    await harnessRequest(HARNESS_METHODS.sessionSetOptions, { sessionId, options }, target.hostId)
+    await requestThreadOptions(sessionId, options)
   } catch {
     overlayThread(sessionId, { options: previous })
   }
@@ -177,7 +198,7 @@ export async function setAgentOption(sessionId: string, optionId: string, value:
   if (!target || !previous) return
   overlayThread(sessionId, { agentState: { ...previous, options: previous.options.map((o) => (o.id === optionId ? { ...o, currentValue: value } : o)) } })
   try {
-    await harnessRequest(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value }, target.hostId)
+    await requestAgentOption(sessionId, optionId, value)
   } catch (error) {
     const text = t("Couldn't change that option: {error}", { error: String(error) })
     batchUpdates(() => {
@@ -195,12 +216,8 @@ export async function setSessionAgent(sessionId: string, agent: ChatAgentId): Pr
   const target = session(sessionId)
   if (!target || sessionAgent(target) === agent) return
   try {
-    await harnessRequest(
-      HARNESS_METHODS.sessionSetAgent,
-      // Claude starts in the person's default mode here too, as in a new chat.
-      { sessionId, agent, ...(agent === 'claude' ? { permissionMode: getSetting('defaultPermissionMode') } : {}) },
-      target.hostId
-    )
+    // Claude starts in the person's default mode here too, as in a new chat.
+    await requestThreadAgent(sessionId, agent, agent === 'claude' ? getSetting('defaultPermissionMode') : undefined)
     // The context ring showed the previous agent's context.
     patchChatSession(sessionId, { usage: null })
   } catch (error) {
@@ -208,40 +225,39 @@ export async function setSessionAgent(sessionId: string, agent: ChatAgentId): Pr
   }
 }
 
-export async function loadCatalog(workspaceId: string, refresh = false): Promise<void> {
-  const current = getChatState().catalogs[workspaceId]
+export async function loadCatalog(folderId: string, refresh = false): Promise<void> {
+  const current = getChatState().catalogs[folderId]
   if (current && !refresh && current.status !== 'error') return
-  setCatalog(workspaceId, { status: 'loading', value: current?.value ?? null })
+  setCatalog(folderId, { status: 'loading', value: current?.value ?? null })
   try {
-    const value = await harnessRequest(HARNESS_METHODS.sessionCatalog, { workspaceId, refresh })
-    setCatalog(workspaceId, { status: 'ready', value })
+    const value = await harnessRequest(HARNESS_METHODS.sessionCatalog, { folderId, refresh })
+    setCatalog(folderId, { status: 'ready', value })
   } catch (error) {
-    setCatalog(workspaceId, { status: 'error', value: current?.value ?? null, error: String(error) })
+    setCatalog(folderId, { status: 'error', value: current?.value ?? null, error: String(error) })
   }
 }
 
-export async function loadMentionFiles(workspaceId: string): Promise<void> {
-  const current = getChatState().mentionFiles[workspaceId]
+export async function loadMentionFiles(folderId: string): Promise<void> {
+  const current = getChatState().mentionFiles[folderId]
   if (current?.status === 'loading') return
-  setMentionFiles(workspaceId, { status: 'loading', value: current?.value ?? null })
+  setMentionFiles(folderId, { status: 'loading', value: current?.value ?? null })
   try {
-    const value = await harnessRequest(HARNESS_METHODS.sessionMentionFiles, { workspaceId })
-    setMentionFiles(workspaceId, { status: 'ready', value })
+    const value = await harnessRequest(HARNESS_METHODS.sessionMentionFiles, { folderId })
+    setMentionFiles(folderId, { status: 'ready', value })
   } catch (error) {
-    setMentionFiles(workspaceId, { status: 'error', value: current?.value ?? null, error: String(error) })
+    setMentionFiles(folderId, { status: 'error', value: current?.value ?? null, error: String(error) })
   }
 }
 
-/** Opens a harness session the daemon just made (fork, resumed conversation) as the active tab. */
-function openSession(info: SessionInfo, hostId: string): void {
-  if (info.workspaceId === null) return
-  if (!getThreads().some((s) => s.id === info.id)) {
-    const record = { ...info, hostId, workspaceId: info.workspaceId }
+/** Opens a thread the daemon just made (a fork) as the active tab. */
+function openSession(record: ThreadRecord | null): void {
+  if (!record) return
+  if (!getThreads().some((s) => s.id === record.id)) {
     addThread(record, false)
-    showNewChat(record)
+    showNewChat(record, placeOfThread(record).folderId)
   }
-  selectSession(info.id)
-  void ensureSessionLoaded(info.id)
+  selectSession(record.id)
+  void ensureSessionLoaded(record.id)
 }
 
 /** Why a chat cannot fork right now. Codex forks only between turns. */
@@ -266,7 +282,7 @@ export async function continueInTerminal(sessionId: string): Promise<void> {
   const source = session(sessionId)
   if (!source || continueInTerminalUnavailableReason(source)) return
   try {
-    await continueChatInTerminal(source.id, source.hostId)
+    await continueChatInTerminal(source.id, placeOfThread(source).hostId)
   } catch (error) {
     updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text: error instanceof Error ? error.message : String(error), severity: 'error' }])
   }
@@ -277,7 +293,7 @@ export async function signInToClaude(sessionId: string): Promise<void> {
   const source = session(sessionId)
   if (!source) return
   try {
-    await openClaudeSignIn(source.id, source.hostId)
+    await openClaudeSignIn(source.id, placeOfThread(source).hostId)
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
     const text = t("Couldn't open Claude's sign-in: {error}. Run `claude auth login` in a terminal on this host, then try again.", { error: reason })
@@ -295,12 +311,7 @@ export async function forkChat(sessionId: string, fromMessageId?: string): Promi
     return
   }
   try {
-    const info = await harnessRequest(
-      HARNESS_METHODS.sessionFork,
-      { sessionId, ...(fromMessageId ? { fromMessageId } : {}) },
-      source.hostId
-    )
-    openSession(info, source.hostId)
+    openSession(await requestFork(sessionId, fromMessageId))
   } catch (error) {
     const text = t("Couldn't fork this thread: {error}", { error: error instanceof Error ? error.message : String(error) })
     updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text, severity: 'error' }])
@@ -315,18 +326,16 @@ export async function forkChat(sessionId: string, fromMessageId?: string): Promi
 export async function importThread(
   hostId: string,
   conversation: { agent: ChatAgentId; conversationId: string },
-  workspaceId?: string
+  folderId?: string
 ): Promise<string> {
   const { agent, conversationId } = conversation
   const info = await harnessRequest(
     HARNESS_METHODS.sessionResume,
-    // A daemon that predates thread import reads only the workspace and Claude's own parameter.
-    { ...(workspaceId ? { workspaceId } : {}), agent, conversationId, ...(agent === 'claude' ? { claudeSessionId: conversationId } : {}) },
+    { ...(folderId ? { folderId } : {}), agent, conversationId },
     hostId
   )
-  if (info.workspaceId !== null && !getThreads().some((s) => s.id === info.id)) {
-    addThread({ ...info, hostId, workspaceId: info.workspaceId }, false)
-  }
+  const record = threadOfInfo(hostId, info)
+  if (record && !getThreads().some((s) => s.id === record.id)) addThread(record, false)
   return info.id
 }
 
@@ -341,7 +350,7 @@ export async function rewindTo(sessionId: string, messageId: string): Promise<vo
   const target = session(sessionId)
   if (!target) return
   try {
-    const { text } = await harnessRequest(HARNESS_METHODS.sessionRewind, { sessionId, messageId }, target.hostId)
+    const text = await requestRewind(sessionId, messageId)
     patchChatSession(sessionId, { usage: null, draft: text })
     await reloadTranscript(sessionId)
   } catch (error) {
@@ -372,7 +381,7 @@ export async function resumeTurn(sessionId: string, kind: Exclude<TurnResumeKind
   // Shown at once; the daemon's broadcast confirms (or the failure below reverts) it.
   const resume = beginSend(sessionId, 'resume')
   try {
-    await harnessRequest(HARNESS_METHODS.sessionResumeTurn, { sessionId, kind }, target.hostId)
+    await requestResumeTurn(sessionId, kind)
   } catch (error) {
     finishSend(sessionId, resume, 'not-sent')
     noteFailure(sessionId, t("Couldn't pick this thread back up"), error)
@@ -384,7 +393,7 @@ export async function setAutoResume(sessionId: string, enabled: boolean, resetsA
   const target = session(sessionId)
   if (!target) return
   try {
-    await harnessRequest(HARNESS_METHODS.sessionSetAutoResume, { sessionId, enabled, resetsAt }, target.hostId)
+    await requestAutoResume(sessionId, enabled, resetsAt)
   } catch (error) {
     noteFailure(sessionId, t("Couldn't change automatic resume"), error)
   }

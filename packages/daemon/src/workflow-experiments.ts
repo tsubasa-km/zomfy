@@ -20,7 +20,7 @@ export class WorkflowExperiments {
   private readonly stopped = new Set<string>();
 
   constructor(
-    private readonly deps: Pick<HandlerContext, "broadcast" | "workspaces">,
+    private readonly deps: Pick<HandlerContext, "broadcast" | "folders">,
     private readonly engine: WorkflowEngine,
   ) {}
 
@@ -102,16 +102,16 @@ export class WorkflowExperiments {
     if (experiment.status === "running") await this.stop(id);
     if (worktrees) {
       const runs = await this.engine.list(experiment.projectId);
-      const state = await this.deps.workspaces.snapshot();
+      const state = await this.deps.folders.snapshot();
       for (const slot of experiment.runs) {
         const run = runs.find((r) => r.id === slot.runId);
         if (!run) continue;
         // The run's worktree, and those made off it for parallel sessions.
-        const made = state.workspaces.filter((w) => !w.isPrimary && (w.id === run.workspaceId || w.parentWorkspaceId === run.workspaceId));
-        for (const workspace of made) {
-          await this.deps.workspaces
-            .removeWorkspace({ workspaceId: workspace.id, deleteBranch: true, force: true })
-            .catch((error: unknown) => log(`removing ${workspace.path} failed: ${String(error)}`));
+        const made = state.folders.filter((w) => !w.isPrimary && (w.id === run.folderId || w.parentFolderId === run.folderId));
+        for (const folder of made) {
+          await this.deps.folders
+            .removeFolder({ folderId: folder.id, deleteBranch: true, force: true })
+            .catch((error: unknown) => log(`removing ${folder.path} failed: ${String(error)}`));
         }
       }
     }

@@ -4,11 +4,11 @@ import { AlertCircle } from 'lucide-react'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { NEW_THREAD_DRAFT, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
 import { Button } from '@/components/ui/button'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
@@ -31,13 +31,16 @@ import { t } from '@/i18n/i18n'
 const NO_PROMPTS: readonly string[] = []
 
 export function NewThreadComposer({
+  tabId,
   hostId,
-  workspaceId,
+  folderId: folderId,
   projectId,
   threadDefaults,
   busy,
   onStart
 }: {
+  /** The New thread tab it is in, whose draft it keeps. */
+  tabId: string
   /** The host the thread starts on. */
   hostId: HostId
   /**
@@ -45,7 +48,7 @@ export function NewThreadComposer({
    * thread starts in, or the main checkout of the project it gets a worktree of. Null for a thread
    * that starts in a fresh folder, which has neither yet.
    */
-  workspaceId: string | null
+  folderId: string | null
   projectId: string | null
   threadDefaults?: ProjectThreadDefaults
   /** The thread is being created. */
@@ -64,8 +67,8 @@ export function NewThreadComposer({
   const permissionModes = claude ? null : agentPermissionModes(agent, [])
 
   // Models are the account's, not the folder's: any folder on the host can say which there are.
-  const catalogWorkspaceId = useStore((s) => workspaceId ?? allWorkspaces(s).find((w) => w.hostId === hostId)?.id ?? null)
-  const catalog = useChatStore((s) => (catalogWorkspaceId ? s.catalogs[catalogWorkspaceId] : undefined))
+  const catalogFolderId = useStore((s) => folderId ?? allFolders(s).find((w) => w.hostId === hostId)?.id ?? null)
+  const catalog = useChatStore((s) => (catalogFolderId ? s.catalogs[catalogFolderId] : undefined))
   const fallbackModels = useChatStore(
     (s) =>
       Object.values(s.catalogs)
@@ -73,8 +76,8 @@ export function NewThreadComposer({
         .find((m) => m && m.length > 0) ?? null
   )
   useEffect(() => {
-    if (claude && catalogWorkspaceId) void loadCatalog(catalogWorkspaceId)
-  }, [claude, catalogWorkspaceId])
+    if (claude && catalogFolderId) void loadCatalog(catalogFolderId)
+  }, [claude, catalogFolderId])
   const models = catalog?.value?.models?.length ? catalog.value.models : (fallbackModels ?? [])
   const model = models.find((m) => m.value === (remembered.options.model ?? 'default'))
   // An effort the picked model does not have is not sent: the thread starts as the menu reads.
@@ -83,12 +86,12 @@ export function NewThreadComposer({
   const labels = sessionOptionLabels(options, models)
 
   const composer = useNativeChatComposer({
-    draftId: NEW_THREAD_DRAFT,
+    draftId: newThreadDraftId(tabId),
     hostId,
     editorRef,
     // Claude's commands are its folder's; another agent's arrive with its session.
-    commands: claude && workspaceId ? { items: catalog?.value?.commands ?? [], status: catalog?.status ?? 'loading' } : null,
-    filesWorkspaceId: workspaceId,
+    commands: claude && folderId ? { items: catalog?.value?.commands ?? [], status: catalog?.status ?? 'loading' } : null,
+    filesFolderId: folderId,
     suggestion: null,
     history: () => NO_PROMPTS,
     onSubmit: submit
@@ -100,7 +103,7 @@ export function NewThreadComposer({
   async function submit(again = false) {
     if (busy || !canSend) return
     // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
-    if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(NEW_THREAD_DRAFT, asked) })) return
+    if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(newThreadDraftId(tabId), asked) })) return
     if (!canStart) return
     const started = await onStart(draft.trim(), draftImages, { agent, options, threadOptions: projectStart.options }, again)
     if (started) projectStart.reset()
@@ -128,7 +131,7 @@ export function NewThreadComposer({
         <NativeChatAttachMenu
           session={null}
           onPickImages={composer.pickImages}
-          onMentionFile={workspaceId ? composer.startFileMention : undefined}
+          onMentionFile={folderId ? composer.startFileMention : undefined}
           skills={composer.skills}
           onPickSkill={composer.insertSkill}
         />

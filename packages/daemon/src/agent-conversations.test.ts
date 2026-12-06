@@ -184,7 +184,7 @@ afterAll(() => {
 
 /** A daemon's sessions and workspaces, stood in for: nothing of the person's own state is read or written. */
 function host(
-  workspaces: { id: string; path: string }[] = [
+  folders: { id: string; path: string }[] = [
     { id: 'floating', path: root },
     { id: 'w-project', path: project },
     { id: 'w-other', path: other }
@@ -217,19 +217,19 @@ function host(
       update: (id: string, patch: Partial<SessionRecord>) => Object.assign(records.find((r) => r.id === id) ?? {}, patch)
     },
     pendingTurns: new Map(),
-    workspaces: {
-      snapshot: async () => ({ workspaces }),
-      workspaceForFolder: async (path: string) => {
-        const existing = workspaces.find((w) => w.id !== 'floating' && w.path.toLowerCase() === path.toLowerCase())
+    folders: {
+      snapshot: async () => ({ folders }),
+      folderAtPath: async (path: string) => {
+        const existing = folders.find((w) => w.id !== 'floating' && w.path.toLowerCase() === path.toLowerCase())
         if (existing) return existing
         if (!existsSync(path)) throw new Error(`No folder at ${path}`)
-        const added = { id: `w-added-${workspaces.length}`, path }
-        workspaces.push(added)
+        const added = { id: `w-added-${folders.length}`, path }
+        folders.push(added)
         return added
       }
     },
-    workspaceRoot: (id: string) => {
-      const found = workspaces.find((w) => w.id === id)
+    folderRoot: (id: string) => {
+      const found = folders.find((w) => w.id === id)
       if (!found) throw new Error(`Unknown workspace ${id}`)
       return found.path
     }
@@ -239,7 +239,7 @@ function host(
   return {
     records,
     transcripts,
-    workspaces,
+    folders,
     history: (params: object = {}) => call<PastConversation[]>(HARNESS_METHODS.sessionHistory, params),
     resume: (params: object) => call<SessionInfo>(HARNESS_METHODS.sessionResume, params),
     fork: (params: object) => call<SessionInfo>(HARNESS_METHODS.sessionFork, params),
@@ -262,7 +262,7 @@ const shape = (updates: acp.SessionUpdate[] | undefined) =>
 
 test('a folder’s conversations are listed per agent, newest first, without what is no thread of the person’s', async () => {
   const h = host()
-  const listed = await h.history({ workspaceId: 'w-project', agents: ['claude', 'codex', 'opencode', 'gemini', 'goose'] })
+  const listed = await h.history({ folderId: 'w-project', agents: ['claude', 'codex', 'opencode', 'gemini', 'goose'] })
   expect(listed.map((c) => [c.agent, c.conversationId, c.title])).toEqual([
     ['opencode', ACP_ID.inProject, 'Speed up the build'],
     ['claude', CLAUDE_ID, 'Rename the settings page'],
@@ -271,35 +271,35 @@ test('a folder’s conversations are listed per agent, newest first, without wha
     ['opencode', ACP_ID.third, 'Untitled']
   ])
   const codex = listed.find((c) => c.agent === 'codex')
-  expect(codex).toMatchObject({ cwd: project, gitBranch: 'main', workspaceId: 'w-project', openSessionId: null, lastModified: day(4).getTime() })
+  expect(codex).toMatchObject({ cwd: project, gitBranch: 'main', folderId: 'w-project', openSessionId: null, lastModified: day(4).getTime() })
   // Windows that predate other agents' conversations read the id under this name.
-  expect(codex?.claudeSessionId).toBe(CODEX.modern)
+  expect(codex?.conversationId).toBe(CODEX.modern)
 }, 30_000)
 
 test('without a workspace every folder’s are listed, each with the workspace its folder belongs to', async () => {
   const h = host()
   const listed = await h.history({ agents: ['codex'] })
-  expect(listed.map((c) => [c.conversationId, c.title, c.workspaceId, c.gitBranch])).toEqual([
+  expect(listed.map((c) => [c.conversationId, c.title, c.folderId, c.gitBranch])).toEqual([
     [CODEX.modern, 'Fix the login bug', 'w-project', 'main'],
     // Named by the newest entry of Codex's own thread names.
     [CODEX.legacy, 'Release notes', 'w-other', 'release'],
     [CODEX.compressed, 'An older thread', 'w-other', 'main'],
     [CODEX.orphan, 'Work in a folder since removed', null, 'main']
   ])
-  expect((await h.history({ agents: ['opencode'] })).map((c) => [c.conversationId, c.workspaceId])).toEqual([
+  expect((await h.history({ agents: ['opencode'] })).map((c) => [c.conversationId, c.folderId])).toEqual([
     [ACP_ID.inOther, 'w-other'],
     [ACP_ID.inProject, 'w-project'],
     [ACP_ID.third, 'w-project']
   ])
 }, 30_000)
 
-test('a window that names no agents gets Claude’s conversations and resumes one by its old parameter', async () => {
+test('a window that names no agents gets Claude’s conversations, and imports one', async () => {
   const h = host()
-  const listed = await h.history({ workspaceId: 'w-project' })
-  expect(listed.map((c) => [c.agent, c.claudeSessionId])).toEqual([['claude', CLAUDE_ID]])
-  const info = await h.resume({ workspaceId: 'w-project', claudeSessionId: CLAUDE_ID })
-  expect(info).toMatchObject({ workspaceId: 'w-project', cwd: project, title: 'Rename the settings page' })
-  expect(info.agent).toBeUndefined()
+  const listed = await h.history({ folderId: 'w-project' })
+  expect(listed.map((c) => [c.agent, c.conversationId])).toEqual([['claude', CLAUDE_ID]])
+  const info = await h.resume({ folderId: 'w-project', agent: 'claude', conversationId: CLAUDE_ID })
+  expect(info).toMatchObject({ folderId: 'w-project', cwd: project, title: 'Rename the settings page' })
+  expect(info.agent).toBe('claude')
   // None of the daemon's own fields reach the window.
   expect(info).not.toHaveProperty('claudeSessionId')
   expect(info).not.toHaveProperty('importedFrom')
@@ -315,7 +315,7 @@ test('a window that names no agents gets Claude’s conversations and resumes on
 test('a Codex thread imported into its own folder reopens natively, with its transcript', async () => {
   const h = host()
   const info = await h.resume({ agent: 'codex', conversationId: CODEX.modern })
-  expect(info).toMatchObject({ workspaceId: 'w-project', cwd: project, title: 'Fix the login bug', agent: 'codex', lastActivityAt: day(4).getTime() })
+  expect(info).toMatchObject({ folderId: 'w-project', cwd: project, title: 'Fix the login bug', agent: 'codex', lastActivityAt: day(4).getTime() })
   expect(info.agentState).toEqual({ phase: 'ready', error: null, options: [], commands: [] })
   const record = h.records[0]
   // codex-acp takes the thread id as its session id: the next turn resumes it.
@@ -340,7 +340,7 @@ test('a Codex thread imported into its own folder reopens natively, with its tra
 test('an older Codex rollout imports its prompts once, with the commands and edits of its tool calls', async () => {
   const h = host()
   const info = await h.resume({ agent: 'codex', conversationId: CODEX.legacy })
-  expect(info).toMatchObject({ workspaceId: 'w-other', title: 'Release notes' })
+  expect(info).toMatchObject({ folderId: 'w-other', title: 'Release notes' })
   const transcript = h.transcripts.get(info.id) ?? []
   expect(shape(transcript).slice(0, -1)).toEqual([
     'user: Write the changelog',
@@ -359,8 +359,8 @@ test('an older Codex rollout imports its prompts once, with the commands and edi
 
 test('imported into another folder, the agent cannot reopen it: its first prompt carries the thread instead', async () => {
   const h = host()
-  const info = await h.resume({ agent: 'codex', conversationId: CODEX.modern, workspaceId: 'w-other' })
-  expect(info).toMatchObject({ workspaceId: 'w-other', cwd: other, agent: 'codex' })
+  const info = await h.resume({ agent: 'codex', conversationId: CODEX.modern, folderId: 'w-other' })
+  expect(info).toMatchObject({ folderId: 'w-other', cwd: other, agent: 'codex' })
   const record = h.records[0]
   expect(record?.agentSessionIds).toBeUndefined()
   expect(record?.handoffContext).toContain('<agent-handoff>')
@@ -371,16 +371,16 @@ test('imported into another folder, the agent cannot reopen it: its first prompt
     `notice: Imported from Codex (${project}). Codex starts a new conversation here and gets a selection of this thread, not its full context.`
   )
   // Claude files a conversation under its folder, so elsewhere it is handed over the same way.
-  const claude = await h.resume({ conversationId: CLAUDE_ID, workspaceId: 'w-other' })
-  expect(h.records[1]).toMatchObject({ claudeSessionId: null, workspaceId: 'w-other' })
+  const claude = await h.resume({ agent: 'claude', conversationId: CLAUDE_ID, folderId: 'w-other' })
+  expect(h.records[1]).toMatchObject({ claudeSessionId: null, folderId: 'w-other' })
   expect(h.records[1]?.handoffContext).toContain('User:\nRename the settings page\n\nAssistant (Claude):\nRenamed it to Preferences.')
-  expect(claude.agent).toBeUndefined()
+  expect(claude.agent).toBe('claude')
 })
 
 test('a conversation a thread already shows is marked, and importing it again returns that thread', async () => {
   const h = host()
   const native = await h.resume({ agent: 'codex', conversationId: CODEX.modern })
-  const handedOver = await h.resume({ agent: 'codex', conversationId: CODEX.legacy, workspaceId: 'w-project' })
+  const handedOver = await h.resume({ agent: 'codex', conversationId: CODEX.legacy, folderId: 'w-project' })
   // Two asks at once make one thread.
   const [once, twice] = await Promise.all([
     h.resume({ agent: 'codex', conversationId: CODEX.compressed }),
@@ -391,7 +391,7 @@ test('a conversation a thread already shows is marked, and importing it again re
   expect((await h.resume({ agent: 'codex', conversationId: CODEX.legacy })).id).toBe(handedOver.id)
   expect(h.records).toHaveLength(3)
   const known = new Set<string>([CLAUDE_ID, ...Object.values(CODEX)])
-  const listed = (await h.history({ agents: ['codex', 'claude'] })).filter((c) => known.has(c.claudeSessionId))
+  const listed = (await h.history({ agents: ['codex', 'claude'] })).filter((c) => known.has(c.conversationId))
   expect(listed.map((c) => [c.conversationId, c.openSessionId])).toEqual([
     [CLAUDE_ID, null],
     [CODEX.modern, native.id],
@@ -401,20 +401,20 @@ test('a conversation a thread already shows is marked, and importing it again re
     [CODEX.orphan, null]
   ])
   // A Claude thread that runs on a conversation shows it, imported or not.
-  h.records.push({ ...h.records[0], id: 'own', agent: undefined, agentSessionIds: undefined, importedFrom: undefined, claudeSessionId: CLAUDE_ID } as SessionRecord)
-  expect((await h.history({ workspaceId: 'w-project' }))[0]?.openSessionId).toBe('own')
+  h.records.push({ ...h.records[0], id: 'own', agent: 'claude', agentSessionIds: undefined, importedFrom: undefined, claudeSessionId: CLAUDE_ID } as SessionRecord)
+  expect((await h.history({ folderId: 'w-project' }))[0]?.openSessionId).toBe('own')
 })
 
 test('a folder no workspace has is added for the import; one that is gone needs a workspace named', async () => {
   const h = host()
-  h.workspaces.splice(2, 1)
+  h.folders.splice(2, 1)
   const info = await h.resume({ agent: 'codex', conversationId: CODEX.legacy })
-  expect(info.workspaceId).toBe('w-added-2')
+  expect(info.folderId).toBe('w-added-2')
   expect(h.records[0]?.agentSessionIds).toEqual({ codex: CODEX.legacy })
   await expect(h.resume({ agent: 'codex', conversationId: CODEX.orphan })).rejects.toThrow(`This conversation's folder is gone (${gone}): choose the workspace to import it into`)
   expect(h.records).toHaveLength(1)
-  const placed = await h.resume({ agent: 'codex', conversationId: CODEX.orphan, workspaceId: 'w-project' })
-  expect(placed.workspaceId).toBe('w-project')
+  const placed = await h.resume({ agent: 'codex', conversationId: CODEX.orphan, folderId: 'w-project' })
+  expect(placed.folderId).toBe('w-project')
   expect(h.records[1]?.handoffContext).toContain('Work in a folder since removed')
   await expect(h.resume({ agent: 'codex', conversationId: CODEX.subagent })).rejects.toThrow('Codex has no conversation')
   await expect(h.resume({ agent: 'codex', conversationId: CODEX.garbage })).rejects.toThrow('Codex has no conversation')
@@ -424,7 +424,7 @@ test('a folder no workspace has is added for the import; one that is gone needs 
 test('an agent that lists and replays its sessions over ACP imports through its own server', async () => {
   const h = host()
   const info = await h.resume({ agent: 'opencode', conversationId: ACP_ID.inProject })
-  expect(info).toMatchObject({ workspaceId: 'w-project', agent: 'opencode', title: 'Speed up the build', lastActivityAt: day(8).getTime() })
+  expect(info).toMatchObject({ folderId: 'w-project', agent: 'opencode', title: 'Speed up the build', lastActivityAt: day(8).getTime() })
   expect(h.records[0]?.agentSessionIds).toEqual({ opencode: ACP_ID.inProject })
   const transcript = h.transcripts.get(info.id) ?? []
   expect(shape(transcript)).toEqual([
@@ -438,7 +438,7 @@ test('an agent that lists and replays its sessions over ACP imports through its 
   ])
   // The chunks of one prompt share an id; the next prompt gets its own.
   expect(transcript.flatMap((u) => (u.sessionUpdate === 'user_message_chunk' ? [u.messageId] : []))).toEqual(['imported-1', 'imported-1', 'imported-2'])
-  expect((await h.history({ workspaceId: 'w-project', agents: ['opencode'] }))[0]?.openSessionId).toBe(info.id)
+  expect((await h.history({ folderId: 'w-project', agents: ['opencode'] }))[0]?.openSessionId).toBe(info.id)
   // An agent whose server offers neither is not read, and one that is not installed is not started.
   expect(await h.history({ agents: ['gemini'] })).toEqual([])
   expect(await h.history({ agents: ['goose'] })).toEqual([])
@@ -500,7 +500,7 @@ const repoHost = () =>
   ])
 const ours = (listed: PastConversation[]) => {
   const ids = new Set<string>(Object.values(FOLDER))
-  return listed.filter((c) => ids.has(c.claudeSessionId)).map((c) => [c.title, c.workspaceId, c.folderMissing ?? false])
+  return listed.filter((c) => ids.has(c.conversationId)).map((c) => [c.title, c.folderId, c.folderMissing ?? false])
 }
 
 test('each listed conversation names the workspace of its own folder, whichever folder it was found from', async () => {
@@ -520,50 +520,50 @@ test('each listed conversation names the workspace of its own folder, whichever 
   ]
   expect(ours(await h.history({}))).toEqual(all)
   // One folder's: its own and those below it, not the sibling's, though Claude files both under one key.
-  expect(ours(await h.history({ workspaceId: 'w-repo' }))).toEqual(all.filter(([title]) => title !== 'Work in the sibling worktree'))
-  expect(ours(await h.history({ workspaceId: 'w-sibling' }))).toEqual([['Work in the sibling worktree', 'w-sibling', false]])
+  expect(ours(await h.history({ folderId: 'w-repo' }))).toEqual(all.filter(([title]) => title !== 'Work in the sibling worktree'))
+  expect(ours(await h.history({ folderId: 'w-sibling' }))).toEqual([['Work in the sibling worktree', 'w-sibling', false]])
 })
 
 test('imported without a workspace named, a conversation runs in its own folder, a subfolder included', async () => {
   const h = repoHost()
-  expect(await h.resume({ conversationId: FOLDER.sub })).toMatchObject({ workspaceId: 'w-repo', cwd: sub })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.sub })).toMatchObject({ folderId: 'w-repo', cwd: sub })
   // Claude finds it in the folder it ran in, so the next message continues it.
   expect(h.records[0]).toMatchObject({ claudeSessionId: FOLDER.sub })
   expect(h.records[0]?.handoffContext ?? null).toBeNull()
-  expect(await h.resume({ conversationId: FOLDER.sibling })).toMatchObject({ workspaceId: 'w-sibling', cwd: sibling })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.sibling })).toMatchObject({ folderId: 'w-sibling', cwd: sibling })
   expect(h.records[1]).toMatchObject({ claudeSessionId: FOLDER.sibling })
-  expect(await h.resume({ conversationId: FOLDER.exact })).toMatchObject({ workspaceId: 'w-repo', cwd: repo })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.exact })).toMatchObject({ folderId: 'w-repo', cwd: repo })
   // No project was added for the subfolder.
-  expect(h.workspaces.map((w) => w.id)).toEqual(['floating', 'w-repo', 'w-sibling'])
-  await expect(h.resume({ conversationId: FOLDER.removed })).rejects.toThrow(`This conversation's folder is gone (${removed})`)
+  expect(h.folders.map((w) => w.id)).toEqual(['floating', 'w-repo', 'w-sibling'])
+  await expect(h.resume({ agent: 'claude', conversationId: FOLDER.removed })).rejects.toThrow(`This conversation's folder is gone (${removed})`)
 })
 
 test('imported into a workspace named, it keeps its folder only when that is the workspace’s own', async () => {
   const h = repoHost()
   // Its folder lies in the workspace: it keeps it.
-  expect(await h.resume({ conversationId: FOLDER.sub, workspaceId: 'w-repo' })).toMatchObject({ workspaceId: 'w-repo', cwd: sub })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.sub, folderId: 'w-repo' })).toMatchObject({ folderId: 'w-repo', cwd: sub })
   expect(h.records[0]).toMatchObject({ claudeSessionId: FOLDER.sub })
   // Another workspace's folder: it runs at the root of the one named and is handed over.
-  expect(await h.resume({ conversationId: FOLDER.sibling, workspaceId: 'w-repo' })).toMatchObject({ workspaceId: 'w-repo', cwd: repo })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.sibling, folderId: 'w-repo' })).toMatchObject({ folderId: 'w-repo', cwd: repo })
   expect(h.records[1]).toMatchObject({ claudeSessionId: null })
   expect(h.records[1]?.handoffContext).toContain(`in ${sibling},`)
   expect(shape(h.transcripts.get(h.records[1]!.id)).at(-1)).toContain(`Imported from Claude (${sibling}).`)
   // A folder since removed: at the workspace's root, handed over.
-  expect(await h.resume({ conversationId: FOLDER.removed, workspaceId: 'w-repo' })).toMatchObject({ workspaceId: 'w-repo', cwd: repo })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.removed, folderId: 'w-repo' })).toMatchObject({ folderId: 'w-repo', cwd: repo })
   expect(h.records[2]?.handoffContext).toContain('Work in a folder since removed')
 })
 
 test.if(WINDOWS)('a folder written with another case, slashes or a long-path prefix is the same folder', async () => {
   const h = repoHost()
   // Under the workspace's own spelling of its folder.
-  expect(await h.resume({ conversationId: FOLDER.slashes })).toMatchObject({ workspaceId: 'w-repo', cwd: sub })
-  expect(await h.resume({ conversationId: FOLDER.longPrefix })).toMatchObject({ workspaceId: 'w-repo', cwd: repo })
-  expect(h.workspaces).toHaveLength(3)
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.slashes })).toMatchObject({ folderId: 'w-repo', cwd: sub })
+  expect(await h.resume({ agent: 'claude', conversationId: FOLDER.longPrefix })).toMatchObject({ folderId: 'w-repo', cwd: repo })
+  expect(h.folders).toHaveLength(3)
 })
 
 test('a thread imported where Claude cannot reopen it forks and rewinds with the thread still to hand over', async () => {
   const h = host()
-  const info = await h.resume({ conversationId: CLAUDE_ID, workspaceId: 'w-other' })
+  const info = await h.resume({ agent: 'claude', conversationId: CLAUDE_ID, folderId: 'w-other' })
   expect(h.records[0]).toMatchObject({ claudeSessionId: null })
   const imported = h.transcripts.get(info.id) ?? []
   // A copy, not an empty thread: Claude has no conversation of it to fork.
@@ -593,12 +593,12 @@ test('rewound, a thread imported where Claude cannot reopen it still hands Claud
   const lines = [said(1, 'user', 'First ask'), said(2, 'assistant', 'First answer'), said(3, 'user', 'Second ask'), said(4, 'assistant', 'Second answer')]
   writeFileSync(join(dir, `${id}.jsonl`), lines.map((l) => `${JSON.stringify(l)}\n`).join(''))
   const h = host()
-  const info = await h.resume({ conversationId: id, workspaceId: 'w-other' })
+  const info = await h.resume({ agent: 'claude', conversationId: id, folderId: 'w-other' })
   expect(h.records[0]?.handoffContext).toContain('Second ask')
   await h.rewind({ sessionId: info.id, messageId: '44444444-0000-4000-8000-000000000003' })
   expect(shape(h.transcripts.get(info.id))).toEqual(['user: First ask', 'agent: First answer'])
   expect(h.records[0]?.handoffContext).toContain('User:\nFirst ask\n\nAssistant (Claude):\nFirst answer')
   expect(h.records[0]?.handoffContext).not.toContain('Second ask')
   // The same conversation asked for again, from anywhere, is the thread already showing it.
-  expect((await h.resume({ conversationId: id, workspaceId: 'w-project' })).id).toBe(info.id)
+  expect((await h.resume({ agent: 'claude', conversationId: id, folderId: 'w-project' })).id).toBe(info.id)
 })

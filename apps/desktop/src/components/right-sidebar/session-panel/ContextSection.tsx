@@ -48,7 +48,7 @@ function share(tokens: number, size: number): string {
 }
 
 export function ContextSection({ session, usage, used }: { session: ThreadRecord; usage: ContextUsage | null; used: ChatUse }) {
-  const agent = session.agent ?? 'claude'
+  const agent = session.agent
   const compact = canCompact(session) ? <CompactButton session={session} /> : null
   if (!usage) {
     return (
@@ -62,7 +62,7 @@ export function ContextSection({ session, usage, used }: { session: ThreadRecord
     )
   }
   const percent = usage.size ? Math.round((usage.used / usage.size) * 100) : 0
-  // Rows from an older daemon have no kind: they are all content in the window.
+  // A row with no kind is content in the window.
   const inWindow = usage.categories.filter((c) => c.kind !== 'deferred')
   const deferred = usage.categories.filter((c) => c.kind === 'deferred')
   const filled = inWindow.filter((c) => c.kind !== 'free')

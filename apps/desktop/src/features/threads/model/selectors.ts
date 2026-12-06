@@ -6,13 +6,15 @@
 // (lib/thread-overlay).
 
 import { useRef, useSyncExternalStore } from 'react'
-import { getState, subscribeStore, type StoreState } from '@/session-store'
+import { allFolders, getState, subscribeStore, useStore, type StoreState } from '@/session-store'
 import { withPendingSend, type PendingSend } from '@/lib/pending-send'
 import { withOverlay, type ThreadOverlay } from '@/lib/thread-overlay'
-import { keepIfEqual } from '@/stores/external-store'
+import { keepIfEqual, shallowEqual } from '@/stores/external-store'
 import { getThreadsState, subscribeThreadRecords, type ThreadsState } from './threads-store'
 import { getTranscriptEntry, getTranscriptItems, subscribeTranscripts, useTranscriptLoadedFlag, useTranscriptSelection } from './transcript-store'
 import type { ThreadItem, ThreadRecord } from './types'
+import { isThreadInFolder } from './thread-place'
+import { chatFolderBelow } from '@/lib/link-targets'
 
 // Shown threads are cached so that a reader gets the same objects while nothing they come from changed.
 const shownThread = new WeakMap<ThreadRecord, { pending?: PendingSend; overlay?: ThreadOverlay; thread: ThreadRecord }>()
@@ -54,6 +56,24 @@ const subscribeThreadsAndSessionStore = subscribeAll(subscribeThreadRecords, sub
 /** Every thread this window knows, oldest first. */
 export function getThreads(): ThreadRecord[] {
   return threadsOf(getThreadsState())
+}
+
+/** The threads that run in folder `folderId`, oldest first. */
+export function threadsInFolder(folderId: string): ThreadRecord[] {
+  return getThreads().filter((thread) => isThreadInFolder(thread, folderId))
+}
+
+/** Subscribes to the threads in folder `folderId`; a new list only when one of them changed. */
+export function useThreadsInFolder(folderId: string): ThreadRecord[] {
+  return useThreads((threads) => threads.filter((thread) => isThreadInFolder(thread, folderId)), shallowEqual)
+}
+
+/**
+ * Where the thread runs below its folder's root, `/` between parts; null at the root itself
+ * (docs/specs/import-keeps-its-folder.md).
+ */
+export function useThreadFolderBelow(thread: ThreadRecord): string | null {
+  return useStore((s) => chatFolderBelow(thread.cwd, allFolders(s).find((w) => w.id === thread.folderId)?.path))
 }
 
 export function getThread(id: string): ThreadRecord | undefined {

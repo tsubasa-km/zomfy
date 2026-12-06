@@ -5,13 +5,13 @@ import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@/co
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { requestAgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { loadDetectedAgents, useDetectedAgents } from '@/lib/detected-agents'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 /** The "+" menu's agent section (Orca's QuickLaunchAgentMenuItems), listing CLIs found on the workspace's host. */
-export function AgentLaunchMenuItems({ workspaceId }: { workspaceId: string }) {
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
+export function AgentLaunchMenuItems({ folderId: folderId }: { folderId: string }) {
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
   const detected = useDetectedAgents(hostId)
   const agents = detected.kind === 'ready' ? detected.agents : []
   return (
@@ -23,7 +23,7 @@ export function AgentLaunchMenuItems({ workspaceId }: { workspaceId: string }) {
           {detected.kind === 'loading'
             ? t('Looking for agents…')
             : detected.kind === 'failed'
-              ? t('Can’t reach this workspace’s host to list its agents')
+              ? t('Can’t reach this folder’s host to list its agents')
               : t('No agents detected')}
         </DropdownMenuItem>
       )}
@@ -34,7 +34,7 @@ export function AgentLaunchMenuItems({ workspaceId }: { workspaceId: string }) {
             key={agent}
             data-launch-agent={agent}
             title={t('Launch {agent} in a new terminal', { agent: label })}
-            onSelect={() => void launchAgentTerminal(workspaceId, agent)}
+            onSelect={() => void launchAgentTerminal(folderId, agent)}
           >
             <TuiAgentIcon agent={agent} size={14} />
             <span className="flex-1">{label}</span>
@@ -42,7 +42,7 @@ export function AgentLaunchMenuItems({ workspaceId }: { workspaceId: string }) {
         )
       })}
       {agents.length > 0 && (
-        <DropdownMenuItem data-launch-agent-prompt onSelect={() => requestAgentLaunchDialog(workspaceId)}>
+        <DropdownMenuItem data-launch-agent-prompt onSelect={() => requestAgentLaunchDialog(folderId)}>
           <MessageSquarePlus />
           {t('Launch Agent with Prompt…')}
         </DropdownMenuItem>

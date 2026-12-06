@@ -75,7 +75,7 @@ them in one entry:
 - A git project's thread still gets a worktree of its own when it starts, and Zomfy's automatic
   cleanup still removes merged and idle ones
   ([worktree-skills-and-storage](worktree-skills-and-storage.md)). Agents keep making, finishing
-  and cleaning worktrees through the harness tools (`create_workspace`, `split_work`,
+  and cleaning worktrees through the harness tools (`create_worktree`, `split_work`,
   `finish_worktree`).
 - The person-facing menus offer no worktree operations beyond opening or deleting a worktree no
   thread works in (the card menu's Branches with no thread). The words "workspace" and "worktree"

@@ -95,7 +95,7 @@ export interface SkillRequests {
    * agents load it too. A folder that already has one by that name keeps its own.
    */
   [SKILL_METHODS.skillCopy]: { params: { skillFilePath: string; sourceIds: string[] }; result: { outcomes: SkillCopyOutcome[] } }
-  /** Zomfy's bundled skills and their switches in one project. Newer daemons only. */
+  /** Zomfy's bundled skills and their switches in one project. */
   [SKILL_METHODS.bundledList]: { params: { projectId: string }; result: BundledSkill[] }
   /** Turns a bundled skill on or off for one agent in a project: links or unlinks it in every workspace. */
   [SKILL_METHODS.bundledSet]: { params: { projectId: string; name: string; agent: string; enabled: boolean }; result: BundledSkill[] }

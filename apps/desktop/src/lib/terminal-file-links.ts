@@ -63,7 +63,7 @@ function count(text: string, char: string): number {
 export function registerFileLinks(
   xterm: Terminal,
   terminalId: string,
-  workspaceId: string,
+  folderId: string,
   cwd: () => string
 ): IDisposable {
   // Keyed by cwd too: the same relative text names another file after a `cd`.
@@ -94,7 +94,7 @@ export function registerFileLinks(
               text: text.slice(c.start, c.end),
               decorations: { pointerCursor: true, underline: true },
               activate: () =>
-                openEditorTab({ workspaceId, kind: 'file', path, staged: false, ...(c.line ? { line: c.line } : {}) })
+                openEditorTab({ folderId: folderId, kind: 'file', path, staged: false, ...(c.line ? { line: c.line } : {}) })
             }
           ]
         })

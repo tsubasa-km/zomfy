@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Archive, ArchiveRestore, FolderGit2, GitBranch, MessageSquare, MessagesSquare, Monitor, Pin, PinOff, SquareTerminal } from 'lucide-react'
-import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type WorkspaceSummary } from '@zomfy/protocol'
+import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type FolderSummary } from '@zomfy/protocol'
 import type { ThreadRecord } from '@/features/threads'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { HostIcon } from '@/components/terminal/ShellIcon'
-import { ReviewBadge } from '@/components/sidebar/WorkspaceCardBadges'
+import { ReviewBadge } from '@/components/sidebar/FolderCardBadges'
 import { sessionAgent } from '@/lib/chat-agents'
 import { activityOf, compactAge, elapsed, useCoarseNow } from '@/lib/chat-list'
 import { backgroundSummary, backgroundWakeLabel, phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
@@ -27,7 +27,7 @@ export interface ChatCardInfo {
   quick: boolean
   /** Under its project's folder the row leaves the project line out. */
   foldered: boolean
-  workspaceId: string
+  folderId: string
   /** The checked-out branch; null for a folder that is not a git checkout. */
   branch?: string | null
   /** A worktree made for the chat, as opposed to the project's own checkout. */
@@ -39,7 +39,7 @@ export interface ChatCardInfo {
   hostMark?: { id: string; name: string; platform?: string }
   pinned: boolean
   unread: boolean
-  summary?: WorkspaceSummary
+  summary?: FolderSummary
   /** Terminals running in the chat's workspace. */
   terminals: number
 }
@@ -48,10 +48,10 @@ export interface ChatCardInfo {
 function modelOf(session: ThreadRecord): string | null {
   const option = session.agentState?.options.find((o) => o.id === CHAT_AGENT_OPTION_IDS.model || o.category === 'model')
   if (option) return option.choices.find((c) => c.value === option.currentValue)?.name ?? option.currentValue
-  return session.options?.model ?? null
+  return session.options.model ?? null
 }
 
-function DiffStats({ summary }: { summary: WorkspaceSummary | undefined }) {
+function DiffStats({ summary }: { summary: FolderSummary | undefined }) {
   if (!summary || summary.additions + summary.deletions === 0) return null
   return (
     <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] leading-none tabular-nums" data-chat-diff>
@@ -299,7 +299,7 @@ export function ChatHoverDetails({ session, card, childCount }: { session: Threa
         )}
         {card.branch && (
           <div className="flex items-center gap-2 pl-[22px] empty:hidden" data-chat-hover-review>
-            <ReviewBadge workspaceId={card.workspaceId} showNumber />
+            <ReviewBadge folderId={card.folderId} showNumber />
           </div>
         )}
         <DetailLine icon={<TuiAgentIcon agent={agent} size={13} />}>

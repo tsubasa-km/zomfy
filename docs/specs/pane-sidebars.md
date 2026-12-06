@@ -1,70 +1,80 @@
 ---
 type: Spec
-title: One right sidebar per split pane
-description: Each split pane of tabs has its own right sidebar, opened from its own tab strip and showing the workspace of the tab it has in front.
+title: One right sidebar per project pane
+description: Each project pane of every window has its own right sidebar showing the pane's project at the tools' folder (the folder of the project's thread last in front), not whatever tab is in front; its buttons sit at the right end of the pane's header row.
 status: stable
-x-zomfy-implementation: done
-tags: [ui, tabs, sidebar]
-generated: { by: "claude-code/opus-5.5", at: "2026-11-22T00:00:00Z" }
+x-zomfy-implementation: in-progress
+tags: [ui, tabs, sidebar, panes]
+generated: { by: "claude-code/opus-5.5", at: "2026-12-05T12:00:00Z" }
+sources:
+  - { id: decision, resource: "/decisions/projects-open-as-panes.md", title: "Decision: projects open as panes" }
+  - { id: panes, resource: "/specs/project-panes.md", title: "Spec: project panes" }
+  - { id: as-is, resource: "/refactor/as-is/panes-and-windows.md", title: "Panes and windows (as-is)" }
 ---
 
 # Problem
 
-The window had a single right sidebar (files, changes, checks, ports, side chat) at the window's
-right edge, showing the workspace of the tab in front, with its toggle in the title bar. With the
-tabs split into panes that each work in another project, the sidebar showed only one of them, and
-which one changed with every click between panes.
+Each split pane has had its own right sidebar since the first version of this spec, but what it shows
+is the workspace of the pane's front tab (`sidebarWorkspaceId`, `paneSidebarWorkspaceId`), so clicking a
+tab of another project or host turns the sidebar to that folder.[^as-is] With
+[project panes](project-panes.md) the sidebar belongs to the pane's project.[^decision]
 
 # What it does
 
-- **A sidebar per pane.** Every leaf of the split tree (components/tab-layout/TabGroupPane.tsx) draws
-  its own right sidebar at its own right edge, beside its tab strip and body.
-- **What it shows.** Since [panes-as-workspaces](panes-as-workspaces.md), the pane's context workspace; the rest of this point is what it showed before. The workspace of the tab the pane has in front. On the "New thread" tab it
-  follows the rules of `sidebarWorkspaceId` in session-store: the workspace the thread was opened
-  from, else the main checkout of the project picked there, else nothing. A pane with no tab shows
-  the workspace last in front, as the single sidebar did. A pop-out window's panes show its workspace.
+- **A sidebar per pane.** Every leaf of every window's split tree has its own right sidebar at its own
+  right edge, beside its tabs and body, under the right end of its header row. Pop-out windows
+  included.
+- **What it shows.** The pane's project at **the tools' folder**
+  ([project panes](project-panes.md#the-tools-folder)): the folder of the pane's project's thread in
+  front, else of the one last in front, else the project's main checkout on the last used host. Files,
+  changes, checks, ports and the other panels of that folder. A billing-api thread or a WSL terminal in
+  front of a storefront pane leaves the sidebar where it was, on storefront.[^panes]
+- **No project.** A No project pane has no sidebar and its header row has no sidebar buttons, as a
+  pane with context none has today.
 - **Its own state.** Open or closed, the panel shown and the width are kept per pane
-  (stores/pane-sidebar-store.ts, keyed by the tab layout and the pane's group id), across restarts.
-  A pane made by a split starts closed. A pane that goes away takes its state with it. The state of
-  the old single sidebar carries over to the focused pane once.
-- **The toggle.** The open/close button sits at the trailing end of each pane's tab strip, after
-  whatever else is there (the pop-out window's "Back to the main window"). The title bar no longer
-  has one. With a single pane the window looks as before, with the button in the strip. In a
-  narrow pane the strip's new-tab buttons give way first, so the pane's own buttons stay in reach.
-- **Shortcuts and commands.** `sidebar.right.toggle` and the panel shortcuts (`sidebar.explorer.toggle`
-  and the rest), and the places that open a panel (`setRightSidebar`: the status bar, a card's checks
-  badge, the explorer's search), act on the focused pane of the window. A press inside a pane's
-  sidebar focuses that pane.
-- **Width.** Dragging a sidebar's edge sets that pane's width; a double-click resets it. A sidebar
-  is never wider than half its pane.
-- **Dropping a tab on a pane.** A split divides the whole pane, its sidebar included, so the drop
-  zones and the hint drawn while dragging are measured on that same rectangle: the left and right
-  bands are a fifth of the pane's full width, the top and bottom ones a fifth of its tab body, and
-  the hint covers the half of the pane the new split takes. The sidebar counts as the pane's right
-  edge: a tab, file or thread dropped anywhere over it opens in a new split on the right (or, where
-  that split would change nothing, moves into the pane as a drop on its body does). A target inside
-  the sidebar that takes the drop itself, such as the side chat's composer or the file tree, still
-  wins over the pane.
+  (`stores/pane-sidebar-store.ts`, keyed by the window and the pane), across restarts. A pane made by a
+  split starts closed; a pane that goes away takes its state with it. Opening another project in a pane
+  keeps its sidebar's state.
+- **The buttons.** The toggle and the panel buttons sit at the **right end of the pane's header row**,
+  moved up from the tab strip; the tab strip keeps only the tabs and the `+`. In a narrow pane the
+  header's other items give way first ([project panes](project-panes.md)).
+- **Shortcuts and commands.** `sidebar.right.toggle`, the panel shortcuts (`sidebar.explorer.toggle`
+  and the rest) and the places that open a panel (`setRightSidebar`: the status bar, a card's checks
+  badge, the explorer's search) act on the focused pane of the focused window. A press inside a
+  pane's sidebar focuses that pane.
+- **Width.** Dragging a sidebar's edge sets that pane's width; a double-click resets it. A sidebar is
+  never wider than half its pane.
+- **Dropping a tab on a pane** is unchanged: a split divides the whole pane, its sidebar included; the
+  sidebar counts as the pane's right edge; a target inside the sidebar that takes the drop itself
+  (the side chat's composer, the file tree) wins.
 
-# What it does not do
+# Changes from today
 
-- The floating workspace panel stays without a right sidebar, as before.
-- No sidebar spans several panes, and the left sidebar is unchanged.
+| | Today | With project panes |
+|---|---|---|
+| What it shows | the front tab's workspace (the New thread tab: where it starts) | the pane's project at the tools' folder: follows only threads of the pane's project |
+| Its buttons | the trailing end of the tab strip | the right end of the header row |
+| Pop-out window | the window's one workspace | each pane its own, as in the main window |
+| Floating panel | no sidebar | one project pane; no sidebar, as today |
+| Storage key | layout scope (`'window'` or a workspace id) and group id | window and pane; migrated once |
 
 # Performance
 
-Each pane reads only its own entry of the sidebar store and a string workspace id from the session
-store, so opening one pane's sidebar or switching another pane's tab redraws only that pane's
-sidebar; the memoised panes stay as they were.
+Each pane reads its own sidebar entry and its own tools' folder; switching to a tab that is not a
+thread of the pane's project redraws no sidebar.
 
 # Acceptance
 
-- One pane: the sidebar opens and closes from the button at the end of the tab strip and from
-  `sidebar.right.toggle`; the title bar has no right sidebar button.
-- Two or three panes side by side: each has its own button and sidebar, which open, show panels and
-  resize independently, and each shows its own front tab's workspace.
-- The shortcut toggles the focused pane's sidebar only.
-- A pop-out workspace window has the button in its strip and its sidebar works.
-- With a pane's sidebar open, dragging a tab to each zone of one pane and of two panes side by
-  side shows a hint that covers exactly where the new split appears after the drop.
-- `bun run typecheck` and `bun test` in `apps/desktop` pass.
+- Two panes, storefront and billing-api: each sidebar shows its project; bringing a billing-api tab to
+  the front of the storefront pane leaves its sidebar on storefront; bringing a storefront thread in a
+  worktree to the front turns it to that worktree.
+- The sidebar buttons are at the right end of the header row; the tab strip has none.
+- The shortcut toggles the focused pane's sidebar only, in the main window and in a pop-out window.
+- A No project pane has no sidebar and no sidebar buttons.
+- Sidebar state saved before the change is there after the first start.
+- `bun run typecheck` and `bun test` in `apps/desktop` pass; a preview shows one, two and three panes
+  with sidebars open.
+
+[^decision]: Decision: projects open as panes
+[^panes]: Spec: project panes
+[^as-is]: Panes and windows (as-is)

@@ -20,12 +20,12 @@ export interface SearchMatch {
   line: number
   column: number
   text: string
-  /** Characters the first hit on the line spans, from `column`; absent from older daemons. */
+  /** Characters the first hit on the line spans, from `column`; set on the first hit of a line only. */
   length?: number
 }
 
 export interface SearchParams {
-  workspaceId: string
+  folderId: string
   query: string
   regex?: boolean
   caseSensitive?: boolean
@@ -81,33 +81,33 @@ export const FILE_METHODS = {
 } as const
 
 export interface FileRequests {
-  [FILE_METHODS.fsList]: { params: { workspaceId: string; dir: string }; result: FileEntry[] }
-  [FILE_METHODS.fsRead]: { params: { workspaceId: string; path: string }; result: FileContent }
+  [FILE_METHODS.fsList]: { params: { folderId: string; dir: string }; result: FileEntry[] }
+  [FILE_METHODS.fsRead]: { params: { folderId: string; path: string }; result: FileContent }
   [FILE_METHODS.fsWrite]: {
-    params: { workspaceId: string; path: string; content: string; expectedMtimeMs?: number }
+    params: { folderId: string; path: string; content: string; expectedMtimeMs?: number }
     result: { mtimeMs: number }
   }
   [FILE_METHODS.search]: { params: SearchParams; result: SearchResult }
   [FILE_METHODS.fsCreate]: {
-    params: { workspaceId: string; path: string; kind: 'file' | 'dir' }
+    params: { folderId: string; path: string; kind: 'file' | 'dir' }
     result: Record<string, never>
   }
   /** Rename or move; refuses to overwrite an existing entry. */
-  [FILE_METHODS.fsRename]: { params: { workspaceId: string; from: string; to: string }; result: Record<string, never> }
-  [FILE_METHODS.fsDelete]: { params: { workspaceId: string; paths: string[]; permanent?: boolean }; result: DeleteResult }
+  [FILE_METHODS.fsRename]: { params: { folderId: string; from: string; to: string }; result: Record<string, never> }
+  [FILE_METHODS.fsDelete]: { params: { folderId: string; paths: string[]; permanent?: boolean }; result: DeleteResult }
   /** Copies a file or folder next to itself ("name copy.ext") and returns the new path. */
-  [FILE_METHODS.fsDuplicate]: { params: { workspaceId: string; path: string }; result: { path: string } }
+  [FILE_METHODS.fsDuplicate]: { params: { folderId: string; path: string }; result: { path: string } }
   [FILE_METHODS.searchReplace]: { params: ReplaceParams; result: ReplaceResult }
-  [FILE_METHODS.fsReadBinary]: { params: { workspaceId: string; path: string }; result: FileBinaryContent }
+  [FILE_METHODS.fsReadBinary]: { params: { folderId: string; path: string }; result: FileBinaryContent }
   [FILE_METHODS.fsReadRevision]: { params: FileRevisionParams; result: FileRevisionContent }
-  [FILE_METHODS.fsStat]: { params: { workspaceId: string; path: string }; result: FileStat }
+  [FILE_METHODS.fsStat]: { params: { folderId: string; path: string }; result: FileStat }
   /**
    * One piece of a text file, decoded. `offset` is 0 or the `nextOffset` of the piece before; without
    * `encoding` the host detects it (meant for offset 0). The file is read whole by asking until
    * `nextOffset` reaches `size`.
    */
   [FILE_METHODS.fsReadText]: {
-    params: { workspaceId: string; path: string; offset: number; encoding?: TextEncoding; maxBytes?: number }
+    params: { folderId: string; path: string; offset: number; encoding?: TextEncoding; maxBytes?: number }
     result: TextChunk
   }
   /**
@@ -116,7 +116,7 @@ export interface FileRequests {
    */
   [FILE_METHODS.fsWriteBegin]: {
     params: {
-      workspaceId: string
+      folderId: string
       path: string
       encoding: TextEncoding
       bom: boolean
@@ -127,14 +127,14 @@ export interface FileRequests {
     result: { writeId: string; saved?: SavedFile }
   }
   /** The next piece, in order. Text the encoding cannot represent fails the call and drops the save. */
-  [FILE_METHODS.fsWriteChunk]: { params: { workspaceId: string; writeId: string; content: string }; result: { bytes: number } }
-  [FILE_METHODS.fsWriteCommit]: { params: { workspaceId: string; writeId: string }; result: SavedFile }
-  [FILE_METHODS.fsWriteAbort]: { params: { workspaceId: string; writeId: string }; result: Record<string, never> }
+  [FILE_METHODS.fsWriteChunk]: { params: { folderId: string; writeId: string; content: string }; result: { bytes: number } }
+  [FILE_METHODS.fsWriteCommit]: { params: { folderId: string; writeId: string }; result: SavedFile }
+  [FILE_METHODS.fsWriteAbort]: { params: { folderId: string; writeId: string }; result: Record<string, never> }
   /**
    * The file's line index, built once per version of the file and kept by the host. The first call
    * starts it; ask again until `complete`. Lines counted so far can already be read.
    */
-  [FILE_METHODS.fsLineIndex]: { params: { workspaceId: string; path: string; encoding?: TextEncoding }; result: FileLineIndex }
+  [FILE_METHODS.fsLineIndex]: { params: { folderId: string; path: string; encoding?: TextEncoding }; result: FileLineIndex }
   [FILE_METHODS.fsReadLines]: { params: FileLinesParams; result: FileLines }
   [FILE_METHODS.fsFindInFile]: { params: FileFindParams; result: FileFindResult }
 }
@@ -179,7 +179,7 @@ export interface FileLineIndex {
 }
 
 export interface FileLinesParams {
-  workspaceId: string
+  folderId: string
   path: string
   encoding: TextEncoding
   /** The indexed version; a file that changed since answers with an error instead of other lines. */
@@ -203,7 +203,7 @@ export interface FileLines {
 }
 
 export interface FileFindParams {
-  workspaceId: string
+  folderId: string
   path: string
   encoding: TextEncoding
   mtimeMs: number
@@ -243,7 +243,7 @@ export interface FileBinaryContent {
 export type FileRevision = 'HEAD' | 'index' | (string & {})
 
 export interface FileRevisionParams {
-  workspaceId: string
+  folderId: string
   path: string
   revision: FileRevision
   encoding?: 'utf8' | 'base64'

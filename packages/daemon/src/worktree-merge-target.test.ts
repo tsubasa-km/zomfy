@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { git } from "./git-cli.ts";
-import { WorkspaceManager } from "./workspace-manager.ts";
-import { workspaceSummary } from "./workspace-git-summary.ts";
+import { ProjectRegistry } from "./project-registry";
+import { folderSummary } from "./folder-git-summary";
 
 setDefaultTimeout(30_000);
 
@@ -13,12 +13,12 @@ setDefaultTimeout(30_000);
 
 let root: string;
 let repo: string;
-let manager: WorkspaceManager;
+let manager: ProjectRegistry;
 
 beforeAll(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "merge-target-")));
   repo = join(root, "repo");
-  manager = new WorkspaceManager(join(root, "home", "state.json"));
+  manager = new ProjectRegistry(join(root, "home", "state.json"));
   await mkdir(join(root, "home"), { recursive: true });
   await git(root, ["init", "-b", "main", repo]);
   for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"]]) await git(repo, ["config", k!, v!]);
@@ -37,23 +37,23 @@ describe("merge target", () => {
   test("a branch merged into development but not main counts as merged", async () => {
     const project = await manager.addProject(repo);
     await manager.updateProject(project.id, { worktreeRoot: join(root, "worktrees"), defaultBaseRef: "main" });
-    const workspace = await manager.createWorkspace({ projectId: project.id, name: "feature", branchName: "t/feature" });
-    await writeFile(join(workspace.path, "b.txt"), "two\n");
-    await git(workspace.path, ["add", "b.txt"]);
-    await git(workspace.path, ["commit", "-m", "two"]);
+    const folder = await manager.createFolder({ projectId: project.id, name: "feature", branchName: "t/feature" });
+    await writeFile(join(folder.path, "b.txt"), "two\n");
+    await git(folder.path, ["add", "b.txt"]);
+    await git(folder.path, ["commit", "-m", "two"]);
     await git(repo, ["merge", "--no-ff", "--no-edit", "t/feature"]);
 
     const target = await manager.mergeTargetOf(project);
     expect(target).toBe("development");
-    const summary = await workspaceSummary(workspace, "main", target);
+    const summary = await folderSummary(folder, "main", target);
     expect(summary?.merged).toBe(true);
     expect(summary?.mergeTarget).toBe("development");
     // Judged against main, as before, it is not.
-    expect((await workspaceSummary(workspace, "main"))?.merged).toBe(false);
+    expect((await folderSummary(folder, "main"))?.merged).toBe(false);
 
     // Uncommitted work is never merged.
-    await writeFile(join(workspace.path, "c.txt"), "three\n");
-    expect((await workspaceSummary(workspace, "main", target))?.merged).toBe(false);
+    await writeFile(join(folder.path, "c.txt"), "three\n");
+    expect((await folderSummary(folder, "main", target))?.merged).toBe(false);
   });
 
   test("the project's override wins", async () => {

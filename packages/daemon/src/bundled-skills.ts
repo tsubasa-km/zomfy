@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { appendFile, lstat, mkdir, readFile, readlink, realpath, rename, rm, symlink, unlink, writeFile, cp } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
-import type { BundledSkill, BundledSkillCopyState, Project, Workspace } from '@zomfy/protocol'
+import type { BundledSkill, BundledSkillCopyState, Project, Folder } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
 import zomfyWorktrees from '../resources/skills/zomfy-worktrees/SKILL.md' with { type: 'text' }
@@ -28,7 +28,8 @@ export const BUNDLED_SKILLS: BundledSkillDefinition[] = [
     content: zomfyWorktrees,
     shipped: [
       '5f8567d991a7df5617c8eecab5ae40262d5ed6e083f46d0c88a0b7db09d6169e',
-      '7002a395eba95d6266b4ea692d8f79f6228aa895c8732bf15075580893fd3efc'
+      '7002a395eba95d6266b4ea692d8f79f6228aa895c8732bf15075580893fd3efc',
+      '31043459238795f9bb0932b3b4af191d97cf8750a3cb31adc2e7641420c037ee'
     ]
   }
 ]
@@ -104,30 +105,30 @@ export class BundledSkills {
   }
 
   /** Brings every workspace of the project in line with its settings: links where on, none where off. */
-  async syncProject(project: Project, workspaces: Workspace[]): Promise<void> {
+  async syncProject(project: Project, folders: Folder[]): Promise<void> {
     for (const skill of this.skills) {
       const on = project.bundledSkills?.[skill.name] ?? []
       if (on.length > 0) await this.ensureCopy(skill.name)
-      for (const workspace of workspaces) {
-        if (!existsSync(workspace.path)) continue
+      for (const folder of folders) {
+        if (!existsSync(folder.path)) continue
         for (const agent of SKILL_AGENTS) {
-          if (on.includes(agent.agent)) await this.link(skill.name, workspace.path, agent.folder)
-          else await this.unlink(skill.name, workspace.path, agent.folder)
+          if (on.includes(agent.agent)) await this.link(skill.name, folder.path, agent.folder)
+          else await this.unlink(skill.name, folder.path, agent.folder)
         }
-        if (on.length > 0 && project.kind === 'git') await this.exclude(workspace.path, skill.name)
+        if (on.length > 0 && project.kind === 'git') await this.exclude(folder.path, skill.name)
       }
     }
   }
 
-  async describe(project: Project, workspaces: Workspace[]): Promise<BundledSkill[]> {
+  async describe(project: Project, folders: Folder[]): Promise<BundledSkill[]> {
     const out: BundledSkill[] = []
     for (const skill of this.skills) {
       const on = project.bundledSkills?.[skill.name] ?? []
       const agents = []
       for (const agent of SKILL_AGENTS) {
         let blocked = 0
-        for (const workspace of workspaces) {
-          if ((await this.linkState(skill.name, workspace.path, agent.folder)) === 'blocked') blocked++
+        for (const folder of folders) {
+          if ((await this.linkState(skill.name, folder.path, agent.folder)) === 'blocked') blocked++
         }
         agents.push({ agent: agent.agent, label: agent.label, enabled: on.includes(agent.agent), blocked })
       }
@@ -143,8 +144,8 @@ export class BundledSkills {
   }
 
   /** What is at `<workspace>/<agent folder>/<name>`: our link (or an unedited copy), nothing, or something else. */
-  private async linkState(name: string, workspacePath: string, folder: string[]): Promise<LinkState> {
-    const path = join(workspacePath, ...folder, name)
+  private async linkState(name: string, folderPath: string, folder: string[]): Promise<LinkState> {
+    const path = join(folderPath, ...folder, name)
     const info = await lstat(path).catch(() => null)
     if (!info) return 'absent'
     if (info.isSymbolicLink()) {
@@ -157,9 +158,9 @@ export class BundledSkills {
     return text !== null && this.skill(name).shipped.includes(skillDigest(text)) ? 'linked' : 'blocked'
   }
 
-  private async link(name: string, workspacePath: string, folder: string[]): Promise<void> {
-    if ((await this.linkState(name, workspacePath, folder)) !== 'absent') return
-    const path = join(workspacePath, ...folder, name)
+  private async link(name: string, folderPath: string, folder: string[]): Promise<void> {
+    if ((await this.linkState(name, folderPath, folder)) !== 'absent') return
+    const path = join(folderPath, ...folder, name)
     const target = this.copyPath(name)
     await mkdir(dirname(path), { recursive: true })
     try {
@@ -172,9 +173,9 @@ export class BundledSkills {
     }
   }
 
-  private async unlink(name: string, workspacePath: string, folder: string[]): Promise<void> {
-    if ((await this.linkState(name, workspacePath, folder)) !== 'linked') return
-    const path = join(workspacePath, ...folder, name)
+  private async unlink(name: string, folderPath: string, folder: string[]): Promise<void> {
+    if ((await this.linkState(name, folderPath, folder)) !== 'linked') return
+    const path = join(folderPath, ...folder, name)
     const info = await lstat(path)
     // A link goes as a link: its target, the shared copy, stays.
     if (info.isSymbolicLink()) await unlink(path).catch(() => rm(path, { force: true }))
@@ -182,8 +183,8 @@ export class BundledSkills {
   }
 
   /** Keeps the links out of `git status`, so a worktree with them still counts as clean. */
-  private async exclude(workspacePath: string, name: string): Promise<void> {
-    const common = await git(workspacePath, ['rev-parse', '--path-format=absolute', '--git-common-dir'], { quiet: true }).catch(() => null)
+  private async exclude(folderPath: string, name: string): Promise<void> {
+    const common = await git(folderPath, ['rev-parse', '--path-format=absolute', '--git-common-dir'], { quiet: true }).catch(() => null)
     if (!common) return
     const file = join(common, 'info', 'exclude')
     const current = await readFile(file, 'utf8').catch(() => '')
@@ -196,9 +197,9 @@ export class BundledSkills {
 }
 
 /** Links and copies of skills in a workspace's agent folders, removed before the workspace is deleted. */
-export async function unlinkSkillLinks(workspacePath: string): Promise<void> {
+export async function unlinkSkillLinks(folderPath: string): Promise<void> {
   for (const agent of SKILL_AGENTS) {
-    const dir = join(workspacePath, ...agent.folder)
+    const dir = join(folderPath, ...agent.folder)
     for (const skill of BUNDLED_SKILLS) {
       const path = join(dir, skill.name)
       const info = await lstat(path).catch(() => null)

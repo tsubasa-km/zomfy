@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace } from '@/session-store'
+import { findFolder } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import type { ChatImage } from '@/features/threads'
 import { readDroppedImage } from '@/lib/chat-file-drop'
 import { openHref } from '@/lib/link-routing'
-import { fromChatFolder, isImagePath, linkScope, workspaceRelativePath } from '@/lib/link-targets'
+import { fromChatFolder, isImagePath, linkScope, folderRelativePath } from '@/lib/link-targets'
 import { imagePathsIn, localImagePath } from '@/lib/chat-image-paths'
 
 export { imagePathsIn, localImagePath }
@@ -30,31 +30,31 @@ function imageError(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-async function readPathImage(path: string, workspaceId: string | null): Promise<ChatImage> {
-  const workspace = workspaceId ? findWorkspace(workspaceId) : null
-  const relative = workspace ? workspaceRelativePath(path, workspace.path) : null
+async function readPathImage(path: string, folderId: string | null): Promise<ChatImage> {
+  const folder = folderId ? findFolder(folderId) : null
+  const relative = folder ? folderRelativePath(path, folder.path) : null
   const extension = path.split('.').at(-1)!.toLowerCase()
   const mimeType = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`
-  if (workspace && relative !== null) {
-    const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId: workspace.id, path: relative }, workspace.hostId)
+  if (folder && relative !== null) {
+    const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: folder.id, path: relative }, folder.hostId)
     return { mimeType, data: content.base64 }
   }
   // Outside the workspace (a temp folder, say), only this computer's own files can be read.
-  if (isTauri() && (!workspace || workspace.hostId === LOCAL_HOST)) {
-    const absolute = workspace && !/^([A-Za-z]:[\\/]|[\\/])/.test(path) ? joinPath(workspace.path, path) : path
+  if (isTauri() && (!folder || folder.hostId === LOCAL_HOST)) {
+    const absolute = folder && !/^([A-Za-z]:[\\/]|[\\/])/.test(path) ? joinPath(folder.path, path) : path
     return readDroppedImage(absolute)
   }
-  throw new Error(t('Only images in the workspace, or on this computer, can be shown here.'))
+  throw new Error(t('Only images in the folder, or on this computer, can be shown here.'))
 }
 
 // Read once per window: a message re-rendered (a growing reply, windowing) shows them again at once.
 const images = new Map<string, Promise<ChatImage>>()
 
-function pathImage(path: string, workspaceId: string | null): Promise<ChatImage> {
-  const key = `${workspaceId ?? ''}\n${path}`
+function pathImage(path: string, folderId: string | null): Promise<ChatImage> {
+  const key = `${folderId ?? ''}\n${path}`
   let found = images.get(key)
   if (!found) {
-    found = readPathImage(path, workspaceId)
+    found = readPathImage(path, folderId)
     // A failure is not kept: the file may appear once the agent writes it.
     found.catch(() => images.delete(key))
     images.set(key, found)
@@ -70,9 +70,9 @@ export function NativeChatPathImages({ paths }: { paths: string[] }) {
   const key = paths.join('\n')
   useEffect(() => {
     let cancelled = false
-    const { workspaceId, folder } = linkScope(ref.current)
+    const { folderId: folderId, folder } = linkScope(ref.current)
     // One that cannot be read is simply not shown; its path stays a link.
-    const reads = paths.map((path) => pathImage(fromChatFolder(path, folder), workspaceId).then((image) => ({ image, path }), () => null))
+    const reads = paths.map((path) => pathImage(fromChatFolder(path, folder), folderId).then((image) => ({ image, path }), () => null))
     void Promise.all(reads).then((list) => {
       if (!cancelled) setLoaded(list.filter((i) => i !== null))
     })
@@ -93,9 +93,9 @@ export function NativeChatPathCode({ path }: { path: string }) {
   const image = isImagePath(path)
   const open = (event: React.SyntheticEvent<HTMLElement>) => {
     event.preventDefault()
-    const { workspaceId, folder } = linkScope(event.currentTarget)
-    if (!image) return openHref(path, { inApp: false, workspaceId, folder })
-    pathImage(fromChatFolder(path, folder), workspaceId).then(
+    const { folderId: folderId, folder } = linkScope(event.currentTarget)
+    if (!image) return openHref(path, { inApp: false, folderId: folderId, folder })
+    pathImage(fromChatFolder(path, folder), folderId).then(
       (loaded) => openChatLightbox([{ src: chatImageSrc(loaded), title: path }]),
       (error: unknown) => toast.error(t('Could not show {path}: {error}', { path, error: imageError(error) }))
     )

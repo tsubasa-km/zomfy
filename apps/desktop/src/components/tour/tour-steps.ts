@@ -70,13 +70,13 @@ export const TOUR_STEPS: TourStep[] = [
   {
     chapter: t('Layout'),
     title: t('Side by side'),
-    body: t('Drag a thread or a project from the sidebar onto any edge of a workspace to open it in a new workspace beside it, or onto its middle to take its place. Drag a workspace by its name bar to move it, or out of the window to give it a window of its own; drag the dividers to resize.'),
-    target: '[data-workspace-main]'
+    body: t('Drag a thread or a project from the sidebar onto any edge of a pane to open it in a new pane beside it, or onto its middle to open it there. Drag a pane by its header out of the window to give it a window of its own; drag the dividers to resize.'),
+    target: '[data-main-area]'
   },
   {
     chapter: t('Layout'),
     title: t('The tool drawer'),
-    body: t('The small tab at the edge of the workspace holds its folder’s terminals, browsers and panels: files, search, source control, checks, ports, the side chat and the agent’s details.'),
+    body: t('The small tab at the edge of the pane holds its folder’s terminals, browsers and panels: files, search, source control, checks, ports, the side chat and the agent’s details.'),
     target: '[data-drawer-handle]',
     optional: true,
     action: {
@@ -101,7 +101,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     chapter: t('Layout'),
     title: t('Side chat'),
-    body: t('Ask a quick question about the workspace without adding to the main thread. It sees the main thread’s last few messages and leaves that conversation untouched.'),
+    body: t('Ask a quick question about the work in the folder without adding to the main thread. It sees the main thread’s last few messages and leaves that conversation untouched.'),
     target: '[data-drawer="open"] [data-drawer-panel="panel:side-chat"]',
     optional: true,
     action: { prompt: t('Click it to open the side chat panel.'), on: 'click' }
@@ -131,7 +131,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     chapter: t('Layout'),
     title: t('Commands and shortcuts'),
-    body: t('The command palette lists every action with its shortcut. {mod}+P finds a file, and {switch} switches workspace.', {
+    body: t('The command palette lists every action with its shortcut. {mod}+P finds a file, and {switch} switches folder.', {
       mod: MOD,
       switch: IS_MAC ? '⌘+J' : 'Ctrl+Shift+J'
     }),

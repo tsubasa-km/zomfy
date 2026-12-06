@@ -399,7 +399,7 @@ async function defaultHandle(): Promise<DeliveryResult> {
   return { outcome: 'unknown' }
 }
 
-/** The features part of a relay's `/health`, kept only where it has the expected shape; an older relay has none. */
+/** The features part of a relay's `/health`, kept only where it has the expected shape. */
 export function relayHealthFields(body: Record<string, unknown>): Pick<ConnectorStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> {
   const strings = (value: unknown) => (Array.isArray(value) ? value.filter((s): s is string => typeof s === 'string') : null)
   const fields: Pick<ConnectorStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> = {}

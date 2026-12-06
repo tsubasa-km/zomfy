@@ -1,6 +1,6 @@
 // Mirrors Orca's sanitizeWorktreeName (src/main/ipc/worktree-logic.ts) and branch-prefix rules.
 
-export function sanitizeWorkspaceName(input: string): string {
+export function sanitizeFolderName(input: string): string {
   const slug = input
     .trim()
     .replace(/[^\p{L}\p{N}._-]+/gu, '-')
@@ -12,7 +12,7 @@ export function sanitizeWorkspaceName(input: string): string {
 
 export function branchPrefixFromUserName(userName: string | null): string | null {
   if (!userName) return null
-  const prefix = sanitizeWorkspaceName(userName).toLowerCase()
+  const prefix = sanitizeFolderName(userName).toLowerCase()
   return prefix === 'workspace' ? null : prefix
 }
 

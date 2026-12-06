@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { nextSelection, type Gesture } from './list-selection'
-import type { WorkspaceSize, WorkspaceStatusId, WorkspaceSummary } from '@zomfy/protocol'
+import type { FolderSize, FolderStatusId, FolderSummary } from '@zomfy/protocol'
 import type { HostId } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // Sidebar-only view state (Orca's workspace filters, card layout, selection, board). The daemon owns
 // workspaces; this keeps how one window looks at them.
 
-export type StatusFilterId = WorkspaceStatusId | 'none'
+export type StatusFilterId = FolderStatusId | 'none'
 
 export interface SidebarFilters {
   /** Free text over name, branch, notes and project (Orca's board search). */
@@ -64,22 +64,20 @@ interface SidebarState {
   pinnedChats: string[]
   /** Chat list sections folded shut ('archived' starts that way). */
   collapsedSections: string[]
-  /** The project the "New thread" tab last started a chat in, as `hostId:projectId`; null for a quick chat. */
-  startProject: string | null
   /** Multi-selected workspace ids (Ctrl/Shift click). */
   selection: string[]
   selectionAnchor: string | null
   boardOpen: boolean
-  summaries: Record<string, WorkspaceSummary>
+  summaries: Record<string, FolderSummary>
   /** Worktree sizes on disk, from the daemons' background measuring. */
-  sizes: Record<string, WorkspaceSize>
+  sizes: Record<string, FolderSize>
   dropTarget: DropTarget | null
 }
 
 const KEY = 'zomfy.sidebar.v1'
 type Saved = Pick<
   SidebarState,
-  'filters' | 'cardLayout' | 'cardProperties' | 'collapsedProjects' | 'expandedChats' | 'projectOrder' | 'pinnedChats' | 'collapsedSections' | 'startProject'
+  'filters' | 'cardLayout' | 'cardProperties' | 'collapsedProjects' | 'expandedChats' | 'projectOrder' | 'pinnedChats' | 'collapsedSections'
 >
 
 function readSaved(): Partial<Saved> {
@@ -101,7 +99,6 @@ let state: SidebarState = {
   projectOrder: saved.projectOrder ?? [],
   pinnedChats: saved.pinnedChats ?? [],
   collapsedSections: saved.collapsedSections ?? ['archived'],
-  startProject: saved.startProject ?? null,
   selection: [],
   selectionAnchor: null,
   boardOpen: false,
@@ -123,8 +120,7 @@ function set(change: Partial<SidebarState>): void {
       expandedChats: state.expandedChats,
       projectOrder: state.projectOrder,
       pinnedChats: state.pinnedChats,
-      collapsedSections: state.collapsedSections,
-      startProject: state.startProject
+      collapsedSections: state.collapsedSections
     }
     localStorage.setItem(KEY, JSON.stringify(persisted))
   } catch {
@@ -192,9 +188,6 @@ export function setChatPinned(sessionId: string, pinned: boolean): void {
   set({ pinnedChats: pinned ? [...others, sessionId] : others })
 }
 
-export function setStartProject(startProject: string | null): void {
-  set({ startProject })
-}
 
 export function toggleSectionCollapsed(sectionId: string): void {
   set({ collapsedSections: toggleIn(state.collapsedSections, sectionId) })
@@ -208,16 +201,16 @@ export function setBoardOpen(boardOpen: boolean): void {
   set({ boardOpen })
 }
 
-export function setSummaries(hostWorkspaceIds: string[], list: WorkspaceSummary[]): void {
+export function setSummaries(hostFolderIds: string[], list: FolderSummary[]): void {
   const summaries = { ...state.summaries }
-  for (const id of hostWorkspaceIds) delete summaries[id]
-  for (const s of list) summaries[s.workspaceId] = s
+  for (const id of hostFolderIds) delete summaries[id]
+  for (const s of list) summaries[s.folderId] = s
   set({ summaries })
 }
 
-export function setSizes(list: WorkspaceSize[]): void {
+export function setSizes(list: FolderSize[]): void {
   const sizes = { ...state.sizes }
-  for (const s of list) sizes[s.workspaceId] = s
+  for (const s of list) sizes[s.folderId] = s
   set({ sizes })
 }
 

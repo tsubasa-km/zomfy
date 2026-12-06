@@ -247,7 +247,7 @@ describe('document URIs', () => {
       const uri = lspDocumentUri('ws-1', path)
       expect(uri.startsWith('file:///__harness/ws-1/')).toBe(true)
       expect(uri).not.toMatch(/[ #()']/)
-      expect(parseLspDocumentUri(uri)).toEqual({ workspaceId: 'ws-1', path })
+      expect(parseLspDocumentUri(uri)).toEqual({ folderId: 'ws-1', path })
     }
     expect(lspDocumentUri('ws', 'src/a b.ts')).toBe('file:///__harness/ws/src/a%20b.ts')
   })

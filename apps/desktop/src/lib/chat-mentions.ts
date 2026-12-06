@@ -64,8 +64,8 @@ export function skillMentionText(name: string): string {
 }
 
 /** The text a worktree's chip is written as, with a space after it. */
-export function worktreeMentionText(name: string, workspaceId: string): string {
-  return `${mentionLink('worktree', workspaceId, name)} `
+export function worktreeMentionText(name: string, folderId: string): string {
+  return `${mentionLink('worktree', folderId, name)} `
 }
 
 /** The text a branch's chip is written as, with a space after it. */
@@ -198,7 +198,7 @@ export const MENTION_ICON_SVG: Record<ChatMentionKind, string> = {
 }
 
 export const MENTION_TITLE: Record<ChatMentionKind, string> = {
-  file: t('File in this workspace'),
+  file: t('File in this folder'),
   terminal: t('Terminal snapshot'),
   chat: t('Thread transcript snapshot'),
   mcp: t('MCP server'),

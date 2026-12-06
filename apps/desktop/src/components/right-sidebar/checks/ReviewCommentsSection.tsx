@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, ExternalLink, LoaderCircle, MessageSquare, RefreshCw } from 'lucide-react'
 import { HARNESS_METHODS, type HostedReview, type HostedReviewComment } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, getState } from '@/session-store'
+import { allFolders, getState } from '@/session-store'
 import { SendToAgentMenu } from '@/components/SendToAgentMenu'
 import { Checkbox } from '@/components/ui/checkbox'
 import { cn } from '@/lib/utils'
@@ -21,7 +21,7 @@ const REVIEW_STATE_LABEL: Record<string, string> = {
   DISMISSED: t('dismissed')
 }
 
-export function ReviewCommentsSection({ workspaceId, review }: { workspaceId: string; review: HostedReview }) {
+export function ReviewCommentsSection({ folderId: folderId, review }: { folderId: string; review: HostedReview }) {
   const [expanded, setExpanded] = useState(true)
   const [comments, setComments] = useState<HostedReviewComment[] | null>(null)
   const [loading, setLoading] = useState(false)
@@ -31,10 +31,10 @@ export function ReviewCommentsSection({ workspaceId, review }: { workspaceId: st
   const load = useCallback(() => {
     setLoading(true)
     setError(null)
-    void harnessRequest(HARNESS_METHODS.hostingReviewComments, { workspaceId, number: review.number })
+    void harnessRequest(HARNESS_METHODS.hostingReviewComments, { folderId, number: review.number })
       .then((r) => setComments(r.comments), (e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false))
-  }, [workspaceId, review.number])
+  }, [folderId, review.number])
 
   useEffect(() => {
     setComments(null)
@@ -52,8 +52,8 @@ export function ReviewCommentsSection({ workspaceId, review }: { workspaceId: st
 
   async function openLine(comment: HostedReviewComment) {
     if (!comment.path) return
-    const revisions = await harnessRequest(HARNESS_METHODS.hostingReviewFiles, { workspaceId, number: review.number })
-    openReviewFileDiff(workspaceId, review, revisions, comment.path, comment.line ?? undefined)
+    const revisions = await harnessRequest(HARNESS_METHODS.hostingReviewFiles, { folderId, number: review.number })
+    openReviewFileDiff(folderId, review, revisions, comment.path, comment.line ?? undefined)
   }
 
   const kindLabel = review.provider === 'gitlab' ? 'MR' : 'PR'
@@ -72,14 +72,14 @@ export function ReviewCommentsSection({ workspaceId, review }: { workspaceId: st
           {comments && <span className="tabular-nums">{comments.length}</span>}
         </button>
         <SendToAgentMenu
-          workspaceId={workspaceId}
+          folderId={folderId}
           count={selected.size}
           tooltip={t('Send selected {kind} comments to an agent', { kind: kindLabel })}
           disabledTooltip={t('Select comments to send to an agent')}
           buildPrompt={() => {
             const picked = (comments ?? []).filter((c) => selected.has(c.id))
             if (picked.length === 0) return null
-            const path = allWorkspaces(getState()).find((w) => w.id === workspaceId)?.path ?? null
+            const path = allFolders(getState()).find((w) => w.id === folderId)?.path ?? null
             return buildReviewCommentsPrompt(review, picked, path)
           }}
           onSent={() => setSelected(new Set())}

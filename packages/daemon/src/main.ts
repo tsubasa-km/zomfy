@@ -2,14 +2,16 @@ import * as acp from "@agentclientprotocol/sdk";
 import { Readable, Writable } from "node:stream";
 import { createHarnessAgent } from "./harness-agent.ts";
 import { serveWebSocket } from "./websocket-server.ts";
-import { WorkspaceManager } from "./workspace-manager.ts";
+import { ProjectRegistry } from "./project-registry";
 import { SessionRegistry } from "./session-registry.ts";
+import { folderProjects } from "./thread-project.ts";
 import { TerminalManager } from "./terminal-manager.ts";
 import { log } from "./log.ts";
 import { runManagerMcpBridge } from "./manager-mcp-bridge.ts";
 import { pruneChatAttachments } from "./chat-attachment-files.ts";
-import { takeHomeMigrationLog } from "./harness-home.ts";
+import { HARNESS_HOME, takeHomeMigrationLog } from "./harness-home.ts";
 import { retireLegacyHomeAtStart } from "./legacy-home-retire.ts";
+import { migrateFolderRecord } from "./folder-record-migration.ts";
 import { liveEnvironment } from "./user-environment.ts";
 
 const DEFAULT_PORT = 7801;
@@ -22,15 +24,17 @@ if (bridgeIndex !== -1) {
 for (const line of takeHomeMigrationLog()) log(line);
 // Before any store loads: stored paths under the legacy home move to the new one.
 await retireLegacyHomeAtStart(log).catch((error) => log(`retiring the legacy home failed: ${error}`));
-const workspaces = new WorkspaceManager();
-await workspaces.load();
-const sessions = new SessionRegistry();
+// Stored state from before the folder record was renamed, carried over once (R1a).
+await migrateFolderRecord(HARNESS_HOME, log).catch((error) => log(`carrying the folder record over failed: ${error}`));
+const folders = new ProjectRegistry();
+await folders.load();
+const sessions = new SessionRegistry(folderProjects(folders));
 await sessions.load();
 void pruneChatAttachments().catch((error) => log(`attachment cleanup failed: ${error}`));
 // The person's environment as the daemon starts, so a variable removed later is told from one the launcher set.
 liveEnvironment().prime();
 // Inline terminals of chats deleted while the host was down are dropped on restore.
-const agent = createHarnessAgent(workspaces, sessions, new TerminalManager((id) => sessions.get(id) !== undefined), {
+const agent = createHarnessAgent(folders, sessions, new TerminalManager((id) => sessions.get(id) !== undefined), {
   remoteGateway: !process.argv.includes("--stdio"),
 });
 

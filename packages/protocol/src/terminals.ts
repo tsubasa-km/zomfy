@@ -12,13 +12,12 @@ export interface InlineTerminalAnchor {
 
 export interface TerminalInfo {
   id: string
-  workspaceId: string
+  folderId: string
   /** The title to show: the user's own title, else the latest OSC title, else the shell's label. */
   title: string
   /** Shell program the terminal was started with. */
   shell: string
-  /** Optional so older daemons stay readable. */
-  shellId?: string
+  shellId: string
   shellKind?: TerminalShellKind
   /** Follows OSC 7 when the shell reports directory changes. */
   cwd: string
@@ -82,7 +81,7 @@ export type QuickCommand =
   | (QuickCommandBase & { action: 'agent-prompt'; agent: TuiAgentId; prompt: string })
 
 export interface CreateTerminalParams {
-  workspaceId: string
+  folderId: string
   shellId?: string
   cols: number
   rows: number

@@ -72,30 +72,30 @@ function CodeBlock({ language, code }: { language?: string; code: string }): Rea
 }
 
 /** Local images go through the daemon; the app's CSP only allows data: images. */
-function LocalImage({ workspaceId, path, alt, title }: { workspaceId: string; path: string; alt?: string; title?: string }) {
+function LocalImage({ folderId: folderId, path, alt, title }: { folderId: string; path: string; alt?: string; title?: string }) {
   const [src, setSrc] = useState<string | null>(null)
   const mime = imageMimeType(path)
   useEffect(() => {
     if (!mime) return
     let cancelled = false
-    void harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId, path })
+    void harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId, path })
       .then((file) => !cancelled && setSrc(`data:${mime};base64,${file.base64}`))
       .catch(() => undefined)
     return () => {
       cancelled = true
     }
-  }, [workspaceId, path, mime])
+  }, [folderId, path, mime])
   return src ? <img src={src} alt={alt} title={title} /> : <span className="text-muted-foreground">{alt || path}</span>
 }
 
 /** Orca's MarkdownPreview: GFM rendered with its `.markdown-body` typography. */
 export function MarkdownPreview({
   content,
-  workspaceId,
+  folderId: folderId,
   filePath
 }: {
   content: string
-  workspaceId: string
+  folderId: string
   filePath: string
 }): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
@@ -131,7 +131,7 @@ export function MarkdownPreview({
           const target = resolveMarkdownTarget(filePath, href)
           if (target !== null) {
             event.preventDefault()
-            openEditorTab({ workspaceId, kind: 'file', path: target, staged: false })
+            openEditorTab({ folderId: folderId, kind: 'file', path: target, staged: false })
           }
         }}
       >
@@ -141,7 +141,7 @@ export function MarkdownPreview({
     img: ({ src, alt, title }) => {
       const target = typeof src === 'string' ? resolveMarkdownTarget(filePath, src) : null
       return target !== null ? (
-        <LocalImage workspaceId={workspaceId} path={target} alt={alt} title={title} />
+        <LocalImage folderId={folderId} path={target} alt={alt} title={title} />
       ) : (
         <img src={typeof src === 'string' ? src : undefined} alt={alt} title={title} />
       )
@@ -155,7 +155,7 @@ export function MarkdownPreview({
       className="scrollbar-sleek h-full min-h-0 overflow-auto bg-editor-surface"
       data-markdown-preview
       data-link-paths-self
-      data-link-workspace-id={workspaceId}
+      data-link-workspace-id={folderId}
     >
       <div className="markdown-preview markdown-body mx-auto max-w-[900px] text-sm text-foreground">
         <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={components}>

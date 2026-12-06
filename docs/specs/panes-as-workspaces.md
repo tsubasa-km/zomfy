@@ -2,11 +2,14 @@
 type: Spec
 title: A split pane shows one workspace's tabs at a time, and its "+" is a quick pick
 description: Each split pane of the window's tabs works in the workspace of the tab it has in front and shows only that workspace's tabs, or the set of no project when a thread of no project is in front (browser tabs show in every set), keeping every other set to bring back; its "+", pins and right sidebar act on it, and the "+" opens a filterable quick pick shaped as a tree of Terminal, Agent and Panel.
-status: stable
+status: deprecated
+superseded_by: /specs/project-panes.md
 x-zomfy-implementation: done
 tags: [desktop, tabs, panes, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T12:00:00Z" }
 ---
+
+> Replaced by [project panes](project-panes.md) (plan leaves P6c to P9, 2026-12-06), after the [projects open as panes](../decisions/projects-open-as-panes.md) decision: a pane keeps a stored project and shows all its tabs, and the sets below are gone. The `+` quick pick's tree, search, keyboard and pin ids described here still hold.
 
 # Problem
 

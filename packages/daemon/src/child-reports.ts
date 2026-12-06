@@ -12,7 +12,7 @@ import {
 } from "@zomfy/protocol";
 import type { SessionRecord } from "./session-registry.ts";
 
-// A chat an agent prompted (send_prompt, create_session, create_workspace) reports to the chat that
+// A chat an agent prompted (send_prompt, create_session, create_worktree) reports to the chat that
 // prompted it, its launcher, when that turn stops: the daemon starts a turn in the launcher with a
 // note, or keeps the note for the launcher's next turn (docs/specs/child-threads-report-home.md).
 // wait_for_session on this host's chats waits here too, so it needs no window.

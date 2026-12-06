@@ -18,30 +18,8 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
     },
     {
       "result": {
-        "floatingWorkspaceId": "floating",
-        "host": {
-          "id": "local",
-          "label": "Windows",
-          "platform": "win32",
-        },
-        "projectGroups": [],
-        "projects": [
-          {
-            "id": "<id:1>",
-            "kind": "folder",
-            "name": "zomfy",
-            "path": "<home>/user/zomfy/bots/zomfy",
-            "sortOrder": 0,
-          },
-          {
-            "id": "<id:2>",
-            "kind": "git",
-            "name": "project",
-            "path": "<home>/project",
-            "sortOrder": 1,
-          },
-        ],
-        "workspaces": [
+        "floatingFolderId": "floating",
+        "folders": [
           {
             "branch": null,
             "createdAt": 0,
@@ -79,6 +57,28 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
             "projectId": "<id:2>",
           },
         ],
+        "host": {
+          "id": "local",
+          "label": "Windows",
+          "platform": "win32",
+        },
+        "projectGroups": [],
+        "projects": [
+          {
+            "id": "<id:1>",
+            "kind": "folder",
+            "name": "zomfy",
+            "path": "<home>/user/zomfy/bots/zomfy",
+            "sortOrder": 0,
+          },
+          {
+            "id": "<id:2>",
+            "kind": "git",
+            "name": "project",
+            "path": "<home>/project",
+            "sortOrder": 1,
+          },
+        ],
       },
       "⇐ reply": "_harness/state/get",
     },
@@ -111,16 +111,17 @@ exports[`create a thread 1`] = `
           "agent": "goose",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:1>",
           "id": "<id:2>",
           "options": {
             "effort": null,
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:3>",
           "status": "idle",
           "title": "New thread",
           "turnStartedAt": null,
-          "workspaceId": "<id:1>",
         },
       ],
       [
@@ -134,16 +135,17 @@ exports[`create a thread 1`] = `
           },
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:1>",
           "id": "<id:2>",
           "options": {
             "effort": null,
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:3>",
           "status": "idle",
           "title": "New thread",
           "turnStartedAt": null,
-          "workspaceId": "<id:1>",
         },
       ],
       [
@@ -157,16 +159,17 @@ exports[`create a thread 1`] = `
           },
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:1>",
           "id": "<id:2>",
           "options": {
             "effort": null,
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:3>",
           "status": "idle",
           "title": "New thread",
           "turnStartedAt": null,
-          "workspaceId": "<id:1>",
         },
       ],
       [
@@ -180,16 +183,17 @@ exports[`create a thread 1`] = `
           },
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:1>",
           "id": "<id:2>",
           "options": {
             "effort": null,
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:3>",
           "status": "idle",
           "title": "New thread",
           "turnStartedAt": null,
-          "workspaceId": "<id:1>",
         },
       ],
     ],
@@ -206,8 +210,8 @@ exports[`create a thread 1`] = `
     {
       "params": {
         "agent": "goose",
+        "folderId": "<id:1>",
         "permissionMode": "default",
-        "workspaceId": "<id:1>",
       },
       "→ request": "_harness/sessions/create",
     },
@@ -216,16 +220,17 @@ exports[`create a thread 1`] = `
         "agent": "goose",
         "createdAt": "<time>",
         "cwd": "<home>/project",
+        "folderId": "<id:1>",
         "id": "<id:2>",
         "options": {
           "effort": null,
           "model": null,
           "permissionMode": "default",
         },
+        "projectId": "<id:3>",
         "status": "idle",
         "title": "New thread",
         "turnStartedAt": null,
-        "workspaceId": "<id:1>",
       },
       "⇐ reply": "_harness/sessions/create",
     },
@@ -249,6 +254,7 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -256,11 +262,11 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "working",
           "title": "hello",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:5>",
           "yourTurnSince": null,
         },
       ],
@@ -276,6 +282,7 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -283,11 +290,11 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "hello",
           "turnStartedAt": null,
-          "workspaceId": "<id:5>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -303,6 +310,7 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -310,11 +318,11 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "working",
           "title": "hello",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:5>",
           "yourTurnSince": null,
         },
       ],
@@ -330,6 +338,7 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -337,11 +346,11 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "hello",
           "turnStartedAt": null,
-          "workspaceId": "<id:5>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -402,12 +411,12 @@ exports[`prompt and stream: the agent echoes; the turn starts and ends 1`] = `
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>hello"
 ,
             "type": "text",
@@ -494,6 +503,7 @@ exports[`permission request answered by the window 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:4>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -501,11 +511,11 @@ exports[`permission request answered by the window 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:5>",
           "promptSuggestion": null,
           "status": "working",
           "title": "ask",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:4>",
           "yourTurnSince": null,
         },
       ],
@@ -521,6 +531,7 @@ exports[`permission request answered by the window 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:4>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -528,11 +539,11 @@ exports[`permission request answered by the window 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:5>",
           "promptSuggestion": null,
           "status": "needs-you",
           "title": "ask",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:4>",
           "yourTurnSince": null,
         },
       ],
@@ -548,6 +559,7 @@ exports[`permission request answered by the window 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:4>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -555,11 +567,11 @@ exports[`permission request answered by the window 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:5>",
           "promptSuggestion": null,
           "status": "working",
           "title": "ask",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:4>",
           "yourTurnSince": null,
         },
       ],
@@ -575,6 +587,7 @@ exports[`permission request answered by the window 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:4>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -582,11 +595,11 @@ exports[`permission request answered by the window 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:5>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "ask",
           "turnStartedAt": null,
-          "workspaceId": "<id:4>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -713,6 +726,7 @@ exports[`cancel a running turn 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -720,11 +734,11 @@ exports[`cancel a running turn 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "wait",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -740,6 +754,7 @@ exports[`cancel a running turn 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -747,11 +762,11 @@ exports[`cancel a running turn 1`] = `
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "wait",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -863,6 +878,7 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -870,11 +886,11 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "working",
           "title": "fix the login form",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:5>",
           "yourTurnSince": null,
         },
       ],
@@ -890,6 +906,7 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -897,11 +914,11 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "fix the login form",
           "turnStartedAt": null,
-          "workspaceId": "<id:5>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -917,6 +934,7 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -924,11 +942,11 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "working",
           "title": "fix the login form",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:5>",
           "yourTurnSince": null,
         },
       ],
@@ -944,6 +962,7 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -951,11 +970,11 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Login form fix",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:5>",
           "yourTurnSince": null,
         },
       ],
@@ -971,6 +990,7 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -978,11 +998,11 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Login form fix",
           "turnStartedAt": null,
-          "workspaceId": "<id:5>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -998,6 +1018,7 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:5>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1005,11 +1026,11 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:6>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Mine",
           "turnStartedAt": null,
-          "workspaceId": "<id:5>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -1074,12 +1095,12 @@ exports[`title: from the first prompt, the agent’s title, then the person’s 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>fix the login form"
 ,
             "type": "text",
@@ -1165,6 +1186,7 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
         "cacheWarmUntil": "<time>",
         "createdAt": "<time>",
         "cwd": "<home>/project",
+        "folderId": "<id:5>",
         "id": "<id:1>",
         "lastActivityAt": "<time>",
         "options": {
@@ -1172,11 +1194,11 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
           "model": null,
           "permissionMode": "default",
         },
+        "projectId": "<id:6>",
         "promptSuggestion": null,
         "status": "idle",
         "title": "Mine",
         "turnStartedAt": null,
-        "workspaceId": "<id:5>",
         "yourTurnSince": "<time>",
       },
       "⇐ reply": "_harness/sessions/rename",
@@ -1201,6 +1223,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:6>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1208,11 +1231,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:5>",
           "yourTurnSince": null,
         },
       ],
@@ -1228,6 +1251,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:6>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1235,11 +1259,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "before the move",
           "turnStartedAt": null,
-          "workspaceId": "<id:5>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -1255,6 +1279,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1262,11 +1287,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "before the move",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -1282,6 +1307,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1289,11 +1315,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1309,6 +1335,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1316,11 +1343,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1336,6 +1363,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1343,11 +1371,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1363,6 +1391,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1370,11 +1399,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1390,6 +1419,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1397,11 +1427,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1417,6 +1447,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1424,11 +1455,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "working",
           "title": "before the move",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1444,6 +1475,7 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1451,11 +1483,11 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "before the move",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -1526,12 +1558,12 @@ exports[`move a thread to another worktree of its project and go on there 1`] = 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>before the move"
 ,
             "type": "text",
@@ -1549,8 +1581,8 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
     },
     {
       "params": {
+        "folderId": "<id:3>",
         "sessionId": "<id:1>",
-        "workspaceId": "<id:3>",
       },
       "→ request": "_harness/sessions/move",
     },
@@ -1570,6 +1602,7 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
     },
     {
       "result": {
+        "folderId": "<id:3>",
         "moved": true,
         "session": {
           "agent": "goose",
@@ -1582,6 +1615,7 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/workspaces/project/side",
+          "folderId": "<id:3>",
           "id": "<id:1>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1589,14 +1623,13 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
             "model": null,
             "permissionMode": "default",
           },
+          "projectId": "<id:4>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "before the move",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
-        "workspaceId": "<id:3>",
       },
       "⇐ reply": "_harness/sessions/move",
     },
@@ -1623,7 +1656,7 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
             "text": "after the move",
             "type": "text",
           },
-          "messageId": "<id:4>",
+          "messageId": "<id:5>",
           "sessionUpdate": "user_message_chunk",
         },
       },
@@ -1656,13 +1689,13 @@ Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as c
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- the main checkout: <home>/project (workspace id <id:5>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- the main checkout: <home>/project (folder id <id:6>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 This worktree is yours alone. When the work the person asked for is done, verified and committed, call finish_worktree to bring it home; it merges or opens a pull request as the project is set up.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions><agent-handoff>
 Your earlier conversation in this chat could not be reopened, so you (Goose) continue it in a new one, in the same working directory: <home>/workspaces/project/side
 Below is a selection of the conversation so far, as the app hosting this chat (Zomfy) recorded it. It is not the context you had: reasoning and tool output are left out, and a long conversation is shortened. Read files and run commands again when you need a detail that is not here.
@@ -1678,12 +1711,12 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:3>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:3>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
 When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
 
-Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<workspace id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
+Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>before the move
 
 User:
@@ -1716,6 +1749,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "agent": "goose",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "options": {
             "effort": null,
@@ -1723,10 +1757,10 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
         },
       ],
       [
@@ -1735,6 +1769,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1743,11 +1778,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Plan · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1763,6 +1798,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1771,11 +1807,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Plan · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1791,6 +1827,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1799,11 +1836,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Plan · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1819,6 +1856,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1827,11 +1865,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Plan · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1847,6 +1885,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1855,11 +1894,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -1875,6 +1914,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1883,11 +1923,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Plan · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -1903,6 +1943,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1911,11 +1952,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -1931,6 +1972,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1939,17 +1981,18 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
           "agent": "goose",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "options": {
             "effort": null,
@@ -1957,10 +2000,10 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "status": "idle",
           "title": "Build · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
         },
       ],
       [
@@ -1975,6 +2018,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -1983,11 +2027,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -1995,6 +2039,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2003,11 +2048,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Build · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -2023,6 +2068,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2031,11 +2077,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -2049,6 +2095,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2057,11 +2104,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Build · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -2077,6 +2124,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2085,11 +2133,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -2103,6 +2151,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2111,11 +2160,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Build · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -2131,6 +2180,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2139,11 +2189,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -2157,6 +2207,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2165,11 +2216,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Build · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -2185,6 +2236,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2193,11 +2245,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -2211,6 +2263,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2219,11 +2272,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Build · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -2239,6 +2292,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2247,11 +2301,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -2265,6 +2319,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": null,
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2273,11 +2328,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "working",
           "title": "Build · Baseline",
           "turnStartedAt": "<time>",
-          "workspaceId": "<id:3>",
           "yourTurnSince": null,
         },
       ],
@@ -2293,6 +2348,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:5>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2301,11 +2357,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Plan · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
         {
@@ -2319,6 +2375,7 @@ exports[`a workflow run with two agent steps 1`] = `
           "cacheWarmUntil": "<time>",
           "createdAt": "<time>",
           "cwd": "<home>/project",
+          "folderId": "<id:3>",
           "id": "<id:9>",
           "lastActivityAt": "<time>",
           "options": {
@@ -2327,11 +2384,11 @@ exports[`a workflow run with two agent steps 1`] = `
             "permissionMode": "auto",
           },
           "origin": "workflow",
+          "projectId": "<id:1>",
           "promptSuggestion": null,
           "status": "idle",
           "title": "Build · Baseline",
           "turnStartedAt": null,
-          "workspaceId": "<id:3>",
           "yourTurnSince": "<time>",
         },
       ],
@@ -2341,6 +2398,7 @@ exports[`a workflow run with two agent steps 1`] = `
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
         "rounds": {},
@@ -2384,9 +2442,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2397,9 +2455,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2422,12 +2480,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
         "rounds": {},
@@ -2482,9 +2540,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2495,9 +2553,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2520,12 +2578,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2583,9 +2641,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2596,9 +2654,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2621,12 +2679,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2688,9 +2746,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2701,9 +2759,9 @@ exports[`a workflow run with two agent steps 1`] = `
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2726,12 +2784,12 @@ exports[`a workflow run with two agent steps 1`] = `
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2758,8 +2816,8 @@ exports[`a workflow run with two agent steps 1`] = `
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -2811,9 +2869,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2824,9 +2882,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2849,12 +2907,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -2881,8 +2939,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -2944,9 +3002,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -2957,9 +3015,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -2982,12 +3040,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3014,8 +3072,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3079,9 +3137,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3092,9 +3150,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3117,12 +3175,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "build",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3152,8 +3210,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3217,9 +3275,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3230,9 +3288,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3255,12 +3313,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "done",
         "endedAt": null,
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3290,8 +3348,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3320,8 +3378,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
 
 Task of this run:
@@ -3332,8 +3390,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3392,9 +3450,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3405,9 +3463,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3430,12 +3488,12 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       {
         "createdAt": "<time>",
         "currentNodeId": "done",
         "endedAt": "<time>",
+        "folderId": "<id:3>",
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
@@ -3465,8 +3523,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3495,8 +3553,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
 
 Task of this run:
@@ -3507,8 +3565,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -3567,9 +3625,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3580,9 +3638,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3605,7 +3663,6 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
     ],
   },
@@ -3683,9 +3740,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3696,9 +3753,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3760,9 +3817,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3773,9 +3830,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3813,6 +3870,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "createdAt": "<time>",
         "currentNodeId": "plan",
         "endedAt": null,
+        "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
         "rounds": {},
@@ -3867,9 +3925,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Plan it.",
                 "role": "Planner",
-                "workspace": "main",
               },
               "id": "plan",
               "kind": "agent",
@@ -3880,9 +3938,9 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
             {
               "config": {
                 "agent": "goose",
+                "folder": "main",
                 "prompt": "Build it.",
                 "role": "Developer",
-                "workspace": "main",
               },
               "id": "build",
               "kind": "agent",
@@ -3905,7 +3963,6 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
           "updatedAt": "<time>",
         },
         "workflowId": "baseline",
-        "workspaceId": "<id:3>",
       },
       "⇐ reply": "_harness/workflowRuns/start",
     },
@@ -3958,8 +4015,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -4045,8 +4102,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:
@@ -4087,8 +4144,8 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Developer in the workflow "Baseline", step "Build", run by Zomfy.
 
 Task of this run:
@@ -4099,8 +4156,8 @@ echo: <zomfy-instructions>
 Zomfy, the app this conversation runs in, asks you to follow these instructions for the whole conversation.
 
 Zomfy: this project has other worktrees, each worked on by its own chat. You may read them to understand related work:
-- side: <home>/workspaces/project/side (workspace id <id:7>)
-Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its workspace id and edit it until your turn ends.
+- side: <home>/workspaces/project/side (folder id <id:7>)
+Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 </zomfy-instructions>You are the Planner in the workflow "Baseline", step "Plan", run by Zomfy.
 
 Task of this run:

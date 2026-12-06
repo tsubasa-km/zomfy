@@ -16,27 +16,27 @@ import { t } from '@/i18n/i18n'
 const NO_PROMPTS: readonly string[] = []
 
 /** The draft's entry in the chat store, one per workspace's side chat. */
-export const sideChatDraftId = (workspaceId: string) => `draft:side-chat:${workspaceId}`
+export const sideChatDraftId = (folderId: string) => `draft:side-chat:${folderId}`
 
 export function SideChatComposer({
   hostId,
-  workspaceId,
+  folderId: folderId,
   busy,
   onStart
 }: {
   hostId: HostId
-  workspaceId: string
+  folderId: string
   busy: boolean
   onStart: (text: string, images: ChatImage[], agent: ChatAgentId) => void
 }) {
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const [agent, setAgent] = useState<ChatAgentId>('claude')
   const composer = useNativeChatComposer({
-    draftId: sideChatDraftId(workspaceId),
+    draftId: sideChatDraftId(folderId),
     hostId,
     editorRef,
     commands: null,
-    filesWorkspaceId: workspaceId,
+    filesFolderId: folderId,
     suggestion: null,
     history: () => NO_PROMPTS,
     onSubmit: submit
@@ -58,7 +58,7 @@ export function SideChatComposer({
       <NativeChatComposerBox
         composer={composer}
         editorRef={editorRef}
-        placeholder={t('Ask about this workspace without interrupting')}
+        placeholder={t('Ask about this folder without interrupting')}
         left={<NativeChatAttachMenu session={null} onPickImages={composer.pickImages} onMentionFile={composer.startFileMention} />}
         right={
           <NativeChatAgentPicker

@@ -39,7 +39,7 @@ function setup(overrides: Partial<LspManagerOptions> & { flags?: string[]; spec?
   const waiters: (() => void)[] = []
   const { flags = [], spec = FAKE, ...options } = overrides
   const manager = new LanguageServerManager({
-    workspaceRoot: (id) => {
+    folderRoot: (id) => {
       if (id !== WS) throw new Error(`Unknown workspace ${id}`)
       return root
     },
@@ -82,7 +82,7 @@ function setup(overrides: Partial<LspManagerOptions> & { flags?: string[]; spec?
   }
   let requests = 0
   const client = {
-    open: (path = 'src/a.fake', clientId = CLIENT) => manager.open({ clientId, workspaceId: WS, path, languageId: 'fake' }),
+    open: (path = 'src/a.fake', clientId = CLIENT) => manager.open({ clientId, folderId: WS, path, languageId: 'fake' }),
     notify: (session: LspSessionInfo, method: string, params: unknown) => manager.notify({ clientId: CLIENT, sessionId: session.sessionId, seq: next(session.sessionId), method, params }),
     async request<T = any>(session: LspSessionInfo, method: string, params: unknown, requestId = `r${requests++}`): Promise<T> {
       const answer = await manager.request({ clientId: CLIENT, sessionId: session.sessionId, seq: next(session.sessionId), requestId, method, params })
@@ -133,7 +133,7 @@ describe('language server lifecycle', () => {
 
   test('a language nothing serves starts nothing and says nothing', async () => {
     const { manager } = setup()
-    const result = await manager.open({ clientId: CLIENT, workspaceId: WS, path: 'notes.md', languageId: 'markdown' })
+    const result = await manager.open({ clientId: CLIENT, folderId: WS, path: 'notes.md', languageId: 'markdown' })
     expect(result).toEqual({ languageId: 'markdown', sessions: [], failed: [], missing: [] })
     expect(manager.sessionCount).toBe(0)
   })

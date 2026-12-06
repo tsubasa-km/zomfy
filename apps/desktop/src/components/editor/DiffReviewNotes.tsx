@@ -102,19 +102,19 @@ function useAddNoteButton(editor: CodeEditor, onAdd: (draft: Draft) => void): vo
 
 export function DiffReviewNotes({
   diffEditor,
-  workspaceId,
+  folderId: folderId,
   path,
   staged,
   compare
 }: {
   diffEditor: DiffEditorInstance
-  workspaceId: string
+  folderId: string
   path: string
   staged: boolean
   compare?: ReviewNote['compare']
 }) {
   const editor = diffEditor.getModifiedEditor()
-  const all = useReviewNotes(workspaceId)
+  const all = useReviewNotes(folderId)
   const notes = useMemo(() => all.filter((n) => n.filePath === path), [all, path])
   const [draft, setDraft] = useState<Draft | null>(null)
   const [zoneEls, setZoneEls] = useState<Map<string, HTMLElement>>(new Map())
@@ -184,7 +184,7 @@ export function DiffReviewNotes({
             onCancel={() => setDraft(null)}
             onSubmit={(body) => {
               addReviewNote({
-                workspaceId,
+                folderId: folderId,
                 filePath: path,
                 lineNumber: draft.line,
                 ...(draft.startLine !== draft.line ? { startLine: draft.startLine } : {}),
@@ -302,7 +302,7 @@ function NoteCard({ note, onHeight }: { note: ReviewNote; onHeight: (height: num
               className="review-note-pill-btn review-note-pill-btn-danger"
               title={t('Delete note')}
               aria-label={t('Delete note')}
-              onClick={() => deleteReviewNote(note.workspaceId, note.id)}
+              onClick={() => deleteReviewNote(note.folderId, note.id)}
             >
               <Trash className="size-3" />
             </button>
@@ -315,7 +315,7 @@ function NoteCard({ note, onHeight }: { note: ReviewNote; onHeight: (height: num
           submitLabel={t('Save')}
           onCancel={() => setEditing(false)}
           onSubmit={(body) => {
-            editReviewNote(note.workspaceId, note.id, body)
+            editReviewNote(note.folderId, note.id, body)
             setEditing(false)
           }}
         />

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { folderAfterMove, folderBelow, folderUnder, owningWorkspace, sameFolder } from './folder-paths.ts'
+import { folderAfterMove, folderBelow, folderUnder, owningFolder, sameFolder } from './folder-paths.ts'
 
 // Windows paths compare by their own form on any host, so these run everywhere.
 
@@ -36,16 +36,16 @@ test('a folder below a root in the root’s own separators', () => {
 })
 
 test('the owner of a folder: its own workspace, else the deepest that holds it', () => {
-  const workspaces = [
+  const folders = [
     { id: 'main', path: 'C:\\Work\\App' },
     { id: 'nested', path: 'C:\\Work\\App\\.worktrees\\feature' },
     { id: 'sibling', path: 'C:\\Work\\App-feature' }
   ]
-  expect(owningWorkspace('c:/work/app', workspaces)?.id).toBe('main')
-  expect(owningWorkspace('C:\\Work\\App\\src', workspaces)?.id).toBe('main')
-  expect(owningWorkspace('C:\\Work\\App\\.worktrees\\feature\\src', workspaces)?.id).toBe('nested')
-  expect(owningWorkspace('C:\\Work\\App-feature\\docs', workspaces)?.id).toBe('sibling')
-  expect(owningWorkspace('D:\\Elsewhere', workspaces)).toBeNull()
+  expect(owningFolder('c:/work/app', folders)?.id).toBe('main')
+  expect(owningFolder('C:\\Work\\App\\src', folders)?.id).toBe('main')
+  expect(owningFolder('C:\\Work\\App\\.worktrees\\feature\\src', folders)?.id).toBe('nested')
+  expect(owningFolder('C:\\Work\\App-feature\\docs', folders)?.id).toBe('sibling')
+  expect(owningFolder('D:\\Elsewhere', folders)).toBeNull()
 })
 
 test('a chat in a subfolder follows its project to the same subfolder', () => {

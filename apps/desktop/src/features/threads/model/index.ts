@@ -4,9 +4,12 @@ export {
   getThreads,
   getTranscript,
   isTranscriptLoaded,
+  threadsInFolder,
   subscribeThreads,
   useThread,
   useThreads,
+  useThreadsInFolder,
+  useThreadFolderBelow,
   useThreadsWith,
   useTranscript,
   useTranscriptLoaded,
@@ -25,5 +28,7 @@ export {
   restoreThreads,
   updateTranscript,
 } from './thread-writes'
-export { latestTurnEnd, workspaceStatus } from './status'
+export { latestTurnEnd, folderStatus } from './status'
+export { projectOfThread } from './thread-project'
+export { isThreadInFolder, placeOfThread, threadOfInfo, type ThreadPlace } from './thread-place'
 export { applyChatUpdate, applyReplayedTranscript } from './transcript-updates'

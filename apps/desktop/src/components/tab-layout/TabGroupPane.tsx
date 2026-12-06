@@ -1,9 +1,9 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
-import { sidebarWorkspaceId, usePaneSidebarWorkspaceId, useStore } from '@/session-store'
-import { getThread, ensureSessionLoaded } from '@/features/threads'
-import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
-import { paneSidebarKey } from '@/stores/pane-sidebar-store'
+import { usePaneSidebarFolderId } from '@/session-store'
+import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
+import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
+import { paneSidebarKey } from '@/features/layout'
 import { QuickStart } from '@/components/QuickStart'
 import { ThreadView } from '@/components/ThreadView'
 import { TerminalTabBody } from '@/components/terminal/TerminalPaneTree'
@@ -13,17 +13,19 @@ import { useDrawerEdge } from '@/stores/drawer-dock-store'
 import { EmptyPane } from './EmptyPane'
 import { WindowEmptyPane } from './WindowEmptyPane'
 import { ErrorBoundary, ViewError } from '@/components/ErrorBoundary'
-import { WorkspacePanelView } from './workspace-panels'
-import { TabStrip } from './TabStrip'
+import { ProjectPanelView } from './project-panels'
+import { PaneActionsMenu, TabStrip } from './TabStrip'
+import { PaneHeader } from './PaneHeader'
+import { closeGroup } from './tab-group-commands'
 import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
-import { usePaneSet, usePublishPaneWorkspace } from './PaneContext'
+import { usePane } from './PaneContext'
 import { dropHintRect } from './tab-drop-geometry'
 import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
-import { focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, openProjectAt, splitTabTo } from './tab-group-commands'
+import { dropProjectAt, focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, splitTabTo } from './tab-group-commands'
 import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import './pane-split-commands'
-import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
+import { tabFolderId, type Tab } from './tab-model'
 import { keptChatIds, mountedTabs } from './keep-mounted-tabs'
 import { TabShownContext } from './tab-shown'
 import { cn } from '@/lib/utils'
@@ -41,12 +43,12 @@ const overlayRect = (zone: DropZone): React.CSSProperties => {
 }
 
 /** Memoised: the tab objects are kept while unchanged, so another tab's change leaves this view alone. */
-const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
+const TabBody = memo(function TabBody({ tab }: { tab: Tab }) {
   switch (tab.kind) {
     case 'start':
       return (
         <div key={tab.id} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <QuickStart />
+          <QuickStart tabId={tab.id} />
         </div>
       )
     case 'chat':
@@ -68,7 +70,7 @@ const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
           key={tab.id}
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-sidebar pt-(--tab-top-inset) pr-(--tab-right-inset) pb-(--tab-bottom-inset) pl-(--tab-left-inset) text-sidebar-foreground *:[--tab-bottom-inset:0px] *:[--tab-left-inset:0px] *:[--tab-right-inset:0px] *:[--tab-top-inset:0px]"
         >
-          <WorkspacePanelView id={tab.panel.panel} workspaceId={tab.panel.workspaceId} />
+          <ProjectPanelView id={tab.panel.panel} folderId={tab.panel.folderId} />
         </div>
       )
   }
@@ -81,7 +83,7 @@ const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
  * out and its scroll position, so coming to the front costs a few milliseconds. `visibility` and
  * `inert` would each restyle every node of a long transcript on the way back.
  */
-function TabBodyFrame({ tab, hidden }: { tab: WorkspaceTab; hidden?: boolean }) {
+function TabBodyFrame({ tab, hidden }: { tab: Tab; hidden?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   // Focus does not stay in a body that went out of sight: keys would go to a hidden composer.
   useLayoutEffect(() => {
@@ -109,7 +111,7 @@ function TabBodyFrame({ tab, hidden }: { tab: WorkspaceTab; hidden?: boolean }) 
 
 /** Orca's TabGroupPanel: one split pane with its own tab row, body, and drop targets. Memoised (see WorkspaceTabs). */
 export const TabGroupPane = memo(function TabGroupPane({
-  workspaceId,
+  layoutKey,
   groupId,
   tabs,
   activeId,
@@ -119,9 +121,9 @@ export const TabGroupPane = memo(function TabGroupPane({
   emptyHint,
   sidebar
 }: {
-  workspaceId: string
+  layoutKey: string
   groupId: string
-  tabs: WorkspaceTab[]
+  tabs: Tab[]
   activeId: string | null
   isFocused: boolean
   hasSplit: boolean
@@ -144,22 +146,18 @@ export const TabGroupPane = memo(function TabGroupPane({
   // The pane works in its front tab's workspace, else the last one it had
   // (docs/specs/panes-as-workspaces.md): its "+", pins and sidebar act on it. The drawer is the
   // tab's: it holds that tab's terminals.
-  // It shows only its set's tabs (a workspace's, or those of no project), and browser tabs; the rest
-  // wait hidden in it.
-  const { set, context, shown } = usePaneSet(workspaceId, groupId, tabs, active?.id ?? null)
-  usePublishPaneWorkspace(workspaceId, groupId, set)
-  const home = workspaceId !== WINDOW_TABS ? workspaceId : active ? tabWorkspaceId(active) : null
-  // With no tab and no context, the empty pane still offers the project the sidebar shows.
-  const recent = useStore((s) => (context ? null : sidebarWorkspaceId(s)))
+  const { pane, shown } = usePane(layoutKey, groupId, tabs, active?.id ?? null)
+  const context = pane.toolsFolder
+  const home = !holdsProjectPanes(layoutKey) ? layoutKey : active ? tabFolderId(active) : null
   const [zone, setZone] = useState<DropZone | null>(null)
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
   // The pane's own right sidebar, on the pane's workspace.
-  const scope = tabScope(workspaceId)
+  const scope = layoutKeyOf(layoutKey)
   const sidebarKey = paneSidebarKey(scope, groupId)
-  const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope, scope === WINDOW_TABS ? context : null)
-  const sidebarWorkspace = scope === WINDOW_TABS ? context : ownSidebarWorkspace
-  const showSidebar = sidebar && sidebarWorkspace !== null
+  const ownSidebarFolder = usePaneSidebarFolderId(scope)
+  const sidebarFolder = holdsProjectPanes(scope) ? context : ownSidebarFolder
+  const showSidebar = sidebar && sidebarFolder !== null
 
   useEffect(() => {
     if (activeChatId) void ensureSessionLoaded(activeChatId)
@@ -169,7 +167,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // A drawer's tab is in no group, so like a file it splits from every edge (docs/specs/drawer-tabs.md).
   const asDropped = (drag: DraggedTab): DraggedTab => (drag.fromDrawer ? { ...drag, groupId: '' } : drag)
   const dropRef = tabDrag.useDropTarget({
-    accepts: (drag) => tabScope(drag.workspaceId) === tabScope(workspaceId),
+    accepts: (drag) => layoutKeyOf(drag.layoutKey) === layoutKeyOf(layoutKey),
     over: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
@@ -181,18 +179,18 @@ export const TabGroupPane = memo(function TabGroupPane({
     },
     drop: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
-      if (drag.fromDrawer) openDrawerTabAt(workspaceId, drag.tabId, target)
-      else if (target.kind === 'insert') moveTabTo(workspaceId, drag.tabId, target.groupId, target.index)
-      else if (target.kind === 'split') splitTabTo(workspaceId, drag.tabId, target.groupId, target.side)
-      else if (target.kind === 'move') moveTabTo(workspaceId, drag.tabId, target.groupId, Number.MAX_SAFE_INTEGER)
+      if (drag.fromDrawer) openDrawerTabAt(layoutKey, drag.tabId, target)
+      else if (target.kind === 'insert') moveTabTo(layoutKey, drag.tabId, target.groupId, target.index)
+      else if (target.kind === 'split') splitTabTo(layoutKey, drag.tabId, target.groupId, target.side)
+      else if (target.kind === 'move') moveTabTo(layoutKey, drag.tabId, target.groupId, Number.MAX_SAFE_INTEGER)
     }
   })
 
   // Files from the explorer open here, or in a new split from the pane's edge. As a drag they come
   // from no tab, so every edge splits and the body adds them to this pane.
-  const asTab = (drag: DraggedPaths): DraggedTab => ({ workspaceId: drag.workspaceId, tabId: '', groupId: '', kind: 'editor' })
+  const asTab = (drag: DraggedPaths): DraggedTab => ({ layoutKey: drag.folderId, tabId: '', groupId: '', kind: 'editor' })
   const fileDropRef = filePathDrag.useDropTarget({
-    accepts: (drag) => (drag.files?.length ?? 0) > 0 && tabScope(drag.workspaceId) === tabScope(workspaceId),
+    accepts: (drag) => (drag.files?.length ?? 0) > 0 && layoutKeyOf(drag.folderId) === layoutKeyOf(layoutKey),
     over: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
       setInsertionMark(target.kind === 'insert' ? target.mark : null)
@@ -204,27 +202,32 @@ export const TabGroupPane = memo(function TabGroupPane({
     },
     drop: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
-      openFilesAt(workspaceId, drag.workspaceId, drag.files ?? [], target)
+      openFilesAt(layoutKey, drag.folderId, drag.files ?? [], target)
     }
   })
   // A thread dragged from the left sidebar opens as a tab the same way; a project card shows that
   // project here (docs/specs/project-drag-to-panes.md), in the window's panes only.
   const droppedChat = (item: DragItem) => {
     const session = item.sessionId ? getThread(item.sessionId) : undefined
-    return session && !session.sideOf && tabScope(session.workspaceId) === tabScope(workspaceId) ? session : null
+    return session && !session.sideOf && layoutKeyOf(placeOfThread(session).folderId) === layoutKeyOf(layoutKey) ? session : null
   }
   const droppedProject = (item: DragItem): ProjectOnHost[] | null =>
-    item.kind === 'project' && !item.sessionId && tabScope(workspaceId) === WINDOW_TABS
+    item.kind === 'project' && !item.sessionId && holdsProjectPanes(layoutKeyOf(layoutKey))
       ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
       : null
-  const chatAsTab = (workspace: string): DraggedTab => ({ workspaceId: workspace, tabId: '', groupId: '', kind: 'chat' })
-  const droppedAsTab = (item: DragItem): DraggedTab => chatAsTab(droppedChat(item)?.workspaceId ?? workspaceId)
+  const chatAsTab = (folder: string): DraggedTab => ({ layoutKey: folder, tabId: '', groupId: '', kind: 'chat' })
+  const droppedAsTab = (item: DragItem): DraggedTab => {
+    const chat = droppedChat(item)
+    return chatAsTab(chat ? placeOfThread(chat).folderId : layoutKey)
+  }
   const chatDropRef = sidebarDrag.useDropTarget({
     accepts: (item) => droppedChat(item) !== null || droppedProject(item) !== null,
     over: (item, { point, element }) => {
       const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
-      setInsertionMark(target.kind === 'insert' ? target.mark : null)
-      setZone(target.kind === 'split' ? target.side : target.kind === 'move' ? 'center' : null)
+      // A project opens in the whole pane, from its tab row too: no place among the tabs is marked.
+      const project = droppedChat(item) === null
+      setInsertionMark(target.kind === 'insert' && !project ? target.mark : null)
+      setZone(target.kind === 'split' ? target.side : target.kind === 'move' || (project && target.kind === 'insert') ? 'center' : null)
     },
     leave: () => {
       setInsertionMark(null)
@@ -234,8 +237,8 @@ export const TabGroupPane = memo(function TabGroupPane({
       const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
       const session = droppedChat(item)
       const project = session ? null : droppedProject(item)
-      if (session) openChatAt(workspaceId, session.id, target)
-      else if (project) openProjectAt(workspaceId, project, target)
+      if (session) openChatAt(layoutKey, session.id, target)
+      else if (project) dropProjectAt(layoutKey, groupId, { hostId: project[0]!.hostId, projectId: project[0]!.projectId }, target.kind === 'split' ? target.side : null)
     }
   })
   const paneRef = useCallback(
@@ -253,34 +256,38 @@ export const TabGroupPane = memo(function TabGroupPane({
     <div
       ref={paneRef}
       data-tab-pane={groupId}
-      className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden"
-      onPointerDown={() => !isFocused && focusGroup(workspaceId, groupId)}
+      className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      onPointerDown={() => !isFocused && focusGroup(layoutKey, groupId)}
     >
+      {/* The header row spans the pane, its sidebar included (docs/specs/project-panes.md). */}
+      <PaneHeader
+        pane={pane}
+        isFocused={isFocused}
+        hasSplit={hasSplit}
+        actions={hasSplit ? <PaneActionsMenu onCloseGroup={() => closeGroup(layoutKey, groupId, tabs)} /> : undefined}
+        end={
+          <>
+            {trailing}
+            {showSidebar && (
+              <div className="flex shrink-0 items-center pl-1" data-pane-tools>
+                <PaneSidebarToggle paneKey={sidebarKey} />
+              </div>
+            )}
+          </>
+        }
+      />
+      <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
       <div
         data-tab-group-id={groupId}
         data-focused={isFocused ? 'true' : 'false'}
         className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       >
         <TabStrip
-          workspaceId={workspaceId}
-          context={context}
-          groupId={groupId}
+          pane={pane}
           tabs={shown}
           activeId={active?.id ?? null}
           isFocused={isFocused}
           hasSplit={hasSplit}
-          trailing={
-            showSidebar ? (
-              <>
-                {trailing}
-                <div className="flex shrink-0 items-center pr-1.5 pl-1" data-pane-tools>
-                  <PaneSidebarToggle paneKey={sidebarKey} />
-                </div>
-              </>
-            ) : (
-              trailing
-            )
-          }
         />
         {/* Under a drawer's handle the tab's content keeps clear of that edge, each kind in its own way (--tab-*-inset). */}
         <div
@@ -294,20 +301,19 @@ export const TabGroupPane = memo(function TabGroupPane({
             <TabBodyFrame key={`body:${tab.id}`} tab={tab} hidden={tab.id !== active?.id} />
           ))}
           {active ? null : context ? (
-            <EmptyPane workspaceId={context} groupId={groupId} hint={emptyHint} />
-          ) : recent ? (
-            <EmptyPane workspaceId={recent} groupId={groupId} hint={emptyHint} />
+            <EmptyPane folderId={context} groupId={groupId} hint={emptyHint} />
           ) : (
             // Nothing open and no project to offer: the list a project's empty pane shows, for the window.
             <WindowEmptyPane />
           )}
           {/* The drawer belongs to the tab on show: none without one, and each tab keeps its own. */}
           {active && home && drawer && (
-            <ToolDrawer key={`drawer:${active.id}`} workspaceId={home} tabId={active.id} exclude={active.id} focused={isFocused} />
+            <ToolDrawer key={`drawer:${active.id}`} folderId={home} tabId={active.id} exclude={active.id} focused={isFocused} />
           )}
         </div>
       </div>
-      {showSidebar && <PaneSidebar paneKey={sidebarKey} workspaceId={sidebarWorkspace} />}
+      {showSidebar && <PaneSidebar paneKey={sidebarKey} folderId={sidebarFolder} />}
+      </div>
       {zone && (
         <div aria-hidden data-tab-drop-zone={zone} className="tab-drop-overlay" style={overlayRect(zone)}>
           {zone !== 'center' && (

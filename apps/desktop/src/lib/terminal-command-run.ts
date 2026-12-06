@@ -1,6 +1,7 @@
 import { HARNESS_METHODS, type InlineTerminalAnchor } from '@zomfy/protocol'
 import { closeTerminal, createTerminal, harnessRequest } from '@/daemon-connection'
-import { getState, selectTerminal, setTerminals } from '@/session-store'
+import { getState, selectTerminal } from '@/session-store'
+import { setTerminals } from '@/app/terminals'
 
 type CommandRun = { shellId: string; input: string; title: string }
 
@@ -9,10 +10,10 @@ type CommandRun = { shellId: string; input: string; title: string }
  * input, which no host reports reliably (least of all over SSH), and typing into it would hand our
  * command to that program. The block's previous run is closed; it stays only if opened as a tab.
  */
-export async function runCommandInline(workspaceId: string, anchor: InlineTerminalAnchor, run: CommandRun): Promise<void> {
+export async function runCommandInline(folderId: string, anchor: InlineTerminalAnchor, run: CommandRun): Promise<void> {
   for (const t of inlineTerminalsOf(anchor)) closeTerminal(t.id)
   // The daemon types `command` once the shell is ready; it is the block's own text plus Enter.
-  const terminalId = await createTerminal(workspaceId, run.shellId, { command: run.input, inline: anchor }, { select: false })
+  const terminalId = await createTerminal(folderId, run.shellId, { command: run.input, inline: anchor }, { select: false })
   if (run.title) {
     await harnessRequest(HARNESS_METHODS.terminalRename, { terminalId, title: run.title }).catch(() => undefined)
   }

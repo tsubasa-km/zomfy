@@ -4,7 +4,7 @@ import { harnessRequest } from '@/daemon-connection'
 import { updateHostSettings, useHostSettings } from '@/stores/host-settings-store'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { formatBytes } from '@/components/sidebar/workspace-size'
+import { formatBytes } from '@/components/sidebar/folder-size'
 import { SettingsRow } from './settings-form-controls'
 import { t } from '@/i18n/i18n'
 
@@ -20,7 +20,7 @@ export function WorktreeCleanupRows({ hostId }: { hostId: string }) {
   const [lastRun, setLastRun] = useState<CleanupRun | null>(null)
 
   useEffect(() => {
-    // An older daemon has no cleanup: nothing is shown under the rows.
+    // A host that could not be asked shows nothing under the rows.
     void harnessRequest(HARNESS_METHODS.cleanupLastRun, {}, hostId).then(setLastRun, () => undefined)
   }, [hostId])
 

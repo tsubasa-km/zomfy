@@ -5,6 +5,7 @@
 import ts from 'typescript'
 import { dirname, posix } from 'node:path'
 import { decisionProblem, exceptionRefs } from './decisions.ts'
+import { isRetiredName, RETIRED_METHOD_PREFIX } from './retired-names.ts'
 
 export type Severity = 'warn' | 'error'
 
@@ -28,6 +29,39 @@ export interface SourceRule {
 const DESIGN = 'See docs/refactor/to-be/design.md section 6 and docs/decisions/refactor-enforcement.md.'
 const TIGHTENING = 'See docs/decisions/refactor-rule-tightening.md.'
 const DESKTOP = 'apps/desktop/src/'
+const PANES = 'See docs/decisions/projects-open-as-panes.md and docs/specs/project-panes.md.'
+
+/** R12: the front-tab rule that works out a pane's project and tab set, and its effect-synced copy. */
+const FRONT_TAB_CONTEXT = new Set([
+  'resolvePaneContext', 'usePaneSet', 'usePaneContext', 'paneTabSet', 'startTabSetOf', 'startTabSet', 'workspaceSet',
+  'NO_PROJECT_SET', 'setTabSetResolver', 'usePublishPaneWorkspace', 'useOpenPaneWorkspaces',
+])
+/**
+ * R12's one exception (accepted 2026-12-06, docs/refactor/rules.md): the saved-layout migration reads the
+ * old front tab once, in this file only, when it names the accepted decision in an arch-exception comment.
+ */
+const MIGRATION_FILE = 'apps/desktop/src/features/layout/model/layout-migration.ts'
+const PANES_DECISION = 'docs/decisions/projects-open-as-panes.md'
+const migrationExempt = (file: SourceFile) =>
+  file.path === MIGRATION_FILE && exceptionRefs(file.text).includes(PANES_DECISION) && decisionProblem(PANES_DECISION) === null
+
+/** R12: the window's "current workspace", which a pane's tools must not read. */
+const WINDOW_WORKSPACE_READERS = new Set([
+  'activeWorkspaceId', 'sidebarWorkspaceId', 'focusedWorkspaceId', 'paneSidebarWorkspaceId', 'focusedPaneSidebarKey',
+])
+/** R12: where a pane's tools live (today and to-be). */
+const PANE_TOOLS = /^apps\/desktop\/src\/(components\/tab-layout|components\/right-sidebar|features\/layout)\//
+/** R12: the one module that makes windows (today, and the to-be one). */
+const WINDOW_FACTORY = /^apps\/desktop\/src\/(lib\/workspace-window\.ts|features\/layout\/windows(\.ts|\/))/
+
+/** Whether the file has an identifier (a name, a property name or a declaration) from `names`. */
+function hasIdentifier(file: SourceFile, names: Set<string>): boolean {
+  let found = false
+  walk(file.ast, (node) => {
+    if (!found && ts.isIdentifier(node) && names.has(node.text)) found = true
+  })
+  return found
+}
 
 /** The same store definition as .dependency-cruiser.cjs (without the extension). */
 const STORE = /^apps\/desktop\/src\/(session-store|stores\/(?!external-store$)[^/]+-store|features\/[^/]+\/model\/[^/]+-store)$/
@@ -175,6 +209,17 @@ const isDaemonEvents = (from: string, specifier: string) => resolveSpecifier(fro
 const DAEMON_LAYER = /^apps\/desktop\/src\/(daemon\/|daemon-connection\.ts$)/
 /** Event emitter packages, whose listeners are keyed by strings. */
 const EMITTER_PACKAGES = new Set(['events', 'node:events', 'mitt', 'eventemitter3', 'nanoevents', 'tiny-emitter'])
+
+/**
+ * Whether `id` is a key of an LSP capability object (`LSP_CLIENT_CAPABILITIES = { workspace: { ... } }`):
+ * the LSP's own word (the rename table's meaning 3), which stays. Decided by the person 2026-12-06.
+ */
+function isLspCapabilityKey(id: ts.Identifier): boolean {
+  if (!ts.isPropertyAssignment(id.parent) || id.parent.name !== id) return false
+  let node: ts.Node = id.parent.parent
+  while (ts.isObjectLiteralExpression(node) || ts.isPropertyAssignment(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) node = node.parent
+  return ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && /^LSP_\w*CAPABILITIES$/.test(node.name.text)
+}
 
 export const SOURCE_RULES: SourceRule[] = [
   {
@@ -374,6 +419,53 @@ export const SOURCE_RULES: SourceRule[] = [
     },
   },
   {
+    name: 'R12-no-front-tab-context',
+    severity: 'error',
+    comment:
+      "R12: a pane's project and the tabs it shows are never worked out from the tab in front (no sets, no " +
+      "resolvePaneContext, no copy of a pane's set kept in sync by an effect). Read the pane's own stored " +
+      "project through features/layout (usePane). What the pane's tools act on may follow a thread of the " +
+      "pane's project in front: that is the tools' folder, not the pane's project. " + PANES,
+    applies: (path) => path.startsWith(DESKTOP),
+    check: (file) => (!migrationExempt(file) && hasIdentifier(file, FRONT_TAB_CONTEXT) ? [file.path] : []),
+  },
+  {
+    name: 'R12-pane-tools-read-pane-project',
+    severity: 'error',
+    comment:
+      "R12: a pane's tools (header, +, pins, commands, right sidebar, pane commands) read the pane's own " +
+      "value (its project and tools' folder, from usePane), never the window's current workspace " +
+      "(activeWorkspaceId, sidebarWorkspaceId, focusedWorkspaceId and the like). A tab's own folder stays " +
+      "allowed for the tab and the drawer. " + PANES,
+    applies: (path) => PANE_TOOLS.test(path),
+    check: (file) => (hasIdentifier(file, WINDOW_WORKSPACE_READERS) ? [file.path] : []),
+  },
+  {
+    name: 'R12-windows-not-fixed-to-a-folder',
+    severity: 'error',
+    comment:
+      'R12: a window is not fixed to one folder. Every window shows a split tree of project panes saved by ' +
+      'window id; do not read or pass a window workspace (WINDOW_WORKSPACE_ID). ' + PANES,
+    applies: (path) => path.startsWith(DESKTOP),
+    check: (file) => (hasIdentifier(file, new Set(['WINDOW_WORKSPACE_ID'])) ? [file.path] : []),
+  },
+  {
+    name: 'R12-one-window-factory',
+    severity: 'error',
+    comment:
+      'R12: windows are made in one module (today lib/workspace-window.ts, to-be features/layout/windows), so ' +
+      "every window gets Zomfy's title bar and a saved layout. Call its function instead of new WebviewWindow. " +
+      PANES,
+    applies: (path) => path.startsWith(DESKTOP) && !WINDOW_FACTORY.test(path),
+    check: (file) => {
+      let found = false
+      walk(file.ast, (node) => {
+        if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'WebviewWindow') found = true
+      })
+      return found ? [file.path] : []
+    },
+  },
+  {
     name: 'R9-localStorage-only-in-persistence',
     severity: 'warn',
     comment:
@@ -387,6 +479,47 @@ export const SOURCE_RULES: SourceRule[] = [
         if ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && node.text === 'localStorage') found = true
       })
       return found ? [file.path] : []
+    },
+  },
+  {
+    name: 'TP2-thread-project-only-from-threads',
+    severity: 'error',
+    comment:
+      "TP2: a thread's project (its host project, or the catalog project across hosts) comes only from the " +
+      'threads feature (`projectOfThread`), never worked out from its folder: no `projectOfSession` outside ' +
+      'features/threads/ (named, aliased, namespace or re-exported). A copy of the folder-to-project lookup ' +
+      'elsewhere counts too. See docs/refactor/plan/thread-place.md and docs/decisions/projects-open-as-panes.md.',
+    applies: (path) =>
+      path.startsWith(DESKTOP) && !path.startsWith(`${DESKTOP}features/threads/`) && path !== `${DESKTOP}lib/session-project.ts`,
+    check: (file) => {
+      for (const node of file.ast.statements) {
+        if (!ts.isImportDeclaration(node) && !ts.isExportDeclaration(node)) continue
+        const specifier = specifierText(node)
+        if (!specifier || resolveSpecifier(file.path, specifier) !== `${DESKTOP}lib/session-project`) continue
+        const names = ts.isImportDeclaration(node) ? node.importClause?.namedBindings : node.exportClause
+        if (!names || ts.isNamespaceImport(names) || ts.isNamespaceExport(names)) return [file.path]
+        if (names.elements.some((e) => (e.propertyName ?? e.name).text === 'projectOfSession')) return [file.path]
+      }
+      return []
+    },
+  },
+  {
+    name: 'TP3-retired-workspace-names',
+    severity: 'error',
+    comment:
+      "TP3: the folder record is called Folder now (docs/refactor/plan/workspace-rename.md); don't add a " +
+      'name the rename table retires (Workspace, workspaceId, allWorkspaces, ... as the folder record) or ' +
+      "a `_harness/workspaces/` method: use the table's new name (a tab layout's key is `layoutKey`). A key " +
+      "of an LSP capability object (`LSP_*CAPABILITIES`) is the LSP's word and is not counted. " +
+      'See docs/refactor/plan/thread-place.md, "Codemod and order".',
+    applies: () => true,
+    check: (file) => {
+      const out = new Set<string>()
+      walk(file.ast, (node) => {
+        if (ts.isIdentifier(node) && isRetiredName(file.path, node.text) && !isLspCapabilityKey(node)) out.add(`${file.path}: ${node.text}`)
+        if (ts.isStringLiteralLike(node) && node.text.startsWith(RETIRED_METHOD_PREFIX)) out.add(`${file.path}: ${node.text}`)
+      })
+      return [...out]
     },
   },
 ]

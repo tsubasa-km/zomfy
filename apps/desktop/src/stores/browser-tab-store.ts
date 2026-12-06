@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 /** An in-app browser tab; like editor tabs, it lives only in this window. */
 export interface BrowserTab {
   id: string
-  workspaceId: string
+  folderId: string
   createdAt: number
   /** Addresses this tab navigated to; a cross-origin frame hides its own link clicks. */
   history: string[]
@@ -56,10 +56,10 @@ export function currentUrl(tab: BrowserTab): string {
   return tab.history[tab.historyIndex] ?? BLANK_URL
 }
 
-export function addBrowserTab(workspaceId: string, url: string = BLANK_URL): BrowserTab {
+export function addBrowserTab(folderId: string, url: string = BLANK_URL): BrowserTab {
   const tab: BrowserTab = {
     id: `browser:${crypto.randomUUID()}`,
-    workspaceId,
+    folderId: folderId,
     createdAt: Date.now(),
     history: [url],
     historyIndex: 0,

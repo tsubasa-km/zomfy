@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import { HARNESS_METHODS, type FileStat, type TextEncoding } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, getState, setEditorDirty, useStore, type EditorTab } from '@/session-store'
+import { allFolders, useStore, type EditorTab } from '@/session-store'
+import { setEditorDirty } from '@/app/editor-tabs'
 import { monaco } from '@/lib/monaco-setup'
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
 import { EditorPanelHeader } from '@/components/editor/EditorPanelHeader'
@@ -28,12 +29,9 @@ import { canOpenFileExternally, openFileWithDefaultApp, revealFile } from '@/lib
 import { cn } from '@/lib/utils'
 import { setUntitledText, untitledText } from '@/lib/untitled-files'
 import { saveUntitledTab } from '@/components/editor/untitled-save'
+import { disposeClosedTabModels, documents, isTabDirty, lineEndingOf, modelPieces, modelUri, type DocumentRecord, type MonacoEditor, type TextModel } from './text-file-models'
 import { t } from '@/i18n/i18n'
 
-type MonacoEditor = Parameters<OnMount>[0]
-type TextModel = NonNullable<ReturnType<MonacoEditor['getModel']>>
-
-const MODEL_ROOT = 'file:///__harness'
 const isMac = navigator.userAgent.includes('Mac')
 /** A reload of more text than this replaces the model outright: keeping it undoable would hold the old text too. */
 const UNDOABLE_RELOAD_CHARS = 5 * 1024 * 1024
@@ -42,54 +40,8 @@ const CONFLICT_SCAN_BYTES = 4 * 1024 * 1024
 /** A clean tab follows a changed file on its own up to this size; a larger one asks before reading it all again. */
 const AUTO_RELOAD_BYTES = 8 * 1024 * 1024
 
-function modelUri(tab: EditorTab): string {
-  return `${MODEL_ROOT}/${tab.workspaceId}/${tab.path}`
-}
-
-/** What the window knows of the file behind a model: it lives as long as the model, across visits to the tab. */
-interface DocumentRecord {
-  format: TextFormat
-  /** The encoding the person picked to read the file in; reloads keep it instead of detecting. */
-  chosenEncoding: TextEncoding | undefined
-  malformed: boolean
-  mtimeMs: number
-  size: number
-  /** The model's version that is on disk; any other version is unsaved edits. */
-  savedVersionId: number
-  truncated: boolean
-  legacy: boolean
-}
-
-const documents = new Map<string, DocumentRecord>()
-
-/** Models outlive the view so switching tabs keeps unsaved edits; drop the ones whose tab closed. */
-function disposeClosedTabModels(): void {
-  const open = new Set(getState().editorTabs.map((t) => monaco.Uri.parse(modelUri(t)).toString()))
-  for (const model of monaco.editor.getModels()) {
-    const uri = model.uri.toString()
-    if (uri.startsWith(MODEL_ROOT + '/') && !open.has(uri)) {
-      documents.delete(uri)
-      model.dispose()
-    }
-  }
-}
-
-function isTabDirty(id: string): boolean {
-  return getState().editorTabs.find((t) => t.id === id)?.dirty === true
-}
-
-/** The model's text in pieces, as it is now, without building it as one string. */
-function* modelPieces(model: TextModel): Generator<string> {
-  const snapshot = model.createSnapshot()
-  for (let piece = snapshot.read(); piece !== null; piece = snapshot.read()) yield piece
-}
-
-function lineEndingOf(model: TextModel): LineEnding {
-  return model.getEOL() === '\r\n' ? 'CRLF' : 'LF'
-}
-
 type OpenFile =
-  | ({ kind: 'text' } & Pick<DocumentRecord, 'format' | 'malformed' | 'truncated' | 'legacy' | 'size'>)
+  | ({ kind: 'text' } & Pick<DocumentRecord, 'format' | 'malformed' | 'size'>)
   | { kind: 'binary' }
   | { kind: 'large'; opened: OpenedDocument; chosenEncoding: TextEncoding | undefined }
 
@@ -146,7 +98,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const show = useCallback(
     (record: DocumentRecord, model: TextModel) => {
       mtime.current = record.mtimeMs
-      setFile({ kind: 'text', format: record.format, malformed: record.malformed, truncated: record.truncated, legacy: record.legacy, size: record.size })
+      setFile({ kind: 'text', format: record.format, malformed: record.malformed, size: record.size })
       setLineEnding(lineEndingOf(model))
       if (hasPreview) setLiveText(model.getValue())
       setEditorDirty(tab.id, model.getAlternativeVersionId() !== record.savedVersionId)
@@ -175,9 +127,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
           mtimeMs: 0,
           size: 0,
           // Empty is clean; kept text from before a restart is unsaved.
-          savedVersionId: model.getValueLength() === 0 ? model.getAlternativeVersionId() : -1,
-          truncated: false,
-          legacy: false
+          savedVersionId: model.getValueLength() === 0 ? model.getAlternativeVersionId() : -1
         }
         documents.set(key, record)
         setExternalChange(null)
@@ -190,7 +140,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         if (mode === 'open' && kept && known) {
           // Back on a tab whose model is still here: only the disk version needs checking.
           show(known, kept)
-          const stat = await harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path: tab.path })
+          const stat = await harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.folderId, path: tab.path })
           if (controller.signal.aborted) return
           if (stat.exists && Math.abs(stat.mtimeMs - known.mtimeMs) <= 1) return
           const dirty = kept.getAlternativeVersionId() !== known.savedVersionId
@@ -205,7 +155,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         }
         const chosen = encoding === undefined ? known?.chosenEncoding : (encoding ?? undefined)
         setProgress({ loaded: 0, total: 0 })
-        const opened = await readDocument(tab.workspaceId, tab.path, {
+        const opened = await readDocument(tab.folderId, tab.path, {
           ...(chosen ? { encoding: chosen } : {}),
           signal: controller.signal,
           onProgress: (loaded, total) => loading.current === controller && setProgress({ loaded, total })
@@ -233,9 +183,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
           malformed: opened.malformed,
           mtimeMs: opened.mtimeMs,
           size: opened.size,
-          savedVersionId: keepEdits ? -1 : model.getAlternativeVersionId(),
-          truncated: opened.truncated,
-          legacy: opened.legacy
+          savedVersionId: keepEdits ? -1 : model.getAlternativeVersionId()
         }
         documents.set(key, record)
         show(record, model)
@@ -247,7 +195,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         if (loading.current === controller) setProgress(null)
       }
     },
-    [tab.id, tab.workspaceId, tab.path, tab.untitled, uri, show]
+    [tab.id, tab.folderId, tab.path, tab.untitled, uri, show]
   )
 
   useEffect(() => {
@@ -257,7 +205,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   // A read that failed while the file's host was away (still connecting at startup, or dropped) is
   // tried again once the host is back, rather than leaving the tab blank until it is reopened.
   const hostUp = useStore((s) => {
-    const hostId = allWorkspaces(s).find((w) => w.id === tab.workspaceId)?.hostId
+    const hostId = allFolders(s).find((w) => w.id === tab.folderId)?.hostId
     return hostId !== undefined && s.hosts[hostId]?.connection.kind === 'connected'
   })
   const wasUp = useRef(hostUp)
@@ -285,7 +233,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
     async (format?: TextFormat): Promise<boolean> => {
       const model = codeEditor?.getModel()
       const record = model ? documents.get(model.uri.toString()) : undefined
-      if (!model || !record || record.truncated || file?.kind !== 'text') return false
+      if (!model || !record || file?.kind !== 'text') return false
       if (tab.untitled) {
         // Asks where; the tab then becomes that file's and loads it from there.
         const saved = await saveUntitledTab(tab, model.getValue())
@@ -310,7 +258,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       const version = model.getAlternativeVersionId()
       const total = model.getValueLength()
       try {
-        const result = await writeDocument(tab.workspaceId, tab.path, () => modelPieces(model), target, mtime.current, {
+        const result = await writeDocument(tab.folderId, tab.path, () => modelPieces(model), target, mtime.current, {
           onProgress: (sent) => setSaving(total > 0 ? sent / total : 0)
         })
         record.format = target
@@ -338,10 +286,10 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   saveRef.current = save
 
   useFileDiskWatch({
-    workspaceId: tab.workspaceId,
+    folderId: tab.folderId,
     path: tab.path,
     knownMtimeMs: mtime,
-    enabled: file?.kind === 'text' && !file.truncated && !tab.untitled,
+    enabled: file?.kind === 'text' && !tab.untitled,
     onChange: (stat: FileStat) => {
       // Orca reloads clean tabs silently and only asks when unsaved edits are at stake.
       if (isTabDirty(tab.id) || !stat.exists) setExternalChange(stat.exists ? 'changed' : 'deleted')
@@ -353,7 +301,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const keepMyEdits = (): void => {
     setExternalChange(null)
     // The next save deliberately overwrites the newer disk content.
-    void harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path: tab.path })
+    void harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.folderId, path: tab.path })
       .then((stat) => {
         mtime.current = stat.exists ? stat.mtimeMs : undefined
         const record = documents.get(monaco.Uri.parse(uri).toString())
@@ -406,7 +354,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
 
   const text = file?.kind === 'text' ? file : null
   const busy = progress !== null || saving !== null
-  const readOnly = !text || text.truncated || busy
+  const readOnly = !text || busy
   const runEditorAction = (id: string): void => {
     if (!codeEditor) return
     codeEditor.focus()
@@ -423,7 +371,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const markResolved = (): void => {
     void (async () => {
       if (isTabDirty(tab.id)) await saveRef.current()
-      await harnessRequest(HARNESS_METHODS.gitStage, { workspaceId: tab.workspaceId, paths: [tab.path] })
+      await harnessRequest(HARNESS_METHODS.gitStage, { folderId: tab.folderId, paths: [tab.path] })
       setHadConflicts(false)
     })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }
@@ -438,7 +386,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         format={text.format}
         malformed={text.malformed}
         onReopen={(encoding) => reloadFromDisk(encoding)}
-        onSaveAs={text.legacy || readOnly ? undefined : (format) => void save(format)}
+        onSaveAs={readOnly ? undefined : (format) => void save(format)}
       />
       <LineEndingMenu
         value={lineEnding}
@@ -452,7 +400,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-editor-surface" data-editor-tab={tab.id} onFocusCapture={() => claimEditorStatus(tab.id)} onPointerDownCapture={() => claimEditorStatus(tab.id)}>
       <EditorPanelHeader
-        workspaceId={tab.workspaceId}
+        folderId={tab.folderId}
         path={tab.path}
         external={!tab.untitled}
         symbols={showSource ? symbols : undefined}
@@ -463,7 +411,6 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         }}
         status={
           <>
-            {text?.truncated && <span className="shrink-0 text-xs text-muted-foreground">{t('First 1 MB, read-only')}</span>}
             {text && progress && (
               <span className="shrink-0 text-xs text-muted-foreground" data-editor-transfer="load">
                 {t('Loading… {percent}', { percent: percent(progress.loaded, progress.total) })}
@@ -571,12 +518,12 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
           <div className="space-y-2">
             <div className="text-sm font-medium text-foreground">{t('Binary file')}</div>
             <div className="text-xs text-muted-foreground">{t('This file cannot be displayed as text.')}</div>
-            {canOpenFileExternally(tab.workspaceId) && (
+            {canOpenFileExternally(tab.folderId) && (
               <div className="flex flex-wrap justify-center gap-2 pt-2">
-                <Button size="sm" data-binary-action="open-default" onClick={() => openFileWithDefaultApp(tab.workspaceId, tab.path)}>
+                <Button size="sm" data-binary-action="open-default" onClick={() => openFileWithDefaultApp(tab.folderId, tab.path)}>
                   {t('Open with Default App')}
                 </Button>
-                <Button size="sm" variant="outline" data-binary-action="reveal" onClick={() => revealFile(tab.workspaceId, tab.path)}>
+                <Button size="sm" variant="outline" data-binary-action="reveal" onClick={() => revealFile(tab.folderId, tab.path)}>
                   {REVEAL_LABEL}
                 </Button>
               </div>
@@ -615,7 +562,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
             <div className="min-h-0 min-w-0 flex-1" data-text-preview={preview.id}>
               <preview.Component
                 content={liveText}
-                workspaceId={tab.workspaceId}
+                folderId={tab.folderId}
                 path={tab.path}
                 revealLine={(line, column = 1) => {
                   codeEditor?.revealLineInCenter(line)
@@ -664,7 +611,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       )}
       {compareOpen && (
         <ExternalFileChangeCompareDialog
-          workspaceId={tab.workspaceId}
+          folderId={tab.folderId}
           path={tab.path}
           currentContent={codeEditor?.getValue() ?? ''}
           onClose={() => setCompareOpen(false)}

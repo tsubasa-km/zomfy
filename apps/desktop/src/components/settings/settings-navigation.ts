@@ -79,7 +79,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
     id: 'general',
     title: t('General'),
-    description: t('Workspace defaults, app setup, and maintenance.'),
+    description: t('Folder defaults, app setup, and maintenance.'),
     icon: SlidersHorizontal,
     group: 'setup',
     entries: [
@@ -107,7 +107,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
     id: 'appearance',
     title: t('Appearance'),
-    description: t('Theme, zoom, sidebar rows, floating workspace, and terminal appearance.'),
+    description: t('Theme, zoom, sidebar rows, floating panel, and terminal appearance.'),
     icon: Palette,
     group: 'interface',
     entries: [
@@ -120,7 +120,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
       { title: t('Show Skills Button'), keywords: ['skills', 'sidebar', 'button'] },
       { title: t('Show Agent Dashboard Button'), keywords: ['dashboard', 'agents', 'sidebar'] },
       { title: t('Show Onboarding Checklist'), keywords: ['onboarding', 'setup', 'checklist', 'sidebar'] },
-      { title: t('Enable Floating Workspace'), keywords: ['floating', 'workspace', 'terminal', 'quick panel'] },
+      { title: t('Enable Floating Panel'), keywords: ['floating', 'workspace', 'terminal', 'quick panel'] },
       { title: t('Toggle Button Location'), keywords: ['floating', 'status bar', 'button'] },
       { title: t('Colors in Dark Mode'), keywords: ['terminal', 'theme', 'color', 'colour', 'palette', 'dark', 'scheme'] },
       { title: t('Colors in Light Mode'), keywords: ['terminal', 'theme', 'color', 'colour', 'palette', 'light', 'scheme'] },

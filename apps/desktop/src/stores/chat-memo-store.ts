@@ -6,7 +6,7 @@ import { createExternalStore } from './external-store'
 // window keeps the loaded text, autosaves it after a pause, and remembers which memos are open.
 
 export interface ChatMemo {
-  /** 'unavailable' when the host predates memos or cannot read it; the button then hides. */
+  /** 'unavailable' when the host cannot read it; the button then hides. */
   status: 'loading' | 'ready' | 'unavailable'
   text: string
   /** Edits not yet written to the host. */

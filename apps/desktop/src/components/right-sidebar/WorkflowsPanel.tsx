@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
 import { RUN_STATUS_CLASSES, RUN_STATUS_LABELS } from '@/components/workflows/workflow-run-status'
@@ -14,10 +14,10 @@ import { t } from '@/i18n/i18n'
 /** Older ended runs are under Workflows → History. */
 const RECENT_LIMIT = 20
 
-export function WorkflowsPanel({ workspaceId }: { workspaceId: string }) {
-  // Primitives only: allWorkspaces and allProjects build new objects on every call.
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? '')
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
+export function WorkflowsPanel({ folderId: folderId }: { folderId: string }) {
+  // Primitives only: allFolders and allProjects build new objects on every call.
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? '')
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const projectName = useStore((s) => allProjects(s.hosts).find((p) => p.id === projectId)?.name ?? '')
   // A comparison's runs are read together in its own view.
   const runs = useWorkflowRuns(hostId, projectId ?? '').filter((r) => !r.experimentId)

@@ -45,20 +45,20 @@ import { publish } from "./daemon/events";
 import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, whenThreadKnown } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
-import { workspaceHost } from "./lib/host-lists";
+import { folderHost } from "./lib/host-lists";
 import {
   allProjects,
-  findWorkspace,
+  findFolder,
   batchUpdates,
   getState,
   whenState,
   hostLabel,
   rememberHost,
   selectTerminal,
-  setTerminals,
   upsertHost,
   type DaemonVerdict
 } from "./session-store";
+import { setTerminals } from "@/app/terminals";
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { applyHostSettings } from "./stores/host-settings-store";
 import { setTodos } from "./stores/inbox-store";
@@ -375,11 +375,11 @@ async function openConnection(hostId: HostId): Promise<void> {
     if (hostId !== LOCAL_HOST) rememberHost(hostId, true);
     // Runs interrupted while no window watched (the app was closed) are offered back.
     void offerInterruptedRuns(hostId);
-    // The person's todos live on this computer's daemon; an older daemon has none.
+    // The person's todos live on this computer's daemon.
     if (hostId === LOCAL_HOST) void opened.agent.request<TodoItem[]>(HARNESS_METHODS.todosList, {}).then(setTodos, () => undefined);
-    // The project catalog lives on this computer's daemon too; an older daemon has none.
+    // The project catalog lives on this computer's daemon too.
     if (hostId === LOCAL_HOST) void startProjectCatalog();
-    // Bots live on this computer's daemon; an older daemon has none.
+    // Bots live on this computer's daemon.
     if (hostId === LOCAL_HOST) void startBots();
     reconnectAttempts.delete(hostId);
   } catch (error) {
@@ -407,14 +407,14 @@ function hostOf(params: unknown): HostId {
   if (typeof params !== "object" || params === null) return LOCAL_HOST;
   const p = params as Record<string, unknown>;
   const state = getState();
-  if (typeof p.workspaceId === "string") return findWorkspace(p.workspaceId)?.hostId ?? LOCAL_HOST;
+  if (typeof p.folderId === "string") return findFolder(p.folderId)?.hostId ?? LOCAL_HOST;
   if (typeof p.terminalId === "string") return state.terminals.find((t) => t.id === p.terminalId)?.hostId ?? LOCAL_HOST;
   if (typeof p.projectId === "string") return allProjects().find((x) => x.id === p.projectId)?.hostId ?? LOCAL_HOST;
   return LOCAL_HOST;
 }
 
 /** How long a request for a workspace no host has listed yet waits for the hosts still connecting. */
-const UNLISTED_WORKSPACE_WAIT_MS = 20_000;
+const UNLISTED_FOLDER_WAIT_MS = 20_000;
 
 /**
  * The host of a request that names a workspace no host has listed yet. A remote host's workspaces
@@ -422,9 +422,9 @@ const UNLISTED_WORKSPACE_WAIT_MS = 20_000;
  * restored at startup, a link clicked while a host reconnects) waits for it rather than going to
  * this computer, which answers "Unknown workspace".
  */
-async function hostOfUnlisted(workspaceId: string): Promise<HostId> {
-  await whenState((s) => workspaceHost(s.hosts, workspaceId, LOCAL_HOST) !== "pending", UNLISTED_WORKSPACE_WAIT_MS);
-  const host = workspaceHost(getState().hosts, workspaceId, LOCAL_HOST);
+async function hostOfUnlisted(folderId: string): Promise<HostId> {
+  await whenState((s) => folderHost(s.hosts, folderId, LOCAL_HOST) !== "pending", UNLISTED_FOLDER_WAIT_MS);
+  const host = folderHost(getState().hosts, folderId, LOCAL_HOST);
   return host && host !== "pending" ? host : LOCAL_HOST;
 }
 
@@ -433,11 +433,11 @@ export async function harnessRequest<M extends HarnessMethod>(
   params: HarnessRequests[M]["params"],
   explicitHost?: HostId,
 ): Promise<HarnessRequests[M]["result"]> {
-  const workspaceId = (params as { workspaceId?: unknown } | null)?.workspaceId;
+  const folderId = (params as { folderId?: unknown } | null)?.folderId;
   const hostId =
     explicitHost ??
-    (typeof workspaceId === "string" && workspaceHost(getState().hosts, workspaceId, LOCAL_HOST) === "pending"
-      ? await hostOfUnlisted(workspaceId)
+    (typeof folderId === "string" && folderHost(getState().hosts, folderId, LOCAL_HOST) === "pending"
+      ? await hostOfUnlisted(folderId)
       : hostOf(params));
   const conn = await requireConnection(hostId);
   return conn.agent.request<HarnessRequests[M]["result"]>(method, params);
@@ -488,7 +488,7 @@ export function replaySession(hostId: HostId, sessionId: string, cwd: string): P
     .finally(() => replayBuffers.delete(sessionId));
 }
 
-/** The replay a daemon put in its response; none from one that notified it update by update. */
+/** The replay the daemon put in its response, as asked (SESSION_REPLAY_META.inResponse). */
 function replayFromResponse(sessionId: string, meta: Record<string, unknown> | null | undefined): acp.SessionNotification[] {
   const updates = meta?.[SESSION_REPLAY_META.updates];
   if (!Array.isArray(updates)) return [];
@@ -506,16 +506,16 @@ function applyReplay(sessionId: string, buffered: acp.SessionNotification[], thr
 
 /** Starts a shell in a workspace and makes it the active tab. */
 export async function createTerminal(
-  workspaceId: string,
+  folderId: string,
   shellId?: string,
   launch?: Pick<CreateTerminalParams, "agent" | "prompt" | "command" | "inline">,
   /** `select: false` leaves focus where it is (a new split pane focuses itself instead). */
   options: { select?: boolean } = {},
 ): Promise<string> {
-  const hostId = hostOf({ workspaceId });
+  const hostId = hostOf({ folderId });
   const info = await harnessRequest(
     HARNESS_METHODS.terminalCreate,
-    { workspaceId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
+    { folderId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
     hostId,
   );
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);

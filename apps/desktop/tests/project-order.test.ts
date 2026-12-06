@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { mergeOrder, reorderIds } from '../src/components/sidebar/workspace-visibility.ts'
+import { mergeOrder, reorderIds } from '../src/components/sidebar/folder-visibility.ts'
 
 describe('project order across hosts', () => {
   test('with nothing saved, the hosts own order stands', () => {

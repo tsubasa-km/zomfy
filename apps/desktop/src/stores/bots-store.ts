@@ -42,7 +42,7 @@ export async function startBots(): Promise<void> {
     ])
     store.update((s) => ({ ...s, bots, connector, accessRequests: requests }))
   } catch {
-    // An older daemon has no bots.
+    // A daemon that could not be asked lists none.
     return
   }
   try {

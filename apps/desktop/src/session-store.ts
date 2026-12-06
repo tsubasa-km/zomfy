@@ -1,57 +1,22 @@
-import { nextUntitledName } from '@/lib/untitled-files'
 import { useSyncExternalStore } from 'react'
 import type {
   HarnessState,
   Project,
   ShellOption,
   TerminalInfo,
-  Workspace
+  Folder
 } from '@zomfy/protocol'
-import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
-import {
-  groupOfTab,
-  keepTab,
-  layoutFor,
-  placeTab,
-  previewTabOf,
-  removeTabsFromLayout,
-  seedWindowLayout,
-  setPreviewTab,
-  setTabMeta,
-  setTabScopeResolver,
-  showChat,
-  tabScope,
-  WINDOW_TABS
-} from '@/stores/tab-layout-store'
+import { WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
-import { getSidebarState, useSidebarStore } from '@/stores/sidebar-store'
-import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
-import {
-  appendPane,
-  insertPane,
-  isLeaf,
-  keepPanes,
-  movePane,
-  paneLeaves,
-  panesFromColumns,
-  readPaneTree,
-  removePane,
-  replacePane,
-  swapPanes,
-  type PaneNode,
-  type PaneSide
-} from '@/lib/pane-tree'
-import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
+import { hostedProjects, hostedFolders } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
-import { startTabSet, workspaceSet } from '@/lib/pane-context'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
-import type { ThreadRecord } from '@/features/threads'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
-export type HostedWorkspace = Workspace & { hostId: HostId }
+export type HostedFolder = Folder & { hostId: HostId }
 
 /**
  * What is known about a remote host's daemon while this window cannot use it. Loss of contact is
@@ -78,7 +43,7 @@ export interface HostEntry {
 /** File previews and diffs opened from the right sidebar; they live only in this window. */
 export interface EditorTab {
   id: string
-  workspaceId: string
+  folderId: string
   kind: 'file' | 'diff'
   path: string
   staged: boolean
@@ -111,9 +76,8 @@ export type RightSidebarTab =
 export interface StoreState {
   hosts: Record<HostId, HostEntry>
   terminals: HostedTerminal[]
-  activeWorkspaceId: string | null
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
-  activeSessionByWorkspace: Record<string, string>
+  frontTabByKey: Record<string, string>
   floating: { open: boolean; maximized: boolean }
   editorTabs: EditorTab[]
   rightSidebar: { open: boolean; tab: RightSidebarTab }
@@ -122,53 +86,27 @@ export interface StoreState {
   /** Sessions whose latest turn ended (or asked for approval) since the user last looked. */
   unread: Record<string, true>
   dashboardOpen: boolean
-  /** How the workspaces shown together are split (lib/pane-tree); null for one. */
-  paneTree: PaneNode | null
-  /** Its panes in reading order, empty for one; activeWorkspaceId is the focused pane. */
-  columns: string[]
-  /** Workspaces open in a window of their own (lib/workspace-window), kept out of this window's view. */
-  poppedOut: string[]
-  /**
-   * The "New thread" tab (components/QuickStart): whether the window shows it, and the workspace its
-   * chat starts in when the person came from one that has nothing open (null starts a quick chat).
-   */
-  startTab: { open: boolean; workspaceId: string | null }
 }
 
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
-type SavedLayout = Pick<
-  StoreState,
-  | 'activeWorkspaceId'
-  | 'activeSessionByWorkspace'
-  | 'floating'
-  | 'editorTabs'
-  | 'rightSidebar'
-  | 'rememberedHosts'
-  | 'paneTree'
-  | 'startTab'
->
+type SavedLayout = Pick<StoreState, 'frontTabByKey' | 'floating' | 'editorTabs' | 'rightSidebar' | 'rememberedHosts'>
 
-/** What layouts saved before the pane tree held. */
-type LegacyLayout = { columns?: string[]; columnWidths?: Record<string, number> }
-
-function readLayout(): Partial<SavedLayout> & LegacyLayout {
+function readLayout(): Partial<SavedLayout> {
   try {
-    return JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}')
+    const raw: Partial<SavedLayout> & { activeSessionByWorkspace?: SavedLayout['frontTabByKey'] } = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}')
+    // Once: the front tabs were saved as `activeSessionByWorkspace` before plan leaf V1; the old field goes.
+    if (raw.activeSessionByWorkspace === undefined) return raw
+    const { activeSessionByWorkspace, ...rest } = raw
+    const moved = { ...rest, frontTabByKey: rest.frontTabByKey ?? activeSessionByWorkspace }
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify(moved))
+    return moved
   } catch {
     return {}
   }
 }
 
 const saved = readLayout()
-// The main window has one set of tabs for every workspace, so it never splits by workspace; a
-// layout saved while it did keeps only its tabs.
-const initialTree =
-  WINDOW_ROLE === 'main'
-    ? null
-    : saved.paneTree !== undefined
-      ? readPaneTree(saved.paneTree)
-      : panesFromColumns(saved.columns ?? [], saved.columnWidths)
 /** Chats shown from the last session's snapshot until their host lists them again. */
 /**
  * Each host this window shows, as it was when the window last closed, so the first frame already has
@@ -189,36 +127,20 @@ function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts'> {
 let state: StoreState = {
   ...restoredHosts([LOCAL_HOST, ...(saved.rememberedHosts ?? [])]),
   terminals: [],
-  activeWorkspaceId: saved.activeWorkspaceId ?? null,
-  activeSessionByWorkspace: saved.activeSessionByWorkspace ?? {},
+  frontTabByKey: saved.frontTabByKey ?? {},
   floating: saved.floating ?? { open: false, maximized: false },
   editorTabs: saved.editorTabs ?? [],
   rightSidebar: saved.rightSidebar ?? { open: true, tab: 'explorer' },
   rememberedHosts: saved.rememberedHosts ?? [],
   unread: {},
   dashboardOpen: false,
-  paneTree: initialTree,
-  columns: paneLeaves(initialTree),
-  poppedOut: [],
-  startTab: saved.startTab ?? { open: false, workspaceId: null }
-}
-/** The workspaces the window showed when it last closed, whose chats keep their tabs across the update to window tabs. */
-const shownBefore = new Set([saved.activeWorkspaceId, ...paneLeaves(saved.paneTree !== undefined ? readPaneTree(saved.paneTree) : null)].filter(Boolean))
-
-/** Whether the window showed `workspaceId` when it last closed (see shownBefore). */
-export function wasShownBefore(workspaceId: string): boolean {
-  return shownBefore.has(workspaceId)
 }
 const listeners = new Set<() => void>()
 let batchDepth = 0
 let batchDirty = false
 
-/** The last workspace in front, which the right sidebar keeps showing while none is (sidebarWorkspaceId). */
-let lastActiveWorkspaceId: string | null = null
-
 function set(next: StoreState): void {
-  state = placeInColumns(next, state)
-  if (state.activeWorkspaceId) lastActiveWorkspaceId = state.activeWorkspaceId
+  state = next
   if (batchDepth > 0) {
     batchDirty = true
     return
@@ -267,19 +189,16 @@ let savedLayout: SavedLayout | null = null
 
 function publish(next: StoreState): void {
   for (const listener of listeners) listener()
-  // Only the main window owns the saved layout; a pop-out's stale copy must not overwrite it.
+  // Only the main window owns the saved layout; a pane window's stale copy must not overwrite it.
   if (WINDOW_ROLE !== 'main') return
   try {
     // Which workspace and tab were open is a per-window convenience, as in Orca's session restore.
     const layout: SavedLayout = {
-      activeWorkspaceId: next.activeWorkspaceId,
-      activeSessionByWorkspace: next.activeSessionByWorkspace,
+      frontTabByKey: next.frontTabByKey,
       floating: next.floating,
       editorTabs: next.editorTabs,
       rightSidebar: next.rightSidebar,
       rememberedHosts: next.rememberedHosts,
-      paneTree: next.paneTree,
-      startTab: next.startTab
     }
     const before = savedLayout
     if (before && (Object.keys(layout) as (keyof SavedLayout)[]).every((key) => layout[key] === before[key])) return
@@ -352,13 +271,7 @@ export function removeHostEntry(id: HostId): void {
   const { [id]: gone, ...hosts } = state.hosts
   if (!gone) return
   forgetHostSnapshot(id)
-  const workspaceIds = new Set(gone.harness?.workspaces.map((w) => w.id) ?? [])
-  set({
-    ...state,
-    hosts,
-    terminals: state.terminals.filter((t) => t.hostId !== id),
-    activeWorkspaceId: state.activeWorkspaceId && workspaceIds.has(state.activeWorkspaceId) ? null : state.activeWorkspaceId
-  })
+  set({ ...state, hosts, terminals: state.terminals.filter((t) => t.hostId !== id) })
 }
 
 export function rememberHost(id: HostId, remember: boolean): void {
@@ -372,14 +285,13 @@ export function updateHarnessState(hostId: HostId, harness: HarnessState): void 
   const label = harness.host.id === hostId ? harness.host.label : hostLabel(hostId)
   const hosts = { ...state.hosts, [hostId]: { ...state.hosts[hostId]!, label, harness } }
   saveHostSnapshot(hostId, harness)
-  const known = new Set(Object.values(hosts).flatMap((h) => h.harness?.workspaces.map((w) => w.id) ?? []))
+  const known = new Set(Object.values(hosts).flatMap((h) => h.harness?.folders.map((w) => w.id) ?? []))
   // Until every host has listed its workspaces, an unknown one may belong to a host still connecting
   // (a WSL workspace at startup); once all have, it was deleted.
   const allListed = Object.values(hosts).every((h) => h.harness || h.connection.kind === 'offline')
   const keep = (id: string) => known.has(id) || !allListed
-  const activeWorkspaceId = state.activeWorkspaceId && keep(state.activeWorkspaceId) ? state.activeWorkspaceId : null
-  const editorTabs = state.editorTabs.filter((t) => keep(t.workspaceId))
-  set(withPanes({ ...state, hosts, activeWorkspaceId, editorTabs }, keepPanes(state.paneTree, keep)))
+  const editorTabs = state.editorTabs.filter((t) => keep(t.folderId))
+  set({ ...state, hosts, editorTabs })
 }
 
 /** Every project, tagged with the host whose daemon owns it. */
@@ -387,167 +299,49 @@ export function allProjects(hosts: StoreState['hosts'] = state.hosts): HostedPro
   return hostedProjects(hosts)
 }
 
-/** Every workspace; only this computer's floating workspace is used, so other hosts' are left out. */
-export function allWorkspaces(s: Pick<StoreState, 'hosts'> = state): HostedWorkspace[] {
-  return hostedWorkspaces(s.hosts, LOCAL_HOST)
+/** Every workspace; only this computer's floating panel is used, so other hosts' are left out. */
+export function allFolders(s: Pick<StoreState, 'hosts'> = state): HostedFolder[] {
+  return hostedFolders(s.hosts, LOCAL_HOST)
 }
 
-export function findWorkspace(workspaceId: string): HostedWorkspace | null {
-  return allWorkspaces().find((w) => w.id === workspaceId) ?? null
+export function findFolder(folderId: string): HostedFolder | null {
+  return allFolders().find((w) => w.id === folderId) ?? null
 }
 
-export function floatingWorkspaceId(s: StoreState = state): string | null {
-  return s.hosts[LOCAL_HOST]?.harness?.floatingWorkspaceId ?? null
+export function floatingFolderId(s: StoreState = state): string | null {
+  return s.hosts[LOCAL_HOST]?.harness?.floatingFolderId ?? null
 }
 
-export function isFloating(workspaceId: string): boolean {
-  return floatingWorkspaceId() === workspaceId
+export function isFloating(folderId: string): boolean {
+  return floatingFolderId() === folderId
 }
 
-let focusPoppedOut: ((workspaceId: string) => void) | null = null
-
-/** lib/workspace-window: selecting a workspace that has its own window brings that window forward. */
-export function onPoppedOutSelect(handler: (workspaceId: string) => void): void {
-  focusPoppedOut = handler
+/** Whether a workspace's tabs are among the main window's, rather than the floating panel's. */
+export function inWindowTabs(folderId: string, s: StoreState = state): boolean {
+  return WINDOW_ROLE === 'main' && folderId !== floatingFolderId(s)
 }
 
-/** Brings forward the window of its own that shows `workspaceId`, if it has one; whether it did. */
-export function focusPoppedOutWindow(workspaceId: string): boolean {
-  if (!state.poppedOut.includes(workspaceId) || !focusPoppedOut) return false
-  focusPoppedOut(workspaceId)
-  return true
-}
 
-/** Whether a workspace's tabs are among the main window's, rather than the floating panel's or a pop-out window's. */
-export function inWindowTabs(workspaceId: string, s: StoreState = state): boolean {
-  return WINDOW_ROLE === 'main' && workspaceId !== floatingWorkspaceId(s) && !s.poppedOut.includes(workspaceId)
-}
-
-setTabScopeResolver((workspaceId) => (inWindowTabs(workspaceId) ? WINDOW_TABS : workspaceId))
-if (WINDOW_ROLE === 'main') seedWindowLayout(saved.activeWorkspaceId ?? null)
-
-/** The id of the "New thread" tab. */
-export const START_TAB = 'start'
-
-/** The pane set (docs/specs/panes-as-workspaces.md) the tabs of workspace `id` belong to. */
-export function setOfWorkspace(id: string | null, s: StoreState = state): string | null {
-  const w = id ? allWorkspaces(s).find((x) => x.id === id) : undefined
-  return workspaceSet(w, w ? inWindowTabs(w.id, s) : false)
-}
-
-/**
- * The New thread tab's set: the workspace it came from, else the picked project's main checkout,
- * else the no-project set. `startProject` is the sidebar store's pick (a project key).
- */
-export function startTabSetOf(s: StoreState, startProject: string | null): string | null {
-  if (s.startTab.workspaceId) return startTabSet(setOfWorkspace(s.startTab.workspaceId, s), true, null)
-  const project = startProject ? allProjects(s.hosts).find((p) => `${p.hostId}:${p.id}` === startProject) : undefined
-  const primary = project ? allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary) : undefined
-  return startTabSet(undefined, project !== undefined, primary ? setOfWorkspace(primary.id, s) : null)
-}
-
-/** `tabId` in front of its workspace's tabs: in the window when they live there, taking the window's focus with it. */
-function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string): StoreState {
-  const activeSessionByWorkspace = { ...s.activeSessionByWorkspace }
-  if (workspaceId) activeSessionByWorkspace[workspaceId] = tabId
-  if (workspaceId && !inWindowTabs(workspaceId, s)) return { ...s, activeSessionByWorkspace }
-  if (WINDOW_ROLE !== 'main') return { ...s, activeSessionByWorkspace }
-  activeSessionByWorkspace[WINDOW_TABS] = tabId
-  return { ...s, activeSessionByWorkspace, activeWorkspaceId: workspaceId }
-}
-
-/** Shows the "New thread" tab in front; with `workspaceId`, its chat starts in that workspace. */
-export function openStartTab(workspaceId: string | null = null): void {
-  openWorkflows(null)
-  set({ ...withTabFocus(state, null, START_TAB), startTab: { open: true, workspaceId }, dashboardOpen: false })
-}
-
-export function closeStartTab(): void {
-  if (state.startTab.open) set({ ...state, startTab: { open: false, workspaceId: null } })
-}
-
-/** Where the "New thread" tab starts its chat: null for a quick chat. */
-export function setStartWorkspace(workspaceId: string | null): void {
-  set({ ...state, startTab: { ...state.startTab, workspaceId } })
-}
-
-/** The state with `tree` as its layout, `columns` listing its panes. */
-function withPanes(next: StoreState, tree: PaneNode | null): StoreState {
-  return { ...next, paneTree: tree, columns: paneLeaves(tree) }
-}
-
-/**
- * With panes showing, a newly active workspace takes over the focused pane (as an editor group
- * in VS Code) unless it already has a pane of its own.
- */
-function placeInColumns(next: StoreState, prev: StoreState): StoreState {
-  const active = next.activeWorkspaceId
-  if (!next.paneTree || !active || next.columns.includes(active)) return next
-  const at = prev.activeWorkspaceId && next.columns.includes(prev.activeWorkspaceId) ? prev.activeWorkspaceId : next.columns.at(-1)!
-  return withPanes(next, replacePane(next.paneTree, at, active))
-}
-
-/** The layout to change: the panes showing, or the one workspace shown alone. */
-function currentPanes(): PaneNode | null {
-  return state.paneTree ?? (state.activeWorkspaceId ? { leaf: state.activeWorkspaceId } : null)
-}
-
-/** Shows `workspaceId` in a pane of its own at the right end, or focuses its pane (app/thread-navigation openInColumn). */
-export function openPaneColumn(workspaceId: string): void {
-  if (state.columns.includes(workspaceId)) return set({ ...state, activeWorkspaceId: workspaceId, dashboardOpen: false })
-  const base = currentPanes()
-  const tree = base && !(isLeaf(base) && base.leaf === workspaceId) ? appendPane(base, workspaceId) : null
-  set(withPanes({ ...state, activeWorkspaceId: workspaceId, dashboardOpen: false }, keepPanes(tree, () => true)))
-}
-
-/**
- * Puts `workspaceId` on `side` of the pane showing `target`, taking it from its old place if it had one;
- * false, changing nothing, while no workspace is shown (app/thread-navigation placePane).
- */
-export function placePaneBeside(workspaceId: string, target: string, side: PaneSide): boolean {
-  const base = currentPanes()
-  if (!base) return false
-  const tree = paneLeaves(base).includes(workspaceId) ? movePane(base, workspaceId, target, side) : insertPane(base, target, workspaceId, side)
-  set(withPanes({ ...state, activeWorkspaceId: workspaceId, dashboardOpen: false }, keepPanes(tree, () => true)))
-  return true
-}
-
-/** Two panes trade places. */
-export function swapPanePlaces(a: string, b: string): void {
-  if (!state.paneTree || !state.columns.includes(a) || !state.columns.includes(b)) return
-  set(withPanes({ ...state, activeWorkspaceId: a }, swapPanes(state.paneTree, a, b)))
-}
-
-/** Takes a workspace out of this window's view while another window shows it. */
-export function setPoppedOut(workspaceId: string, popped: boolean): void {
-  const poppedOut = popped
-    ? [...state.poppedOut.filter((id) => id !== workspaceId), workspaceId]
-    : state.poppedOut.filter((id) => id !== workspaceId)
-  if (!popped) return set({ ...state, poppedOut })
-  const rest = state.columns.filter((id) => id !== workspaceId)
-  const active =
-    state.activeWorkspaceId === workspaceId
-      ? (rest[Math.max(0, state.columns.indexOf(workspaceId) - 1)] ?? null)
-      : state.activeWorkspaceId
-  set(withPanes({ ...state, poppedOut, activeWorkspaceId: active }, removePane(state.paneTree, workspaceId)))
-}
-
-/** The quick start (components/QuickStart) in front: the window's "New thread" tab. */
-export function showQuickStart(): void {
-  if (WINDOW_ROLE === 'main') return openStartTab()
-  set({ ...state, activeWorkspaceId: null, dashboardOpen: false })
+/** `tabId` in front of its workspace's tabs: in the window when they live there (a pane window's own), taking its focus. */
+function withTabFocus(s: StoreState, folderId: string | null, tabId: string): StoreState {
+  const frontTabByKey = { ...s.frontTabByKey }
+  if (folderId) frontTabByKey[folderId] = tabId
+  if (WINDOW_ID) frontTabByKey[WINDOW_ID] = tabId
+  // Among the main window's tabs, also the window's own front tab; the window keeps no front workspace (plan leaf A4).
+  if (WINDOW_ROLE === 'main' && (!folderId || inWindowTabs(folderId, s))) frontTabByKey[WINDOW_TABS] = tabId
+  return { ...s, frontTabByKey }
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────
 
 /**
- * A chat this window just started (features/threads has added it): with `focus` it gets a tab, in
- * front; without, it only joins the sidebar. A side chat lives in its main chat's drawer and never has a tab.
+ * A chat this window just started (features/threads has added it), in folder `folderId`: with `focus`
+ * it comes to the front (its caller opens its tab); without, it only joins the sidebar. A side chat lives
+ * in its main chat's drawer and never has a tab.
  */
-export function showNewChat(chat: Pick<ThreadRecord, 'id' | 'workspaceId' | 'sideOf'>, focus = true): void {
+export function showNewChat(chat: { id: string; sideOf?: string }, folderId: string, focus = true): void {
   if (!focus || chat.sideOf) return
-  showChat(chat.id)
-  set(withTabFocus(state, chat.workspaceId, chat.id))
+  set(withTabFocus(state, folderId, chat.id))
 }
 
 let sessionPickHandler: ((sessionId: string) => void) | null = null
@@ -571,31 +365,8 @@ export function handOffSessionPick(sessionId: string): boolean {
 
 // ── Terminals ────────────────────────────────────────────────────────────
 
-/** Terminals being opened in the pull-down drawer, one token each, by workspace (workspace-tab-model). */
-const drawerTerminalsDue = new Map<string, symbol[]>()
-
-/** The next new terminal in `workspaceId` belongs to its drawer; the returned call withdraws that if none took it. */
-export function expectDrawerTerminal(workspaceId: string): () => void {
-  const token = Symbol('drawer terminal')
-  drawerTerminalsDue.set(workspaceId, [...(drawerTerminalsDue.get(workspaceId) ?? []), token])
-  return () => {
-    const rest = (drawerTerminalsDue.get(workspaceId) ?? []).filter((t) => t !== token)
-    if (rest.length > 0) drawerTerminalsDue.set(workspaceId, rest)
-    else drawerTerminalsDue.delete(workspaceId)
-  }
-}
-
-export function setTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
-  // A terminal opened for the drawer is marked as the drawer's before it is first drawn, so it never
-  // shows in the tab strip, whichever comes first: the host's broadcast or the create reply.
-  const known = new Set(state.terminals.map((t) => t.id))
-  for (const terminal of terminals) {
-    const [, ...rest] = drawerTerminalsDue.get(terminal.workspaceId) ?? []
-    if (known.has(terminal.id) || !drawerTerminalsDue.has(terminal.workspaceId)) continue
-    if (rest.length > 0) drawerTerminalsDue.set(terminal.workspaceId, rest)
-    else drawerTerminalsDue.delete(terminal.workspaceId)
-    setTabMeta(terminal.id, { drawer: true })
-  }
+/** A host's terminals, as app/terminals hands them in once the drawer's new ones are marked. */
+export function storeTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
   // A host resends its whole list whenever one terminal's title changes (an agent's spinner does
   // that many times a second): unchanged terminals keep their objects, and a list with no change
   // at all is not published, so tabs and views that show other terminals do not redraw.
@@ -615,16 +386,16 @@ export function setTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
 /** Focuses a terminal tab, opening the floating panel when it lives there. */
 export function selectTerminal(terminalId: string): void {
   const terminal = state.terminals.find((t) => t.id === terminalId)
-  if (terminal) focusTab(terminal.workspaceId, terminalId)
+  if (terminal) focusTab(terminal.folderId, terminalId)
 }
 
 // ── Editor tabs and layout ───────────────────────────────────────────────
 
-/** Opens (or refocuses) a file preview or diff tab in its workspace. */
-function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | undefined {
+/** The editor tab `tab` describes, if the window has it. */
+export function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | undefined {
   return state.editorTabs.find(
     (t) =>
-      t.workspaceId === tab.workspaceId &&
+      t.folderId === tab.folderId &&
       t.kind === tab.kind &&
       t.path === tab.path &&
       t.staged === tab.staged &&
@@ -634,55 +405,13 @@ function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | un
   )
 }
 
-/**
- * Opens a file picked in the explorer as VS Code does: in a preview tab, which the next file picked
- * there takes the place of. A file that already has a tab just comes to the front, and a preview tab
- * the person keeps (a double click, an edit, a move) stays for good.
- */
-export function previewEditorFile(workspaceId: string, path: string): void {
-  previewEditorTab({ workspaceId, kind: 'file', path, staged: false })
-}
-
-/** The same for any editor tab: a search hit, a change's diff. */
-export function previewEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
-  const { workspaceId } = spec
-  if (findEditorTab(spec)) return openEditorTab(spec)
-  const oldId = previewTabOf(workspaceId)
-  const old = oldId ? state.editorTabs.find((t) => t.id === oldId && !t.dirty) : undefined
-  const slot = old ? groupOfTab(layoutFor(workspaceId), old.id) : null
-  openEditorTab(spec)
-  const opened = findEditorTab(spec)
-  if (!opened) return
-  if (old && slot) {
-    placeTab(workspaceId, opened.id, slot.id, slot.tabOrder.indexOf(old.id))
-    removeTabsFromLayout(workspaceId, [old.id])
-    closeEditorTab(old.id)
-  }
-  setPreviewTab(workspaceId, opened.id)
-}
-
-/** A double click on what opened a preview tab keeps that tab. */
-export function keepEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
-  const tab = findEditorTab(spec)
-  if (tab) keepTab(tab.id)
-}
-
 export function openEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): void {
   const existing = findEditorTab(tab)
   const target = existing
     ? { ...existing, ...(tab.line !== undefined ? { line: tab.line } : {}) }
     : { ...tab, id: `${tab.kind}:${crypto.randomUUID()}`, createdAt: Date.now() }
   const editorTabs = existing ? state.editorTabs.map((t) => (t.id === target.id ? target : t)) : [...state.editorTabs, target]
-  set(withTabFocus({ ...state, editorTabs }, tab.workspaceId, target.id))
-}
-
-/** "+" › File: a new untitled tab in `workspaceId`, named Untitled-N, in front. Returns its id. */
-export function openUntitledEditor(workspaceId: string): string {
-  const name = nextUntitledName(state.editorTabs.filter((t) => t.untitled).map((t) => t.path))
-  openEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })
-  const opened = findEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })!
-  keepTab(opened.id)
-  return opened.id
+  set(withTabFocus({ ...state, editorTabs }, tab.folderId, target.id))
 }
 
 /** An untitled tab saved at `path`: the same tab, now that file's ordinary one. */
@@ -697,9 +426,8 @@ export function becomeSavedFile(id: string, path: string): void {
   })
 }
 
-export function setEditorDirty(id: string, dirty: boolean): void {
-  // An edited file's preview tab stays, as in VS Code.
-  if (dirty) keepTab(id)
+/** Whether an editor tab has unsaved edits (app/editor-tabs keeps its preview tab when it gets some). */
+export function writeEditorDirty(id: string, dirty: boolean): void {
   if (state.editorTabs.find((t) => t.id === id)?.dirty === dirty) return
   set({ ...state, editorTabs: state.editorTabs.map((t) => (t.id === id ? { ...t, dirty } : t)) })
 }
@@ -709,13 +437,13 @@ export function closeEditorTab(id: string): void {
 }
 
 /** Follows a file or folder the explorer renamed or moved, so its open tabs keep working. */
-export function moveEditorTabs(workspaceId: string, from: string, to: string): void {
+export function moveEditorTabs(folderId: string, from: string, to: string): void {
   const moved = (path: string) => path === from || path.startsWith(`${from}/`)
-  if (!state.editorTabs.some((t) => t.workspaceId === workspaceId && moved(t.path))) return
+  if (!state.editorTabs.some((t) => t.folderId === folderId && moved(t.path))) return
   set({
     ...state,
     editorTabs: state.editorTabs.map((t) =>
-      t.workspaceId === workspaceId && moved(t.path) ? { ...t, path: to + t.path.slice(from.length) } : t
+      t.folderId === folderId && moved(t.path) ? { ...t, path: to + t.path.slice(from.length) } : t
     )
   })
 }
@@ -724,106 +452,44 @@ export function moveEditorTabs(workspaceId: string, from: string, to: string): v
  * Puts a tab in front of the tabs it lives among. `workspaceId` is the tab's own workspace (null
  * for the "New thread" tab, which has none); among the window's tabs that also makes it the active one.
  */
-export function selectTab(workspaceId: string | null, tabId: string): void {
-  const next = withTabFocus(state, workspaceId, tabId)
+export function selectTab(folderId: string | null, tabId: string): void {
+  const next = withTabFocus(state, folderId, tabId)
+  const own = WINDOW_ID ?? WINDOW_TABS
   if (
-    next.activeWorkspaceId === state.activeWorkspaceId &&
-    next.activeSessionByWorkspace[WINDOW_TABS] === state.activeSessionByWorkspace[WINDOW_TABS] &&
-    (!workspaceId || state.activeSessionByWorkspace[workspaceId] === tabId)
+    next.frontTabByKey[own] === state.frontTabByKey[own] &&
+    (!folderId || state.frontTabByKey[folderId] === tabId)
   ) {
     return
   }
   set(next)
 }
 
-/** Puts `workspaceId` in front of a window that shows workspaces rather than one set of tabs. */
-export function setActiveWorkspace(workspaceId: string): void {
-  set({ ...state, activeWorkspaceId: workspaceId })
-}
-
 /** `tabId` in front of `workspaceId`'s tabs, wherever they live; a chat's tab is shown first (app/thread-navigation). */
-export function focusTab(workspaceId: string, tabId: string): void {
+export function focusTab(folderId: string, tabId: string): void {
   // A chat or terminal picked anywhere (sidebar, inbox, a card) must not stay hidden behind the Workflows page.
   openWorkflows(null)
-  const focused = withTabFocus(state, workspaceId, tabId)
-  if (isFloating(workspaceId)) return set({ ...focused, floating: { ...state.floating, open: true } })
+  const focused = withTabFocus(state, folderId, tabId)
+  if (isFloating(folderId)) return set({ ...focused, floating: { ...state.floating, open: true } })
   set(focused)
-  // Its tabs are in a window of its own, which comes forward.
-  if (state.poppedOut.includes(workspaceId)) focusPoppedOut?.(workspaceId)
 }
 
-/** The panel id (components/tab-layout/workspace-panels.tsx) of what a right sidebar tab showed. */
-function panelOf(tab: RightSidebarTab): string {
-  return tab.startsWith('plugin:') ? `plugin:${tab}` : `panel:${tab}`
-}
-
-/**
- * The right sidebar is each split pane's own (stores/pane-sidebar-store, docs/specs/pane-sidebars.md),
- * so this shows (with `tab`) or hides the focused pane's.
- */
-export function setRightSidebar(change: Partial<StoreState['rightSidebar']>): void {
+/** The right sidebar's last state (app/right-sidebar shows or hides the focused pane's own). */
+export function setRightSidebarState(change: Partial<StoreState['rightSidebar']>): void {
   set({ ...state, rightSidebar: { ...state.rightSidebar, ...change } })
-  const key = focusedPaneSidebarKey()
-  if (change.open === false) hidePaneSidebar(key)
-  else showPaneSidebar(key, change.tab ? panelOf(change.tab) : undefined)
-}
-
-/** The sidebar of the pane being worked in, in this window's tabs: the main window's, or a pop-out's. */
-export function focusedPaneSidebarKey(): string {
-  const scope = WINDOW_WORKSPACE_ID ? tabScope(WINDOW_WORKSPACE_ID) : WINDOW_TABS
-  return paneSidebarKey(scope, layoutFor(scope).focusedGroupId)
-}
-
-/** Where the "New thread" tab's chat starts: the workspace it was opened from, else the main checkout of the project picked there. */
-function startTabWorkspaceId(s: StoreState, startProject: string | null, live: (id: string | null) => id is string): string | null {
-  if (live(s.startTab.workspaceId)) return s.startTab.workspaceId
-  const folder = allWorkspaces(s).find((w) => w.isPrimary && `${w.hostId}:${w.projectId}` === startProject)?.id ?? null
-  return live(folder) ? folder : null
-}
-
-function liveInWindow(s: StoreState): (id: string | null) => id is string {
-  return (id): id is string => id !== null && inWindowTabs(id, s) && allWorkspaces(s).some((w) => w.id === id)
 }
 
 /**
- * The workspace the right sidebar shows: the one in front. With the "New thread" tab in front, the
- * one its chat starts in (startTabWorkspaceId), else none, for a quick thread has no project yet.
- * With no tab in front at all, the one last in front, so closing the last tab does not take it away.
+ * The workspace a pane's sidebar shows outside the project panes: a pop-out window's (the old way, until
+ * plan leaf W5) or the floating panel's tabs are one workspace's. A project pane's sidebar shows its tools'
+ * folder (components/tab-layout/PaneContext).
  */
-export function sidebarWorkspaceId(s: StoreState = state, startProject: string | null = getSidebarState().startProject): string | null {
-  const live = liveInWindow(s)
-  if (live(s.activeWorkspaceId)) return s.activeWorkspaceId
-  if (s.startTab.open && s.activeSessionByWorkspace[WINDOW_TABS] === START_TAB) return startTabWorkspaceId(s, startProject, live)
-  return live(lastActiveWorkspaceId) ? lastActiveWorkspaceId : null
-}
-
-/**
- * The workspace one pane's sidebar shows. A pop-out window's or the floating panel's tabs are one
- * workspace's. Among the window's, the workspace of the pane's front tab (`front`: its workspace,
- * 'start' for the "New thread" tab, null for no tab); with none in front, sidebarWorkspaceId's.
- */
-export function paneSidebarWorkspaceId(
-  scope: string,
-  front: string | 'start' | null,
-  s: StoreState = state,
-  startProject: string | null = getSidebarState().startProject
-): string | null {
-  if (scope !== WINDOW_TABS) return allWorkspaces(s).some((w) => w.id === scope) ? scope : null
-  const live = liveInWindow(s)
-  if (front === 'start') return startTabWorkspaceId(s, startProject, live)
-  if (front !== null) return live(front) ? front : null
-  return sidebarWorkspaceId(s, startProject)
+export function paneSidebarFolderId(scope: string, s: StoreState = state): string | null {
+  return allFolders(s).some((w) => w.id === scope) ? scope : null
 }
 
 /** paneSidebarWorkspaceId as a hook: a string, so the pane redraws only when it changes. */
-export function usePaneSidebarWorkspaceId(scope: string, front: string | 'start' | null): string | null {
-  const startProject = useSidebarStore((s) => (front === 'start' || front === null ? s.startProject : null))
-  return useStore((s) => paneSidebarWorkspaceId(scope, front, s, startProject))
-}
-
-/** The focused pane's sidebar on `tab`, or closed when it already shows that (or, without `tab`, anything). */
-export function toggleActivePaneSidebar(tab?: RightSidebarTab): void {
-  togglePaneSidebar(focusedPaneSidebarKey(), tab ? panelOf(tab) : undefined)
+export function usePaneSidebarFolderId(scope: string): string | null {
+  return useStore((s) => paneSidebarFolderId(scope, s))
 }
 
 /** A chat's latest turn ended, or asked for approval, while the person was not looking. */
@@ -833,17 +499,17 @@ export function markUnread(sessionId: string): void {
 
 /** A chat moved from workspace `from` to `to`: when it was `from`'s front tab, the front goes with it. */
 export function followMovedChat(sessionId: string, from: string, to: string): void {
-  if (state.activeSessionByWorkspace[from] !== sessionId) return
-  const { [from]: _, ...activeSessionByWorkspace } = state.activeSessionByWorkspace
-  activeSessionByWorkspace[to] = sessionId
-  set({ ...state, activeSessionByWorkspace, activeWorkspaceId: state.activeWorkspaceId === from ? to : state.activeWorkspaceId })
+  if (state.frontTabByKey[from] !== sessionId) return
+  const { [from]: _, ...frontTabByKey } = state.frontTabByKey
+  frontTabByKey[to] = sessionId
+  set({ ...state, frontTabByKey })
 }
 
 /** The tab `workspaceId` remembers in front, or none. */
-export function setFrontTab(workspaceId: string, tabId: string | null): void {
-  const { [workspaceId]: _, ...rest } = state.activeSessionByWorkspace
-  const activeSessionByWorkspace = tabId === null ? rest : { ...state.activeSessionByWorkspace, [workspaceId]: tabId }
-  set({ ...state, activeSessionByWorkspace })
+export function setFrontTab(folderId: string, tabId: string | null): void {
+  const { [folderId]: _, ...rest } = state.frontTabByKey
+  const frontTabByKey = tabId === null ? rest : { ...state.frontTabByKey, [folderId]: tabId }
+  set({ ...state, frontTabByKey })
 }
 
 export function markSeen(sessionId: string): void {

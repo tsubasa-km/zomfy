@@ -18,13 +18,13 @@ export interface RunningSplit {
   /** Set while parts are being merged into parentPath. */
   merging?: boolean
   /** Worktrees made so far, which keep the parts' work. */
-  worktrees: { workspaceId: string; name: string; branch: string | null; path: string; finished?: boolean }[]
+  worktrees: { folderId: string; name: string; branch: string | null; path: string; finished?: boolean }[]
 }
 
 /** A part's worktree the split kept (unfinished, conflicting, failed, stopped) for its chat to bring in. */
 export interface KeptPart {
   sessionId: string
-  workspaceId: string
+  folderId: string
 }
 
 interface Saved {
@@ -48,13 +48,13 @@ export class SplitStore {
     try {
       const parsed = JSON.parse(await readFile(this.path, 'utf8')) as Partial<Saved>
       const interrupted = parsed.running ?? []
-      const orphaned = interrupted.flatMap((s) => s.worktrees.map((w) => ({ sessionId: s.sessionId, workspaceId: w.workspaceId })))
+      const orphaned = interrupted.flatMap((s) => s.worktrees.map((w) => ({ sessionId: s.sessionId, folderId: w.folderId })))
       // Merged with anything recorded since this daemon started, never replacing it.
       const kept = [...(parsed.kept ?? []), ...orphaned, ...this.state.kept]
       this.state = {
         running: this.state.running,
         // One entry per worktree: a crash between recording it as kept and ending the split lists it twice.
-        kept: kept.filter((k, i) => kept.findIndex((o) => o.workspaceId === k.workspaceId) === i),
+        kept: kept.filter((k, i) => kept.findIndex((o) => o.folderId === k.folderId) === i),
         helpers: [...new Set([...(parsed.helpers ?? []), ...this.state.helpers])],
       }
       await this.flush()
@@ -92,24 +92,24 @@ export class SplitStore {
     return this.state.kept.filter((k) => k.sessionId === sessionId)
   }
 
-  isKept(workspaceId: string): boolean {
-    return this.state.kept.some((k) => k.workspaceId === workspaceId)
+  isKept(folderId: string): boolean {
+    return this.state.kept.some((k) => k.folderId === folderId)
   }
 
   async keep(parts: KeptPart[]): Promise<void> {
     if (parts.length === 0) return
-    this.state.kept = [...this.state.kept.filter((k) => !parts.some((p) => p.workspaceId === k.workspaceId)), ...parts]
+    this.state.kept = [...this.state.kept.filter((k) => !parts.some((p) => p.folderId === k.folderId)), ...parts]
     await this.flush()
   }
 
-  async unkeep(workspaceId: string): Promise<void> {
-    this.state.kept = this.state.kept.filter((k) => k.workspaceId !== workspaceId)
+  async unkeep(folderId: string): Promise<void> {
+    this.state.kept = this.state.kept.filter((k) => k.folderId !== folderId)
     await this.flush()
   }
 
   /** A part's worktree is gone (merged, or empty): a restart note no longer lists it as kept. */
-  async forgetWorktree(workspaceId: string): Promise<void> {
-    for (const split of this.state.running) split.worktrees = split.worktrees.filter((w) => w.workspaceId !== workspaceId)
+  async forgetWorktree(folderId: string): Promise<void> {
+    for (const split of this.state.running) split.worktrees = split.worktrees.filter((w) => w.folderId !== folderId)
     await this.flush()
   }
 

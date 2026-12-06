@@ -7,7 +7,7 @@ export interface SearchOptions {
   wholeWord: boolean
 }
 
-/** The daemon's replace pattern (workspace-replace.ts searchPattern), for highlighting and previews. */
+/** The daemon's replace pattern (folder-replace.ts searchPattern), for highlighting and previews. */
 export function searchPattern(options: SearchOptions): RegExp | null {
   if (!options.query) return null
   const source = options.regex ? options.query : options.query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

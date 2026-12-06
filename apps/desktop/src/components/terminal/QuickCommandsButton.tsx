@@ -14,7 +14,7 @@ import {
   useQuickCommands
 } from '@/lib/quick-commands'
 import { cn } from '@/lib/utils'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
@@ -23,18 +23,18 @@ import { t } from '@/i18n/i18n'
 const SEARCH_THRESHOLD = 6
 const RECENT_KEY = 'zomfy.quick-command-recent'
 
-function readRecent(workspaceId: string): string | null {
+function readRecent(folderId: string): string | null {
   try {
-    return (JSON.parse(localStorage.getItem(RECENT_KEY) ?? '{}') as Record<string, string>)[workspaceId] ?? null
+    return (JSON.parse(localStorage.getItem(RECENT_KEY) ?? '{}') as Record<string, string>)[folderId] ?? null
   } catch {
     return null
   }
 }
 
-function writeRecent(workspaceId: string, id: string): void {
+function writeRecent(folderId: string, id: string): void {
   try {
     const all = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '{}') as Record<string, string>
-    localStorage.setItem(RECENT_KEY, JSON.stringify({ ...all, [workspaceId]: id }))
+    localStorage.setItem(RECENT_KEY, JSON.stringify({ ...all, [folderId]: id }))
   } catch {
     // Remembering the last command is a convenience only.
   }
@@ -57,19 +57,19 @@ export function QuickCommandIcon({ command, size = 12 }: { command: QuickCommand
 }
 
 /** Runs saved commands in new tabs of this workspace; shown in the tab strip next to "+". */
-export function QuickCommandsButton({ workspaceId }: { workspaceId: string }) {
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
+export function QuickCommandsButton({ folderId: folderId }: { folderId: string }) {
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const { project, global } = commandsForProject(useQuickCommands(hostId), projectId)
   const all = [...project, ...global]
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [recentId, setRecentId] = useState(() => readRecent(workspaceId))
+  const [recentId, setRecentId] = useState(() => readRecent(folderId))
   const mostRecent = all.find((c) => c.id === recentId) ?? all[0] ?? null
 
   const add = () =>
     requestQuickCommandEditor({
-      workspaceId,
+      folderId: folderId,
       hostId,
       mode: 'add',
       command: newQuickCommand(projectId ? { type: 'project', projectId } : { type: 'global' })
@@ -77,8 +77,8 @@ export function QuickCommandsButton({ workspaceId }: { workspaceId: string }) {
   const run = (command: QuickCommand) => {
     setOpen(false)
     setRecentId(command.id)
-    writeRecent(workspaceId, command.id)
-    runQuickCommandInNewTab(workspaceId, command)
+    writeRecent(folderId, command.id)
+    runQuickCommandInNewTab(folderId, command)
   }
 
   if (all.length === 0) {
@@ -93,11 +93,11 @@ export function QuickCommandsButton({ workspaceId }: { workspaceId: string }) {
             aria-label={t('Add quick command')}
           >
             <Play className="size-3.5" />
-            <span className="text-[12px] font-medium">{t('Command')}</span>
+            <span data-quick-commands-label className="text-[12px] font-medium">{t('Command')}</span>
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          {projectId ? t('Save a quick command for this project') : t('Save a quick command for this workspace')}
+          {projectId ? t('Save a quick command for this project') : t('Save a quick command for this folder')}
         </TooltipContent>
       </Tooltip>
     )
@@ -140,7 +140,7 @@ export function QuickCommandsButton({ workspaceId }: { workspaceId: string }) {
             e.preventDefault()
             e.stopPropagation()
             setOpen(false)
-            requestQuickCommandEditor({ workspaceId, hostId, mode: 'edit', command })
+            requestQuickCommandEditor({ folderId: folderId, hostId, mode: 'edit', command })
           }}
           className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label={t('Edit {label}', { label: command.label })}

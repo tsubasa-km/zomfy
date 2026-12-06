@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
-import { allWorkspaces, getState, markSeen, useStore } from '@/session-store'
-import { selectSession, selectWorkspace } from '@/app/thread-navigation'
-import { getThreads, getTranscript, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
+import { allFolders, markSeen, useStore } from '@/session-store'
+import { selectSession, selectFolder } from '@/app/thread-navigation'
+import { getThreads, getTranscript, placeOfThread, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
 import { openManager } from '@/manager/open-manager'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -21,6 +21,7 @@ import { BotAvatar } from '@/components/bots/BotAvatar'
 import { AccessRequestRow } from '@/components/bots/AccessRequestRow'
 import { BotNoticeRow } from '@/components/bots/BotNoticeRow'
 import { t } from '@/i18n/i18n'
+import { frontTab } from '@/lib/front-tab'
 
 // One place for everything waiting on the person across hosts (the sidebar's "Waiting for you" and
 // the dashboard's Needs You / Done lanes, plus the person's own todos). Anchored above the status
@@ -54,10 +55,11 @@ function InboxSurface() {
   const finished = entries.filter((e) => e.kind === 'finished')
   const openTodos = todos.filter((t) => !t.done)
   const where = (session: ThreadRecord) => {
-    const workspace = allWorkspaces({ hosts }).find((w) => w.id === session.workspaceId)
-    return `${hosts[session.hostId]?.label ?? session.hostId} · ${workspace ? (workspace.displayName ?? workspace.name) : ''}`
+    const { hostId, folderId } = placeOfThread(session)
+    const folder = allFolders({ hosts }).find((w) => w.id === folderId)
+    return `${hosts[hostId]?.label ?? hostId} · ${folder ? (folder.displayName ?? folder.name) : ''}`
   }
-  const offline = (session: ThreadRecord) => hosts[session.hostId]?.connection.kind !== 'connected'
+  const offline = (session: ThreadRecord) => hosts[placeOfThread(session).hostId]?.connection.kind !== 'connected'
 
   return (
     <div
@@ -273,16 +275,16 @@ function ApprovalBody({ approval, sessionId }: { approval: Approval; sessionId: 
 
 /** The active tab (or workspace) as a link target for a new todo. */
 function currentLink(): { link: TodoLink; label: string } | null {
-  const state = getState()
   const threads = getThreads()
-  const workspaceId = state.activeWorkspaceId
-  const workspace = workspaceId ? allWorkspaces().find((w) => w.id === workspaceId) : undefined
-  if (!workspace) return null
-  const tab = state.activeSessionByWorkspace[workspace.id]
+  const front = frontTab()
+  const folderId = front.folderId
+  const folder = folderId ? allFolders().find((w) => w.id === folderId) : undefined
+  if (!folder) return null
+  const tab = front.tabId
   const session = threads.find((s) => s.id === tab)
   return {
-    link: { hostId: workspace.hostId, workspaceId: workspace.id, ...(session ? { sessionId: session.id } : {}) },
-    label: session ? session.title : (workspace.displayName ?? workspace.name)
+    link: { hostId: folder.hostId, folderId: folder.id, ...(session ? { sessionId: session.id } : {}) },
+    label: session ? session.title : (folder.displayName ?? folder.name)
   }
 }
 
@@ -353,8 +355,8 @@ function TodoSection({ todos }: { todos: TodoItem[] }) {
 
 function TodoRow({ todo }: { todo: TodoItem }) {
   const session = useThreads((threads) => (todo.link?.sessionId ? threads.find((x) => x.id === todo.link?.sessionId) : undefined))
-  const workspace = todo.link?.workspaceId ? allWorkspaces().find((w) => w.id === todo.link?.workspaceId) : undefined
-  const linkLabel = session?.title ?? (workspace ? (workspace.displayName ?? workspace.name) : null)
+  const folder = todo.link?.folderId ? allFolders().find((w) => w.id === todo.link?.folderId) : undefined
+  const linkLabel = session?.title ?? (folder ? (folder.displayName ?? folder.name) : null)
   return (
     <div data-todo={todo.id} className="group flex items-start gap-2 rounded-md px-1 py-1 hover:bg-accent/40">
       <Checkbox className="mt-0.5" checked={todo.done} onCheckedChange={(v) => setTodoDone(todo.id, v === true)} aria-label={t('Done')} />
@@ -370,7 +372,7 @@ function TodoRow({ todo }: { todo: TodoItem }) {
                 onClick={() => {
                   setInboxOpen(false)
                   if (session) selectSession(session.id)
-                  else if (workspace) selectWorkspace(workspace.id)
+                  else if (folder) selectFolder(folder.id)
                 }}
               >
                 <Link2 className="size-3 shrink-0" />

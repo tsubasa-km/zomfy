@@ -9,7 +9,7 @@ const POLL_MS = 3000
  * whenever the window regains focus.
  */
 export function useGitStatus(
-  workspaceId: string | null,
+  folderId: string | null,
   repo = ''
 ): {
   status: GitStatusResult | null
@@ -18,11 +18,11 @@ export function useGitStatus(
   const [status, setStatus] = useState<GitStatusResult | null>(null)
 
   const refresh = useCallback(() => {
-    if (!workspaceId) return
-    void harnessRequest(HARNESS_METHODS.gitStatus, { workspaceId, repo })
+    if (!folderId) return
+    void harnessRequest(HARNESS_METHODS.gitStatus, { folderId, repo })
       .then(setStatus)
       .catch(() => setStatus(null))
-  }, [workspaceId, repo])
+  }, [folderId, repo])
 
   useEffect(() => {
     setStatus(null)
@@ -39,12 +39,12 @@ export function useGitStatus(
 }
 
 /** The workspace's repository and those in folders below it; null until read. Read again on focus. */
-export function useGitRepositories(workspaceId: string): GitRepository[] | null {
+export function useGitRepositories(folderId: string): GitRepository[] | null {
   const [repositories, setRepositories] = useState<GitRepository[] | null>(null)
   useEffect(() => {
     let live = true
     const read = () =>
-      void harnessRequest(HARNESS_METHODS.gitRepositories, { workspaceId })
+      void harnessRequest(HARNESS_METHODS.gitRepositories, { folderId })
         .then((r) => live && setRepositories(r.repositories))
         .catch(() => live && setRepositories([]))
     read()
@@ -53,7 +53,7 @@ export function useGitRepositories(workspaceId: string): GitRepository[] | null 
       live = false
       window.removeEventListener('focus', read)
     }
-  }, [workspaceId])
+  }, [folderId])
   return repositories
 }
 

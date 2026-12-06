@@ -5,9 +5,10 @@
 import { HARNESS_METHODS, type ChatAgentId, type HarnessRequests } from '@zomfy/protocol'
 import { cancelSession, harnessRequest } from '@/daemon-connection'
 import { settlePermission } from '@/daemon/window-requests'
-import { findWorkspace, showNewChat } from '@/session-store'
+import { findFolder, showNewChat } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSetting } from '@/stores/settings-store'
+import { showChat } from '@/features/layout'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { addThread, getThread, getThreads, getTranscript, updateTranscript } from '../model'
 
@@ -43,15 +44,15 @@ export function cancelTurn(sessionId: string): void {
  * Claude chat starts in when the person picked one for it; otherwise their default.
  */
 export async function createSession(
-  workspaceId: string,
+  folderId: string,
   agent?: ChatAgentId,
   /** `parentId`: the chat that started this one, which the sidebar folds it under. */
   /** `connectors`: MCP servers for this chat alone (docs/specs/relay-settings.md); Claude only. */
-  extra: Omit<HarnessRequests[typeof HARNESS_METHODS.sessionCreate]['params'], 'workspaceId' | 'agent'> & { hostId?: string; focus?: boolean } = {}
+  extra: Omit<HarnessRequests[typeof HARNESS_METHODS.sessionCreate]['params'], 'folderId' | 'agent'> & { hostId?: string; focus?: boolean } = {}
 ): Promise<string> {
-  const hostId = extra.hostId ?? findWorkspace(workspaceId)?.hostId ?? LOCAL_HOST
+  const hostId = extra.hostId ?? findFolder(folderId)?.hostId ?? LOCAL_HOST
   const params = {
-    workspaceId,
+    folderId: folderId,
     ...(extra.connectors?.length && (!agent || agent === 'claude') ? { connectors: extra.connectors } : {}),
     ...(agent && agent !== 'claude' ? { agent } : {}),
     ...(extra.role ? { role: extra.role } : {}),
@@ -61,9 +62,11 @@ export async function createSession(
     permissionMode: extra.permissionMode ?? getSetting('defaultPermissionMode')
   }
   const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId)
-  const record = { ...info, hostId, workspaceId }
+  const record = { ...info, hostId, folderId }
   addThread(record, true)
-  showNewChat(record, extra.focus ?? true)
+  // A thread started in front gets its tab; a side chat has none.
+  if ((extra.focus ?? true) && !record.sideOf) showChat(info.id)
+  showNewChat(record, folderId, extra.focus ?? true)
   return info.id
 }
 

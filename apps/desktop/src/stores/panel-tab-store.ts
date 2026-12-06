@@ -3,7 +3,7 @@ import { createExternalStore } from './external-store'
 /** A workspace panel (explorer, source control, a plugin's…) opened as a tab; like browser tabs, it lives in this window. */
 export interface PanelTab {
   id: string
-  workspaceId: string
+  folderId: string
   createdAt: number
   /** The panel it shows (components/tab-layout/workspace-panels.tsx). */
   panel: string
@@ -34,15 +34,15 @@ export function getPanelTabs(): PanelTab[] {
   return store.get()
 }
 
-export function addPanelTab(workspaceId: string, panel: string): PanelTab {
-  const tab: PanelTab = { id: `paneltab:${crypto.randomUUID()}`, workspaceId, createdAt: Date.now(), panel }
+export function addPanelTab(folderId: string, panel: string): PanelTab {
+  const tab: PanelTab = { id: `paneltab:${crypto.randomUUID()}`, folderId: folderId, createdAt: Date.now(), panel }
   store.update((tabs) => [...tabs, tab])
   return tab
 }
 
 /** The workspace's tab already showing `panel`, if one is open. */
-export function panelTabOf(workspaceId: string, panel: string): PanelTab | undefined {
-  return store.get().find((t) => t.workspaceId === workspaceId && t.panel === panel)
+export function panelTabOf(folderId: string, panel: string): PanelTab | undefined {
+  return store.get().find((t) => t.folderId === folderId && t.panel === panel)
 }
 
 export function removePanelTabs(ids: string[]): void {

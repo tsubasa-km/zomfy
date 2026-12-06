@@ -3,7 +3,7 @@ import { GitMerge } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { upsertWorkflowRun, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { Button } from '@/components/ui/button'
 import { t } from '@/i18n/i18n'
@@ -12,9 +12,9 @@ import { t } from '@/i18n/i18n'
 export function WorkflowRunMerge({ run }: { run: HostedWorkflowRun }) {
   const [busy, setBusy] = useState(false)
   const branches = useStore((s) => {
-    const workspaces = allWorkspaces(s)
-    const from = workspaces.find((w) => w.id === run.workspaceId)
-    const into = workspaces.find((w) => w.hostId === run.hostId && w.projectId === run.projectId && w.isPrimary)
+    const folders = allFolders(s)
+    const from = folders.find((w) => w.id === run.folderId)
+    const into = folders.find((w) => w.hostId === run.hostId && w.projectId === run.projectId && w.isPrimary)
     return from && into && from.id !== into.id && from.branch && into.branch ? `${from.branch}\n${into.branch}` : null
   })
   if (run.status !== 'done') return null

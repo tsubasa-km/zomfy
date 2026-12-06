@@ -1,0 +1,40 @@
+import { allFolders } from '@/session-store'
+import { selectSession, selectFolder } from '@/app/thread-navigation'
+import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
+import { PaneArea } from '@/components/PaneArea'
+import { WINDOW_TABS } from '@/lib/window-role'
+import { t } from '@/i18n/i18n'
+
+// The main area: one set of tabs for the whole window, as an editor's. A tab is a chat, a terminal,
+// a file, a page or a panel of any workspace, and tabs split side by side whatever project they
+// belong to. There is no header above them: each split pane has a sidebar on its right showing the
+// files, changes and checks of the workspace its tab works in (docs/specs/pane-sidebars.md), and the
+// status bar names the workspace in front.
+
+const EMPTY_HINT = t('No tabs yet. Start one here, or find more under + in the tab bar.')
+
+/** The workspace a sidebar drag opens: a chat's or workspace's own, or a project's main checkout. */
+function draggedFolder(item: DragItem): string | null {
+  if (item.kind === 'workspace') return item.id
+  return allFolders().find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)?.id ?? null
+}
+
+export function MainArea() {
+  // A chat or workspace dropped here from the sidebar opens, as a click on it does.
+  const dropRef = sidebarDrag.useDropTarget({
+    accepts: (item) => draggedFolder(item) !== null,
+    over: () => undefined,
+    leave: () => undefined,
+    drop: (item) => {
+      const folderId = draggedFolder(item)
+      if (item.sessionId) selectSession(item.sessionId)
+      else if (folderId) selectFolder(folderId)
+    }
+  })
+
+  return (
+    <div ref={dropRef} className="relative flex min-w-0 flex-1" data-main-area>
+      <PaneArea layoutKey={WINDOW_TABS} emptyHint={EMPTY_HINT} />
+    </div>
+  )
+}

@@ -8,8 +8,8 @@ const MAX_PATHS = 200
  * Workspace-relative paths for the path text a terminal printed, resolved on this host against
  * the terminal's cwd. A link only shows when a click can open it, as Orca's host existence check.
  */
-export async function resolveTerminalPaths(cwd: string, workspaceRoot: string, paths: string[]): Promise<(string | null)[]> {
-  const root = await realpath(workspaceRoot).catch(() => workspaceRoot)
+export async function resolveTerminalPaths(cwd: string, folderRoot: string, paths: string[]): Promise<(string | null)[]> {
+  const root = await realpath(folderRoot).catch(() => folderRoot)
   return Promise.all(
     paths.slice(0, MAX_PATHS).map(async (text) => {
       const native = toNativePath(text)

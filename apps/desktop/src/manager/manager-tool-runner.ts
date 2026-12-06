@@ -15,23 +15,22 @@ import {
 import { sendPrompt } from '@/app/thread-actions'
 import {
   allProjects,
-  allWorkspaces,
-  floatingWorkspaceId,
+  allFolders,
   getState
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { getThread, getThreads, getTranscript, workspaceStatus, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
+import { getThread, getThreads, getTranscript, projectOfThread, placeOfThread, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
-import { catalogEntryOf, mainLocationOf } from '@/stores/project-catalog-store'
-import { projectOfSession } from '@/lib/session-project'
+import { mainLocationOf } from '@/stores/project-catalog-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { validateWorkflow } from '@/components/workflows/workflow-model'
 import { copyOfWorkflow, workflowFromSpec } from './workflow-tools'
 import { WITHHELD, isRunStatusFilter, pickRuns, runDetail, runListEntry, runMentionOf, workflowMentionOf } from './workflow-run-views'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
+import { hostConnected, listHosts, listProjects, listSessions, pendingApprovalsOf, sessionSummary, statusOf } from './session-listing'
 
 // Runs the manager agent's tool calls in this window, which is linked to every host. Status is
 // the hosts' (broadcast into the session store); this file only reads it and presents it, and a
@@ -49,13 +48,11 @@ export async function runManagerTool(params: ManagerCallParams): Promise<Manager
 }
 
 function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<unknown> | unknown {
-  // An older daemon (another host not yet upgraded) still names the ask tool ask_lead.
-  if ((tool as string) === 'ask_lead') return askRequester(callerSessionId, reqString(args, 'question'))
   switch (tool) {
     case 'list_hosts':
       return listHosts()
-    case 'list_workspaces':
-      return listWorkspaces(optString(args, 'hostId'))
+    case 'list_projects':
+      return listProjects(optString(args, 'hostId'))
     case 'list_sessions':
       return listSessions(args, callerSessionId)
     case 'read_session':
@@ -63,9 +60,9 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
     case 'send_prompt':
       return promptSession(reqString(args, 'sessionId'), reqString(args, 'text'), callerSessionId)
     case 'create_session':
-      return startSession(reqString(args, 'workspaceId'), optString(args, 'agent'), optString(args, 'prompt'), callerSessionId)
-    case 'create_workspace':
-      return startWorkspace(args, callerSessionId)
+      return startSession(reqString(args, 'folderId'), optString(args, 'agent'), optString(args, 'prompt'), callerSessionId)
+    case 'create_worktree':
+      return startWorktree(args, callerSessionId)
     case 'move_chat':
       return moveChat(args, callerSessionId)
     case 'relocate_project':
@@ -77,7 +74,7 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
     case 'answer_approval':
       return answerApproval(reqString(args, 'requestId'), reqString(args, 'optionId'))
     case 'forward_to_person':
-      return forward(reqString(args, 'text'), optString(args, 'sessionId'), optString(args, 'workspaceId'), callerSessionId)
+      return forward(reqString(args, 'text'), optString(args, 'sessionId'), optString(args, 'folderId'), callerSessionId)
     case 'list_todos':
       return getInbox().todos.filter((t) => args.includeDone === true || !t.done)
     case 'ask_requester':
@@ -106,9 +103,9 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
 /** The caller's project as workflows know it: the main member when the project spans hosts. */
 function workflowProject(callerSessionId: string): { hostId: HostId; projectId: string } {
   const session = requireSession(callerSessionId)
-  const project = projectOfSession(session)
+  const project = projectOfThread(session)
   if (!project) throw new ToolError('This chat is not in a project, so it has no workflows.')
-  return mainLocationOf({ hostId: project.hostId, projectId: project.id })
+  return mainLocationOf(project)
 }
 
 /** The chat that started the caller's run answers first; what is the person's call goes to them through that run. */
@@ -121,12 +118,12 @@ async function askRequester(callerSessionId: string, question: string): Promise<
     const reply = await harnessRequest(
       HARNESS_METHODS.sessionConsultLead,
       { leadSessionId: requester.id, from: `"${session.title}" (session ${session.id})`, question },
-      requester.hostId
+      placeOfThread(requester).hostId
     )
     if ('answer' in reply) return { answeredBy: 'starting chat', answer: reply.answer }
     forPerson = reply.escalate
   }
-  const person = await harnessRequest(HARNESS_METHODS.workflowRunAskPerson, { sessionId: session.id, question: forPerson }, session.hostId)
+  const person = await harnessRequest(HARNESS_METHODS.workflowRunAskPerson, { sessionId: session.id, question: forPerson }, placeOfThread(session).hostId)
   if (person.answer !== null) return { answeredBy: 'person', answer: person.answer }
   return {
     answeredBy: null,
@@ -137,18 +134,18 @@ async function askRequester(callerSessionId: string, question: string): Promise<
 
 /** The Claude chat that started the workflow run `session` is a step of, if it was started from one. */
 async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> {
-  const project = projectOfSession(session)
+  const project = projectOfThread(session)
   if (!project) return null
-  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.id }, session.hostId).catch(() => [])
+  const runs = await harnessRequest(HARNESS_METHODS.workflowRunsList, { projectId: project.projectId }, project.hostId).catch(() => [])
   const run = runs.find((r) => (r.status === 'running' || r.status === 'waiting') && r.steps.some((s) => s.sessionIds.includes(session.id)))
   const origin = run?.originSessionId ? getThread(run.originSessionId) : undefined
-  return origin && origin.id !== session.id && (origin.agent ?? 'claude') === 'claude' && !origin.localOnly ? origin : null
+  return origin && origin.id !== session.id && origin.agent === 'claude' && !origin.localOnly ? origin : null
 }
 
 /** A project by id, on whichever host has it. */
 function projectById(projectId: string): { hostId: HostId; projectId: string; name: string } {
   const project = allProjects().find((p) => p.id === projectId)
-  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   return { hostId: project.hostId, projectId: project.id, name: projectLabel(project) }
 }
 
@@ -237,11 +234,11 @@ async function runWorkflow(callerSessionId: string, workflowId: string, task: st
   const run = await harnessRequest(
     HARNESS_METHODS.workflowRunStart,
     // The card goes in the caller's chat when that chat lives on the run's host.
-    { projectId, workflowId, task, ...(caller.hostId === hostId ? { originSessionId: caller.id } : {}) },
+    { projectId, workflowId, task, ...(placeOfThread(caller).hostId === hostId ? { originSessionId: caller.id } : {}) },
     hostId
   )
   upsertWorkflowRun(hostId, run)
-  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, workspace: run.workspaceId }
+  return { runId: run.id, mention: runMentionOf(run), workflow: run.workflow.name, status: run.status, folderId: run.folderId }
 }
 
 /** A run of the caller's project, fresh from its host. */
@@ -254,8 +251,8 @@ async function projectRun(callerSessionId: string, runId: string) {
 
 async function getWorkflowRun(callerSessionId: string, runId: string, full: boolean): Promise<unknown> {
   const { run } = await projectRun(callerSessionId, runId)
-  const workspacePath = allWorkspaces().find((w) => w.id === run.workspaceId)?.path ?? null
-  return runDetail(run, { full, workspacePath })
+  const folderPath = allFolders().find((w) => w.id === run.folderId)?.path ?? null
+  return runDetail(run, { full, folderPath: folderPath })
 }
 
 async function listWorkflowRuns(callerSessionId: string, args: Record<string, unknown>): Promise<unknown> {
@@ -289,92 +286,6 @@ async function actOnRun(callerSessionId: string, runId: string, action: 'answer'
 
 // ── Reads ────────────────────────────────────────────────────────────────
 
-function hostConnected(hostId: HostId): boolean {
-  return getState().hosts[hostId]?.connection.kind === 'connected'
-}
-
-function statusOf(session: ThreadRecord): ManagedSessionStatus {
-  return hostConnected(session.hostId) ? session.status : 'unverifiable'
-}
-
-function listHosts(): unknown {
-  return Object.values(getState().hosts).map((h) => ({
-    hostId: h.id,
-    label: h.label,
-    connection: h.connection.kind,
-    ...(h.connection.kind === 'offline'
-      ? { reason: h.connection.reason, daemon: h.connection.daemon ?? 'unverifiable' }
-      : {})
-  }))
-}
-
-function listWorkspaces(hostId?: string): unknown {
-  const threads = getThreads()
-  const workspaces = allWorkspaces().filter((w) => !hostId || w.hostId === hostId)
-  const floating = floatingWorkspaceId()
-  const describe = (w: (typeof workspaces)[number]) => {
-    const sessions = threads.filter((s) => s.workspaceId === w.id)
-    return {
-      workspaceId: w.id,
-      name: w.displayName ?? w.name,
-      path: w.path,
-      branch: w.branch,
-      isPrimary: w.isPrimary,
-      // A thread's folder of repositories: each one's place, and whether it is a worktree, checkout or read-only link.
-      ...(w.layout ? { layout: { root: w.layout.root, repos: w.layout.repos.map((r) => ({ repo: r.path, folder: r.folder, mode: r.mode, branch: r.branch })) } } : {}),
-      sessions: sessions.length,
-      status: hostConnected(w.hostId) ? workspaceStatus(sessions) : 'unverifiable'
-    }
-  }
-  return {
-    projects: allProjects()
-      .filter((p) => !hostId || p.hostId === hostId)
-      .map((p) => ({
-        projectId: p.id,
-        hostId: p.hostId,
-        name: projectLabel(p),
-        kind: p.kind,
-        path: p.path,
-        ...(p.repos?.length ? { repos: ['.', ...p.repos.map((r) => r.path)], startRepo: p.startRepo ?? '.' } : {}),
-        // The same project on other hosts (Add Workspace on Another Host); its workspaces are this project's too.
-        linkedWith: catalogEntryOf({ hostId: p.hostId, projectId: p.id })
-          .locations.filter((m) => m.hostId !== p.hostId || m.projectId !== p.id),
-        workspaces: workspaces.filter((w) => w.projectId === p.id && w.hostId === p.hostId).map(describe)
-      })),
-    floatingWorkspace: workspaces.filter((w) => w.id === floating).map(describe)[0] ?? null
-  }
-}
-
-function sessionSummary(s: ThreadRecord, callerSessionId: string): Record<string, unknown> {
-  const state = getState()
-  const workspace = allWorkspaces().find((w) => w.id === s.workspaceId)
-  const project = allProjects().find((p) => p.id === workspace?.projectId)
-  return {
-    sessionId: s.id,
-    title: s.title,
-    agent: s.agent ?? 'claude',
-    ...(s.role ? { role: s.role } : {}),
-    hostId: s.hostId,
-    workspaceId: s.workspaceId,
-    workspace: workspace ? (workspace.displayName ?? workspace.name) : null,
-    project: project ? projectLabel(project) : null,
-    status: statusOf(s),
-    ...(s.turnStartedAt ? { workingForSeconds: Math.round((Date.now() - s.turnStartedAt) / 1000) } : {}),
-    unseenResult: Boolean(state.unread[s.id]),
-    pendingApprovals: pendingApprovalsOf(getTranscript(s.id)).length,
-    ...(s.id === callerSessionId ? { isYou: true } : {})
-  }
-}
-
-function listSessions(args: Record<string, unknown>, callerSessionId: string): unknown {
-  const hostId = optString(args, 'hostId')
-  const workspaceId = optString(args, 'workspaceId')
-  const status = optString(args, 'status')
-  return getThreads().filter((s) => (!hostId || s.hostId === hostId) && (!workspaceId || s.workspaceId === workspaceId))
-    .filter((s) => !status || statusOf(s) === status)
-    .map((s) => sessionSummary(s, callerSessionId))
-}
-
 function requireSession(sessionId: string): ThreadRecord {
   const session = getThread(sessionId)
   if (!session) throw new ToolError(`Unknown session ${sessionId}; use list_sessions for ids.`)
@@ -382,8 +293,8 @@ function requireSession(sessionId: string): ThreadRecord {
 }
 
 function requireReachable(session: ThreadRecord): void {
-  if (!hostConnected(session.hostId)) {
-    throw new ToolError(`${session.hostId} is out of contact, so this session is unverifiable (it may still be running). Try again later.`)
+  if (!hostConnected(placeOfThread(session).hostId)) {
+    throw new ToolError(`${placeOfThread(session).hostId} is out of contact, so this session is unverifiable (it may still be running). Try again later.`)
   }
 }
 
@@ -416,10 +327,6 @@ function describeItem(item: ThreadItem): unknown[] {
   }
 }
 
-function pendingApprovalsOf(items: ThreadItem[]): Extract<ThreadItem, { kind: 'permission' }>[] {
-  return items.filter((i): i is Extract<ThreadItem, { kind: 'permission' }> => i.kind === 'permission' && !i.chosen)
-}
-
 function listApprovals(sessionId?: string): unknown {
   return getThreads().filter((s) => !sessionId || s.id === sessionId)
     .flatMap((s) =>
@@ -427,7 +334,7 @@ function listApprovals(sessionId?: string): unknown {
         requestId: p.requestId,
         sessionId: s.id,
         session: s.title,
-        hostId: s.hostId,
+        hostId: placeOfThread(s).hostId,
         title: p.title,
         input: p.input === undefined || p.input === null ? null : clip(JSON.stringify(p.input), 800),
         options: p.options.map((o) => ({ optionId: o.optionId, name: o.name, kind: o.kind }))
@@ -451,36 +358,36 @@ async function promptSession(sessionId: string, text: string, callerSessionId: s
   return { sent: true, sessionId, next: 'Call wait_for_session to get the result.' }
 }
 
-async function startSession(workspaceId: string, agent: string | undefined, prompt: string | undefined, parentId: string): Promise<unknown> {
-  const workspace = allWorkspaces().find((w) => w.id === workspaceId)
-  if (!workspace) throw new ToolError(`Unknown workspace ${workspaceId}; use list_workspaces for ids.`)
-  if (!hostConnected(workspace.hostId)) throw new ToolError(`${workspace.hostId} is out of contact; cannot start a session there now.`)
-  return { workspaceId, ...(await startSessionOn(workspace.hostId, workspaceId, agent, prompt, parentId)) }
+async function startSession(folderId: string, agent: string | undefined, prompt: string | undefined, parentId: string): Promise<unknown> {
+  const folder = allFolders().find((w) => w.id === folderId)
+  if (!folder) throw new ToolError(`Unknown folder ${folderId}; use list_projects for ids.`)
+  if (!hostConnected(folder.hostId)) throw new ToolError(`${folder.hostId} is out of contact; cannot start a session there now.`)
+  return { folderId, ...(await startSessionOn(folder.hostId, folderId, agent, prompt, parentId)) }
 }
 
-async function startWorkspace(args: Record<string, unknown>, parentId: string): Promise<unknown> {
+async function startWorktree(args: Record<string, unknown>, parentId: string): Promise<unknown> {
   const projectId = reqString(args, 'projectId')
   const project = allProjects().find((p) => p.id === projectId)
-  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   if (project.kind !== 'git' && !project.repos?.length) {
     throw new ToolError('This is a folder project, which has no worktrees; use create_session in its primary workspace.')
   }
   const baseRef = optString(args, 'baseRef')
   const startIn = optString(args, 'startIn')
   const repos = Array.isArray(args.repos) ? args.repos.filter((r): r is string => typeof r === 'string' && !!r.trim()) : []
-  const workspace = await harnessRequest(
-    HARNESS_METHODS.workspaceCreate,
+  const folder = await harnessRequest(
+    HARNESS_METHODS.folderCreate,
     { projectId, name: reqString(args, 'name'), ...(baseRef ? { baseRef } : {}), ...(startIn ? { startIn } : {}), ...(repos.length ? { repos } : {}) },
     project.hostId
   )
-  const started = await startSessionOn(project.hostId, workspace.id, optString(args, 'agent'), optString(args, 'prompt'), parentId)
-  return { workspaceId: workspace.id, path: workspace.path, branch: workspace.branch, ...started }
+  const started = await startSessionOn(project.hostId, folder.id, optString(args, 'agent'), optString(args, 'prompt'), parentId)
+  return { folderId: folder.id, path: folder.path, branch: folder.branch, ...started }
 }
 
 /** Moves the calling chat; a new worktree is made first, on the chat's own host. */
 async function relocateProject(projectId: string, path: string): Promise<unknown> {
   const project = allProjects().find((p) => p.id === projectId)
-  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
+  if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   if (!hostConnected(project.hostId)) throw new ToolError(`${project.hostId} is out of contact; try again once it is back.`)
   const { project: moved, waiting } = await harnessRequest(HARNESS_METHODS.projectRelocate, { projectId, path }, project.hostId)
   return {
@@ -498,40 +405,40 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
   const session = requireSession(callerSessionId)
   requireReachable(session)
   const worktree = args.newWorktree
-  let workspaceId = optString(args, 'workspaceId')
+  let folderId = optString(args, 'folderId')
   const folder = optString(args, 'folder')
-  if ([workspaceId, folder, worktree].filter((v) => v !== undefined).length !== 1) {
-    throw new ToolError('Give exactly one of workspaceId, folder or newWorktree.')
+  if ([folderId, folder, worktree].filter((v) => v !== undefined).length !== 1) {
+    throw new ToolError('Give exactly one of folderId, folder or newWorktree.')
   }
   if (worktree !== undefined) {
     if (typeof worktree !== 'object' || worktree === null) throw new ToolError('newWorktree must be { projectId, name }.')
     const fields = { ...worktree }
     const projectId = reqString(fields, 'projectId')
     const project = allProjects().find((p) => p.id === projectId)
-    if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
-    if (project.hostId !== session.hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
+    if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
+    if (project.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
     if (project.kind !== 'git') throw new ToolError("Folder projects have no worktrees; move to the project's workspace instead.")
-    workspaceId = (await harnessRequest(HARNESS_METHODS.workspaceCreate, { projectId, name: reqString(fields, 'name') }, project.hostId)).id
-  } else if (workspaceId) {
-    const target = allWorkspaces(getState()).find((w) => w.id === workspaceId)
-    if (target && target.hostId !== session.hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
+    folderId = (await harnessRequest(HARNESS_METHODS.folderCreate, { projectId, name: reqString(fields, 'name') }, project.hostId)).id
+  } else if (folderId) {
+    const target = allFolders(getState()).find((w) => w.id === folderId)
+    if (target && target.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
   }
   const result = await harnessRequest(
     HARNESS_METHODS.sessionMove,
-    { sessionId: session.id, ...(workspaceId ? { workspaceId } : { folder }) },
-    session.hostId
+    { sessionId: session.id, ...(folderId ? { folderId } : { folder }) },
+    placeOfThread(session).hostId
   )
   return {
-    workspaceId: result.workspaceId,
+    folderId: result.folderId,
     moved: result.moved,
     next: result.moved ? 'Moved; your next turn runs there.' : 'The move happens when this turn ends and the chat continues there by itself. End your turn now.'
   }
 }
 
 /** For a workspace the store may not have heard about yet; the new chat sits under `parentId`, the chat that asked for it. */
-async function startSessionOn(hostId: HostId, workspaceId: string, agent?: string, prompt?: string, parentId?: string): Promise<Record<string, unknown>> {
+async function startSessionOn(hostId: HostId, folderId: string, agent?: string, prompt?: string, parentId?: string): Promise<Record<string, unknown>> {
   if (agent !== undefined && !isChatAgentId(agent)) throw new ToolError(`Unknown agent ${agent}.`)
-  const sessionId = await createSession(workspaceId, agent, { hostId, focus: false, ...(parentId ? { parentId } : {}) })
+  const sessionId = await createSession(folderId, agent, { hostId, focus: false, ...(parentId ? { parentId } : {}) })
   if (prompt) await promptSession(sessionId, prompt, '')
   return { sessionId, hostId, prompted: Boolean(prompt) }
 }
@@ -596,13 +503,13 @@ function answerApproval(requestId: string, optionId: string): unknown {
   throw new ToolError(`No pending approval ${requestId}; use list_approvals.`)
 }
 
-async function forward(text: string, sessionId: string | undefined, workspaceId: string | undefined, callerSessionId: string): Promise<unknown> {
+async function forward(text: string, sessionId: string | undefined, folderId: string | undefined, callerSessionId: string): Promise<unknown> {
   const threads = getThreads()
   const target = sessionId ? threads.find((s) => s.id === sessionId) : undefined
-  const workspace = allWorkspaces().find((w) => w.id === (workspaceId ?? target?.workspaceId))
-  const hostId = target?.hostId ?? workspace?.hostId
+  const folder = allFolders().find((w) => w.id === (folderId ?? (target && placeOfThread(target).folderId)))
+  const hostId = (target && placeOfThread(target).hostId) ?? folder?.hostId
   const link: TodoLink | undefined = hostId
-    ? { hostId, ...(workspace ? { workspaceId: workspace.id } : {}), ...(target ? { sessionId: target.id } : {}) }
+    ? { hostId, ...(folder ? { folderId: folder.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined
   const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')

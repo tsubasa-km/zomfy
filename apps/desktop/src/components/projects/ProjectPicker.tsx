@@ -3,7 +3,7 @@ import { Check, ChevronsUpDown, Folder, FolderPlus, GitBranch, Plus } from 'luci
 import { useStore, type HostedProject } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 import { listedProjects, type ListedProject } from '@/lib/catalog-projects'

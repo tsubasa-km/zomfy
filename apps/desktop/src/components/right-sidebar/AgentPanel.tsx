@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { AlarmClock, ExternalLink, Repeat } from 'lucide-react'
 import { chatAgentLabel, workflowScorecard } from '@zomfy/protocol'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
-import { type ThreadItem, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
-import { shallowEqual } from '@/stores/external-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
+import { type ThreadItem, placeOfThread, useThreadsInFolder, useTranscript, type ThreadRecord } from '@/features/threads'
 import { useChatSession } from '@/stores/chat-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -25,13 +24,13 @@ import { t } from '@/i18n/i18n'
 // has done, and the workflow run it belongs to.
 
 /** The chat in front in this workspace; the last one shown while a terminal or file is in front. */
-function useFrontChat(workspaceId: string): ThreadRecord | null {
-  const activeId = useStore((s) => s.activeSessionByWorkspace[workspaceId])
+function useFrontChat(folderId: string): ThreadRecord | null {
+  const activeId = useStore((s) => s.frontTabByKey[folderId])
   const last = useRef<string | null>(null)
-  const inWorkspace = useThreads((threads) => threads.filter((s) => s.workspaceId === workspaceId), shallowEqual)
-  const front = inWorkspace.find((s) => s.id === activeId) ?? inWorkspace.find((s) => s.id === last.current) ?? null
+  const inFolder = useThreadsInFolder(folderId)
+  const front = inFolder.find((s) => s.id === activeId) ?? inFolder.find((s) => s.id === last.current) ?? null
   if (front) last.current = front.id
-  return front ?? [...inWorkspace].sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
+  return front ?? [...inFolder].sort((a, b) => b.createdAt - a.createdAt)[0] ?? null
 }
 
 /** What this chat called: tools by name, and the skills, MCP servers and subagents behind them. */
@@ -54,12 +53,12 @@ function chatActivity(items: ThreadItem[]) {
   return { turns, tools: [...tools].sort((a, b) => b[1] - a[1]), used }
 }
 
-export function AgentPanel({ workspaceId }: { workspaceId: string }) {
-  const session = useFrontChat(workspaceId)
-  // Primitives only: allWorkspaces and allProjects build new objects on every call.
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? '')
+export function AgentPanel({ folderId: folderId }: { folderId: string }) {
+  const session = useFrontChat(folderId)
+  // Primitives only: allFolders and allProjects build new objects on every call.
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? '')
   // A quick chat's throwaway folder belongs to no project, so has no workflows.
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const projectName = useStore((s) => allProjects(s.hosts).find((p) => p.id === projectId)?.name ?? '')
   const usage = useChatSession(session?.id ?? '').usage
   const runs = useWorkflowRuns(hostId, projectId ?? '')
@@ -77,7 +76,7 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
     return <p className="p-4 text-xs text-muted-foreground">{t('Open a thread to see its agent, context and activity.')}</p>
   }
 
-  const agent = session.agent ?? 'claude'
+  const agent = session.agent
   const phase = phaseOf(session, now, quietAfter)
   const phaseDot = turnPhaseDot(phase, session.status)
   const run = runs.find((r) => r.steps.some((s) => s.sessionIds.includes(session.id)))
@@ -100,8 +99,8 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
           </div>
           <div className="truncate text-[11px] text-muted-foreground">
             {chatAgentLabel(agent)}
-            {session.options?.model ? ` · ${session.options.model}` : ''}
-            {session.options?.permissionMode ? ` · ${session.options.permissionMode}` : ''}
+            {session.options.model ? ` · ${session.options.model}` : ''}
+            {session.options.permissionMode ? ` · ${session.options.permissionMode}` : ''}
           </div>
         </div>
       </div>
@@ -131,13 +130,13 @@ export function AgentPanel({ workspaceId }: { workspaceId: string }) {
         </Section>
       )}
 
-      <EnvironmentSection workspaceId={workspaceId} />
+      <EnvironmentSection folderId={folderId} />
 
       <ContextSection session={session} usage={usage} used={activity.used} />
 
-      <UsageLimitsSection hostId={session.hostId} sessionId={session.id} />
+      <UsageLimitsSection hostId={placeOfThread(session).hostId} sessionId={session.id} />
 
-      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={session.hostId} />}
+      {agent === 'claude' && <ConnectorsSection key={session.id} sessionId={session.id} hostId={placeOfThread(session).hostId} />}
 
       <Section title={t('This thread')}>
         <div className="grid grid-cols-3 gap-2">

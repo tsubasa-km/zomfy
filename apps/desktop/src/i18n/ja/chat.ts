@@ -1,13 +1,12 @@
 // Japanese for the chat area, keyed by the English text as the code writes it.
 export const CHAT: Record<string, string> = {
   // agent-notifications.ts
-  workspace: 'フォルダー',
-  'Claude needs you · {workspace}': 'Claude が対応を待っています · {workspace}',
+  'Claude needs you · {folder}': 'Claude が対応を待っています · {folder}',
   'Question from {from}': '{from} からの質問',
   'Instructions for "{step}" from the workflow "{workflow}"': 'ワークフロー「{workflow}」のステップ「{step}」への指示',
-  'Claude stopped with an error · {workspace}': 'Claude がエラーで停止しました · {workspace}',
-  'Claude finished · {workspace}': 'Claude が完了しました · {workspace}',
-  'Usage limit reset: resumed · {workspace}': '使用量の上限がリセットされ、再開しました · {workspace}',
+  'Claude stopped with an error · {folder}': 'Claude がエラーで停止しました · {folder}',
+  'Claude finished · {folder}': 'Claude が完了しました · {folder}',
+  'Usage limit reset: resumed · {folder}': '使用量の上限がリセットされ、再開しました · {folder}',
 
   // chat-actions.ts
   "Couldn't change that option: {error}": 'このオプションを変更できませんでした: {error}',
@@ -22,7 +21,6 @@ export const CHAT: Record<string, string> = {
   "Couldn't save the setting": '設定を保存できませんでした',
 
   // chat-rename-archive.ts
-  "This chat's host runs an older daemon; update Zomfy there first.": 'このチャットのホストでは古いデーモンが動いています。先にそのホストの Zomfy を更新してください。',
   "Couldn't rename the chat": 'チャットの名前を変更できませんでした',
   "Couldn't archive the chat": 'チャットをアーカイブできませんでした',
   "Couldn't unarchive the chat": 'チャットのアーカイブを解除できませんでした',
@@ -133,7 +131,6 @@ export const CHAT: Record<string, string> = {
   // components/native-chat/NativeChatAttachMenu.tsx
   Attach: '添付',
   'Image…': '画像…',
-  'File in this workspace…': 'このフォルダーのファイル…',
   Thread: 'スレッド',
   'No other threads': '他のスレッドはありません',
   Terminal: 'ターミナル',
@@ -164,7 +161,7 @@ export const CHAT: Record<string, string> = {
   'Show larger': '大きく表示',
   'Show smaller': '小さく表示',
   'Show this image': 'この画像を表示',
-  'Only images in the workspace, or on this computer, can be shown here.': 'ここで表示できるのは、フォルダー内か、この PC 上の画像だけです。',
+  'Only images in the folder, or on this computer, can be shown here.': 'ここで表示できるのは、フォルダー内か、この PC 上の画像だけです。',
   'Could not show {path}: {error}': '{path} を表示できませんでした: {error}',
   'Open this file': 'このファイルを開く',
   'Remove image': '画像を削除',
@@ -399,7 +396,7 @@ export const CHAT: Record<string, string> = {
   Retried: '再試行しました',
   'Resumed after the usage limit': '使用量の上限の後に再開しました',
   'Resumed automatically after the usage limit reset': '使用量の上限のリセット後に自動で再開しました',
-  'Continued in the new workspace': '新しいワークツリーで続行しました',
+  'Continued in the new worktree': '新しいワークツリーで続行しました',
   '{d}d {h}h': '{d}日 {h}時間',
   '{h}h {m}m': '{h}時間 {m}分',
   'Resuming automatically in {time}': '{time} 後に自動で再開します',
@@ -521,8 +518,8 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/TabStrip.tsx
   'Scroll tabs left': 'タブを左へスクロール',
   'Scroll tabs right': 'タブを右へスクロール',
-  'Workspace Actions': 'ワークスペースの操作',
-  'Close workspace': 'ワークスペースを閉じる',
+  'Pane actions': 'ペインの操作',
+  'Close pane': 'ペインを閉じる',
 
   // components/tab-layout/ToolDrawer.tsx
   Explorer: 'エクスプローラー',
@@ -572,14 +569,14 @@ export const CHAT: Record<string, string> = {
   'Starts the agent in a new terminal tab with this as its first prompt.': '新しいターミナルタブでエージェントを起動し、これを最初のプロンプトとして渡します。',
   'Choose agent': 'エージェントを選択',
   Prompt: 'プロンプト',
-  'Ask the agent to investigate this workspace': 'このフォルダーの調査をエージェントに依頼',
+  'Ask the agent to investigate this folder': 'このフォルダーの調査をエージェントに依頼',
   Cancel: 'キャンセル',
   Launch: '起動',
 
   // components/terminal/AgentLaunchMenuItems.tsx
   Agents: 'エージェント',
   'Looking for agents…': 'エージェントを探しています…',
-  'Can’t reach this workspace’s host to list its agents': 'このフォルダーのホストに接続できず、エージェントを一覧表示できません',
+  'Can’t reach this folder’s host to list its agents': 'このフォルダーのホストに接続できず、エージェントを一覧表示できません',
   'No agents detected': 'エージェントが見つかりません',
   'Launch {agent} in a new terminal': '新しいターミナルで {agent} を起動',
   'Launch Agent with Prompt…': 'プロンプトを指定してエージェントを起動…',
@@ -608,7 +605,7 @@ export const CHAT: Record<string, string> = {
   // components/terminal/QuickCommandsButton.tsx
   'Add quick command': 'クイックコマンドを追加',
   'Save a quick command for this project': 'このプロジェクト用のクイックコマンドを保存',
-  'Save a quick command for this workspace': 'このフォルダー用のクイックコマンドを保存',
+  'Save a quick command for this folder': 'このフォルダー用のクイックコマンドを保存',
   'Quick command actions': 'クイックコマンドの操作',
   'Edit {label}': '{label} を編集',
   'Remove {label}': '{label} を削除',

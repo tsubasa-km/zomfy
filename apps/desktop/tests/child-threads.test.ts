@@ -39,7 +39,7 @@ describe('child threads', () => {
   })
 
   test('a child without an unread mark leaves no finished entry in the Inbox; its ask stays', () => {
-    const session = (fields: Partial<ThreadRecord>) => ({ hostId: 'local', workspaceId: 'w', status: 'idle', items: [], loaded: true, ...fields }) as ThreadRecord
+    const session = (fields: Partial<ThreadRecord>) => ({ hostId: 'local', folderId: 'w', status: 'idle', items: [], loaded: true, ...fields }) as ThreadRecord
     const unread = marksUnread(helper, false) ? { helper: true as const } : {}
     const transcriptOf = (id: string) => [session(helper)].find((s) => s.id === id)?.items ?? []
     expect(inboxEntries([session(helper)], unread, transcriptOf)).toEqual([])

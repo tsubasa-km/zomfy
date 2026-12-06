@@ -5,10 +5,10 @@
 type WorktreeRef = { id: string; hostId: string; projectId: string | null; isPrimary?: boolean }
 
 export function idleWorktrees<W extends WorktreeRef>(
-  workspaces: readonly W[],
+  folders: readonly W[],
   members: readonly { hostId: string; id: string }[],
-  sessions: readonly { workspaceId: string; archived?: boolean }[]
+  sessions: readonly { folderId: string; archived?: boolean }[]
 ): W[] {
-  const busy = new Set(sessions.filter((s) => !s.archived).map((s) => s.workspaceId))
-  return workspaces.filter((w) => !w.isPrimary && !busy.has(w.id) && members.some((m) => m.hostId === w.hostId && m.id === w.projectId))
+  const busy = new Set(sessions.filter((s) => !s.archived).map((s) => s.folderId))
+  return folders.filter((w) => !w.isPrimary && !busy.has(w.id) && members.some((m) => m.hostId === w.hostId && m.id === w.projectId))
 }

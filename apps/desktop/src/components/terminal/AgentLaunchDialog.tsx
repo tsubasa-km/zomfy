@@ -9,7 +9,7 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
 import { useDetectedAgents } from '@/lib/detected-agents'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
@@ -19,14 +19,14 @@ let requested: string | null = null
 let requestedAgent: TuiAgentId | null = null
 const listeners = new Set<() => void>()
 
-export function requestAgentLaunchDialog(workspaceId: string | null, agent: TuiAgentId | null = null): void {
-  requested = workspaceId
+export function requestAgentLaunchDialog(folderId: string | null, agent: TuiAgentId | null = null): void {
+  requested = folderId
   requestedAgent = agent
   for (const listener of listeners) listener()
 }
 
 /** Picks a detected agent and its first prompt, then starts it in a new terminal tab. */
-export function AgentLaunchDialog({ workspaceId }: { workspaceId: string }) {
+export function AgentLaunchDialog({ folderId: folderId }: { folderId: string }) {
   const open =
     useSyncExternalStore(
       (listener) => {
@@ -34,8 +34,8 @@ export function AgentLaunchDialog({ workspaceId }: { workspaceId: string }) {
         return () => listeners.delete(listener)
       },
       () => requested
-    ) === workspaceId
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
+    ) === folderId
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
   const detected = useDetectedAgents(hostId)
   const agents = detected.kind === 'ready' ? detected.agents : []
   const [agent, setAgent] = useState<TuiAgentId | ''>('')
@@ -52,7 +52,7 @@ export function AgentLaunchDialog({ workspaceId }: { workspaceId: string }) {
   const launch = () => {
     if (!canLaunch) return
     requestAgentLaunchDialog(null)
-    void launchAgentTerminal(workspaceId, selected, prompt)
+    void launchAgentTerminal(folderId, selected, prompt)
   }
 
   return (
@@ -97,7 +97,7 @@ export function AgentLaunchDialog({ workspaceId }: { workspaceId: string }) {
               rows={6}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder={t('Ask the agent to investigate this workspace')}
+              placeholder={t('Ask the agent to investigate this folder')}
             />
           </div>
         </div>

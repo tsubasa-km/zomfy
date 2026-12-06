@@ -29,12 +29,12 @@ type Request<M extends keyof HarnessRequests> = HarnessRequests[M]['params']
 
 export interface LspManagerOptions {
   /** The workspace's folder on this host; throws for unknown ids. */
-  workspaceRoot(workspaceId: string): string
+  folderRoot(folderId: string): string
   /** Reaches every window; each takes the events carrying its own client id. */
   send(event: LspEvent): void
   /** Stand-ins for the catalog, for tests. */
   serversFor?: (languageId: string, editorLanguageId: string, path: string) => Promise<ServingServer[]>
-  resolve?: (server: ServingServer, workspaceRoot: string, relativePath: string) => Promise<ResolvedLspServer>
+  resolve?: (server: ServingServer, folderRoot: string, relativePath: string) => Promise<ResolvedLspServer>
   timings?: Partial<LspTimings>
   /** The clock windows' last calls are measured on; a stand-in for tests. */
   now?: () => number
@@ -55,7 +55,7 @@ export class LanguageServerManager {
 
   async open(params: LspOpenParams): Promise<LspOpenResult> {
     this.touch(params.clientId)
-    const workspaceRoot = this.options.workspaceRoot(params.workspaceId)
+    const folderRoot = this.options.folderRoot(params.folderId)
     const languageId = lspLanguageId(params.path, params.languageId)
     const serving = await (this.options.serversFor ?? lspServersFor)(languageId, params.languageId, params.path)
     const result: LspOpenResult = { languageId, sessions: [], failed: [], missing: [] }
@@ -63,19 +63,19 @@ export class LanguageServerManager {
     await Promise.all(
       serving.map(async (server) => {
         const { spec } = server
-        const root = lspProjectRoot(spec, workspaceRoot, params.path)
+        const root = lspProjectRoot(spec, folderRoot, params.path)
         if (!lspRequirementMet(spec, root)) return
-        const key = `${params.clientId}\0${params.workspaceId}\0${spec.id}`
+        const key = `${params.clientId}\0${params.folderId}\0${spec.id}`
         let session = this.sessions.get(key)
         if (!session) {
-          const resolved = await (this.options.resolve ?? resolveLspServer)(server, workspaceRoot, params.path)
+          const resolved = await (this.options.resolve ?? resolveLspServer)(server, folderRoot, params.path)
           if (resolved.status === 'missing') {
             if (spec.install) hints.push(lspServerHint(spec))
             else result.failed.push({ serverId: spec.id, name: spec.name, message: resolved.detail })
             return
           }
           // Another open may have started it while this one looked for the command.
-          session = this.sessions.get(key) ?? this.create(key, params, server, resolved.argv, root, workspaceRoot)
+          session = this.sessions.get(key) ?? this.create(key, params, server, resolved.argv, root, folderRoot)
         }
         try {
           await session.start()
@@ -91,14 +91,14 @@ export class LanguageServerManager {
     return result
   }
 
-  private create(key: string, params: LspOpenParams, { spec, override }: ServingServer, argv: string[], root: string, workspaceRoot: string): LspSession {
+  private create(key: string, params: LspOpenParams, { spec, override }: ServingServer, argv: string[], root: string, folderRoot: string): LspSession {
     const session = new LspSession({
       clientId: params.clientId,
-      workspaceId: params.workspaceId,
+      folderId: params.folderId,
       spec,
       argv,
       root,
-      translator: new LspUriTranslator(params.workspaceId, [workspaceRoot, realPath(workspaceRoot)]),
+      translator: new LspUriTranslator(params.folderId, [folderRoot, realPath(folderRoot)]),
       ...(override.initializationOptions !== undefined ? { initializationOptions: override.initializationOptions } : {}),
       ...(override.settings ? { settings: override.settings } : {}),
       timings: this.timings,
@@ -147,11 +147,11 @@ export class LanguageServerManager {
     return { content: await readFile(path, 'utf8'), path }
   }
 
-  async servers(workspaceId: string | undefined): Promise<LspServerStatus[]> {
+  async servers(folderId: string | undefined): Promise<LspServerStatus[]> {
     // Settings asks to see what is installed now, not what was when the daemon started.
     refreshLspServerProbes()
     await hostPath(true)
-    return listLspServers(workspaceId ? this.rootOrNull(workspaceId) : null)
+    return listLspServers(folderId ? this.rootOrNull(folderId) : null)
   }
 
   /** Saves a server's command; its running copies stop, and windows ask again which servers serve their files. */
@@ -159,7 +159,7 @@ export class LanguageServerManager {
     await setLspServer(params)
     await Promise.all([...this.sessions.values()].filter((s) => s.serverId === params.id).map((s) => s.stop('Its command changed')))
     this.options.send({ clientId: '*', kind: 'servers-changed' })
-    return this.servers(params.workspaceId)
+    return this.servers(params.folderId)
   }
 
   /** Stops everything, for the daemon's exit and for tests. */
@@ -179,9 +179,9 @@ export class LanguageServerManager {
     return session && session.clientId === params.clientId ? session : null
   }
 
-  private rootOrNull(workspaceId: string): string | null {
+  private rootOrNull(folderId: string): string | null {
     try {
-      return this.options.workspaceRoot(workspaceId)
+      return this.options.folderRoot(folderId)
     } catch {
       return null
     }

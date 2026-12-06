@@ -1,0 +1,398 @@
+import { settleUntitledBeforeClose } from '@/components/editor/untitled-save'
+import { forgetUntitledText } from '@/lib/untitled-files'
+import { useMemo, useRef } from 'react'
+import { keepUnchangedTabs } from '@/components/tab-layout/keep-unchanged-tabs'
+import { compareDrawerTabs } from '@/components/tab-layout/drawer-order'
+import type { TerminalInfo } from '@zomfy/protocol'
+import { closeTerminal, createTerminal } from '@/daemon-connection'
+import {
+  allFolders,
+  closeEditorTab,
+  getState,
+  inWindowTabs,
+  openEditorTab,
+  selectTab,
+  useStore,
+  type EditorTab,
+  type StoreState } from '@/session-store'
+import { expectDrawerTerminal } from '@/app/terminals'
+import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf, THIS_WINDOW } from '@/lib/layout-key'
+import { useWindowHolds } from '@/lib/window-holds'
+import { isStartTab, removeStartTab, useStartTabs, type StartTab } from '@/stores/start-tab-store'
+import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
+import {
+  addBrowserTab,
+  browserTabTitle,
+  currentUrl,
+  getBrowserTabs,
+  removeBrowserTabs,
+  useBrowserTabs,
+  type BrowserTab
+} from '@/stores/browser-tab-store'
+import {
+  activateInGroup,
+  forgetTabMeta,
+  getTabLayoutState,
+  groupOfTab,
+  hideChats,
+  layoutFor,
+  placeTab,
+  popClosedTab,
+  pushClosedTab,
+  removeTabsFromLayout,
+  setTabMeta,
+  showChat,
+  useTabLayout,
+  type ReopenSpec,
+  type TabMeta
+} from '@/features/layout'
+import { WINDOW_TABS } from '@/lib/window-role'
+import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
+import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
+import { panelLabel } from '@/components/tab-layout/project-panels'
+import { tabPaneTerminalIds } from '@/components/terminal/terminal-pane-commands'
+import { t } from '@/i18n/i18n'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
+import { useProjectCatalog } from '@/stores/project-catalog-store'
+
+/** Every kind of tab the tab groups hold, in one shape. */
+export type Tab =
+  /** The "New thread" tab: the quick start, which belongs to no workspace. */
+  | { kind: 'start'; id: string; createdAt: number; start: StartTab }
+  | { kind: 'chat'; id: string; createdAt: number; session: ThreadRecord }
+  | { kind: 'terminal'; id: string; createdAt: number; terminal: TerminalInfo }
+  | { kind: 'editor'; id: string; createdAt: number; editor: EditorTab }
+  | { kind: 'browser'; id: string; createdAt: number; browser: BrowserTab }
+  | { kind: 'panel'; id: string; createdAt: number; panel: PanelTab }
+
+/** The workspace a tab belongs to: where its chat works, its shell runs or its file lives. */
+export function tabFolderId(tab: Tab): string | null {
+  switch (tab.kind) {
+    case 'start':
+      return null
+    case 'chat':
+      return placeOfThread(tab.session).folderId
+    case 'terminal':
+      return tab.terminal.folderId
+    case 'editor':
+      return tab.editor.folderId
+    case 'browser':
+      return tab.browser.folderId
+    case 'panel':
+      return tab.panel.folderId
+  }
+}
+
+/** A short name for where a workspace is: its project, and its branch when it is a worktree of it. */
+export function useFolderPlace(folderId: string | null): string {
+  // Re-renders when a project is renamed: its name is in the catalog.
+  useProjectCatalog()
+  return useStore((s) => {
+    const w = folderId ? allFolders(s).find((x) => x.id === folderId) : undefined
+    if (!w) return ''
+    const project = w.projectId ? s.hosts[w.hostId]?.harness?.projects.find((p) => p.id === w.projectId) : undefined
+    const own = w.displayName ?? w.name
+    if (!project) return w.scratch ? t('Quick thread') : own
+    const name = projectLabel({ ...project, hostId: w.hostId })
+    return w.isPrimary ? name : `${name} · ${(w.branch ?? own).split('/').pop()}`
+  })
+}
+
+/** The same, from the tab's id alone. */
+export function folderOfTab(tabId: string): string | null {
+  const s = getState()
+  const threads = getThreads()
+  return (
+    (() => {
+      const thread = threads.find((x) => x.id === tabId)
+      return thread ? placeOfThread(thread).folderId : undefined
+    })() ??
+    s.terminals.find((x) => x.id === tabId)?.folderId ??
+    s.editorTabs.find((x) => x.id === tabId)?.folderId ??
+    getBrowserTabs().find((x) => x.id === tabId)?.folderId ??
+    getPanelTabs().find((x) => x.id === tabId)?.folderId ??
+    null
+  )
+}
+
+/**
+ * A set of tabs: a workspace's own (the floating panel's, a pop-out window's), or with WINDOW_TABS
+ * the main window's, which holds the tabs of every workspace shown there. `drawer` asks for the
+ * terminals and browsers kept in a workspace's pull-down drawer instead of the strip.
+ */
+export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'): Tab[] {
+  // A pane window holds tabs of any folder (docs/specs/open-in-new-window.md): which ones, its layout says.
+  const paneWindow = isPaneWindowKey(layoutKey)
+  // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
+  // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
+  const inScope = (id: string, s: StoreState) => (paneWindow ? true : layoutKey === WINDOW_TABS ? inWindowTabs(id, s) : id === layoutKey)
+  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
+  const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.folderId, s)))
+  const editorTabs = useStore((s) => s.editorTabs)
+  const browserTabs = useBrowserTabs()
+  const panelTabs = usePanelTabs()
+  // A split terminal tab is its leader terminal; the other panes are not tabs of their own.
+  const panes = useTerminalPaneState()
+  const open = useTabLayout((s) => s.open)
+  const meta = useTabLayout((s) => s.meta)
+  const startTabs = useStartTabs()
+  // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
+  const floating = useStore((s) => s.hosts.local?.harness?.floatingFolderId ?? null)
+  // A string, not a list: the store hands out fresh workspace objects on every read.
+  const known = useStore((s) => allFolders(s).map((w) => w.id).join(' '))
+  const holds = useWindowHolds(layoutKey)
+  const previous = useRef<Tab[]>([])
+  const fresh = useMemo(() => {
+    // A page or panel left behind by a deleted workspace is nobody's tab.
+    const exists = new Set(known.split(' '))
+    const here = (id: string) => (paneWindow ? exists.has(id) : layoutKey === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === layoutKey)
+    const tabs: Tab[] = [
+      ...sessions
+        // A chat has a tab only while it is open; the sidebar lists the rest.
+        .filter((s) => here(placeOfThread(s).folderId) && !s.sideOf && open[s.id])
+        .map((session) => ({ kind: 'chat' as const, id: session.id, createdAt: session.createdAt, session })),
+      ...terminals
+        // Inline terminals live under a chat code block until opened as a tab.
+        .filter((t) => here(t.folderId) && !t.inline && !isSecondaryPane(t.id, panes))
+        .map((terminal) => ({ kind: 'terminal' as const, id: terminal.id, createdAt: terminal.createdAt, terminal })),
+      ...editorTabs.filter((t) => here(t.folderId)).map((editor) => ({ kind: 'editor' as const, id: editor.id, createdAt: editor.createdAt, editor })),
+      ...browserTabs
+        .filter((t) => here(t.folderId))
+        .map((browser) => ({ kind: 'browser' as const, id: browser.id, createdAt: browser.createdAt, browser })),
+      ...panelTabs.filter((t) => here(t.folderId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
+    ]
+    if (holdsProjectPanes(layoutKey) && where === 'strip') tabs.push(...Object.entries(startTabs).map(([id, start]) => ({ kind: 'start' as const, id, createdAt: 0, start })))
+    const held = where === 'drawer' ? tabs : tabs.filter(holds)
+    const placed = held.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
+    // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
+    if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
+    return placed.sort((a, b) => a.createdAt - b.createdAt)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` changes what inWindowTabs answers
+  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, layoutKey, panes, open, meta, where, startTabs, floating, known, holds, paneWindow])
+  const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
+  previous.current = tabs
+  return tabs
+}
+
+/** A list from the store that keeps its identity while its items do, so an unrelated change re-renders nothing. */
+function useStableList<T>(select: (s: StoreState, threads: ThreadRecord[]) => T[]): T[] {
+  const last = useRef<T[]>([])
+  return useThreadsWith((threads, s) => {
+    const list = select(s, threads)
+    const before = last.current
+    if (list.length === before.length && list.every((item, i) => item === before[i])) return before
+    last.current = list
+    return list
+  })
+}
+
+function fileName(path: string): string {
+  return path.split(/[\\/]/).at(-1) ?? path
+}
+
+export function defaultTabTitle(tab: Tab): string {
+  switch (tab.kind) {
+    case 'start':
+      return t('New thread')
+    case 'chat':
+      return tab.session.title
+    case 'terminal':
+      return tab.terminal.title
+    case 'editor':
+      return `${fileName(tab.editor.path)}${tab.editor.kind === 'diff' ? (tab.editor.staged ? ' (staged)' : ' (diff)') : ''}`
+    case 'browser':
+      return browserTabTitle(tab.browser)
+    case 'panel':
+      return panelLabel(tab.panel.panel)
+  }
+}
+
+export function tabTitle(tab: Tab, meta: TabMeta | undefined): string {
+  return meta?.customTitle ?? defaultTabTitle(tab)
+}
+
+/** Only terminals and chats take a custom title, as in Orca's "Change Title". */
+export function canRenameTab(tab: Tab): boolean {
+  return tab.kind === 'chat' || tab.kind === 'terminal'
+}
+
+export function folderPath(folderId: string): string | null {
+  return allFolders(getState()).find((w) => w.id === folderId)?.path ?? null
+}
+
+/** Absolute path of an editor tab's file, joined with the workspace root's own separator. */
+export function absoluteEditorPath(folderId: string, relative: string): string {
+  const root = folderPath(folderId)
+  if (!root) return relative
+  const sep = root.includes('\\') ? '\\' : '/'
+  return `${root.replace(/[\\/]+$/, '')}${sep}${relative.replaceAll(/[\\/]/g, sep)}`
+}
+
+// ── Focus ───────────────────────────────────────────────────────────────
+
+/**
+ * Keeps the app-wide focus equal to the focused group's active tab: the tab's own workspace
+ * remembers it, and among the window's tabs that workspace becomes the active one.
+ */
+export function syncFrontTab(layoutKey: string): void {
+  const layout = layoutFor(layoutKeyOf(layoutKey))
+  const active = layout.groups[layout.focusedGroupId]?.activeTabId ?? null
+  // A window left with no tab at all has none in front either, and offers a new chat.
+  if (active || getState().frontTabByKey[THIS_WINDOW]) selectLayoutTab(active, layoutKey)
+}
+
+/**
+ * Puts the tab a layout shows in front into the app-wide focus, under the tab's own workspace
+ * (`workspaceId` only says which layout it is). With no tab left among the window's, no workspace
+ * is in front.
+ */
+export function selectLayoutTab(tabId: string | null, layoutKey: string): void {
+  if (tabId) selectTab(isStartTab(tabId) ? null : (folderOfTab(tabId) ?? layoutKey), tabId)
+  else if (layoutKeyOf(layoutKey) === THIS_WINDOW) selectTab(null, '')
+}
+
+export function activateTab(layoutKey: string, groupId: string, tabId: string): void {
+  activateInGroup(layoutKeyOf(layoutKey), groupId, tabId)
+  syncFrontTab(layoutKey)
+}
+
+// ── Close and reopen ────────────────────────────────────────────────────
+
+function reopenSpec(tab: Tab, meta: TabMeta | undefined): ReopenSpec | null {
+  switch (tab.kind) {
+    case 'start':
+      return null
+    case 'terminal':
+      return { kind: 'terminal', ...(meta?.shellId ? { shellId: meta.shellId } : {}), ...(meta?.customTitle ? { customTitle: meta.customTitle } : {}) }
+    case 'editor':
+      // An untitled tab's text goes with it; there is nothing to reopen.
+      if (tab.editor.untitled) return null
+      return { kind: 'editor', editor: { kind: tab.editor.kind, path: tab.editor.path, staged: tab.editor.staged } }
+    case 'browser':
+      return { kind: 'browser', url: currentUrl(tab.browser) }
+    case 'chat':
+      return { kind: 'chat', sessionId: tab.id }
+    case 'panel':
+      return { kind: 'panel', panel: tab.panel.panel }
+  }
+}
+
+/** Closes tabs as one action: one prompt for unsaved files, then each source is released. */
+export function closeTabs(layoutKey: string, tabs: Tab[], settled: ReadonlySet<string> = new Set()): boolean {
+  const meta = getTabLayoutState().meta
+  if (tabs.length === 0) return false
+  // An untitled tab with text asks Save / Don't Save / Cancel first (docs/specs/new-untitled-file.md);
+  // the close goes on once each is saved or dropped.
+  const untitled = tabs.flatMap((t) => (t.kind === 'editor' && t.editor.untitled && t.editor.dirty && !settled.has(t.id) ? [t.editor] : []))
+  if (untitled.length > 0) {
+    void settleUntitledBeforeClose(untitled).then((ok) => {
+      if (ok) closeTabs(layoutKey, tabs, new Set([...settled, ...untitled.map((e) => e.id)]))
+    })
+    return false
+  }
+  const dirty = tabs.filter((t) => t.kind === 'editor' && t.editor.dirty && !settled.has(t.id))
+  if (dirty.length > 0) {
+    const names = dirty.map((t) => (t.kind === 'editor' ? t.editor.path : '')).join('\n')
+    if (!window.confirm(t('Discard unsaved changes?\n\n{names}', { names }))) return false
+  }
+
+  const layout = layoutFor(layoutKeyOf(layoutKey))
+  for (const tab of [...tabs].reverse()) {
+    const spec = reopenSpec(tab, meta[tab.id])
+    const group = groupOfTab(layout, tab.id)
+    if (spec && group) {
+      pushClosedTab(layoutKeyOf(tabFolderId(tab) ?? layoutKey), { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
+    }
+  }
+
+  const ids = tabs.map((t) => t.id)
+  const next = removeTabsFromLayout(layoutKeyOf(layoutKey), ids)
+  // A chat's tab goes but the chat stays, running or not; deleting it is the sidebar's, with a confirm.
+  hideChats(tabs.filter((t) => t.kind === 'chat').map((t) => t.id))
+  for (const tab of tabs) {
+    if (tab.kind === 'terminal') for (const id of tabPaneTerminalIds(tab.id)) closeTerminal(id)
+    else if (tab.kind === 'editor') {
+      closeEditorTab(tab.id)
+      forgetUntitledText(tab.id)
+    }
+    else if (tab.kind === 'start') removeStartTab(tab.id)
+  }
+  removeBrowserTabs(tabs.filter((t) => t.kind === 'browser').map((t) => t.id))
+  removePanelTabs(tabs.filter((t) => t.kind === 'panel').map((t) => t.id))
+  forgetTabMeta(tabs.filter((t) => t.kind !== 'chat').map((t) => t.id))
+  forgetPanes(ids)
+  // Session close picks its own fallback; the focused group's MRU choice wins, as in Orca.
+  selectLayoutTab(next, layoutKey)
+  return true
+}
+
+/** Orca's Ctrl+Shift+T: a fresh shell, the same file, or the same page, back in its old slot. */
+export async function reopenClosedTab(scopeId: string): Promise<void> {
+  const closed = popClosedTab(layoutKeyOf(scopeId))
+  if (!closed) return
+  const { spec } = closed
+  // Back in the workspace it was closed in, which among the window's tabs is not the one asking.
+  const folderId = closed.folderId ?? scopeId
+  let id: string
+  if (spec.kind === 'terminal') {
+    id = await createTerminal(folderId, spec.shellId)
+    setTabMeta(id, { shellId: spec.shellId, customTitle: spec.customTitle })
+  } else if (spec.kind === 'editor') {
+    openEditorTab({ folderId: folderId, ...spec.editor })
+    const opened = getState().editorTabs.find(
+      (t) => t.folderId === folderId && t.kind === spec.editor.kind && t.path === spec.editor.path && t.staged === spec.editor.staged
+    )
+    if (!opened) return
+    id = opened.id
+  } else if (spec.kind === 'chat') {
+    if (!getThreads().some((s) => s.id === spec.sessionId)) return
+    showChat(spec.sessionId)
+    id = spec.sessionId
+  } else if (spec.kind === 'panel') {
+    id = addPanelTab(folderId, spec.panel).id
+  } else {
+    id = addBrowserTab(folderId, spec.url).id
+  }
+  placeTab(layoutKeyOf(folderId), id, closed.groupId, closed.index)
+  syncFrontTab(folderId)
+}
+
+export function openBrowserTab(folderId: string, url?: string): string {
+  const tab = addBrowserTab(folderId, url)
+  selectTab(folderId, tab.id)
+  return tab.id
+}
+
+/** Opens a panel as a tab in the focused group, or shows the tab already open on it. */
+export function openPanelTab(folderId: string, panel: string): string {
+  const id = panelTabOf(folderId, panel)?.id ?? addPanelTab(folderId, panel).id
+  selectTab(folderId, id)
+  return id
+}
+
+/** Orca's browser "Duplicate Tab": the copy opens right after the original. */
+export function duplicateBrowserTab(folderId: string, tabId: string): void {
+  const source = getBrowserTabs().find((t) => t.id === tabId)
+  const group = groupOfTab(layoutFor(layoutKeyOf(folderId)), tabId)
+  if (!source || !group) return
+  const copy = addBrowserTab(folderId, currentUrl(source))
+  placeTab(layoutKeyOf(folderId), copy.id, group.id, group.tabOrder.indexOf(tabId) + 1)
+  syncFrontTab(folderId)
+}
+
+/** `select: false` opens it without switching the pane's tab; `drawer` keeps it in the pull-down drawer. */
+export async function newTerminalTab(
+  folderId: string,
+  shellId?: string,
+  options: { select?: boolean; drawer?: boolean } = {}
+): Promise<string> {
+  const unclaimed = options.drawer ? expectDrawerTerminal(folderId) : null
+  try {
+    const id = await createTerminal(folderId, shellId, undefined, { select: options.select })
+    setTabMeta(id, { shellId, drawer: options.drawer || undefined })
+    return id
+  } finally {
+    // Normally the new terminal took it; a failed create must not hand the next one to the drawer.
+    unclaimed?.()
+  }
+}

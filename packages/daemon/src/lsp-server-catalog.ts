@@ -278,7 +278,7 @@ function addedSpecs(store: OverrideStore): LspServerSpec[] {
  * Tool folders inside a workspace, searched before PATH: the file's own package first, then each
  * folder above it up to the workspace (a monorepo keeps its tools beside the package that uses them).
  */
-function workspaceBinDirs(root: string, relativePath = ''): string[] {
+function folderBinDirs(root: string, relativePath = ''): string[] {
   const parts = relativePath.split('/').slice(0, -1)
   const folders: string[] = []
   for (; parts.length > 0; parts.pop()) folders.push(join(root, ...parts))
@@ -297,8 +297,8 @@ function toolchainDirs(): string[] {
 
 /** How this host would start the server right now, for a file (workspace-relative) of the workspace at `root`. */
 export async function resolveLspServer({ spec, override }: ServingServer, root: string, relativePath = ''): Promise<ResolvedLspServer> {
-  const workspace = workspaceBinDirs(root, relativePath).join(delimiter)
-  const anywhere = [workspace, await hostPath(), ...toolchainDirs()].filter(Boolean).join(delimiter)
+  const folder = folderBinDirs(root, relativePath).join(delimiter)
+  const anywhere = [folder, await hostPath(), ...toolchainDirs()].filter(Boolean).join(delimiter)
   if (override.command) {
     const [program = '', ...args] = splitCommand(override.command)
     const found = Bun.which(program, { PATH: anywhere, cwd: root })
@@ -307,7 +307,7 @@ export async function resolveLspServer({ spec, override }: ServingServer, root: 
   }
   let detail = spec.candidates.length ? `\`${spec.candidates.find((c) => !c.where)?.command ?? spec.candidates[0]!.command}\` is not on this host's PATH` : 'No command is set'
   for (const candidate of spec.candidates) {
-    const found = Bun.which(candidate.command, { PATH: candidate.where === 'workspace' ? workspace : anywhere })
+    const found = Bun.which(candidate.command, { PATH: candidate.where === 'workspace' ? folder : anywhere })
     if (!found) continue
     const base = await resolveShim(found, anywhere)
     if (candidate.probe) {
@@ -353,16 +353,16 @@ export async function listLspServers(root: string | null): Promise<LspServerStat
 }
 
 /** The folder a server is started in: the workspace when it is a project of the server's kind, else the nearest such folder above the file. */
-export function lspProjectRoot(spec: LspServerSpec, workspaceRoot: string, relativePath: string): string {
+export function lspProjectRoot(spec: LspServerSpec, folderRoot: string, relativePath: string): string {
   const marked = (dir: string) => spec.rootMarkers.some((marker) => existsSync(join(dir, marker)))
-  if (marked(workspaceRoot)) return workspaceRoot
+  if (marked(folderRoot)) return folderRoot
   const parts = relativePath.split('/').slice(0, -1)
   while (parts.length > 0) {
-    const dir = join(workspaceRoot, ...parts)
+    const dir = join(folderRoot, ...parts)
     if (marked(dir)) return dir
     parts.pop()
   }
-  return workspaceRoot
+  return folderRoot
 }
 
 export function lspRequirementMet(spec: LspServerSpec, root: string): boolean {

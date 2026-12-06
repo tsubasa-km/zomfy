@@ -1,4 +1,4 @@
-import type { WorktreeCleanupPolicy } from './workspaces'
+import type { WorktreeCleanupPolicy } from './folders'
 
 /**
  * Settings the daemon must know, kept per host under the harness home. UI preferences live in
@@ -9,7 +9,7 @@ export interface HostSettings {
   defaultShellId: string | null
   /** Claude Code CLI the agent runs; null finds `claude` on PATH. */
   claudeExecutablePath: string | null
-  /** Automatic worktree cleanup; absent is DEFAULT_WORKTREE_CLEANUP_POLICY. Newer daemons only. */
+  /** Automatic worktree cleanup; absent is DEFAULT_WORKTREE_CLEANUP_POLICY. */
   worktreeCleanup?: WorktreeCleanupPolicy
   /** Whether a thread the person starts gets one summary title, for every agent. Absent is off. */
   summarizeThreadTitles?: boolean

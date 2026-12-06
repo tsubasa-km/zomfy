@@ -17,7 +17,7 @@ type MonacoEditor = Parameters<OnMount>[0]
 
 export function attachLanguageFeatures(editor: MonacoEditor, tab: EditorTab): () => void {
   const model = editor.getModel()
-  if (model) trackDocument(model, { workspaceId: tab.workspaceId, path: tab.path })
+  if (model) trackDocument(model, { folderId: tab.folderId, path: tab.path })
   // A renamed file gets a new model in the same editor; that one is named by its own URI.
   const listener = editor.onDidChangeModel(() => {
     const next = editor.getModel()

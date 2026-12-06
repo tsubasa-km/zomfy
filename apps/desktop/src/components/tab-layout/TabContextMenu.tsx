@@ -33,21 +33,23 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { setTabMeta, useTabLayout, type SplitSide } from '@/stores/tab-layout-store'
+import { setTabMeta, useTabLayout } from '@/features/layout'
+import { type SplitSide } from '@/features/layout'
 import { tabSelection } from '@/stores/list-selection'
 import { currentUrl } from '@/stores/browser-tab-store'
 import { cn } from '@/lib/utils'
 import {
   absoluteEditorPath,
   canRenameTab,
-  closeWorkspaceTabs,
+  closeTabs,
   duplicateBrowserTab,
-  workspaceOfTab,
-  type WorkspaceTab
-} from './workspace-tab-model'
+  folderOfTab,
+  type Tab
+} from './tab-model'
 import { moveToDrawer, moveToTabStrip } from './drawer-tab-moves'
-import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/workspace-window'
+import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/windows'
 import { closeGroup, splitTabTo } from './tab-group-commands'
+import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { shortcutLabel } from './tab-shortcuts'
 import { ForkChatTabMenuItem } from '@/components/native-chat/NativeChatForkMenuItem'
 import { ContinueInTerminalTabMenuItem } from '@/components/native-chat/NativeChatTerminalMenuItem'
@@ -84,7 +86,7 @@ function copyText(text: string): void {
 }
 
 export function TabContextMenu({
-  workspaceId,
+  layoutKey,
   groupId,
   tab,
   groupTabs,
@@ -95,11 +97,11 @@ export function TabContextMenu({
   onOpenChange,
   onRename
 }: {
-  workspaceId: string
+  layoutKey: string
   groupId: string
-  tab: WorkspaceTab
+  tab: Tab
   /** The group's tabs in strip order. */
-  groupTabs: WorkspaceTab[]
+  groupTabs: Tab[]
   hasSplit: boolean
   /** A tool drawer's tab: it moves back to the strip, and the drawer has no splits. */
   inDrawer?: boolean
@@ -111,7 +113,7 @@ export function TabContextMenu({
   const meta = useTabLayout((s) => s.meta)
   const isPinned = meta[tab.id]?.pinned === true
   const index = groupTabs.findIndex((t) => t.id === tab.id)
-  const unpinned = (list: WorkspaceTab[]) => list.filter((t) => !meta[t.id]?.pinned)
+  const unpinned = (list: Tab[]) => list.filter((t) => !meta[t.id]?.pinned)
   const others = unpinned(groupTabs.filter((t) => t.id !== tab.id))
   const toRight = unpinned(groupTabs.slice(index + 1))
   const toLeft = unpinned(groupTabs.slice(0, index))
@@ -119,7 +121,7 @@ export function TabContextMenu({
   const selectedIds = tabSelection.use((s) => (s.scope === groupId && s.ids.length > 1 && s.ids.includes(tab.id) ? s.ids : null))
   const selected = selectedIds ? unpinned(groupTabs.filter((t) => selectedIds.includes(t.id))) : null
   const renameAfterClose = useRef(false)
-  const close = (list: WorkspaceTab[]) => closeWorkspaceTabs(workspaceId, list)
+  const close = (list: Tab[]) => closeTabs(layoutKey, list)
   const canOpenInWindow = canOpenInNewWindow() && tab.kind !== 'start'
 
   return (
@@ -145,7 +147,7 @@ export function TabContextMenu({
           onRename()
         }}
       >
-        {groupTabs.length > 1 && !inDrawer && (
+        {groupTabs.length > 1 && !inDrawer && layoutSplits(layoutKeyOf(layoutKey)) && (
           <>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="[&>svg:last-child]:size-3.5">
@@ -154,7 +156,7 @@ export function TabContextMenu({
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-w-[calc(100vw-1rem)] whitespace-nowrap">
                 {SPLIT_SIDES.map(({ side, label, icon }) => (
-                  <DropdownMenuItem key={side} data-split-side={side} onSelect={() => splitTabTo(workspaceId, tab.id, groupId, side)}>
+                  <DropdownMenuItem key={side} data-split-side={side} onSelect={() => splitTabTo(layoutKey, tab.id, groupId, side)}>
                     {icon}
                     {label}
                   </DropdownMenuItem>
@@ -167,12 +169,12 @@ export function TabContextMenu({
         {(tab.kind === 'terminal' || tab.kind === 'browser') && (
           <>
             {inDrawer ? (
-              <DropdownMenuItem data-menu-action="move-to-tab-strip" onSelect={() => moveToTabStrip(workspaceId, tab.id)}>
+              <DropdownMenuItem data-menu-action="move-to-tab-strip" onSelect={() => moveToTabStrip(layoutKey, tab.id)}>
                 <SquareArrowOutUpRight className="size-3.5" />
                 {t('Move to Tab Strip')}
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem data-menu-action="move-to-drawer" onSelect={() => moveToDrawer(workspaceId, tab.id)}>
+              <DropdownMenuItem data-menu-action="move-to-drawer" onSelect={() => moveToDrawer(layoutKey, tab.id)}>
                 <PanelTopOpen className="size-3.5" />
                 {t('Move to Drawer')}
               </DropdownMenuItem>
@@ -182,7 +184,7 @@ export function TabContextMenu({
         )}
         {tab.kind === 'browser' && (
           <>
-            <DropdownMenuItem onSelect={() => duplicateBrowserTab(workspaceId, tab.id)}>
+            <DropdownMenuItem onSelect={() => duplicateBrowserTab(layoutKey, tab.id)}>
               <Copy className="size-3.5" />
               {t('Duplicate Tab')}
             </DropdownMenuItem>
@@ -205,7 +207,7 @@ export function TabContextMenu({
         )}
         {canOpenInWindow && (
           <>
-            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind }, undefined, workspaceOfTab)}>
+            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind }, undefined, folderOfTab)}>
               <AppWindow className="size-3.5" />
               {t('Open in New Window')}
             </DropdownMenuItem>
@@ -262,9 +264,9 @@ export function TabContextMenu({
         {hasSplit && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => closeGroup(workspaceId, groupId, groupTabs)}>
+            <DropdownMenuItem variant="destructive" onSelect={() => closeGroup(layoutKey, groupId, groupTabs)}>
               <X className="size-3.5" />
-              {t('Close workspace')}
+              {t('Close pane')}
             </DropdownMenuItem>
           </>
         )}
@@ -280,7 +282,7 @@ export function TabContextMenu({
         {tab.kind === 'editor' && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => copyText(absoluteEditorPath(workspaceId, tab.editor.path))}>
+            <DropdownMenuItem onSelect={() => copyText(absoluteEditorPath(layoutKey, tab.editor.path))}>
               <Copy className="size-3.5" />
               {t('Copy Path')}
             </DropdownMenuItem>

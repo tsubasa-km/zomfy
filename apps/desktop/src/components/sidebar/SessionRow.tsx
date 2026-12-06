@@ -1,22 +1,22 @@
 import { memo, useRef, useState } from 'react'
 import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { previewSession, selectSession } from '@/app/thread-navigation'
-import { getThreads, type ThreadRecord } from '@/features/threads'
+import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
+import { listedProject } from '@/features/projects'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Input } from '@/components/ui/input'
-import { closeSession } from '@/app/thread-actions'
 import { renameChat, setChatArchived } from '@/chat-rename-archive'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
-import { hideChats, removeTabsFromLayout, useTabLayout } from '@/stores/tab-layout-store'
+import { useTabLayout } from '@/features/layout'
 import { chatSelection, gestureOf, keepTextUnselected } from '@/stores/list-selection'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
-import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/workspace-window'
+import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/windows'
 import { setChatPinned, toggleChatExpanded } from '@/stores/sidebar-store'
 import { closePagesBesideSidebar } from '@/lib/app-pages'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
@@ -25,48 +25,17 @@ import { ChatCardBody, ChatHoverDetails, type ChatCardInfo } from '@/components/
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import '@/components/native-chat/composer-waiting-glow.css'
 import { t } from '@/i18n/i18n'
+import { useFrontTabId } from '@/lib/front-tab'
+import { closeChatTabs, deleteChats, openChatId, renderedChats } from './session-row-actions'
 
 const SCOPE = 'sidebar'
 
 /** A glowing row sits on its project card: the glow's inner surface is the card's. */
 const GLOW_SURFACE = { '--composer-glow-surface': 'var(--card)', '--chat-composer-border': 'var(--border)' } as React.CSSProperties
 
-/** Chat rows as the sidebar draws them, for Shift ranges; a chat listed twice counts once. */
-function renderedChats(row: Element): string[] {
-  const root = row.closest('aside, nav') ?? document
-  return [...new Set([...root.querySelectorAll<HTMLElement>('[data-session-id]')].map((el) => el.dataset.sessionId!))]
-}
-
-/** The chat open in front, which joins the first Ctrl-click's selection. */
-function openChatId(): string | null {
-  const { activeWorkspaceId, activeSessionByWorkspace } = getState()
-  return activeWorkspaceId ? (activeSessionByWorkspace[activeWorkspaceId] ?? null) : null
-}
-
-/** Takes the chats' tabs away; the chats stay in the sidebar, as a tab's close does. */
-function closeChatTabs(ids: string[]): void {
-  const sessions = getThreads().filter((s) => ids.includes(s.id))
-  for (const workspaceId of new Set(sessions.map((s) => s.workspaceId))) {
-    removeTabsFromLayout(workspaceId, sessions.filter((s) => s.workspaceId === workspaceId).map((s) => s.id))
-  }
-  hideChats(ids)
-}
-
 /** The project the chat works in; null for a quick (floating) chat, which has none. */
 function chatProject(session: ThreadRecord) {
-  const workspace = allWorkspaces().find((w) => w.id === session.workspaceId)
-  if (!workspace?.projectId) return null
-  return allProjects().find((p) => p.id === workspace.projectId && p.hostId === workspace.hostId) ?? null
-}
-
-function deleteChats(sessions: ThreadRecord[]): void {
-  const question =
-    sessions.length === 1
-      ? t('Delete "{title}"? Their conversations are removed for good.', { title: sessions[0]!.title })
-      : t('Delete {n} threads? Their conversations are removed for good.', { n: sessions.length })
-  if (!window.confirm(question)) return
-  chatSelection.reset()
-  for (const s of sessions) void closeSession(s.id)
+  return listedProject(projectOfThread(session), allProjects()) ?? null
 }
 
 // Orca's worktree-card-compact-agent-row: one agent tab under its workspace card.
@@ -76,7 +45,7 @@ function deleteChats(sessions: ThreadRecord[]): void {
  */
 export const SessionRow = memo(function SessionRow({
   session,
-  showWorkspace,
+  showFolder: showFolder,
   place,
   drag,
   showActive,
@@ -88,7 +57,7 @@ export const SessionRow = memo(function SessionRow({
   glow
 }: {
   session: ThreadRecord
-  showWorkspace?: boolean
+  showFolder?: boolean
   /** Where the chat works when that is not the project's own checkout (its worktree's branch). */
   place?: string
   /** Dragging the row drags its workspace (onto the main area, to open it beside others). */
@@ -109,8 +78,11 @@ export const SessionRow = memo(function SessionRow({
   glow?: boolean
 }) {
   const glowing = useWaitingGlow(Boolean(glow))
-  const open = useStore((s) => Boolean(showActive) && s.activeWorkspaceId === session.workspaceId && s.activeSessionByWorkspace[session.workspaceId] === session.id)
-  const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === session.workspaceId)?.name ?? '')
+  const { folderId } = placeOfThread(session)
+  // A thread's tab id is the thread's: in front, it is this row's.
+  const frontId = useFrontTabId()
+  const open = Boolean(showActive) && frontId === session.id
+  const folderName = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.name ?? '')
   // Most chats have no tab at any moment; clicking one opens it.
   const tabClosed = useTabLayout((s) => !s.open[session.id])
   const selected = chatSelection.use((s) => s.scope === SCOPE && s.ids.length > 1 && s.ids.includes(session.id))
@@ -165,7 +137,7 @@ export const SessionRow = memo(function SessionRow({
       />
     ) : (
       <span className={cn('min-w-0 flex-1 truncate', card && !compact && 'text-foreground', card?.unread && 'font-semibold text-foreground')}>
-        {showWorkspace ? `${workspaceName} · ` : ''}
+        {showFolder ? `${folderName} · ` : ''}
         {session.title}
       </span>
     )

@@ -1,4 +1,4 @@
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { setOnboardingOpen, useAppOverlays } from '@/stores/app-overlay-store'
 import { setSetting, useSetting } from '@/stores/settings-store'
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -13,9 +13,9 @@ import { t } from '@/i18n/i18n'
 function useSetupProgress(): { done: number; total: number } {
   const onboardingDone = useSetting('onboardingDone')
   const notifications = useSetting('notificationsEnabled')
-  const workspaceCount = useStore((s) => allWorkspaces(s).filter((w) => w.projectId !== null).length)
+  const folderCount = useStore((s) => allFolders(s).filter((w) => w.projectId !== null).length)
   const projectCount = useStore((s) => Object.values(s.hosts).reduce((n, h) => n + (h.harness?.projects.length ?? 0), 0))
-  const steps = [onboardingDone, projectCount > 0, workspaceCount >= 2, notifications]
+  const steps = [onboardingDone, projectCount > 0, folderCount >= 2, notifications]
   return { done: steps.filter(Boolean).length, total: steps.length }
 }
 

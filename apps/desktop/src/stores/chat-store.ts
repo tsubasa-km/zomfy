@@ -8,13 +8,13 @@ export interface ContextUsage {
   size: number
   costUsd: number | null
   estimated: boolean
-  /** The window's rows; `kind` absent (an older daemon) means content in the window. */
+  /** The window's rows; `kind` absent means content in the window. */
   categories: { name: string; tokens: number; id?: string; kind?: 'used' | 'free' | 'buffer' | 'deferred' }[]
   /** Claude: each skill, MCP server, memory file and subagent in the context. */
   items: { kind: 'skill' | 'mcp' | 'memory' | 'agent'; name: string; tokens: number }[]
-  /** Claude: each MCP tool, loaded or deferred (empty from older daemons). */
+  /** Claude: each MCP tool, loaded or deferred. */
   mcpTools: { name: string; server: string; tokens: number; loaded: boolean }[]
-  /** Claude: each memory file in the context (empty from older daemons). */
+  /** Claude: each memory file in the context. */
   memoryFiles: { path: string; type: string; tokens: number }[]
 }
 
@@ -98,10 +98,10 @@ export function patchChatSession(
   set({ ...state, sessions: { ...state.sessions, [sessionId]: { ...current, ...change } } })
 }
 
-export function setCatalog(workspaceId: string, entry: Loadable<ChatCatalog>): void {
-  set({ ...state, catalogs: { ...state.catalogs, [workspaceId]: entry } })
+export function setCatalog(folderId: string, entry: Loadable<ChatCatalog>): void {
+  set({ ...state, catalogs: { ...state.catalogs, [folderId]: entry } })
 }
 
-export function setMentionFiles(workspaceId: string, entry: Loadable<string[]>): void {
-  set({ ...state, mentionFiles: { ...state.mentionFiles, [workspaceId]: entry } })
+export function setMentionFiles(folderId: string, entry: Loadable<string[]>): void {
+  set({ ...state, mentionFiles: { ...state.mentionFiles, [folderId]: entry } })
 }
