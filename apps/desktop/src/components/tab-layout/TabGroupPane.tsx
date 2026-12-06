@@ -1,9 +1,8 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { usePaneSidebarWorkspaceId } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
-import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { paneSidebarKey } from '@/stores/pane-sidebar-store'
 import { QuickStart } from '@/components/QuickStart'
 import { ThreadView } from '@/components/ThreadView'
@@ -149,15 +148,15 @@ export const TabGroupPane = memo(function TabGroupPane({
   // tab's: it holds that tab's terminals.
   const { pane, shown } = usePane(workspaceId, groupId, tabs, active?.id ?? null)
   const context = pane.toolsFolder
-  const home = workspaceId !== WINDOW_TABS ? workspaceId : active ? tabWorkspaceId(active) : null
+  const home = !holdsProjectPanes(workspaceId) ? workspaceId : active ? tabWorkspaceId(active) : null
   const [zone, setZone] = useState<DropZone | null>(null)
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
   // The pane's own right sidebar, on the pane's workspace.
   const scope = layoutKeyOf(workspaceId)
   const sidebarKey = paneSidebarKey(scope, groupId)
-  const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope, scope === WINDOW_TABS ? context : null)
-  const sidebarWorkspace = scope === WINDOW_TABS ? context : ownSidebarWorkspace
+  const ownSidebarWorkspace = usePaneSidebarWorkspaceId(scope, holdsProjectPanes(scope) ? context : null)
+  const sidebarWorkspace = holdsProjectPanes(scope) ? context : ownSidebarWorkspace
   const showSidebar = sidebar && sidebarWorkspace !== null
 
   useEffect(() => {
@@ -213,7 +212,7 @@ export const TabGroupPane = memo(function TabGroupPane({
     return session && !session.sideOf && layoutKeyOf(placeOfThread(session).folderId) === layoutKeyOf(workspaceId) ? session : null
   }
   const droppedProject = (item: DragItem): ProjectOnHost[] | null =>
-    item.kind === 'project' && !item.sessionId && layoutKeyOf(workspaceId) === WINDOW_TABS
+    item.kind === 'project' && !item.sessionId && holdsProjectPanes(layoutKeyOf(workspaceId))
       ? [{ hostId: item.hostId, projectId: item.id }, ...(item.copies ?? [])]
       : null
   const chatAsTab = (workspace: string): DraggedTab => ({ workspaceId: workspace, tabId: '', groupId: '', kind: 'chat' })

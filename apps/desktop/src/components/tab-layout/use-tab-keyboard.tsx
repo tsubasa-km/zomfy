@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getTabLayoutState, WINDOW_TABS, type WorkspaceLayout } from '@/stores/tab-layout-store'
+import { getTabLayoutState, type WorkspaceLayout } from '@/stores/tab-layout-store'
 import { isFloating } from '@/session-store'
 import { tabSelection } from '@/stores/list-selection'
 import { matchTabShortcut } from './tab-shortcuts'
@@ -15,6 +15,7 @@ import {
 import { TabKindIcon } from './TabKindIcon'
 import { closeActivePane } from './pane-split-commands'
 import { paneToolsFolder } from '@/app/pane-projects'
+import { holdsProjectPanes } from '@/lib/layout-key'
 import { t } from '@/i18n/i18n'
 
 export const RENAME_TAB_EVENT = 'zomfy:rename-tab'
@@ -118,7 +119,7 @@ export function useTabKeyboard({
           break
         case 'tab.newBrowser': {
           // A page opens in the focused pane's tools' folder (docs/specs/project-panes.md, Keyboard).
-          const home = workspaceId === WINDOW_TABS ? paneToolsFolder(layout.focusedGroupId) : workspaceId
+          const home = holdsProjectPanes(workspaceId) ? paneToolsFolder(layout.focusedGroupId) : workspaceId
           if (home) openBrowserTab(home)
           break
         }
