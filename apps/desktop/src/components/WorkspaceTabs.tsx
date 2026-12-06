@@ -89,7 +89,7 @@ export function WorkspaceTabs({
   // project remembered that is gone leaves the memory (docs/specs/project-panes.md).
   useEffect(() => {
     if (!holdsProjectPanes(workspaceId) || !hostListed) return
-    const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? getState().startTab.workspaceId : tabWorkspaceId(tab)]))
+    const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? tab.start.workspaceId : tabWorkspaceId(tab)]))
     adoptPaneProjects((tabId) => folders.get(tabId) ?? null)
     if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter((id) => !folders.has(id))))
   }, [workspaceId, hostListed, allTabs, rememberedKey, layout])

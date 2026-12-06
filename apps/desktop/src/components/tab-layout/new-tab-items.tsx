@@ -4,9 +4,9 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS, tuiAgentSpec, type ChatAgentId, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
-import { START_TAB, allProjects, allWorkspaces, inWindowTabs, openStartTab, useStore } from '@/session-store'
+import { allProjects, allWorkspaces, floatingWorkspaceId, useStore } from '@/session-store'
+import { openStartTab } from '@/app/start-tabs'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
-import { groupOfTab, layoutFor, moveTab, WINDOW_TABS } from '@/stores/tab-layout-store'
 import type { PickScope } from '@/lib/new-tab-pick'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
@@ -17,7 +17,6 @@ import { commandsForProject, runQuickCommandInNewTab, useQuickCommands } from '@
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
-import { setStartProject } from '@/stores/sidebar-store'
 import { newThreadStart, setNewThreadAgent } from '@/stores/new-thread-store'
 import { createExternalStore } from '@/stores/external-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
@@ -85,23 +84,18 @@ export function unpinNewTabItem(id: string): void {
 // ── Chats ────────────────────────────────────────────────────────────────
 
 /**
- * A new chat with `agent`: the window's New thread screen, set to start in this workspace with the
- * person free to pick another place. A pop-out or floating workspace has no such screen, so the
- * chat starts there at once, as it always did.
+ * A new chat with `agent`: the focused pane's New thread tab, set to start in this workspace with the
+ * person free to pick another place. The floating panel has no New thread tab, so the chat starts
+ * there at once, as it always did.
  */
 export function startNewChat(workspaceId: string | null, agent?: ChatAgentId): void {
-  if (workspaceId && !inWindowTabs(workspaceId)) {
+  if (workspaceId && workspaceId === floatingWorkspaceId()) {
     void createSession(workspaceId, agent ?? newThreadStart().agent).catch(failed(t('Could not start the thread')))
     return
   }
   if (agent) setNewThreadAgent(agent)
-  setStartProject(null)
-  // The window has one New thread tab: it comes to the pane whose "+" asked for it (the focused one).
-  const layout = layoutFor(WINDOW_TABS)
-  const owner = groupOfTab(layout, START_TAB)
-  const focused = layout.groups[layout.focusedGroupId]
-  if (owner && focused && owner.id !== focused.id) moveTab(WINDOW_TABS, START_TAB, focused.id, focused.tabOrder.length)
-  openStartTab(workspaceId)
+  // The focused pane's New thread tab (the pane whose "+" asked for it), set to start in this folder.
+  openStartTab(workspaceId ? { workspaceId } : undefined)
 }
 
 /** The quick pick's first row: the New thread screen in the pane's place, with the agent last picked there. */

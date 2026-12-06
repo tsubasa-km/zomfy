@@ -10,10 +10,10 @@ import {
   splitWithTab
 } from '@/stores/tab-layout-store'
 import { type SplitSide } from '@/stores/layout-tree'
-import { getState, openEditorTab, openStartTab, START_TAB } from '@/session-store'
+import { getState, openEditorTab } from '@/session-store'
+import { startTabOf } from '@/app/start-tabs'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
-import { setStartProject } from '@/stores/sidebar-store'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
 import { closeWorkspaceTabs, syncWorkspaceFocus, type WorkspaceTab } from './workspace-tab-model'
 import type { TabDropTarget } from './tab-drag'
@@ -66,11 +66,8 @@ export function openProjectAt(layoutWorkspaceId: string, members: ProjectOnHost[
   if (chat) return openChatAt(layoutWorkspaceId, chat.id, target)
   const [first] = members
   if (!first) return
-  placeTabsAt(layoutWorkspaceId, target, () => {
-    setStartProject(`${first.hostId}:${first.projectId}`)
-    openStartTab(null)
-    return START_TAB
-  }, [START_TAB])
+  const project = { hostId: first.hostId, projectId: first.projectId }
+  placeTabsAt(layoutWorkspaceId, target, () => startTabOf(target.kind === 'none' ? '' : target.groupId, { project }), [project])
 }
 
 /** A drawer's tab dragged onto a pane leaves the drawer for the place the drop says. */

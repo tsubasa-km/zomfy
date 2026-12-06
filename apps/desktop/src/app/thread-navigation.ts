@@ -9,7 +9,6 @@ import {
   handOffSessionPick,
   handsOffSessionPicks,
   inWindowTabs,
-  openStartTab,
   selectTab,
   setDashboardOpen,
   setRightSidebar,
@@ -31,6 +30,7 @@ import {
 import { WINDOW_ID } from '@/lib/window-role'
 import { focusWindowHolding } from '@/lib/pane-window'
 import { openThreadPane } from './pane-projects'
+import { openStartTab } from './start-tabs'
 
 /** The workspace a tab of the window belongs to, for the kinds of tab the window knows. */
 function workspaceOfKnownTab(tabId: string): string | null {
@@ -76,7 +76,7 @@ export function selectWorkspace(workspaceId: string): void {
   if (chat) {
     return focusThreadTab(workspaceId, chat.id)
   }
-  openStartTab(workspaceId)
+  openStartTab({ workspaceId })
 }
 
 /**

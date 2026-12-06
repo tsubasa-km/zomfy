@@ -14,7 +14,15 @@ import { t } from '@/i18n/i18n'
 /** The tab's project as a key the store can compare: 'none' for No project, null for a tab of none. */
 function useTabProjectKey(tab: WorkspaceTab): string | null {
   return useStore((s) => {
-    if (tab.kind === 'browser' || tab.kind === 'start') return null
+    if (tab.kind === 'browser') return null
+    // A New thread tab is a tab of the project its thread starts in (docs/specs/project-panes.md).
+    if (tab.kind === 'start' && !tab.start.workspaceId) return tab.start.project ? `${tab.start.project.hostId}
+${tab.start.project.projectId}` : 'none'
+    if (tab.kind === 'start') {
+      const folder = allWorkspaces(s).find((w) => w.id === tab.start.workspaceId)
+      return folder ? (folder.projectId ? `${folder.hostId}
+${folder.projectId}` : 'none') : null
+    }
     if (tab.kind === 'chat') {
       const project = projectOfThread(tab.session)
       return project ? `${project.hostId}\n${project.projectId}` : 'none'

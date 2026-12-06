@@ -3,10 +3,10 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { FolderGit2, FolderOpen, FolderPlus, Folders, GitBranch, Plus, Search, SquarePen, Trash2, X } from 'lucide-react'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, openStartTab, showQuickStart, useStore, type HostedProject } from '@/session-store'
+import { allWorkspaces, useStore, type HostedProject } from '@/session-store'
+import { openStartTab } from '@/app/start-tabs'
 import type { HostId } from '@/daemon/hosts'
 import { selectWorkspace } from '@/app/thread-navigation'
-import { setStartProject } from '@/stores/sidebar-store'
 import { setProjectsPageOpen } from '@/stores/app-overlay-store'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
@@ -113,9 +113,7 @@ export function ProjectsPage() {
   }
   const newThread = (p: HostedProject) => {
     close()
-    setStartProject(projectKey(p))
-    openStartTab()
-    showQuickStart()
+    openStartTab({ project: { hostId: p.hostId, projectId: p.id } })
   }
 
   return (

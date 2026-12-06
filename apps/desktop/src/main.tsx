@@ -12,6 +12,7 @@ import { startHostEvents } from "./app/host-events";
 import { startManagerCalls } from "./manager/manager-calls";
 import { startChatUsageEvents } from "./app/chat-usage-events";
 import { watchTabLayoutSaves } from "./stores/tab-layout-store";
+import { watchStartTabSaves } from "./stores/start-tab-store";
 
 // Every window's threads follow the daemon link's events (daemon/events.ts) before any host connects.
 startThreadEvents();
@@ -19,6 +20,7 @@ startHostEvents();
 startManagerCalls();
 startChatUsageEvents();
 watchTabLayoutSaves();
+watchStartTabSaves();
 // Both roots show links (chats, panels), and the webview has no opener of its own.
 installLinkRouting();
 followLanguageChanges(STORAGE_KEY);

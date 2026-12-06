@@ -69,6 +69,8 @@ g.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === 'start_wsl_dae
 const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
 const front = await import('../../src/lib/front-tab')
+const { getStartTabs } = await import('../../src/stores/start-tab-store')
+const startTabs = await import('../../src/app/start-tabs')
 const layoutKey = await import('../../src/lib/layout-key')
 const nav = await import('../../src/app/thread-navigation')
 const layoutStore = await import('../../src/stores/tab-layout-store')
@@ -254,7 +256,7 @@ function readers() {
   return {
     frontTab: front.frontTab(),
     activeSessionByWorkspace: s.activeSessionByWorkspace,
-    startTab: s.startTab,
+    startTabs: getStartTabs(),
     focusedWorkspaceId: focusedWorkspaceId(),
     placeForNew: front.placeForNew(),
     openPanes: { open: [...open.open].sort(), focused: open.focused },
@@ -353,9 +355,9 @@ describe('panes baseline', () => {
   })
 
   test('10 the New thread tab from docs, then with No project', async () => {
-    ss.openStartTab('w3')
+    startTabs.openStartTab({ workspaceId: 'w3' })
     await pin('10a new thread from docs')
-    ss.openStartTab(null)
+    startTabs.openStartTab({ project: null })
     await pin('10b new thread no project')
   })
 

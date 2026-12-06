@@ -151,11 +151,11 @@ describe('which window holds a tab', () => {
     expect(['a', 'b', 'both'].map((id) => windowHolds('pane-x', layouts, false)({ id }))).toEqual([false, true, true])
   })
 
-  test('a tab no window holds goes to the window that takes new tabs; New thread stays in the main window', () => {
+  test('a tab no window holds, a New thread tab too, goes to the window that takes new tabs', () => {
     expect(windowHolds('pane-x', layouts, true)({ id: 'new' })).toBe(true)
     expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'new' })).toBe(false)
-    expect(windowHolds('pane-x', layouts, true)({ id: 'start' })).toBe(false)
-    expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'start' })).toBe(true)
+    expect(windowHolds('pane-x', layouts, true)({ id: 'start:x' })).toBe(true)
+    expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'start:x' })).toBe(false)
   })
 })
 
