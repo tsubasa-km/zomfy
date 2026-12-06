@@ -4,9 +4,10 @@ import { FileIcon, FolderIcon } from '@/components/FileIcon'
 import { Ellipsis, FilePlus, FolderPlus, ListCollapse, Loader2, RefreshCw, X } from 'lucide-react'
 import { HARNESS_METHODS, type FileEntry, type GitChange } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, closeEditorTab, getState, moveEditorTabs, openEditorTab, setRightSidebar, useStore } from '@/session-store'
+import { allWorkspaces, closeEditorTab, getState, moveEditorTabs, openEditorTab, useStore } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import { previewEditorFile } from '@/app/editor-tabs'
-import { keepTab } from '@/stores/tab-layout-store'
+import { keepTab } from '@/features/layout'
 import { GIT_STATUS_COLOR, GIT_STATUS_LETTER, useGitStatus } from '@/hooks/use-git-status'
 import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -32,13 +33,13 @@ import { canOpenFileExternally, openFileWithDefaultApp } from '@/lib/open-file-e
 import { absolutePath, ancestorsOf, baseName, copyText, isWithin, joinPath, parentDir, revealInFileManager } from './explorer-paths'
 import { useExplorerKeys } from './use-explorer-keys'
 import { requestFindInFolder } from './search-requests'
+import { copyErrorMessage, message, type CopyError } from './explorer-errors'
 import { t } from '@/i18n/i18n'
 
 // Orca's FileExplorer (toolbar, rows, inline input, keys, drag-drop move, auto-reveal), rendered
 // as one flat list of visible rows so keyboard navigation walks the same order the eye does.
 
 type DirState = FileEntry[] | 'loading' | { error: string }
-type CopyError = { key: string; name?: string; reason?: string }
 type CopyResult = { copied: number; errors: CopyError[] }
 type CopyStart = { status: 'complete'; result: CopyResult } | { status: 'conflict'; id: number; names: string[] }
 type Row =
@@ -641,16 +642,4 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       />
     </div>
   )
-}
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
-
-function copyErrorMessage(e: unknown): string {
-  if (e && typeof e === 'object' && 'key' in e && typeof e.key === 'string') {
-    const { key, name, reason } = e as CopyError
-    return t(key, { name, reason: reason === undefined ? undefined : t(reason) })
-  }
-  return t('Could not copy dropped files: {reason}', { reason: t(message(e)) })
 }

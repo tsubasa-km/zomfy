@@ -10,9 +10,9 @@ import {
   handsOffSessionPicks,
   inWindowTabs,
   selectTab,
-  setDashboardOpen,
-  setRightSidebar,
+  setDashboardOpen
 } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import { getThread, getThreads, isThreadInFolder, placeOfThread } from '@/features/threads'
 import {
   getTabLayoutState,
@@ -24,10 +24,9 @@ import {
   previewTabOf,
   removeTabsFromLayout,
   setPreviewTab,
-  showChat,
-  WINDOW_TABS
-} from '@/stores/tab-layout-store'
-import { WINDOW_ID } from '@/lib/window-role'
+  showChat
+} from '@/features/layout'
+import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
 import { focusWindowHolding } from '@/lib/pane-window'
 import { openThreadPane } from './pane-projects'
 import { openStartTab } from './start-tabs'

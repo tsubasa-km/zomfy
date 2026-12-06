@@ -1,4 +1,4 @@
-import { type LayoutNode, type SplitDirection } from '@/stores/layout-tree'
+import { type LayoutNode, type SplitDirection } from '@/features/layout'
 
 // Where each pane and seam of a split tree goes, as a share of the whole area plus pixels (the
 // seams' own width), so every pane can be drawn as a sibling of the others in one container

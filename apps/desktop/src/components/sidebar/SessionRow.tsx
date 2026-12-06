@@ -13,7 +13,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator,
 import { Input } from '@/components/ui/input'
 import { renameChat, setChatArchived } from '@/chat-rename-archive'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
-import { useTabLayout } from '@/stores/tab-layout-store'
+import { useTabLayout } from '@/features/layout'
 import { chatSelection, gestureOf, keepTextUnselected } from '@/stores/list-selection'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/workspace-window'

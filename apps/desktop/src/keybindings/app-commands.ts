@@ -1,4 +1,5 @@
-import { getState, setDashboardOpen, setFloating, toggleActivePaneSidebar, floatingWorkspaceId, type RightSidebarTab } from '@/session-store'
+import { getState, setDashboardOpen, setFloating, floatingWorkspaceId, type RightSidebarTab } from '@/session-store'
+import { toggleActivePaneSidebar } from '@/app/right-sidebar'
 import { getAppOverlays, openSettings, setCommandPalette, setQuickOpen } from '@/stores/app-overlay-store'
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { stepZoom } from '@/lib/ui-zoom'

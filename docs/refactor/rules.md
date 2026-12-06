@@ -194,7 +194,9 @@ are recorded in `scripts/arch/baseline/approvals.json` naming the decision. Coun
 Also, without a new rule: `R1-no-injected-callbacks` went from 9 to 7 when `setTabSetResolver` (P9) and
 `setTabScopeResolver` (W3a) went; `R8-stores-do-not-import-stores` lost `session-store` → `sidebar-store` when
 the right sidebar's front workspace went (A4); `R1-no-injected-callbacks` went from 7 to 6 when the old
-pop-outs' `onPoppedOutSelect` went (W5).
+pop-outs' `onPoppedOutSelect` went (W5); `R8-stores-do-not-import-stores` went from 10 to 8 when session-store stopped
+importing the layout stores (P1a), and `R1-no-dynamic-import` from 23 to 16 when the profiling hook's imports
+became static (P1b).
 
 **One exception** (accepted by the person 2026-12-06, the decision's follow-up section):
 `R12-no-front-tab-context` does not count `apps/desktop/src/features/layout/model/layout-migration.ts` when

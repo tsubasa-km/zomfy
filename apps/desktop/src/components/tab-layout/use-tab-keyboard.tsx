@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getTabLayoutState, type WorkspaceLayout } from '@/stores/tab-layout-store'
+import { getTabLayoutState, type WorkspaceLayout } from '@/features/layout'
 import { isFloating } from '@/session-store'
 import { tabSelection } from '@/stores/list-selection'
 import { matchTabShortcut } from './tab-shortcuts'

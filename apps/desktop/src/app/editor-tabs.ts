@@ -5,7 +5,7 @@
 
 import { closeEditorTab, findEditorTab, getState, openEditorTab, writeEditorDirty, type EditorTab } from '@/session-store'
 import { layoutKeyOf } from '@/lib/layout-key'
-import { groupOfTab, keepTab, layoutFor, placeTab, previewTabOf, removeTabsFromLayout, setPreviewTab } from '@/stores/tab-layout-store'
+import { groupOfTab, keepTab, layoutFor, placeTab, previewTabOf, removeTabsFromLayout, setPreviewTab } from '@/features/layout'
 import { nextUntitledName } from '@/lib/untitled-files'
 
 /**

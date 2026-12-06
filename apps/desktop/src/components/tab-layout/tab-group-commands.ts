@@ -8,8 +8,8 @@ import {
   setTabMeta,
   showChat,
   splitWithTab
-} from '@/stores/tab-layout-store'
-import { type SplitSide } from '@/stores/layout-tree'
+} from '@/features/layout'
+import { type SplitSide } from '@/features/layout'
 import { getState, openEditorTab } from '@/session-store'
 import { startTabOf } from '@/app/start-tabs'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'

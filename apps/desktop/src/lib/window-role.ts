@@ -12,3 +12,6 @@ export const WINDOW_ROLE: WindowRole = requested === 'dashboard' || requested ==
 
 /** A pane window's id: its label, and the key of its tab layout. */
 export const WINDOW_ID: string | null = WINDOW_ROLE === 'pane' ? params.get('id') : null
+
+/** The main window's layout key (its tab layout, its own front tab), where a pane window's is its id. */
+export const WINDOW_TABS = 'window'

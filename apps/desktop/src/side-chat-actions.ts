@@ -1,7 +1,8 @@
 import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId } from '@zomfy/protocol'
 import { closeSession } from '@/app/thread-actions'
 import { appendToDraft, requestComposerFocus } from '@/chat-actions'
-import { getState, selectTab, setRightSidebar, showNewChat } from '@/session-store'
+import { getState, selectTab, showNewChat } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
 import { addThread, getThreads, isThreadInFolder, placeOfThread, requestSideChat, type ThreadRecord } from '@/features/threads'
 
 /** The workspace's side chat: the newest one, as starting another closes the previous. */

@@ -12,8 +12,8 @@ import { getProjectCatalog } from '@/stores/project-catalog-store'
 import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Workspace } from '@zomfy/protocol'
-import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/stores/tab-layout-store'
-import { leafGroupIds } from '@/stores/layout-tree'
+import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/features/layout'
+import { leafGroupIds } from '@/features/layout'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
 

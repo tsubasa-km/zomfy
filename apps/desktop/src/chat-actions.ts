@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type SessionOptions, type TurnResumeKind } from '@zomfy/protocol'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
-import { keepTab } from '@/stores/tab-layout-store'
+import { keepTab } from '@/features/layout'
 import { continueChatInTerminal, harnessRequest, openClaudeSignIn } from '@/daemon-connection'
 import { sendPrompt } from '@/app/thread-actions'
 import {

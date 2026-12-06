@@ -6,10 +6,10 @@ import {
   layoutFor,
   reconcileLayout,
   storeReconciledLayout,
-  useTabLayout,
-  WINDOW_TABS
-} from '@/stores/tab-layout-store'
-import { leafGroupIds, topRightGroupId } from '@/stores/layout-tree'
+  useTabLayout
+} from '@/features/layout'
+import { WINDOW_TABS } from '@/lib/window-role'
+import { leafGroupIds, topRightGroupId } from '@/features/layout'
 import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
 import { useTabKeyboard } from '@/components/tab-layout/use-tab-keyboard'
@@ -18,7 +18,7 @@ import { syncWorkspaceFocus, tabWorkspaceId, useWorkspaceTabs, type WorkspaceTab
 import { TerminalWorkspaceDialogs } from '@/components/terminal/TerminalWorkspaceDialogs'
 import { reconcileWorkspacePanes } from '@/components/terminal/terminal-pane-commands'
 import { paneOwnerTab, setActivePane, useTerminalPaneState } from '@/stores/terminal-pane-store'
-import { syncPaneSidebars } from '@/stores/pane-sidebar-store'
+import { syncPaneSidebars } from '@/features/layout'
 import { forgetRememberedTabs, useRememberedTabIds } from '@/features/layout'
 import { adoptPaneProjects } from '@/app/pane-projects'
 import '@/components/tab-layout/tab-layout.css'

@@ -8,6 +8,7 @@ import { settlePermission } from '@/daemon/window-requests'
 import { findWorkspace, showNewChat } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSetting } from '@/stores/settings-store'
+import { showChat } from '@/features/layout'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { addThread, getThread, getThreads, getTranscript, updateTranscript } from '../model'
 
@@ -63,6 +64,8 @@ export async function createSession(
   const info = await harnessRequest(HARNESS_METHODS.sessionCreate, params, hostId)
   const record = { ...info, hostId, workspaceId }
   addThread(record, true)
+  // A thread started in front gets its tab; a side chat has none.
+  if ((extra.focus ?? true) && !record.sideOf) showChat(info.id)
   showNewChat(record, workspaceId, extra.focus ?? true)
   return info.id
 }

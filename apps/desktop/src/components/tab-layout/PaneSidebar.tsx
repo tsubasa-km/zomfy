@@ -1,6 +1,6 @@
 import { PanelRight } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { setPaneSidebarWidth, showPaneSidebar, togglePaneSidebar, usePaneSidebar } from '@/stores/pane-sidebar-store'
+import { setPaneSidebarWidth, showPaneSidebar, togglePaneSidebar, usePaneSidebar } from '@/features/layout'
 import { clampSidebarWidth, useSidebarWidth } from '@/stores/sidebar-width-store'
 import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { SidebarResizeHandle } from '@/components/SidebarResizeHandle'

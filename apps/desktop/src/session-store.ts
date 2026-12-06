@@ -6,15 +6,8 @@ import type {
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
-import {
-  layoutFor,
-  setTabMeta,
-  showChat,
-  WINDOW_TABS
-} from '@/stores/tab-layout-store'
+import { WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
-import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
@@ -337,12 +330,11 @@ function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string):
 
 /**
  * A chat this window just started (features/threads has added it), in folder `folderId`: with `focus`
- * it gets a tab, in front; without, it only joins the sidebar. A side chat lives in its main chat's
- * drawer and never has a tab.
+ * it comes to the front (its caller opens its tab); without, it only joins the sidebar. A side chat lives
+ * in its main chat's drawer and never has a tab.
  */
 export function showNewChat(chat: { id: string; sideOf?: string }, folderId: string, focus = true): void {
   if (!focus || chat.sideOf) return
-  showChat(chat.id)
   set(withTabFocus(state, folderId, chat.id))
 }
 
@@ -367,31 +359,8 @@ export function handOffSessionPick(sessionId: string): boolean {
 
 // ── Terminals ────────────────────────────────────────────────────────────
 
-/** Terminals being opened in the pull-down drawer, one token each, by workspace (workspace-tab-model). */
-const drawerTerminalsDue = new Map<string, symbol[]>()
-
-/** The next new terminal in `workspaceId` belongs to its drawer; the returned call withdraws that if none took it. */
-export function expectDrawerTerminal(workspaceId: string): () => void {
-  const token = Symbol('drawer terminal')
-  drawerTerminalsDue.set(workspaceId, [...(drawerTerminalsDue.get(workspaceId) ?? []), token])
-  return () => {
-    const rest = (drawerTerminalsDue.get(workspaceId) ?? []).filter((t) => t !== token)
-    if (rest.length > 0) drawerTerminalsDue.set(workspaceId, rest)
-    else drawerTerminalsDue.delete(workspaceId)
-  }
-}
-
-export function setTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
-  // A terminal opened for the drawer is marked as the drawer's before it is first drawn, so it never
-  // shows in the tab strip, whichever comes first: the host's broadcast or the create reply.
-  const known = new Set(state.terminals.map((t) => t.id))
-  for (const terminal of terminals) {
-    const [, ...rest] = drawerTerminalsDue.get(terminal.workspaceId) ?? []
-    if (known.has(terminal.id) || !drawerTerminalsDue.has(terminal.workspaceId)) continue
-    if (rest.length > 0) drawerTerminalsDue.set(terminal.workspaceId, rest)
-    else drawerTerminalsDue.delete(terminal.workspaceId)
-    setTabMeta(terminal.id, { drawer: true })
-  }
+/** A host's terminals, as app/terminals hands them in once the drawer's new ones are marked. */
+export function storeTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
   // A host resends its whole list whenever one terminal's title changes (an agent's spinner does
   // that many times a second): unchanged terminals keep their objects, and a list with no change
   // at all is not published, so tabs and views that show other terminals do not redraw.
@@ -497,26 +466,9 @@ export function focusTab(workspaceId: string, tabId: string): void {
   set(focused)
 }
 
-/** The panel id (components/tab-layout/workspace-panels.tsx) of what a right sidebar tab showed. */
-function panelOf(tab: RightSidebarTab): string {
-  return tab.startsWith('plugin:') ? `plugin:${tab}` : `panel:${tab}`
-}
-
-/**
- * The right sidebar is each split pane's own (stores/pane-sidebar-store, docs/specs/pane-sidebars.md),
- * so this shows (with `tab`) or hides the focused pane's.
- */
-export function setRightSidebar(change: Partial<StoreState['rightSidebar']>): void {
+/** The right sidebar's last state (app/right-sidebar shows or hides the focused pane's own). */
+export function setRightSidebarState(change: Partial<StoreState['rightSidebar']>): void {
   set({ ...state, rightSidebar: { ...state.rightSidebar, ...change } })
-  const key = focusedPaneSidebarKey()
-  if (change.open === false) hidePaneSidebar(key)
-  else showPaneSidebar(key, change.tab ? panelOf(change.tab) : undefined)
-}
-
-/** The sidebar of the pane being worked in, in this window's panes: the main window's, or a pane window's. */
-export function focusedPaneSidebarKey(): string {
-  const scope = WINDOW_ID ?? WINDOW_TABS
-  return paneSidebarKey(scope, layoutFor(scope).focusedGroupId)
 }
 
 /**
@@ -531,11 +483,6 @@ export function paneSidebarWorkspaceId(scope: string, s: StoreState = state): st
 /** paneSidebarWorkspaceId as a hook: a string, so the pane redraws only when it changes. */
 export function usePaneSidebarWorkspaceId(scope: string): string | null {
   return useStore((s) => paneSidebarWorkspaceId(scope, s))
-}
-
-/** The focused pane's sidebar on `tab`, or closed when it already shows that (or, without `tab`, anything). */
-export function toggleActivePaneSidebar(tab?: RightSidebarTab): void {
-  togglePaneSidebar(focusedPaneSidebarKey(), tab ? panelOf(tab) : undefined)
 }
 
 /** A chat's latest turn ended, or asked for approval, while the person was not looking. */

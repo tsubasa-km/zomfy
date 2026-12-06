@@ -9,8 +9,6 @@ import { collapseEmptyGroups, dropGroup, newGroup, newWindowLayout, touch, witho
 // layout for the tabs of every workspace (as an editor keeps one set of tabs); the floating panel
 // and a workspace popped out into its own window each keep their own.
 
-/** The key of the main window's layout, where a workspace's own id would otherwise stand. */
-export const WINDOW_TABS = 'window'
 
 export interface TabGroup {
   id: string

@@ -8,7 +8,6 @@ import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
   allWorkspaces,
   closeEditorTab,
-  expectDrawerTerminal,
   getState,
   inWindowTabs,
   openEditorTab,
@@ -16,6 +15,7 @@ import {
   useStore,
   type EditorTab,
   type StoreState } from '@/session-store'
+import { expectDrawerTerminal } from '@/app/terminals'
 import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf } from '@/lib/layout-key'
 import { useWindowHolds } from '@/lib/window-holds'
 import { isStartTab, removeStartTab, useStartTabs, type StartTab } from '@/stores/start-tab-store'
@@ -43,10 +43,10 @@ import {
   setTabMeta,
   showChat,
   useTabLayout,
-  WINDOW_TABS,
   type ReopenSpec,
   type TabMeta
-} from '@/stores/tab-layout-store'
+} from '@/features/layout'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
 import { panelLabel } from './workspace-panels'
