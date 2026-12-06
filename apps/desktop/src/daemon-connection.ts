@@ -407,7 +407,7 @@ function hostOf(params: unknown): HostId {
   if (typeof params !== "object" || params === null) return LOCAL_HOST;
   const p = params as Record<string, unknown>;
   const state = getState();
-  if (typeof p.workspaceId === "string") return findWorkspace(p.workspaceId)?.hostId ?? LOCAL_HOST;
+  if (typeof p.folderId === "string") return findWorkspace(p.folderId)?.hostId ?? LOCAL_HOST;
   if (typeof p.terminalId === "string") return state.terminals.find((t) => t.id === p.terminalId)?.hostId ?? LOCAL_HOST;
   if (typeof p.projectId === "string") return allProjects().find((x) => x.id === p.projectId)?.hostId ?? LOCAL_HOST;
   return LOCAL_HOST;
@@ -433,11 +433,11 @@ export async function harnessRequest<M extends HarnessMethod>(
   params: HarnessRequests[M]["params"],
   explicitHost?: HostId,
 ): Promise<HarnessRequests[M]["result"]> {
-  const workspaceId = (params as { workspaceId?: unknown } | null)?.workspaceId;
+  const folderId = (params as { folderId?: unknown } | null)?.folderId;
   const hostId =
     explicitHost ??
-    (typeof workspaceId === "string" && workspaceHost(getState().hosts, workspaceId, LOCAL_HOST) === "pending"
-      ? await hostOfUnlisted(workspaceId)
+    (typeof folderId === "string" && workspaceHost(getState().hosts, folderId, LOCAL_HOST) === "pending"
+      ? await hostOfUnlisted(folderId)
       : hostOf(params));
   const conn = await requireConnection(hostId);
   return conn.agent.request<HarnessRequests[M]["result"]>(method, params);
@@ -512,7 +512,7 @@ export async function createTerminal(
   /** `select: false` leaves focus where it is (a new split pane focuses itself instead). */
   options: { select?: boolean } = {},
 ): Promise<string> {
-  const hostId = hostOf({ workspaceId });
+  const hostId = hostOf({ folderId: workspaceId });
   const info = await harnessRequest(
     HARNESS_METHODS.terminalCreate,
     { folderId: workspaceId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
