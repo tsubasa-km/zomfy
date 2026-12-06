@@ -30,7 +30,7 @@ import { getState, markSeen, useStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { threadsInFolder, cancelTurn } from '@/features/threads'
 import { WINDOW_ROLE } from '@/lib/window-role'
-import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/workspace-window'
+import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/windows'
 import {
   DropdownMenuItem,
   DropdownMenuLabel,

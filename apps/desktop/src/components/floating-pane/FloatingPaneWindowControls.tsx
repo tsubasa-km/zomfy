@@ -43,7 +43,7 @@ function ControlButton({
   )
 }
 
-export function FloatingWorkspaceWindowControls({
+export function FloatingPaneWindowControls({
   workspaceId,
   maximized,
   onToggleMaximized,
@@ -56,7 +56,7 @@ export function FloatingWorkspaceWindowControls({
 }) {
   const saved = useSetting('defaultChatAgent')
   const agent = isChatAgentId(saved) ? saved : 'claude'
-  const agentLabel = t('Open {agent} in floating workspace', { agent: chatAgentLabel(agent) })
+  const agentLabel = t('Open {agent} in floating panel', { agent: chatAgentLabel(agent) })
   const maximizeShortcut = useShortcutLabel('floatingWorkspace.maximize')
   const minimizeShortcut = useShortcutLabel('floatingWorkspace.minimize')
   return (
@@ -65,14 +65,14 @@ export function FloatingWorkspaceWindowControls({
         <TuiAgentIcon agent={agent} size={14} />
       </ControlButton>
       <ControlButton
-        label={maximized ? t('Restore floating workspace') : t('Maximize floating workspace')}
+        label={maximized ? t('Restore floating panel') : t('Maximize floating panel')}
         tooltip={withShortcut(maximized ? t('Restore') : t('Maximize'), maximizeShortcut)}
         pressed={maximized}
         onClick={onToggleMaximized}
       >
         {maximized ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
       </ControlButton>
-      <ControlButton label={t('Minimize floating workspace')} tooltip={withShortcut(t('Minimize'), minimizeShortcut)} onClick={onMinimize}>
+      <ControlButton label={t('Minimize floating panel')} tooltip={withShortcut(t('Minimize'), minimizeShortcut)} onClick={onMinimize}>
         <Minus className="size-3.5" />
       </ControlButton>
     </div>

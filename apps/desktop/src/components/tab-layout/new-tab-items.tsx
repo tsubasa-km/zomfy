@@ -21,8 +21,8 @@ import { newThreadStart, setNewThreadAgent } from '@/stores/new-thread-store'
 import { createExternalStore } from '@/stores/external-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { shortcutLabel } from './tab-shortcuts'
-import { openBrowserTab, openPanelTab } from './workspace-tab-model'
-import { useWorkspacePanels } from './workspace-panels'
+import { openBrowserTab, openPanelTab } from './tab-model'
+import { useProjectPanels } from './project-panels'
 import { requestWorkflowRun } from './NewTabDialogs'
 import { t } from '@/i18n/i18n'
 
@@ -261,7 +261,7 @@ export function useBrowserItems(workspaceId: string | null): NewTabItem[] {
 }
 
 export function usePanelItems(workspaceId: string | null): NewTabItem[] {
-  const panels = useWorkspacePanels()
+  const panels = useProjectPanels()
   if (!workspaceId) return []
   return panels.map(({ id, label, icon: Icon }) => ({
     pin: id,

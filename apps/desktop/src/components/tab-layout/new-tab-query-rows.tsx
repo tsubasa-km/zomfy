@@ -7,7 +7,7 @@ import { groupOfTab, layoutFor, useTabLayout } from '@/features/layout'
 import { FileIcon } from '@/components/FileIcon'
 import { TabKindIcon } from './TabKindIcon'
 import { matchFiles, workspaceFiles } from './workspace-file-index'
-import { activateTab, openBrowserTab, tabTitle, useWorkspaceTabs } from './workspace-tab-model'
+import { activateTab, openBrowserTab, tabTitle, useTabs } from './tab-model'
 import type { NewTabItem } from './new-tab-items'
 import { t } from '@/i18n/i18n'
 
@@ -25,7 +25,7 @@ export interface Row {
 
 /** With a query: matching open tabs (all only), files and the text as an address (Panel and all). */
 export function useQueryRows(layoutKey: string, workspaceId: string | null, query: string): { before: Row[]; after: Row[] } {
-  const tabs = useWorkspaceTabs(layoutKey)
+  const tabs = useTabs(layoutKey)
   const meta = useTabLayout((s) => s.meta)
   const [files, setFiles] = useState<string[]>([])
   useEffect(() => {

@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getTabLayoutState, type WorkspaceLayout } from '@/features/layout'
+import { getTabLayoutState, type WindowLayout } from '@/features/layout'
 import { isFloating } from '@/session-store'
 import { tabSelection } from '@/stores/list-selection'
 import { matchTabShortcut } from './tab-shortcuts'
 import {
   activateTab,
-  closeWorkspaceTabs,
+  closeTabs,
   openBrowserTab,
   reopenClosedTab,
   tabTitle,
-  type WorkspaceTab
-} from './workspace-tab-model'
+  type Tab
+} from './tab-model'
 import { TabKindIcon } from './TabKindIcon'
 import { closeActivePane } from './pane-split-commands'
 import { paneToolsFolder } from '@/app/pane-projects'
@@ -25,7 +25,7 @@ export function requestTabRename(tabId: string): void {
 }
 
 interface Switcher {
-  items: WorkspaceTab[]
+  items: Tab[]
   selected: number
 }
 
@@ -41,8 +41,8 @@ export function useTabKeyboard({
 }: {
   workspaceId: string
   rootRef: React.RefObject<HTMLElement | null>
-  tabs: WorkspaceTab[]
-  layout: WorkspaceLayout
+  tabs: Tab[]
+  layout: WindowLayout
 }): React.ReactNode {
   const latest = useRef({ tabs, layout })
   latest.current = { tabs, layout }
@@ -65,7 +65,7 @@ export function useTabKeyboard({
     const focusedGroupTabs = () => {
       const { layout, tabs } = latest.current
       const group = layout.groups[layout.focusedGroupId]
-      if (!group) return { group: null, list: [] as WorkspaceTab[] }
+      if (!group) return { group: null, list: [] as Tab[] }
       const byId = new Map(tabs.map((t) => [t.id, t]))
       return { group, list: group.tabOrder.flatMap((id) => byId.get(id) ?? []) }
     }
@@ -100,12 +100,12 @@ export function useTabKeyboard({
           if (group && selection.scope === group.id && selection.ids.length > 1) {
             const meta = getTabLayoutState().meta
             tabSelection.reset()
-            closeWorkspaceTabs(workspaceId, list.filter((t) => selection.ids.includes(t.id) && !meta[t.id]?.pinned))
+            closeTabs(workspaceId, list.filter((t) => selection.ids.includes(t.id) && !meta[t.id]?.pinned))
             break
           }
           // A split terminal closes its active pane first, as Orca's terminal.closePane does.
           if (active?.kind === 'terminal' && closeActivePane()) break
-          if (active && !getTabLayoutState().meta[active.id]?.pinned) closeWorkspaceTabs(workspaceId, [active])
+          if (active && !getTabLayoutState().meta[active.id]?.pinned) closeTabs(workspaceId, [active])
           break
         }
         case 'tab.reopenClosed':

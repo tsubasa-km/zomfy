@@ -54,9 +54,9 @@ export const SHELL: Record<string, string> = {
   'Toggle Agent Dashboard': 'エージェント ダッシュボードの切り替え',
   'Toggle Inbox': '受信箱の切り替え',
   'Open Manager Agent': 'マネージャー エージェントを開く',
-  'Toggle Floating Workspace': 'フローティングパネルの切り替え',
-  'Maximize Floating Workspace Panel': 'フローティングパネルを最大化',
-  'Minimize Floating Workspace Panel': 'フローティングパネルを最小化',
+  'Toggle Floating Panel': 'フローティングパネルの切り替え',
+  'Maximize Floating Panel': 'フローティングパネルを最大化',
+  'Minimize Floating Panel': 'フローティングパネルを最小化',
   'Toggle Right Sidebar': '右サイドバーの切り替え',
   'Toggle Drawer': '引き出しの切り替え',
   'Toggle Sidebar': 'サイドバーの切り替え',
@@ -157,8 +157,8 @@ export const SHELL: Record<string, string> = {
   'Loading…': '読み込み中…',
 
   // components/FloatingWorkspace.tsx
-  'Floating workspace': 'フローティングパネル',
-  'Floating workspace in {path}. Use + to start Claude here.': '{path} のフローティングパネルです。+ で Claude を開始できます。',
+  'Floating panel': 'フローティングパネル',
+  'Floating panel in {path}. Use + to start Claude here.': '{path} のフローティングパネルです。+ で Claude を開始できます。',
 
   // components/OrcaImportDialog.tsx
   'Import from Orca': 'Orca からインポート',
@@ -1133,7 +1133,7 @@ export const SHELL: Record<string, string> = {
   '{n} agent sessions · open dashboard': '{n} 件のエージェント セッション · ダッシュボードを開く',
   'UI zoom': 'UI の拡大率',
   'Reset zoom': '拡大率をリセット',
-  'Floating workspace, new activity': 'フローティングパネル（新しいアクティビティあり）',
+  'Floating panel, new activity': 'フローティングパネル（新しいアクティビティあり）',
   Settings: '設定',
 
   // components/inbox/InboxPanel.tsx
@@ -1219,19 +1219,19 @@ export const SHELL: Record<string, string> = {
   'Uses your OpenSSH setup and never asks for passwords: {command} must connect without a prompt (key auth or ssh-agent). Linux x64 and arm64 hosts are supported.': 'OpenSSH の設定をそのまま使い、パスワードは尋ねません。{command} がプロンプトなしで接続できる必要があります（鍵認証または ssh-agent）。Linux x64 と arm64 のホストに対応しています。',
 
   // components/floating-workspace/FloatingWorkspaceToggleButton.tsx
-  'Minimize floating workspace': 'フローティングパネルを最小化',
-  'Show floating workspace, new activity': 'フローティングパネルを表示（新しいアクティビティあり）',
-  'Show floating workspace': 'フローティングパネルを表示',
+  'Minimize floating panel': 'フローティングパネルを最小化',
+  'Show floating panel, new activity': 'フローティングパネルを表示（新しいアクティビティあり）',
+  'Show floating panel': 'フローティングパネルを表示',
 
   // components/floating-workspace/FloatingWorkspaceTriggerMenu.tsx
   'Move to Status Bar': 'ステータスバーに移動',
   'Move to Floating Button': 'フローティング ボタンに移動',
-  'Hide Floating Workspace': 'フローティングパネルを隠す',
+  'Hide Floating Panel': 'フローティングパネルを隠す',
 
   // components/floating-workspace/FloatingWorkspaceWindowControls.tsx
-  'Open {agent} in floating workspace': 'フローティングパネルで {agent} を開く',
-  'Restore floating workspace': 'フローティングパネルを元のサイズに戻す',
-  'Maximize floating workspace': 'フローティングパネルを最大化',
+  'Open {agent} in floating panel': 'フローティングパネルで {agent} を開く',
+  'Restore floating panel': 'フローティングパネルを元のサイズに戻す',
+  'Maximize floating panel': 'フローティングパネルを最大化',
 
   // components/sidebar/ChatList.tsx, ChatCard.tsx, lib/chat-list.ts
   Error: 'エラー',

@@ -2,7 +2,7 @@ import { layoutKeyOf } from "@/lib/layout-key";
 import { toast } from 'sonner'
 import { getThread, overlayThread, placeOfThread, requestArchived, requestRename } from '@/features/threads'
 import { hideChats, removeTabsFromLayout, showChat } from '@/features/layout'
-import { selectLayoutTab } from '@/components/tab-layout/workspace-tab-model'
+import { selectLayoutTab } from '@/components/tab-layout/tab-model'
 import { t } from '@/i18n/i18n'
 
 function describe(error: unknown): string {

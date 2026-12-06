@@ -3,7 +3,7 @@ import { inWindowTabs } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
 import { selectSession } from '@/app/thread-navigation'
 import { getThread, placeOfThread } from '@/features/threads'
-import { closeWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
+import { closeTabs } from '@/components/tab-layout/tab-model'
 import { t } from '@/i18n/i18n'
 
 // "Send, then a new thread" (docs/specs/send-and-new-thread.md): a send made with Shift leaves its
@@ -28,7 +28,7 @@ export function announceSent(sessionId: string): void {
 export function leaveChatForNewChat(sessionId: string): void {
   const session = getThread(sessionId)
   if (!session) return
-  closeWorkspaceTabs(placeOfThread(session).folderId, [{ kind: 'chat', id: session.id, createdAt: session.createdAt, session }])
+  closeTabs(placeOfThread(session).folderId, [{ kind: 'chat', id: session.id, createdAt: session.createdAt, session }])
   openStartTab()
   announceSent(sessionId)
 }

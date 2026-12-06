@@ -43,7 +43,7 @@ export async function splitTerminalPane(workspaceId: string, terminalId: string,
 function followRename(workspaceId: string, oldTabId: string, newTabId: string | null): void {
   if (!newTabId || newTabId === oldTabId) return
   renameTab(layoutKeyOf(workspaceId), oldTabId, newTabId)
-  if (getState().activeSessionByWorkspace[workspaceId] === oldTabId) selectTab(workspaceId, newTabId)
+  if (getState().frontTabByKey[workspaceId] === oldTabId) selectTab(workspaceId, newTabId)
 }
 
 /** Orca's "Close pane": the terminal ends and its neighbour takes the space; the last pane closes the tab. */
@@ -71,7 +71,7 @@ export function tabPaneTerminalIds(tabId: string): string[] {
  * names one workspace's tabs; null means this window's project panes (the main window's or a pane
  * window's), which hold any workspace's.
  */
-export function reconcileWorkspacePanes(workspaceId: string | null, terminals: readonly TerminalInfo[]): void {
+export function reconcileTerminalPanes(workspaceId: string | null, terminals: readonly TerminalInfo[]): void {
   const live = new Set(terminals.map((t) => t.id))
   const own = new Set(terminals.filter((t) => (workspaceId === null ? WINDOW_ID !== null || inWindowTabs(t.workspaceId) : t.workspaceId === workspaceId)).map((t) => t.id))
   const tabIds = paneTabIds().filter((tabId) => tabPaneTerminalIds(tabId).some((id) => own.has(id)))

@@ -10,7 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { NewTabMenu } from './NewTabMenu'
 import { TabItem } from './TabItem'
-import type { WorkspaceTab } from './workspace-tab-model'
+import type { Tab } from './tab-model'
 import type { PaneValue } from './PaneContext'
 import { t } from '@/i18n/i18n'
 
@@ -125,7 +125,7 @@ export function TabStrip({
 }: {
   /** What the pane's tools act on (PaneContext.tsx). */
   pane: PaneValue
-  tabs: WorkspaceTab[]
+  tabs: Tab[]
   activeId: string | null
   isFocused: boolean
   hasSplit: boolean

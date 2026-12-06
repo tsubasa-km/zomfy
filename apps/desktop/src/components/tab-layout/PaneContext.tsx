@@ -7,7 +7,7 @@ import { leafGroupIds } from '@/features/layout'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import type { ProjectRef } from '@/features/projects'
 import { toolsFolderFrom } from '@/app/pane-projects'
-import type { WorkspaceTab } from './workspace-tab-model'
+import type { Tab } from './tab-model'
 
 // What a split pane opens and what its tools act on (docs/specs/project-panes.md): the project stored
 // with the pane, and the tools' folder worked out from the pane's own tabs. Nothing here follows the tab in
@@ -35,7 +35,7 @@ export interface PaneValue {
  * stored with it; a pop-out window's (the old way) or the floating panel's pane opens that window's folder's
  * project, its tools on that folder (one folder each until plan leaves W5 and W6).
  */
-export function usePane(layoutKey: string, groupId: string, tabs: WorkspaceTab[], activeId: string | null): { pane: PaneValue; shown: WorkspaceTab[] } {
+export function usePane(layoutKey: string, groupId: string, tabs: Tab[], activeId: string | null): { pane: PaneValue; shown: Tab[] } {
   const scope = layoutKeyOf(layoutKey)
   const inWindow = holdsProjectPanes(scope)
   const stored = useTabLayout((s) => (inWindow ? s.layouts[scope]?.groups[groupId]?.project : undefined))

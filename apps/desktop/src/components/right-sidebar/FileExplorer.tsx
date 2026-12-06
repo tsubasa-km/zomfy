@@ -73,7 +73,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? null)
   const acceptsExternalFiles = Boolean(workspacePath && (hostId === 'local' || hostId?.startsWith('wsl:')))
   const activeFile = useStore((s) => {
-    const tab = s.editorTabs.find((t) => t.id === s.activeSessionByWorkspace[workspaceId])
+    const tab = s.editorTabs.find((t) => t.id === s.frontTabByKey[workspaceId])
     return tab?.workspaceId === workspaceId && tab.kind === 'file' ? tab.path : null
   })
 

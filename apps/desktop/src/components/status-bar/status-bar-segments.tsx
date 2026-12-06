@@ -15,8 +15,8 @@ import { openSettings } from '@/stores/app-overlay-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { countProblems, useWorkspaceProblems } from '@/lib/lsp/problems-store'
 import { setSetting, useSetting } from '@/stores/settings-store'
-import { FloatingWorkspaceTriggerMenu } from '@/components/floating-workspace/FloatingWorkspaceTriggerMenu'
-import { useFloatingWorkspaceTrigger } from '@/components/floating-workspace/use-floating-workspace-trigger'
+import { FloatingPaneTriggerMenu } from '@/components/floating-pane/FloatingPaneTriggerMenu'
+import { useFloatingPaneTrigger } from '@/components/floating-pane/use-floating-pane-trigger'
 import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { jumpToAgentNeedingYou } from '@/lib/workspace-navigation'
 import { zoomPercent } from '@/lib/ui-zoom'
@@ -169,23 +169,23 @@ function ZoomSegment() {
   )
 }
 
-function FloatingWorkspaceSegment() {
+function FloatingPaneSegment() {
   const floatingId = useStore((s) => floatingWorkspaceId(s))
   const open = useStore((s) => s.floating.open)
   const waiting = useThreads((threads) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && x.status === 'needs-you'))
   const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && s.unread[x.id] === true))
   const label = useShortcutLabel('floatingWorkspace.toggle')
-  const { statusBar } = useFloatingWorkspaceTrigger()
+  const { statusBar } = useFloatingPaneTrigger()
   // Orca shows this only when the toggle lives in the status bar; otherwise it is the floating button.
   if (!floatingId || !statusBar) return null
   const attention = !open && (waiting || unread)
   return (
-    <FloatingWorkspaceTriggerMenu currentLocation="status-bar" className="inline-flex">
+    <FloatingPaneTriggerMenu currentLocation="status-bar" className="inline-flex">
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label={attention ? t('Floating workspace, new activity') : t('Floating workspace')}
+            aria-label={attention ? t('Floating panel, new activity') : t('Floating panel')}
             aria-pressed={open}
             onClick={() => setFloating({ open: !open })}
             // In the accent colour, a size up from its neighbours: tucked into the status bar it must still
@@ -202,11 +202,11 @@ function FloatingWorkspaceSegment() {
           </button>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={6}>
-          {t('Floating workspace')}
+          {t('Floating panel')}
           {label ? ` (${label})` : ''}
         </TooltipContent>
       </Tooltip>
-    </FloatingWorkspaceTriggerMenu>
+    </FloatingPaneTriggerMenu>
   )
 }
 
@@ -225,6 +225,6 @@ registerStatusBarItem({ id: 'agents', label: t('Agent activity'), side: 'left', 
 registerStatusBarItem({ id: 'problems', label: t('Problems'), side: 'left', order: 30, render: () => <ProblemsSegment /> })
 registerStatusBarItem({ id: 'editor', label: t('Editor file details'), side: 'right', order: 70, render: () => <EditorStatusSlot /> })
 registerStatusBarItem({ id: 'zoom', label: t('UI zoom'), side: 'right', order: 80, render: () => <ZoomSegment /> })
-registerStatusBarItem({ id: 'floating-workspace', label: t('Floating workspace'), side: 'right', order: 90, render: () => <FloatingWorkspaceSegment /> })
+registerStatusBarItem({ id: 'floating-workspace', label: t('Floating panel'), side: 'right', order: 90, render: () => <FloatingPaneSegment /> })
 // Where the window draws its own title bar, Settings sits there instead.
 if (!OWN_TITLE_BAR) registerStatusBarItem({ id: 'settings', label: t('Settings'), side: 'right', order: 100, pinned: true, render: () => <SettingsSegment /> })

@@ -4,7 +4,7 @@ import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { ProjectBadge } from '@/components/sidebar/project-mark'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
-import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
+import { tabWorkspaceId, type Tab } from './tab-model'
 import { t } from '@/i18n/i18n'
 
 // A tab of another project than its pane's shows that project's mark before its own icon
@@ -12,7 +12,7 @@ import { t } from '@/i18n/i18n'
 // project, or No project's dashed square. Tabs of the pane's project and browser tabs show none.
 
 /** The tab's project as a key the store can compare: 'none' for No project, null for a tab of none. */
-function useTabProjectKey(tab: WorkspaceTab): string | null {
+function useTabProjectKey(tab: Tab): string | null {
   return useStore((s) => {
     if (tab.kind === 'browser') return null
     // A New thread tab is a tab of the project its thread starts in (docs/specs/project-panes.md).
@@ -33,7 +33,7 @@ ${folder.projectId}` : 'none') : null
   })
 }
 
-export function TabProjectMark({ tab, paneProject }: { tab: WorkspaceTab; paneProject: ProjectRef | null | undefined }) {
+export function TabProjectMark({ tab, paneProject }: { tab: Tab; paneProject: ProjectRef | null | undefined }) {
   const key = useTabProjectKey(tab)
   const catalog = useProjectCatalog()
   const name = useStore((s) => {

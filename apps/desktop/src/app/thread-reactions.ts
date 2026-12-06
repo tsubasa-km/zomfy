@@ -78,7 +78,7 @@ export function removeThread(sessionId: string): void {
   if (!session) return
   batchUpdates(() => {
     const { folderId } = placeOfThread(session)
-    const wasFront = getState().activeSessionByWorkspace[folderId] === sessionId
+    const wasFront = getState().frontTabByKey[folderId] === sessionId
     removeThreads(new Set([sessionId]))
     if (wasFront) setFrontTab(folderId, getThreads().findLast((s) => isThreadInFolder(s, folderId))?.id ?? null)
   })

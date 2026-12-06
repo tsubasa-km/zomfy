@@ -20,7 +20,7 @@ export async function openEditorTabInSplit(tab: Omit<EditorTab, 'id' | 'createdA
   const { workspaceId } = tab
   const sourceGroupId = layoutFor(layoutKeyOf(workspaceId)).focusedGroupId
   openEditorTab(tab)
-  const id = getState().activeSessionByWorkspace[workspaceId]
+  const id = getState().frontTabByKey[workspaceId]
   if (!id) return
   // The layout places a new tab on its next reconcile; split it out once it has a group.
   const deadline = Date.now() + PLACEMENT_WAIT_MS

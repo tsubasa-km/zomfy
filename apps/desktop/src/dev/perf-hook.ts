@@ -1,7 +1,7 @@
 import * as store from '@/session-store'
 import * as layout from '@/features/layout'
 import * as groups from '@/components/tab-layout/tab-group-commands'
-import * as model from '@/components/tab-layout/workspace-tab-model'
+import * as model from '@/components/tab-layout/tab-model'
 import * as splits from '@/components/tab-layout/pane-split-commands'
 import * as settings from '@/stores/settings-store'
 

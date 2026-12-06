@@ -4,7 +4,7 @@ import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
 import { layoutFor } from '@/features/layout'
 import { type LayoutNode, type SplitSide } from '@/features/layout'
-import type { WorkspaceTab } from './workspace-tab-model'
+import type { Tab } from './tab-model'
 import { containsPoint, resolvePaneEdgeZone } from './tab-drop-geometry'
 
 // Tab drags (Orca's useTabDragSplit, tab-insertion.ts, tab-drop-zone.ts,
@@ -14,7 +14,7 @@ export interface DraggedTab {
   workspaceId: string
   tabId: string
   groupId: string
-  kind: WorkspaceTab['kind']
+  kind: Tab['kind']
   /** Dragged out of a tool drawer: the tab is in no group of the layout (docs/specs/drawer-tabs.md). */
   fromDrawer?: boolean
 }

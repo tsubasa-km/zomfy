@@ -1,7 +1,7 @@
 import { allWorkspaces } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
-import { WorkspaceTabs } from '@/components/WorkspaceTabs'
+import { PaneArea } from '@/components/PaneArea'
 import { WINDOW_TABS } from '@/lib/window-role'
 import { t } from '@/i18n/i18n'
 
@@ -19,7 +19,7 @@ function draggedWorkspace(item: DragItem): string | null {
   return allWorkspaces().find((w) => w.hostId === item.hostId && w.projectId === item.id && w.isPrimary)?.id ?? null
 }
 
-export function WorkspaceMain() {
+export function MainArea() {
   // A chat or workspace dropped here from the sidebar opens, as a click on it does.
   const dropRef = sidebarDrag.useDropTarget({
     accepts: (item) => draggedWorkspace(item) !== null,
@@ -34,7 +34,7 @@ export function WorkspaceMain() {
 
   return (
     <div ref={dropRef} className="relative flex min-w-0 flex-1" data-workspace-main>
-      <WorkspaceTabs workspaceId={WINDOW_TABS} emptyHint={EMPTY_HINT} />
+      <PaneArea workspaceId={WINDOW_TABS} emptyHint={EMPTY_HINT} />
     </div>
   )
 }

@@ -73,7 +73,7 @@ export function moveOldStartTab(): void {
     const project = startProject && cut > 0 ? { hostId: startProject.slice(0, cut), projectId: startProject.slice(cut + 1) } : null
     setStartTab(id, { workspaceId: startTab.workspaceId ?? null, project: startTab.workspaceId ? null : project })
     renameTab(WINDOW_TABS, 'start', id)
-    if (getState().activeSessionByWorkspace[WINDOW_TABS] === 'start') setFrontTab(WINDOW_TABS, id)
+    if (getState().frontTabByKey[WINDOW_TABS] === 'start') setFrontTab(WINDOW_TABS, id)
   }
   writeStored(layoutKey, layout)
   writeStored(sidebarKey, sidebar)

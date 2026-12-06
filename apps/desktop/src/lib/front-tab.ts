@@ -29,12 +29,12 @@ function folderOfTab(tabId: string): string | null {
 
 /** What is on screen: the tab in front and its folder. */
 export function frontTab(): FrontTab {
-  return frontTabOf(frontTabIdOf(getState().activeSessionByWorkspace, THIS_WINDOW), folderOfTab)
+  return frontTabOf(frontTabIdOf(getState().frontTabByKey, THIS_WINDOW), folderOfTab)
 }
 
 /** The id of the tab in front, as a hook; it redraws only when that tab changes. */
 export function useFrontTabId(): string | null {
-  return useStore((s) => frontTabIdOf(s.activeSessionByWorkspace, THIS_WINDOW))
+  return useStore((s) => frontTabIdOf(s.frontTabByKey, THIS_WINDOW))
 }
 
 /**

@@ -49,7 +49,7 @@ export {
   watchTabLayoutSaves,
   type ReopenSpec,
   type TabMeta,
-  type WorkspaceLayout
+  type WindowLayout
 } from './model/tab-layout-store'
 export {
   hidePaneSidebar,

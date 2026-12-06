@@ -7,7 +7,7 @@ import { addBrowserTab } from '@/stores/browser-tab-store'
 import { removeTabsFromLayout, setTabMeta } from '@/features/layout'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { drawerOrderAfterDrop } from './drawer-order'
-import { closeWorkspaceTabs, selectLayoutTab, type WorkspaceTab } from './workspace-tab-model'
+import { closeTabs, selectLayoutTab, type Tab } from './tab-model'
 
 /** A browser tab kept in the pull-down drawer. */
 export function newDrawerBrowser(workspaceId: string): string {
@@ -35,8 +35,8 @@ export function placeInDrawer(workspaceId: string, order: string[], tabId: strin
 }
 
 /** A strip's panel tab dropped on a drawer: the tab closes and the drawer shows the panel. */
-export function movePanelToDrawer(workspaceId: string, tab: Extract<WorkspaceTab, { kind: 'panel' }>): void {
-  if (!closeWorkspaceTabs(workspaceId, [tab])) return
+export function movePanelToDrawer(workspaceId: string, tab: Extract<Tab, { kind: 'panel' }>): void {
+  if (!closeTabs(workspaceId, [tab])) return
   requestDrawer(workspaceId, tab.panel.panel, 'show')
 }
 

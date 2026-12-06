@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { connectAllHosts } from '@/daemon-connection'
 import { showTab } from '@/app/thread-navigation'
-import { WorkspaceTabs } from '@/components/WorkspaceTabs'
+import { PaneArea } from '@/components/PaneArea'
 import { OWN_TITLE_BAR, TitleBar } from '@/components/TitleBar'
 import { PointerDragLayer } from '@/components/PointerDragLayer'
 import { Toaster } from '@/components/ui/sonner'
@@ -28,15 +28,15 @@ installUiZoom()
 installChatCommands()
 
 /** Root of a window other than the main one and the dashboard: a pane window. */
-export default function WorkspaceWindow() {
-  return WINDOW_ID ? <PaneWindow id={WINDOW_ID} /> : null
+export default function PaneWindow() {
+  return WINDOW_ID ? <PaneWindowBody id={WINDOW_ID} /> : null
 }
 
 /**
  * A pane window (docs/specs/open-in-new-window.md): Zomfy's title bar over split project panes kept under the
  * window's id, as the main window's are; the left sidebar and the status bar are the main window's only.
  */
-function PaneWindow({ id }: { id: string }) {
+function PaneWindowBody({ id }: { id: string }) {
   const tabCount = useTabLayout((s) => Object.values(s.layouts[id]?.groups ?? {}).reduce((n, g) => n + g.tabOrder.length, 0))
   const hadTabs = useRef(false)
 
@@ -69,7 +69,7 @@ function PaneWindow({ id }: { id: string }) {
       <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
         {OWN_TITLE_BAR && <TitleBar />}
         <main className="flex min-h-0 min-w-0 flex-1">
-          <WorkspaceTabs workspaceId={id} emptyHint={t('No tabs yet. Start one here, or find more under + in the tab bar.')} />
+          <PaneArea workspaceId={id} emptyHint={t('No tabs yet. Start one here, or find more under + in the tab bar.')} />
         </main>
       </div>
       <PointerDragLayer />

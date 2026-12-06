@@ -7,7 +7,7 @@ import { isSshHost } from '@/daemon-connection'
 import { workspaceHost } from '@/lib/host-lists'
 import { t } from '@/i18n/i18n'
 import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
-import { openBrowserTab, workspacePath } from '@/components/tab-layout/workspace-tab-model'
+import { openBrowserTab, workspacePath } from '@/components/tab-layout/tab-model'
 import { IS_MAC } from '@/keybindings/keybinding-chords'
 import {
   LINK_WORKSPACE_ATTR,

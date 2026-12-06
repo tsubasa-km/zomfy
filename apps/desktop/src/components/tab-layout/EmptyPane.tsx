@@ -3,9 +3,9 @@ import { createSession } from '@/features/threads'
 import { allWorkspaces, useStore } from '@/session-store'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { focusGroup } from './tab-group-commands'
-import { newTerminalTab, openBrowserTab, openPanelTab } from './workspace-tab-model'
+import { newTerminalTab, openBrowserTab, openPanelTab } from './tab-model'
 import { SurfaceList, type Surface } from './SurfaceList'
-import { PANELS } from './workspace-panels'
+import { PANELS } from './project-panels'
 import { t } from '@/i18n/i18n'
 
 // What a pane with no tabs offers: the things a pane can show (SurfaceList). The + in the tab strip

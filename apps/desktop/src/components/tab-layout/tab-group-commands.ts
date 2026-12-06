@@ -15,25 +15,25 @@ import { startTabOf } from '@/app/start-tabs'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { latestProjectThread, type ProjectOnHost } from '@/lib/project-drop'
-import { closeWorkspaceTabs, syncWorkspaceFocus, type WorkspaceTab } from './workspace-tab-model'
+import { closeTabs, syncFrontTab, type Tab } from './tab-model'
 import type { TabDropTarget } from './tab-drag'
 
 // Layout commands that also move the app-wide focused tab, so the two stores never disagree.
 
 export function focusGroup(workspaceId: string, groupId: string): void {
   focusLayoutGroup(workspaceId, groupId)
-  syncWorkspaceFocus(workspaceId)
+  syncFrontTab(workspaceId)
 }
 
 export function splitTabTo(workspaceId: string, tabId: string, groupId: string, side: SplitSide): void {
   if (!layoutSplits(layoutKeyOf(workspaceId))) return
   splitWithTab(layoutKeyOf(workspaceId), tabId, groupId, side)
-  syncWorkspaceFocus(workspaceId)
+  syncFrontTab(workspaceId)
 }
 
 export function moveTabTo(workspaceId: string, tabId: string, groupId: string, index: number): void {
   moveTab(layoutKeyOf(workspaceId), tabId, groupId, index)
-  syncWorkspaceFocus(workspaceId)
+  syncFrontTab(workspaceId)
 }
 
 /**
@@ -41,8 +41,8 @@ export function moveTabTo(workspaceId: string, tabId: string, groupId: string, i
  * tab row they open at that place, on the pane's edge in a new split beside it, elsewhere at the end
  * of that pane's tabs. A file already open moves there. Tabs opened this way are kept, not previews.
  */
-export function openFilesAt(layoutWorkspaceId: string, fileWorkspaceId: string, paths: string[], target: TabDropTarget): void {
-  placeTabsAt(layoutWorkspaceId, target, (path) => {
+export function openFilesAt(layoutKey: string, fileWorkspaceId: string, paths: string[], target: TabDropTarget): void {
+  placeTabsAt(layoutKey, target, (path) => {
     openEditorTab({ workspaceId: fileWorkspaceId, kind: 'file', path, staged: false })
     return getState().editorTabs.find((t) => t.workspaceId === fileWorkspaceId && t.kind === 'file' && t.path === path && !t.staged)?.id ?? null
   }, paths)
@@ -95,12 +95,12 @@ function placeTabsAt<T>(layoutWorkspaceId: string, target: TabDropTarget, open: 
     }
     if (index !== Number.MAX_SAFE_INTEGER) index += 1
   }
-  syncWorkspaceFocus(layoutWorkspaceId)
+  syncFrontTab(layoutWorkspaceId)
 }
 
 /** Orca's "Close split pane": the pane's tabs close with it. */
-export function closeGroup(workspaceId: string, groupId: string, groupTabs: WorkspaceTab[]): void {
-  if (groupTabs.length > 0 && !closeWorkspaceTabs(workspaceId, groupTabs)) return
+export function closeGroup(workspaceId: string, groupId: string, groupTabs: Tab[]): void {
+  if (groupTabs.length > 0 && !closeTabs(workspaceId, groupTabs)) return
   closeGroupLayout(layoutKeyOf(workspaceId), groupId)
-  syncWorkspaceFocus(workspaceId)
+  syncFrontTab(workspaceId)
 }

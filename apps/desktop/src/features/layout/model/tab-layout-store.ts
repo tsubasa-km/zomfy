@@ -23,7 +23,7 @@ export interface TabGroup {
   project?: ProjectRef | null
 }
 
-export interface WorkspaceLayout {
+export interface WindowLayout {
   root: LayoutNode
   groups: Record<string, TabGroup>
   focusedGroupId: string
@@ -57,7 +57,7 @@ export interface ClosedTab {
 }
 
 interface TabLayoutState {
-  layouts: Record<string, WorkspaceLayout>
+  layouts: Record<string, WindowLayout>
   meta: Record<string, TabMeta>
   /** Chats that have a tab. Every other chat is kept (sidebar, Ctrl+Shift+T) but shows none. */
   open: Record<string, true>
@@ -131,12 +131,12 @@ export function getTabLayoutState(): TabLayoutState {
 
 // ── Pure layout operations ──────────────────────────────────────────────
 
-export function emptyLayout(): WorkspaceLayout {
+export function emptyLayout(): WindowLayout {
   const group = newGroup()
   return { root: { type: 'leaf', groupId: group.id }, groups: { [group.id]: group }, focusedGroupId: group.id }
 }
 
-export function groupOfTab(layout: WorkspaceLayout, tabId: string): TabGroup | null {
+export function groupOfTab(layout: WindowLayout, tabId: string): TabGroup | null {
   return Object.values(layout.groups).find((g) => g.tabOrder.includes(tabId)) ?? null
 }
 
@@ -146,11 +146,11 @@ export function groupOfTab(layout: WorkspaceLayout, tabId: string): TabGroup | n
  * are gone are dropped.
  */
 export function reconcileLayout(
-  layout: WorkspaceLayout,
+  layout: WindowLayout,
   liveIds: string[],
   focusTabId: string | undefined,
   prune: boolean
-): WorkspaceLayout {
+): WindowLayout {
   let next = layout
   // Repair a tree whose groups went missing (hand-edited or older storage).
   const leaves = leafGroupIds(next.root)
@@ -201,18 +201,18 @@ export function reconcileLayout(
 // Every action takes a layout key: WINDOW_TABS, or the folder of a pop-out window or the floating panel.
 // Callers find it from a workspace id with session-store's layoutKeyOf, which knows the windows (plan leaf W3a).
 
-export function layoutFor(workspaceId: string): WorkspaceLayout {
+export function layoutFor(workspaceId: string): WindowLayout {
   return state.layouts[workspaceId] ?? emptyLayout()
 }
 
-function setLayout(workspaceId: string, layout: WorkspaceLayout): void {
+function setLayout(workspaceId: string, layout: WindowLayout): void {
   const scope = workspaceId
   if (state.layouts[scope] === layout) return
   commit({ ...state, layouts: { ...state.layouts, [scope]: layout } })
 }
 
 /** Commits a reconciled layout only when it actually changed, so render-time reconciles stay quiet. */
-export function storeReconciledLayout(workspaceId: string, layout: WorkspaceLayout): void {
+export function storeReconciledLayout(workspaceId: string, layout: WindowLayout): void {
   const current = state.layouts[workspaceId]
   if (current && JSON.stringify(current) === JSON.stringify(layout)) return
   setLayout(workspaceId, layout)

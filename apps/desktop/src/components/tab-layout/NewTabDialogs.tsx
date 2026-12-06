@@ -18,7 +18,7 @@ import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-vis
 import { WorkflowRunDialog } from '@/components/workflows/WorkflowRunDialog'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
 import { defaultTerminalWorkspace } from '@/lib/new-tab-pins'
-import { newTerminalTab } from './workspace-tab-model'
+import { newTerminalTab } from './tab-model'
 import { t } from '@/i18n/i18n'
 
 // Dialogs the "+" menu and its pins open (docs/specs/new-tab-menu-and-pins.md). The menu unmounts

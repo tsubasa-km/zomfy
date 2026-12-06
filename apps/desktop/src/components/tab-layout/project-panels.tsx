@@ -18,13 +18,13 @@ import { t } from '@/i18n/i18n'
 // A workspace's panels (once the right sidebar's): shown in a pane's pull-down drawer, or as a tab of
 // their own. A panel id is `panel:<name>` for a built-in one, `plugin:<tab>` for a plugin's.
 
-export interface WorkspacePanel {
+export interface ProjectPanel {
   id: string
   label: string
   icon: LucideIcon
 }
 
-export const PANELS: WorkspacePanel[] = [
+export const PANELS: ProjectPanel[] = [
   { id: 'panel:explorer', label: t('Explorer'), icon: Files },
   { id: 'panel:search', label: t('Search'), icon: Search },
   { id: 'panel:source-control', label: t('Source Control'), icon: GitCompare },
@@ -38,7 +38,7 @@ export const PANELS: WorkspacePanel[] = [
 ]
 
 /** The built-in panels, then the enabled plugins' ones. */
-export function useWorkspacePanels(): WorkspacePanel[] {
+export function useProjectPanels(): ProjectPanel[] {
   const plugins = useActivePluginPanels()
   return [
     ...PANELS,
@@ -47,8 +47,8 @@ export function useWorkspacePanels(): WorkspacePanel[] {
 }
 
 /** A panel's label and icon, also for a plugin panel that is gone (its tab can still be closed). */
-export function useWorkspacePanel(id: string): WorkspacePanel {
-  const found = useWorkspacePanels().find((p) => p.id === id)
+export function useProjectPanel(id: string): ProjectPanel {
+  const found = useProjectPanels().find((p) => p.id === id)
   return found ?? { id, label: t('Panel'), icon: PlugZap }
 }
 
@@ -57,7 +57,7 @@ export function panelLabel(id: string): string {
   return PANELS.find((p) => p.id === id)?.label ?? t('Panel')
 }
 
-export function WorkspacePanelView({ id, workspaceId }: { id: string; workspaceId: string }) {
+export function ProjectPanelView({ id, workspaceId }: { id: string; workspaceId: string }) {
   const name = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.name ?? '')
   const plugin = useActivePluginPanels().find((p) => `plugin:${p.tab}` === id)
   if (plugin) return <PluginPanel key={`${plugin.tab}:${workspaceId}`} panel={plugin} workspaceId={workspaceId} />

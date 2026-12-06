@@ -35,7 +35,7 @@ const APP_COMMAND_HANDLERS: Record<string, CommandHandler> = {
   'agent.jumpToNeedsYou': () => jumpToAgentNeedingYou(),
   'dashboard.toggle': () => setDashboardOpen(!getState().dashboardOpen),
   'floatingWorkspace.toggle': () => {
-    if (!floatingWorkspaceId() || !getSetting('floatingWorkspaceEnabled')) return false
+    if (!floatingWorkspaceId() || !getSetting('floatingPaneEnabled')) return false
     setFloating({ open: !getState().floating.open })
   },
   'sidebar.left.toggle': () => setSetting('sidebarVisible', !getSetting('sidebarVisible')),

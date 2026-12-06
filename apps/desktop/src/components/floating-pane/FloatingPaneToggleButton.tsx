@@ -3,7 +3,7 @@ import { PanelsTopLeft } from 'lucide-react'
 import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { FloatingWorkspaceTriggerMenu } from './FloatingWorkspaceTriggerMenu'
+import { FloatingPaneTriggerMenu } from '@/components/floating-pane/FloatingPaneTriggerMenu'
 import {
   anchorTriggerPosition,
   clampTriggerPosition,
@@ -12,7 +12,7 @@ import {
   resolveTriggerPosition,
   shouldReconcileTriggerPosition,
   type TriggerPosition
-} from './floating-workspace-trigger-position'
+} from '@/components/floating-pane/floating-pane-trigger-position'
 import { t } from '@/i18n/i18n'
 
 // Orca's FloatingTerminalToggleButton: a draggable launcher that stays above the open panel (a
@@ -20,7 +20,7 @@ import { t } from '@/i18n/i18n'
 
 const DRAG_THRESHOLD = 4
 
-export function FloatingWorkspaceToggleButton({
+export function FloatingPaneToggleButton({
   open,
   unread,
   onToggle
@@ -63,10 +63,10 @@ export function FloatingWorkspaceToggleButton({
     return () => window.removeEventListener('resize', reconcile)
   }, [reconcile])
 
-  const label = open ? t('Minimize floating workspace') : showAttentionDot ? t('Show floating workspace, new activity') : t('Show floating workspace')
+  const label = open ? t('Minimize floating panel') : showAttentionDot ? t('Show floating panel, new activity') : t('Show floating panel')
 
   return (
-    <FloatingWorkspaceTriggerMenu currentLocation="floating-button" className="fixed z-[46]" style={{ left: position.left, top: position.top }}>
+    <FloatingPaneTriggerMenu currentLocation="floating-button" className="fixed z-[46]" style={{ left: position.left, top: position.top }}>
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
@@ -125,9 +125,9 @@ export function FloatingWorkspaceToggleButton({
           </Button>
         </TooltipTrigger>
         <TooltipContent side="left" sideOffset={6}>
-          {`${open ? t('Minimize floating workspace') : t('Show floating workspace')}${shortcut ? ` (${shortcut})` : ''}`}
+          {`${open ? t('Minimize floating panel') : t('Show floating panel')}${shortcut ? ` (${shortcut})` : ''}`}
         </TooltipContent>
       </Tooltip>
-    </FloatingWorkspaceTriggerMenu>
+    </FloatingPaneTriggerMenu>
   )
 }

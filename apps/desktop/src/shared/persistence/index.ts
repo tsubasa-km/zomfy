@@ -27,3 +27,18 @@ export function removeStored(key: string): void {
     // Storage can be unavailable; see above.
   }
 }
+
+/**
+ * A one-time migration of a renamed key: the value stored under `from` moves to `to`, unless `to` holds one
+ * already, and `from` is removed.
+ */
+export function moveStored(from: string, to: string): void {
+  try {
+    const value = localStorage.getItem(from)
+    if (value === null) return
+    if (localStorage.getItem(to) === null) localStorage.setItem(to, value)
+    localStorage.removeItem(from)
+  } catch {
+    // Storage can be unavailable; see above.
+  }
+}
