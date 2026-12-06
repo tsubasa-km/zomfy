@@ -828,7 +828,6 @@
       "apps/desktop/src/stores/tasks-store.ts: NewWorkspaceRequest",
       "apps/desktop/src/stores/tasks-store.ts: openNewWorkspace",
       "apps/desktop/src/stores/tasks-store.ts: useNewWorkspaceRequest",
-      "packages/daemon/src/handlers/port-handlers.ts: workspaces",
       "packages/protocol/src/lsp.ts: workspace"
     ]
   },
