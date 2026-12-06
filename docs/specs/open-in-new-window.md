@@ -47,6 +47,9 @@ forward with it in front instead.
 
 ## Moving between windows
 
+- **A new tab no window holds yet** (a terminal opened from a `+`, a thread an agent starts, a chat
+  opened from a notification) goes to the window the person is using, the focused one; with no Zomfy
+  window focused, to the main window (decided by the person 2026-12-06).
 - Dragging a tab onto another window drops it there as in its own window (into a pane, or into a new
   split at the edge).
 - Dragging a pane's header onto another window puts the pane there as a new split.
