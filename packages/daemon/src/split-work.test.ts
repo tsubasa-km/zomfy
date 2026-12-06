@@ -218,12 +218,16 @@ describe("splitWork", () => {
     expect(created).toEqual([]);
   });
 
+  // Which parts' helpers ran before the stop depends on timing (the worktrees are made one at a time):
+  // a worktree with a helper's work in it is kept, one the stop came before is removed empty.
   test("a stopped chat merges nothing and keeps what the helpers did", async () => {
     let stopped = false;
+    const worked: string[] = [];
     const report = await splitWork(
       deps(
         async (part, cwd) => {
           await commit(cwd, part.owns[0]!, "x\n");
+          worked.push(created.find((w) => w.path === cwd)!.id);
           stopped = true;
         },
         { stopped: () => stopped },
@@ -233,7 +237,33 @@ describe("splitWork", () => {
     );
     expect(report).toContain("0 merged");
     expect(existsSync(join(main, "hello.txt"))).toBe(false);
-    expect(removed).toEqual([]);
+    expect(worked.length).toBeGreaterThan(0);
+    expect(removed.filter((id) => worked.includes(id))).toEqual([]);
+  });
+
+  test("a part the stop comes before its helper starts leaves no worktree; the part that worked keeps its own", async () => {
+    let stopped = false;
+    const report = await splitWork(
+      deps(
+        async (part, cwd) => {
+          await commit(cwd, part.owns[0]!, "x\n");
+          stopped = true;
+        },
+        {
+          stopped: () => stopped,
+          // The second part's setup outlasts the first part's helper.
+          prepare: async (_project, folder) => {
+            if (folder.id !== created[0]!.id) while (!stopped) await new Promise((r) => setTimeout(r, 5));
+            return null;
+          },
+        },
+      ),
+      "main",
+      twoParts,
+    );
+    expect(report).toContain("0 merged");
+    expect(removed).toEqual([created[1]!.id]);
+    expect(existsSync(created[0]!.path)).toBe(true);
   });
 
   test("a helper that fails leaves the others to merge", async () => {
