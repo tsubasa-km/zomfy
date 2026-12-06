@@ -160,6 +160,14 @@ Each pane may have one New thread tab, starting in the pane's project at the too
 another project on it turns it into a tab of that project (it then shows that project's mark) and
 leaves the pane as it is.
 
+- `New thread` (the sidebar's button, `Ctrl+N`, a pane's `+`, an empty pane) brings the focused pane's
+  New thread tab to the front, making one when the pane has none. Started from a folder or a project
+  (a sidebar project's `+`, a project card dropped on a pane), it starts there.
+- Each New thread tab keeps its own draft and where it starts, so two panes can each have one half
+  written. A pane window's panes have them too; the floating panel has none.
+- The one New thread tab older versions kept moves, once, into the pane that held it; its old entries
+  are removed.
+
 # The floating panel
 
 The floating panel is one project pane: header row, tabs, `+`, pins; it does not split.

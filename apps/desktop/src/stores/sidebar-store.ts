@@ -64,8 +64,6 @@ interface SidebarState {
   pinnedChats: string[]
   /** Chat list sections folded shut ('archived' starts that way). */
   collapsedSections: string[]
-  /** The project the "New thread" tab last started a chat in, as `hostId:projectId`; null for a quick chat. */
-  startProject: string | null
   /** Multi-selected workspace ids (Ctrl/Shift click). */
   selection: string[]
   selectionAnchor: string | null
@@ -79,7 +77,7 @@ interface SidebarState {
 const KEY = 'zomfy.sidebar.v1'
 type Saved = Pick<
   SidebarState,
-  'filters' | 'cardLayout' | 'cardProperties' | 'collapsedProjects' | 'expandedChats' | 'projectOrder' | 'pinnedChats' | 'collapsedSections' | 'startProject'
+  'filters' | 'cardLayout' | 'cardProperties' | 'collapsedProjects' | 'expandedChats' | 'projectOrder' | 'pinnedChats' | 'collapsedSections'
 >
 
 function readSaved(): Partial<Saved> {
@@ -101,7 +99,6 @@ let state: SidebarState = {
   projectOrder: saved.projectOrder ?? [],
   pinnedChats: saved.pinnedChats ?? [],
   collapsedSections: saved.collapsedSections ?? ['archived'],
-  startProject: saved.startProject ?? null,
   selection: [],
   selectionAnchor: null,
   boardOpen: false,
@@ -123,8 +120,7 @@ function set(change: Partial<SidebarState>): void {
       expandedChats: state.expandedChats,
       projectOrder: state.projectOrder,
       pinnedChats: state.pinnedChats,
-      collapsedSections: state.collapsedSections,
-      startProject: state.startProject
+      collapsedSections: state.collapsedSections
     }
     localStorage.setItem(KEY, JSON.stringify(persisted))
   } catch {
@@ -192,9 +188,6 @@ export function setChatPinned(sessionId: string, pinned: boolean): void {
   set({ pinnedChats: pinned ? [...others, sessionId] : others })
 }
 
-export function setStartProject(startProject: string | null): void {
-  set({ startProject })
-}
 
 export function toggleSectionCollapsed(sectionId: string): void {
   set({ collapsedSections: toggleIn(state.collapsedSections, sectionId) })

@@ -1,3 +1,5 @@
+import { isStartTab } from '@/stores/start-tab-store'
+
 // What the window shows in front (plan leaves A2 and A4, docs/refactor/as-is/panes-and-windows.md, "The
 // window's front workspace"), as pure functions: the window's own front tab, which is its focused pane's
 // (session-store keeps it under the window's layout key as the tab comes to the front, before the layout
@@ -10,8 +12,6 @@ export interface FrontTab {
   folderId: string | null
 }
 
-/** The id of the New thread tab (session-store's START_TAB), which belongs to no folder. */
-const START = 'start'
 
 /** The window's front tab (`frontByKey`: each layout key's or folder's front tab, `key`: the window's); null for none. */
 export function frontTabIdOf(frontByKey: Readonly<Record<string, string>>, key: string): string | null {
@@ -20,5 +20,5 @@ export function frontTabIdOf(frontByKey: Readonly<Record<string, string>>, key: 
 
 /** What is on screen: the tab in front and its folder (`folderOf`: the folder of a tab by id). */
 export function frontTabOf(tabId: string | null, folderOf: (tabId: string) => string | null): FrontTab {
-  return { tabId, folderId: tabId && tabId !== START ? folderOf(tabId) : null }
+  return { tabId, folderId: tabId && !isStartTab(tabId) ? folderOf(tabId) : null }
 }

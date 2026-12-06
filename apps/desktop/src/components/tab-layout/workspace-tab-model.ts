@@ -8,18 +8,17 @@ import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
   allWorkspaces,
   closeEditorTab,
-  closeStartTab,
   expectDrawerTerminal,
   getState,
   inWindowTabs,
   openEditorTab,
   selectTab,
-  START_TAB,
   useStore,
   type EditorTab,
   type StoreState } from '@/session-store'
-import { isPaneWindowKey, layoutKeyOf } from '@/lib/layout-key'
+import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf } from '@/lib/layout-key'
 import { useWindowHolds } from '@/lib/window-holds'
+import { isStartTab, removeStartTab, useStartTabs, type StartTab } from '@/stores/start-tab-store'
 import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import {
   addBrowserTab,
@@ -59,7 +58,7 @@ import { useProjectCatalog } from '@/stores/project-catalog-store'
 /** Every kind of tab the tab groups hold, in one shape. */
 export type WorkspaceTab =
   /** The "New thread" tab: the quick start, which belongs to no workspace. */
-  | { kind: 'start'; id: string; createdAt: number }
+  | { kind: 'start'; id: string; createdAt: number; start: StartTab }
   | { kind: 'chat'; id: string; createdAt: number; session: ThreadRecord }
   | { kind: 'terminal'; id: string; createdAt: number; terminal: TerminalInfo }
   | { kind: 'editor'; id: string; createdAt: number; editor: EditorTab }
@@ -136,7 +135,7 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
   const panes = useTerminalPaneState()
   const open = useTabLayout((s) => s.open)
   const meta = useTabLayout((s) => s.meta)
-  const startOpen = useStore((s) => s.startTab.open)
+  const startTabs = useStartTabs()
   // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
   const floating = useStore((s) => s.hosts.local?.harness?.floatingWorkspaceId ?? null)
   // A string, not a list: the store hands out fresh workspace objects on every read.
@@ -162,14 +161,14 @@ export function useWorkspaceTabs(workspaceId: string, where: 'strip' | 'drawer' 
         .map((browser) => ({ kind: 'browser' as const, id: browser.id, createdAt: browser.createdAt, browser })),
       ...panelTabs.filter((t) => here(t.workspaceId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
     ]
-    if (workspaceId === WINDOW_TABS && startOpen && where === 'strip') tabs.push({ kind: 'start', id: START_TAB, createdAt: 0 })
+    if (holdsProjectPanes(workspaceId) && where === 'strip') tabs.push(...Object.entries(startTabs).map(([id, start]) => ({ kind: 'start' as const, id, createdAt: 0, start })))
     const held = where === 'drawer' ? tabs : tabs.filter(holds)
     const placed = held.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
     // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
     if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
     return placed.sort((a, b) => a.createdAt - b.createdAt)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` changes what inWindowTabs answers
-  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startOpen, floating, known, holds, paneWindow])
+  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startTabs, floating, known, holds, paneWindow])
   const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
   previous.current = tabs
   return tabs
@@ -248,7 +247,7 @@ export function syncWorkspaceFocus(workspaceId: string): void {
  * is in front.
  */
 export function selectLayoutTab(tabId: string | null, workspaceId: string): void {
-  if (tabId) selectTab(tabId === START_TAB ? null : (workspaceOfTab(tabId) ?? workspaceId), tabId)
+  if (tabId) selectTab(isStartTab(tabId) ? null : (workspaceOfTab(tabId) ?? workspaceId), tabId)
   else if (layoutKeyOf(workspaceId) === WINDOW_TABS) selectTab(null, '')
 }
 
@@ -316,7 +315,7 @@ export function closeWorkspaceTabs(workspaceId: string, tabs: WorkspaceTab[], se
       closeEditorTab(tab.id)
       forgetUntitledText(tab.id)
     }
-    else if (tab.kind === 'start') closeStartTab()
+    else if (tab.kind === 'start') removeStartTab(tab.id)
   }
   removeBrowserTabs(tabs.filter((t) => t.kind === 'browser').map((t) => t.id))
   removePanelTabs(tabs.filter((t) => t.kind === 'panel').map((t) => t.id))

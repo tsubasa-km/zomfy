@@ -52,10 +52,7 @@ exports[`panes baseline 01 connect this computer: one pane: 01 connect 1`] = `
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [
@@ -182,10 +179,7 @@ exports[`panes baseline 02 open an app thread from the sidebar: the pane takes a
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [],
@@ -265,10 +259,7 @@ exports[`panes baseline 03 open a docs thread: the focused pane opens docs, the 
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [
@@ -360,10 +351,7 @@ exports[`panes baseline 04 open the app thread again: its open tab comes to the 
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [
@@ -489,10 +477,7 @@ exports[`panes baseline 05 split the docs thread to the right: the new pane take
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [],
@@ -610,10 +595,7 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [
@@ -772,10 +754,7 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [
@@ -970,10 +949,7 @@ exports[`panes baseline 08 a browser tab in front changes nothing about the pane
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [],
@@ -1103,10 +1079,7 @@ exports[`panes baseline 09 open a quick thread: the focused pane opens No projec
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
   },
   "requests": {
     "local": [],
@@ -1122,7 +1095,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "focusedGroupId": "group:<uuid:1>",
       "groups": {
         "group:<uuid:1>": {
-          "activeTabId": "start",
+          "activeTabId": "start:<uuid:3>",
           "id": "group:<uuid:1>",
           "project": null,
           "recentTabIds": [
@@ -1131,7 +1104,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
           "tabOrder": [
             "s1",
@@ -1139,12 +1112,12 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s3",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -1165,7 +1138,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -1174,7 +1147,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
   },
   "panes": [
     {
-      "active": "start",
+      "active": "start:<uuid:3>",
       "context": null,
       "drawer": null,
       "empty": null,
@@ -1186,7 +1159,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
       "sidebar": null,
       "tabs": [
@@ -1195,7 +1168,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
     },
     {
@@ -1204,7 +1177,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
       ],
@@ -1219,13 +1192,13 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "w1": "s1",
       "w3": "browser:<uuid:2>",
       "w9": "t2",
-      "window": "start",
+      "window": "start:<uuid:3>",
       "wq": "s6",
     },
     "focusedWorkspaceId": null,
     "frontTab": {
       "folderId": null,
-      "tabId": "start",
+      "tabId": "start:<uuid:3>",
     },
     "openPanes": {
       "focused": "none",
@@ -1240,9 +1213,14 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": "w3",
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": {
+          "hostId": "local",
+          "projectId": "p2",
+        },
+        "workspaceId": "w3",
+      },
     },
   },
   "requests": {
@@ -1271,7 +1249,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "focusedGroupId": "group:<uuid:1>",
       "groups": {
         "group:<uuid:1>": {
-          "activeTabId": "start",
+          "activeTabId": "start:<uuid:3>",
           "id": "group:<uuid:1>",
           "project": null,
           "recentTabIds": [
@@ -1280,7 +1258,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
           "tabOrder": [
             "s1",
@@ -1288,12 +1266,12 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s3",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -1314,7 +1292,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -1323,7 +1301,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
   },
   "panes": [
     {
-      "active": "start",
+      "active": "start:<uuid:3>",
       "context": null,
       "drawer": null,
       "empty": null,
@@ -1335,7 +1313,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
       "sidebar": null,
       "tabs": [
@@ -1344,7 +1322,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
     },
     {
@@ -1353,7 +1331,7 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
       ],
@@ -1368,13 +1346,13 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "w1": "s1",
       "w3": "browser:<uuid:2>",
       "w9": "t2",
-      "window": "start",
+      "window": "start:<uuid:3>",
       "wq": "s6",
     },
     "focusedWorkspaceId": null,
     "frontTab": {
       "folderId": null,
-      "tabId": "start",
+      "tabId": "start:<uuid:3>",
     },
     "openPanes": {
       "focused": "none",
@@ -1389,9 +1367,11 @@ exports[`panes baseline 10 the New thread tab from docs, then with No project: 1
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {
@@ -1420,7 +1400,7 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "s2",
           ],
           "tabOrder": [
@@ -1429,13 +1409,13 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "s2",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s3",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -1456,7 +1436,7 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -1477,7 +1457,7 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
         "s2",
       ],
       "sidebar": "w2",
@@ -1487,7 +1467,7 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
         "s2",
       ],
     },
@@ -1497,7 +1477,7 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
       ],
@@ -1534,9 +1514,11 @@ exports[`panes baseline 11 preview a worktree thread: no app pane, so the focuse
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {
@@ -1565,7 +1547,7 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "s2",
             "t3",
           ],
@@ -1575,14 +1557,14 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "s2",
             "t3",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s3",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -1603,7 +1585,7 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -1624,7 +1606,7 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
         "s2",
         "t3",
       ],
@@ -1635,7 +1617,7 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
         "s2",
         "t3",
       ],
@@ -1646,7 +1628,7 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
       ],
@@ -1683,9 +1665,11 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {
@@ -1762,7 +1746,7 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "s2",
           ],
           "tabOrder": [
@@ -1771,13 +1755,13 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "s2",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s3",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -1798,7 +1782,7 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -1819,7 +1803,7 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
         "s2",
       ],
       "sidebar": "w2",
@@ -1829,7 +1813,7 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
         "s2",
       ],
     },
@@ -1839,7 +1823,7 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
       ],
@@ -1876,9 +1860,11 @@ exports[`panes baseline 12 close the front tab: the pane falls back to its last 
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {
@@ -1902,7 +1888,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "focusedGroupId": "group:<uuid:1>",
       "groups": {
         "group:<uuid:1>": {
-          "activeTabId": "start",
+          "activeTabId": "start:<uuid:3>",
           "id": "group:<uuid:1>",
           "project": {
             "hostId": "local",
@@ -1914,7 +1900,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
           "tabOrder": [
             "s1",
@@ -1922,12 +1908,12 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s3",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -1948,7 +1934,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -1957,7 +1943,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
   },
   "panes": [
     {
-      "active": "start",
+      "active": "start:<uuid:3>",
       "context": "w1",
       "drawer": null,
       "empty": null,
@@ -1969,7 +1955,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
       "sidebar": "w1",
       "tabs": [
@@ -1978,7 +1964,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
     },
     {
@@ -1987,7 +1973,7 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
       ],
@@ -2003,13 +1989,13 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "w2": "s2",
       "w3": "browser:<uuid:2>",
       "w9": "t2",
-      "window": "start",
+      "window": "start:<uuid:3>",
       "wq": "s6",
     },
     "focusedWorkspaceId": "w1",
     "frontTab": {
       "folderId": null,
-      "tabId": "start",
+      "tabId": "start:<uuid:3>",
     },
     "openPanes": {
       "focused": "local:p1",
@@ -2024,9 +2010,11 @@ exports[`panes baseline 12b close the worktree thread too: the tools folder goes
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {
@@ -2040,10 +2028,10 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
 {
   "layouts": {
     "window": {
-      "focusedGroupId": "group:<uuid:3>",
+      "focusedGroupId": "group:<uuid:4>",
       "groups": {
         "group:<uuid:1>": {
-          "activeTabId": "start",
+          "activeTabId": "start:<uuid:3>",
           "id": "group:<uuid:1>",
           "project": {
             "hostId": "local",
@@ -2055,7 +2043,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
           "tabOrder": [
             "s1",
@@ -2063,12 +2051,12 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
             "t2",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s8",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -2091,7 +2079,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -2100,7 +2088,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
   },
   "panes": [
     {
-      "active": "start",
+      "active": "start:<uuid:3>",
       "context": "w1",
       "drawer": null,
       "empty": null,
@@ -2112,7 +2100,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
       "sidebar": "w1",
       "tabs": [
@@ -2121,7 +2109,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
         "t2",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
     },
     {
@@ -2130,7 +2118,7 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
       "drawer": "w3",
       "empty": null,
       "focused": true,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
         "s8",
@@ -2169,9 +2157,11 @@ exports[`panes baseline 14 split docs to the right, focus the app pane, open ano
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {
@@ -2199,7 +2189,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
             "t1",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
             "t2",
             "t4",
           ],
@@ -2210,12 +2200,12 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
             "t4",
             "browser:<uuid:2>",
             "s6",
-            "start",
+            "start:<uuid:3>",
           ],
         },
-        "group:<uuid:3>": {
+        "group:<uuid:4>": {
           "activeTabId": "s8",
-          "id": "group:<uuid:3>",
+          "id": "group:<uuid:4>",
           "project": {
             "hostId": "local",
             "projectId": "p2",
@@ -2238,7 +2228,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
         },
         "ratio": 0.5,
         "second": {
-          "groupId": "group:<uuid:3>",
+          "groupId": "group:<uuid:4>",
           "type": "leaf",
         },
         "type": "split",
@@ -2260,7 +2250,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
         "t4",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
       "sidebar": "w1",
       "tabs": [
@@ -2270,7 +2260,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
         "t4",
         "browser:<uuid:2>",
         "s6",
-        "start",
+        "start:<uuid:3>",
       ],
     },
     {
@@ -2279,7 +2269,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
       "drawer": "w3",
       "empty": null,
       "focused": false,
-      "groupId": "group:<uuid:3>",
+      "groupId": "group:<uuid:4>",
       "shown": [
         "s3",
         "s8",
@@ -2318,9 +2308,11 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
       "w3": "window",
       "w9": "window",
     },
-    "startTab": {
-      "open": true,
-      "workspaceId": null,
+    "startTabs": {
+      "start:<uuid:3>": {
+        "project": null,
+        "workspaceId": null,
+      },
     },
   },
   "requests": {

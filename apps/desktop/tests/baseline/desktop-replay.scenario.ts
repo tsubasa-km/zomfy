@@ -57,6 +57,7 @@ const dc = await import('../../src/daemon-connection')
 const actions = await import('../../src/app/thread-actions')
 const ss = await import('../../src/session-store')
 const front = await import('../../src/lib/front-tab')
+const { getStartTabs } = await import('../../src/stores/start-tab-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
@@ -205,7 +206,7 @@ function storeState() {
     dashboardOpen: s.dashboardOpen,
     editorTabs: s.editorTabs,
     floating: s.floating,
-    startTab: s.startTab
+    startTabs: getStartTabs()
   }
 }
 

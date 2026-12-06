@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
-import { inWindowTabs, showQuickStart } from '@/session-store'
+import { inWindowTabs } from '@/session-store'
+import { openStartTab } from '@/app/start-tabs'
 import { selectSession } from '@/app/thread-navigation'
 import { getThread, placeOfThread } from '@/features/threads'
 import { closeWorkspaceTabs } from '@/components/tab-layout/workspace-tab-model'
@@ -28,6 +29,6 @@ export function leaveChatForNewChat(sessionId: string): void {
   const session = getThread(sessionId)
   if (!session) return
   closeWorkspaceTabs(placeOfThread(session).folderId, [{ kind: 'chat', id: session.id, createdAt: session.createdAt, session }])
-  showQuickStart()
+  openStartTab()
   announceSent(sessionId)
 }

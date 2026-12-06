@@ -1,5 +1,5 @@
 import { Command, FolderGit2, FolderPlus, GitBranch, Settings, Sparkles, SquarePen } from 'lucide-react'
-import { openStartTab } from '@/session-store'
+import { openStartTab } from '@/app/start-tabs'
 import { openAddProjectDialog, openNewWorkspaceDialog } from '@/lib/project-dialogs'
 import { defaultHostId } from '@/lib/default-host'
 import { openSettings, setCommandPalette, setSkillsPageOpen } from '@/stores/app-overlay-store'
