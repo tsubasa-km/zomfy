@@ -1,6 +1,7 @@
 import { HARNESS_METHODS, type InlineTerminalAnchor } from '@zomfy/protocol'
 import { closeTerminal, createTerminal, harnessRequest } from '@/daemon-connection'
-import { getState, selectTerminal, setTerminals } from '@/session-store'
+import { getState, selectTerminal } from '@/session-store'
+import { setTerminals } from '@/app/terminals'
 
 type CommandRun = { shellId: string; input: string; title: string }
 

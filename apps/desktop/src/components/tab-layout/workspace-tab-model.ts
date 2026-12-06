@@ -8,7 +8,6 @@ import { closeTerminal, createTerminal } from '@/daemon-connection'
 import {
   allWorkspaces,
   closeEditorTab,
-  expectDrawerTerminal,
   getState,
   inWindowTabs,
   openEditorTab,
@@ -16,6 +15,7 @@ import {
   useStore,
   type EditorTab,
   type StoreState } from '@/session-store'
+import { expectDrawerTerminal } from '@/app/terminals'
 import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf } from '@/lib/layout-key'
 import { useWindowHolds } from '@/lib/window-holds'
 import { isStartTab, removeStartTab, useStartTabs, type StartTab } from '@/stores/start-tab-store'
