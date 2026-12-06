@@ -38,9 +38,9 @@ export const SHELL: Record<string, string> = {
   'Quick Actions': 'クイックアクション',
   Commands: 'コマンド',
   'Split Thread Right': 'スレッドを右に分割',
-  'Open the active thread in a new workspace to the right.': 'アクティブなスレッドを右側の新しいワークスペースで開きます。',
+  'Open the active thread in a new pane to the right.': 'アクティブなスレッドを右側の新しいペインで開きます。',
   'Split Thread Down': 'スレッドを下に分割',
-  'Open the active thread in a new workspace below.': 'アクティブなスレッドを下側の新しいワークスペースで開きます。',
+  'Open the active thread in a new pane below.': 'アクティブなスレッドを下側の新しいペインで開きます。',
   'Go to File': 'ファイルに移動',
   'Switch Workspace': 'フォルダーを切り替え',
   'Create Workspace': 'ワークツリーを作成',
@@ -230,7 +230,7 @@ export const SHELL: Record<string, string> = {
   'Close column': '列を閉じる',
 
   // components/WorkspaceTabs.tsx
-  'Empty workspace': '空のワークスペース',
+  'Empty pane': '空のペイン',
 
   // components/WorkspaceWindow.tsx
   'Show right sidebar': '右サイドバーを表示',
@@ -1205,7 +1205,7 @@ export const SHELL: Record<string, string> = {
   'Multi-project layout · preview': 'マルチプロジェクト レイアウト · プレビュー',
   'Hover just under a tab bar to pull down the project\'s terminals and browsers.': 'タブバーのすぐ下にカーソルを合わせると、プロジェクトのターミナルとブラウザーを引き出せます。',
   'Exit preview': 'プレビューを終了',
-  'Show in this workspace': 'このワークスペースに表示',
+  'Show in this pane': 'このペインで表示',
   'No threads in this workspace': 'このフォルダーにスレッドはありません',
 
   // components/ssh/SshHostPicker.tsx

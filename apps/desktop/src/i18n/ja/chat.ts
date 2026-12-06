@@ -520,8 +520,8 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/TabStrip.tsx
   'Scroll tabs left': 'タブを左へスクロール',
   'Scroll tabs right': 'タブを右へスクロール',
-  'Workspace Actions': 'ワークスペースの操作',
-  'Close workspace': 'ワークスペースを閉じる',
+  'Pane actions': 'ペインの操作',
+  'Close pane': 'ペインを閉じる',
 
   // components/tab-layout/ToolDrawer.tsx
   Explorer: 'エクスプローラー',
