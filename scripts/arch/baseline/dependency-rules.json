@@ -336,7 +336,7 @@
     "entries": []
   },
   "TP1-thread-place-only-in-threads": {
-    "severity": "warn",
+    "severity": "error",
     "entries": []
   }
 }

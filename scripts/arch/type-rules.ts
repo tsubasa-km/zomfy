@@ -61,7 +61,7 @@ function threadPlaceReads(file: ts.SourceFile, checker: ts.TypeChecker): number 
 export const TYPE_RULES: TypeRule[] = [
   {
     name: 'TP1-thread-place-only-in-threads',
-    severity: 'warn',
+    severity: 'error',
     comment:
       "TP1: only the threads feature reads a thread's host, folder and project (`hostId`, `workspaceId`, " +
       '`cwd`, `projectId` on a ThreadRecord or SessionInfo). Ask the feature instead: its selectors ' +
