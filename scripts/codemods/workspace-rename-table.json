@@ -96,8 +96,8 @@
    "old": "WorkspaceManager",
    "where": "all",
    "meaning": 1,
-   "new": "FolderManager",
-   "note": "decide: it keeps projects too; FolderManager or ProjectStore",
+   "new": "ProjectRegistry",
+   "note": "decided 2026-12-06: it keeps projects and their folders",
    "count": 47,
    "areas": "daemon 47"
   },
@@ -1563,8 +1563,8 @@
    "old": "list_workspaces",
    "where": "all",
    "meaning": 1,
-   "new": "list_folders",
-   "note": "decide: agent tool; lists projects and their folders (alias until W6)",
+   "new": "list_projects",
+   "note": "decided 2026-12-06: agent tool; lists projects and their folders; no alias",
    "count": 2,
    "areas": "protocol 1, desktop 1"
   },
@@ -1573,7 +1573,7 @@
    "where": "all",
    "meaning": 1,
    "new": "create_worktree",
-   "note": "decide: agent tool; it makes a git worktree (old name kept as an alias until W6)",
+   "note": "decided 2026-12-06: agent tool; it makes a git worktree; no alias",
    "count": 2,
    "areas": "protocol 1, daemon 1"
   },
@@ -1969,7 +1969,7 @@
    "where": "all",
    "meaning": 3,
    "new": "ORCA_WORKSPACE_NAME",
-   "note": "Orca's setup-script variable",
+   "note": "question: Orca's setup-script variable, kept for Orca compatibility unless told otherwise",
    "count": 1,
    "areas": "daemon 1"
   },
@@ -1978,7 +1978,7 @@
    "where": "all",
    "meaning": 1,
    "new": "ZOMFY_FOLDER_NAME",
-   "note": "decide: setup scripts read it; keep the old variable too, for good",
+   "note": "decided 2026-12-06: setup-script variable, replaced; the old one is not kept",
    "count": 1,
    "areas": "daemon 1"
   },
@@ -2414,26 +2414,26 @@
   },
   {
    "old": "list_workspaces",
-   "new": "list_folders"
+   "new": "list_projects"
   }
  ],
  "tauri": [
   {
    "old": "open_workspace_in",
    "new": "open_folder_in",
-   "note": "Tauri command (Rust, apps/desktop/src-tauri): changed by hand with W3"
+   "note": "Tauri command (Rust, apps/desktop/src-tauri): changed by hand in R3"
   }
  ],
  "stored": [
   {
-   "old": "state.json: workspaces",
-   "new": "folders",
-   "step": "W5"
+   "old": "state.json: workspaces (and parentWorkspaceId, homeWorkspaceId)",
+   "new": "folders (parentFolderId, homeFolderId)",
+   "step": "R1, migrated once at load"
   },
   {
    "old": "sessions/index.json: workspaceId",
    "new": "folderId",
-   "step": "W5"
+   "step": "R1, migrated once at load"
   },
   {
    "old": "zomfy.layout.v1: activeWorkspaceId, activeSessionByWorkspace (fields)",

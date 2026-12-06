@@ -13,13 +13,13 @@ sources:
 
 # What this is
 
-The table the rename codemod (W3) reads: `scripts/codemods/workspace-rename-table.json`, generated at
+The table the rename codemods (R1–R3) read: `scripts/codemods/workspace-rename-table.json`, generated at
 53461198 (after the pane lane's A4 and W5) and reviewed by the pane lane on 2026-12-06. Every name that says workspace (any case) in `packages/protocol`, `packages/daemon`,
 `apps/desktop` (source and tests), `apps/relay`, `packages/relay-contract` and `apps/mobile` is classified:
 
 | Meaning | What it is | Renamed by | Rows |
 |---|---|---|---|
-| **1** | the folder record (`Workspace`: a main checkout, worktree, scratch or plain folder) | thread-place, W1–W6, to **Folder** | 180 |
+| **1** | the folder record (`Workspace`: a main checkout, worktree, scratch or plain folder) | thread-place, R1–R4, to **Folder** | 180 |
 | **2** | a split area, window or layout | the pane lane, V1 | 33 |
 | **3** | the LSP's or Orca's own word | kept | 13 |
 | excluded | gone since A4/W5 but still named somewhere, or a stored JSON key | nobody | 2 |
@@ -30,17 +30,28 @@ applies to the declarations in those files only. "Uses" counts the name's occurr
 across two rows shows its total on both. Meaning-1 names are renamed mechanically
 (`workspace` → `folder`, `Workspace` → `Folder`, keeping case) unless a row says otherwise.
 
-# Decisions needed
+# Decided (2026-12-06)
 
-1. **`WorkspaceManager`** → `FolderManager`: it keeps projects too; FolderManager or ProjectStore
-2. **`list_workspaces`** → `list_folders`: agent tool; lists projects and their folders (alias until W6)
-3. **`create_workspace`** → `create_worktree`: agent tool; it makes a git worktree (old name kept as an alias until W6)
-4. **`ZOMFY_WORKSPACE_NAME`** → `ZOMFY_FOLDER_NAME`: setup scripts read it; keep the old variable too, for good
-5. **Tauri command `open_workspace_in`** (Rust, `apps/desktop/src-tauri`, 14 occurrences of workspace there) → `open_folder_in`, renamed with W3; the Rust side is outside the TypeScript codemod and is changed by hand in the same branch.
+- **`WorkspaceManager`** → `ProjectRegistry`: it keeps projects and their folders
+- **`list_workspaces`** → `list_projects`: agent tool; lists projects and their folders; no alias
+- **`create_workspace`** → `create_worktree`: agent tool; it makes a git worktree; no alias
+- **`ZOMFY_WORKSPACE_NAME`** → `ZOMFY_FOLDER_NAME`: setup-script variable, replaced; the old one is not kept
+- **Tauri command `open_workspace_in`** (Rust, `apps/desktop/src-tauri`) → `open_folder_in`, by hand in R3 (outside the TypeScript codemod).
+
+**No backward compatibility.** No old name is kept as an alias (agent tools, protocol methods and
+fields, setup-script variables), the wire never accepts old and new names at once, and nothing falls
+back for an older daemon: the desktop installs its own daemon build on every host. The phone app is
+renamed in the same step as the protocol and must be updated with that release. Stored data is
+migrated once at load. Steps: [thread-place plan](thread-place.md), "Codemod and order".
+
+# Question
+
+- **`ORCA_WORKSPACE_NAME`**: the variable Orca's setup scripts read, set for Orca compatibility (not
+  backward compatibility). Kept as it is unless decided otherwise.
 
 # Meaning 2: for the pane lane (V1)
 
-Named by the pane lane. The W3 codemod skips these rows; V1 renames them after W3 (the project panes
+Named by the pane lane. The R3 codemod skips these rows; V1 renames them after R3 (the project panes
 plan's G gate). A stored field keeps its stored name: only the identifier changes, or V1 migrates it.
 
 | Name | Uses | New name | Note |
@@ -102,7 +113,7 @@ plan's G gate). A stored field keeps its stored name: only the identifier change
 | `workspaceEdit` | 1 | LSP capability |
 | `workspaceFolder` | 1 | LSP server config |
 | `WorkspaceEdit` | 1 | LSP type |
-| `ORCA_WORKSPACE_NAME` | 1 | Orca's setup-script variable |
+| `ORCA_WORKSPACE_NAME` | 1 | question: Orca's setup-script variable, kept for Orca compatibility unless told otherwise |
 
 # Meaning 1: the folder record → Folder
 
@@ -112,14 +123,14 @@ other folder ids next to the panes here.
 
 | Name | Uses | Where used | New name | Note |
 |---|---|---|---|---|
-| `WorkspaceManager` | 47 | daemon 47 | `FolderManager` | decide (above): it keeps projects too; FolderManager or ProjectStore |
+| `WorkspaceManager` | 47 | daemon 47 | `ProjectRegistry` | decided 2026-12-06: it keeps projects and their folders |
 | `WorkspaceLayout` (packages/protocol, packages/daemon) | 30 | desktop 21, daemon 7, protocol 2 | `FolderLayout` | a folder's repositories |
 | `workspaceForFolder` | 10 | daemon 10 | `folderAtPath` | the mechanical name would repeat itself |
 | `WorkspaceNode` | 3 | mobile 3 | `FolderNode` | mobile app |
-| `list_workspaces` | 2 | protocol 1, desktop 1 | `list_folders` | decide (above): agent tool; lists projects and their folders (alias until W6) |
-| `create_workspace` | 2 | protocol 1, daemon 1 | `create_worktree` | decide (above): agent tool; it makes a git worktree (old name kept as an alias until W6) |
+| `list_workspaces` | 2 | protocol 1, desktop 1 | `list_projects` | decided 2026-12-06: agent tool; lists projects and their folders; no alias |
+| `create_workspace` | 2 | protocol 1, daemon 1 | `create_worktree` | decided 2026-12-06: agent tool; it makes a git worktree; no alias |
 | `activeWorkspace` | 2 | desktop 2 | `placeForNew` | AutomationsPage local holding usePlaceForNew() (pane lane review) |
-| `ZOMFY_WORKSPACE_NAME` | 1 | daemon 1 | `ZOMFY_FOLDER_NAME` | decide (above): setup scripts read it; keep the old variable too, for good |
+| `ZOMFY_WORKSPACE_NAME` | 1 | daemon 1 | `ZOMFY_FOLDER_NAME` | decided 2026-12-06: setup-script variable, replaced; the old one is not kept |
 | `workspaceId` (everywhere else) | 2318 | desktop 1686, daemon 561, protocol 64, mobile 7 | `folderId` |  |
 | `workspace` | 1382 | daemon 661, desktop 655, protocol 57, mobile 7, relay 1, relay-contract 1 | `folder` |  |
 | `workspaces` | 515 | daemon 342, desktop 151, mobile 16, protocol 6 | `folders` |  |
@@ -354,35 +365,35 @@ Moved with `git mv` by the codemod (the ratchet follows renames).
 
 | Kind | Old | New | Step |
 |---|---|---|---|
-| method | `_harness/workspaces/cleanupLastRun` | `_harness/folders/cleanupLastRun` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/cleanupList` | `_harness/folders/cleanupList` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/create` | `_harness/folders/create` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/createScratch` | `_harness/folders/createScratch` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/freeSpace` | `_harness/folders/freeSpace` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/inspect` | `_harness/folders/inspect` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/leftoverRemove` | `_harness/folders/leftoverRemove` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/remove` | `_harness/folders/remove` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/reorder` | `_harness/folders/reorder` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/sizes` | `_harness/folders/sizes` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/summaries` | `_harness/folders/summaries` | W1 (both answered), W6 (old dropped) |
-| method | `_harness/workspaces/update` | `_harness/folders/update` | W1 (both answered), W6 (old dropped) |
-| agent tool | `create_workspace` | `create_worktree` | W1 (alias), W6 |
-| agent tool | `list_workspaces` | `list_folders` | W1 (alias), W6 |
-| stored | `state.json: workspaces` | `folders` | W5 |
-| stored | `sessions/index.json: workspaceId` | `folderId` | W5 |
+| method | `_harness/workspaces/cleanupLastRun` | `_harness/folders/cleanupLastRun` | R1 (one shot) |
+| method | `_harness/workspaces/cleanupList` | `_harness/folders/cleanupList` | R1 (one shot) |
+| method | `_harness/workspaces/create` | `_harness/folders/create` | R1 (one shot) |
+| method | `_harness/workspaces/createScratch` | `_harness/folders/createScratch` | R1 (one shot) |
+| method | `_harness/workspaces/freeSpace` | `_harness/folders/freeSpace` | R1 (one shot) |
+| method | `_harness/workspaces/inspect` | `_harness/folders/inspect` | R1 (one shot) |
+| method | `_harness/workspaces/leftoverRemove` | `_harness/folders/leftoverRemove` | R1 (one shot) |
+| method | `_harness/workspaces/remove` | `_harness/folders/remove` | R1 (one shot) |
+| method | `_harness/workspaces/reorder` | `_harness/folders/reorder` | R1 (one shot) |
+| method | `_harness/workspaces/sizes` | `_harness/folders/sizes` | R1 (one shot) |
+| method | `_harness/workspaces/summaries` | `_harness/folders/summaries` | R1 (one shot) |
+| method | `_harness/workspaces/update` | `_harness/folders/update` | R1 (one shot) |
+| agent tool | `create_workspace` | `create_worktree` | R1 (one shot, no alias) |
+| agent tool | `list_workspaces` | `list_projects` | R1 (one shot, no alias) |
+| stored | `state.json: workspaces (and parentWorkspaceId, homeWorkspaceId)` | `folders (parentFolderId, homeFolderId)` | R1, migrated once at load |
+| stored | `sessions/index.json: workspaceId` | `folderId` | R1, migrated once at load |
 | stored | `zomfy.layout.v1: activeWorkspaceId, activeSessionByWorkspace (fields)` | `kept (read as stored)` | never |
 | stored | `settings: floatingWorkspaceEnabled, floatingWorkspaceTriggerLocation` | `(V1: kept or migrated)` | V1 |
 | stored | `zomfy.floating-workspace.panel-bounds.v1` | `(pane lane)` | V1 |
 | stored | `zomfy.floating-workspace.trigger-position.v1` | `(pane lane)` | V1 |
 
 Wire fields (`workspaceId` 64 declarations in the protocol, `workspaces`, `parentWorkspaceId`,
-`homeWorkspaceId`, `floatingWorkspaceId`, `workspaceIds`) follow their identifier rows; in W1 the daemon
-sends the new field beside the old.
+`homeWorkspaceId`, `floatingWorkspaceId`, `workspaceIds`) follow their identifier rows and change in R1
+with every user of them (daemon, desktop, relay contract, phone app).
 
 # Translations
 
 148 lines in `apps/desktop/src/i18n/ja/` (shell 81, pages 43, chat 15, 9 elsewhere) and 101 English
-keys say workspace. They are classified with W4, string by string, as meaning 1 (reworded here) or 2
+keys say workspace. They are classified with R4, string by string, as meaning 1 (reworded here) or 2
 (the pane lane's), not in this table: a string is not a declaration.
 
 # TP3
@@ -390,4 +401,4 @@ keys say workspace. They are classified with W4, string by string, as meaning 1 
 After this table is agreed: rule `TP3-retired-workspace-names` counts, per file, occurrences of the
 meaning-1 names in this table (outside meaning-3 rows and the meaning-2 `where` scopes) in the folders
 above; its first baseline is the count on the day it lands (at most about 5,900 occurrences today: the layout-key uses of `workspaceId` are counted with it here), recorded
-through `approvals.json` under the projects-open-as-panes decision, and goes down with W3 to 0 at W6.
+through `approvals.json` under the projects-open-as-panes decision, and goes down with R1–R3 to 0, then turns to error.
