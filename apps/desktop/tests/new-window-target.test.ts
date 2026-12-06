@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed } from '../src/lib/new-window-target'
-import { getTabLayoutState, insertPane, layoutFor, returnWindowTabs, storeReconciledLayout, takeTabFrom, WINDOW_TABS } from '../src/stores/tab-layout-store'
+import { getTabLayoutState, insertPane, layoutFor, returnWindowTabs, storeReconciledLayout, takeTabFrom } from '../src/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { newWindowLayout } from '../src/stores/layout-groups'
 import { leafGroupIds } from '../src/stores/layout-tree'
 import { adoptsNewTabs } from '../src/stores/pane-windows-store'

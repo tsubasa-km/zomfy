@@ -6,8 +6,7 @@ import type {
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
-import { WINDOW_TABS } from '@/stores/tab-layout-store'
+import { WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'

@@ -2,8 +2,8 @@
 // pane's, given a tab of the sidebar (plan leaf P1a, moved out of session-store so it imports no layout store).
 
 import { setRightSidebarState, type RightSidebarTab, type StoreState } from '@/session-store'
-import { WINDOW_ID } from '@/lib/window-role'
-import { layoutFor, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
+import { layoutFor } from '@/stores/tab-layout-store'
 import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
 
 /** The panel id (components/tab-layout/workspace-panels.tsx) of what a right sidebar tab showed. */

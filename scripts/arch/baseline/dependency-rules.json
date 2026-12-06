@@ -86,8 +86,6 @@
   "R8-stores-do-not-import-stores": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/pane-sidebar-store.ts",
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/workflows-store.ts",
       "apps/desktop/src/stores/automation-store.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/stores/claude-cli-store.ts -> apps/desktop/src/session-store.ts",

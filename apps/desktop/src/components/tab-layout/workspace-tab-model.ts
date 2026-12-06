@@ -43,10 +43,10 @@ import {
   setTabMeta,
   showChat,
   useTabLayout,
-  WINDOW_TABS,
   type ReopenSpec,
   type TabMeta
 } from '@/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
 import { panelLabel } from './workspace-panels'

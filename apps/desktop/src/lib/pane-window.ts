@@ -13,13 +13,12 @@ import {
   removeTabsFromLayout,
   returnWindowTabs,
   showChat,
-  storeReconciledLayout,
-  WINDOW_TABS
+  storeReconciledLayout
 } from '@/stores/tab-layout-store'
 import { newWindowLayout } from '@/stores/layout-groups'
 import { addPaneWindow, getPaneWindows, removePaneWindow } from '@/stores/pane-windows-store'
 import { THIS_WINDOW, holdsProjectPanes, isPaneWindowKey } from '@/lib/layout-key'
-import { WINDOW_ROLE } from '@/lib/window-role'
+import { WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed, type PaneWindowSeed } from '@/lib/new-window-target'
 import type { DragPoint } from '@/lib/pointer-drag'
 

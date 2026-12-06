@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { openStartTab, startTabOf } from '../src/app/start-tabs'
 import { getStartTabs, isStartTab } from '../src/stores/start-tab-store'
-import { insertPane, layoutFor, storeReconciledLayout, WINDOW_TABS } from '../src/stores/tab-layout-store'
+import { insertPane, layoutFor, storeReconciledLayout } from '../src/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { newWindowLayout } from '../src/stores/layout-groups'
 import { leafGroupIds } from '../src/stores/layout-tree'
 

@@ -2,7 +2,7 @@ import { allWorkspaces } from '@/session-store'
 import { selectSession, selectWorkspace } from '@/app/thread-navigation'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { WorkspaceTabs } from '@/components/WorkspaceTabs'
-import { WINDOW_TABS } from '@/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { t } from '@/i18n/i18n'
 
 // The main area: one set of tabs for the whole window, as an editor's. A tab is a chat, a terminal,

@@ -1,6 +1,5 @@
 import { inWindowTabs } from '@/session-store'
-import { WINDOW_TABS } from '@/stores/tab-layout-store'
-import { WINDOW_ID } from '@/lib/window-role'
+import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
 
 // Which tab layout a workspace's tabs live in (plan leaves W3a and W4, docs/refactor/plan/project-panes.md):
 // this window's. The main window keeps one layout (WINDOW_TABS) for the tabs of every folder shown there; a

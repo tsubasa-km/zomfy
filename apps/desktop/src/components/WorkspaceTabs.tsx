@@ -6,9 +6,9 @@ import {
   layoutFor,
   reconcileLayout,
   storeReconciledLayout,
-  useTabLayout,
-  WINDOW_TABS
+  useTabLayout
 } from '@/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { leafGroupIds, topRightGroupId } from '@/stores/layout-tree'
 import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
