@@ -2,7 +2,7 @@ import type * as acp from "@agentclientprotocol/sdk";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { CreateWorkspaceParams, Project, PromptOrigin, RemoveWorkspaceParams, Workspace } from "@zomfy/protocol";
+import type { CreateFolderParams, Project, PromptOrigin, RemoveFolderParams, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
 import { log } from "./log.ts";
 import type { SessionRecord, SessionRegistry } from "./session-registry.ts";
@@ -37,10 +37,10 @@ export interface SplitCoordinatorDeps {
     flushed?(): Promise<void>;
   };
   workspaces: {
-    requireWorkspace(id: string): { workspace: Workspace; project: Project };
+    requireWorkspace(id: string): { workspace: Folder; project: Project };
     isScratch(id: string | null): boolean;
-    createWorkspace(params: CreateWorkspaceParams): Promise<Workspace>;
-    removeWorkspace(params: RemoveWorkspaceParams): Promise<void>;
+    createWorkspace(params: CreateFolderParams): Promise<Folder>;
+    removeWorkspace(params: RemoveFolderParams): Promise<void>;
   };
   /** Running turns by session id. */
   pendingTurns: Map<string, AbortController>;
@@ -80,7 +80,7 @@ interface Job {
   abort: AbortController;
   /** The helper working in each part's worktree, by workspace id. */
   helpers: Map<string, string>;
-  created: Workspace[];
+  created: Folder[];
   /** What every turn of the chat hears while the parts run. */
   note: string;
   /** Where each part is, by title, for manage_split's status. */
@@ -366,7 +366,7 @@ export class SplitCoordinator {
     return {
       requireWorkspace: (id) => this.deps.workspaces.requireWorkspace(id),
       createWorktree: async (parent, project, name, base) => {
-        const workspace = await this.deps.workspaces.createWorkspace({ projectId: project.id, name, baseRef: base, parentWorkspaceId: parent.id });
+        const workspace = await this.deps.workspaces.createWorkspace({ projectId: project.id, name, baseRef: base, parentFolderId: parent.id });
         job.created.push(workspace);
         await copyLocalSettings(project.path, parent.path, workspace.path);
         await this.deps.store.update(job.caller, (s) => s.worktrees.push({ workspaceId: workspace.id, name: workspace.name, branch: workspace.branch, path: workspace.path }));
@@ -463,7 +463,7 @@ export class SplitCoordinator {
   }
 
   /** Removes a part's worktree, its branch (merged into the chat's, so checked from the chat's folder) and its helper. */
-  private async removePart(workspace: Workspace, project: Project, parentPath: string, helper: string | undefined): Promise<void> {
+  private async removePart(workspace: Folder, project: Project, parentPath: string, helper: string | undefined): Promise<void> {
     // A finished turn may still hold the folder open; on Windows the removal would fail.
     if (this.chatsIn(workspace.id).some((chat) => this.deps.pendingTurns.has(chat.id))) {
       throw new Error(`a chat is working in ${workspace.path}, so it was kept.`);
@@ -480,7 +480,7 @@ export class SplitCoordinator {
     }
     this.deps.closeTerminals(workspace.id);
     await this.deps.runArchiveHook(project, workspace.path);
-    await this.deps.workspaces.removeWorkspace({ workspaceId: workspace.id });
+    await this.deps.workspaces.removeWorkspace({ folderId: workspace.id });
     await this.deps.sessions.removeWorkspace(workspace.id);
     if (workspace.branch) {
       // -d refuses a branch that is not merged into the chat's branch: nothing is ever lost this way.

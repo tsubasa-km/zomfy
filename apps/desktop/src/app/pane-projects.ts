@@ -11,7 +11,7 @@ import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/featu
 import { getProjectCatalog } from '@/stores/project-catalog-store'
 import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
-import type { CatalogProject, Workspace } from '@zomfy/protocol'
+import type { CatalogProject, Folder } from '@zomfy/protocol'
 import { groupOfTab, insertPane, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/features/layout'
 import { leafGroupIds } from '@/features/layout'
 
@@ -136,7 +136,7 @@ export function toolsFolderFrom(
   ids: readonly (string | null)[],
   threadOf: (id: string) => ThreadRecord | undefined,
   catalog: readonly CatalogProject[],
-  workspaces: readonly (Workspace & { hostId: string })[]
+  workspaces: readonly (Folder & { hostId: string })[]
 ): string | null {
   if (project === null) return null
   for (const id of ids) {

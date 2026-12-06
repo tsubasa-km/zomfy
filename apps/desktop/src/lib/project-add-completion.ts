@@ -52,7 +52,7 @@ export async function completeProjectAdd(hostId: HostId, add: () => Promise<Proj
     setup.onAdded({ hostId, projectId: project.id })
     return project
   }
-  const workspaces = (state ?? getState().hosts[hostId]?.harness)?.workspaces ?? []
+  const workspaces = (state ?? getState().hosts[hostId]?.harness)?.folders ?? []
   const primary = workspaces.find((w) => w.projectId === project.id && w.isPrimary)
   if (primary) {
     selectWorkspace(primary.id)

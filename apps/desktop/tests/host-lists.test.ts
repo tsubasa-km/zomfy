@@ -10,8 +10,8 @@ const host = (id: string, workspaces: { id: string; projectId: string }[]) =>
     connection: { kind: 'connected' },
     harness: {
       projects: [{ id: `p-${id}`, name: 'app', path: '/app', kind: 'git' }],
-      workspaces: workspaces.map((w) => ({ ...w, name: w.id, path: `/${w.id}`, isPrimary: true })),
-      floatingWorkspaceId: null
+      folders: workspaces.map((w) => ({ ...w, name: w.id, path: `/${w.id}`, isPrimary: true })),
+      floatingFolderId: null
     }
   }) as never
 

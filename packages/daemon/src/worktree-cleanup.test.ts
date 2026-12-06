@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { link, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { TerminalInfo, Workspace } from "@zomfy/protocol";
+import type { TerminalInfo, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
 import { WorkspaceManager } from "./workspace-manager.ts";
 import { measureTree, WorkspaceSizes } from "./workspace-sizes.ts";
@@ -67,11 +67,11 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true }).catch(() => undefined);
 }, 60_000);
 
-async function worktree(name: string): Promise<Workspace> {
+async function worktree(name: string): Promise<Folder> {
   return manager.createWorkspace({ projectId, name, branchName: `t/${name}` });
 }
 
-async function commitAndMerge(workspace: Workspace, file: string): Promise<void> {
+async function commitAndMerge(workspace: Folder, file: string): Promise<void> {
   await writeFile(join(workspace.path, file), `${file}\n`);
   await git(workspace.path, ["add", file]);
   await git(workspace.path, ["commit", "-m", file]);
@@ -121,7 +121,7 @@ describe("free space", () => {
     expect(existsSync(join(workspace.path, "work.txt"))).toBe(true);
     expect(await git(workspace.path, ["status", "--porcelain"])).toBe("?? work.txt");
     const list = await cleanup.list(projectId);
-    const row = list.candidates.find((c) => c.workspaceId === workspace.id)!;
+    const row = list.candidates.find((c) => c.folderId === workspace.id)!;
     expect(row.size!.total.bytes).toBeLessThan(100 * 1024 * 1024);
     expect(row.untrackedFiles).toBe(1);
     expect(manager.requireWorkspace(workspace.id).workspace.spaceFreedAt).toBe(clock);

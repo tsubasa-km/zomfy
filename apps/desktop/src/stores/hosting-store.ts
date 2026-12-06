@@ -151,7 +151,7 @@ export function useCardReviewSummaries(): void {
   const key = useStore((s) =>
     Object.values(s.hosts)
       .filter((h) => h.connection.kind === 'connected')
-      .map((h) => `${h.id}:${h.harness?.workspaces.map((w) => `${w.id}=${w.branch}`).join(',')}`)
+      .map((h) => `${h.id}:${h.harness?.folders.map((w) => `${w.id}=${w.branch}`).join(',')}`)
       .join('|')
   )
   useEffect(() => {

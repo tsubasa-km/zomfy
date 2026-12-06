@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { lstat, mkdir, readdir, realpath, rmdir, stat, symlink, unlink } from 'node:fs/promises'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import type { Project, ProjectKind, ProjectRepo, Workspace, WorkspaceInspection, WorkspaceLayout, WorkspaceRepo } from '@zomfy/protocol'
+import type { Project, ProjectKind, ProjectRepo, Folder, FolderChanges, FolderLayout, FolderRepo } from '@zomfy/protocol'
 import { branchExists, currentBranch, git } from './git-cli.ts'
 import { log } from './log.ts'
 import { removeTree } from './safe-remove.ts'
@@ -80,7 +80,7 @@ export function placeOf(project: Project, repoPath: string, root = layoutRootOf(
 
 export interface PlannedRepo extends RepoEntry {
   place: string
-  mode: WorkspaceRepo['mode']
+  mode: FolderRepo['mode']
 }
 
 /**
@@ -106,7 +106,7 @@ export function planLayout(project: Project, startIn: string, changes: string[] 
   const sorted = [...repos].sort((a, b) => depth(a.place) - depth(b.place))
   const planned: PlannedRepo[] = []
   for (const repo of sorted) {
-    let mode: WorkspaceRepo['mode']
+    let mode: FolderRepo['mode']
     if (wanted.has(repo.path)) mode = 'worktree'
     else if (worktreePlaces.some((p) => holds(repo.place, p))) mode = repo.kind === 'git' ? 'checkout' : 'folder'
     else mode = 'link'
@@ -192,10 +192,10 @@ export interface LayoutRequest {
 const addWorktree = (main: string, args: string[]) => git(main, ['-c', 'core.longpaths=true', 'worktree', 'add', ...args])
 
 /** Creates the thread's folder; on failure, whatever it made is taken away again. */
-export async function createLayout(project: Project, request: LayoutRequest): Promise<WorkspaceLayout> {
+export async function createLayout(project: Project, request: LayoutRequest): Promise<FolderLayout> {
   if (existsSync(request.root)) throw new Error(`${request.root} already exists`)
   const planned = planLayout(project, request.startIn, request.changes)
-  const layout: WorkspaceLayout = { root: request.root, repos: [] }
+  const layout: FolderLayout = { root: request.root, repos: [] }
   await mkdir(dirname(request.root), { recursive: true })
   try {
     for (const repo of planned) {
@@ -233,7 +233,7 @@ export async function createLayout(project: Project, request: LayoutRequest): Pr
   return layout
 }
 
-function placeIn(layout: WorkspaceLayout, repo: WorkspaceRepo): string {
+function placeIn(layout: FolderLayout, repo: FolderRepo): string {
   return relative(layout.root, repo.folder).split(sep).join('/')
 }
 
@@ -267,7 +267,7 @@ export interface RemoveLayoutOptions {
  * folder, then the worktrees innermost first, then what is left. Changes in a worktree stop it before
  * anything is deleted, unless forced.
  */
-export async function removeLayout(project: Project, layout: WorkspaceLayout, options: RemoveLayoutOptions = {}): Promise<void> {
+export async function removeLayout(project: Project, layout: FolderLayout, options: RemoveLayoutOptions = {}): Promise<void> {
   const checkouts = layout.repos.filter((r) => r.mode === 'worktree' || r.mode === 'checkout')
   if (!options.force) {
     for (const repo of checkouts) {
@@ -312,10 +312,10 @@ export async function removeLayout(project: Project, layout: WorkspaceLayout, op
 /** Turns a linked or checked-out repository of the thread into a worktree on its branch. */
 export async function claimRepo(
   project: Project,
-  workspace: Workspace,
+  workspace: Folder,
   repoPath: string,
   defaultBase: (main: string) => Promise<string>
-): Promise<{ layout: WorkspaceLayout; repo: WorkspaceRepo }> {
+): Promise<{ layout: FolderLayout; repo: FolderRepo }> {
   const layout = workspace.layout
   if (!layout) throw new Error('This thread has no layout of repositories; claim another worktree with workspaceId instead.')
   const path = normalizeRepoPath(repoPath)
@@ -341,7 +341,7 @@ export async function claimRepo(
       throw error
     }
   }
-  const repo: WorkspaceRepo = { ...entry, mode: 'worktree', branch }
+  const repo: FolderRepo = { ...entry, mode: 'worktree', branch }
   const repos = [...layout.repos]
   repos[index] = repo
   return { layout: { ...layout, repos }, repo }
@@ -350,7 +350,7 @@ export async function claimRepo(
 // ── Facts ──
 
 /** The worktree repositories' changes summed, each against its main checkout's branch. */
-export async function inspectLayout(project: Project, layout: WorkspaceLayout): Promise<WorkspaceInspection & { merged: boolean }> {
+export async function inspectLayout(project: Project, layout: FolderLayout): Promise<FolderChanges & { merged: boolean }> {
   let modifiedFiles = 0
   let untrackedFiles = 0
   let unpushedCommits: number | null = 0
@@ -375,7 +375,7 @@ export async function inspectLayout(project: Project, layout: WorkspaceLayout): 
 }
 
 /** What the agent is told about its folder. */
-export function layoutPrompt(project: Project, workspace: Workspace): string | null {
+export function layoutPrompt(project: Project, workspace: Folder): string | null {
   const layout = workspace.layout
   if (!layout) return null
   const lines = layout.repos.map((repo) => {

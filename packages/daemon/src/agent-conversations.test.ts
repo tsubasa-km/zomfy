@@ -218,7 +218,7 @@ function host(
     },
     pendingTurns: new Map(),
     workspaces: {
-      snapshot: async () => ({ workspaces }),
+      snapshot: async () => ({ folders: workspaces }),
       workspaceForFolder: async (path: string) => {
         const existing = workspaces.find((w) => w.id !== 'floating' && w.path.toLowerCase() === path.toLowerCase())
         if (existing) return existing

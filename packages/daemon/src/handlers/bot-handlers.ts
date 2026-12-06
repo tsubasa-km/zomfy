@@ -107,7 +107,7 @@ function botChats(ctx: HandlerContext): BotServiceChats {
     resultSince: (sessionId, at) => turnResult(ctx, sessionId, at, "end_turn"),
     async prWorker(branch, headSha) {
       const state = await workspaces.snapshot();
-      for (const workspace of state.workspaces.filter((w) => w.branch === branch)) {
+      for (const workspace of state.folders.filter((w) => w.branch === branch)) {
         const cwd = workspaces.workspacePath(workspace.id);
         if (!cwd || !(await atCommit(cwd, headSha))) continue;
         // The newest chat in that worktree, a bot's worker before any other.

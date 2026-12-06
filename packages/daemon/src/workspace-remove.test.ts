@@ -46,9 +46,9 @@ async function worktreeWorkspace(name: string) {
 describe("removing a worktree workspace", () => {
   test("removes the worktree, its branch and the record", async () => {
     const workspace = await worktreeWorkspace("plain");
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(workspace.path)).toBe(false);
-    expect((await manager.snapshot()).workspaces.some((w) => w.id === workspace.id)).toBe(false);
+    expect((await manager.snapshot()).folders.some((w) => w.id === workspace.id)).toBe(false);
     expect(await git(repo, ["branch", "--list", "t/plain"])).toBe("");
   });
 
@@ -58,9 +58,9 @@ describe("removing a worktree workspace", () => {
     await git(repo, ["worktree", "remove", "--force", workspace.path]);
     await mkdir(workspace.path, { recursive: true });
     await writeFile(join(workspace.path, "left-behind.txt"), "x\n");
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(workspace.path)).toBe(false);
-    expect((await manager.snapshot()).workspaces.some((w) => w.id === workspace.id)).toBe(false);
+    expect((await manager.snapshot()).folders.some((w) => w.id === workspace.id)).toBe(false);
     expect(await git(repo, ["branch", "--list", "t/gone"])).toBe("");
   });
 
@@ -71,7 +71,7 @@ describe("removing a worktree workspace", () => {
     while (deep.length < 330) deep = join(deep, ".bun", "some-package@1.0.0", "node_modules");
     await mkdir(deep, { recursive: true });
     await writeFile(join(deep, "index.js"), "module.exports = 1\n");
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(workspace.path)).toBe(false);
     expect(await git(repo, ["worktree", "list", "--porcelain"])).not.toContain("deep");
   });
@@ -79,7 +79,7 @@ describe("removing a worktree workspace", () => {
   test("a worktree whose folder was deleted by hand still has its record removed", async () => {
     const workspace = await worktreeWorkspace("deleted");
     await rm(workspace.path, { recursive: true, force: true });
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
-    expect((await manager.snapshot()).workspaces.some((w) => w.id === workspace.id)).toBe(false);
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
+    expect((await manager.snapshot()).folders.some((w) => w.id === workspace.id)).toBe(false);
   });
 });

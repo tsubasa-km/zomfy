@@ -33,7 +33,7 @@ The first leaf is E1.
 **Progress.** E1, E2 and E3 are done (merged into `refactor/integration` by 2026-12-06): the daemon
 states every thread's project and migrated the saved records; `projectOfThread` and `placeOfThread`
 are the only way to a thread's project and place; TP1 and TP2 are at 0 and run at severity `error`.
-W0 (the rename table) is reviewed by the pane lane. Next: C1 now, then TP3 and the rename steps R1–R5.
+W0 (the rename table) is reviewed; C1 and TP3 are done. R1 runs per context (R1a folder record, R1b threads, R1c workflows, R1d the rest; decided 2026-12-06), each one step across protocol, daemon, desktop, relay and phone app with its stored data migrated once.
 
 **No backward compatibility (the person, 2026-12-06).** The desktop installs its own daemon build on
 every host it connects to (local, WSL, SSH), so the window and its daemons always run the same build:

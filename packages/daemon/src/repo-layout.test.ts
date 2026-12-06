@@ -149,7 +149,7 @@ describe("a thread's folder in a project with repositories", () => {
     expect(await git(layout.root, ["status", "--porcelain"])).toBe("");
     expect(layoutPrompt(project, workspace)).toContain('claim_worktree with repo "cloudbizsystem"');
 
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(layout.root)).toBe(false);
     // Every main checkout and its files are still there.
     expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
@@ -167,7 +167,7 @@ describe("a thread's folder in a project with repositories", () => {
     expect(workspace.path).toBe(join(layout.root, "lambda-migration"));
     expect(existsSync(join(layout.root, ".git"))).toBe(false);
     expect(await readFile(join(workspace.path, "..", "cloudbizsystem", "legacy.txt"), "utf8")).toBe("keep me\n");
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(layout.root)).toBe(false);
     expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
   });
@@ -179,9 +179,9 @@ describe("a thread's folder in a project with repositories", () => {
     });
     const workspace = await manager.createWorkspace({ projectId: project.id, name: "dirty", branchName: "t/dirty" });
     await writeFile(join(workspace.path, "new.txt"), "work\n");
-    await expect(manager.removeWorkspace({ workspaceId: workspace.id })).rejects.toThrow(/modified or untracked/);
+    await expect(manager.removeWorkspace({ folderId: workspace.id })).rejects.toThrow(/modified or untracked/);
     expect(await isLink(join(workspace.layout!.root, "cloudbizsystem"))).toBe(true);
-    await manager.removeWorkspace({ workspaceId: workspace.id, force: true, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, force: true, deleteBranch: true });
     expect(existsSync(workspace.layout!.root)).toBe(false);
     expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
   });
@@ -203,7 +203,7 @@ describe("a thread's folder in a project with repositories", () => {
     expect(await git(workspace.layout!.root, ["rev-parse", "--abbrev-ref", "HEAD"])).toBe("t/claim");
     // The main checkout is untouched.
     expect(await git(legacy, ["rev-parse", "--abbrev-ref", "HEAD"])).toBe("main");
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(workspace.layout!.root)).toBe(false);
     expect(await git(legacy, ["branch", "--list", "t/claim"])).toBe("");
     expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
@@ -218,7 +218,7 @@ describe("a thread's folder in a project with repositories", () => {
     expect(workspace.layout!.repos.find((r) => r.path === "cloudbizsystem")?.mode).toBe("worktree");
     const legacyHead = await git(legacy, ["rev-parse", "HEAD"]);
     await commit(workspace.path, "app.txt", "two\n");
-    const primary = (await manager.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)!;
+    const primary = (await manager.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)!;
     const done = await finishWorktree(
       { requireWorkspace: (id) => manager.requireWorkspace(id), primaryOf: () => primary, hosting: () => Promise.reject(new Error("no remote")) },
       workspace.id,
@@ -227,7 +227,7 @@ describe("a thread's folder in a project with repositories", () => {
     expect(done.message).toContain("lambda-migration (t/finish into main)");
     expect(await readFile(join(inner, "app.txt"), "utf8")).toBe("two\n");
     expect(await git(legacy, ["rev-parse", "HEAD"])).toBe(legacyHead);
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(await git(inner, ["branch", "--list", "t/finish"])).toBe("");
     expect(await git(legacy, ["branch", "--list", "t/finish"])).toBe("");
   });
@@ -241,12 +241,12 @@ describe("a thread's folder in a project with repositories", () => {
     await commit(workspace.path, "app.txt", "three\n");
     await writeFile(join(workspace.layout!.root, "cloudbizsystem", "legacy.txt"), "edited\n");
     const before = await git(inner, ["rev-parse", "HEAD"]);
-    const primary = (await manager.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)!;
+    const primary = (await manager.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)!;
     await expect(
       finishWorktree({ requireWorkspace: (id) => manager.requireWorkspace(id), primaryOf: () => primary, hosting: () => Promise.reject(new Error("no")) }, workspace.id),
     ).rejects.toThrow(/cloudbizsystem .* uncommitted/);
     expect(await git(inner, ["rev-parse", "HEAD"])).toBe(before);
-    await manager.removeWorkspace({ workspaceId: workspace.id, force: true, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, force: true, deleteBranch: true });
     expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
   });
 });
@@ -295,7 +295,7 @@ describe("projects from before", () => {
     const workspace = await manager.createWorkspace({ projectId: "old", name: "same", branchName: "t/same" });
     expect(workspace.layout).toBeUndefined();
     expect(workspace.path).toBe(join(worktrees, "plain", "same"));
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
     expect(existsSync(workspace.path)).toBe(false);
   });
 
@@ -324,7 +324,7 @@ describe("hooks and guards in a thread's folder", () => {
     expect(await hooks.runSetupHook(project, workspace.path)).toBeNull();
     expect((await readFile(join(workspace.path, "setup-ran.txt"), "utf8")).trim()).toBe("lambda");
     expect(existsSync(join(legacy, "setup-ran.txt"))).toBe(false);
-    await manager.removeWorkspace({ workspaceId: workspace.id, force: true, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, force: true, deleteBranch: true });
     expect(await readFile(join(legacy, "legacy.txt"), "utf8")).toBe("keep me\n");
   });
 
@@ -341,6 +341,6 @@ describe("hooks and guards in a thread's folder", () => {
     expect(edit(join(legacy, "legacy.txt"))).not.toBeNull();
     expect(edit("app.txt")).toBeNull();
     expect(claims.prompt(workspace.id)).toContain("mirrors their layout");
-    await manager.removeWorkspace({ workspaceId: workspace.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: workspace.id, deleteBranch: true });
   });
 });

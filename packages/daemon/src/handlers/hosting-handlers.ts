@@ -227,7 +227,7 @@ export function registerHostingHandlers({ handle, workspaces, workspaceRoot, ter
     const tool = p.provider === 'github' ? 'gh' : 'glab'
     const exe = Bun.which(tool)
     if (!exe) throw new Error(installHint(tool))
-    const workspaceId = p.workspaceId ?? (await workspaces.snapshot()).floatingWorkspaceId
+    const workspaceId = p.workspaceId ?? (await workspaces.snapshot()).floatingFolderId
     return terminals.create({
       workspaceId,
       cwd: workspaceRoot(workspaceId),

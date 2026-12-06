@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
 import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import { Gate, helperPrompt, ownershipClashes, partNames, planSplit, readSplitRequest, splitWork, type HelperReport, type SplitDeps, type SplitPart } from "./split-work.ts";
@@ -18,11 +18,11 @@ let root: string;
 let repo: string;
 /** The chat's worktree, which splits branch from and merge into (a chat never splits in the main checkout). */
 let main: string;
-let created: Workspace[];
+let created: Folder[];
 let removed: string[];
 
 const project = (): Project => ({ id: "p", name: "repo", path: repo, kind: "git" });
-const primary = (): Workspace => ({ id: "main", projectId: "p", name: "repo", path: main, branch: "me/chat", isPrimary: false, createdAt: 0 });
+const primary = (): Folder => ({ id: "main", projectId: "p", name: "repo", path: main, branch: "me/chat", isPrimary: false, createdAt: 0 });
 
 async function commit(cwd: string, file: string, text: string, message = `edit ${file}`): Promise<void> {
   await writeFile(join(cwd, file), text);
@@ -37,7 +37,7 @@ function deps(work: (part: SplitPart, cwd: string) => Promise<void | HelperRepor
     createWorktree: async (_parent, _project, name, base) => {
       const path = join(root, name);
       await git(repo, ["worktree", "add", "-b", `me/${name}`, path, base]);
-      const workspace: Workspace = { id: name, projectId: "p", name, path, branch: `me/${name}`, isPrimary: false, createdAt: 0 };
+      const workspace: Folder = { id: name, projectId: "p", name, path, branch: `me/${name}`, isPrimary: false, createdAt: 0 };
       created.push(workspace);
       return workspace;
     },

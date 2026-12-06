@@ -124,7 +124,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
 
   const ordered = sortedHosts(hosts)
   const names = shortHostNames(ordered)
-  const workspaces: HostedWorkspace[] = ordered.flatMap((h) => h.harness?.workspaces.map((w) => ({ ...w, hostId: h.id })) ?? [])
+  const workspaces: HostedWorkspace[] = ordered.flatMap((h) => h.harness?.folders.map((w) => ({ ...w, hostId: h.id })) ?? [])
   const workspaceById = new Map(workspaces.map((w) => [w.id, w]))
   const projects: HostedProject[] = ordered.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
   const projectOf = (chat: ThreadRecord) => listedProject(projectOfThread(chat), projects)

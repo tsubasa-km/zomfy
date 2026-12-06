@@ -30,7 +30,7 @@ function engine(workflow: Workflow) {
     workspaces: {
       snapshot: async () => ({
         projects: [{ id: 'p', name: 'p', path: dir, kind: 'folder' }],
-        workspaces: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
+        folders: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
       }),
       workspacePath: () => dir
     },

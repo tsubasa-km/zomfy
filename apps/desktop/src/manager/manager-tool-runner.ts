@@ -376,7 +376,7 @@ async function startWorkspace(args: Record<string, unknown>, parentId: string): 
   const startIn = optString(args, 'startIn')
   const repos = Array.isArray(args.repos) ? args.repos.filter((r): r is string => typeof r === 'string' && !!r.trim()) : []
   const workspace = await harnessRequest(
-    HARNESS_METHODS.workspaceCreate,
+    HARNESS_METHODS.folderCreate,
     { projectId, name: reqString(args, 'name'), ...(baseRef ? { baseRef } : {}), ...(startIn ? { startIn } : {}), ...(repos.length ? { repos } : {}) },
     project.hostId
   )
@@ -418,7 +418,7 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
     if (!project) throw new ToolError(`Unknown project ${projectId}; use list_workspaces for ids.`)
     if (project.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')
     if (project.kind !== 'git') throw new ToolError("Folder projects have no worktrees; move to the project's workspace instead.")
-    workspaceId = (await harnessRequest(HARNESS_METHODS.workspaceCreate, { projectId, name: reqString(fields, 'name') }, project.hostId)).id
+    workspaceId = (await harnessRequest(HARNESS_METHODS.folderCreate, { projectId, name: reqString(fields, 'name') }, project.hostId)).id
   } else if (workspaceId) {
     const target = allWorkspaces(getState()).find((w) => w.id === workspaceId)
     if (target && target.hostId !== placeOfThread(session).hostId) throw new ToolError('A chat can only move to a workspace on its own host.')

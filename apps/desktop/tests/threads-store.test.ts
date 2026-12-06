@@ -10,7 +10,7 @@ Object.assign(globalThis, {
 })
 mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_ID: null }))
 
-const harness = { host: { id: 'local', label: 'This computer' }, projects: [], workspaces: [] } as unknown as HarnessState
+const harness = { host: { id: 'local', label: 'This computer' }, projects: [], folders: [] } as unknown as HarnessState
 const info = (id: string, fields: Partial<SessionInfo> = {}) =>
   ({ id, title: id, status: 'idle', createdAt: 1, turnStartedAt: null, workspaceId: 'w1', ...fields }) as unknown as SessionInfo
 

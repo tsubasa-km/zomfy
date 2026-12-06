@@ -125,7 +125,7 @@ function merged(...lists: AgentConversation[][]): AgentConversation[] {
 export async function pastConversations(deps: Deps, p: Params<'_harness/sessions/history'>): Promise<PastConversation[]> {
   const agents = (p.agents ?? ['claude']).filter(isChatAgentId)
   const cwd = p.workspaceId ? deps.workspaceRoot(p.workspaceId) : null
-  const workspaces = (await deps.workspaces.snapshot()).workspaces.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
+  const workspaces = (await deps.workspaces.snapshot()).folders.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
   const sessions = deps.sessions.all()
   const isFolder = folderCheck()
   const lists = await Promise.all(
@@ -192,7 +192,7 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
   const updates = await source.updates(conversation)
   const recorded = conversation.cwd
   const present = recorded ? await folderCheck()(recorded) : false
-  const known = (await workspaces.snapshot()).workspaces.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
+  const known = (await workspaces.snapshot()).folders.filter((w) => w.id !== FLOATING_WORKSPACE_ID)
   let target: { id: string; path: string }
   /** Where the thread runs: the recorded folder whenever it lies in the thread's workspace. */
   let cwd: string

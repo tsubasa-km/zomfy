@@ -1,4 +1,4 @@
-import type { HostedWorkItem, HostingProviderId, WorkItemKind, WorkItemPreset, Workspace } from '@zomfy/protocol'
+import type { HostedWorkItem, HostingProviderId, WorkItemKind, WorkItemPreset, Folder } from '@zomfy/protocol'
 import type { HostedProject } from '@/session-store'
 import { createExternalStore } from './external-store'
 
@@ -56,7 +56,7 @@ export function rememberProjectProvider(projectId: string, provider: HostingProv
 
 export interface NewWorkspaceRequest {
   project: HostedProject
-  parent?: Workspace
+  parent?: Folder
   /** Orca's linked work item: names the workspace and seeds the agent's first prompt. */
   workItem?: HostedWorkItem
 }

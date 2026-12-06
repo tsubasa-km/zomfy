@@ -1,10 +1,10 @@
 import { Circle } from 'lucide-react'
-import type { WorkspaceStatusId } from '@zomfy/protocol'
+import type { FolderStatusId } from '@zomfy/protocol'
 import { cn } from '@/lib/utils'
 import { ConductorDoneIcon, ConductorProgressIcon, ConductorReviewIcon } from './workspace-status-icons'
 
 // Icons and tones from Orca's default board statuses (workspace-status-icons.tsx, workspace-status.ts).
-export function WorkspaceStatusIcon({ status, className }: { status?: WorkspaceStatusId; className?: string }) {
+export function WorkspaceStatusIcon({ status, className }: { status?: FolderStatusId; className?: string }) {
   switch (status) {
     case 'in-progress':
       return <ConductorProgressIcon className={cn('size-3.5 text-[#d4a300]', className)} />

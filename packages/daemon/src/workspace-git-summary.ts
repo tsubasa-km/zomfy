@@ -1,10 +1,10 @@
-import type { Workspace, WorkspaceInspection, WorkspaceSummary } from '@zomfy/protocol'
+import type { Folder, FolderChanges, FolderSummary } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 
 // Card badges and delete-dialog facts. Git 2.25: diff --numstat, rev-list --left-right --count, @{u}.
 
 /** `mergeTarget` is what "merged" is judged against (B1); badges count against upstream or `baseRef`. */
-export async function workspaceSummary(workspace: Workspace, baseRef: string, mergeTarget = baseRef): Promise<WorkspaceSummary | null> {
+export async function workspaceSummary(workspace: Folder, baseRef: string, mergeTarget = baseRef): Promise<FolderSummary | null> {
   const cwd = workspace.path
   const [numstat, untracked, upstream] = await Promise.all([
     git(cwd, ['diff', '--numstat', 'HEAD'], { quiet: true }).catch(() => null),
@@ -29,7 +29,7 @@ export async function workspaceSummary(workspace: Workspace, baseRef: string, me
   const counts = compareRef ? await leftRight(cwd, compareRef) : null
   const aheadOfTarget = compareRef === mergeTarget ? (counts?.ahead ?? null) : await countRange(cwd, `${mergeTarget}..HEAD`)
   return {
-    workspaceId: workspace.id,
+    folderId: workspace.id,
     additions,
     deletions,
     changedFiles,
@@ -41,7 +41,7 @@ export async function workspaceSummary(workspace: Workspace, baseRef: string, me
   }
 }
 
-export async function inspectWorkspace(workspace: Workspace, baseRef: string): Promise<WorkspaceInspection> {
+export async function inspectWorkspace(workspace: Folder, baseRef: string): Promise<FolderChanges> {
   const status = await git(workspace.path, ['status', '--porcelain=v1', '--untracked-files=all'], { quiet: true }).catch(
     () => ''
   )

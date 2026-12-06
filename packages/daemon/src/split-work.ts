@@ -1,4 +1,4 @@
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { git, GitError } from "./git-cli.ts";
 import { sanitizeWorkspaceName } from "./worktree-naming.ts";
 
@@ -60,15 +60,15 @@ export interface HelperReport {
 }
 
 export interface SplitDeps {
-  requireWorkspace(workspaceId: string): { workspace: Workspace; project: Project };
+  requireWorkspace(workspaceId: string): { workspace: Folder; project: Project };
   /** A new worktree of `project` on a new branch from `base`, named after `name`. */
-  createWorktree(parent: Workspace, project: Project, name: string, base: string): Promise<Workspace>;
+  createWorktree(parent: Folder, project: Project, name: string, base: string): Promise<Folder>;
   /** Readies a new worktree (the project's setup script); a note when that went wrong, else null. */
-  prepare(project: Project, workspace: Workspace): Promise<string | null>;
+  prepare(project: Project, workspace: Folder): Promise<string | null>;
   /** Runs one helper turn in `workspace` and returns what it reported. */
-  runHelper(workspace: Workspace, part: SplitPart, prompt: string): Promise<HelperReport>;
+  runHelper(workspace: Folder, part: SplitPart, prompt: string): Promise<HelperReport>;
   /** Removes a worktree whose work is merged (or that has none), with its branch. */
-  removeWorktree(workspace: Workspace, project: Project): Promise<void>;
+  removeWorktree(workspace: Folder, project: Project): Promise<void>;
   /** True once the split was stopped: no new helper starts and nothing more is merged. */
   stopped(): boolean;
   /** Resolves when the parts may be merged into the chat's folder, which stays untouched until afterMerge. */
@@ -80,7 +80,7 @@ export interface SplitDeps {
   /** A part's helper is starting. */
   partStarted?(part: SplitPart): void;
   /** How a part ended, for what a restart has to tell the chat. */
-  partEnded?(part: SplitPart, workspace: Workspace | null, status: string): void;
+  partEnded?(part: SplitPart, workspace: Folder | null, status: string): void;
   partsAtOnce?: number;
 }
 
@@ -91,7 +91,7 @@ interface Outcome {
   part: SplitPart;
   status: Status;
   report: string;
-  workspace: Workspace | null;
+  workspace: Folder | null;
   commits: number;
   files: string[];
   conflicts: string[];
@@ -249,7 +249,7 @@ async function inSlots<T, R>(items: T[], max: number, job: (item: T, index: numb
 /** A checked request, ready to run: where the parts branch from and merge back into. */
 export interface SplitPlan {
   request: SplitRequest;
-  parent: Workspace;
+  parent: Folder;
   project: Project;
   /** The commit every part branches from. */
   start: string;
@@ -371,7 +371,7 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
   return splitReport(parent, start, outcomes);
 }
 
-async function mergePart(deps: SplitDeps, parent: Workspace, start: string, outcome: Outcome): Promise<void> {
+async function mergePart(deps: SplitDeps, parent: Folder, start: string, outcome: Outcome): Promise<void> {
   const branch = outcome.workspace!.branch!;
   if (deps.stopped()) return;
   try {
@@ -412,7 +412,7 @@ async function mergePart(deps: SplitDeps, parent: Workspace, start: string, outc
 }
 
 /** A part's worktree holds no work: nothing committed beyond `start` and nothing uncommitted. */
-async function empty(workspace: Workspace, start: string): Promise<boolean> {
+async function empty(workspace: Folder, start: string): Promise<boolean> {
   try {
     const ahead = Number((await git(workspace.path, ["rev-list", "--count", `${start}..HEAD`])).trim());
     return ahead === 0 && !(await dirty(workspace.path));
@@ -467,7 +467,7 @@ async function commitLeftovers(
 }
 
 /** Why nothing can be merged into the chat's folder now, or null when it can. */
-async function mergeBlocker(parent: Workspace, start: string): Promise<string | null> {
+async function mergeBlocker(parent: Folder, start: string): Promise<string | null> {
   const branch = (await git(parent.path, ["branch", "--show-current"]).catch(() => "")).trim();
   if (branch !== parent.branch) return `your folder is no longer on ${parent.branch}${branch ? ` (it is on ${branch})` : ""}.`;
   // The parts carry the split's start commit: merged into a branch rewritten past it (a reset, an
@@ -489,7 +489,7 @@ const HEADINGS: Record<Status, string> = {
   stopped: "stopped, not merged",
 };
 
-function splitReport(parent: Workspace, start: string, outcomes: Outcome[]): string {
+function splitReport(parent: Folder, start: string, outcomes: Outcome[]): string {
   const merged = outcomes.filter((o) => o.status === "merged").length;
   const kept = outcomes.filter((o) => o.status !== "merged" && o.status !== "no-changes" && o.workspace);
   const out: string[] = [

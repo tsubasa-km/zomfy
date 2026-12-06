@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { GitBranch, Pin, Search } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
-import { HARNESS_METHODS, WORKSPACE_STATUSES, type Workspace } from '@zomfy/protocol'
+import { HARNESS_METHODS, FOLDER_STATUSES, type Folder } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allWorkspaces, findWorkspace, useStore, type HostedWorkspace } from '@/session-store'
 import { selectWorkspace } from '@/app/thread-navigation'
@@ -33,7 +33,7 @@ import { frontTab, useFrontTab } from '@/lib/front-tab'
 
 const LANES: { id: StatusFilterId; label: string; border: string; tint: string }[] = [
   { id: 'none', label: t('No status'), border: 'border-t-muted-foreground/45', tint: 'bg-background/55' },
-  ...WORKSPACE_STATUSES.map((s) => ({
+  ...FOLDER_STATUSES.map((s) => ({
     id: s.id,
     label: t(s.label),
     ...{
@@ -55,7 +55,7 @@ const CARD_STATUS: Record<ReturnType<typeof workspaceStatus>, WorktreeStatus> = 
 
 const isMac = navigator.userAgent.includes('Mac')
 
-function boardOrder<T extends Workspace>(list: T[]): T[] {
+function boardOrder<T extends Folder>(list: T[]): T[] {
   return [...list].sort(
     (a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (a.sortOrder ?? 1e6) - (b.sortOrder ?? 1e6) || a.createdAt - b.createdAt
   )
@@ -151,7 +151,7 @@ function Lane({
     const order = targetId ? reorderIds(ids, workspaceId, targetId, position) : [...ids.filter((id) => id !== workspaceId), workspaceId]
     const sameHost = order?.filter((id) => all.find((w) => w.id === id)?.hostId === dragged.hostId || id === workspaceId)
     if (sameHost && sameHost.length > 0) {
-      void harnessRequest(HARNESS_METHODS.workspacesReorder, { workspaceIds: sameHost }, dragged.hostId)
+      void harnessRequest(HARNESS_METHODS.foldersReorder, { folderIds: sameHost }, dragged.hostId)
     }
   }
 

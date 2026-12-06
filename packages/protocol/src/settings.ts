@@ -1,4 +1,4 @@
-import type { WorktreeCleanupPolicy } from './workspaces'
+import type { WorktreeCleanupPolicy } from './folders'
 
 /**
  * Settings the daemon must know, kept per host under the harness home. UI preferences live in

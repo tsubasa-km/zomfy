@@ -77,7 +77,7 @@ beforeAll(async () => {
   await git(path, ['add', 'a.txt'])
   await git(path, ['commit', '-m', 'one'])
   const project = await workspaces.addProject(path)
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
 

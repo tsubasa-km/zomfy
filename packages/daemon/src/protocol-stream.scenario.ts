@@ -249,7 +249,7 @@ beforeAll(async () => {
   if (!(await workspaces.snapshot()).projects.length) throw new Error('The master bot’s project never appeared')
   const project = await workspaces.addProject(await repo('project'))
   projectId = project.id
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   primary = found.id
   worktree = (await workspaces.createWorkspace({ projectId, name: 'side', branchName: 'side', runSetup: false })).id

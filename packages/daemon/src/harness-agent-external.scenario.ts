@@ -69,7 +69,7 @@ async function repo(name: string): Promise<string> {
 
 async function primaryOf(path: string): Promise<string> {
   const project = await workspaces.addProject(path)
-  const found = (await workspaces.snapshot()).workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+  const found = (await workspaces.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)
   if (!found) throw new Error('No primary workspace')
   return found.id
 }

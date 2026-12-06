@@ -103,13 +103,13 @@ const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
       { id: 'p1', name: 'app', path: 'C:/src/app', kind: 'git' },
       { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
     ],
-    workspaces: [
+    folders: [
       workspace('w1', 'p1', 'app'),
       workspace('w2', 'p1', 'app-feature', { isPrimary: false }),
       workspace('w3', 'p2', 'docs'),
       workspace('wf', null, 'quick', { scratch: true })
     ].filter((w) => workspaces.includes(w.id)),
-    floatingWorkspaceId: 'wf'
+    floatingFolderId: 'wf'
   }) as HarnessState
 
 const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
@@ -197,7 +197,7 @@ function storeState() {
   const s = ss.getState()
   return {
     hosts: Object.fromEntries(
-      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.workspaces.map((w) => w.id) ?? null }])
+      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.folders.map((w) => w.id) ?? null }])
     ),
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
