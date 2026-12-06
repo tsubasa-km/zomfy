@@ -101,7 +101,7 @@ export class BotStore {
       model: input.model ?? null,
       // Others can ask a bot, so it asks for approval unless told otherwise (the person's decision).
       permissionMode: input.permissionMode ?? 'default',
-      homeWorkspaceId,
+      homeFolderId: homeWorkspaceId,
       owner: { ...input.owner },
       askers: normalizeAskers(input.askers),
       paused: false,
@@ -124,7 +124,7 @@ export class BotStore {
       purpose: patch.purpose === undefined ? current.purpose : patch.purpose?.trim() || null,
       askers: patch.askers ? normalizeAskers(patch.askers) : current.askers,
       id: current.id,
-      homeWorkspaceId: current.homeWorkspaceId,
+      homeFolderId: current.homeFolderId,
       createdAt: current.createdAt
     }
     validateBotFields(next)

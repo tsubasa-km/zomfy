@@ -37,7 +37,7 @@ export function useZomfyMentions({
   useEffect(() => {
     if (!active || !workspaceId) return
     let live = true
-    void harnessRequest(HARNESS_METHODS.gitLocalBranches, { workspaceId }, hostId)
+    void harnessRequest(HARNESS_METHODS.gitLocalBranches, { folderId: workspaceId }, hostId)
       .then(({ branches: found }) => {
         branchesByWorkspace.set(workspaceId, found)
         if (live) setBranches(found)

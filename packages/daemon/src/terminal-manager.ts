@@ -113,7 +113,7 @@ export class TerminalManager {
     const now = Date.now()
     const info: TerminalInfo = {
       id: crypto.randomUUID(),
-      workspaceId: params.workspaceId,
+      folderId: params.folderId,
       title: spec.label,
       shell: spec.argv[0]!,
       shellId: spec.id,
@@ -270,13 +270,13 @@ export class TerminalManager {
 
   /** Terminals of a workspace that no longer exists. */
   closeWorkspace(workspaceId: string): void {
-    for (const t of this.list()) if (t.workspaceId === workspaceId) this.close(t.id)
+    for (const t of this.list()) if (t.folderId === workspaceId) this.close(t.id)
   }
 
   /** Running shells' pids and their workspaces, for attributing listening ports. */
   shellPids(): Map<number, string> {
     const pids = new Map<number, string>()
-    for (const t of this.terminals.values()) if (t.info.exitCode === null) pids.set(t.proc.pid, t.info.workspaceId)
+    for (const t of this.terminals.values()) if (t.info.exitCode === null) pids.set(t.proc.pid, t.info.folderId)
     return pids
   }
 

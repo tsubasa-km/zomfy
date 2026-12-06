@@ -49,7 +49,7 @@ export async function readDocumentWith(
 ): Promise<OpenedDocument> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const first = await request(HARNESS_METHODS.fsReadText, {
-      workspaceId,
+      folderId: workspaceId,
       path,
       offset: 0,
       ...(options.encoding ? { encoding: options.encoding } : {})
@@ -64,7 +64,7 @@ export async function readDocumentWith(
     options.onProgress?.(offset, first.size)
     while (offset < first.size) {
       throwIfCancelled(options.signal)
-      const piece = await request(HARNESS_METHODS.fsReadText, { workspaceId, path, offset, encoding: first.encoding })
+      const piece = await request(HARNESS_METHODS.fsReadText, { folderId: workspaceId, path, offset, encoding: first.encoding })
       // Pieces of two versions of the file do not make a document; start over.
       if (piece.size !== first.size || Math.abs(piece.mtimeMs - first.mtimeMs) > 1) {
         changed = true
@@ -107,7 +107,7 @@ export async function writeDocumentWith(
   const first = pieces.next()
   let next = first.done ? first : pieces.next()
   const begun = await request(HARNESS_METHODS.fsWriteBegin, {
-    workspaceId,
+    folderId: workspaceId,
     path,
     ...format,
     ...expected,
@@ -122,15 +122,15 @@ export async function writeDocumentWith(
     while (!next.done) {
       throwIfCancelled(options.signal)
       options.onProgress?.(sent)
-      await request(HARNESS_METHODS.fsWriteChunk, { workspaceId, writeId, content: next.value })
+      await request(HARNESS_METHODS.fsWriteChunk, { folderId: workspaceId, writeId, content: next.value })
       sent += next.value.length
       next = pieces.next()
     }
     throwIfCancelled(options.signal)
-    return await request(HARNESS_METHODS.fsWriteCommit, { workspaceId, writeId })
+    return await request(HARNESS_METHODS.fsWriteCommit, { folderId: workspaceId, writeId })
   } catch (error) {
     // The host drops a save that failed there; this covers the ones that failed or stopped here.
-    void request(HARNESS_METHODS.fsWriteAbort, { workspaceId, writeId }).catch(() => undefined)
+    void request(HARNESS_METHODS.fsWriteAbort, { folderId: workspaceId, writeId }).catch(() => undefined)
     throw error
   }
 }

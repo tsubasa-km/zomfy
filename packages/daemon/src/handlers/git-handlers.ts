@@ -13,10 +13,10 @@ export function registerGitHandlers({ handle, workspaceRoot }: HandlerContext): 
     return {};
   };
   /** Where git runs: the workspace, or the repository below it the call names. */
-  const repo = (p: { workspaceId: string; repo?: string }) => repositoryRoot(workspaceRoot(p.workspaceId), p.repo);
+  const repo = (p: { folderId: string; repo?: string }) => repositoryRoot(workspaceRoot(p.folderId), p.repo);
   /** One commit message is drafted at a time per repository. */
-  const draftKey = (p: { workspaceId: string; repo?: string }) => (p.repo ? `${p.workspaceId}:${p.repo}` : p.workspaceId);
-  handle(HARNESS_METHODS.gitRepositories, async (p) => ({ repositories: await gitRepositories(workspaceRoot(p.workspaceId)) }));
+  const draftKey = (p: { folderId: string; repo?: string }) => (p.repo ? `${p.folderId}:${p.repo}` : p.folderId);
+  handle(HARNESS_METHODS.gitRepositories, async (p) => ({ repositories: await gitRepositories(workspaceRoot(p.folderId)) }));
   handle(HARNESS_METHODS.gitStatus, async (p) => gitStatus(await repo(p)));
   handle(HARNESS_METHODS.gitDiff, async (p) => gitDiff(await repo(p), p.path, p.staged, p.compare));
   handle(HARNESS_METHODS.gitStage, async (p) => done(gitStage(await repo(p), p.paths)));

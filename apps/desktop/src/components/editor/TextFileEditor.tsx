@@ -140,7 +140,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         if (mode === 'open' && kept && known) {
           // Back on a tab whose model is still here: only the disk version needs checking.
           show(known, kept)
-          const stat = await harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path: tab.path })
+          const stat = await harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.workspaceId, path: tab.path })
           if (controller.signal.aborted) return
           if (stat.exists && Math.abs(stat.mtimeMs - known.mtimeMs) <= 1) return
           const dirty = kept.getAlternativeVersionId() !== known.savedVersionId
@@ -301,7 +301,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const keepMyEdits = (): void => {
     setExternalChange(null)
     // The next save deliberately overwrites the newer disk content.
-    void harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path: tab.path })
+    void harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.workspaceId, path: tab.path })
       .then((stat) => {
         mtime.current = stat.exists ? stat.mtimeMs : undefined
         const record = documents.get(monaco.Uri.parse(uri).toString())
@@ -371,7 +371,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const markResolved = (): void => {
     void (async () => {
       if (isTabDirty(tab.id)) await saveRef.current()
-      await harnessRequest(HARNESS_METHODS.gitStage, { workspaceId: tab.workspaceId, paths: [tab.path] })
+      await harnessRequest(HARNESS_METHODS.gitStage, { folderId: tab.workspaceId, paths: [tab.path] })
       setHadConflicts(false)
     })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }

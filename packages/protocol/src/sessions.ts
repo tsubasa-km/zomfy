@@ -356,7 +356,7 @@ export interface SessionRequests {
   /** Drops the conversation from this user message on; returns the message's text for the composer. */
   [SESSION_METHODS.sessionRewind]: { params: { sessionId: string; messageId: string }; result: { text: string } }
   /**
-   * The conversations agents recorded on this host, newest first. `workspaceId` keeps those of that
+   * The conversations agents recorded on this host, newest first. `folderId` keeps those of that
    * workspace's folder; without it every folder's are listed. `agents` names whose to list; without
    * it Claude's only.
    */
@@ -367,7 +367,7 @@ export interface SessionRequests {
   /**
    * Imports a listed conversation as a thread with its transcript, or returns the thread that
    * already shows it. `agent` defaults to Claude, and `claudeSessionId` is `conversationId` under
-   * its older name. The thread goes to `workspaceId`, else to the workspace that owns the
+   * its older name. The thread goes to `folderId`, else to the workspace that owns the
    * conversation's own folder, which is added as a project when no workspace has it. It runs in the
    * recorded folder when that is the workspace's folder or lies below it: the next message continues
    * the agent's conversation itself. In any other folder the agent starts a new one and is handed a

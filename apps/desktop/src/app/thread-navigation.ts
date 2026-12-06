@@ -37,7 +37,7 @@ function workspaceOfKnownTab(tabId: string): string | null {
   const thread = getThread(tabId)
   return (
     (thread ? placeOfThread(thread).folderId : null) ??
-    s.terminals.find((x) => x.id === tabId)?.workspaceId ??
+    s.terminals.find((x) => x.id === tabId)?.folderId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     null
   )

@@ -68,7 +68,7 @@ export class LspUriTranslator {
   toServer(uri: string): string {
     const doc = parseLspDocumentUri(uri)
     if (doc) {
-      if (doc.workspaceId !== this.workspaceId) return uri
+      if (doc.folderId !== this.workspaceId) return uri
       const sep = this.flavor === 'win32' ? '\\' : '/'
       const root = this.roots[0]!.replace(/[\\/]+$/, '')
       return pathToFileUri(doc.path ? `${root}${sep}${doc.path.replaceAll('/', sep)}` : root, this.flavor)

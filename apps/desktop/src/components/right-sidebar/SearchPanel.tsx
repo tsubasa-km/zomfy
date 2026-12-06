@@ -100,7 +100,7 @@ export function SearchPanel({ workspaceId }: { workspaceId: string }) {
 
   const params: SearchParams = useMemo(
     () => ({
-      workspaceId,
+      folderId: workspaceId,
       query: form.query,
       caseSensitive: form.caseSensitive,
       wholeWord: form.wholeWord,

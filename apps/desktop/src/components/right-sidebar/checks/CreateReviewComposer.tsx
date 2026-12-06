@@ -45,7 +45,7 @@ export function CreateReviewComposer({
 
   useEffect(() => {
     let cancelled = false
-    void harnessRequest(HARNESS_METHODS.hostingCreateDefaults, { workspaceId }).then(
+    void harnessRequest(HARNESS_METHODS.hostingCreateDefaults, { folderId: workspaceId }).then(
       (d) => {
         if (cancelled) return
         setDefaults(d)
@@ -65,10 +65,10 @@ export function CreateReviewComposer({
     try {
       if (needsPush) {
         setBusy('push')
-        await harnessRequest(HARNESS_METHODS.gitPush, { workspaceId })
+        await harnessRequest(HARNESS_METHODS.gitPush, { folderId: workspaceId })
       }
       setBusy('create')
-      const { review } = await harnessRequest(HARNESS_METHODS.hostingCreateReview, { workspaceId, title, body, base, draft })
+      const { review } = await harnessRequest(HARNESS_METHODS.hostingCreateReview, { folderId: workspaceId, title, body, base, draft })
       setReviewAfterCreate(workspaceId, review)
       if (review) void loadChecks(workspaceId, true)
     } catch (e) {

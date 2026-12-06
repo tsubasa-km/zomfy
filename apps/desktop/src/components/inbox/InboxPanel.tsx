@@ -283,7 +283,7 @@ function currentLink(): { link: TodoLink; label: string } | null {
   const tab = front.tabId
   const session = threads.find((s) => s.id === tab)
   return {
-    link: { hostId: workspace.hostId, workspaceId: workspace.id, ...(session ? { sessionId: session.id } : {}) },
+    link: { hostId: workspace.hostId, folderId: workspace.id, ...(session ? { sessionId: session.id } : {}) },
     label: session ? session.title : (workspace.displayName ?? workspace.name)
   }
 }
@@ -355,7 +355,7 @@ function TodoSection({ todos }: { todos: TodoItem[] }) {
 
 function TodoRow({ todo }: { todo: TodoItem }) {
   const session = useThreads((threads) => (todo.link?.sessionId ? threads.find((x) => x.id === todo.link?.sessionId) : undefined))
-  const workspace = todo.link?.workspaceId ? allWorkspaces().find((w) => w.id === todo.link?.workspaceId) : undefined
+  const workspace = todo.link?.folderId ? allWorkspaces().find((w) => w.id === todo.link?.folderId) : undefined
   const linkLabel = session?.title ?? (workspace ? (workspace.displayName ?? workspace.name) : null)
   return (
     <div data-todo={todo.id} className="group flex items-start gap-2 rounded-md px-1 py-1 hover:bg-accent/40">

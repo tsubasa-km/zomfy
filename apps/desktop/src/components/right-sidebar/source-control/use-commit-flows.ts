@@ -51,12 +51,12 @@ export function useCommitFlows({
       setRemoteOp(op)
       setRemoteError(null)
       try {
-        if (op === 'push' || op === 'publish') await harnessRequest(HARNESS_METHODS.gitPush, { workspaceId, repo })
-        else if (op === 'force_push') await harnessRequest(HARNESS_METHODS.gitPush, { workspaceId, repo, forceWithLease: true })
-        else if (op === 'pull') await harnessRequest(HARNESS_METHODS.gitPull, { workspaceId, repo })
-        else if (op === 'fast_forward') await harnessRequest(HARNESS_METHODS.gitPull, { workspaceId, repo, ffOnly: true })
-        else if (op === 'sync') await harnessRequest(HARNESS_METHODS.gitSync, { workspaceId, repo })
-        else await harnessRequest(HARNESS_METHODS.gitFetch, { workspaceId, repo })
+        if (op === 'push' || op === 'publish') await harnessRequest(HARNESS_METHODS.gitPush, { folderId: workspaceId, repo })
+        else if (op === 'force_push') await harnessRequest(HARNESS_METHODS.gitPush, { folderId: workspaceId, repo, forceWithLease: true })
+        else if (op === 'pull') await harnessRequest(HARNESS_METHODS.gitPull, { folderId: workspaceId, repo })
+        else if (op === 'fast_forward') await harnessRequest(HARNESS_METHODS.gitPull, { folderId: workspaceId, repo, ffOnly: true })
+        else if (op === 'sync') await harnessRequest(HARNESS_METHODS.gitSync, { folderId: workspaceId, repo })
+        else await harnessRequest(HARNESS_METHODS.gitFetch, { folderId: workspaceId, repo })
         return true
       } catch (e) {
         setRemoteError(`${OP_FAILURE[op]}: ${errorText(e)}`)
@@ -73,7 +73,7 @@ export function useCommitFlows({
     if (!generating) return
     generationSeq.current++
     setGenerating(false)
-    void harnessRequest(HARNESS_METHODS.gitCancelCommitMessage, { workspaceId, repo }).catch(() => {})
+    void harnessRequest(HARNESS_METHODS.gitCancelCommitMessage, { folderId: workspaceId, repo }).catch(() => {})
   }, [generating, workspaceId, repo])
 
   const commit = useCallback(
@@ -83,7 +83,7 @@ export function useCommitFlows({
       setIsCommitting(true)
       setCommitError(null)
       try {
-        await harnessRequest(HARNESS_METHODS.gitCommit, { workspaceId, repo, message, amend: options.amend })
+        await harnessRequest(HARNESS_METHODS.gitCommit, { folderId: workspaceId, repo, message, amend: options.amend })
         setMessage('')
         return true
       } catch (e) {
@@ -124,7 +124,7 @@ export function useCommitFlows({
     setGenerating(true)
     setGenerateError(null)
     try {
-      const { message: generated } = await harnessRequest(HARNESS_METHODS.gitGenerateCommitMessage, { workspaceId, repo })
+      const { message: generated } = await harnessRequest(HARNESS_METHODS.gitGenerateCommitMessage, { folderId: workspaceId, repo })
       if (seq === generationSeq.current) setMessage(generated)
     } catch (e) {
       if (seq === generationSeq.current) setGenerateError(t("Couldn't generate a commit message: {error}", { error: errorText(e) }))

@@ -194,11 +194,11 @@ function AutomationDetail({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const needsWorkspace = automation.trigger.kind !== 'schedule' && !automation.workspaceId
+  const needsWorkspace = automation.trigger.kind !== 'schedule' && !automation.folderId
   const activeWorkspace = usePlaceForNew()
   const runTarget = needsWorkspace
     ? (allWorkspaces().find((w) => w.id === activeWorkspace && w.hostId === automation.hostId)?.id ?? null)
-    : automation.workspaceId
+    : automation.folderId
 
   async function act(work: () => Promise<unknown>) {
     setError(null)
@@ -216,7 +216,7 @@ function AutomationDetail({
           <h2 className="truncate text-lg font-semibold">{automation.name}</h2>
           <p className="text-xs text-muted-foreground">
             {triggerLabel(automation.trigger, names)}
-            {automation.workspaceId ? ` · ${names.get(automation.workspaceId) ?? t('removed folder')}` : ''} ·{' '}
+            {automation.folderId ? ` · ${names.get(automation.folderId) ?? t('removed folder')}` : ''} ·{' '}
             {chatAgentLabel(automation.agent)}
             {automation.effort ? ` (${automation.effort})` : ''}
           </p>
@@ -231,7 +231,7 @@ function AutomationDetail({
             void act(() =>
               harnessRequest(
                 HARNESS_METHODS.automationRunNow,
-                { id: automation.id, ...(runTarget ? { workspaceId: runTarget } : {}) },
+                { id: automation.id, ...(runTarget ? { folderId: runTarget } : {}) },
                 automation.hostId
               )
             )
@@ -277,7 +277,7 @@ function AutomationDetail({
               </thead>
               <tbody>
                 {runs.map((run) => (
-                  <RunRow key={run.id} run={run} workspace={run.workspaceId ? (names.get(run.workspaceId) ?? '—') : '—'} />
+                  <RunRow key={run.id} run={run} workspace={run.folderId ? (names.get(run.folderId) ?? '—') : '—'} />
                 ))}
               </tbody>
             </table>

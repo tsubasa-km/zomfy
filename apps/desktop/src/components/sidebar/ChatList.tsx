@@ -104,7 +104,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const unread = useStore((s) => s.unread)
   const floating = useStore((s) => floatingWorkspaceId(s))
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
-  const terminalWorkspaces = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.workspaceId])).join(' '))
+  const terminalWorkspaces = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.folderId])).join(' '))
   const query = useSidebarStore((s) => s.filters.query)
   const pinned = useSidebarStore((s) => s.pinnedChats)
   const collapsedSections = useSidebarStore((s) => s.collapsedSections)

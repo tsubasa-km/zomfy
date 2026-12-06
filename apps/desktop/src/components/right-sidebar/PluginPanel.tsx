@@ -34,7 +34,7 @@ async function runAction(action: string, params: unknown, workspaceId: string, p
     const workspace = findWorkspace(workspaceId)
     if (!workspace) return { ok: false, errorCode: 'unavailable', error: 'No focused workspace' }
     const terminals = getState()
-      .terminals.filter((t) => t.workspaceId === workspaceId)
+      .terminals.filter((t) => t.folderId === workspaceId)
       .map((t) => ({ id: t.id }))
     return { ok: true, value: { branch: workspace.branch ?? '', displayName: workspace.displayName ?? workspace.name, terminals } }
   }

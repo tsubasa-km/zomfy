@@ -36,7 +36,7 @@ async function readPathImage(path: string, workspaceId: string | null): Promise<
   const extension = path.split('.').at(-1)!.toLowerCase()
   const mimeType = extension === 'jpg' ? 'image/jpeg' : `image/${extension}`
   if (workspace && relative !== null) {
-    const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId: workspace.id, path: relative }, workspace.hostId)
+    const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: workspace.id, path: relative }, workspace.hostId)
     return { mimeType, data: content.base64 }
   }
   // Outside the workspace (a temp folder, say), only this computer's own files can be read.

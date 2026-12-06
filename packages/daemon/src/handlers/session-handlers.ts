@@ -55,7 +55,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       // Started as the terminal's program, with the env the chat's turns get (a config dir, say), so
       // it opens the same conversation under the same account; the tab keeps its output after exit.
       const info = await ctx.terminals.create({
-        workspaceId: record.folderId,
+        folderId: record.folderId,
         cwd: record.cwd,
         cols: 120,
         rows: 30,
@@ -83,7 +83,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const exe = await resolveClaudeExecutable();
     if (!exe) throw new Error("Claude Code was not found on this host. Install it (npm i -g @anthropic-ai/claude-code), then sign in.");
     return ctx.terminals.create({
-      workspaceId: record.folderId,
+      folderId: record.folderId,
       cwd: record.cwd,
       cols: 120,
       rows: 30,

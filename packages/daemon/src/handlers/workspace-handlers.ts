@@ -79,7 +79,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
           if (!script) continue;
           const launch = await writeHookRunner(project, folder, "setup", script, repo);
           const terminal = await terminals.create({
-            workspaceId: workspace.id,
+            folderId: workspace.id,
             cwd: folder,
             cols: 120,
             rows: 30,
@@ -99,7 +99,7 @@ export function registerWorkspaceHandlers(ctx: HandlerContext): void {
       if (!script) return workspace;
       const launch = await writeHookRunner(project, workspace.path, "setup", script);
       const terminal = await terminals.create({
-        workspaceId: workspace.id,
+        folderId: workspace.id,
         cwd: workspace.path,
         cols: 120,
         rows: 30,

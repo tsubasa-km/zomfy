@@ -19,7 +19,7 @@ export function BinaryFileView({ tab, kind }: { tab: EditorTab; kind: 'image' | 
   const load = useCallback(async () => {
     setError(null)
     try {
-      const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId: tab.workspaceId, path: tab.path })
+      const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: tab.workspaceId, path: tab.path })
       mtime.current = content.mtimeMs
       setFile(content)
     } catch (e) {

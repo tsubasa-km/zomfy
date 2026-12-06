@@ -57,6 +57,6 @@ export async function openBot(bot: Bot): Promise<void> {
 /** Opens a file of the bot's home (its SOUL.md, MEMORY.md) in an editor tab there, leaving Settings. */
 export function openBotHomeFile(bot: Bot, path: string): void {
   closeSettings()
-  selectWorkspace(bot.homeWorkspaceId)
-  openEditorTab({ workspaceId: bot.homeWorkspaceId, kind: 'file', path, staged: false })
+  selectWorkspace(bot.homeFolderId)
+  openEditorTab({ workspaceId: bot.homeFolderId, kind: 'file', path, staged: false })
 }

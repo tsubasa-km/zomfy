@@ -1,6 +1,6 @@
 import type { SessionStatus } from '@zomfy/protocol'
 
-// A thread another thread started (an agent's create_session or create_workspace, split_work's
+// A thread another thread started (an agent's create_session or create_worktree, split_work's
 // helpers, a workflow's steps, a bot's workers) works for that thread, which reports to the person.
 // So it stays quiet toward the person unless it needs them (docs/specs/child-threads-report-home.md).
 

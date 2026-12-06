@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Child threads stay quiet and report to the thread that launched them
-description: Threads another thread started (create_session, create_workspace, split_work, workflow and bot workers) raise no notification, Inbox entry, unread mark or tray dot of their own, and when one an agent prompted stops, the daemon tells the launching thread in one batched turn.
+description: Threads another thread started (create_session, create_worktree, split_work, workflow and bot workers) raise no notification, Inbox entry, unread mark or tray dot of their own, and when one an agent prompted stops, the daemon tells the launching thread in one batched turn.
 status: stable
 x-zomfy-implementation: done
 tags: [threads, helpers, notifications, inbox, daemon, manager-tools]
@@ -17,7 +17,7 @@ things worked against that:
   unread marks and the tray's attention dot treated a helper like the person's own thread: four
   helpers meant four "Claude finished" notifications and four Inbox rows, then the lead's own.
 - **The lead heard from none of them.** Only `split_work` started the lead's turn when its parts
-  finished. A lead that used `create_session` / `create_workspace` + `send_prompt` had to keep its
+  finished. A lead that used `create_session` / `create_worktree` + `send_prompt` had to keep its
   turn open in `wait_for_session` (run by the desktop window, at most 30 minutes, returning when any
   one session stopped), or end its turn and wait for the person to nudge it. Nobody continued the
   work when a helper finished.
@@ -25,7 +25,7 @@ things worked against that:
 # Who is a child
 
 A thread is a **child** when it has a `parentId`: the daemon sets it on a chat an agent created with
-the manager tools (`create_session`, `create_workspace`, from the calling chat, one level deep), on
+the manager tools (`create_session`, `create_worktree`, from the calling chat, one level deep), on
 split_work's helpers and workflow chats (`origin: 'workflow'`), and on the workers a bot chat starts.
 Side chats (`sideOf`) are the person's own conversation beside a thread and are not children.
 
@@ -51,7 +51,7 @@ In the desktop app, for a child thread:
 ## The launching thread is told when its child stops
 
 The daemon keeps, for each chat an agent prompted through `send_prompt`, `create_session` or
-`create_workspace` with a prompt, the chat that prompted it (its **launcher**). When that turn
+`create_worktree` with a prompt, the chat that prompted it (its **launcher**). When that turn
 stops (the chat leaves `working` for `idle`, `error` or `needs-you`), the daemon reports it to the
 launcher:
 
@@ -95,7 +95,7 @@ the window, as before.
 
 ## The agents know
 
-The descriptions of `send_prompt`, `create_session`, `create_workspace` and `wait_for_session`, and
+The descriptions of `send_prompt`, `create_session`, `create_worktree` and `wait_for_session`, and
 the `zomfy-worktrees` skill, say that the launching chat is told when the chat it prompted stops:
 end the turn rather than poll, and use `wait_for_session` only to act on the result within the same
 turn.

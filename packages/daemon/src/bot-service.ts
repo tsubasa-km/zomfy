@@ -174,8 +174,8 @@ export class BotService {
   async create(input: BotInput): Promise<Bot> {
     this.store.checkNew(input)
     let path: string
-    if (input.homeWorkspaceId) {
-      const found = this.options.workspaces.workspacePath(input.homeWorkspaceId)
+    if (input.homeFolderId) {
+      const found = this.options.workspaces.workspacePath(input.homeFolderId)
       if (!found) throw new Error('That workspace does not exist on this host')
       path = found
     } else if (input.homePath) {
@@ -189,7 +189,7 @@ export class BotService {
       }
       mkdirSync(path, { recursive: true })
     }
-    const workspace = input.homeWorkspaceId ? { id: input.homeWorkspaceId } : await this.options.workspaces.workspaceForFolder(path)
+    const workspace = input.homeFolderId ? { id: input.homeFolderId } : await this.options.workspaces.workspaceForFolder(path)
     const bot = this.store.add(input, workspace.id)
     try {
       writeBotHome(path, bot)
@@ -394,7 +394,7 @@ export class BotService {
   }
 
   private homePath(bot: Bot): string | null {
-    return this.options.workspaces.workspacePath(bot.homeWorkspaceId)
+    return this.options.workspaces.workspacePath(bot.homeFolderId)
   }
 
   private madeByZomfy(path: string): boolean {

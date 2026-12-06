@@ -42,7 +42,7 @@ export interface AutomationDraft {
 
 /** The bot an automation is made for, and whether it is a schedule or a trigger. */
 export interface BotPreset {
-  bot: Pick<Bot, 'id' | 'agent' | 'homeWorkspaceId' | 'permissionMode'>
+  bot: Pick<Bot, 'id' | 'agent' | 'homeFolderId' | 'permissionMode'>
   mode: 'schedule' | 'trigger'
 }
 
@@ -69,8 +69,8 @@ export function initialAutomationDraft(
       dayOfWeek: 1
     },
     workspaceId: preset
-      ? preset.bot.homeWorkspaceId
-      : ((trigger?.kind === 'agent-finished' ? trigger.workspaceId : existing?.workspaceId) ??
+      ? preset.bot.homeFolderId
+      : ((trigger?.kind === 'agent-finished' ? trigger.folderId : existing?.folderId) ??
         (existing ? ANY : (defaultWorkspace?.id ?? ''))),
     projectId: (trigger?.kind === 'workspace-created' ? trigger.projectId : null) ?? ANY,
     reuseSession: existing?.reuseSession ?? false,
@@ -90,7 +90,7 @@ export function automationInputOf(d: AutomationDraft): AutomationInput {
       ? sourceTriggerOf(d.bot)
       : d.triggerKind === 'workspace-created'
         ? { kind: 'workspace-created', projectId: d.projectId === ANY ? null : d.projectId }
-        : { kind: 'agent-finished', workspaceId }
+        : { kind: 'agent-finished', folderId: workspaceId }
   return {
     name: d.name,
     prompt: d.prompt,
@@ -99,7 +99,7 @@ export function automationInputOf(d: AutomationDraft): AutomationInput {
     permissionMode: d.permissionMode,
     trigger,
     // A bot's runs are always in its home.
-    workspaceId: d.bot || schedule ? workspaceId : null,
+    folderId: d.bot || schedule ? workspaceId : null,
     reuseSession: d.reuseSession,
     enabled: d.enabled,
     ...(Number.isFinite(grace) && grace > 0 ? { missedRunGraceMinutes: grace } : {}),

@@ -136,7 +136,7 @@ const session = (id: string, workspaceId: string, title: string): SessionInfo =>
   agent: 'claude'
 })
 const terminal = (id: string, workspaceId: string, shellId: string): TerminalInfo =>
-  ({ id, workspaceId, title: shellId, shellId, createdAt: T0, cols: 80, rows: 24 }) as unknown as TerminalInfo
+  ({ id, folderId: workspaceId, title: shellId, shellId, createdAt: T0, cols: 80, rows: 24 }) as unknown as TerminalInfo
 
 const localSessions = [session('s1', 'w1', 'Fix the login form'), session('s2', 'w2', 'Feature work'), session('s3', 'w3', 'Write the guide'), session('s6', 'wq', 'A quick question'), session('s8', 'w3', 'Fix the broken links')]
 const localTerminals: TerminalInfo[] = []
@@ -162,7 +162,7 @@ for (const [daemon, list] of [
   [wsl, wslTerminals]
 ] as const) {
   daemon.on(HARNESS_METHODS.terminalCreate, (params) => {
-    const made = terminal(`t${nextTerminal++}`, String(params.workspaceId), String(params.shellId ?? 'default'))
+    const made = terminal(`t${nextTerminal++}`, String(params.folderId), String(params.shellId ?? 'default'))
     list.push(made)
     return made
   })

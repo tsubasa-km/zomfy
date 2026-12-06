@@ -41,7 +41,7 @@ function useZomfyCheckouts(open: boolean): Checkout[] | null {
     const primaries = allWorkspaces({ hosts }).filter((w) => w.hostId === LOCAL_HOST && w.isPrimary && w.projectId)
     void Promise.all(
       primaries.map((w) =>
-        harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: w.id, path: 'apps/relay/wrangler.jsonc' }, LOCAL_HOST).then(
+        harnessRequest(HARNESS_METHODS.fsStat, { folderId: w.id, path: 'apps/relay/wrangler.jsonc' }, LOCAL_HOST).then(
           (stat) => (stat.exists ? { workspaceId: w.id, name: names.get(`${w.hostId}:${w.projectId}`) ?? w.name, path: w.path } : null),
           () => null
         )

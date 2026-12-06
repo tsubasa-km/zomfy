@@ -73,7 +73,7 @@ export function tabWorkspaceId(tab: Tab): string | null {
     case 'chat':
       return placeOfThread(tab.session).folderId
     case 'terminal':
-      return tab.terminal.workspaceId
+      return tab.terminal.folderId
     case 'editor':
       return tab.editor.workspaceId
     case 'browser':
@@ -107,7 +107,7 @@ export function workspaceOfTab(tabId: string): string | null {
       const thread = threads.find((x) => x.id === tabId)
       return thread ? placeOfThread(thread).folderId : undefined
     })() ??
-    s.terminals.find((x) => x.id === tabId)?.workspaceId ??
+    s.terminals.find((x) => x.id === tabId)?.folderId ??
     s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
     getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
     getPanelTabs().find((x) => x.id === tabId)?.workspaceId ??
@@ -127,7 +127,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
   const inScope = (id: string, s: StoreState) => (paneWindow ? true : layoutKey === WINDOW_TABS ? inWindowTabs(id, s) : id === layoutKey)
   const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
-  const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.workspaceId, s)))
+  const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.folderId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
   const browserTabs = useBrowserTabs()
   const panelTabs = usePanelTabs()
@@ -153,7 +153,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
         .map((session) => ({ kind: 'chat' as const, id: session.id, createdAt: session.createdAt, session })),
       ...terminals
         // Inline terminals live under a chat code block until opened as a tab.
-        .filter((t) => here(t.workspaceId) && !t.inline && !isSecondaryPane(t.id, panes))
+        .filter((t) => here(t.folderId) && !t.inline && !isSecondaryPane(t.id, panes))
         .map((terminal) => ({ kind: 'terminal' as const, id: terminal.id, createdAt: terminal.createdAt, terminal })),
       ...editorTabs.filter((t) => here(t.workspaceId)).map((editor) => ({ kind: 'editor' as const, id: editor.id, createdAt: editor.createdAt, editor })),
       ...browserTabs

@@ -79,7 +79,7 @@ export async function loadReview(workspaceId: string, force = false): Promise<vo
   if (current?.loading) return
   patch(workspaceId, { loading: true, error: null })
   try {
-    const result = await harnessRequest(HARNESS_METHODS.hostingReview, { workspaceId, force })
+    const result = await harnessRequest(HARNESS_METHODS.hostingReview, { folderId: workspaceId, force })
     const sameReview = current?.review?.number === result.review?.number
     patch(workspaceId, {
       ...result,
@@ -104,7 +104,7 @@ export async function loadChecks(workspaceId: string, force = false): Promise<vo
   // A reply for a review the workspace has since moved off must not land on the new one.
   const current = () => checksInFlight.get(workspaceId) === number && store.get().byWorkspace[workspaceId]?.review?.number === number
   try {
-    const result = await harnessRequest(HARNESS_METHODS.hostingChecks, { workspaceId, number, force })
+    const result = await harnessRequest(HARNESS_METHODS.hostingChecks, { folderId: workspaceId, number, force })
     if (current()) patch(workspaceId, { checks: result.checks, checksStatus: result.status, checksLoading: false })
   } catch (e) {
     if (current()) patch(workspaceId, { checksLoading: false, checksError: message(e) })
@@ -162,7 +162,7 @@ export function useCardReviewSummaries(): void {
       for (const host of Object.values(getState().hosts)) {
         if (host.connection.kind !== 'connected') continue
         try {
-          for (const { workspaceId, review } of await harnessRequest(HARNESS_METHODS.hostingReviewSummaries, {}, host.id)) {
+          for (const { folderId: workspaceId, review } of await harnessRequest(HARNESS_METHODS.hostingReviewSummaries, {}, host.id)) {
             cards[workspaceId] = review
           }
         } catch {

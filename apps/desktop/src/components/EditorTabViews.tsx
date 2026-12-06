@@ -53,12 +53,12 @@ async function loadDiffContent(tab: EditorTab): Promise<DiffContent> {
   const originalRevision = staged ? 'HEAD' : 'index'
   if (kind === 'image') {
     const [original, modified] = await Promise.all([
-      harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: originalRevision, encoding: 'base64' }),
+      harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId: workspaceId, path, revision: originalRevision, encoding: 'base64' }),
       staged
-        ? harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: 'index', encoding: 'base64' }).then((r) =>
+        ? harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId: workspaceId, path, revision: 'index', encoding: 'base64' }).then((r) =>
             r.exists ? r.content : null
           )
-        : harnessRequest(HARNESS_METHODS.fsReadBinary, { workspaceId, path }).then(
+        : harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: workspaceId, path }).then(
             (r) => r.base64,
             () => null
           )
@@ -66,10 +66,10 @@ async function loadDiffContent(tab: EditorTab): Promise<DiffContent> {
     return { kind: 'image', original: original.exists ? original.content : null, modified }
   }
   if (kind === 'pdf') return { kind: 'binary' }
-  const original = await harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: originalRevision })
+  const original = await harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId: workspaceId, path, revision: originalRevision })
   if (original.binary) return { kind: 'binary' }
   if (staged) {
-    const index = await harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision: 'index' })
+    const index = await harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId: workspaceId, path, revision: 'index' })
     if (index.binary) return { kind: 'binary' }
     return { kind: 'text', original: original.content, modified: index.content, modifiedExists: index.exists, editable: false }
   }
@@ -97,7 +97,7 @@ async function loadCommitDiffContent(tab: EditorTab, compare: { base: string; he
   const encoding = kind === 'image' ? 'base64' : 'utf8'
   const [original, modified] = await Promise.all(
     [compare.base, compare.head].map((revision) =>
-      harnessRequest(HARNESS_METHODS.fsReadRevision, { workspaceId, path, revision, encoding })
+      harnessRequest(HARNESS_METHODS.fsReadRevision, { folderId: workspaceId, path, revision, encoding })
     )
   )
   if (!original || !modified) return { kind: 'binary' }
@@ -264,7 +264,7 @@ export function DiffTabView({ tab }: { tab: EditorTab }) {
           onReload={reload}
           onKeepEdits={() => {
             setExternalChange(false)
-            void harnessRequest(HARNESS_METHODS.fsStat, { workspaceId: tab.workspaceId, path: tab.path }).then((stat) => {
+            void harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.workspaceId, path: tab.path }).then((stat) => {
               mtime.current = stat.exists ? stat.mtimeMs : undefined
             })
           }}

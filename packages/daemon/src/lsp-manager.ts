@@ -55,7 +55,7 @@ export class LanguageServerManager {
 
   async open(params: LspOpenParams): Promise<LspOpenResult> {
     this.touch(params.clientId)
-    const workspaceRoot = this.options.workspaceRoot(params.workspaceId)
+    const workspaceRoot = this.options.workspaceRoot(params.folderId)
     const languageId = lspLanguageId(params.path, params.languageId)
     const serving = await (this.options.serversFor ?? lspServersFor)(languageId, params.languageId, params.path)
     const result: LspOpenResult = { languageId, sessions: [], failed: [], missing: [] }
@@ -65,7 +65,7 @@ export class LanguageServerManager {
         const { spec } = server
         const root = lspProjectRoot(spec, workspaceRoot, params.path)
         if (!lspRequirementMet(spec, root)) return
-        const key = `${params.clientId}\0${params.workspaceId}\0${spec.id}`
+        const key = `${params.clientId}\0${params.folderId}\0${spec.id}`
         let session = this.sessions.get(key)
         if (!session) {
           const resolved = await (this.options.resolve ?? resolveLspServer)(server, workspaceRoot, params.path)
@@ -94,11 +94,11 @@ export class LanguageServerManager {
   private create(key: string, params: LspOpenParams, { spec, override }: ServingServer, argv: string[], root: string, workspaceRoot: string): LspSession {
     const session = new LspSession({
       clientId: params.clientId,
-      workspaceId: params.workspaceId,
+      workspaceId: params.folderId,
       spec,
       argv,
       root,
-      translator: new LspUriTranslator(params.workspaceId, [workspaceRoot, realPath(workspaceRoot)]),
+      translator: new LspUriTranslator(params.folderId, [workspaceRoot, realPath(workspaceRoot)]),
       ...(override.initializationOptions !== undefined ? { initializationOptions: override.initializationOptions } : {}),
       ...(override.settings ? { settings: override.settings } : {}),
       timings: this.timings,
@@ -159,7 +159,7 @@ export class LanguageServerManager {
     await setLspServer(params)
     await Promise.all([...this.sessions.values()].filter((s) => s.serverId === params.id).map((s) => s.stop('Its command changed')))
     this.options.send({ clientId: '*', kind: 'servers-changed' })
-    return this.servers(params.workspaceId)
+    return this.servers(params.folderId)
   }
 
   /** Stops everything, for the daemon's exit and for tests. */

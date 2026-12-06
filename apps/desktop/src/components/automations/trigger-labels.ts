@@ -26,7 +26,7 @@ export function triggerLabel(trigger: AutomationTrigger, names: Map<string, stri
   }
   if (trigger.kind !== 'agent-finished') return sourceTriggerLabel(trigger)
   return t('When an agent finishes in {folder}', {
-    folder: trigger.workspaceId ? (names.get(trigger.workspaceId) ?? t('a removed folder')) : t('any folder')
+    folder: trigger.folderId ? (names.get(trigger.folderId) ?? t('a removed folder')) : t('any folder')
   })
 }
 

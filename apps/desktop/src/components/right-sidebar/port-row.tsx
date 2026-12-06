@@ -80,7 +80,7 @@ export function PortSection({
 function PortRow({ port, owner, onStop }: { port: ListeningPort; owner: string; onStop: (port: ListeningPort) => void }) {
   const address = addressForPort(port)
   const processLabel = port.processName ?? (port.pid ? `PID ${port.pid}` : t('Unknown process'))
-  const canStop = port.workspaceId !== null && port.pid !== null
+  const canStop = port.folderId !== null && port.pid !== null
   return (
     <ContextMenu>
       <div data-port={port.port} className="group -mx-1 flex items-center gap-2 rounded px-1 py-1 transition-colors hover:bg-accent/50">

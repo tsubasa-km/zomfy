@@ -10,5 +10,5 @@ export const QUICK_OPEN_METHODS = {
 } as const
 
 export interface QuickOpenRequests {
-  [QUICK_OPEN_METHODS.quickOpenFiles]: { params: { workspaceId: string }; result: QuickOpenFileList }
+  [QUICK_OPEN_METHODS.quickOpenFiles]: { params: { folderId: string }; result: QuickOpenFileList }
 }

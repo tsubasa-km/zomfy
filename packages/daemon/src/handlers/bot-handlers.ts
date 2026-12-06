@@ -71,10 +71,10 @@ function botChats(ctx: HandlerContext): BotServiceChats {
   return {
     create(bot: Bot, init) {
       refuseUnattended(bot.agent, "bots");
-      const cwd = workspaces.workspacePath(bot.homeWorkspaceId);
+      const cwd = workspaces.workspacePath(bot.homeFolderId);
       if (!cwd) throw new Error(`${bot.name}'s home workspace is gone`);
       return sessions.create({
-        folderId: bot.homeWorkspaceId,
+        folderId: bot.homeFolderId,
         cwd,
         title: init.title,
         origin: "bot",

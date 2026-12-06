@@ -386,7 +386,7 @@ export function storeTerminals(hostId: HostId, terminals: TerminalInfo[]): void 
 /** Focuses a terminal tab, opening the floating panel when it lives there. */
 export function selectTerminal(terminalId: string): void {
   const terminal = state.terminals.find((t) => t.id === terminalId)
-  if (terminal) focusTab(terminal.workspaceId, terminalId)
+  if (terminal) focusTab(terminal.folderId, terminalId)
 }
 
 // ── Editor tabs and layout ───────────────────────────────────────────────

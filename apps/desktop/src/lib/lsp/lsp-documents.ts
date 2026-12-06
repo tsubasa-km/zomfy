@@ -247,12 +247,12 @@ export function allDocuments(): LspDocument[] {
 }
 
 /** Starts language features for a workspace file's model; a model that already has them is left alone. */
-export function trackDocument(model: Model, fallback?: { workspaceId: string; path: string }): void {
+export function trackDocument(model: Model, fallback?: { folderId: string; path: string }): void {
   if (documents.has(model) || model.isDisposed()) return
   // The tab names its file exactly; a model's URI can only be read back for ordinary names.
   const file = fallback ?? workspaceFileOf(model)
   if (!file) return
-  const doc = new LspDocument(model, file.workspaceId, file.path)
+  const doc = new LspDocument(model, file.folderId, file.path)
   documents.set(model, doc)
   if (!watchedHosts.has(doc.hostId)) {
     watchedHosts.add(doc.hostId)

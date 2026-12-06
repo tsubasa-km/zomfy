@@ -2,11 +2,14 @@
 // docs/refactor/plan/thread-place.md): `state.json`'s `workspaces` become `folders` and each one's
 // `parentWorkspaceId` its `parentFolderId`; `worktree-sizes.json`'s entries name `folderId`; a workflow
 // step's `workspace` setting is its `folder` (`workflows.json`, and the copy each run keeps in
-// `workflow-runs.json`, where a run's `workspaceId` is its `folderId`). Each file is rewritten once, its
-// old form kept beside it; nothing reads the old names afterwards.
+// `workflow-runs.json`, where a run's `workspaceId` is its `folderId`). R1d: a bot's `homeWorkspaceId` is its
+// `homeFolderId` (`bots.json`); automations, their runs and an `agent-finished` trigger name `folderId`
+// (`automations/automations.json`), and so do a todo's link (`todos.json`) and a saved inline terminal
+// (`inline-terminals/*.json`); a phone's `workspaces:operate` scope is `folders:operate` (`devices.json`).
+// Each file is rewritten once, its old form kept beside it; nothing reads the old names afterwards.
 
 import { constants } from 'node:fs'
-import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 type Json = Record<string, unknown>
@@ -66,6 +69,64 @@ export function folderRuns(stored: Json[]): Json[] | null {
   return changed ? next : null
 }
 
+/** Each record of `list` through `migrate`; null when none changed. */
+function eachRecord(list: unknown, migrate: (record: Json) => Json): Json[] | null {
+  if (!Array.isArray(list)) return null
+  const next = (list as Json[]).map((record) => (typeof record === 'object' && record !== null ? migrate(record) : record))
+  return next.some((record, i) => record !== list[i]) ? next : null
+}
+
+/** `bots.json` in its new form; null when it already is. */
+export function folderBots(stored: Json): Json | null {
+  const bots = eachRecord(stored.bots, (bot) => renamed(bot, 'homeWorkspaceId', 'homeFolderId'))
+  return bots ? { ...stored, bots } : null
+}
+
+/** An automation, its trigger included, naming `folderId`. */
+function folderAutomation(automation: Json): Json {
+  const trigger = automation.trigger as Json | undefined
+  const nextTrigger = typeof trigger === 'object' && trigger !== null ? renamed(trigger, 'workspaceId', 'folderId') : trigger
+  return renamed(nextTrigger === trigger ? automation : { ...automation, trigger: nextTrigger }, 'workspaceId', 'folderId')
+}
+
+/** `automations/automations.json` in its new form; null when it already is. */
+export function folderAutomations(stored: Json): Json | null {
+  const automations = eachRecord(stored.automations, folderAutomation)
+  const runs = eachRecord(stored.runs, (run) => renamed(run, 'workspaceId', 'folderId'))
+  if (!automations && !runs) return null
+  return { ...stored, ...(automations ? { automations } : {}), ...(runs ? { runs } : {}) }
+}
+
+/** `todos.json` (the list) in its new form; null when it already is. */
+export function folderTodos(stored: Json[]): Json[] | null {
+  return eachRecord(stored, (todo) => {
+    const link = todo.link as Json | undefined
+    if (typeof link !== 'object' || link === null) return todo
+    const next = renamed(link, 'workspaceId', 'folderId')
+    return next === link ? todo : { ...todo, link: next }
+  })
+}
+
+/** A saved inline terminal (`inline-terminals/<id>.json`) in its new form; null when it already is. */
+export function folderInlineTerminal(stored: Json): Json | null {
+  const info = stored.info as Json | undefined
+  if (typeof info !== 'object' || info === null) return null
+  const next = renamed(info, 'workspaceId', 'folderId')
+  return next === info ? null : { ...stored, info: next }
+}
+
+/** `devices.json` in its new form; null when it already is. */
+export function folderDevices(stored: Json): Json | null {
+  // The old scope, by its stored name.
+  const OLD = 'workspaces:operate'
+  const devices = eachRecord(stored.devices, (device) =>
+    Array.isArray(device.scopes) && device.scopes.includes(OLD)
+      ? { ...device, scopes: device.scopes.map((scope: unknown) => (scope === OLD ? 'folders:operate' : scope)) }
+      : device
+  )
+  return devices ? { ...stored, devices } : null
+}
+
 async function migrateFile<T>(path: string, migrate: (stored: T) => T | null, log: (line: string) => void): Promise<void> {
   const text = await readFile(path, 'utf8').catch(() => null)
   if (text === null) return
@@ -82,4 +143,12 @@ export async function migrateFolderRecord(home: string, log: (line: string) => v
   await migrateFile(join(home, 'worktree-sizes.json'), folderSizes, log)
   await migrateFile(join(home, 'workflows.json'), folderWorkflows, log)
   await migrateFile(join(home, 'workflow-runs.json'), folderRuns, log)
+  await migrateFile(join(home, 'bots.json'), folderBots, log)
+  await migrateFile(join(home, 'automations', 'automations.json'), folderAutomations, log)
+  await migrateFile(join(home, 'todos.json'), folderTodos, log)
+  await migrateFile(join(home, 'devices.json'), folderDevices, log)
+  const terminals = join(home, 'inline-terminals')
+  for (const name of await readdir(terminals).catch(() => [] as string[])) {
+    if (name.endsWith('.json')) await migrateFile(join(terminals, name), folderInlineTerminal, log)
+  }
 }

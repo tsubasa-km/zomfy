@@ -58,7 +58,7 @@ does.[^person]
   the person) run without asking. Other tools, and every edit or command, ask as the bot's
   permission mode says.
 - Its rules (`AGENTS.md`) add a **Manager** section: look before acting (`list_hosts`,
-  `list_workspaces`, `list_sessions`), prefer existing chats, put code work in a worker chat in its
+  `list_projects`, `list_sessions`), prefer existing chats, put code work in a worker chat in its
   own worktree, wait for and read what the workers did, and forward the person's calls with
   `forward_to_person` rather than approving risky actions itself.
 - As for the Manager chat, the manager tools are carried by an open Zomfy window; with no window

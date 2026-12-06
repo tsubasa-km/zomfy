@@ -69,21 +69,21 @@ export const MANAGER_TOOLS = [
     readOnly: true
   },
   {
-    name: 'list_workspaces',
+    name: 'list_projects',
     description:
-      'Projects and their workspaces (git worktrees or folders) on every connected host, with ids, paths, branches and how many sessions each has.',
+      'Projects and their folders (git worktrees or plain folders) on every connected host, with ids, paths, branches and how many sessions each has.',
     inputSchema: { type: 'object', properties: { hostId: str('Only this host (from list_hosts).') } },
     readOnly: true
   },
   {
     name: 'list_sessions',
     description:
-      'Agent chat sessions across hosts with their status (idle, working, needs-you, error, unverifiable), workspace, agent, whether the person has not seen the latest result, and pending approvals.',
+      'Agent chat sessions across hosts with their status (idle, working, needs-you, error, unverifiable), folder, agent, whether the person has not seen the latest result, and pending approvals.',
     inputSchema: {
       type: 'object',
       properties: {
         hostId: str('Only this host.'),
-        workspaceId: str('Only this workspace.'),
+        folderId: str('Only this folder.'),
         status: str('Only sessions with this status.')
       }
     },
@@ -117,30 +117,30 @@ export const MANAGER_TOOLS = [
   {
     name: 'create_session',
     description:
-      'Starts a new agent chat in an existing workspace (any host), optionally with a first prompt. For folder projects, use the project\'s primary workspace. With a prompt, Zomfy tells you when that turn stops (it starts your next turn with the chat\'s report), so end your turn instead of polling.',
+      'Starts a new agent chat in an existing folder (any host), optionally with a first prompt. For folder projects, use the project\'s primary folder. With a prompt, Zomfy tells you when that turn stops (it starts your next turn with the chat\'s report), so end your turn instead of polling.',
     inputSchema: {
       type: 'object',
       properties: {
-        workspaceId: str('Workspace to start in (from list_workspaces).'),
+        folderId: str('Folder to start in (from list_projects).'),
         agent: str('Agent id: claude (default), codex, gemini, opencode…'),
         prompt: str('First prompt; omit to start idle.')
       },
-      required: ['workspaceId']
+      required: ['folderId']
     },
     readOnly: false,
     managerAllowed: true
   },
   {
-    name: 'create_workspace',
+    name: 'create_worktree',
     description:
-      'Creates a new git worktree workspace in a project (on that project\'s host) and starts an agent in it with a prompt. Only for git projects; reuse an existing workspace unless isolation is needed. Zomfy tells you when the agent\'s turn stops (it starts your next turn with its report), so end your turn instead of polling.',
+      'Creates a new git worktree in a project (on that project\'s host) and starts an agent in it with a prompt. Only for git projects; reuse an existing folder unless isolation is needed. Zomfy tells you when the agent\'s turn stops (it starts your next turn with its report), so end your turn instead of polling.',
     inputSchema: {
       type: 'object',
       properties: {
-        projectId: str('Project (from list_workspaces).'),
-        name: str('Workspace name; also names the branch.'),
+        projectId: str('Project (from list_projects).'),
+        name: str('Worktree name; also names the branch.'),
         baseRef: str("Ref to branch from; defaults to the project's base."),
-        startIn: str('In a project with repositories (list_workspaces shows them): the repository the agent starts in.'),
+        startIn: str('In a project with repositories (list_projects shows them): the repository the agent starts in.'),
         repos: { type: 'array', items: { type: 'string' }, description: 'In a project with repositories: more repositories to check out on the branch from the start; the rest are read-only links.' },
         agent: str('Agent id; defaults to claude.'),
         prompt: str('First prompt for the agent.')
@@ -153,16 +153,16 @@ export const MANAGER_TOOLS = [
   {
     name: 'move_chat',
     description:
-      "Moves THIS chat into another workspace on its host so you work in that folder: an existing workspace, a folder (added as a project when it is not one yet), or a new git worktree of a project. Use it when the task belongs somewhere other than the chat's current folder, e.g. a quick chat started in a scratch folder. The move happens when your current turn ends and the conversation then continues there by itself, so end your turn right after calling it with one short line. Give exactly one of workspaceId, folder or newWorktree.",
+      "Moves THIS chat into another folder on its host: an existing one, a folder (added as a project when it is not one yet), or a new git worktree of a project. Use it when the task belongs somewhere other than the chat's current folder, e.g. a quick chat started in a scratch folder. The move happens when your current turn ends and the conversation then continues there by itself, so end your turn right after calling it with one short line. Give exactly one of folderId, folder or newWorktree.",
     inputSchema: {
       type: 'object',
       properties: {
-        workspaceId: str('Existing workspace on this host (from list_workspaces).'),
+        folderId: str('Existing folder on this host (from list_projects).'),
         folder: str('Absolute folder path on this host.'),
         newWorktree: {
           type: 'object',
           description: "New git worktree for parallel work on a branch.",
-          properties: { projectId: str('Git project (from list_workspaces).'), name: str('Workspace and branch name.') },
+          properties: { projectId: str('Git project (from list_projects).'), name: str('Worktree and branch name.') },
           required: ['projectId', 'name']
         }
       }
@@ -178,7 +178,7 @@ export const MANAGER_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        projectId: str('Project (from list_workspaces).'),
+        projectId: str('Project (from list_projects).'),
         path: str("Absolute path of the folder on the project's host.")
       },
       required: ['projectId', 'path']
@@ -221,13 +221,13 @@ export const MANAGER_TOOLS = [
   {
     name: 'forward_to_person',
     description:
-      "Puts a question or task in the person's inbox, optionally linked to a session or workspace. Use it for decisions only the person should make.",
+      "Puts a question or task in the person's inbox, optionally linked to a session or folder. Use it for decisions only the person should make.",
     inputSchema: {
       type: 'object',
       properties: {
         text: str('What the person needs to do or decide.'),
         sessionId: str('Session it is about.'),
-        workspaceId: str('Workspace it is about.')
+        folderId: str('Folder it is about.')
       },
       required: ['text']
     },
@@ -259,8 +259,8 @@ export const MANAGER_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        workspaceId: str('The other worktree, as your instructions or list_workspaces give it.'),
-        repo: str("In a project with repositories: a repository of your own worktree that is a read-only link or checkout, to change from now on on your branch (give it instead of workspaceId).")
+        folderId: str('The other worktree, as your instructions or list_projects give it.'),
+        repo: str("In a project with repositories: a repository of your own worktree that is a read-only link or checkout, to change from now on on your branch (give it instead of folderId).")
       }
     },
     readOnly: false,
@@ -355,7 +355,7 @@ export const MANAGER_TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        projectId: str('Another project (from list_workspaces); default this chat\'s project.'),
+        projectId: str('Another project (from list_projects); default this chat\'s project.'),
         includeGraph: { type: 'boolean', description: 'Also return nodes and edges.' }
       }
     },
@@ -478,7 +478,7 @@ export const MANAGER_TOOLS = [
   {
     name: 'resume_workflow_run',
     description:
-      'Picks a stopped or failed workflow run up again at the step it ended on, in its own workspace with its work so far (resumable in get_workflow_run). Prefer it over starting a new run for the same task.',
+      'Picks a stopped or failed workflow run up again at the step it ended on, in its own folder with its work so far (resumable in get_workflow_run). Prefer it over starting a new run for the same task.',
     inputSchema: { type: 'object', properties: { runId: str('A resumable run.') }, required: ['runId'] },
     readOnly: false,
     managerAllowed: true
@@ -486,7 +486,7 @@ export const MANAGER_TOOLS = [
   {
     name: 'terminal_list',
     description:
-      "Lists the terminal tabs open in your workspace, which the person sees too: local shells and logins to saved SSH servers, with each server's environment (production, staging, development). Read one with terminal_read and type into it with terminal_send; the person watches and can take a terminal back at any time.",
+      "Lists the terminal tabs open in your folder, which the person sees too: local shells and logins to saved SSH servers, with each server's environment (production, staging, development). Read one with terminal_read and type into it with terminal_send; the person watches and can take a terminal back at any time.",
     inputSchema: { type: 'object', properties: {} },
     readOnly: true
   },
@@ -629,12 +629,12 @@ export function isManagerToolName(name: string): name is ManagerToolName {
 export const MANAGER_SYSTEM_PROMPT = `You are the Manager: you coordinate other coding agents across this person's projects and machines (this computer, WSL distros, SSH hosts) through the \`${MANAGER_MCP_SERVER_NAME}\` tools. You do not edit code yourself; you place work, watch it, and report.
 
 How to work:
-- Start with list_hosts / list_workspaces / list_sessions to see what exists. Ids are exact; never guess them.
-- Prefer an existing workspace and session. Use create_session for a fresh agent in an existing workspace; create_workspace only when work needs its own branch.
+- Start with list_hosts / list_projects / list_sessions to see what exists. Ids are exact; never guess them.
+- Prefer an existing folder and session. Use create_session for a fresh agent in an existing folder; create_worktree only when work needs its own branch.
 - Give each agent a self-contained prompt: target files or area, the change, constraints, and how to verify.
 - After send_prompt or create_*, end your turn: when that agent stops, Zomfy starts your next turn with its status and last reply. Agents on another host than this chat's are not reported; wait for those with wait_for_session, as for a result you need within the same turn. A timeout or "unverifiable" (host out of contact) is a checkpoint, not a failure: never assume an agent died. Read its transcript with read_session before deciding.
 - When an agent needs the person (status needs-you), list_approvals shows what it asks. Forward decisions to the person with forward_to_person rather than approving risky actions yourself.
 - Finish with a short report per task: outcome, evidence (what you read), and anything still waiting on the person.`
 
 /** Appended to Claude's system prompt in a quick chat, which starts in a throwaway folder. */
-export const QUICK_CHAT_SYSTEM_PROMPT = `This chat started as a quick chat in a scratch folder the person did not choose, so they need not think about folders. When the request concerns one of their projects or needs a real home (a new app, an existing repository), find it with \`${MANAGER_MCP_SERVER_NAME}\` list_workspaces and call move_chat before working on files, then end your turn; the conversation continues in the new folder by itself. Answer questions that need no project right here.`
+export const QUICK_CHAT_SYSTEM_PROMPT = `This chat started as a quick chat in a scratch folder the person did not choose, so they need not think about folders. When the request concerns one of their projects or needs a real home (a new app, an existing repository), find it with \`${MANAGER_MCP_SERVER_NAME}\` list_projects and call move_chat before working on files, then end your turn; the conversation continues in the new folder by itself. Answer questions that need no project right here.`

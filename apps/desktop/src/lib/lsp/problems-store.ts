@@ -20,7 +20,7 @@ export interface Problem {
 }
 
 export interface ProblemFile {
-  workspaceId: string
+  folderId: string
   /** Workspace-relative, '/'-separated. */
   path: string
   problems: Problem[]
@@ -58,6 +58,6 @@ export function useWorkspaceProblems(workspaceId: string | null): ProblemFile[] 
   return useMemo(() => {
     if (!workspaceId) return []
     const open = new Set(tabs.filter((tab) => tab.kind === 'file' && tab.workspaceId === workspaceId).map((tab) => tab.path))
-    return files.filter((file) => file.workspaceId === workspaceId && open.has(file.path)).sort((a, b) => a.path.localeCompare(b.path))
+    return files.filter((file) => file.folderId === workspaceId && open.has(file.path)).sort((a, b) => a.path.localeCompare(b.path))
   }, [files, tabs, workspaceId])
 }

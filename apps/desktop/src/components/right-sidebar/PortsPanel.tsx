@@ -29,7 +29,7 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
     inFlight.current = true
     setRefreshing(true)
     try {
-      setScan(await harnessRequest(HARNESS_METHODS.portsList, { workspaceId }))
+      setScan(await harnessRequest(HARNESS_METHODS.portsList, { folderId: workspaceId }))
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -54,7 +54,7 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
   async function stop(port: ListeningPort) {
     if (port.pid === null) return
     try {
-      await harnessRequest(HARNESS_METHODS.portsKill, { workspaceId, pid: port.pid, port: port.port })
+      await harnessRequest(HARNESS_METHODS.portsKill, { folderId: workspaceId, pid: port.pid, port: port.port })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -62,11 +62,11 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
   }
 
   const ports = scan?.ports ?? []
-  const active = ports.filter((p) => p.workspaceId === workspaceId)
-  const other = ports.filter((p) => p.workspaceId !== null && p.workspaceId !== workspaceId)
-  const external = ports.filter((p) => p.workspaceId === null)
+  const active = ports.filter((p) => p.folderId === workspaceId)
+  const other = ports.filter((p) => p.folderId !== null && p.folderId !== workspaceId)
+  const external = ports.filter((p) => p.folderId === null)
   const ownerName = (port: ListeningPort) =>
-    port.workspaceId ? (workspaceNames.get(port.workspaceId) ?? t('Folder')) : t('Unassigned')
+    port.folderId ? (workspaceNames.get(port.folderId) ?? t('Folder')) : t('Unassigned')
   const sectionProps = (id: string) => ({
     collapsed: collapsed[id] ?? false,
     onToggle: () => setCollapsed((c) => ({ ...c, [id]: !c[id] })),

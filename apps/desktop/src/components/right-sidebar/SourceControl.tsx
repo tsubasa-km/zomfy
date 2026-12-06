@@ -125,12 +125,12 @@ function RepositoryChanges({ workspaceId, repo }: { workspaceId: string; repo: s
     },
     [refresh]
   )
-  const stage = useCallback((paths: string[]) => mutate(() => harnessRequest(HARNESS_METHODS.gitStage, { workspaceId, repo, paths })), [mutate, workspaceId, repo])
-  const unstage = useCallback((paths: string[]) => mutate(() => harnessRequest(HARNESS_METHODS.gitUnstage, { workspaceId, repo, paths })), [mutate, workspaceId, repo])
+  const stage = useCallback((paths: string[]) => mutate(() => harnessRequest(HARNESS_METHODS.gitStage, { folderId: workspaceId, repo, paths })), [mutate, workspaceId, repo])
+  const unstage = useCallback((paths: string[]) => mutate(() => harnessRequest(HARNESS_METHODS.gitUnstage, { folderId: workspaceId, repo, paths })), [mutate, workspaceId, repo])
   const discard = useCallback(
     (groups: { area: GitDiscardArea; paths: string[] }[]) =>
       mutate(async () => {
-        for (const g of groups) if (g.paths.length > 0) await harnessRequest(HARNESS_METHODS.gitDiscard, { workspaceId, repo, paths: g.paths, area: g.area })
+        for (const g of groups) if (g.paths.length > 0) await harnessRequest(HARNESS_METHODS.gitDiscard, { folderId: workspaceId, repo, paths: g.paths, area: g.area })
       }),
     [mutate, workspaceId, repo]
   )
@@ -288,7 +288,7 @@ function RepositoryChanges({ workspaceId, repo }: { workspaceId: string; repo: s
     else previewEditorTab(tab)
   }
   const loadCommitFiles = useCallback(
-    (item: GitHistoryItem) => harnessRequest(HARNESS_METHODS.gitCommitChanges, { workspaceId, repo, commit: item.id }),
+    (item: GitHistoryItem) => harnessRequest(HARNESS_METHODS.gitCommitChanges, { folderId: workspaceId, repo, commit: item.id }),
     [workspaceId, repo]
   )
   const openCommitFile = (item: GitHistoryItem, changes: GitCommitChanges, entry: GitChange) =>
@@ -299,7 +299,7 @@ function RepositoryChanges({ workspaceId, repo }: { workspaceId: string; repo: s
       staged: false,
       compare: { base: changes.parent, head: changes.commit, label: `${item.displayId ?? item.id.slice(0, 7)} ${item.subject}` }
     })
-  const loadBaseRefs = useCallback(() => harnessRequest(HARNESS_METHODS.gitBaseRefs, { workspaceId, repo }), [workspaceId, repo])
+  const loadBaseRefs = useCallback(() => harnessRequest(HARNESS_METHODS.gitBaseRefs, { folderId: workspaceId, repo }), [workspaceId, repo])
 
   if (status && !status.isRepo) {
     return <p className="px-3 py-4 text-xs text-muted-foreground">{t('This folder is not a git repository.')}</p>

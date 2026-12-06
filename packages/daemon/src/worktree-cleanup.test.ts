@@ -134,7 +134,7 @@ describe("free space", () => {
 
   test("refused while a terminal runs there", async () => {
     const workspace = await worktree("busy-terminal");
-    terminals.push({ id: "t1", workspaceId: workspace.id, title: "", shell: "", cwd: workspace.path, createdAt: clock, exitCode: null } as TerminalInfo);
+    terminals.push({ id: "t1", folderId: workspace.id, title: "", shell: "", cwd: workspace.path, createdAt: clock, exitCode: null } as TerminalInfo);
     await expect(cleanup.freeSpace(workspace.id)).rejects.toThrow(/terminal/);
     terminals.length = 0;
   });

@@ -11,16 +11,16 @@ type Model = monaco.editor.ITextModel
 /** The editor's URI for a URI off the wire. Workspace files get the exact spelling the text editor uses for its models. */
 export function monacoUri(wire: string): monaco.Uri {
   const doc = parseLspDocumentUri(wire)
-  return monaco.Uri.parse(doc ? `${LSP_DOCUMENT_ROOT}/${doc.workspaceId}/${doc.path}` : wire)
+  return monaco.Uri.parse(doc ? `${LSP_DOCUMENT_ROOT}/${doc.folderId}/${doc.path}` : wire)
 }
 
 /** The wire URI of a workspace file. */
-export function wireUri(workspaceId: string, path: string): string {
-  return lspDocumentUri(workspaceId, path)
+export function wireUri(folderId: string, path: string): string {
+  return lspDocumentUri(folderId, path)
 }
 
 /** The workspace file an editor model shows; null for models that are not workspace files. */
-export function workspaceFileOf(model: Model): { workspaceId: string; path: string } | null {
+export function workspaceFileOf(model: Model): { folderId: string; path: string } | null {
   return parseLspDocumentUri(model.uri.toString())
 }
 
@@ -56,7 +56,7 @@ export async function ensureModels(session: LspSession, uris: string[]): Promise
       try {
         const doc = parseLspDocumentUri(uri)
         if (doc) {
-          const file = await harnessRequest(HARNESS_METHODS.fsRead, { workspaceId: doc.workspaceId, path: doc.path }, session.hostId)
+          const file = await harnessRequest(HARNESS_METHODS.fsRead, { folderId: doc.folderId, path: doc.path }, session.hostId)
           if (file.binary || file.truncated) return
           if (!monaco.editor.getModel(monacoUri(uri))) monaco.editor.createModel(file.content, undefined, monacoUri(uri))
         } else if (isExternalUri(uri)) {

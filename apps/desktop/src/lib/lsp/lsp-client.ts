@@ -187,7 +187,7 @@ export interface OpenedDocument {
 /** Asks the workspace's host which servers serve a file, starting them if need be. */
 export async function openLspDocument(workspaceId: string, path: string, languageId: string): Promise<OpenedDocument> {
   const hostId = hostOfWorkspace(workspaceId)
-  const result = await harnessRequest(HARNESS_METHODS.lspOpen, { clientId: LSP_CLIENT_ID, workspaceId, path, languageId }, hostId)
+  const result = await harnessRequest(HARNESS_METHODS.lspOpen, { clientId: LSP_CLIENT_ID, folderId: workspaceId, path, languageId }, hostId)
   const opened = result.sessions.map((info) => {
     let session = sessions.get(info.sessionId)
     if (session) session.update(info)
