@@ -1,3 +1,4 @@
+import { isTauri } from '@tauri-apps/api/core'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
 import { allFolders, getState, isFloating } from './session-store'
 import { onSessionTransition } from '@/app/thread-reactions'
@@ -21,7 +22,9 @@ function isOnScreen(session: ThreadRecord): boolean {
 
 let permission: Promise<boolean> | null = null
 
+/** Whether notifications may be shown; never in a browser preview, which has no Tauri to ask (the plugin calls into it). */
 function ensurePermission(): Promise<boolean> {
+  if (!isTauri()) return Promise.resolve(false)
   permission ??= isPermissionGranted().then(async (granted) => granted || (await requestPermission()) === 'granted')
   return permission
 }
