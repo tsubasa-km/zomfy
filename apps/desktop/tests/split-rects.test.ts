@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { ratioAt, rectStyle, SEAM_PX, splitRects, toPx, withRatio } from '../src/components/tab-layout/split-rects.ts'
-import type { LayoutNode } from '../src/stores/tab-layout-store.ts'
+import type { LayoutNode } from '../src/features/layout/model/tab-layout-store.ts'
 
 const leaf = (groupId: string): LayoutNode => ({ type: 'leaf', groupId })
 const split = (direction: 'horizontal' | 'vertical', first: LayoutNode, second: LayoutNode, ratio?: number): LayoutNode => ({

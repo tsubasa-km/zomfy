@@ -19,9 +19,9 @@ import {
   type PanelBounds
 } from '@/components/floating-workspace/floating-workspace-panel-bounds'
 import { cn } from '@/lib/utils'
-import { layoutFor, storeReconciledLayout, useTabLayout } from '@/stores/tab-layout-store'
-import { leafGroupIds } from '@/stores/layout-tree'
-import { onePane } from '@/stores/layout-groups'
+import { layoutFor, storeReconciledLayout, useTabLayout } from '@/features/layout'
+import { leafGroupIds } from '@/features/layout'
+import { onePane } from '@/features/layout'
 import { t } from '@/i18n/i18n'
 
 // Orca's floating workspace (floating-terminal/*, app-shell/use-floating-workspace-panel.ts): a panel

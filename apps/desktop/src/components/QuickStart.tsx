@@ -11,7 +11,7 @@ import {
   useStore
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { groupOfTab, layoutFor, placeTab } from '@/stores/tab-layout-store'
+import { groupOfTab, layoutFor, placeTab } from '@/features/layout'
 import { removeStartTab, setStartTab, useStartTab } from '@/stores/start-tab-store'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import { patchChatSession } from '@/stores/chat-store'

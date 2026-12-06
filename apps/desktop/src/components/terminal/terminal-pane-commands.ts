@@ -3,7 +3,7 @@ import { closeTerminal, createTerminal } from '@/daemon-connection'
 import { getState, inWindowTabs, selectTab } from '@/session-store'
 import { WINDOW_ID } from '@/lib/window-role'
 import { layoutKeyOf } from '@/lib/layout-key'
-import { renameTab } from '@/stores/tab-layout-store'
+import { renameTab } from '@/features/layout'
 import {
   addPane,
   paneLayoutFor,

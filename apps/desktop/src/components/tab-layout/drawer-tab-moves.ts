@@ -4,7 +4,7 @@
 import { selectTab } from '@/session-store'
 import { layoutKeyOf } from '@/lib/layout-key'
 import { addBrowserTab } from '@/stores/browser-tab-store'
-import { removeTabsFromLayout, setTabMeta } from '@/stores/tab-layout-store'
+import { removeTabsFromLayout, setTabMeta } from '@/features/layout'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { drawerOrderAfterDrop } from './drawer-order'
 import { closeWorkspaceTabs, selectLayoutTab, type WorkspaceTab } from './workspace-tab-model'

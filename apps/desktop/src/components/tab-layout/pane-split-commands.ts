@@ -3,7 +3,7 @@ import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { getThreads } from '@/features/threads'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
-import { layoutFor } from '@/stores/tab-layout-store'
+import { layoutFor } from '@/features/layout'
 import { WINDOW_TABS } from '@/lib/window-role'
 import { equalizePanes, paneLayoutFor, paneOwnerTab, toggleExpandedPane } from '@/stores/terminal-pane-store'
 import {

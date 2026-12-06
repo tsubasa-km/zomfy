@@ -8,7 +8,7 @@ import { settlePermission } from '@/daemon/window-requests'
 import { findWorkspace, showNewChat } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSetting } from '@/stores/settings-store'
-import { showChat } from '@/stores/tab-layout-store'
+import { showChat } from '@/features/layout'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { addThread, getThread, getThreads, getTranscript, updateTranscript } from '../model'
 

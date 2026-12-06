@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { isPaneWindowKey } from '@/lib/layout-key'
 import { adoptsNewTabs, usePaneWindows } from '@/stores/pane-windows-store'
-import { useTabLayout, type WorkspaceLayout } from '@/stores/tab-layout-store'
+import { useTabLayout, type WorkspaceLayout } from '@/features/layout'
 import { WINDOW_TABS } from '@/lib/window-role'
 
 // Which window holds which tab (docs/specs/open-in-new-window.md; plan leaf W4): a tab placed in a window's

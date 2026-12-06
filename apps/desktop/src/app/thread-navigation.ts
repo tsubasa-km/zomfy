@@ -25,7 +25,7 @@ import {
   removeTabsFromLayout,
   setPreviewTab,
   showChat
-} from '@/stores/tab-layout-store'
+} from '@/features/layout'
 import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
 import { focusWindowHolding } from '@/lib/pane-window'
 import { openThreadPane } from './pane-projects'

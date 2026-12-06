@@ -1,6 +1,6 @@
 import { getState, useStore } from '@/session-store'
 import { getThread, placeOfThread, useThreads } from '@/features/threads'
-import { useTabLayout } from '@/stores/tab-layout-store'
+import { useTabLayout } from '@/features/layout'
 import { getBrowserTabs } from '@/stores/browser-tab-store'
 import { getPanelTabs } from '@/stores/panel-tab-store'
 import { THIS_WINDOW } from '@/lib/layout-key'

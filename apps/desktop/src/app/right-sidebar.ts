@@ -3,8 +3,8 @@
 
 import { setRightSidebarState, type RightSidebarTab, type StoreState } from '@/session-store'
 import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
-import { layoutFor } from '@/stores/tab-layout-store'
-import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/stores/pane-sidebar-store'
+import { layoutFor } from '@/features/layout'
+import { hidePaneSidebar, paneSidebarKey, showPaneSidebar, togglePaneSidebar } from '@/features/layout'
 
 /** The panel id (components/tab-layout/workspace-panels.tsx) of what a right sidebar tab showed. */
 function panelOf(tab: RightSidebarTab): string {

@@ -4,7 +4,7 @@ import { getThread } from '@/features/threads'
 import { createPointerDragChannel } from '@/lib/pointer-drag'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import { PANE_DROP_EVENT, type WindowDrop } from '@/lib/pane-window'
-import { insertPane, layoutFor, setTabMeta, showChat, splitWithTab, takeTabFrom } from '@/stores/tab-layout-store'
+import { insertPane, layoutFor, setTabMeta, showChat, splitWithTab, takeTabFrom } from '@/features/layout'
 import { resolveTabDropTarget } from './tab-drag'
 
 // A tab or a pane's header released over this window from another one (docs/specs/open-in-new-window.md,

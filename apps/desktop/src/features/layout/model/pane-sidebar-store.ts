@@ -1,4 +1,4 @@
-import { createExternalStore } from './external-store'
+import { createExternalStore } from '@/stores/external-store'
 
 // The sidebar on the right of each split pane (components/tab-layout/PaneSidebar.tsx): whether it
 // is open, which panel it shows and how wide it is, kept across restarts (docs/specs/pane-sidebars.md).

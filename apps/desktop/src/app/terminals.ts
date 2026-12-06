@@ -6,7 +6,7 @@
 import type { TerminalInfo } from '@zomfy/protocol'
 import { getState, storeTerminals } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { setTabMeta } from '@/stores/tab-layout-store'
+import { setTabMeta } from '@/features/layout'
 
 /** Terminals being opened in the pull-down drawer, one token each, by workspace (workspace-tab-model). */
 const drawerTerminalsDue = new Map<string, symbol[]>()

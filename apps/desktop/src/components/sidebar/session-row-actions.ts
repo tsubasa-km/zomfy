@@ -1,7 +1,7 @@
 import { layoutKeyOf } from '@/lib/layout-key'
 import { getThreads, placeOfThread, type ThreadRecord } from '@/features/threads'
 import { closeSession } from '@/app/thread-actions'
-import { hideChats, removeTabsFromLayout } from '@/stores/tab-layout-store'
+import { hideChats, removeTabsFromLayout } from '@/features/layout'
 import { chatSelection } from '@/stores/list-selection'
 import { frontTab } from '@/lib/front-tab'
 import { t } from '@/i18n/i18n'

@@ -33,8 +33,8 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { setTabMeta, useTabLayout } from '@/stores/tab-layout-store'
-import { type SplitSide } from '@/stores/layout-tree'
+import { setTabMeta, useTabLayout } from '@/features/layout'
+import { type SplitSide } from '@/features/layout'
 import { tabSelection } from '@/stores/list-selection'
 import { currentUrl } from '@/stores/browser-tab-store'
 import { cn } from '@/lib/utils'

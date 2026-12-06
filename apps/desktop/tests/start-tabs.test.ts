@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { openStartTab, startTabOf } from '../src/app/start-tabs'
 import { getStartTabs, isStartTab } from '../src/stores/start-tab-store'
-import { insertPane, layoutFor, storeReconciledLayout } from '../src/stores/tab-layout-store'
+import { insertPane, layoutFor, storeReconciledLayout } from '../src/features/layout/model/tab-layout-store'
 import { WINDOW_TABS } from '@/lib/window-role'
-import { newWindowLayout } from '../src/stores/layout-groups'
-import { leafGroupIds } from '../src/stores/layout-tree'
+import { newWindowLayout } from '../src/features/layout/model/layout-groups'
+import { leafGroupIds } from '../src/features/layout/model/layout-tree'
 
 // Each pane may have one New thread tab, starting in the pane's project (docs/specs/project-panes.md, "The
 // New thread tab"; plan leaf P10).

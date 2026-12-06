@@ -1,6 +1,6 @@
 import { getState, openEditorTab, type EditorTab } from '@/session-store'
 import { layoutKeyOf } from '@/lib/layout-key'
-import { groupOfTab, layoutFor } from '@/stores/tab-layout-store'
+import { groupOfTab, layoutFor } from '@/features/layout'
 import { splitTabTo } from '@/components/tab-layout/tab-group-commands'
 
 // Orca's source-control/listing/split-open.ts: a modified click on a changed file opens it in a split

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { paneSidebarKey, prunePaneSidebars, type PaneSidebarState } from '../src/stores/pane-sidebar-store'
+import { paneSidebarKey, prunePaneSidebars, type PaneSidebarState } from '../src/features/layout/model/pane-sidebar-store'
 
 const open: PaneSidebarState = { open: true, panel: 'panel:checks' }
 const closed: PaneSidebarState = { open: false, panel: 'panel:explorer', width: 400 }

@@ -14,8 +14,8 @@ import {
   returnWindowTabs,
   showChat,
   storeReconciledLayout
-} from '@/stores/tab-layout-store'
-import { newWindowLayout } from '@/stores/layout-groups'
+} from '@/features/layout'
+import { newWindowLayout } from '@/features/layout'
 import { addPaneWindow, getPaneWindows, removePaneWindow } from '@/stores/pane-windows-store'
 import { THIS_WINDOW, holdsProjectPanes, isPaneWindowKey } from '@/lib/layout-key'
 import { WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
