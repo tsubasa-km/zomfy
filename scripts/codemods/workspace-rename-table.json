@@ -1,0 +1,2459 @@
+{
+ "generated": "2026-12-06 at e3067a4b; docs/refactor/plan/workspace-rename.md",
+ "rule": "meaning 1: the folder record (renamed by thread-place W3); 2: a split area, window or layout (renamed by the pane lane, V1); 3: the LSP or Orca word (kept)",
+ "identifiers": [
+  {
+   "old": "workspaceId",
+   "where": "everywhere else",
+   "meaning": 1,
+   "new": "folderId",
+   "note": "",
+   "count": 2318,
+   "areas": "desktop 1686, daemon 561, protocol 64, mobile 7"
+  },
+  {
+   "old": "workspaceId",
+   "where": "where it is a layout key: stores/tab-layout-store.ts, stores/layout-tree.ts, components/tab-layout/",
+   "meaning": 2,
+   "new": "layoutKey",
+   "note": "V1 (pane lane)",
+   "count": 2318,
+   "areas": "desktop 1686, daemon 561, protocol 64, mobile 7"
+  },
+  {
+   "old": "workspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "folder",
+   "note": "",
+   "count": 1382,
+   "areas": "daemon 661, desktop 655, protocol 57, mobile 7, relay 1, relay-contract 1"
+  },
+  {
+   "old": "workspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "folders",
+   "note": "",
+   "count": 515,
+   "areas": "daemon 342, desktop 151, mobile 16, protocol 6"
+  },
+  {
+   "old": "allWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "allFolders",
+   "note": "",
+   "count": 190,
+   "areas": "desktop 190"
+  },
+  {
+   "old": "Workspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "Folder",
+   "note": "",
+   "count": 178,
+   "areas": "daemon 113, desktop 46, protocol 13, mobile 6"
+  },
+  {
+   "old": "workspaceRoot",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderRoot",
+   "note": "",
+   "count": 69,
+   "areas": "daemon 69"
+  },
+  {
+   "old": "WorkspaceTab",
+   "where": "all",
+   "meaning": 2,
+   "new": "Tab",
+   "note": "V1 (pane lane)",
+   "count": 63,
+   "areas": "desktop 63"
+  },
+  {
+   "old": "workspacePath",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderPath",
+   "note": "",
+   "count": 58,
+   "areas": "daemon 32, desktop 26"
+  },
+  {
+   "old": "floatingWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "floatingFolderId",
+   "note": "",
+   "count": 48,
+   "areas": "desktop 39, mobile 6, daemon 2, protocol 1"
+  },
+  {
+   "old": "WorkspaceManager",
+   "where": "all",
+   "meaning": 1,
+   "new": "ProjectRegistry",
+   "note": "decided 2026-12-06: it keeps projects and their folders",
+   "count": 47,
+   "areas": "daemon 47"
+  },
+  {
+   "old": "requireWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "requireFolder",
+   "note": "",
+   "count": 42,
+   "areas": "daemon 42"
+  },
+  {
+   "old": "activeSessionByWorkspace",
+   "where": "all",
+   "meaning": 2,
+   "new": "frontTabByKey",
+   "note": "V1 (pane lane); keys are folder ids and window layout keys since W4; the stored 'zomfy.layout.v1' field keeps its name",
+   "count": 41,
+   "areas": "desktop 41"
+  },
+  {
+   "old": "findWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "findFolder",
+   "note": "",
+   "count": 36,
+   "areas": "desktop 36"
+  },
+  {
+   "old": "WORKSPACE_METHODS",
+   "where": "all",
+   "meaning": 1,
+   "new": "FOLDER_METHODS",
+   "note": "",
+   "count": 33,
+   "areas": "protocol 33"
+  },
+  {
+   "old": "selectWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "selectFolder",
+   "note": "",
+   "count": 33,
+   "areas": "desktop 33"
+  },
+  {
+   "old": "workspaceLabel",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderLabel",
+   "note": "",
+   "count": 31,
+   "areas": "desktop 28, mobile 3"
+  },
+  {
+   "old": "WorkspaceLayout",
+   "where": "packages/protocol, packages/daemon",
+   "meaning": 1,
+   "new": "FolderLayout",
+   "note": "a folder's repositories",
+   "count": 30,
+   "areas": "desktop 21, daemon 7, protocol 2"
+  },
+  {
+   "old": "WorkspaceLayout",
+   "where": "apps/desktop (stores, components)",
+   "meaning": 2,
+   "new": "WindowLayout",
+   "note": "the window's tab layout (V1)",
+   "count": 30,
+   "areas": "desktop 21, daemon 7, protocol 2"
+  },
+  {
+   "old": "removeWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "removeFolder",
+   "note": "",
+   "count": 29,
+   "areas": "daemon 29"
+  },
+  {
+   "old": "homeWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "homeFolderId",
+   "note": "",
+   "count": 24,
+   "areas": "daemon 15, desktop 6, protocol 2, mobile 1"
+  },
+  {
+   "old": "createWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "createFolder",
+   "note": "",
+   "count": 24,
+   "areas": "daemon 24"
+  },
+  {
+   "old": "sanitizeWorkspaceName",
+   "where": "all",
+   "meaning": 1,
+   "new": "sanitizeFolderName",
+   "note": "",
+   "count": 24,
+   "areas": "daemon 23, desktop 1"
+  },
+  {
+   "old": "projectWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "projectFolders",
+   "note": "",
+   "count": 23,
+   "areas": "daemon 21, desktop 2"
+  },
+  {
+   "old": "workspaceStatus",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderStatus",
+   "note": "",
+   "count": 22,
+   "areas": "desktop 22"
+  },
+  {
+   "old": "openWorkspaceIn",
+   "where": "all",
+   "meaning": 1,
+   "new": "openFolderIn",
+   "note": "",
+   "count": 22,
+   "areas": "desktop 22"
+  },
+  {
+   "old": "parentWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "parentFolderId",
+   "note": "",
+   "count": 19,
+   "areas": "daemon 14, desktop 3, protocol 2"
+  },
+  {
+   "old": "HostedWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "HostedFolder",
+   "note": "",
+   "count": 17,
+   "areas": "desktop 17"
+  },
+  {
+   "old": "closeWorkspaceTabs",
+   "where": "all",
+   "meaning": 2,
+   "new": "closeTabs",
+   "note": "V1 (pane lane)",
+   "count": 17,
+   "areas": "desktop 17"
+  },
+  {
+   "old": "WorkspaceTabs",
+   "where": "all",
+   "meaning": 2,
+   "new": "PaneArea",
+   "note": "V1 (pane lane)",
+   "count": 16,
+   "areas": "desktop 16"
+  },
+  {
+   "old": "workspaceHost",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderHost",
+   "note": "",
+   "count": 16,
+   "areas": "desktop 16"
+  },
+  {
+   "old": "WorkspaceSummary",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderSummary",
+   "note": "",
+   "count": 15,
+   "areas": "desktop 9, daemon 4, protocol 2"
+  },
+  {
+   "old": "updateWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "updateFolder",
+   "note": "",
+   "count": 15,
+   "areas": "desktop 12, daemon 3"
+  },
+  {
+   "old": "defaultWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "defaultFolder",
+   "note": "",
+   "count": 14,
+   "areas": "desktop 14"
+  },
+  {
+   "old": "workspaceRelativePath",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderRelativePath",
+   "note": "",
+   "count": 14,
+   "areas": "desktop 14"
+  },
+  {
+   "old": "inWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "inFolder",
+   "note": "",
+   "count": 14,
+   "areas": "desktop 14"
+  },
+  {
+   "old": "layoutWorkspaceId",
+   "where": "all",
+   "meaning": 2,
+   "new": "layoutKey",
+   "note": "V1 (pane lane)",
+   "count": 14,
+   "areas": "desktop 14"
+  },
+  {
+   "old": "byWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "byFolder",
+   "note": "",
+   "count": 13,
+   "areas": "desktop 13"
+  },
+  {
+   "old": "WorkspaceSize",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderSize",
+   "note": "",
+   "count": 12,
+   "areas": "daemon 6, protocol 3, desktop 3"
+  },
+  {
+   "old": "filesWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "filesFolderId",
+   "note": "",
+   "count": 12,
+   "areas": "desktop 12"
+  },
+  {
+   "old": "syncWorkspaceFocus",
+   "where": "all",
+   "meaning": 2,
+   "new": "syncFrontTab",
+   "note": "V1 (pane lane)",
+   "count": 12,
+   "areas": "desktop 12"
+  },
+  {
+   "old": "LspWorkspaceEdit",
+   "where": "all",
+   "meaning": 3,
+   "new": "LspWorkspaceEdit",
+   "note": "LSP type",
+   "count": 12,
+   "areas": "desktop 12"
+  },
+  {
+   "old": "owningWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "owningFolder",
+   "note": "",
+   "count": 11,
+   "areas": "daemon 11"
+  },
+  {
+   "old": "workspaceProject",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderProject",
+   "note": "",
+   "count": 11,
+   "areas": "desktop 11"
+  },
+  {
+   "old": "defaultTerminalWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "defaultTerminalFolder",
+   "note": "",
+   "count": 11,
+   "areas": "desktop 11"
+  },
+  {
+   "old": "tabWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "tabFolderId",
+   "note": "",
+   "count": 11,
+   "areas": "desktop 11"
+  },
+  {
+   "old": "workspaceForFolder",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderAtPath",
+   "note": "the mechanical name would repeat itself",
+   "count": 10,
+   "areas": "daemon 10"
+  },
+  {
+   "old": "workspaceSummary",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderSummary",
+   "note": "",
+   "count": 10,
+   "areas": "daemon 10"
+  },
+  {
+   "old": "useWorkspaceTabs",
+   "where": "all",
+   "meaning": 2,
+   "new": "useTabs",
+   "note": "V1 (pane lane)",
+   "count": 10,
+   "areas": "desktop 10"
+  },
+  {
+   "old": "containingWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "containingFolder",
+   "note": "",
+   "count": 10,
+   "areas": "desktop 10"
+  },
+  {
+   "old": "Workspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "Folders",
+   "note": "",
+   "count": 9,
+   "areas": "desktop 5, daemon 2, protocol 1, mobile 1"
+  },
+  {
+   "old": "FLOATING_WORKSPACE_ID",
+   "where": "all",
+   "meaning": 1,
+   "new": "FLOATING_FOLDER_ID",
+   "note": "",
+   "count": 9,
+   "areas": "daemon 9"
+  },
+  {
+   "old": "workspaceName",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderName",
+   "note": "",
+   "count": 9,
+   "areas": "desktop 9"
+  },
+  {
+   "old": "WorkspaceRepo",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderRepo",
+   "note": "",
+   "count": 8,
+   "areas": "daemon 6, protocol 2"
+  },
+  {
+   "old": "WorkspaceStatusId",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderStatusId",
+   "note": "",
+   "count": 8,
+   "areas": "desktop 6, protocol 2"
+  },
+  {
+   "old": "WorkspacePatch",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderPatch",
+   "note": "",
+   "count": 8,
+   "areas": "daemon 3, desktop 3, protocol 2"
+  },
+  {
+   "old": "WorkspaceInspection",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderInspection",
+   "note": "",
+   "count": 8,
+   "areas": "daemon 4, protocol 2, desktop 2"
+  },
+  {
+   "old": "workspaceIds",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderIds",
+   "note": "",
+   "count": 8,
+   "areas": "daemon 5, protocol 2, desktop 1"
+  },
+  {
+   "old": "FloatingWorkspaceTriggerMenu",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneTriggerMenu",
+   "note": "V1 (pane lane)",
+   "count": 8,
+   "areas": "desktop 8"
+  },
+  {
+   "old": "WorkspaceStatusIcon",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderStatusIcon",
+   "note": "",
+   "count": 8,
+   "areas": "desktop 8"
+  },
+  {
+   "old": "openNewWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "openNewFolder",
+   "note": "",
+   "count": 8,
+   "areas": "desktop 8"
+  },
+  {
+   "old": "useWorkspacePanels",
+   "where": "all",
+   "meaning": 2,
+   "new": "useProjectPanels",
+   "note": "V1 (pane lane)",
+   "count": 8,
+   "areas": "desktop 8"
+  },
+  {
+   "old": "CreateWorkspaceParams",
+   "where": "all",
+   "meaning": 1,
+   "new": "CreateFolderParams",
+   "note": "",
+   "count": 7,
+   "areas": "daemon 5, protocol 2"
+  },
+  {
+   "old": "workspaceCreate",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderCreate",
+   "note": "",
+   "count": 7,
+   "areas": "desktop 4, protocol 2, daemon 1"
+  },
+  {
+   "old": "WorkspaceSizes",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderSizes",
+   "note": "",
+   "count": 7,
+   "areas": "daemon 7"
+  },
+  {
+   "old": "setStartWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "setStartFolder",
+   "note": "",
+   "count": 7,
+   "areas": "desktop 7"
+  },
+  {
+   "old": "WorkspacePanelView",
+   "where": "all",
+   "meaning": 2,
+   "new": "ProjectPanelView",
+   "note": "V1 (pane lane)",
+   "count": 7,
+   "areas": "desktop 7"
+  },
+  {
+   "old": "workspaceEditSteps",
+   "where": "all",
+   "meaning": 3,
+   "new": "workspaceEditSteps",
+   "note": "LSP edit",
+   "count": 7,
+   "areas": "desktop 7"
+  },
+  {
+   "old": "WORKSPACE_STATUSES",
+   "where": "all",
+   "meaning": 1,
+   "new": "FOLDER_STATUSES",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 4, protocol 2"
+  },
+  {
+   "old": "RemoveWorkspaceParams",
+   "where": "all",
+   "meaning": 1,
+   "new": "RemoveFolderParams",
+   "note": "",
+   "count": 6,
+   "areas": "daemon 4, protocol 2"
+  },
+  {
+   "old": "inspectWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "inspectFolder",
+   "note": "",
+   "count": 6,
+   "areas": "daemon 6"
+  },
+  {
+   "old": "closeWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "closeFolder",
+   "note": "",
+   "count": 6,
+   "areas": "daemon 6"
+  },
+  {
+   "old": "restoreFreedWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "restoreFreedFolder",
+   "note": "",
+   "count": 6,
+   "areas": "daemon 6"
+  },
+  {
+   "old": "addWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "addFolder",
+   "note": "",
+   "count": 6,
+   "areas": "daemon 6"
+  },
+  {
+   "old": "FloatingWorkspaceTriggerLocation",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneTriggerLocation",
+   "note": "V1 (pane lane)",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "catalogWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "catalogFolderId",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "useWorkspaceReview",
+   "where": "all",
+   "meaning": 1,
+   "new": "useFolderReview",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "NewWorkspaceDialog",
+   "where": "all",
+   "meaning": 1,
+   "new": "NewFolderDialog",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "NewWorkspaceRequest",
+   "where": "all",
+   "meaning": 1,
+   "new": "NewFolderRequest",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "workspaceOfTab",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderOfTab",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "focusedWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "focusedFolderId",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "hostedWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "hostedFolders",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "workspaceOf",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderOf",
+   "note": "",
+   "count": 6,
+   "areas": "desktop 6"
+  },
+  {
+   "old": "workspaceRemove",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderRemove",
+   "note": "",
+   "count": 5,
+   "areas": "protocol 2, desktop 2, daemon 1"
+  },
+  {
+   "old": "workspaceUpdate",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderUpdate",
+   "note": "",
+   "count": 5,
+   "areas": "protocol 2, desktop 2, daemon 1"
+  },
+  {
+   "old": "assertWorkspacePaths",
+   "where": "all",
+   "meaning": 1,
+   "new": "assertFolderPaths",
+   "note": "",
+   "count": 5,
+   "areas": "daemon 5"
+  },
+  {
+   "old": "readWorkspaceFileRevision",
+   "where": "all",
+   "meaning": 1,
+   "new": "readFolderFileRevision",
+   "note": "",
+   "count": 5,
+   "areas": "daemon 5"
+  },
+  {
+   "old": "readWorkspaceFile",
+   "where": "all",
+   "meaning": 1,
+   "new": "readFolderFile",
+   "note": "",
+   "count": 5,
+   "areas": "daemon 5"
+  },
+  {
+   "old": "writeWorkspaceFile",
+   "where": "all",
+   "meaning": 1,
+   "new": "writeFolderFile",
+   "note": "",
+   "count": 5,
+   "areas": "daemon 5"
+  },
+  {
+   "old": "floatingWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "floatingFolder",
+   "note": "",
+   "count": 5,
+   "areas": "daemon 3, desktop 2"
+  },
+  {
+   "old": "worktreeWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "worktreeFolder",
+   "note": "",
+   "count": 5,
+   "areas": "daemon 5"
+  },
+  {
+   "old": "workspacesOnly",
+   "where": "all",
+   "meaning": 1,
+   "new": "foldersOnly",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "useFloatingWorkspaceTrigger",
+   "where": "all",
+   "meaning": 2,
+   "new": "useFloatingPaneTrigger",
+   "note": "V1 (pane lane)",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "chatWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "chatFolder",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "useWorkspaceProblems",
+   "where": "all",
+   "meaning": 1,
+   "new": "useFolderProblems",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "suggestWorkspaceName",
+   "where": "all",
+   "meaning": 1,
+   "new": "suggestFolderName",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "useWorkspaceHost",
+   "where": "all",
+   "meaning": 1,
+   "new": "useFolderHost",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "TerminalWorkspaceDialogs",
+   "where": "all",
+   "meaning": 1,
+   "new": "TerminalFolderDialogs",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "openNewWorkspaceDialog",
+   "where": "all",
+   "meaning": 1,
+   "new": "openNewFolderDialog",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "applyWorkspaceEditAndReport",
+   "where": "all",
+   "meaning": 3,
+   "new": "applyWorkspaceEditAndReport",
+   "note": "LSP edit",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "WorkspaceReviewEntry",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderReviewEntry",
+   "note": "",
+   "count": 5,
+   "areas": "desktop 5"
+  },
+  {
+   "old": "CreateWorkspaceResult",
+   "where": "all",
+   "meaning": 1,
+   "new": "CreateFolderResult",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, desktop 2"
+  },
+  {
+   "old": "workspacesReorder",
+   "where": "all",
+   "meaning": 1,
+   "new": "foldersReorder",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, daemon 1, desktop 1"
+  },
+  {
+   "old": "workspaceSummaries",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderSummaries",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, daemon 1, desktop 1"
+  },
+  {
+   "old": "workspaceInspect",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderInspect",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, daemon 1, desktop 1"
+  },
+  {
+   "old": "workspaceCreateScratch",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderCreateScratch",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, daemon 1, desktop 1"
+  },
+  {
+   "old": "workspaceSizes",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderSizes",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, daemon 1, desktop 1"
+  },
+  {
+   "old": "workspaceFreeSpace",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderFreeSpace",
+   "note": "",
+   "count": 4,
+   "areas": "protocol 2, daemon 1, desktop 1"
+  },
+  {
+   "old": "knownWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "knownFolders",
+   "note": "",
+   "count": 4,
+   "areas": "daemon 4"
+  },
+  {
+   "old": "scanWorkspacePorts",
+   "where": "all",
+   "meaning": 1,
+   "new": "scanFolderPorts",
+   "note": "",
+   "count": 4,
+   "areas": "daemon 4"
+  },
+  {
+   "old": "workspaceAt",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderAt",
+   "note": "",
+   "count": 4,
+   "areas": "daemon 4"
+  },
+  {
+   "old": "WORKSPACE_ROOT",
+   "where": "all",
+   "meaning": 1,
+   "new": "FOLDER_ROOT",
+   "note": "",
+   "count": 4,
+   "areas": "daemon 4"
+  },
+  {
+   "old": "mainWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "mainFolder",
+   "note": "",
+   "count": 4,
+   "areas": "daemon 4"
+  },
+  {
+   "old": "FloatingWorkspace",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPane",
+   "note": "V1 (pane lane)",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "WorkspaceBoard",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderBoard",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "FloatingWorkspaceToggleButton",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneToggleButton",
+   "note": "V1 (pane lane)",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "FloatingWorkspaceWindowControls",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneWindowControls",
+   "note": "V1 (pane lane)",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "startWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "startFolderId",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "workflowHomeOfWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "workflowHomeOfFolder",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "workspaceById",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderById",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "DeleteWorkspaceDialog",
+   "where": "all",
+   "meaning": 1,
+   "new": "DeleteFolderDialog",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "newWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "newFolder",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "WorkspacePanel",
+   "where": "all",
+   "meaning": 2,
+   "new": "ProjectPanel",
+   "note": "V1 (pane lane)",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "stepWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "stepFolder",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "LINK_WORKSPACE_ATTR",
+   "where": "all",
+   "meaning": 1,
+   "new": "LINK_FOLDER_ATTR",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "hostOfWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "hostOfFolder",
+   "note": "",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "WorkspaceEditStep",
+   "where": "all",
+   "meaning": 3,
+   "new": "WorkspaceEditStep",
+   "note": "LSP edit",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "WorkspaceEditOutcome",
+   "where": "all",
+   "meaning": 3,
+   "new": "WorkspaceEditOutcome",
+   "note": "LSP edit",
+   "count": 4,
+   "areas": "desktop 4"
+  },
+  {
+   "old": "WorkspaceRequests",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderRequests",
+   "note": "",
+   "count": 3,
+   "areas": "protocol 3"
+  },
+  {
+   "old": "searchWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "searchFolder",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "readWorkspaceFileBinary",
+   "where": "all",
+   "meaning": 1,
+   "new": "readFolderFileBinary",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "statWorkspaceFile",
+   "where": "all",
+   "meaning": 1,
+   "new": "statFolderFile",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "replaceInWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "replaceInFolder",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "killWorkspacePort",
+   "where": "all",
+   "meaning": 1,
+   "new": "killFolderPort",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "listWorkspaceFiles",
+   "where": "all",
+   "meaning": 1,
+   "new": "listFolderFiles",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "registerWorkspaceHandlers",
+   "where": "all",
+   "meaning": 1,
+   "new": "registerFolderHandlers",
+   "note": "",
+   "count": 3,
+   "areas": "daemon 3"
+  },
+  {
+   "old": "workspaceOfKnownTab",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderOfKnownTab",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "showNewWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "showNewFolder",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "WorkspaceMain",
+   "where": "all",
+   "meaning": 2,
+   "new": "MainArea",
+   "note": "V1 (pane lane)",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "installWorkspaceWindows",
+   "where": "all",
+   "meaning": 2,
+   "new": "installPaneWindows",
+   "note": "V1 (pane lane)",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "FloatingWorkspaceResizeHandles",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneResizeHandles",
+   "note": "V1 (pane lane)",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "WorkspacePicker",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderPicker",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "branchesByWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "branchesByFolder",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "everyWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "everyFolder",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "terminalWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "terminalFolders",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "ParentWorkspaceField",
+   "where": "all",
+   "meaning": 1,
+   "new": "ParentFolderField",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "workItemWorkspaceName",
+   "where": "all",
+   "meaning": 1,
+   "new": "workItemFolderName",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "showWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "showFolder",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "useWorkspaceSummaries",
+   "where": "all",
+   "meaning": 1,
+   "new": "useFolderSummaries",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "WorkspaceMenuItems",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderMenuItems",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "WorkspaceCard",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderCard",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "UpdateWorkspaceDialog",
+   "where": "all",
+   "meaning": 1,
+   "new": "UpdateFolderDialog",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "useNewWorkspaceRequest",
+   "where": "all",
+   "meaning": 1,
+   "new": "useNewFolderRequest",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "workspaceFiles",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderFiles",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "fileWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "fileFolderId",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "usePaneSidebarWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "usePaneSidebarFolderId",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "sidebarWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "sidebarFolder",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "useWorkspacePlace",
+   "where": "all",
+   "meaning": 1,
+   "new": "useFolderPlace",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "useWorkspacePanel",
+   "where": "all",
+   "meaning": 2,
+   "new": "useProjectPanel",
+   "note": "V1 (pane lane)",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "reconcileWorkspacePanes",
+   "where": "all",
+   "meaning": 2,
+   "new": "reconcileTerminalPanes",
+   "note": "V1 (pane lane)",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "draggedWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "draggedFolder",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "selectWorkspaceByIndex",
+   "where": "all",
+   "meaning": 1,
+   "new": "selectFolderByIndex",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "workspaceLists",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderLists",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "workspaceFileOf",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderFileOf",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "WorkspaceEditApplier",
+   "where": "all",
+   "meaning": 3,
+   "new": "WorkspaceEditApplier",
+   "note": "LSP edit",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "setWorkspaceEditApplier",
+   "where": "all",
+   "meaning": 3,
+   "new": "setWorkspaceEditApplier",
+   "note": "LSP edit",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "visibleWorkspaceIds",
+   "where": "all",
+   "meaning": 1,
+   "new": "visibleFolderIds",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "listWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "listFolders",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "activeWorkspaceId",
+   "where": "all",
+   "meaning": 0,
+   "new": "(excluded)",
+   "note": "only LegacyLayout.activeWorkspaceId is left: a JSON key read once from the stored 'zomfy.layout.v1'; never renamed",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "paneSidebarWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "paneSidebarFolderId",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "fromWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "fromFolderId",
+   "note": "",
+   "count": 3,
+   "areas": "desktop 3"
+  },
+  {
+   "old": "WorkspaceNode",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderNode",
+   "note": "mobile app",
+   "count": 3,
+   "areas": "mobile 3"
+  },
+  {
+   "old": "workspaceFolders",
+   "where": "all",
+   "meaning": 3,
+   "new": "workspaceFolders",
+   "note": "LSP initialize param",
+   "count": 2,
+   "areas": "protocol 1, daemon 1"
+  },
+  {
+   "old": "list_workspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "list_projects",
+   "note": "decided 2026-12-06: agent tool; lists projects and their folders; no alias",
+   "count": 2,
+   "areas": "protocol 1, desktop 1"
+  },
+  {
+   "old": "create_workspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "create_worktree",
+   "note": "decided 2026-12-06: agent tool; it makes a git worktree; no alias",
+   "count": 2,
+   "areas": "protocol 1, daemon 1"
+  },
+  {
+   "old": "WorkspaceRepoMode",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderRepoMode",
+   "note": "",
+   "count": 2,
+   "areas": "protocol 2"
+  },
+  {
+   "old": "onWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "onFolders",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "BotWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "BotFolders",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "createScratchWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "createScratchFolder",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "reorderWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "reorderFolders",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "workspaceBinDirs",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderBinDirs",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "runWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "runFolder",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "stepWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "stepFolders",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "createLayoutWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "createLayoutFolder",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "sessionWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "sessionFolderId",
+   "note": "",
+   "count": 2,
+   "areas": "daemon 2"
+  },
+  {
+   "old": "needsWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "needsFolder",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "activeWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "placeForNew",
+   "note": "AutomationsPage local holding usePlaceForNew() (pane lane review)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "FloatingWorkspacePanel",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPanePanel",
+   "note": "V1 (pane lane)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WorkspacePane",
+   "where": "all",
+   "meaning": 2,
+   "new": "PreviewPane",
+   "note": "V1 (pane lane)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "workspaceRelative",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderRelative",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "hostWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "hostFolders",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "workspaceNames",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderNames",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "FloatingWorkspacePane",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneSettings",
+   "note": "V1 (pane lane)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "FloatingWorkspaceSection",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneSection",
+   "note": "V1 (pane lane)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "workspaceCount",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderCount",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WorkspaceDropHandlers",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderDropHandlers",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "markWorkspaceRead",
+   "where": "all",
+   "meaning": 1,
+   "new": "markFolderRead",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "sleepWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "sleepFolder",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "FloatingWorkspaceSegment",
+   "where": "all",
+   "meaning": 2,
+   "new": "FloatingPaneSegment",
+   "note": "V1 (pane lane)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "ownSidebarWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "ownSidebarFolder",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "paneWorkspaceId",
+   "where": "all",
+   "meaning": 2,
+   "new": "layoutKey",
+   "note": "V1 (pane lane); TabItem prop alias of the layout key",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WorkspaceWindow",
+   "where": "all",
+   "meaning": 2,
+   "new": "PaneWindow",
+   "note": "V1 (pane lane); its inner PaneWindow becomes PaneWindowBody in V1",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "UNLISTED_WORKSPACE_WAIT_MS",
+   "where": "all",
+   "meaning": 1,
+   "new": "UNLISTED_FOLDER_WAIT_MS",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WorkspaceColumns",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderColumns",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "openOutsideWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "openOutsideFolder",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "applyWorkspaceEdit",
+   "where": "all",
+   "meaning": 3,
+   "new": "applyWorkspaceEdit",
+   "note": "LSP edit",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "TerminalPlaceWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "TerminalPlaceFolder",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "currentWorkspaceId",
+   "where": "all",
+   "meaning": 1,
+   "new": "currentFolderId",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WorkspaceRef",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderRef",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "startWorkspace",
+   "where": "all",
+   "meaning": 1,
+   "new": "startFolder",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "activeTabByWorkspace",
+   "where": "all",
+   "meaning": 2,
+   "new": "frontTabByKey",
+   "note": "V1 (pane lane); the parameter activeSessionByWorkspace is passed into (side-chat-actions)",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "floatingWorkspaceEnabled",
+   "where": "all",
+   "meaning": 2,
+   "new": "(V1; stored key kept or migrated)",
+   "note": "stored settings field: not renamed mechanically",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "floatingWorkspaceTriggerLocation",
+   "where": "all",
+   "meaning": 2,
+   "new": "(V1; stored key kept or migrated)",
+   "note": "stored settings field: not renamed mechanically",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "hostWorkspaceIds",
+   "where": "all",
+   "meaning": 1,
+   "new": "hostFolderIds",
+   "note": "",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "WINDOW_WORKSPACE_ID",
+   "where": "all",
+   "meaning": 0,
+   "new": "(excluded)",
+   "note": "gone since W5; two stale test mocks (host-snapshots, threads-store) still name it, the pane lane renames them to WINDOW_ID",
+   "count": 2,
+   "areas": "desktop 2"
+  },
+  {
+   "old": "workspaceEdit",
+   "where": "all",
+   "meaning": 3,
+   "new": "workspaceEdit",
+   "note": "LSP capability",
+   "count": 1,
+   "areas": "protocol 1"
+  },
+  {
+   "old": "workspaceFolder",
+   "where": "all",
+   "meaning": 3,
+   "new": "workspaceFolder",
+   "note": "LSP server config",
+   "count": 1,
+   "areas": "daemon 1"
+  },
+  {
+   "old": "WorkspaceEdit",
+   "where": "all",
+   "meaning": 3,
+   "new": "WorkspaceEdit",
+   "note": "LSP type",
+   "count": 1,
+   "areas": "daemon 1"
+  },
+  {
+   "old": "ORCA_WORKSPACE_NAME",
+   "where": "all",
+   "meaning": 3,
+   "new": "ORCA_WORKSPACE_NAME",
+   "note": "question: Orca's setup-script variable, kept for Orca compatibility unless told otherwise",
+   "count": 1,
+   "areas": "daemon 1"
+  },
+  {
+   "old": "ZOMFY_WORKSPACE_NAME",
+   "where": "all",
+   "meaning": 1,
+   "new": "ZOMFY_FOLDER_NAME",
+   "note": "decided 2026-12-06: setup-script variable, replaced; the old one is not kept",
+   "count": 1,
+   "areas": "daemon 1"
+  },
+  {
+   "old": "NewWorkspaceComposerModal",
+   "where": "all",
+   "meaning": 1,
+   "new": "NewFolderComposerModal",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "WorkspaceKanbanSearchField",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderKanbanSearchField",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "WorkspaceKanbanDrawer",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderKanbanDrawer",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "WorkspaceCardBadges",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderCardBadges",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "WorkspaceOptionsMenu",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderOptionsMenu",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "WorkspaceMenu",
+   "where": "all",
+   "meaning": 1,
+   "new": "FolderMenu",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "workspaceHostId",
+   "where": "all",
+   "meaning": 1,
+   "new": "folderHostId",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  },
+  {
+   "old": "harnessWorkspaces",
+   "where": "all",
+   "meaning": 1,
+   "new": "harnessFolders",
+   "note": "",
+   "count": 1,
+   "areas": "desktop 1"
+  }
+ ],
+ "files": [
+  {
+   "old": "apps/desktop/src/app/workspace-start.ts",
+   "meaning": 1,
+   "new": "folder-start.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/FloatingWorkspace.tsx",
+   "meaning": 2,
+   "new": "FloatingPane.tsx",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/WorkspaceColumns.tsx",
+   "meaning": 2,
+   "new": "MainArea.tsx",
+   "note": "V1 (pane lane)"
+  },
+  {
+   "old": "apps/desktop/src/components/WorkspaceTabs.tsx",
+   "meaning": 2,
+   "new": "PaneArea.tsx",
+   "note": "V1 (pane lane)"
+  },
+  {
+   "old": "apps/desktop/src/components/WorkspaceWindow.tsx",
+   "meaning": 2,
+   "new": "PaneWindow.tsx",
+   "note": "V1 (pane lane)"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceResizeHandles.tsx",
+   "meaning": 2,
+   "new": "floating-pane/FloatingPaneResizeHandles.tsx",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceToggleButton.tsx",
+   "meaning": 2,
+   "new": "floating-pane/FloatingPaneToggleButton.tsx",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceTriggerMenu.tsx",
+   "meaning": 2,
+   "new": "floating-pane/FloatingPaneTriggerMenu.tsx",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/FloatingWorkspaceWindowControls.tsx",
+   "meaning": 2,
+   "new": "floating-pane/FloatingPaneWindowControls.tsx",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/floating-workspace-panel-bounds.ts",
+   "meaning": 2,
+   "new": "floating-pane/floating-pane-panel-bounds.ts",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/floating-workspace-trigger-position.ts",
+   "meaning": 2,
+   "new": "floating-pane/floating-pane-trigger-position.ts",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/floating-workspace/use-floating-workspace-trigger.ts",
+   "meaning": 2,
+   "new": "floating-pane/use-floating-pane-trigger.ts",
+   "note": "V1 (pane lane), following its component names"
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/NewWorkspaceDialog.tsx",
+   "meaning": 1,
+   "new": "NewFolderDialog.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/WorkspaceBoard.tsx",
+   "meaning": 1,
+   "new": "FolderBoard.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/WorkspaceCard.tsx",
+   "meaning": 1,
+   "new": "FolderCard.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/WorkspaceCardBadges.tsx",
+   "meaning": 1,
+   "new": "FolderCardBadges.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/WorkspaceMenu.tsx",
+   "meaning": 1,
+   "new": "FolderMenu.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/WorkspaceStatusIcon.tsx",
+   "meaning": 1,
+   "new": "FolderStatusIcon.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/new-workspace-fields.tsx",
+   "meaning": 1,
+   "new": "new-folder-fields.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/use-workspace-summaries.ts",
+   "meaning": 1,
+   "new": "use-folder-summaries.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/workspace-size.ts",
+   "meaning": 1,
+   "new": "folder-size.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/workspace-status-icons.tsx",
+   "meaning": 1,
+   "new": "folder-status-icons.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/sidebar/workspace-visibility.ts",
+   "meaning": 1,
+   "new": "folder-visibility.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/tab-layout/workspace-file-index.ts",
+   "meaning": 1,
+   "new": "folder-file-index.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/tab-layout/workspace-panels.tsx",
+   "meaning": 2,
+   "new": "project-panels.tsx",
+   "note": "V1 (pane lane)"
+  },
+  {
+   "old": "apps/desktop/src/components/tab-layout/workspace-tab-model.ts",
+   "meaning": 2,
+   "new": "tab-model.ts",
+   "note": "V1 (pane lane)"
+  },
+  {
+   "old": "apps/desktop/src/components/terminal/TerminalWorkspaceDialogs.tsx",
+   "meaning": 1,
+   "new": "TerminalFolderDialogs.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/components/workspace-dialogs.tsx",
+   "meaning": 1,
+   "new": "folder-dialogs.tsx",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/lib/lsp/lsp-workspace-edit.ts",
+   "meaning": 3,
+   "new": "lsp-workspace-edit.ts",
+   "note": "LSP"
+  },
+  {
+   "old": "apps/desktop/src/lib/workspace-name-suggestion.ts",
+   "meaning": 1,
+   "new": "folder-name-suggestion.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/lib/workspace-navigation.ts",
+   "meaning": 1,
+   "new": "folder-navigation.ts",
+   "note": ""
+  },
+  {
+   "old": "apps/desktop/src/lib/workspace-window.ts",
+   "meaning": 2,
+   "new": "windows.ts",
+   "note": "V1 (pane lane)"
+  },
+  {
+   "old": "apps/desktop/tests/panes-as-workspaces.test.ts",
+   "meaning": 2,
+   "new": "(pane lane)",
+   "note": "the panes spec's test"
+  },
+  {
+   "old": "apps/desktop/tests/workspace-status.test.ts",
+   "meaning": 1,
+   "new": "folder-status.test.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/handlers/workspace-handlers.ts",
+   "meaning": 1,
+   "new": "folder-handlers.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-file-bytes.ts",
+   "meaning": 1,
+   "new": "folder-file-bytes.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-file-lines.ts",
+   "meaning": 1,
+   "new": "folder-file-lines.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-file-list.ts",
+   "meaning": 1,
+   "new": "folder-file-list.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-file-ops.ts",
+   "meaning": 1,
+   "new": "folder-file-ops.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-files.ts",
+   "meaning": 1,
+   "new": "folder-files.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-git-summary.ts",
+   "meaning": 1,
+   "new": "folder-git-summary.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-manager.ts",
+   "meaning": 1,
+   "new": "folder-manager.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-ports.ts",
+   "meaning": 1,
+   "new": "folder-ports.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-remove.test.ts",
+   "meaning": 1,
+   "new": "folder-remove.test.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-replace.ts",
+   "meaning": 1,
+   "new": "folder-replace.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-search.ts",
+   "meaning": 1,
+   "new": "folder-search.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-sizes.ts",
+   "meaning": 1,
+   "new": "folder-sizes.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-text-files.test.ts",
+   "meaning": 1,
+   "new": "folder-text-files.test.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/daemon/src/workspace-text-files.ts",
+   "meaning": 1,
+   "new": "folder-text-files.ts",
+   "note": ""
+  },
+  {
+   "old": "packages/protocol/src/workspaces.ts",
+   "meaning": 1,
+   "new": "folders.ts",
+   "note": ""
+  }
+ ],
+ "wire": [
+  {
+   "old": "_harness/workspaces/cleanupLastRun",
+   "new": "_harness/folders/cleanupLastRun"
+  },
+  {
+   "old": "_harness/workspaces/cleanupList",
+   "new": "_harness/folders/cleanupList"
+  },
+  {
+   "old": "_harness/workspaces/create",
+   "new": "_harness/folders/create"
+  },
+  {
+   "old": "_harness/workspaces/createScratch",
+   "new": "_harness/folders/createScratch"
+  },
+  {
+   "old": "_harness/workspaces/freeSpace",
+   "new": "_harness/folders/freeSpace"
+  },
+  {
+   "old": "_harness/workspaces/inspect",
+   "new": "_harness/folders/inspect"
+  },
+  {
+   "old": "_harness/workspaces/leftoverRemove",
+   "new": "_harness/folders/leftoverRemove"
+  },
+  {
+   "old": "_harness/workspaces/remove",
+   "new": "_harness/folders/remove"
+  },
+  {
+   "old": "_harness/workspaces/reorder",
+   "new": "_harness/folders/reorder"
+  },
+  {
+   "old": "_harness/workspaces/sizes",
+   "new": "_harness/folders/sizes"
+  },
+  {
+   "old": "_harness/workspaces/summaries",
+   "new": "_harness/folders/summaries"
+  },
+  {
+   "old": "_harness/workspaces/update",
+   "new": "_harness/folders/update"
+  }
+ ],
+ "tools": [
+  {
+   "old": "create_workspace",
+   "new": "create_worktree"
+  },
+  {
+   "old": "list_workspaces",
+   "new": "list_projects"
+  }
+ ],
+ "tauri": [
+  {
+   "old": "open_workspace_in",
+   "new": "open_folder_in",
+   "note": "Tauri command (Rust, apps/desktop/src-tauri): changed by hand in R3"
+  }
+ ],
+ "stored": [
+  {
+   "old": "state.json: workspaces (and parentWorkspaceId, homeWorkspaceId)",
+   "new": "folders (parentFolderId, homeFolderId)",
+   "step": "R1, migrated once at load"
+  },
+  {
+   "old": "sessions/index.json: workspaceId",
+   "new": "folderId",
+   "step": "R1, migrated once at load"
+  },
+  {
+   "old": "zomfy.layout.v1: activeWorkspaceId, activeSessionByWorkspace (fields)",
+   "new": "kept (read as stored)",
+   "step": "never"
+  },
+  {
+   "old": "settings: floatingWorkspaceEnabled, floatingWorkspaceTriggerLocation",
+   "new": "(V1: kept or migrated)",
+   "step": "V1"
+  },
+  {
+   "old": "zomfy.floating-workspace.panel-bounds.v1",
+   "new": "(pane lane)",
+   "step": "V1"
+  },
+  {
+   "old": "zomfy.floating-workspace.trigger-position.v1",
+   "new": "(pane lane)",
+   "step": "V1"
+  }
+ ]
+}
