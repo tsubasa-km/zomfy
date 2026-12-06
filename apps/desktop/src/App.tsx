@@ -34,6 +34,8 @@ import { WorkspaceMain } from '@/components/WorkspaceColumns'
 import { WorkflowsPage } from '@/components/workflows/WorkflowsPage'
 import { useWorkflowsPage } from '@/stores/workflows-store'
 import { installWorkspaceWindows } from '@/lib/workspace-window'
+import { watchWindowFocus } from '@/stores/pane-windows-store'
+import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { useTasks } from '@/stores/tasks-store'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { installAgentNotifications } from '@/agent-notifications'
@@ -119,10 +121,13 @@ export default function App() {
     const stopPicks = listenForDashboardPicks()
     const stopKeys = installKeybindingDispatcher()
     const stopWindows = installWorkspaceWindows()
+    // Which window the person uses, so a new tab no window holds goes there (docs/specs/open-in-new-window.md).
+    const stopFocus = watchWindowFocus(WINDOW_TABS)
     return () => {
       stopPicks()
       stopKeys()
       stopWindows()
+      stopFocus()
     }
   }, [])
 

@@ -520,3 +520,42 @@ export function renameTab(workspaceId: string, oldId: string, newId: string): vo
   const { [oldId]: moved, ...meta } = state.meta
   commit({ ...state, layouts, meta: moved ? { ...meta, [newId]: moved } : meta })
 }
+
+// ── Pane windows (docs/specs/open-in-new-window.md; plan leaf W4) ─────────────
+
+/** A pane window's first layout: one pane of `project` holding `tabIds`, `activeTabId` in front. */
+export function newWindowLayout(project: ProjectRef | null, tabIds: readonly string[], activeTabId: string | null): WorkspaceLayout {
+  const group = { ...newGroup([...tabIds]), project }
+  const front = activeTabId !== null && tabIds.includes(activeTabId) ? activeTabId : (tabIds.at(-1) ?? null)
+  const placed = front === null ? group : touch(group, front)
+  return { root: { type: 'leaf', groupId: placed.id }, groups: { [placed.id]: placed }, focusedGroupId: placed.id }
+}
+
+/**
+ * A closed window's tabs go back into the layout `intoKey` and its own layout goes away, in one save: each
+ * pane's tabs into a pane of the same project there (`same` compares projects), else into a new split on the
+ * right, one per closed pane.
+ */
+export function returnWindowTabs(fromKey: string, intoKey: string, same: (a: ProjectRef | null, b: ProjectRef | null) => boolean): void {
+  const { [fromKey]: from, ...layouts } = state.layouts
+  if (!from) return
+  let into = layoutFor(intoKey)
+  for (const id of leafGroupIds(from.root)) {
+    const group = from.groups[id]
+    if (!group || group.tabOrder.length === 0) continue
+    const panes = leafGroupIds(into.root).flatMap((g) => into.groups[g] ?? [])
+    const match = group.project === undefined ? undefined : panes.find((g) => g.project !== undefined && same(g.project, group.project ?? null))
+    if (match) {
+      const tabOrder = [...match.tabOrder, ...group.tabOrder.filter((tab) => !match.tabOrder.includes(tab))]
+      into = { ...into, groups: { ...into.groups, [match.id]: { ...match, tabOrder } } }
+      continue
+    }
+    const created: TabGroup = { ...group, id: newGroup().id }
+    into = collapseEmptyGroups({
+      root: { type: 'split', direction: 'horizontal', first: into.root, second: { type: 'leaf', groupId: created.id } },
+      groups: { ...into.groups, [created.id]: created },
+      focusedGroupId: into.focusedGroupId
+    })
+  }
+  commit({ ...state, layouts: { ...layouts, [intoKey]: into } })
+}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { allWorkspaces, useStore } from '@/session-store'
-import { layoutKeyOf } from '@/lib/layout-key'
+import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import { useTabLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
 import { leafGroupIds } from '@/stores/layout-tree'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -30,13 +30,13 @@ export interface PaneValue {
 }
 
 /**
- * The pane's value; it shows all its tabs. A pane of the window opens the project stored with it; a pop-out
- * window's or the floating panel's pane opens that window's folder's project, its tools on that folder
- * (one folder each until plan leaves W4 and W6).
+ * The pane's value; it shows all its tabs. A pane of the main window or a pane window opens the project
+ * stored with it; a pop-out window's (the old way) or the floating panel's pane opens that window's folder's
+ * project, its tools on that folder (one folder each until plan leaves W5 and W6).
  */
 export function usePane(layoutKey: string, groupId: string, tabs: WorkspaceTab[], activeId: string | null): { pane: PaneValue; shown: WorkspaceTab[] } {
   const scope = layoutKeyOf(layoutKey)
-  const inWindow = scope === WINDOW_TABS
+  const inWindow = holdsProjectPanes(scope)
   const stored = useTabLayout((s) => (inWindow ? s.layouts[scope]?.groups[groupId]?.project : undefined))
   const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)
   const catalog = useProjectCatalog()

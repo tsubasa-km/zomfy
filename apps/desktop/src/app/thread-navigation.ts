@@ -32,7 +32,8 @@ import {
   showChat,
   WINDOW_TABS
 } from '@/stores/tab-layout-store'
-import { WINDOW_ROLE } from '@/lib/window-role'
+import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
+import { focusWindowHolding } from '@/lib/pane-window'
 import { openThreadPane } from './pane-projects'
 import type { PaneSide } from '@/lib/pane-tree'
 
@@ -49,11 +50,13 @@ function workspaceOfKnownTab(tabId: string): string | null {
 }
 
 /**
- * A chat's tab in front of its workspace's, shown first if it was hidden; in the main window, in a pane of
- * its project (docs/specs/project-panes.md, "Opening a thread from the sidebar").
+ * A chat's tab in front of its workspace's, shown first if it was hidden; in the main window and a pane
+ * window, in a pane of its project (docs/specs/project-panes.md, "Opening a thread from the sidebar"). A tab
+ * another window holds comes to the front there (docs/specs/open-in-new-window.md).
  */
 function focusThreadTab(workspaceId: string, sessionId: string): void {
-  if (inWindowTabs(workspaceId)) openThreadPane(sessionId)
+  if (focusWindowHolding(sessionId)) return
+  if (WINDOW_ID !== null || inWindowTabs(workspaceId)) openThreadPane(sessionId)
   showChat(sessionId)
   focusTab(workspaceId, sessionId)
 }
@@ -140,6 +143,13 @@ export function selectSession(sessionId: string): void {
     focusThreadTab(placeOfThread(session).folderId, sessionId)
   }
   if (getState().dashboardOpen) setDashboardOpen(false)
+}
+
+/** A tab of this window in front, as another window asked (lib/pane-window's SHOW_TAB_EVENT). */
+export function showTab(tabId: string): void {
+  if (getThread(tabId)) return selectSession(tabId)
+  const workspaceId = workspaceOfKnownTab(tabId)
+  if (workspaceId) focusTab(workspaceId, tabId)
 }
 
 // Dev-only: scripts/cdp.ts and scripts/smoke-ui.sh pick a workspace through window.__harness (daemon-connection).

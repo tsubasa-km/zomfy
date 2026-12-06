@@ -6,7 +6,7 @@ import type {
   TerminalInfo,
   Workspace
 } from '@zomfy/protocol'
-import { WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
+import { WINDOW_ID, WINDOW_ROLE, WINDOW_WORKSPACE_ID } from '@/lib/window-role'
 import {
   layoutFor,
   seedWindowLayout,
@@ -418,12 +418,12 @@ if (WINDOW_ROLE === 'main') seedWindowLayout(saved.activeWorkspaceId ?? null)
 export const START_TAB = 'start'
 
 
-/** `tabId` in front of its workspace's tabs: in the window when they live there, taking the window's focus with it. */
+/** `tabId` in front of its workspace's tabs: in the window when they live there (a pane window's own), taking its focus. */
 function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string): StoreState {
   const activeSessionByWorkspace = { ...s.activeSessionByWorkspace }
   if (workspaceId) activeSessionByWorkspace[workspaceId] = tabId
-  if (workspaceId && !inWindowTabs(workspaceId, s)) return { ...s, activeSessionByWorkspace }
-  if (WINDOW_ROLE !== 'main') return { ...s, activeSessionByWorkspace }
+  if (WINDOW_ID) activeSessionByWorkspace[WINDOW_ID] = tabId
+  if (WINDOW_ROLE !== 'main' || (workspaceId && !inWindowTabs(workspaceId, s))) return { ...s, activeSessionByWorkspace }
   activeSessionByWorkspace[WINDOW_TABS] = tabId
   return { ...s, activeSessionByWorkspace, activeWorkspaceId: workspaceId }
 }

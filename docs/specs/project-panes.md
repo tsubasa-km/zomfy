@@ -167,7 +167,8 @@ The floating panel is one project pane: header row, tabs, `+`, pins; it does not
 # Every window
 
 A pop-out window has the same panes, header rows and split tree as the main window
-([open-in-new-window](open-in-new-window.md)). Each window saves its own layout.
+([open-in-new-window](open-in-new-window.md)). Each window saves its own layout. A new tab no window holds
+yet goes to the focused window, else the main window (decided 2026-12-06).
 
 # Migration of saved layouts
 

@@ -1,4 +1,4 @@
-// Which project each pane of the main window opens (docs/specs/project-panes.md; plan leaves P6c, P7).
+// Which project each pane of this window (the main one or a pane window) opens (docs/specs/project-panes.md; plan leaves P6c, P7).
 // A pane keeps its project with the layout; this coordinator gives one to a pane that has none yet (a v1
 // layout, a new split) by the saved-layout migration, and finds or makes the pane a thread or a project
 // opens in. It reads the threads, the folders and the catalog, and writes the layout and the projects'
@@ -9,9 +9,10 @@ import { getThread, placeOfThread, projectOfThread, type ThreadRecord } from '@/
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
 import { getProjectCatalog } from '@/stores/project-catalog-store'
-import { WINDOW_ROLE } from '@/lib/window-role'
+import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
+import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Workspace } from '@zomfy/protocol'
-import { groupOfTab, layoutFor, placeTab, setPaneProject, storeReconciledLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { groupOfTab, layoutFor, placeTab, setPaneProject, storeReconciledLayout } from '@/stores/tab-layout-store'
 import { leafGroupIds } from '@/stores/layout-tree'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
@@ -19,7 +20,8 @@ const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, g
 /** A folder's project: a ref, null for a folder of no project, undefined for one not in this window now. */
 function projectOfFolder(folderId: string): ProjectRef | null | undefined {
   const folder = allWorkspaces().find((w) => w.id === folderId)
-  if (!folder || !inWindowTabs(folderId)) return undefined
+  // A pane window holds tabs of any folder; the main window those not in the floating panel or a pop-out.
+  if (!folder || (WINDOW_ID === null && !inWindowTabs(folderId))) return undefined
   return folder.projectId ? { hostId: folder.hostId, projectId: folder.projectId } : null
 }
 
@@ -29,18 +31,18 @@ function projectOfFolder(folderId: string): ProjectRef | null | undefined {
  * other projects it holds go into their projects' memory. Called once the hosts have listed their tabs.
  */
 export function adoptPaneProjects(folderOfTab: (tabId: string) => string | null): void {
-  const layout = layoutFor(WINDOW_TABS)
+  const layout = layoutFor(THIS_WINDOW)
   const missing = Object.values(layout.groups).filter((g) => g.project === undefined)
   if (missing.length === 0) return
   const { layouts, memory } = migrateLayouts({
-    layouts: { [WINDOW_TABS]: { ...layout, groups: Object.fromEntries(missing.map((g) => [g.id, g])) } },
-    windowScope: WINDOW_TABS,
+    layouts: { [THIS_WINDOW]: { ...layout, groups: Object.fromEntries(missing.map((g) => [g.id, g])) } },
+    windowScope: THIS_WINDOW,
     folderOfTab,
     projectOfFolder,
     sameProject: same
   })
   for (const entry of memory) rememberProjectTabs(entry, same, true)
-  storeReconciledLayout(WINDOW_TABS, { ...layout, groups: { ...layout.groups, ...layouts[WINDOW_TABS]!.groups } })
+  storeReconciledLayout(THIS_WINDOW, { ...layout, groups: { ...layout.groups, ...layouts[THIS_WINDOW]!.groups } })
 }
 
 /** The folder of a tab the window knows by id: a thread's, a terminal's, an editor tab's. */
@@ -58,18 +60,18 @@ function folderOfKnownTab(tabId: string): string | null {
  * of the project's tabs the project's remembered tabs come back into it.
  */
 export function openProjectPane(project: ProjectRef | null, tabId?: string): void {
-  const layout = layoutFor(WINDOW_TABS)
+  const layout = layoutFor(THIS_WINDOW)
   if (tabId && groupOfTab(layout, tabId)) return
   const own = leafGroupIds(layout.root)
     .map((id) => layout.groups[id])
     .find((g) => g !== undefined && g.project !== undefined && same(g.project, project))
   if (own) {
-    if (layout.focusedGroupId !== own.id) storeReconciledLayout(WINDOW_TABS, { ...layout, focusedGroupId: own.id })
+    if (layout.focusedGroupId !== own.id) storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: own.id })
     return
   }
   const focused = layout.groups[layout.focusedGroupId]
   if (!focused) return
-  setPaneProject(WINDOW_TABS, focused.id, project)
+  setPaneProject(THIS_WINDOW, focused.id, project)
   const holds = focused.tabOrder.some((id) => {
     const folder = folderOfKnownTab(id)
     const of = folder === null ? undefined : projectOfFolder(folder)
@@ -77,10 +79,10 @@ export function openProjectPane(project: ProjectRef | null, tabId?: string): voi
   })
   if (holds) return
   const back = takeRememberedTabs(project, same)
-  for (const id of back?.tabOrder ?? []) placeTab(WINDOW_TABS, id, focused.id, Number.MAX_SAFE_INTEGER)
+  for (const id of back?.tabOrder ?? []) placeTab(THIS_WINDOW, id, focused.id, Number.MAX_SAFE_INTEGER)
 }
 
-/** openProjectPane for a thread of the main window. */
+/** openProjectPane for a thread of this window. */
 export function openThreadPane(threadId: string): void {
   const thread = getThread(threadId)
   if (thread) openProjectPane(projectOfThread(thread), threadId)
@@ -92,7 +94,7 @@ export function openThreadPane(threadId: string): void {
  * come in, and tabs of other projects stay.
  */
 export function switchPaneProject(groupId: string, project: ProjectRef | null): void {
-  const layout = layoutFor(WINDOW_TABS)
+  const layout = layoutFor(THIS_WINDOW)
   const group = layout.groups[groupId]
   if (!group || (group.project !== undefined && same(group.project, project))) return
   const old = group.project ?? null
@@ -108,7 +110,7 @@ export function switchPaneProject(groupId: string, project: ProjectRef | null): 
   const tabOrder = [...group.tabOrder.filter((id) => !gone.has(id)), ...(back?.tabOrder ?? [])]
   const recentTabIds = [...group.recentTabIds.filter((id) => !gone.has(id) && !back?.tabOrder.includes(id)), ...(back?.activeTabId ? [back.activeTabId] : [])]
   const activeTabId = back?.activeTabId ?? (group.activeTabId !== null && !gone.has(group.activeTabId) ? group.activeTabId : (recentTabIds.at(-1) ?? null))
-  storeReconciledLayout(WINDOW_TABS, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: { ...group, tabOrder, recentTabIds, activeTabId, project } } })
+  storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: { ...group, tabOrder, recentTabIds, activeTabId, project } } })
 }
 
 /**
@@ -133,21 +135,22 @@ export function toolsFolderFrom(
   return (here.find((w) => w.isPrimary) ?? here[0])?.id ?? null
 }
 
-/** The tools' folder of a pane of the main window that has a project; null for none. */
+/** The tools' folder of a pane of this window that has a project; null for none. */
 export function paneToolsFolder(groupId: string): string | null {
-  const group = layoutFor(WINDOW_TABS).groups[groupId]
+  const group = layoutFor(THIS_WINDOW).groups[groupId]
   if (!group || group.project === undefined) return null
   return toolsFolderFrom(group.project, [group.activeTabId, ...group.recentTabIds.slice().reverse()], getThread, getProjectCatalog(), allWorkspaces())
 }
 
 /**
  * Where the keyboard's pane commands act (docs/specs/project-panes.md, "What the pane's project does",
- * Keyboard): the focused pane's tools' folder in the main window; in the floating panel while focus is in
- * it, and in a pop-out window (one folder each until plan leaves W4 and W6), that folder.
+ * Keyboard): the focused pane's tools' folder in the main window and a pane window; in the floating panel
+ * while focus is in it, and in a pop-out window the old way (one folder each until plan leaves W5 and W6),
+ * that folder.
  */
 export function focusedPaneToolsFolder(): string | null {
   const floating = floatingWorkspaceId()
   if (floating && getState().floating.open && document.activeElement?.closest('[data-floating-workspace]')) return floating
-  if (WINDOW_ROLE !== 'main') return getState().activeWorkspaceId
-  return paneToolsFolder(layoutFor(WINDOW_TABS).focusedGroupId)
+  if (WINDOW_ROLE === 'workspace') return getState().activeWorkspaceId
+  return paneToolsFolder(layoutFor(THIS_WINDOW).focusedGroupId)
 }
