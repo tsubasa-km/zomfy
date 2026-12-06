@@ -93,16 +93,11 @@ export interface StoreState {
   /** Sessions whose latest turn ended (or asked for approval) since the user last looked. */
   unread: Record<string, true>
   dashboardOpen: boolean
-  /**
-   * The "New thread" tab (components/QuickStart): whether the window shows it, and the workspace its
-   * chat starts in when the person came from one that has nothing open (null starts a quick chat).
-   */
-  startTab: { open: boolean; workspaceId: string | null }
 }
 
 
 const LAYOUT_KEY = 'zomfy.layout.v1'
-type SavedLayout = Pick<StoreState, 'activeSessionByWorkspace' | 'floating' | 'editorTabs' | 'rightSidebar' | 'rememberedHosts' | 'startTab'>
+type SavedLayout = Pick<StoreState, 'activeSessionByWorkspace' | 'floating' | 'editorTabs' | 'rightSidebar' | 'rememberedHosts'>
 
 function readLayout(): Partial<SavedLayout> {
   try {
@@ -140,7 +135,6 @@ let state: StoreState = {
   rememberedHosts: saved.rememberedHosts ?? [],
   unread: {},
   dashboardOpen: false,
-  startTab: saved.startTab ?? { open: false, workspaceId: null }
 }
 const listeners = new Set<() => void>()
 let batchDepth = 0
@@ -206,7 +200,6 @@ function publish(next: StoreState): void {
       editorTabs: next.editorTabs,
       rightSidebar: next.rightSidebar,
       rememberedHosts: next.rememberedHosts,
-      startTab: next.startTab
     }
     const before = savedLayout
     if (before && (Object.keys(layout) as (keyof SavedLayout)[]).every((key) => layout[key] === before[key])) return
@@ -329,9 +322,6 @@ export function inWindowTabs(workspaceId: string, s: StoreState = state): boolea
   return WINDOW_ROLE === 'main' && workspaceId !== floatingWorkspaceId(s)
 }
 
-/** The id of the "New thread" tab. */
-export const START_TAB = 'start'
-
 
 /** `tabId` in front of its workspace's tabs: in the window when they live there (a pane window's own), taking its focus. */
 function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string): StoreState {
@@ -341,26 +331,6 @@ function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string):
   // Among the main window's tabs, also the window's own front tab; the window keeps no front workspace (plan leaf A4).
   if (WINDOW_ROLE === 'main' && (!workspaceId || inWindowTabs(workspaceId, s))) activeSessionByWorkspace[WINDOW_TABS] = tabId
   return { ...s, activeSessionByWorkspace }
-}
-
-/** Shows the "New thread" tab in front; with `workspaceId`, its chat starts in that workspace. */
-export function openStartTab(workspaceId: string | null = null): void {
-  openWorkflows(null)
-  set({ ...withTabFocus(state, null, START_TAB), startTab: { open: true, workspaceId }, dashboardOpen: false })
-}
-
-export function closeStartTab(): void {
-  if (state.startTab.open) set({ ...state, startTab: { open: false, workspaceId: null } })
-}
-
-/** Where the "New thread" tab starts its chat: null for a quick chat. */
-export function setStartWorkspace(workspaceId: string | null): void {
-  set({ ...state, startTab: { ...state.startTab, workspaceId } })
-}
-
-/** The quick start (components/QuickStart) in front: the window's "New thread" tab. */
-export function showQuickStart(): void {
-  if (WINDOW_ROLE === 'main') openStartTab()
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────

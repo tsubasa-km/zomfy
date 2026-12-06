@@ -1,7 +1,9 @@
 import { memo, type ReactNode } from 'react'
 import { BookOpen, BotMessageSquare, CalendarClock, Folders, Github, Gitlab, LayoutDashboard, List, Search, SquarePen, Workflow, type LucideIcon } from 'lucide-react'
 import type { HostingProviderId } from '@zomfy/protocol'
-import { allProjects, getState, setDashboardOpen, showQuickStart, START_TAB, useStore } from '@/session-store'
+import { allProjects, getState, setDashboardOpen, useStore } from '@/session-store'
+import { openStartTab } from '@/app/start-tabs'
+import { isStartTab } from '@/stores/start-tab-store'
 import { useThreads } from '@/features/threads'
 import { setBoardOpen, useSidebarStore } from '@/stores/sidebar-store'
 import { setAutomationsPageOpen, useAutomationState } from '@/stores/automation-store'
@@ -214,7 +216,7 @@ export const SidebarNav = memo(function SidebarNav() {
   const automationsOpen = useAutomationState((s) => s.pageOpen)
   const dashboardOpen = useStore((s) => s.dashboardOpen)
   const showNewChat = useSetting('showNewChatButton')
-  const quickStartShown = useFrontTabId() === START_TAB && !dashboardOpen
+  const quickStartShown = isStartTab(useFrontTabId()) && !dashboardOpen
   const boardOpen = useSidebarStore((s) => s.boardOpen)
   const tasksOpen = useTasks((s) => s.open)
   const pages = {
@@ -237,7 +239,7 @@ export const SidebarNav = memo(function SidebarNav() {
           data="new-chat"
           active={quickStartShown && !Object.values(pages).some(Boolean)}
           onClick={() => {
-            if (closePages(pages)) showQuickStart()
+            if (closePages(pages)) openStartTab()
           }}
           hideSetting="showNewChatButton"
         />

@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { isPaneWindowKey } from '@/lib/layout-key'
 import { adoptsNewTabs, usePaneWindows } from '@/stores/pane-windows-store'
-import { START_TAB } from '@/session-store'
 import { useTabLayout, WINDOW_TABS, type WorkspaceLayout } from '@/stores/tab-layout-store'
 
 // Which window holds which tab (docs/specs/open-in-new-window.md; plan leaf W4): a tab placed in a window's
@@ -21,8 +20,6 @@ export function windowHolds(key: string, layouts: Readonly<Record<string, Worksp
     for (const group of Object.values(layout.groups)) for (const id of group.tabOrder) if (!owner.has(id) || isPaneWindowKey(layoutKey)) owner.set(id, layoutKey)
   }
   return (tab) => {
-    // The New thread tab is the main window's (one per pane: plan leaf P10).
-    if (tab.id === START_TAB) return key === WINDOW_TABS
     const holder = owner.get(tab.id)
     return holder === undefined ? adopts : holder === key
   }

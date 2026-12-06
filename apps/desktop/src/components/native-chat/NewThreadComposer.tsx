@@ -8,7 +8,7 @@ import { allWorkspaces, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { NEW_THREAD_DRAFT, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgent, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
 import { Button } from '@/components/ui/button'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
@@ -31,6 +31,7 @@ import { t } from '@/i18n/i18n'
 const NO_PROMPTS: readonly string[] = []
 
 export function NewThreadComposer({
+  tabId,
   hostId,
   workspaceId,
   projectId,
@@ -38,6 +39,8 @@ export function NewThreadComposer({
   busy,
   onStart
 }: {
+  /** The New thread tab it is in, whose draft it keeps. */
+  tabId: string
   /** The host the thread starts on. */
   hostId: HostId
   /**
@@ -83,7 +86,7 @@ export function NewThreadComposer({
   const labels = sessionOptionLabels(options, models)
 
   const composer = useNativeChatComposer({
-    draftId: NEW_THREAD_DRAFT,
+    draftId: newThreadDraftId(tabId),
     hostId,
     editorRef,
     // Claude's commands are its folder's; another agent's arrive with its session.
@@ -100,7 +103,7 @@ export function NewThreadComposer({
   async function submit(again = false) {
     if (busy || !canSend) return
     // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
-    if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(NEW_THREAD_DRAFT, asked) })) return
+    if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(newThreadDraftId(tabId), asked) })) return
     if (!canStart) return
     const started = await onStart(draft.trim(), draftImages, { agent, options, threadOptions: projectStart.options }, again)
     if (started) projectStart.reset()

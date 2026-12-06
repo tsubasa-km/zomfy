@@ -48,7 +48,7 @@ const TabBody = memo(function TabBody({ tab }: { tab: WorkspaceTab }) {
     case 'start':
       return (
         <div key={tab.id} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <QuickStart />
+          <QuickStart tabId={tab.id} />
         </div>
       )
     case 'chat':

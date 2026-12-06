@@ -18,7 +18,7 @@ test('a tab of a folder in front: that tab and its folder', () => {
 })
 
 test('the New thread tab in front: no folder', () => {
-  expect(frontTabOf('start', folderOf)).toEqual({ tabId: 'start', folderId: null })
+  expect(frontTabOf('start:x', folderOf)).toEqual({ tabId: 'start:x', folderId: null })
 })
 
 test('no tab in front at all (none kept, or cleared): nothing', () => {

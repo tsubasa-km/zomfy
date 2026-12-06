@@ -171,10 +171,7 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
         "yourTurnSince": 1767257995500,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -482,10 +479,7 @@ exports[`desktop store replay 02 the person opens threads; the session list chan
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -854,10 +848,7 @@ exports[`desktop store replay 03 a thread replays its transcript, with a live up
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -1298,10 +1289,7 @@ exports[`desktop store replay 04 a turn streams: chunks, thinking, tools, a plan
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -1778,10 +1766,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -2245,10 +2230,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -2721,10 +2703,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -3201,10 +3180,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -3689,10 +3665,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -4169,10 +4142,7 @@ exports[`desktop store replay 05 an optimistic send: working before the daemon s
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -4657,10 +4627,7 @@ exports[`desktop store replay 06 a send the daemon does not take puts the thread
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -5162,10 +5129,7 @@ exports[`desktop store replay 07 a send that fails adds an error notice: 07 send
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -5656,10 +5620,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -6162,10 +6123,7 @@ exports[`desktop store replay 08 resuming a turn shows working at once, and reve
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -6671,10 +6629,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -7185,10 +7140,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -7721,10 +7673,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -8283,10 +8232,7 @@ exports[`desktop store replay 09 approvals: asked, answered here, answered elsew
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -8866,10 +8812,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -9447,10 +9390,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -10037,10 +9977,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -10610,10 +10547,7 @@ exports[`desktop store replay 10 terminals: the broadcast, a create reply, a clo
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -11193,10 +11127,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -11816,10 +11747,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -12456,10 +12384,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -13079,10 +13004,7 @@ exports[`desktop store replay 11 workflow runs: two steps broadcast, then an old
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -13714,10 +13636,7 @@ exports[`desktop store replay 12 host facts: settings, automations, agents, todo
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -14389,10 +14308,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -15048,10 +14964,7 @@ exports[`desktop store replay 13 the daemon deletes a worktree: its threads and 
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -15699,10 +15612,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -16350,10 +16260,7 @@ exports[`desktop store replay 14 pages: two opened together stay open until clos
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,
@@ -17016,10 +16923,7 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
         "yourTurnSince": 1767257995600,
       },
     ],
-    "startTab": {
-      "open": false,
-      "workspaceId": null,
-    },
+    "startTabs": {},
     "terminals": [
       {
         "createdAt": 1767257999001,

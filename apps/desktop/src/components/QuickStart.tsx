@@ -7,17 +7,15 @@ import { createSession, type ChatImage } from '@/features/threads'
 import {
   allProjects,
   allWorkspaces,
-  closeStartTab,
   getState,
-  setStartWorkspace,
-  START_TAB,
   useStore
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { groupOfTab, layoutFor, placeTab, WINDOW_TABS } from '@/stores/tab-layout-store'
-import { setStartProject, useSidebarStore } from '@/stores/sidebar-store'
+import { groupOfTab, layoutFor, placeTab } from '@/stores/tab-layout-store'
+import { removeStartTab, setStartTab, useStartTab } from '@/stores/start-tab-store'
+import { THIS_WINDOW } from '@/lib/layout-key'
 import { patchChatSession } from '@/stores/chat-store'
-import { NEW_THREAD_DRAFT, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, type NewThreadStart } from '@/stores/new-thread-store'
 import { setSessionOptions, submitPrompt } from '@/chat-actions'
 import { announceSent } from '@/lib/chat-after-send'
 import { suggestWorkspaceName } from '@/lib/workspace-name-suggestion'
@@ -75,7 +73,8 @@ async function setUpOn(project: ListedProject, hostId: HostId, onAdded: (key: st
   })
 }
 
-export function QuickStart() {
+/** A pane's New thread tab (`tabId`), where its thread starts kept with it (stores/start-tab-store). */
+export function QuickStart({ tabId }: { tabId: string }) {
   const hosts = useStore((s) => s.hosts)
   const connected = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
   const catalog = useProjectCatalog()
@@ -91,9 +90,14 @@ export function QuickStart() {
 
   // Where the chat starts: a workspace the person came from that has nothing open, else the project picked here, else a scratch folder.
   const projects = connected.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
-  const picked = useSidebarStore((s) => s.startProject)
-  const project = projects.find((p) => projectKey(p) === picked) ?? null
-  const workspaceId = useStore((s) => s.startTab.workspaceId)
+  const startTab = useStartTab(tabId)
+  const project = projects.find((p) => p.hostId === startTab?.project?.hostId && p.id === startTab.project.projectId) ?? null
+  const workspaceId = startTab?.workspaceId ?? null
+  const setStartWorkspace = (id: string | null) => setStartTab(tabId, { workspaceId: id })
+  const setStartProject = (key: string | null) => {
+    const location = key ? projects.find((p) => projectKey(p) === key) : undefined
+    setStartTab(tabId, { project: location ? { hostId: location.hostId, projectId: location.id } : null })
+  }
   const workspace = useStore((s) => (workspaceId ? (allWorkspaces(s).find((w) => w.id === workspaceId) ?? null) : null))
   const workspaceProject = workspace ? allProjects(hosts).find((p) => p.hostId === workspace.hostId && p.id === workspace.projectId) : undefined
   // The chip offers the project's other workspaces, so a chat can start beside the one it came from.
@@ -137,11 +141,11 @@ export function QuickStart() {
     if (busy) return false
     setBusy(true)
     // The words leave the box at once; a start that fails gives them back.
-    patchChatSession(NEW_THREAD_DRAFT, { draft: '', draftImages: [] })
+    patchChatSession(newThreadDraftId(tabId), { draft: '', draftImages: [] })
     // The thread takes this tab's place, unless sent with Shift: New thread stays for the next one.
     const stay = again
-    const slot = groupOfTab(layoutFor(WINDOW_TABS), START_TAB)
-    const index = slot?.tabOrder.indexOf(START_TAB) ?? -1
+    const slot = groupOfTab(layoutFor(THIS_WINDOW), tabId)
+    const index = slot?.tabOrder.indexOf(tabId) ?? -1
     try {
       let place: { id: string; hostId: HostId }
       if (workspace) place = workspace
@@ -170,12 +174,12 @@ export function QuickStart() {
       if (workspaceId) setStartWorkspace(null)
       if (stay) announceSent(sessionId)
       else {
-        if (slot && index !== -1) placeTab(WINDOW_TABS, sessionId, slot.id, index)
-        closeStartTab()
+        if (slot && index !== -1) placeTab(THIS_WINDOW, sessionId, slot.id, index)
+        removeStartTab(tabId)
       }
       return true
     } catch (error) {
-      patchChatSession(NEW_THREAD_DRAFT, (c) => ({
+      patchChatSession(newThreadDraftId(tabId), (c) => ({
         draft: c.draft.trim() ? `${text}\n\n${c.draft}` : text,
         draftImages: [...images, ...c.draftImages]
       }))
@@ -191,6 +195,7 @@ export function QuickStart() {
       <h1 className="text-center text-lg font-medium text-foreground">{t('What should we work on?')}</h1>
       <div className="flex flex-col gap-1.5 select-none">
         <NewThreadComposer
+          tabId={tabId}
           hostId={workspace?.hostId ?? project?.hostId ?? target}
           workspaceId={workspace?.id ?? projectFolder}
           projectId={shownProject?.id ?? null}

@@ -1,9 +1,10 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
-import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostedWorkspace } from '@/session-store'
+import { floatingWorkspaceId, useStore, type HostedProject, type HostedWorkspace } from '@/session-store'
 import { placeOfThread, projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
-import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
+import { openStartTab } from '@/app/start-tabs'
+import { toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
 import { ProjectBadge, ProjectMark } from '@/components/sidebar/project-mark'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { useSetting } from '@/stores/settings-store'
@@ -25,7 +26,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { foldedTurnPhase } from '@zomfy/protocol'
 import { cardsByActivity, chatSectionLabel, chatSections, chatTree, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
 import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
-import { projectKey } from '@/components/projects/ProjectPicker'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
@@ -320,8 +320,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                         data-project-new-chat
                         onClick={() => {
                           // The New thread screen, the project picked: the host is chosen there (docs/specs/projects-across-hosts.md).
-                          setStartProject(projectKey(project))
-                          openStartTab(null)
+                          openStartTab({ project: { hostId: project.hostId, projectId: project.id } })
                         }}
                       >
                         <Plus className="size-3.5" />

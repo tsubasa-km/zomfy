@@ -35,6 +35,7 @@ import { WorkflowsPage } from '@/components/workflows/WorkflowsPage'
 import { useWorkflowsPage } from '@/stores/workflows-store'
 import { installWorkspaceWindows } from '@/lib/workspace-window'
 import { watchWindowFocus } from '@/stores/pane-windows-store'
+import { moveOldStartTab } from '@/app/start-tabs'
 import { listenForWindowDrops } from '@/components/tab-layout/window-drop'
 import { WINDOW_TABS } from '@/stores/tab-layout-store'
 import { useTasks } from '@/stores/tasks-store'
@@ -116,6 +117,8 @@ export default function App() {
   useEffect(() => {
     // index.html shows a themed boot screen until the shell mounts.
     document.getElementById('boot')?.remove()
+    // Once: the one New thread tab older versions kept becomes a pane's (app/start-tabs).
+    moveOldStartTab()
     connectAllHosts()
     const stopPicks = listenForDashboardPicks()
     const stopKeys = installKeybindingDispatcher()
