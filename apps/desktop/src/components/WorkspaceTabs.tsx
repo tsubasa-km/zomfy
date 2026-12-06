@@ -97,7 +97,7 @@ export function WorkspaceTabs({
   // Panes that went away take their sidebars' state with them; until the hosts have listed their
   // tabs the layout may still change, so it waits for them.
   useEffect(() => {
-    if (sidebars && hostListed) syncPaneSidebars(layoutKeyOf(workspaceId), leafGroupIds(layout.root), layout.focusedGroupId)
+    if (sidebars && hostListed) syncPaneSidebars(layoutKeyOf(workspaceId), leafGroupIds(layout.root))
   }, [sidebars, hostListed, workspaceId, layout])
 
   const rootRef = useRef<HTMLDivElement>(null)

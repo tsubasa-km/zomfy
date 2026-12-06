@@ -18,3 +18,12 @@ export function writeStored(key: string, value: unknown): void {
     // Storage can be unavailable; see above.
   }
 }
+
+/** Removes a key: a stored value a one-time migration has moved under a new key. */
+export function removeStored(key: string): void {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // Storage can be unavailable; see above.
+  }
+}

@@ -76,36 +76,30 @@ export function setPaneSidebarWidth(key: string, width?: number): void {
 }
 
 /**
- * The entries of `scope`'s panes after its layout changed: those of panes that are gone are
- * dropped, and the old single sidebar of the layout (keyed by `scope` alone) moves to the focused
- * pane, unless that pane has one already. Unchanged, the same object comes back.
+ * The entries of `scope`'s panes after its layout changed: those of panes that are gone are dropped.
+ * Unchanged, the same object comes back.
  */
 export function prunePaneSidebars(
   state: Record<string, PaneSidebarState>,
   scope: string,
-  groupIds: readonly string[],
-  focusedGroupId: string
+  groupIds: readonly string[]
 ): Record<string, PaneSidebarState> {
   const prefix = scope + SEPARATOR
   const live = new Set(groupIds.map((id) => prefix + id))
-  const legacy = state[scope]
-  let changed = legacy !== undefined
+  let changed = false
   const next: Record<string, PaneSidebarState> = {}
   for (const [key, value] of Object.entries(state)) {
-    if (key === scope) continue
     if (key.startsWith(prefix) && !live.has(key)) {
       changed = true
       continue
     }
     next[key] = value
   }
-  const focused = paneSidebarKey(scope, focusedGroupId)
-  if (legacy && live.has(focused) && !next[focused]) next[focused] = legacy
   return changed ? next : state
 }
 
-export function syncPaneSidebars(scope: string, groupIds: readonly string[], focusedGroupId: string): void {
+export function syncPaneSidebars(scope: string, groupIds: readonly string[]): void {
   const state = store.get()
-  const next = prunePaneSidebars(state, scope, groupIds, focusedGroupId)
+  const next = prunePaneSidebars(state, scope, groupIds)
   if (next !== state) store.update(() => next)
 }

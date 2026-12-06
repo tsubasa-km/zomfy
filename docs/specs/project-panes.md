@@ -181,11 +181,14 @@ Once, when the new layout format is first read (`zomfy.tab-layout.v1` → v2):
   hiding (other sets) move into their projects' memory, so the screen looks as it did and nothing is
   lost; if two panes hid tabs of the same project, the focused pane's are remembered, then the others'
   in reading order (a v1 layout keeps no time across panes).
-- **A pop-out window's layout** (today keyed by its workspace id) becomes that window's layout, every
-  pane taking the workspace's project. **The floating panel's** becomes its one pane's.
-- **Right sidebars** (`zomfy.pane-sidebars.v1`) keep their state under the new pane keys.
+- **A pop-out window's layout** (keyed by its workspace id) is not carried over: the old pop-out windows
+  are gone (plan leaf W5) and their tabs show in the main window. **The floating panel's** becomes its one
+  pane's.
+- **Right sidebars** (`zomfy.pane-sidebars.v1`) keep the state already kept per pane; the older single
+  sidebar of a window is not carried over.
 - **Pins** (`newTabPins`) are unchanged.
-- The old key is left in place for one release, then removed.
+- The same migration removes the old key: no version reads it afterwards, and nothing keeps old
+  behaviour or old names alive for older versions (decided by the person 2026-12-06).
 
 # What it does not do
 

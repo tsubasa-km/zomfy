@@ -9,7 +9,6 @@ import type {
 import { WINDOW_ID, WINDOW_ROLE } from '@/lib/window-role'
 import {
   layoutFor,
-  seedWindowLayout,
   setTabMeta,
   showChat,
   WINDOW_TABS
@@ -105,13 +104,7 @@ export interface StoreState {
 const LAYOUT_KEY = 'zomfy.layout.v1'
 type SavedLayout = Pick<StoreState, 'activeSessionByWorkspace' | 'floating' | 'editorTabs' | 'rightSidebar' | 'rememberedHosts' | 'startTab'>
 
-/**
- * What layouts saved before held, read once to carry the tabs over: the workspace in front (gone with plan
- * leaf A4; the key stays until a release has passed).
- */
-type LegacyLayout = { activeWorkspaceId?: string | null }
-
-function readLayout(): Partial<SavedLayout> & LegacyLayout {
+function readLayout(): Partial<SavedLayout> {
   try {
     return JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? '{}')
   } catch {
@@ -148,13 +141,6 @@ let state: StoreState = {
   unread: {},
   dashboardOpen: false,
   startTab: saved.startTab ?? { open: false, workspaceId: null }
-}
-/** The workspaces the window showed when it last closed, whose chats keep their tabs across the update to window tabs. */
-const shownBefore = new Set([saved.activeWorkspaceId].filter(Boolean))
-
-/** Whether the window showed `workspaceId` when it last closed (see shownBefore). */
-export function wasShownBefore(workspaceId: string): boolean {
-  return shownBefore.has(workspaceId)
 }
 const listeners = new Set<() => void>()
 let batchDepth = 0
@@ -342,8 +328,6 @@ export function isFloating(workspaceId: string): boolean {
 export function inWindowTabs(workspaceId: string, s: StoreState = state): boolean {
   return WINDOW_ROLE === 'main' && workspaceId !== floatingWorkspaceId(s)
 }
-
-if (WINDOW_ROLE === 'main') seedWindowLayout(saved.activeWorkspaceId ?? null)
 
 /** The id of the "New thread" tab. */
 export const START_TAB = 'start'
