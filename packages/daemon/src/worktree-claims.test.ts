@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { WorktreeClaims } from "./worktree-claims.ts";
 import { guardedUse } from "./step-path-guard.ts";
 
 const project = { id: "p", path: "/repo" } as Project;
-const ws = (id: string, path: string, isPrimary = false): Workspace =>
-  ({ id, projectId: "p", path, isPrimary, branch: isPrimary ? "main" : `me/${id}`, name: id }) as Workspace;
+const ws = (id: string, path: string, isPrimary = false): Folder =>
+  ({ id, projectId: "p", path, isPrimary, branch: isPrimary ? "main" : `me/${id}`, name: id }) as Folder;
 const all = [ws("main", "/repo", true), ws("a", "/wt/a"), ws("b", "/wt/b")];
 
 function claimsWith(busy: Record<string, boolean> = {}) {

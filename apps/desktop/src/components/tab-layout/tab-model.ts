@@ -137,7 +137,7 @@ export function useTabs(workspaceId: string, where: 'strip' | 'drawer' = 'strip'
   const meta = useTabLayout((s) => s.meta)
   const startTabs = useStartTabs()
   // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
-  const floating = useStore((s) => s.hosts.local?.harness?.floatingWorkspaceId ?? null)
+  const floating = useStore((s) => s.hosts.local?.harness?.floatingFolderId ?? null)
   // A string, not a list: the store hands out fresh workspace objects on every read.
   const known = useStore((s) => allWorkspaces(s).map((w) => w.id).join(' '))
   const holds = useWindowHolds(workspaceId)

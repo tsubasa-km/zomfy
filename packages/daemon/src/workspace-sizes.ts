@@ -1,7 +1,7 @@
 import type { Dirent } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import type { SizeSplit, Workspace, WorkspaceSize } from '@zomfy/protocol'
+import type { SizeSplit, Folder, FolderSize } from '@zomfy/protocol'
 import { log } from './log.ts'
 
 // A worktree's size on disk (spec worktree-skills-and-storage B2), measured one folder at a time in
@@ -69,14 +69,14 @@ export async function measureTree(root: string): Promise<MeasuredTree> {
 }
 
 interface Persisted {
-  sizes: Record<string, WorkspaceSize & { path: string }>
+  sizes: Record<string, FolderSize & { path: string }>
 }
 
 /** Measured sizes, kept across restarts; one measurement runs at a time. */
 export class WorkspaceSizes {
-  private sizes = new Map<string, WorkspaceSize & { path: string }>()
+  private sizes = new Map<string, FolderSize & { path: string }>()
   private roots = new Map<string, Pick<MeasuredTree, 'dependencyRoots' | 'buildRoots'>>()
-  private queue: { workspace: Workspace; done: Array<() => void> }[] = []
+  private queue: { workspace: Folder; done: Array<() => void> }[] = []
   private running: Promise<void> | null = null
   private loaded: Promise<void> | null = null
 
@@ -96,7 +96,7 @@ export class WorkspaceSizes {
   }
 
   /** Sizes known for these workspaces; missing or stale ones are measured, and `wait` waits for them. */
-  async get(workspaces: Workspace[], options: { wait?: boolean } = {}): Promise<WorkspaceSize[]> {
+  async get(workspaces: Folder[], options: { wait?: boolean } = {}): Promise<FolderSize[]> {
     await this.load()
     const waits: Promise<void>[] = []
     for (const workspace of workspaces) {
@@ -114,13 +114,13 @@ export class WorkspaceSizes {
   }
 
   /** Measures now, ahead of the queue (after a Free space, say). */
-  async refresh(workspace: Workspace): Promise<WorkspaceSize> {
+  async refresh(workspace: Folder): Promise<FolderSize> {
     await this.load()
     return this.measure(workspace)
   }
 
   /** The folders Free space would delete, from a fresh walk. */
-  async freeableRoots(workspace: Workspace): Promise<Pick<MeasuredTree, 'dependencyRoots' | 'buildRoots'>> {
+  async freeableRoots(workspace: Folder): Promise<Pick<MeasuredTree, 'dependencyRoots' | 'buildRoots'>> {
     await this.measure(workspace)
     return this.roots.get(workspace.id) ?? { dependencyRoots: [], buildRoots: [] }
   }
@@ -131,7 +131,7 @@ export class WorkspaceSizes {
     void this.save()
   }
 
-  private enqueue(workspace: Workspace): Promise<void> {
+  private enqueue(workspace: Folder): Promise<void> {
     const queued = this.queue.find((q) => q.workspace.id === workspace.id)
     const promise = new Promise<void>((done) => {
       if (queued) queued.done.push(done)
@@ -148,10 +148,10 @@ export class WorkspaceSizes {
     }
   }
 
-  private async measure(workspace: Workspace): Promise<WorkspaceSize> {
+  private async measure(workspace: Folder): Promise<FolderSize> {
     // A thread's folder of repositories counts as a whole; links are not followed (docs/specs/multi-repo-projects.md).
     const tree = await measureTree(workspace.layout?.root ?? workspace.path)
-    const size = { workspaceId: workspace.id, path: workspace.path, total: tree.total, dependencies: tree.dependencies, build: tree.build, measuredAt: this.now() }
+    const size = { folderId: workspace.id, path: workspace.path, total: tree.total, dependencies: tree.dependencies, build: tree.build, measuredAt: this.now() }
     this.sizes.set(workspace.id, size)
     this.roots.set(workspace.id, { dependencyRoots: tree.dependencyRoots, buildRoots: tree.buildRoots })
     await this.save()

@@ -71,7 +71,7 @@ async function cloneZomfy(): Promise<string> {
   // The state broadcast may trail the reply; the primary workspace must be known to start a chat in it.
   const state = await harnessRequest(HARNESS_METHODS.stateGet, {}, LOCAL_HOST).catch(() => null)
   if (state) setHarnessState(LOCAL_HOST, state)
-  const workspaces = (state ?? getState().hosts[LOCAL_HOST]?.harness)?.workspaces ?? []
+  const workspaces = (state ?? getState().hosts[LOCAL_HOST]?.harness)?.folders ?? []
   const primary = workspaces.find((w) => w.projectId === project.id && w.isPrimary)
   if (!primary) throw new Error(t('The project has no folder to start a thread in.'))
   return primary.id

@@ -27,7 +27,7 @@ import {
   type WorkflowStepContext,
   type WorkflowStepUsage,
   type WorkflowToolPolicy,
-  type Workspace,
+  type Folder,
 } from "@zomfy/protocol";
 import type { StepOptions } from "./claude-turn.ts";
 import type { HandlerContext, StepToolUse } from "./handlers/handler-context.ts";
@@ -95,7 +95,7 @@ interface Spawner {
   run: WorkflowRun;
   node: WorkflowNode;
   live: LiveRun;
-  workspace: Workspace;
+  workspace: Folder;
   step: StepOptions;
   slots: Slots;
   helpers: string[];
@@ -330,8 +330,8 @@ export class WorkflowEngine {
     if (run.status !== "done") throw new Error("Only a finished run can be merged");
     if (run.mergedInto) return run;
     const state = await this.deps.workspaces.snapshot();
-    const from = state.workspaces.find((w) => w.id === run.workspaceId);
-    const into = state.workspaces.find((w) => w.projectId === run.projectId && w.isPrimary);
+    const from = state.folders.find((w) => w.id === run.workspaceId);
+    const into = state.folders.find((w) => w.projectId === run.projectId && w.isPrimary);
     if (!from?.branch || !into || from.id === into.id) throw new Error("This run worked in the main checkout; there is nothing to merge");
     if (!into.branch) throw new Error("The main checkout is not on a branch");
     const ahead = Number(await git(into.path, ["rev-list", "--count", `${into.branch}..${from.branch}`]));
@@ -644,7 +644,7 @@ export class WorkflowEngine {
     run: WorkflowRun,
     node: WorkflowNode,
     sessionIds: string[],
-    workspaces: Workspace[],
+    workspaces: Folder[],
     turn: (sessionId: string, index: number) => Promise<TurnResult>,
     count: number,
     join: "all" | "majority" | "any" | "first",
@@ -740,12 +740,12 @@ export class WorkflowEngine {
   }
 
   /** The chat a "continue" arrow carries into this step: one session, on the agent this step runs on. */
-  private async carried(run: WorkflowRun, node: WorkflowNode, count: number): Promise<{ sessionId: string; workspace: Workspace } | null> {
+  private async carried(run: WorkflowRun, node: WorkflowNode, count: number): Promise<{ sessionId: string; workspace: Folder } | null> {
     const id = run.handover?.sessionIds.length === 1 ? run.handover.sessionIds[0] : undefined;
     const session = id ? this.deps.sessions.get(id) : undefined;
     if (!session || count > 1 || node.config.runBy === "lead") return null;
     if (session.agent !== (stepAgent(node) ?? "claude")) return null;
-    const workspace = (await this.deps.workspaces.snapshot()).workspaces.find((w) => w.id === session.workspaceId);
+    const workspace = (await this.deps.workspaces.snapshot()).folders.find((w) => w.id === session.workspaceId);
     return workspace ? { sessionId: session.id, workspace } : null;
   }
 
@@ -880,21 +880,21 @@ export class WorkflowEngine {
   // ── Workspaces ─────────────────────────────────────────────────────────
 
   /** A git project's runs get a worktree of their own; a folder project's run in its folder. */
-  private async runWorkspace(projectId: string, workflow: Workflow, runId: string): Promise<Workspace> {
+  private async runWorkspace(projectId: string, workflow: Workflow, runId: string): Promise<Folder> {
     const state = await this.deps.workspaces.snapshot();
     const project = state.projects.find((p) => p.id === projectId);
     if (!project) throw new Error(`Unknown project ${projectId}`);
     const usesWorktree = workflow.nodes.some((n) => n.kind !== "start" && n.kind !== "end" && (n.config.workspace ?? "run-worktree") === "run-worktree");
-    if (project.kind !== "git" || !usesWorktree) return this.requireWorkspace(state.workspaces, await this.mainWorkspace(projectId));
+    if (project.kind !== "git" || !usesWorktree) return this.requireWorkspace(state.folders, await this.mainWorkspace(projectId));
     const name = sanitizeWorkspaceName(`${workflow.name}-${runId.slice(0, 6)}`);
     return this.deps.workspaces.createWorkspace({ projectId, name, comment: `Workflow run: ${workflow.name}`, runSetup: false });
   }
 
   /** One workspace per parallel session: the run's (or main), plus worktrees off its branch for the others. */
-  private async stepWorkspaces(run: WorkflowRun, node: WorkflowNode, count: number): Promise<Workspace[]> {
+  private async stepWorkspaces(run: WorkflowRun, node: WorkflowNode, count: number): Promise<Folder[]> {
     const state = await this.deps.workspaces.snapshot();
     const base = this.requireWorkspace(
-      state.workspaces,
+      state.folders,
       node.config.workspace === "main" ? await this.mainWorkspace(run.projectId) : run.workspaceId,
     );
     // Reviewers only read, so they share; parallel writers each get a worktree.
@@ -907,7 +907,7 @@ export class WorkflowEngine {
           projectId: run.projectId,
           name: sanitizeWorkspaceName(`${base.name}-${node.label}-${i + 2}-${run.steps.length}`),
           ...(base.branch ? { baseRef: base.branch } : {}),
-          parentWorkspaceId: base.id,
+          parentFolderId: base.id,
           runSetup: false,
         }),
       ),
@@ -917,12 +917,12 @@ export class WorkflowEngine {
 
   private async mainWorkspace(projectId: string): Promise<string> {
     const state = await this.deps.workspaces.snapshot();
-    const main = state.workspaces.find((w) => w.projectId === projectId && w.isPrimary);
+    const main = state.folders.find((w) => w.projectId === projectId && w.isPrimary);
     if (!main) throw new Error("The project has no main workspace");
     return main.id;
   }
 
-  private requireWorkspace(list: Workspace[], id: string): Workspace {
+  private requireWorkspace(list: Folder[], id: string): Folder {
     const found = list.find((w) => w.id === id);
     if (!found) throw new Error(`The run's workspace ${id} is gone`);
     return found;

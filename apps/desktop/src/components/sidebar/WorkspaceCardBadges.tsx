@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
-import type { WorkspaceSummary } from '@zomfy/protocol'
+import type { FolderSummary } from '@zomfy/protocol'
 import { setRightSidebar } from '@/app/right-sidebar'
 import type { ThreadRecord } from '@/features/threads'
 import { selectWorkspace } from '@/app/thread-navigation'
@@ -28,7 +28,7 @@ export const SESSION_DOT: Record<ThreadRecord['status'], AgentDotState> = {
   idle: 'idle'
 }
 
-export function DiffStatsBadge({ summary }: { summary: WorkspaceSummary | undefined }) {
+export function DiffStatsBadge({ summary }: { summary: FolderSummary | undefined }) {
   if (!summary || summary.changedFiles === 0) return null
   return (
     <Tooltip>
@@ -54,7 +54,7 @@ export function DiffStatsBadge({ summary }: { summary: WorkspaceSummary | undefi
   )
 }
 
-export function SyncBadge({ summary }: { summary: WorkspaceSummary | undefined }) {
+export function SyncBadge({ summary }: { summary: FolderSummary | undefined }) {
   if (!summary || (!summary.ahead && !summary.behind)) return null
   return (
     <Tooltip>

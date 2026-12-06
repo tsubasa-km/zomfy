@@ -18,30 +18,8 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
     },
     {
       "result": {
-        "floatingWorkspaceId": "floating",
-        "host": {
-          "id": "local",
-          "label": "Windows",
-          "platform": "win32",
-        },
-        "projectGroups": [],
-        "projects": [
-          {
-            "id": "<id:1>",
-            "kind": "folder",
-            "name": "zomfy",
-            "path": "<home>/user/zomfy/bots/zomfy",
-            "sortOrder": 0,
-          },
-          {
-            "id": "<id:2>",
-            "kind": "git",
-            "name": "project",
-            "path": "<home>/project",
-            "sortOrder": 1,
-          },
-        ],
-        "workspaces": [
+        "floatingFolderId": "floating",
+        "folders": [
           {
             "branch": null,
             "createdAt": 0,
@@ -77,6 +55,28 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
             "name": "side",
             "path": "<home>/workspaces/project/side",
             "projectId": "<id:2>",
+          },
+        ],
+        "host": {
+          "id": "local",
+          "label": "Windows",
+          "platform": "win32",
+        },
+        "projectGroups": [],
+        "projects": [
+          {
+            "id": "<id:1>",
+            "kind": "folder",
+            "name": "zomfy",
+            "path": "<home>/user/zomfy/bots/zomfy",
+            "sortOrder": 0,
+          },
+          {
+            "id": "<id:2>",
+            "kind": "git",
+            "name": "project",
+            "path": "<home>/project",
+            "sortOrder": 1,
           },
         ],
       },

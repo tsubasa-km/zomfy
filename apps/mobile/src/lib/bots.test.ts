@@ -94,7 +94,7 @@ describe('bots', () => {
 })
 
 const LAN = 'http://192.168.1.20:7802'
-const harness: HarnessState = { host: { id: 'local', label: 'Desk', platform: 'win32' }, projects: [], workspaces: [], floatingWorkspaceId: 'float', projectGroups: [] }
+const harness: HarnessState = { host: { id: 'local', label: 'Desk', platform: 'win32' }, projects: [], folders: [], floatingFolderId: 'float', projectGroups: [] }
 
 async function connected(scopes: DeviceScope[], bots: Bot[] | 'missing' = [bot('a')]) {
   const g = new FakeGateway('host-1', 'Desk')

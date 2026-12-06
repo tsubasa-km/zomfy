@@ -1,4 +1,4 @@
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { currentBranch, git, GitError } from "./git-cli.ts";
 import { gitPush } from "./git-remote-sync.ts";
 import type { HostingContext, HostingProvider } from "./hosting-provider.ts";
@@ -10,8 +10,8 @@ import { OWN, repoMain } from "./repo-layout.ts";
 // that would is left to the person, and every refusal says what to do instead.
 
 export interface FinishDeps {
-  requireWorkspace(workspaceId: string): { workspace: Workspace; project: Project };
-  primaryOf(projectId: string): Workspace | undefined;
+  requireWorkspace(workspaceId: string): { workspace: Folder; project: Project };
+  primaryOf(projectId: string): Folder | undefined;
   hosting(cwd: string): Promise<{ ctx: HostingContext; provider: HostingProvider }>;
 }
 
@@ -78,7 +78,7 @@ export async function finishWorktree(deps: FinishDeps, workspaceId: string | nul
  * into its main checkout's branch. All checks run before the first merge; a conflict after another
  * repository merged says which did, and calling again finishes the rest.
  */
-async function finishLayout(deps: FinishDeps, workspace: Workspace, project: Project, title?: string): Promise<FinishResult> {
+async function finishLayout(deps: FinishDeps, workspace: Folder, project: Project, title?: string): Promise<FinishResult> {
   const primary = deps.primaryOf(project.id);
   if (!primary) throw new Error("The project has no main checkout to move this chat to.");
   const repos = workspace.layout!.repos.filter((r) => r.mode === "worktree" && r.branch);

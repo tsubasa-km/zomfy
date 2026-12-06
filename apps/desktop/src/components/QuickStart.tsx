@@ -151,7 +151,7 @@ export function QuickStart({ tabId }: { tabId: string }) {
       if (workspace) place = workspace
       else if (project?.kind === 'git') {
         const created = await harnessRequest(
-          HARNESS_METHODS.workspaceCreate,
+          HARNESS_METHODS.folderCreate,
           { projectId: project.id, name: suggestWorkspaceName(), runSetup: true },
           project.hostId
         )
@@ -161,7 +161,7 @@ export function QuickStart({ tabId }: { tabId: string }) {
         if (!primary) throw new Error(t('The project has no folder to start a thread in.'))
         place = primary
       } else {
-        const scratch = await harnessRequest(HARNESS_METHODS.workspaceCreateScratch, {}, target)
+        const scratch = await harnessRequest(HARNESS_METHODS.folderCreateScratch, {}, target)
         place = { id: scratch.id, hostId: target }
       }
       const { agent, options, threadOptions } = choice

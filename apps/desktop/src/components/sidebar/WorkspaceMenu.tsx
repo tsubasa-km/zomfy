@@ -20,10 +20,10 @@ import {
 } from 'lucide-react'
 import {
   HARNESS_METHODS,
-  WORKSPACE_STATUSES,
-  type Workspace,
-  type WorkspacePatch,
-  type WorkspaceStatusId
+  FOLDER_STATUSES,
+  type Folder,
+  type FolderPatch,
+  type FolderStatusId
 } from '@zomfy/protocol'
 import { closeTerminal, harnessRequest, isSshHost } from '@/daemon-connection'
 import { getState, markSeen, useStore } from '@/session-store'
@@ -111,13 +111,13 @@ export function OpenInSubmenu({ hostId, path }: { hostId: HostId; path: string }
   )
 }
 
-export function updateWorkspace(workspaceId: string, patch: WorkspacePatch): Promise<unknown> {
-  return harnessRequest(HARNESS_METHODS.workspaceUpdate, { workspaceId, patch }).catch((e: unknown) =>
+export function updateWorkspace(workspaceId: string, patch: FolderPatch): Promise<unknown> {
+  return harnessRequest(HARNESS_METHODS.folderUpdate, { folderId: workspaceId, patch }).catch((e: unknown) =>
     window.alert(e instanceof Error ? e.message : String(e))
   )
 }
 
-const update = (workspaceId: string, patch: WorkspacePatch) => void updateWorkspace(workspaceId, patch)
+const update = (workspaceId: string, patch: FolderPatch) => void updateWorkspace(workspaceId, patch)
 
 /** Mark Read also clears the window's per-session unread marks. */
 export function markWorkspaceRead(workspaceId: string, read: boolean): void {
@@ -140,7 +140,7 @@ export function WorkspaceMenuItems({
   onDelete,
   onNewChild
 }: {
-  workspace: Workspace
+  workspace: Folder
   hostId: HostId
   unread: boolean
   onUpdate: () => void
@@ -173,11 +173,11 @@ export function WorkspaceMenuItems({
           {t('Status')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
-          {WORKSPACE_STATUSES.map((s) => (
+          {FOLDER_STATUSES.map((s) => (
             <DropdownMenuItem
               key={s.id}
               data-workspace-status={s.id}
-              onSelect={() => update(workspace.id, { status: s.id as WorkspaceStatusId })}
+              onSelect={() => update(workspace.id, { status: s.id as FolderStatusId })}
             >
               <WorkspaceStatusIcon status={s.id} />
               {t(s.label)}
@@ -198,10 +198,10 @@ export function WorkspaceMenuItems({
           {t('New Child Workspace…')}
         </DropdownMenuItem>
       )}
-      {workspace.parentWorkspaceId && (
+      {workspace.parentFolderId && (
         <DropdownMenuItem
           data-workspace-action="detach"
-          onSelect={() => update(workspace.id, { parentWorkspaceId: null })}
+          onSelect={() => update(workspace.id, { parentFolderId: null })}
         >
           <Unlink className="size-3.5" />
           {t('Detach from Parent')}

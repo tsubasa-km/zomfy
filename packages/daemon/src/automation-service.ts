@@ -105,9 +105,9 @@ export class AutomationService {
         : r
     )
     const state = await this.deps.workspaces.snapshot()
-    this.knownWorkspaces = new Set(state.workspaces.map((w) => w.id))
+    this.knownWorkspaces = new Set(state.folders.map((w) => w.id))
     for (const s of this.deps.sessions.list()) this.lastStatus.set(s.id, s.status)
-    this.deps.workspaces.onChange((next) => this.onWorkspaces(next.workspaces))
+    this.deps.workspaces.onChange((next) => this.onWorkspaces(next.folders))
     this.deps.sessions.onChange((list) => this.onSessions(list))
     this.tick()
     this.timer = setInterval(() => this.tick(), TICK_MS)

@@ -137,7 +137,7 @@ export function createHarnessAgent(
   const measuredCacheTtls = new Map<string, number>();
   /** What a project or thread chip names on this host (thread-mentions.ts). */
   const mentionLookup = async (sessionId: string): Promise<MentionLookup> => {
-    const { projects, workspaces: trees } = await workspaces.snapshot();
+    const { projects, folders: trees } = await workspaces.snapshot();
     const projectId = projectOfSession(sessionId)?.id ?? null;
     const treeName = (w: (typeof trees)[number]) => w.displayName ?? w.name;
     return {
@@ -1034,7 +1034,7 @@ ${MENTION_HINT}` }
       // Its terminals hold the folder open on Windows; they go first.
       terminals.closeWorkspace(plan.workspaceId);
       await runArchiveHook(project, workspace.path);
-      await workspaces.removeWorkspace({ workspaceId: plan.workspaceId, deleteBranch: true });
+      await workspaces.removeWorkspace({ folderId: plan.workspaceId, deleteBranch: true });
       await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: `Removed the worktree ${workspace.branch ?? workspace.name}` });
     } catch (error) {
       log(`finishing ${sessionId} failed: ${String(error)}`);

@@ -510,8 +510,8 @@
    "old": "WorkspaceInspection",
    "where": "all",
    "meaning": 1,
-   "new": "FolderInspection",
-   "note": "",
+   "new": "FolderChanges",
+   "note": "FolderInspection is taken (a folder inspected for adding); this one is a folder's uncommitted work",
    "count": 8,
    "areas": "daemon 4, protocol 2, desktop 2"
   },

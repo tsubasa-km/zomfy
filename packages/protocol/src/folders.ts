@@ -67,9 +67,9 @@ export interface ProjectRepo {
 }
 
 /** How a repository appears in a thread's worktree folder. */
-export type WorkspaceRepoMode = 'worktree' | 'checkout' | 'link' | 'folder'
+export type FolderRepoMode = 'worktree' | 'checkout' | 'link' | 'folder'
 
-export interface WorkspaceRepo {
+export interface FolderRepo {
   /** As in `ProjectRepo.path`; "." for the project's own folder. */
   path: string
   /** Its place inside the thread's folder. */
@@ -78,16 +78,16 @@ export interface WorkspaceRepo {
    * worktree: on a branch the thread changes; checkout: detached and read-only; link: the main
    * checkout, read-only; folder: a plain folder holding other repositories (a non-git one).
    */
-  mode: WorkspaceRepoMode
+  mode: FolderRepoMode
   branch: string | null
 }
 
 /** A thread's worktree in a project with repositories: one folder mirroring the layout. */
-export interface WorkspaceLayout {
+export interface FolderLayout {
   /** The thread's folder, standing for the deepest folder that holds every repository. */
   root: string
   /** Outermost first. */
-  repos: WorkspaceRepo[]
+  repos: FolderRepo[]
 }
 
 /** When the daemon deletes or frees worktrees by itself (spec worktree-skills-and-storage B5). */
@@ -123,7 +123,7 @@ export type ProjectPatch = {
   [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults']?: Project[K] | null
 }
 
-export interface Workspace {
+export interface Folder {
   id: string
   /** null for the floating workspace, which belongs to no project. */
   projectId: string | null
@@ -138,11 +138,11 @@ export interface Workspace {
   displayName?: string
   comment?: string
   pinned?: boolean
-  status?: WorkspaceStatusId
+  status?: FolderStatusId
   /** Marked unread by hand; finished agent turns are tracked by the client. */
   unread?: boolean
   /** The workspace this one was created from (Orca's lineage); shown nested under it. */
-  parentWorkspaceId?: string
+  parentFolderId?: string
   /** Manual order within its group; lower first. */
   sortOrder?: number
   /** A quick chat's own throwaway folder (projectId null); its chat can move into a project later. */
@@ -150,22 +150,22 @@ export interface Workspace {
   /** When Free space last deleted its dependencies and build output; cleared once its next turn put them back. */
   spaceFreedAt?: number
   /** In a project with repositories: the layout of this thread's folder; `path` is its start repository's place. */
-  layout?: WorkspaceLayout
+  layout?: FolderLayout
 }
 
 /** Orca's default workspace board statuses. */
-export const WORKSPACE_STATUSES = [
+export const FOLDER_STATUSES = [
   { id: 'todo', label: 'Todo' },
   { id: 'in-progress', label: 'In progress' },
   { id: 'in-review', label: 'In review' },
   { id: 'completed', label: 'Done' }
 ] as const
 
-export type WorkspaceStatusId = (typeof WORKSPACE_STATUSES)[number]['id']
+export type FolderStatusId = (typeof FOLDER_STATUSES)[number]['id']
 
 /** null (or '') clears a field; JSON drops undefined, so it cannot. */
-export type WorkspacePatch = {
-  [K in 'displayName' | 'comment' | 'pinned' | 'status' | 'unread' | 'parentWorkspaceId']?: Workspace[K] | null
+export type FolderPatch = {
+  [K in 'displayName' | 'comment' | 'pinned' | 'status' | 'unread' | 'parentFolderId']?: Folder[K] | null
 }
 
 /** The machine (or WSL distro, SSH host) a daemon runs on. */
@@ -179,12 +179,12 @@ export interface HostInfo {
 export interface HarnessState {
   host: HostInfo
   projects: Project[]
-  workspaces: Workspace[]
-  floatingWorkspaceId: string
+  folders: Folder[]
+  floatingFolderId: string
   projectGroups: ProjectGroup[]
 }
 
-export interface CreateWorkspaceParams {
+export interface CreateFolderParams {
   projectId: string
   name: string
   /** Ref the new branch starts from; defaults to the project's base ref. */
@@ -193,7 +193,7 @@ export interface CreateWorkspaceParams {
   branchName?: string
   /** Check out this existing local branch instead of creating one (Orca's "start from branch"). */
   existingBranch?: string
-  parentWorkspaceId?: string
+  parentFolderId?: string
   comment?: string
   /** Run the project's setup script in a terminal; defaults to true. */
   runSetup?: boolean
@@ -203,13 +203,13 @@ export interface CreateWorkspaceParams {
   repos?: string[]
 }
 
-export interface CreateWorkspaceResult extends Workspace {
+export interface CreateFolderResult extends Folder {
   /** Terminal running the setup script, when one started. */
   setupTerminalId?: string
 }
 
-export interface RemoveWorkspaceParams {
-  workspaceId: string
+export interface RemoveFolderParams {
+  folderId: string
   /** Also delete the workspace's branch when it is fully merged or the user forces it. */
   deleteBranch?: boolean
   force?: boolean
@@ -227,8 +227,8 @@ export interface BranchList {
 }
 
 /** Card badges: uncommitted line counts and position against upstream (or the base ref). */
-export interface WorkspaceSummary {
-  workspaceId: string
+export interface FolderSummary {
+  folderId: string
   additions: number
   deletions: number
   changedFiles: number
@@ -249,8 +249,8 @@ export interface SizeSplit {
 }
 
 /** A worktree's size, measured in the background (spec B2). */
-export interface WorkspaceSize {
-  workspaceId: string
+export interface FolderSize {
+  folderId: string
   total: SizeSplit
   /** `node_modules` folders. */
   dependencies: SizeSplit
@@ -261,7 +261,7 @@ export interface WorkspaceSize {
 
 /** One row of the cleanup dialog (spec B4). */
 export interface CleanupCandidate {
-  workspaceId: string
+  folderId: string
   merged: boolean
   modifiedFiles: number
   untrackedFiles: number
@@ -271,7 +271,7 @@ export interface CleanupCandidate {
   lastActivityAt: number
   /** Why it cannot be deleted now: a turn or a terminal is running in it. */
   busy: 'turn' | 'terminal' | null
-  size: WorkspaceSize | null
+  size: FolderSize | null
 }
 
 /** A folder under the project's worktree root that is no worktree and no workspace (spec B7). */
@@ -301,7 +301,7 @@ export interface CleanupRun {
 }
 
 /** What deleting a workspace would throw away (Orca's DeleteWorktreeDirtyChangeHint). */
-export interface WorkspaceInspection {
+export interface FolderChanges {
   modifiedFiles: number
   untrackedFiles: number
   /** Commits not on upstream or the base ref; null when unknown. */
@@ -359,13 +359,13 @@ export interface PublishRepoParams {
   visibility: 'private' | 'public'
 }
 
-export const WORKSPACE_METHODS = {
+export const FOLDER_METHODS = {
   stateGet: '_harness/state/get',
   projectAdd: '_harness/projects/add',
   projectRemove: '_harness/projects/remove',
-  workspaceCreate: '_harness/workspaces/create',
-  workspaceRemove: '_harness/workspaces/remove',
-  workspaceUpdate: '_harness/workspaces/update',
+  folderCreate: '_harness/folders/create',
+  folderRemove: '_harness/folders/remove',
+  folderUpdate: '_harness/folders/update',
   branchesList: '_harness/git/branches',
   floatingCwdSet: '_harness/floating/cwd/set',
   orcaProjects: '_harness/import/orca',
@@ -379,85 +379,85 @@ export const WORKSPACE_METHODS = {
   projectGroupCreate: '_harness/project-groups/create',
   projectGroupUpdate: '_harness/project-groups/update',
   projectGroupRemove: '_harness/project-groups/remove',
-  workspacesReorder: '_harness/workspaces/reorder',
-  workspaceSummaries: '_harness/workspaces/summaries',
-  workspaceInspect: '_harness/workspaces/inspect',
-  workspaceCreateScratch: '_harness/workspaces/createScratch',
-  workspaceSizes: '_harness/workspaces/sizes',
-  cleanupList: '_harness/workspaces/cleanupList',
-  workspaceFreeSpace: '_harness/workspaces/freeSpace',
-  leftoverRemove: '_harness/workspaces/leftoverRemove',
-  cleanupLastRun: '_harness/workspaces/cleanupLastRun',
+  foldersReorder: '_harness/folders/reorder',
+  folderSummaries: '_harness/folders/summaries',
+  folderInspect: '_harness/folders/inspect',
+  folderCreateScratch: '_harness/folders/createScratch',
+  folderSizes: '_harness/folders/sizes',
+  cleanupList: '_harness/folders/cleanupList',
+  folderFreeSpace: '_harness/folders/freeSpace',
+  leftoverRemove: '_harness/folders/leftoverRemove',
+  cleanupLastRun: '_harness/folders/cleanupLastRun',
   projectInspectFolder: '_harness/projects/inspectFolder',
   projectThreadCatalog: '_harness/projects/threadCatalog'
 } as const
 
-export interface WorkspaceRequests {
-  [WORKSPACE_METHODS.stateGet]: { params: Record<string, never>; result: HarnessState }
-  [WORKSPACE_METHODS.workspaceCreateScratch]: { params: Record<string, never>; result: Workspace }
+export interface FolderRequests {
+  [FOLDER_METHODS.stateGet]: { params: Record<string, never>; result: HarnessState }
+  [FOLDER_METHODS.folderCreateScratch]: { params: Record<string, never>; result: Folder }
   /**
    * `requireGit` (Orca's NonGitFolderDialog): a folder outside git fails with NOT_A_GIT_REPOSITORY
    * so the client can confirm first. Without it, such a folder is added as a folder project.
    */
   /** `displayName` is set on a project this adds, not on one already added. */
-  [WORKSPACE_METHODS.projectAdd]: {
+  [FOLDER_METHODS.projectAdd]: {
     params: { path: string; requireGit?: boolean; hostingAccount?: HostingAccountRef; displayName?: string; repos?: string[] }
     result: Project
   }
-  [WORKSPACE_METHODS.projectRemove]: { params: { projectId: string }; result: Record<string, never> }
-  [WORKSPACE_METHODS.workspaceCreate]: { params: CreateWorkspaceParams; result: CreateWorkspaceResult }
-  [WORKSPACE_METHODS.workspaceRemove]: { params: RemoveWorkspaceParams; result: Record<string, never> }
-  [WORKSPACE_METHODS.workspaceUpdate]: { params: { workspaceId: string; patch: WorkspacePatch }; result: Workspace }
-  [WORKSPACE_METHODS.branchesList]: { params: { projectId: string }; result: BranchList }
-  [WORKSPACE_METHODS.floatingCwdSet]: { params: { path: string }; result: Workspace }
-  [WORKSPACE_METHODS.orcaProjects]: { params: Record<string, never>; result: OrcaProject[] }
-  [WORKSPACE_METHODS.projectUpdate]: { params: { projectId: string; patch: ProjectPatch }; result: Project }
+  [FOLDER_METHODS.projectRemove]: { params: { projectId: string }; result: Record<string, never> }
+  [FOLDER_METHODS.folderCreate]: { params: CreateFolderParams; result: CreateFolderResult }
+  [FOLDER_METHODS.folderRemove]: { params: RemoveFolderParams; result: Record<string, never> }
+  [FOLDER_METHODS.folderUpdate]: { params: { folderId: string; patch: FolderPatch }; result: Folder }
+  [FOLDER_METHODS.branchesList]: { params: { projectId: string }; result: BranchList }
+  [FOLDER_METHODS.floatingCwdSet]: { params: { path: string }; result: Folder }
+  [FOLDER_METHODS.orcaProjects]: { params: Record<string, never>; result: OrcaProject[] }
+  [FOLDER_METHODS.projectUpdate]: { params: { projectId: string; patch: ProjectPatch }; result: Project }
   /**
    * Points the project at another folder on its host (it was moved or renamed on disk); nothing is
    * moved on disk. Chats in its main checkout follow; `waiting` of them move once their turn ends.
    */
-  [WORKSPACE_METHODS.projectRelocate]: { params: { projectId: string; path: string }; result: { project: Project; waiting: number } }
-  [WORKSPACE_METHODS.projectsReorder]: { params: { projectIds: string[] }; result: Record<string, never> }
-  [WORKSPACE_METHODS.projectHooks]: { params: { projectId: string }; result: ProjectHookInfo }
+  [FOLDER_METHODS.projectRelocate]: { params: { projectId: string; path: string }; result: { project: Project; waiting: number } }
+  [FOLDER_METHODS.projectsReorder]: { params: { projectIds: string[] }; result: Record<string, never> }
+  [FOLDER_METHODS.projectHooks]: { params: { projectId: string }; result: ProjectHookInfo }
   /** Without `parentPath`, the host's ProjectCreationDefaults apply. */
-  [WORKSPACE_METHODS.projectClone]: {
+  [FOLDER_METHODS.projectClone]: {
     /** `name` is the folder the clone makes; `displayName` the project's. */
     params: { url: string; parentPath?: string; name?: string; hostingAccount?: HostingAccountRef; displayName?: string }
     result: Project
   }
   /** With `publish`, the new repository is also created on GitHub; a failed publish keeps the local project and sets `publishError`. */
-  [WORKSPACE_METHODS.projectCreateRepo]: {
+  [FOLDER_METHODS.projectCreateRepo]: {
     params: { parentPath?: string; name: string; publish?: PublishRepoParams; displayName?: string }
     result: Project & { publishError?: string }
   }
-  [WORKSPACE_METHODS.projectCreationDefaults]: { params: Record<string, never>; result: ProjectCreationDefaults }
-  [WORKSPACE_METHODS.projectGroupCreate]: {
+  [FOLDER_METHODS.projectCreationDefaults]: { params: Record<string, never>; result: ProjectCreationDefaults }
+  [FOLDER_METHODS.projectGroupCreate]: {
     params: { name: string; projectIds?: string[] }
     result: ProjectGroup
   }
-  [WORKSPACE_METHODS.projectGroupUpdate]: {
+  [FOLDER_METHODS.projectGroupUpdate]: {
     params: { groupId: string; patch: Partial<Pick<ProjectGroup, 'name' | 'collapsed'>> }
     result: ProjectGroup
   }
-  [WORKSPACE_METHODS.projectGroupRemove]: { params: { groupId: string }; result: Record<string, never> }
+  [FOLDER_METHODS.projectGroupRemove]: { params: { groupId: string }; result: Record<string, never> }
   /** Sets `sortOrder` by position; ids not listed keep theirs. */
-  [WORKSPACE_METHODS.workspacesReorder]: { params: { workspaceIds: string[] }; result: Record<string, never> }
-  [WORKSPACE_METHODS.workspaceSummaries]: { params: Record<string, never>; result: WorkspaceSummary[] }
-  [WORKSPACE_METHODS.workspaceInspect]: { params: { workspaceId: string }; result: WorkspaceInspection }
+  [FOLDER_METHODS.foldersReorder]: { params: { folderIds: string[] }; result: Record<string, never> }
+  [FOLDER_METHODS.folderSummaries]: { params: Record<string, never>; result: FolderSummary[] }
+  [FOLDER_METHODS.folderInspect]: { params: { folderId: string }; result: FolderChanges }
   /**
    * Sizes measured so far (all workspaces when `workspaceIds` is absent); missing or day-old ones are
    * queued for measuring, and `wait` resolves once those are in.
    */
-  [WORKSPACE_METHODS.workspaceSizes]: { params: { workspaceIds?: string[]; wait?: boolean }; result: WorkspaceSize[] }
+  [FOLDER_METHODS.folderSizes]: { params: { folderIds?: string[]; wait?: boolean }; result: FolderSize[] }
   /** Every non-primary worktree of the project with its state, and leftover folders. */
-  [WORKSPACE_METHODS.cleanupList]: { params: { projectId: string }; result: CleanupList }
+  [FOLDER_METHODS.cleanupList]: { params: { projectId: string }; result: CleanupList }
   /** Deletes the worktree's dependencies and build output, keeping its files and git state. */
-  [WORKSPACE_METHODS.workspaceFreeSpace]: { params: { workspaceId: string }; result: { freedBytes: number } }
+  [FOLDER_METHODS.folderFreeSpace]: { params: { folderId: string }; result: { freedBytes: number } }
   /** Deletes a folder `cleanupList` offered as a leftover. */
-  [WORKSPACE_METHODS.leftoverRemove]: { params: { projectId: string; path: string }; result: Record<string, never> }
-  [WORKSPACE_METHODS.cleanupLastRun]: { params: Record<string, never>; result: CleanupRun | null }
-  [WORKSPACE_METHODS.projectInspectFolder]: { params: { path: string }; result: FolderInspection }
-  [WORKSPACE_METHODS.projectThreadCatalog]: {
+  [FOLDER_METHODS.leftoverRemove]: { params: { projectId: string; path: string }; result: Record<string, never> }
+  [FOLDER_METHODS.cleanupLastRun]: { params: Record<string, never>; result: CleanupRun | null }
+  [FOLDER_METHODS.projectInspectFolder]: { params: { path: string }; result: FolderInspection }
+  [FOLDER_METHODS.projectThreadCatalog]: {
     params: { projectId: string; agent: ProjectThreadAgent; model: string | null }
     result: ProjectThreadCatalog
   }

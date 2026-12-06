@@ -53,7 +53,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [foundRepos, setFoundRepos] = useState<string[]>([])
   /** undefined while asking the daemon; null without a GitHub or GitLab remote. */
   const [remote, setRemote] = useState<HostingRemoteInfo | null | undefined>(undefined)
-  const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.workspaces.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
+  const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.folders.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
   const [error, setError] = useState<string | null>(null)
 
   // What the project has saved, as the form holds it: Save is offered only when the form differs.

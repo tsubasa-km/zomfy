@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { appendFile, lstat, mkdir, readFile, readlink, realpath, rename, rm, symlink, unlink, writeFile, cp } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
-import type { BundledSkill, BundledSkillCopyState, Project, Workspace } from '@zomfy/protocol'
+import type { BundledSkill, BundledSkillCopyState, Project, Folder } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
 import zomfyWorktrees from '../resources/skills/zomfy-worktrees/SKILL.md' with { type: 'text' }
@@ -104,7 +104,7 @@ export class BundledSkills {
   }
 
   /** Brings every workspace of the project in line with its settings: links where on, none where off. */
-  async syncProject(project: Project, workspaces: Workspace[]): Promise<void> {
+  async syncProject(project: Project, workspaces: Folder[]): Promise<void> {
     for (const skill of this.skills) {
       const on = project.bundledSkills?.[skill.name] ?? []
       if (on.length > 0) await this.ensureCopy(skill.name)
@@ -119,7 +119,7 @@ export class BundledSkills {
     }
   }
 
-  async describe(project: Project, workspaces: Workspace[]): Promise<BundledSkill[]> {
+  async describe(project: Project, workspaces: Folder[]): Promise<BundledSkill[]> {
     const out: BundledSkill[] = []
     for (const skill of this.skills) {
       const on = project.bundledSkills?.[skill.name] ?? []

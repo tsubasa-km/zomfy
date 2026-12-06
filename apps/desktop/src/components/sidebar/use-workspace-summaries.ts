@@ -16,7 +16,7 @@ export function useWorkspaceSummaries(): void {
   const key = useStore((s) =>
     Object.values(s.hosts)
       .filter((h) => h.connection.kind === 'connected')
-      .map((h) => `${h.id}:${h.harness?.workspaces.map((w) => w.id).join(',')}`)
+      .map((h) => `${h.id}:${h.harness?.folders.map((w) => w.id).join(',')}`)
       .join('|')
   )
   // A finished turn usually changed files.
@@ -28,9 +28,9 @@ export function useWorkspaceSummaries(): void {
       if (document.visibilityState === 'hidden') return
       for (const host of Object.values(getState().hosts)) {
         if (host.connection.kind !== 'connected') continue
-        const ids = host.harness?.workspaces.map((w) => w.id) ?? []
+        const ids = host.harness?.folders.map((w) => w.id) ?? []
         try {
-          const list = await harnessRequest(HARNESS_METHODS.workspaceSummaries, {}, host.id)
+          const list = await harnessRequest(HARNESS_METHODS.folderSummaries, {}, host.id)
           if (!cancelled) setSummaries(ids, list)
         } catch {
           // A host going away: the badges just stay empty.
@@ -52,7 +52,7 @@ export function useWorkspaceSummaries(): void {
       for (const host of Object.values(getState().hosts)) {
         if (host.connection.kind !== 'connected') continue
         // A host that could not be asked: the cards just show none.
-        await harnessRequest(HARNESS_METHODS.workspaceSizes, {}, host.id).then(setSizes, () => undefined)
+        await harnessRequest(HARNESS_METHODS.folderSizes, {}, host.id).then(setSizes, () => undefined)
       }
     }
     const first = setTimeout(() => void refresh(), 5_000)

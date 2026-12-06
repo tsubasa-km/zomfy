@@ -107,10 +107,10 @@ export class WorkflowExperiments {
         const run = runs.find((r) => r.id === slot.runId);
         if (!run) continue;
         // The run's worktree, and those made off it for parallel sessions.
-        const made = state.workspaces.filter((w) => !w.isPrimary && (w.id === run.workspaceId || w.parentWorkspaceId === run.workspaceId));
+        const made = state.folders.filter((w) => !w.isPrimary && (w.id === run.workspaceId || w.parentFolderId === run.workspaceId));
         for (const workspace of made) {
           await this.deps.workspaces
-            .removeWorkspace({ workspaceId: workspace.id, deleteBranch: true, force: true })
+            .removeWorkspace({ folderId: workspace.id, deleteBranch: true, force: true })
             .catch((error: unknown) => log(`removing ${workspace.path} failed: ${String(error)}`));
         }
       }

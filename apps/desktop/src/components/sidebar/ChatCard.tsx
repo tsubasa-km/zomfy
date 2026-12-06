@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Archive, ArchiveRestore, FolderGit2, GitBranch, MessageSquare, MessagesSquare, Monitor, Pin, PinOff, SquareTerminal } from 'lucide-react'
-import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type WorkspaceSummary } from '@zomfy/protocol'
+import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type FolderSummary } from '@zomfy/protocol'
 import type { ThreadRecord } from '@/features/threads'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
@@ -39,7 +39,7 @@ export interface ChatCardInfo {
   hostMark?: { id: string; name: string; platform?: string }
   pinned: boolean
   unread: boolean
-  summary?: WorkspaceSummary
+  summary?: FolderSummary
   /** Terminals running in the chat's workspace. */
   terminals: number
 }
@@ -51,7 +51,7 @@ function modelOf(session: ThreadRecord): string | null {
   return session.options.model ?? null
 }
 
-function DiffStats({ summary }: { summary: WorkspaceSummary | undefined }) {
+function DiffStats({ summary }: { summary: FolderSummary | undefined }) {
   if (!summary || summary.additions + summary.deletions === 0) return null
   return (
     <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] leading-none tabular-nums" data-chat-diff>

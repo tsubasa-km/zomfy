@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, set
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
 import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import type { SessionRecord } from "./session-registry.ts";
@@ -20,7 +20,7 @@ setDefaultTimeout(60_000);
 let root: string;
 let repo: string;
 let chatPath: string;
-let workspaces: Map<string, Workspace>;
+let workspaces: Map<string, Folder>;
 let records: Map<string, SessionRecord>;
 let pending: Map<string, AbortController>;
 let notices: string[];
@@ -79,13 +79,13 @@ function deps(extra: Partial<SplitCoordinatorDeps> = {}): SplitCoordinatorDeps {
       createWorkspace: async (p) => {
         const path = join(root, p.name);
         await git(repo, ["worktree", "add", "-b", `me/${p.name}`, path, p.baseRef!]);
-        const workspace: Workspace = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
+        const workspace: Folder = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
         workspaces.set(workspace.id, workspace);
         return workspace;
       },
       removeWorkspace: async (p) => {
-        await git(repo, ["worktree", "remove", workspaces.get(p.workspaceId)!.path]);
-        workspaces.delete(p.workspaceId);
+        await git(repo, ["worktree", "remove", workspaces.get(p.folderId)!.path]);
+        workspaces.delete(p.folderId);
       },
     },
     pendingTurns: pending,

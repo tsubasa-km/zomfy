@@ -2,7 +2,7 @@
 // set where the folder is set, and given once to records saved before it existed.
 // docs/refactor/plan/thread-place.md, steps E1 (D3, D5).
 
-import type { Project, SessionInfo, Workspace } from '@zomfy/protocol'
+import type { Project, SessionInfo, Folder } from '@zomfy/protocol'
 
 /** What the session registry needs of the folders: which host project a folder belongs to. */
 export interface FolderProjects {
@@ -14,7 +14,7 @@ export interface FolderProjects {
  * The host's folders as FolderProjects: a folder's project as the host stores it. The floating folder and
  * scratch folders have none, nor does a folder whose project is gone.
  */
-export function folderProjects(folders: { projectWorkspaces(): { workspace: Workspace; project: Project }[] }): FolderProjects {
+export function folderProjects(folders: { projectWorkspaces(): { workspace: Folder; project: Project }[] }): FolderProjects {
   return { projectIdOf: (workspaceId) => folders.projectWorkspaces().find((f) => f.workspace.id === workspaceId)?.project.id ?? null }
 }
 

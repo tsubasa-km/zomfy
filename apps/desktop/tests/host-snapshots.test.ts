@@ -8,7 +8,7 @@ Object.assign(globalThis, {
 })
 mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'main', WINDOW_ID: null }))
 
-const harness = { host: { id: 'local', label: 'This computer' }, projects: [], workspaces: [] } as unknown as HarnessState
+const harness = { host: { id: 'local', label: 'This computer' }, projects: [], folders: [] } as unknown as HarnessState
 const chat = { id: 'c1', title: 'Fix the build', status: 'idle', createdAt: 1, turnStartedAt: null, workspaceId: 'w1' } as unknown as SessionInfo
 
 describe('host snapshots', () => {
@@ -18,7 +18,7 @@ describe('host snapshots', () => {
     snapshots.saveSessionsSnapshot('local', [chat])
     expect(snapshots.hostSnapshot('local')).toEqual(harness)
     expect(snapshots.sessionsSnapshot('local')).toEqual([chat])
-    expect(JSON.parse(storage.get('zomfy.host-snapshots.v1')!)).toEqual({ local: harness })
+    expect(JSON.parse(storage.get('zomfy.host-snapshots.v2')!)).toEqual({ local: harness })
     // Chats are written a second later, once for a burst of changes.
     expect(storage.has('zomfy.session-snapshots.v2')).toBe(false)
     await Bun.sleep(1100)

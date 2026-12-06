@@ -51,7 +51,7 @@ export function AgentThreadsPanel({
   const workspaces = useMemo(() => allWorkspaces({ hosts }), [hosts])
   const projects = useMemo(() => allProjects(hosts), [hosts])
   const here =
-    workspaces.find((w) => w.id === startWorkspaceId && w.hostId === hostId && w.id !== hosts[hostId]?.harness?.floatingWorkspaceId) ?? null
+    workspaces.find((w) => w.id === startWorkspaceId && w.hostId === hostId && w.id !== hosts[hostId]?.harness?.floatingFolderId) ?? null
   const [wanted, setWanted] = useState<Scope>('workspace')
   const scope: Scope = here ? wanted : 'all'
   const [folderListing, setFolderListing] = useState<Listing>({ status: 'loading' })

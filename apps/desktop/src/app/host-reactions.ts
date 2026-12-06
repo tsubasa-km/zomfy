@@ -20,7 +20,7 @@ export function forgetHost(id: HostId): void {
 export function setHarnessState(hostId: HostId, harness: HarnessState): void {
   batchUpdates(() => {
     updateHarnessState(hostId, harness)
-    const known = new Set(Object.values(getState().hosts).flatMap((h) => h.harness?.workspaces.map((w) => w.id) ?? []))
+    const known = new Set(Object.values(getState().hosts).flatMap((h) => h.harness?.folders.map((w) => w.id) ?? []))
     // Tabs of a deleted workspace go with it; their daemon sessions are left idle.
     const gone = (s: ThreadRecord) => placeOfThread(s).hostId === hostId && !known.has(placeOfThread(s).folderId)
     removeThreads(new Set(getThreads().flatMap((s) => (gone(s) ? [s.id] : []))))

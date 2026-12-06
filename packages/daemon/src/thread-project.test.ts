@@ -33,7 +33,7 @@ test('a folder’s project as the host stores it: none for the floating folder, 
     })
     await writeFile(path, JSON.stringify({
       projects: [{ id: 'project-a', name: 'a', path: join(dir, 'main'), kind: 'git', createdAt: 0 }],
-      workspaces: [workspace('main', 'project-a', { isPrimary: true }), workspace('scratch', null, { scratch: true }), workspace('orphan', 'project-gone')]
+      folders: [workspace('main', 'project-a', { isPrimary: true }), workspace('scratch', null, { scratch: true }), workspace('orphan', 'project-gone')]
     }))
     const manager = new WorkspaceManager(path)
     await manager.load()

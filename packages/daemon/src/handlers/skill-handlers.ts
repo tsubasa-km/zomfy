@@ -15,7 +15,7 @@ export function registerSkillHandlers({ handle, workspaces }: HandlerContext): v
     const state = await workspaces.snapshot();
     const project = state.projects.find((p) => p.id === projectId);
     if (!project) throw new Error(`Unknown project ${projectId}`);
-    return { project, workspaces: state.workspaces.filter((w) => w.projectId === projectId) };
+    return { project, workspaces: state.folders.filter((w) => w.projectId === projectId) };
   };
   const describe = async (projectId: string) => {
     const { project, workspaces: list } = await projectOf(projectId);

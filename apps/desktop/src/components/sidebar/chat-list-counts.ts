@@ -17,7 +17,7 @@ export function useChatListCounts(): { total: number; matched: number } {
     if (!needle) return `${listed.length} ${listed.length}`
     const where = new Map<string, string>()
     for (const host of Object.values(s.hosts)) {
-      for (const w of host.harness?.workspaces ?? []) {
+      for (const w of host.harness?.folders ?? []) {
         const project = host.harness?.projects.find((p) => p.id === w.projectId)
         where.set(w.id, `${project ? projectLabel(project) : ''} ${w.branch ?? ''} ${workspaceLabel(w)}`.toLowerCase())
       }

@@ -1,13 +1,13 @@
 import { useSyncExternalStore } from 'react'
 import { nextSelection, type Gesture } from './list-selection'
-import type { WorkspaceSize, WorkspaceStatusId, WorkspaceSummary } from '@zomfy/protocol'
+import type { FolderSize, FolderStatusId, FolderSummary } from '@zomfy/protocol'
 import type { HostId } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // Sidebar-only view state (Orca's workspace filters, card layout, selection, board). The daemon owns
 // workspaces; this keeps how one window looks at them.
 
-export type StatusFilterId = WorkspaceStatusId | 'none'
+export type StatusFilterId = FolderStatusId | 'none'
 
 export interface SidebarFilters {
   /** Free text over name, branch, notes and project (Orca's board search). */
@@ -68,9 +68,9 @@ interface SidebarState {
   selection: string[]
   selectionAnchor: string | null
   boardOpen: boolean
-  summaries: Record<string, WorkspaceSummary>
+  summaries: Record<string, FolderSummary>
   /** Worktree sizes on disk, from the daemons' background measuring. */
-  sizes: Record<string, WorkspaceSize>
+  sizes: Record<string, FolderSize>
   dropTarget: DropTarget | null
 }
 
@@ -201,16 +201,16 @@ export function setBoardOpen(boardOpen: boolean): void {
   set({ boardOpen })
 }
 
-export function setSummaries(hostWorkspaceIds: string[], list: WorkspaceSummary[]): void {
+export function setSummaries(hostWorkspaceIds: string[], list: FolderSummary[]): void {
   const summaries = { ...state.summaries }
   for (const id of hostWorkspaceIds) delete summaries[id]
-  for (const s of list) summaries[s.workspaceId] = s
+  for (const s of list) summaries[s.folderId] = s
   set({ summaries })
 }
 
-export function setSizes(list: WorkspaceSize[]): void {
+export function setSizes(list: FolderSize[]): void {
   const sizes = { ...state.sizes }
-  for (const s of list) sizes[s.workspaceId] = s
+  for (const s of list) sizes[s.folderId] = s
   set({ sizes })
 }
 

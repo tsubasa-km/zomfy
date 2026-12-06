@@ -87,7 +87,7 @@ describe("per project and agent", () => {
 
   const all = async (projectId: string) => {
     const state = await manager.snapshot();
-    return { project: state.projects.find((p) => p.id === projectId)!, workspaces: state.workspaces.filter((w) => w.projectId === projectId) };
+    return { project: state.projects.find((p) => p.id === projectId)!, workspaces: state.folders.filter((w) => w.projectId === projectId) };
   };
 
   test("turning it on links every workspace, git stays clean, and off removes only the link", async () => {
@@ -119,7 +119,7 @@ describe("per project and agent", () => {
     expect(existsSync(join(root, "home", "skills", "demo", "SKILL.md"))).toBe(true);
 
     // Deleting a worktree with a link keeps the shared copy.
-    await manager.removeWorkspace({ workspaceId: later.id, deleteBranch: true });
+    await manager.removeWorkspace({ folderId: later.id, deleteBranch: true });
     expect(existsSync(later.path)).toBe(false);
     expect(await readFile(join(root, "home", "skills", "demo", "SKILL.md"), "utf8")).toBe(v2);
   });

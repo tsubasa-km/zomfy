@@ -5,15 +5,15 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { patchProjectAgentSettings } from './project-agent-settings.ts'
 import type {
   BranchList,
-  CreateWorkspaceParams,
+  CreateFolderParams,
   HarnessState,
   HostInfo,
   Project,
   ProjectGroup,
   ProjectPatch,
-  RemoveWorkspaceParams,
-  Workspace,
-  WorkspacePatch
+  RemoveFolderParams,
+  Folder,
+  FolderPatch
 } from '@zomfy/protocol'
 import { NOT_A_GIT_REPOSITORY } from '@zomfy/protocol'
 import { branchExists, currentBranch, git, isGitRepository, localBranches } from './git-cli.ts'
@@ -41,15 +41,15 @@ export function worktreeBaseOf(project: Project): string {
 
 interface PersistedState {
   projects: Project[]
-  workspaces: Workspace[]
+  folders: Folder[]
   projectGroups: ProjectGroup[]
   floatingCwd: string
 }
 
 export class WorkspaceManager {
-  private state: PersistedState = { projects: [], workspaces: [], projectGroups: [], floatingCwd: '' }
+  private state: PersistedState = { projects: [], folders: [], projectGroups: [], floatingCwd: '' }
   private readonly listeners = new Set<(state: HarnessState) => void>()
-  private readonly worktreeListeners = new Set<(workspace: Workspace, project: Project) => Promise<void>>()
+  private readonly worktreeListeners = new Set<(workspace: Folder, project: Project) => Promise<void>>()
 
   /** `statePath` is for tests, which must never write the person's own state. */
   constructor(private readonly statePath = STATE_PATH) {}
@@ -63,7 +63,7 @@ export class WorkspaceManager {
   }
 
   /** Hears each git worktree createWorkspace makes, before it returns (bundled skills link into it). */
-  onWorktreeCreated(listener: (workspace: Workspace, project: Project) => Promise<void>): () => void {
+  onWorktreeCreated(listener: (workspace: Folder, project: Project) => Promise<void>): () => void {
     this.worktreeListeners.add(listener)
     return () => this.worktreeListeners.delete(listener)
   }
@@ -89,22 +89,22 @@ export class WorkspaceManager {
     return {
       host: hostInfo(),
       projects: this.state.projects,
-      workspaces: [await this.floatingWorkspace(), ...this.state.workspaces],
-      floatingWorkspaceId: FLOATING_WORKSPACE_ID,
+      folders: [await this.floatingWorkspace(), ...this.state.folders],
+      floatingFolderId: FLOATING_WORKSPACE_ID,
       projectGroups: this.state.projectGroups
     }
   }
 
   /** Workspaces with a project, for the git summaries. */
-  projectWorkspaces(): { workspace: Workspace; project: Project }[] {
-    return this.state.workspaces.flatMap((workspace) => {
+  projectWorkspaces(): { workspace: Folder; project: Project }[] {
+    return this.state.folders.flatMap((workspace) => {
       const project = this.state.projects.find((p) => p.id === workspace.projectId)
       return project ? [{ workspace, project }] : []
     })
   }
 
-  requireWorkspace(workspaceId: string): { workspace: Workspace; project: Project } {
-    const workspace = this.state.workspaces.find((w) => w.id === workspaceId)
+  requireWorkspace(workspaceId: string): { workspace: Folder; project: Project } {
+    const workspace = this.state.folders.find((w) => w.id === workspaceId)
     if (!workspace) throw new Error(`Unknown workspace ${workspaceId}`)
     return { workspace, project: this.requireProject(workspace.projectId!) }
   }
@@ -120,23 +120,23 @@ export class WorkspaceManager {
    */
   async mergeTargetOf(project: Project): Promise<string> {
     if (project.mergeTarget) return project.mergeTarget
-    const primary = this.state.workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+    const primary = this.state.folders.find((w) => w.projectId === project.id && w.isPrimary)
     const branch = primary && existsSync(primary.path) ? await currentBranch(primary.path) : null
     return branch || (await this.baseRefOf(project))
   }
 
   /** The workspace whose folder is `path`, as stored. */
-  workspaceAt(path: string): Workspace | undefined {
-    return this.state.workspaces.find((w) => samePath(w.path, path))
+  workspaceAt(path: string): Folder | undefined {
+    return this.state.folders.find((w) => samePath(w.path, path))
   }
 
   isScratch(workspaceId: string | null): boolean {
-    return this.state.workspaces.some((w) => w.id === workspaceId && w.scratch)
+    return this.state.folders.some((w) => w.id === workspaceId && w.scratch)
   }
 
   workspacePath(workspaceId: string): string | null {
     if (workspaceId === FLOATING_WORKSPACE_ID) return this.state.floatingCwd || homedir()
-    return this.state.workspaces.find((w) => w.id === workspaceId)?.path ?? null
+    return this.state.folders.find((w) => w.id === workspaceId)?.path ?? null
   }
 
   /** `displayName` names a project this adds; one already added keeps its own. */
@@ -169,7 +169,7 @@ export class WorkspaceManager {
     }
     this.state.projects.push(project)
     // The project's own checkout is always a workspace, like Orca's main worktree.
-    this.state.workspaces.push({
+    this.state.folders.push({
       id: crypto.randomUUID(),
       projectId: project.id,
       name: project.name,
@@ -182,7 +182,7 @@ export class WorkspaceManager {
     if (isGit) {
       for (const worktree of await listWorktrees(root)) {
         if (samePath(worktree.path, root)) continue
-        this.state.workspaces.push({
+        this.state.folders.push({
           id: crypto.randomUUID(),
           projectId: project.id,
           name: basename(worktree.path),
@@ -201,7 +201,7 @@ export class WorkspaceManager {
    * Points a project at another folder on this host (moved or renamed on disk); nothing moves on disk.
    * Its main checkout follows; worktrees elsewhere stay. Returns that checkout, now at the new path.
    */
-  async relocateProject(projectId: string, path: string): Promise<{ project: Project; primary: Workspace | null }> {
+  async relocateProject(projectId: string, path: string): Promise<{ project: Project; primary: Folder | null }> {
     const project = this.requireProject(projectId)
     const absolute = await realpath(resolve(path)).catch(() => resolve(path))
     const isDirectory = await stat(absolute).then((s) => s.isDirectory(), () => false)
@@ -210,7 +210,7 @@ export class WorkspaceManager {
     const root = isGit ? resolve(absolute, await git(absolute, ['rev-parse', '--show-toplevel'])) : absolute
     const other = this.state.projects.find((p) => p.id !== projectId && samePath(p.path, root))
     if (other) throw new Error(`${root} is already the project ${other.displayName ?? other.name}`)
-    const primary = this.state.workspaces.find((w) => w.projectId === projectId && w.isPrimary) ?? null
+    const primary = this.state.folders.find((w) => w.projectId === projectId && w.isPrimary) ?? null
     if (samePath(project.path, root)) return { project, primary }
     const oldName = project.name
     project.path = root
@@ -223,7 +223,7 @@ export class WorkspaceManager {
     }
     // A repository that moved leaves its worktrees pointing at the old place, and they at it; git relinks both.
     if (isGit) {
-      const worktrees = this.state.workspaces.filter((w) => w.projectId === projectId && !w.isPrimary && existsSync(w.path)).map((w) => w.path)
+      const worktrees = this.state.folders.filter((w) => w.projectId === projectId && !w.isPrimary && existsSync(w.path)).map((w) => w.path)
       await git(root, ['worktree', 'repair', ...worktrees], { quiet: true }).catch(() => '')
     }
     await this.save()
@@ -233,7 +233,7 @@ export class WorkspaceManager {
   async removeProject(projectId: string): Promise<void> {
     // Worktrees on disk are kept; only the harness forgets the project.
     this.state.projects = this.state.projects.filter((p) => p.id !== projectId)
-    this.state.workspaces = this.state.workspaces.filter((w) => w.projectId !== projectId)
+    this.state.folders = this.state.folders.filter((w) => w.projectId !== projectId)
     await this.save()
   }
 
@@ -318,7 +318,7 @@ export class WorkspaceManager {
 
   async reorderWorkspaces(workspaceIds: string[]): Promise<void> {
     workspaceIds.forEach((id, index) => {
-      const workspace = this.state.workspaces.find((w) => w.id === id)
+      const workspace = this.state.folders.find((w) => w.id === id)
       if (workspace) workspace.sortOrder = index
     })
     await this.save()
@@ -355,13 +355,13 @@ export class WorkspaceManager {
     await this.save()
   }
 
-  async createWorkspace(params: CreateWorkspaceParams): Promise<Workspace> {
+  async createWorkspace(params: CreateFolderParams): Promise<Folder> {
     const project = this.requireProject(params.projectId)
-    const parent = params.parentWorkspaceId
-      ? this.state.workspaces.find((w) => w.id === params.parentWorkspaceId)
+    const parent = params.parentFolderId
+      ? this.state.folders.find((w) => w.id === params.parentFolderId)
       : undefined
     const extra = {
-      ...(parent ? { parentWorkspaceId: parent.id } : {}),
+      ...(parent ? { parentFolderId: parent.id } : {}),
       ...(params.comment?.trim() ? { comment: params.comment.trim() } : {})
     }
 
@@ -414,10 +414,10 @@ export class WorkspaceManager {
   /** A thread's folder mirroring a project's repositories (docs/specs/multi-repo-projects.md). */
   private async createLayoutWorkspace(
     project: Project,
-    params: CreateWorkspaceParams,
-    parent: Workspace | undefined,
-    extra: Partial<Workspace>
-  ): Promise<Workspace> {
+    params: CreateFolderParams,
+    parent: Folder | undefined,
+    extra: Partial<Folder>
+  ): Promise<Folder> {
     if (params.existingBranch) throw new Error('A project with repositories starts each thread on a new branch; existing branches are not offered yet')
     const parentStart = parent?.layout?.repos.find((r) => sameFolder(r.folder, parent.path))?.path
     const startIn = normalizeRepoPath(params.startIn || parentStart || startRepoOf(project))
@@ -453,7 +453,7 @@ export class WorkspaceManager {
   }
 
   /** Turns a linked or checked-out repository of a thread's folder into a worktree on its branch. */
-  async claimRepo(workspaceId: string, repoPath: string): Promise<{ workspace: Workspace; project: Project; repo: NonNullable<Workspace['layout']>['repos'][number] }> {
+  async claimRepo(workspaceId: string, repoPath: string): Promise<{ workspace: Folder; project: Project; repo: NonNullable<Folder['layout']>['repos'][number] }> {
     const { workspace, project } = this.requireWorkspace(workspaceId)
     const { layout, repo } = await claimRepo(project, workspace, repoPath, async (checkout) =>
       sameFolder(checkout, project.path) ? this.baseRefOf(project) : defaultBaseRef(checkout)
@@ -463,16 +463,16 @@ export class WorkspaceManager {
     return { workspace, project, repo }
   }
 
-  private async worktreeAdded(project: Project, workspace: Workspace): Promise<Workspace> {
+  private async worktreeAdded(project: Project, workspace: Folder): Promise<Folder> {
     for (const listener of this.worktreeListeners) {
       await listener(workspace, project).catch((error) => log(`after creating ${workspace.path}: ${String(error)}`))
     }
     return workspace
   }
 
-  async removeWorkspace(params: RemoveWorkspaceParams): Promise<void> {
-    const workspace = this.state.workspaces.find((w) => w.id === params.workspaceId)
-    if (!workspace) throw new Error(`Unknown workspace ${params.workspaceId}`)
+  async removeWorkspace(params: RemoveFolderParams): Promise<void> {
+    const workspace = this.state.folders.find((w) => w.id === params.folderId)
+    if (!workspace) throw new Error(`Unknown workspace ${params.folderId}`)
     if (workspace.isPrimary) throw new Error("A project's own checkout cannot be removed as a workspace")
     if (workspace.scratch) {
       // Whatever the chat left there goes to the trash, not away for good.
@@ -481,7 +481,7 @@ export class WorkspaceManager {
         throw new Error(`The quick chat's folder could not go to the trash (${trashed}): ${workspace.path}`)
       }
       await rm(workspace.path, { recursive: true, force: true })
-      this.state.workspaces = this.state.workspaces.filter((w) => w.id !== workspace.id)
+      this.state.folders = this.state.folders.filter((w) => w.id !== workspace.id)
       await this.save()
       return
     }
@@ -520,29 +520,29 @@ export class WorkspaceManager {
         )
       }
     }
-    this.state.workspaces = this.state.workspaces.filter((w) => w.id !== workspace.id)
+    this.state.folders = this.state.folders.filter((w) => w.id !== workspace.id)
     // Children move up to the removed workspace's parent rather than dangling.
-    for (const child of this.state.workspaces) {
-      if (child.parentWorkspaceId !== workspace.id) continue
-      if (workspace.parentWorkspaceId) child.parentWorkspaceId = workspace.parentWorkspaceId
-      else delete child.parentWorkspaceId
+    for (const child of this.state.folders) {
+      if (child.parentFolderId !== workspace.id) continue
+      if (workspace.parentFolderId) child.parentFolderId = workspace.parentFolderId
+      else delete child.parentFolderId
     }
     await this.save()
   }
 
-  async updateWorkspace(workspaceId: string, patch: WorkspacePatch): Promise<Workspace> {
-    const workspace = this.state.workspaces.find((w) => w.id === workspaceId)
+  async updateWorkspace(workspaceId: string, patch: FolderPatch): Promise<Folder> {
+    const workspace = this.state.folders.find((w) => w.id === workspaceId)
     if (!workspace) throw new Error(`Unknown workspace ${workspaceId}`)
-    if (patch.parentWorkspaceId && this.wouldCycle(workspace, patch.parentWorkspaceId)) {
+    if (patch.parentFolderId && this.wouldCycle(workspace, patch.parentFolderId)) {
       throw new Error('A workspace cannot be nested under itself or one of its children')
     }
-    const allowed: (keyof WorkspacePatch)[] = [
+    const allowed: (keyof FolderPatch)[] = [
       'displayName',
       'comment',
       'pinned',
       'status',
       'unread',
-      'parentWorkspaceId'
+      'parentFolderId'
     ]
     for (const key of allowed) {
       if (!(key in patch)) continue
@@ -557,7 +557,7 @@ export class WorkspaceManager {
 
   /** Marks (or clears, with null) that Free space deleted the workspace's dependencies and build output. */
   async setSpaceFreed(workspaceId: string, at: number | null): Promise<void> {
-    const workspace = this.state.workspaces.find((w) => w.id === workspaceId)
+    const workspace = this.state.folders.find((w) => w.id === workspaceId)
     if (!workspace) return
     if (at === null) delete workspace.spaceFreedAt
     else workspace.spaceFreedAt = at
@@ -565,7 +565,7 @@ export class WorkspaceManager {
   }
 
   /** A quick chat's own dated folder, so a chat can start before anyone picks a project. */
-  async createScratchWorkspace(): Promise<Workspace> {
+  async createScratchWorkspace(): Promise<Folder> {
     const day = new Date().toISOString().slice(0, 10)
     const path = join(SCRATCH_ROOT, `${day}-${crypto.randomUUID().slice(0, 6)}`)
     await mkdir(path, { recursive: true })
@@ -574,35 +574,35 @@ export class WorkspaceManager {
 
   /** Drops a scratch workspace its chat moved out of, unless the chat left files there. */
   async removeScratchIfEmpty(workspaceId: string): Promise<boolean> {
-    const workspace = this.state.workspaces.find((w) => w.id === workspaceId && w.scratch)
+    const workspace = this.state.folders.find((w) => w.id === workspaceId && w.scratch)
     if (!workspace || (await readdir(workspace.path).catch(() => [])).length > 0) return false
     await rm(workspace.path, { recursive: true, force: true })
-    this.state.workspaces = this.state.workspaces.filter((w) => w.id !== workspace.id)
+    this.state.folders = this.state.folders.filter((w) => w.id !== workspace.id)
     await this.save()
     return true
   }
 
   /** The workspace whose folder is `path`; a folder no workspace has is added as a project first. */
-  async workspaceForFolder(path: string): Promise<Workspace> {
+  async workspaceForFolder(path: string): Promise<Folder> {
     const absolute = await realpath(resolve(path)).catch(() => {
       throw new Error(`No folder at ${path}`)
     })
     // The folder as named, or as it resolves (a junction, a symlink): a workspace may be kept under either.
-    const existing = this.state.workspaces.find((w) => samePath(w.path, absolute) || samePath(w.path, path))
+    const existing = this.state.folders.find((w) => samePath(w.path, absolute) || samePath(w.path, path))
     if (existing) return existing
     const project = await this.addProject(absolute)
-    const primary = this.state.workspaces.find((w) => w.projectId === project.id && w.isPrimary)
+    const primary = this.state.folders.find((w) => w.projectId === project.id && w.isPrimary)
     if (!primary) throw new Error(`${project.path} was added, but it has no workspace of its own`)
     return primary
   }
 
-  async setFloatingCwd(path: string): Promise<Workspace> {
+  async setFloatingCwd(path: string): Promise<Folder> {
     this.state.floatingCwd = path
     await this.save()
     return this.floatingWorkspace()
   }
 
-  private async floatingWorkspace(): Promise<Workspace> {
+  private async floatingWorkspace(): Promise<Folder> {
     const configured = this.state.floatingCwd || homedir()
     const usable = await stat(configured).then((s) => s.isDirectory(), () => false)
     if (!usable) await mkdir(FLOATING_FALLBACK, { recursive: true })
@@ -617,19 +617,19 @@ export class WorkspaceManager {
     }
   }
 
-  private wouldCycle(workspace: Workspace, parentId: string): boolean {
+  private wouldCycle(workspace: Folder, parentId: string): boolean {
     for (let id: string | undefined = parentId; id; ) {
       if (id === workspace.id) return true
-      id = this.state.workspaces.find((w) => w.id === id)?.parentWorkspaceId
+      id = this.state.folders.find((w) => w.id === id)?.parentFolderId
     }
     return false
   }
 
   private async addWorkspace(
-    fields: Pick<Workspace, 'projectId' | 'name' | 'path' | 'branch'> & Partial<Workspace>
-  ): Promise<Workspace> {
-    const workspace: Workspace = { id: crypto.randomUUID(), isPrimary: false, createdAt: Date.now(), ...fields }
-    this.state.workspaces.push(workspace)
+    fields: Pick<Folder, 'projectId' | 'name' | 'path' | 'branch'> & Partial<Folder>
+  ): Promise<Folder> {
+    const workspace: Folder = { id: crypto.randomUUID(), isPrimary: false, createdAt: Date.now(), ...fields }
+    this.state.folders.push(workspace)
     await this.save()
     return workspace
   }

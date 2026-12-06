@@ -1,5 +1,5 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import type { MoveSessionParams, MoveSessionResult, Workspace } from "@zomfy/protocol";
+import type { MoveSessionParams, MoveSessionResult, Folder } from "@zomfy/protocol";
 import { chatAgentLaunch } from "./chat-agent-launch-settings.ts";
 import { moveClaudeConversation } from "./claude-conversation-move.ts";
 import { releaseFinishedTurn } from "./claude-turn.ts";
@@ -102,13 +102,13 @@ export class SessionMover {
     await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: `The project moved; this chat now runs in ${cwd}` });
   }
 
-  private async workspace(workspaceId: string): Promise<Workspace> {
-    const found = (await this.deps.workspaces.snapshot()).workspaces.find((w) => w.id === workspaceId);
+  private async workspace(workspaceId: string): Promise<Folder> {
+    const found = (await this.deps.workspaces.snapshot()).folders.find((w) => w.id === workspaceId);
     if (!found || found.id === "floating") throw new Error(`Unknown workspace ${workspaceId}`);
     return found;
   }
 
-  private async apply(sessionId: string, target: Workspace): Promise<void> {
+  private async apply(sessionId: string, target: Folder): Promise<void> {
     const { sessions, workspaces, emit } = this.deps;
     const session = sessions.get(sessionId);
     if (!session) return;

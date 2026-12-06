@@ -9,8 +9,9 @@ import { TerminalManager } from "./terminal-manager.ts";
 import { log } from "./log.ts";
 import { runManagerMcpBridge } from "./manager-mcp-bridge.ts";
 import { pruneChatAttachments } from "./chat-attachment-files.ts";
-import { takeHomeMigrationLog } from "./harness-home.ts";
+import { HARNESS_HOME, takeHomeMigrationLog } from "./harness-home.ts";
 import { retireLegacyHomeAtStart } from "./legacy-home-retire.ts";
+import { migrateFolderRecord } from "./folder-record-migration.ts";
 import { liveEnvironment } from "./user-environment.ts";
 
 const DEFAULT_PORT = 7801;
@@ -23,6 +24,8 @@ if (bridgeIndex !== -1) {
 for (const line of takeHomeMigrationLog()) log(line);
 // Before any store loads: stored paths under the legacy home move to the new one.
 await retireLegacyHomeAtStart(log).catch((error) => log(`retiring the legacy home failed: ${error}`));
+// Stored state from before the folder record was renamed, carried over once (R1a).
+await migrateFolderRecord(HARNESS_HOME, log).catch((error) => log(`carrying the folder record over failed: ${error}`));
 const workspaces = new WorkspaceManager();
 await workspaces.load();
 const sessions = new SessionRegistry(folderProjects(workspaces));
