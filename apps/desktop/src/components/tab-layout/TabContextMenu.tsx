@@ -86,7 +86,7 @@ function copyText(text: string): void {
 }
 
 export function TabContextMenu({
-  workspaceId,
+  layoutKey,
   groupId,
   tab,
   groupTabs,
@@ -97,7 +97,7 @@ export function TabContextMenu({
   onOpenChange,
   onRename
 }: {
-  workspaceId: string
+  layoutKey: string
   groupId: string
   tab: Tab
   /** The group's tabs in strip order. */
@@ -121,7 +121,7 @@ export function TabContextMenu({
   const selectedIds = tabSelection.use((s) => (s.scope === groupId && s.ids.length > 1 && s.ids.includes(tab.id) ? s.ids : null))
   const selected = selectedIds ? unpinned(groupTabs.filter((t) => selectedIds.includes(t.id))) : null
   const renameAfterClose = useRef(false)
-  const close = (list: Tab[]) => closeTabs(workspaceId, list)
+  const close = (list: Tab[]) => closeTabs(layoutKey, list)
   const canOpenInWindow = canOpenInNewWindow() && tab.kind !== 'start'
 
   return (
@@ -147,7 +147,7 @@ export function TabContextMenu({
           onRename()
         }}
       >
-        {groupTabs.length > 1 && !inDrawer && layoutSplits(layoutKeyOf(workspaceId)) && (
+        {groupTabs.length > 1 && !inDrawer && layoutSplits(layoutKeyOf(layoutKey)) && (
           <>
             <DropdownMenuSub>
               <DropdownMenuSubTrigger className="[&>svg:last-child]:size-3.5">
@@ -156,7 +156,7 @@ export function TabContextMenu({
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent className="max-w-[calc(100vw-1rem)] whitespace-nowrap">
                 {SPLIT_SIDES.map(({ side, label, icon }) => (
-                  <DropdownMenuItem key={side} data-split-side={side} onSelect={() => splitTabTo(workspaceId, tab.id, groupId, side)}>
+                  <DropdownMenuItem key={side} data-split-side={side} onSelect={() => splitTabTo(layoutKey, tab.id, groupId, side)}>
                     {icon}
                     {label}
                   </DropdownMenuItem>
@@ -169,12 +169,12 @@ export function TabContextMenu({
         {(tab.kind === 'terminal' || tab.kind === 'browser') && (
           <>
             {inDrawer ? (
-              <DropdownMenuItem data-menu-action="move-to-tab-strip" onSelect={() => moveToTabStrip(workspaceId, tab.id)}>
+              <DropdownMenuItem data-menu-action="move-to-tab-strip" onSelect={() => moveToTabStrip(layoutKey, tab.id)}>
                 <SquareArrowOutUpRight className="size-3.5" />
                 {t('Move to Tab Strip')}
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem data-menu-action="move-to-drawer" onSelect={() => moveToDrawer(workspaceId, tab.id)}>
+              <DropdownMenuItem data-menu-action="move-to-drawer" onSelect={() => moveToDrawer(layoutKey, tab.id)}>
                 <PanelTopOpen className="size-3.5" />
                 {t('Move to Drawer')}
               </DropdownMenuItem>
@@ -184,7 +184,7 @@ export function TabContextMenu({
         )}
         {tab.kind === 'browser' && (
           <>
-            <DropdownMenuItem onSelect={() => duplicateBrowserTab(workspaceId, tab.id)}>
+            <DropdownMenuItem onSelect={() => duplicateBrowserTab(layoutKey, tab.id)}>
               <Copy className="size-3.5" />
               {t('Duplicate Tab')}
             </DropdownMenuItem>
@@ -264,7 +264,7 @@ export function TabContextMenu({
         {hasSplit && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => closeGroup(workspaceId, groupId, groupTabs)}>
+            <DropdownMenuItem variant="destructive" onSelect={() => closeGroup(layoutKey, groupId, groupTabs)}>
               <X className="size-3.5" />
               {t('Close pane')}
             </DropdownMenuItem>
@@ -282,7 +282,7 @@ export function TabContextMenu({
         {tab.kind === 'editor' && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => copyText(absoluteEditorPath(workspaceId, tab.editor.path))}>
+            <DropdownMenuItem onSelect={() => copyText(absoluteEditorPath(layoutKey, tab.editor.path))}>
               <Copy className="size-3.5" />
               {t('Copy Path')}
             </DropdownMenuItem>

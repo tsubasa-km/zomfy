@@ -27,47 +27,46 @@ import { t } from '@/i18n/i18n'
 const EMPTY_TABS: Tab[] = []
 
 // A set of tabs, as Orca draws it: a split tree of tab groups (TabGroupSplitNodeTree), each with its
-// own tab strip (tab-bar/) and body. `workspaceId` names one workspace's tabs (the floating panel, a
-// pop-out window the old way), with WINDOW_TABS the main window's or with a pane window's id that window's,
-// which hold any workspace's.
+// own tab strip (tab-bar/) and body. `layoutKey` names the layout: WINDOW_TABS the main window's, a pane
+// window's id that window's, which hold any folder's tabs, or the floating panel's folder its one pane's.
 
 export function PaneArea({
-  workspaceId,
+  layoutKey,
   trailing,
   emptyHint,
   sidebars = true
 }: {
-  workspaceId: string
+  layoutKey: string
   /** Controls drawn at the strip's right edge (the floating panel's window buttons). */
   trailing?: React.ReactNode
   emptyHint: string
   /** Whether each pane has its own right sidebar (docs/specs/pane-sidebars.md). */
   sidebars?: boolean
 }) {
-  const allTabs = useTabs(workspaceId)
+  const allTabs = useTabs(layoutKey)
   // Tabs a project remembers are in no pane until their project brings them back (docs/specs/project-panes.md).
   const rememberedKey = useRememberedTabIds()
   const tabs = useMemo(() => {
-    if (!holdsProjectPanes(workspaceId) || !rememberedKey) return allTabs
+    if (!holdsProjectPanes(layoutKey) || !rememberedKey) return allTabs
     const remembered = new Set(rememberedKey.split(' '))
     return allTabs.filter((tab) => !remembered.has(tab.id))
-  }, [allTabs, rememberedKey, workspaceId])
-  const focusedId = useStore((s) => s.frontTabByKey[workspaceId])
+  }, [allTabs, rememberedKey, layoutKey])
+  const focusedId = useStore((s) => s.frontTabByKey[layoutKey])
   const panes = useTerminalPaneState()
   // Focusing a split pane's terminal (a notification, Jump to agent) focuses its tab and that pane.
   const focusTabId = useMemo(() => (focusedId ? paneOwnerTab(focusedId) : undefined), [focusedId, panes])
   // Gone tabs are pruned only once the owning host has listed its sessions and terminals: for the
   // window's tabs, every host it reconnects to, so a slow one does not lose its tabs' places.
   const hostListed = useStore((s) => {
-    if (holdsProjectPanes(workspaceId)) {
+    if (holdsProjectPanes(layoutKey)) {
       const hosts = Object.values(s.hosts)
       const settled = (id: string) => s.hosts[id] !== undefined && s.hosts[id]!.connection.kind !== 'connecting'
       return hosts.some((h) => h.connection.kind === 'connected') && hosts.every((h) => settled(h.id)) && s.rememberedHosts.every(settled)
     }
-    const hostId = allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId
+    const hostId = allWorkspaces(s).find((w) => w.id === layoutKey)?.hostId
     return hostId !== undefined && s.hosts[hostId]?.connection.kind === 'connected'
   })
-  const stored = useTabLayout((s) => s.layouts[layoutKeyOf(workspaceId)])
+  const stored = useTabLayout((s) => s.layouts[layoutKeyOf(layoutKey)])
   const liveIds = useMemo(() => tabs.map((t) => t.id), [tabs])
   const layout = useMemo(
     () => reconcileLayout(stored ?? emptyLayout(), liveIds, focusTabId, hostListed),
@@ -79,26 +78,26 @@ export function PaneArea({
   }, [focusedId, focusTabId])
 
   useEffect(() => {
-    if (hostListed) reconcileTerminalPanes(holdsProjectPanes(workspaceId) ? null : workspaceId, getState().terminals)
+    if (hostListed) reconcileTerminalPanes(holdsProjectPanes(layoutKey) ? null : layoutKey, getState().terminals)
     // Recomputed from the store, not the render's copy, so a move made since then is kept.
-    storeReconciledLayout(layoutKeyOf(workspaceId), reconcileLayout(layoutFor(layoutKeyOf(workspaceId)), liveIds, focusTabId, hostListed))
-    syncFrontTab(workspaceId)
-  }, [workspaceId, layout, liveIds, focusTabId, hostListed])
+    storeReconciledLayout(layoutKeyOf(layoutKey), reconcileLayout(layoutFor(layoutKeyOf(layoutKey)), liveIds, focusTabId, hostListed))
+    syncFrontTab(layoutKey)
+  }, [layoutKey, layout, liveIds, focusTabId, hostListed])
 
   // A pane of the window with no project yet (a v1 layout, a new split) takes its front tab's; a tab a
   // project remembered that is gone leaves the memory (docs/specs/project-panes.md).
   useEffect(() => {
-    if (!holdsProjectPanes(workspaceId) || !hostListed) return
+    if (!holdsProjectPanes(layoutKey) || !hostListed) return
     const folders = new Map(allTabs.map((tab) => [tab.id, tab.kind === 'browser' ? null : tab.kind === 'start' ? tab.start.workspaceId : tabWorkspaceId(tab)]))
     adoptPaneProjects((tabId) => folders.get(tabId) ?? null)
     if (rememberedKey) forgetRememberedTabs(new Set(rememberedKey.split(' ').filter((id) => !folders.has(id))))
-  }, [workspaceId, hostListed, allTabs, rememberedKey, layout])
+  }, [layoutKey, hostListed, allTabs, rememberedKey, layout])
 
   // Panes that went away take their sidebars' state with them; until the hosts have listed their
   // tabs the layout may still change, so it waits for them.
   useEffect(() => {
-    if (sidebars && hostListed) syncPaneSidebars(layoutKeyOf(workspaceId), leafGroupIds(layout.root))
-  }, [sidebars, hostListed, workspaceId, layout])
+    if (sidebars && hostListed) syncPaneSidebars(layoutKeyOf(layoutKey), leafGroupIds(layout.root))
+  }, [sidebars, hostListed, layoutKey, layout])
 
   const rootRef = useRef<HTMLDivElement>(null)
   const byId = useMemo(() => new Map(tabs.map((t) => [t.id, t])), [tabs])
@@ -112,15 +111,15 @@ export function PaneArea({
   // them (docs/specs/project-panes.md).
   const focusedGroup = layout.groups[layout.focusedGroupId]
   const focusedTabs = tabsByGroup.get(layout.focusedGroupId) ?? EMPTY_TABS
-  const focusedPane = usePane(workspaceId, layout.focusedGroupId, focusedTabs, focusedGroup?.activeTabId ?? null).pane
-  const switcher = useTabKeyboard({ workspaceId, rootRef, tabs, layout })
-  const dialogsFor = holdsProjectPanes(workspaceId) ? (focusedPane.toolsFolder ?? WINDOW_TABS) : workspaceId
+  const focusedPane = usePane(layoutKey, layout.focusedGroupId, focusedTabs, focusedGroup?.activeTabId ?? null).pane
+  const switcher = useTabKeyboard({ layoutKey, rootRef, tabs, layout })
+  const dialogsFor = holdsProjectPanes(layoutKey) ? (focusedPane.toolsFolder ?? WINDOW_TABS) : layoutKey
   const trailingGroup = topRightGroupId(layout.root)
 
   return (
-    <div ref={rootRef} data-workspace-tabs={workspaceId} className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div ref={rootRef} data-workspace-tabs={layoutKey} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <SplitLayout
-        workspaceId={workspaceId}
+        layoutKey={layoutKey}
         node={layout.root}
         renderLeaf={(groupId) => {
           const group = layout.groups[groupId]
@@ -134,7 +133,7 @@ export function PaneArea({
           return (
             <TabGroupPane
               key={groupId}
-              workspaceId={workspaceId}
+              layoutKey={layoutKey}
               groupId={groupId}
               tabs={groupTabs}
               activeId={activeId}

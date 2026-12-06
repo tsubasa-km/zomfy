@@ -34,7 +34,7 @@ export function MainArea() {
 
   return (
     <div ref={dropRef} className="relative flex min-w-0 flex-1" data-workspace-main>
-      <PaneArea workspaceId={WINDOW_TABS} emptyHint={EMPTY_HINT} />
+      <PaneArea layoutKey={WINDOW_TABS} emptyHint={EMPTY_HINT} />
     </div>
   )
 }

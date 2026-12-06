@@ -136,7 +136,7 @@ function FloatingPanePanel({ workspaceId, open, maximized }: { workspaceId: stri
     >
       <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-black/14 bg-card dark:border-white/14">
         <PaneArea
-          workspaceId={workspaceId}
+          layoutKey={workspaceId}
           emptyHint={t('Floating panel in {path}. Use + to start Claude here.', { path })}
           sidebars={false}
           trailing={

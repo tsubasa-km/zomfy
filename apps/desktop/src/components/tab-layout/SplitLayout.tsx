@@ -65,11 +65,11 @@ function Seam({
 }
 
 export function SplitLayout({
-  workspaceId,
+  layoutKey,
   node,
   renderLeaf
 }: {
-  workspaceId: string
+  layoutKey: string
   node: LayoutNode
   renderLeaf: (groupId: string) => React.ReactNode
 }) {
@@ -110,9 +110,9 @@ export function SplitLayout({
     (seam: SeamSlot) => {
       const done = dragged.current
       dragged.current = null
-      if (done && done.path === seam.path) setSplitRatio(layoutKeyOf(workspaceId), seam.path, done.ratio)
+      if (done && done.path === seam.path) setSplitRatio(layoutKeyOf(layoutKey), seam.path, done.ratio)
     },
-    [workspaceId]
+    [layoutKey]
   )
 
   return (

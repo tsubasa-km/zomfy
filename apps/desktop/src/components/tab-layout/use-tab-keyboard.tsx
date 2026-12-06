@@ -34,12 +34,12 @@ interface Switcher {
  * with focus elsewhere, the main (non-floating) one does.
  */
 export function useTabKeyboard({
-  workspaceId,
+  layoutKey,
   rootRef,
   tabs,
   layout
 }: {
-  workspaceId: string
+  layoutKey: string
   rootRef: React.RefObject<HTMLElement | null>
   tabs: Tab[]
   layout: WindowLayout
@@ -60,7 +60,7 @@ export function useTabKeyboard({
       const focused = document.activeElement
       if (focused && root.contains(focused)) return true
       const owner = focused?.closest('[data-workspace-tabs]')
-      return !owner && !isFloating(workspaceId)
+      return !owner && !isFloating(layoutKey)
     }
     const focusedGroupTabs = () => {
       const { layout, tabs } = latest.current
@@ -91,7 +91,7 @@ export function useTabKeyboard({
         if (!group || list.length === 0) return
         const index = active ? list.indexOf(active) : 0
         const next = list[(index + delta + list.length) % list.length]!
-        activateTab(workspaceId, group.id, next.id)
+        activateTab(layoutKey, group.id, next.id)
       }
       switch (action) {
         case 'tab.close': {
@@ -100,16 +100,16 @@ export function useTabKeyboard({
           if (group && selection.scope === group.id && selection.ids.length > 1) {
             const meta = getTabLayoutState().meta
             tabSelection.reset()
-            closeTabs(workspaceId, list.filter((t) => selection.ids.includes(t.id) && !meta[t.id]?.pinned))
+            closeTabs(layoutKey, list.filter((t) => selection.ids.includes(t.id) && !meta[t.id]?.pinned))
             break
           }
           // A split terminal closes its active pane first, as Orca's terminal.closePane does.
           if (active?.kind === 'terminal' && closeActivePane()) break
-          if (active && !getTabLayoutState().meta[active.id]?.pinned) closeTabs(workspaceId, [active])
+          if (active && !getTabLayoutState().meta[active.id]?.pinned) closeTabs(layoutKey, [active])
           break
         }
         case 'tab.reopenClosed':
-          void reopenClosedTab(workspaceId)
+          void reopenClosedTab(layoutKey)
           break
         case 'tab.nextAllTypes':
           step(1)
@@ -119,7 +119,7 @@ export function useTabKeyboard({
           break
         case 'tab.newBrowser': {
           // A page opens in the focused pane's tools' folder (docs/specs/project-panes.md, Keyboard).
-          const home = holdsProjectPanes(workspaceId) ? paneToolsFolder(layout.focusedGroupId) : workspaceId
+          const home = holdsProjectPanes(layoutKey) ? paneToolsFolder(layout.focusedGroupId) : layoutKey
           if (home) openBrowserTab(home)
           break
         }
@@ -129,7 +129,7 @@ export function useTabKeyboard({
         case 'tab.selectByIndex': {
           const digit = Number(event.code.slice(-1))
           const target = digit === 9 ? list.at(-1) : list[digit - 1]
-          if (group && target) activateTab(workspaceId, group.id, target.id)
+          if (group && target) activateTab(layoutKey, group.id, target.id)
           break
         }
         case 'tab.recentSwitcher': {
@@ -157,7 +157,7 @@ export function useTabKeyboard({
       setSwitcher(null)
       const chosen = current.items[current.selected]
       const groupId = latest.current.layout.focusedGroupId
-      if (chosen) activateTab(workspaceId, groupId, chosen.id)
+      if (chosen) activateTab(layoutKey, groupId, chosen.id)
     }
     const onKeyUp = (event: KeyboardEvent) => {
       if (switcherRef.current && event.key === 'Control') {
@@ -175,7 +175,7 @@ export function useTabKeyboard({
       window.removeEventListener('keyup', onKeyUp, { capture: true })
       window.removeEventListener('blur', cancel)
     }
-  }, [workspaceId, rootRef])
+  }, [layoutKey, rootRef])
 
   if (!switcher) return null
   const meta = getTabLayoutState().meta

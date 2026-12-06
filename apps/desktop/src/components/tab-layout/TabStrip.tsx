@@ -130,7 +130,7 @@ export function TabStrip({
   isFocused: boolean
   hasSplit: boolean
 }) {
-  const { layoutKey: workspaceId, groupId } = pane
+  const { layoutKey, groupId } = pane
   const { ref, overflow, scrollBy } = useStripOverflow(tabs.length)
   // Read by the tabs when clicked or right-clicked, so a change to one tab does not redraw the others.
   const groupTabs = useRef(tabs)
@@ -158,7 +158,7 @@ export function TabStrip({
         {tabs.map((tab) => (
           <TabItem
             key={tab.id}
-            workspaceId={workspaceId}
+            layoutKey={layoutKey}
             groupId={groupId}
             tab={tab}
             groupTabs={groupTabs}
