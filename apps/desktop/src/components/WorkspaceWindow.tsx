@@ -23,6 +23,7 @@ import { WINDOW_ID, WINDOW_SESSION_ID, WINDOW_WORKSPACE_ID } from '@/lib/window-
 import { SHOW_EVENT, returnByDrop, returnToMainWindow, workspaceWindowTitle } from '@/lib/workspace-window'
 import { listen } from '@tauri-apps/api/event'
 import { closeEmptyPaneWindow, installPaneWindow, SHOW_TAB_EVENT } from '@/lib/pane-window'
+import { listenForWindowDrops } from '@/components/tab-layout/window-drop'
 import { watchWindowFocus } from '@/stores/pane-windows-store'
 import { useTabLayout } from '@/stores/tab-layout-store'
 import { installTheme } from '@/lib/theme'
@@ -56,11 +57,13 @@ function PaneWindow({ id }: { id: string }) {
     const stopWindow = installPaneWindow(id)
     // Another window asks for a tab this one holds (a thread picked in the main window's sidebar).
     const unlistenShow = isTauri() ? listen<string>(SHOW_TAB_EVENT, (event) => showTab(event.payload)) : null
+    const stopDrops = listenForWindowDrops()
     return () => {
       stopKeys()
       stopFocus()
       stopWindow()
       void unlistenShow?.then((stop) => stop())
+      stopDrops()
     }
   }, [id])
 

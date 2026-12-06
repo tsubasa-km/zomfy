@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
-import { AppWindow, ChevronDown } from 'lucide-react'
+import { AppWindow, ChevronDown, Columns2 } from 'lucide-react'
 import { allProjects, useStore } from '@/session-store'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { switchPaneProject } from '@/app/pane-projects'
+import { splitPaneRight, switchPaneProject } from '@/app/pane-projects'
+import { holdsProjectPanes } from '@/lib/layout-key'
+import { DragChip } from '@/components/PointerDragLayer'
+import { paneHeaderDrag } from './window-drop'
 import { canPaneOpenInNewWindow, openPaneInNewWindow } from '@/lib/pane-window'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ProjectBadge } from '@/components/sidebar/project-mark'
@@ -91,11 +94,25 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
             </button>
           ))}
         </div>
+        {holdsProjectPanes(pane.layoutKey) && (
+          <button
+            type="button"
+            data-pane-action="split-right"
+            className={cn(row, 'mt-1 border-t border-border pt-2')}
+            onClick={() => {
+              setOpen(false)
+              splitPaneRight(pane.groupId)
+            }}
+          >
+            <Columns2 className="size-4 shrink-0 text-muted-foreground" />
+            <span className="truncate">{t('Split right')}</span>
+          </button>
+        )}
         {canPaneOpenInNewWindow(pane.layoutKey) && (
           <button
             type="button"
             data-pane-action="open-window"
-            className={cn(row, 'mt-1 border-t border-border pt-2')}
+            className={row}
             onClick={() => {
               setOpen(false)
               openPaneInNewWindow(pane.groupId)
@@ -128,6 +145,16 @@ export function PaneHeader({
   return (
     <div
       data-pane-header={pane.groupId}
+      // Dragged out of the window by its empty space, the pane leaves for another window or one of its own
+      // (docs/specs/open-in-new-window.md); its buttons keep their clicks.
+      onPointerDown={(event) => {
+        if (!canPaneOpenInNewWindow(pane.layoutKey) || (event.target as HTMLElement).closest('button, a, input')) return
+        paneHeaderDrag.begin(event, {
+          payload: () => ({ groupId: pane.groupId }),
+          preview: <DragChip icon={<AppWindow className="size-3.5" />} label={t('Open in new window')} />,
+          onDropOutside: (item, screen) => openPaneInNewWindow(item.groupId, screen)
+        })
+      }}
       data-focused={isFocused ? 'true' : 'false'}
       className={cn(
         '@container/pane-header flex h-9 shrink-0 items-center gap-1 border-b border-border pr-1 pl-1.5',

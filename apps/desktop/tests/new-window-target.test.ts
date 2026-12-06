@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed } from '../src/lib/new-window-target'
-import { getTabLayoutState, layoutFor, newWindowLayout, returnWindowTabs, storeReconciledLayout, WINDOW_TABS } from '../src/stores/tab-layout-store'
+import { getTabLayoutState, insertPane, layoutFor, returnWindowTabs, storeReconciledLayout, takeTabFrom, WINDOW_TABS } from '../src/stores/tab-layout-store'
+import { newWindowLayout } from '../src/stores/layout-groups'
 import { leafGroupIds } from '../src/stores/layout-tree'
 import { adoptsNewTabs } from '../src/stores/pane-windows-store'
 import { windowHolds } from '../src/lib/window-holds'
@@ -153,5 +154,40 @@ describe('which window holds a tab', () => {
     expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'new' })).toBe(false)
     expect(windowHolds('pane-x', layouts, true)({ id: 'start' })).toBe(false)
     expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'start' })).toBe(true)
+  })
+})
+
+describe('a tab or a pane dropped on another window (docs/specs/open-in-new-window.md, "Moving between windows")', () => {
+  const panes = (key: string) => {
+    const l = layoutFor(key)
+    return leafGroupIds(l.root).map((id) => l.groups[id]!)
+  }
+
+  test('a tab leaves the window it came from and lands where it was released, in one save', () => {
+    storeReconciledLayout('pane-from', newWindowLayout(ref('p1'), ['a', 'b'], 'a'))
+    storeReconciledLayout('pane-to', newWindowLayout(ref('p2'), ['c', 'd'], 'c'))
+    const [target] = leafGroupIds(layoutFor('pane-to').root)
+    takeTabFrom('pane-from', 'pane-to', 'a', target!, 1)
+    expect(panes('pane-from').map((g) => g.tabOrder)).toEqual([['b']])
+    expect(panes('pane-to')[0]).toMatchObject({ tabOrder: ['c', 'a', 'd'], activeTabId: 'a' })
+  })
+
+  test("a pane's header becomes a split at the edge it was released on, its tabs leaving the other window", () => {
+    storeReconciledLayout('pane-from', newWindowLayout(ref('p1'), ['a', 'b'], 'b'))
+    storeReconciledLayout('pane-to', newWindowLayout(ref('p2'), ['c'], 'c'))
+    const [target] = leafGroupIds(layoutFor('pane-to').root)
+    insertPane('pane-to', target!, 'left', { project: ref('p1'), tabIds: ['a', 'b'], activeTabId: 'b' }, 'pane-from')
+    const to = panes('pane-to')
+    expect(to.map((g) => g.tabOrder)).toEqual([['a', 'b'], ['c']])
+    expect(to[0]).toMatchObject({ project: ref('p1'), activeTabId: 'b' })
+    expect(layoutFor('pane-to').focusedGroupId).toBe(to[0]!.id)
+    expect(panes('pane-from').flatMap((g) => g.tabOrder)).toEqual([])
+  })
+
+  test('Split right with nothing remembered keeps a new, empty pane of the project', () => {
+    storeReconciledLayout('pane-split', newWindowLayout(ref('p1'), ['a'], 'a'))
+    const [target] = leafGroupIds(layoutFor('pane-split').root)
+    insertPane('pane-split', target!, 'right', { project: ref('p1'), tabIds: [], activeTabId: null })
+    expect(panes('pane-split').map((g) => [g.tabOrder, g.project])).toEqual([[['a'], ref('p1')], [[], ref('p1')]])
   })
 })
