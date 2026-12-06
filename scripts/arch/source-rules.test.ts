@@ -54,3 +54,12 @@ test('the same key in another object, or as a variable, is counted', () => {
   expect(tp3.check(parse(LSP, 'export const settings = { workspace: { applyEdit: true } }'))).toEqual([`${LSP}: workspace`])
   expect(tp3.check(parse(LSP, 'const workspace = LSP_CLIENT_CAPABILITIES'))).toEqual([`${LSP}: workspace`])
 })
+
+// TP3 counts every file (the person's decision, 2026-12-07): the tab-layout files left out for the layout key
+// are counted too, since a layout key is called layoutKey.
+test('a folder-meaning workspaceId in a tab-layout file is counted', () => {
+  const pane = 'apps/desktop/src/components/tab-layout/TabGroupPane.tsx'
+  expect(tp3.check(parse(pane, 'export function drawerFolder(workspaceId: string) { return workspaceId }'))).toEqual([`${pane}: workspaceId`])
+  const store = 'apps/desktop/src/features/layout/model/tab-layout-store.ts'
+  expect(tp3.check(parse(store, 'export function layoutFor(layoutKey: string) { return layoutKey }'))).toEqual([])
+})

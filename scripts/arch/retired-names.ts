@@ -18,15 +18,11 @@ const rows = (JSON.parse(readFileSync(TABLE, 'utf8')) as { identifiers: Row[] })
 export const RETIRED_NAMES: ReadonlySet<string> = new Set(rows.filter((r) => r.meaning === 1).map((r) => r.old))
 
 /**
- * Files where `workspaceId` is a layout key (meaning 2, renamed by the pane lane in V1), not a folder:
- * the name is not counted there, so TP3 never asks for a layout key to be called folderId.
+ * Whether `name` in file `path` is a retired folder-record name. Every file counts: a layout key is called
+ * `layoutKey` since the pane lane's V1, so no file is left out for one (the person's decision, 2026-12-07).
  */
-const LAYOUT_KEY_FILES = [/^apps\/desktop\/src\/stores\/tab-layout-store\.ts$/, /^apps\/desktop\/src\/stores\/layout-tree\.ts$/, /^apps\/desktop\/src\/components\/tab-layout\//]
-
-/** Whether `name` in file `path` is a retired folder-record name. */
-export function isRetiredName(path: string, name: string): boolean {
-  if (!RETIRED_NAMES.has(name)) return false
-  return !(name === 'workspaceId' && LAYOUT_KEY_FILES.some((re) => re.test(path)))
+export function isRetiredName(_path: string, name: string): boolean {
+  return RETIRED_NAMES.has(name)
 }
 
 /** The retired wire methods. */

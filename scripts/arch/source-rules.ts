@@ -509,8 +509,8 @@ export const SOURCE_RULES: SourceRule[] = [
     comment:
       "TP3: the folder record is called Folder now (docs/refactor/plan/workspace-rename.md); don't add a " +
       'name the rename table retires (Workspace, workspaceId, allWorkspaces, ... as the folder record) or ' +
-      "a `_harness/workspaces/` method: use the table's new name. A layout key is the pane lane's (V1), " +
-      "and a key of an LSP capability object (`LSP_*CAPABILITIES`) is the LSP's word; neither is counted. " +
+      "a `_harness/workspaces/` method: use the table's new name (a tab layout's key is `layoutKey`). A key " +
+      "of an LSP capability object (`LSP_*CAPABILITIES`) is the LSP's word and is not counted. " +
       'See docs/refactor/plan/thread-place.md, "Codemod and order".',
     applies: () => true,
     check: (file) => {
