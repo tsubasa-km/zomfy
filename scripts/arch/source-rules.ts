@@ -5,6 +5,7 @@
 import ts from 'typescript'
 import { dirname, posix } from 'node:path'
 import { decisionProblem, exceptionRefs } from './decisions.ts'
+import { isRetiredName, RETIRED_METHOD_PREFIX } from './retired-names.ts'
 
 export type Severity = 'warn' | 'error'
 
@@ -489,6 +490,24 @@ export const SOURCE_RULES: SourceRule[] = [
         if (names.elements.some((e) => (e.propertyName ?? e.name).text === 'projectOfSession')) return [file.path]
       }
       return []
+    },
+  },
+  {
+    name: 'TP3-retired-workspace-names',
+    severity: 'warn',
+    comment:
+      "TP3: the folder record is called Folder now (docs/refactor/plan/workspace-rename.md); don't add a " +
+      'name the rename table retires (Workspace, workspaceId, allWorkspaces, ... as the folder record) or ' +
+      "a `_harness/workspaces/` method: use the table's new name. A layout key is the pane lane's (V1), " +
+      'not counted. See docs/refactor/plan/thread-place.md, "Codemod and order".',
+    applies: () => true,
+    check: (file) => {
+      const out = new Set<string>()
+      walk(file.ast, (node) => {
+        if (ts.isIdentifier(node) && isRetiredName(file.path, node.text)) out.add(`${file.path}: ${node.text}`)
+        if (ts.isStringLiteralLike(node) && node.text.startsWith(RETIRED_METHOD_PREFIX)) out.add(`${file.path}: ${node.text}`)
+      })
+      return [...out]
     },
   },
 ]

@@ -218,14 +218,14 @@ pane's value reaches them as one `pane` ([plan](plan/project-panes.md), leaf P3)
 Accepted by the person on 2026-12-05 with these baselines ([decision](../decisions/projects-open-as-panes.md),
 "Follow-up decisions"; [plan](plan/thread-place.md)): a thread's host, folder and project are read only
 through the threads feature. TP1 and TP2 run in `arch:check` at severity `error` (both reached 0)
-(first baselines recorded in `scripts/arch/baseline/approvals.json`); TP3 is added with plan step W0.
+(first baselines recorded in `scripts/arch/baseline/approvals.json`); TP3 runs at `warn` from 2026-12-06.
 Measured at 7228b398.
 
 | # | Rule (name in the output) | Checks | Where | Baseline |
 |---|---|---|---|---|
 | TP1 | `TP1-thread-place-only-in-threads` | in `apps/desktop/src` outside `features/threads/`, a read (`thread.hostId`) or destructuring (`const { cwd } = thread`, a destructured parameter) of `hostId`, `workspaceId`, `cwd` or `projectId` on a value whose type is, or is a union with, `ThreadRecord` or `SessionInfo`; counted per file | `scripts/arch/type-rules.ts` (type-aware: one TypeScript program over `apps/desktop/tsconfig.json`, a few seconds) | **0**, severity `error` since it reached 0 (was 43 files when accepted) |
 | TP2 | `TP2-thread-project-only-from-threads` | in `apps/desktop/src` outside `features/threads/` and `lib/session-project.ts` itself, an import or re-export of `projectOfSession` (named, aliased, namespace, bare) | `scripts/arch/source-rules.ts` | **0**, severity `error` since E3a deleted `lib/session-project.ts` (was 3 files) |
-| TP3 | `TP3-retired-workspace-names` | occurrences of the names the Workspace rename table retires (`scripts/codemods/workspace-rename-table.json`, meaning "folder record") in `packages/` and `apps/` | with W0 | counted at W0; 0 at W6 |
+| TP3 | `TP3-retired-workspace-names` | a name the rename table retires (its meaning-1 rows: `Workspace`, `workspaceId`, `allWorkspaces`, … as the folder record) or a `_harness/workspaces/` method string, in any source file; counted per file and name. `workspaceId` in the layout files (`stores/tab-layout-store.ts`, `stores/layout-tree.ts`, `components/tab-layout/`) is a layout key, the pane lane's, and not counted | `scripts/arch/source-rules.ts`, names from `scripts/arch/retired-names.ts` reading `scripts/codemods/workspace-rename-table.json` | **939** file-and-name pairs (2026-12-06); 0 after R3, then `error` |
 
 Not seen by the rules:
 
@@ -245,6 +245,8 @@ Not seen by the rules:
 - **TP2 sees `projectOfSession` only.** Another copy of the folder-to-project lookup
   (`allWorkspaces().find(...)` → `projectId` on a thread's folder) is not detected; with E3 the feature's
   `projectOfThread` is the only way, and the lookup is deleted.
+- **TP3 counts pairs, not occurrences**: a file that already uses a retired name may use it more
+  without failing; the count drops when a file stops using a name.
 - **The daemon is not covered**: its 84 reads of a record's `workspaceId` and `cwd` in 15 files wait for
   `contexts/threads`, where "only the threads context" has a folder to name.
 
