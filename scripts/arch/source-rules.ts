@@ -419,7 +419,7 @@ export const SOURCE_RULES: SourceRule[] = [
   },
   {
     name: 'R12-pane-tools-read-pane-project',
-    severity: 'warn',
+    severity: 'error',
     comment:
       "R12: a pane's tools (header, +, pins, commands, right sidebar, pane commands) read the pane's own " +
       "value (its project and tools' folder, from usePane), never the window's current workspace " +

@@ -87,7 +87,6 @@
     "severity": "warn",
     "entries": [
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/pane-sidebar-store.ts",
-      "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/sidebar-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/tab-layout-store.ts",
       "apps/desktop/src/session-store.ts -> apps/desktop/src/stores/workflows-store.ts",
       "apps/desktop/src/stores/automation-store.ts -> apps/desktop/src/session-store.ts",
@@ -283,10 +282,8 @@
     "entries": []
   },
   "R12-pane-tools-read-pane-project": {
-    "severity": "warn",
-    "entries": [
-      "apps/desktop/src/components/tab-layout/workspace-tab-model.ts"
-    ]
+    "severity": "error",
+    "entries": []
   },
   "R12-windows-not-fixed-to-a-folder": {
     "severity": "warn",
