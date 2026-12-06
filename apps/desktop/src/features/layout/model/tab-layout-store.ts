@@ -201,58 +201,58 @@ export function reconcileLayout(
 // Every action takes a layout key: WINDOW_TABS, or the folder of a pop-out window or the floating panel.
 // Callers find it from a workspace id with session-store's layoutKeyOf, which knows the windows (plan leaf W3a).
 
-export function layoutFor(workspaceId: string): WindowLayout {
-  return state.layouts[workspaceId] ?? emptyLayout()
+export function layoutFor(layoutKey: string): WindowLayout {
+  return state.layouts[layoutKey] ?? emptyLayout()
 }
 
-function setLayout(workspaceId: string, layout: WindowLayout): void {
-  const scope = workspaceId
+function setLayout(layoutKey: string, layout: WindowLayout): void {
+  const scope = layoutKey
   if (state.layouts[scope] === layout) return
   commit({ ...state, layouts: { ...state.layouts, [scope]: layout } })
 }
 
 /** Commits a reconciled layout only when it actually changed, so render-time reconciles stay quiet. */
-export function storeReconciledLayout(workspaceId: string, layout: WindowLayout): void {
-  const current = state.layouts[workspaceId]
+export function storeReconciledLayout(layoutKey: string, layout: WindowLayout): void {
+  const current = state.layouts[layoutKey]
   if (current && JSON.stringify(current) === JSON.stringify(layout)) return
-  setLayout(workspaceId, layout)
+  setLayout(layoutKey, layout)
 }
 
-export function activateInGroup(workspaceId: string, groupId: string, tabId: string): void {
-  const layout = layoutFor(workspaceId)
+export function activateInGroup(layoutKey: string, groupId: string, tabId: string): void {
+  const layout = layoutFor(layoutKey)
   const group = layout.groups[groupId]
   if (!group) return
-  setLayout(workspaceId, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: touch(group, tabId) } })
+  setLayout(layoutKey, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: touch(group, tabId) } })
 }
 
 /** The pane opens `project` (docs/specs/project-panes.md); its tabs stay as they are. */
-export function setPaneProject(workspaceId: string, groupId: string, project: ProjectRef | null): void {
-  const layout = layoutFor(workspaceId)
+export function setPaneProject(layoutKey: string, groupId: string, project: ProjectRef | null): void {
+  const layout = layoutFor(layoutKey)
   const group = layout.groups[groupId]
   if (!group || (group.project !== undefined && JSON.stringify(group.project) === JSON.stringify(project))) return
-  setLayout(workspaceId, { ...layout, groups: { ...layout.groups, [groupId]: { ...group, project } } })
+  setLayout(layoutKey, { ...layout, groups: { ...layout.groups, [groupId]: { ...group, project } } })
 }
 
-export function focusGroup(workspaceId: string, groupId: string): void {
-  const layout = layoutFor(workspaceId)
+export function focusGroup(layoutKey: string, groupId: string): void {
+  const layout = layoutFor(layoutKey)
   if (layout.focusedGroupId === groupId || !layout.groups[groupId]) return
-  setLayout(workspaceId, { ...layout, focusedGroupId: groupId })
+  setLayout(layoutKey, { ...layout, focusedGroupId: groupId })
 }
 
 /** Takes tabs out of the layout; returns the tab the focused group shows afterwards. */
-export function removeTabsFromLayout(workspaceId: string, ids: string[]): string | null {
-  const layout = layoutFor(workspaceId)
+export function removeTabsFromLayout(layoutKey: string, ids: string[]): string | null {
+  const layout = layoutFor(layoutKey)
   const gone = new Set(ids)
   const groups = Object.fromEntries(Object.entries(layout.groups).map(([id, g]) => [id, withoutTabs(g, gone)]))
   const next = collapseEmptyGroups({ ...layout, groups }, layout)
-  setLayout(workspaceId, next)
+  setLayout(layoutKey, next)
   return next.groups[next.focusedGroupId]?.activeTabId ?? null
 }
 
 /** Moves a tab to a position in a group (reorder within a group, or move across groups). */
-export function moveTab(workspaceId: string, tabId: string, targetGroupId: string, index: number): void {
+export function moveTab(layoutKey: string, tabId: string, targetGroupId: string, index: number): void {
   keepTab(tabId)
-  const layout = layoutFor(workspaceId)
+  const layout = layoutFor(layoutKey)
   const source = groupOfTab(layout, tabId)
   const target = layout.groups[targetGroupId]
   if (!source || !target) return
@@ -277,13 +277,13 @@ export function moveTab(workspaceId: string, tabId: string, targetGroupId: strin
     order.splice(slot(order), 0, tabId)
     groups[target.id] = touch({ ...target, tabOrder: order }, tabId)
   }
-  setLayout(workspaceId, collapseEmptyGroups({ ...layout, groups, focusedGroupId: target.id }, layout))
+  setLayout(layoutKey, collapseEmptyGroups({ ...layout, groups, focusedGroupId: target.id }, layout))
 }
 
 /** Orca's "Move Tab to Split": the tab opens a new group beside the target group. */
-export function splitWithTab(workspaceId: string, tabId: string, targetGroupId: string, side: SplitSide): void {
+export function splitWithTab(layoutKey: string, tabId: string, targetGroupId: string, side: SplitSide): void {
   keepTab(tabId)
-  const layout = layoutFor(workspaceId)
+  const layout = layoutFor(layoutKey)
   const source = groupOfTab(layout, tabId)
   if (!source || !layout.groups[targetGroupId]) return
   // Splitting a group's only tab beside itself would leave the original pane empty.
@@ -291,20 +291,20 @@ export function splitWithTab(workspaceId: string, tabId: string, targetGroupId: 
   const created = touch(newGroup([tabId]), tabId)
   const groups = { ...layout.groups, [source.id]: withoutTabs(source, new Set([tabId])), [created.id]: created }
   const root = insertBeside(layout.root, targetGroupId, created.id, side)
-  setLayout(workspaceId, collapseEmptyGroups({ root, groups, focusedGroupId: created.id }, layout))
+  setLayout(layoutKey, collapseEmptyGroups({ root, groups, focusedGroupId: created.id }, layout))
 }
 
-export function canSplitTab(workspaceId: string, tabId: string): boolean {
-  return (groupOfTab(layoutFor(workspaceId), tabId)?.tabOrder.length ?? 0) > 1
+export function canSplitTab(layoutKey: string, tabId: string): boolean {
+  return (groupOfTab(layoutFor(layoutKey), tabId)?.tabOrder.length ?? 0) > 1
 }
 
-export function closeGroupLayout(workspaceId: string, groupId: string): void {
-  setLayout(workspaceId, dropGroup(layoutFor(workspaceId), groupId))
+export function closeGroupLayout(layoutKey: string, groupId: string): void {
+  setLayout(layoutKey, dropGroup(layoutFor(layoutKey), groupId))
 }
 
-export function setSplitRatio(workspaceId: string, path: string, ratio: number): void {
-  const layout = layoutFor(workspaceId)
-  setLayout(workspaceId, { ...layout, root: setRatioAt(layout.root, path ? path.split('.') : [], ratio) })
+export function setSplitRatio(layoutKey: string, path: string, ratio: number): void {
+  const layout = layoutFor(layoutKey)
+  setLayout(layoutKey, { ...layout, root: setRatioAt(layout.root, path ? path.split('.') : [], ratio) })
 }
 
 export function setTabMeta(tabId: string, patch: Partial<TabMeta>): void {
@@ -367,12 +367,12 @@ export function showChat(id: string): void {
 }
 
 /** The preview tab among the tabs `workspaceId`'s live in, if there is one. */
-export function previewTabOf(workspaceId: string): string | null {
-  return state.preview[workspaceId] ?? null
+export function previewTabOf(layoutKey: string): string | null {
+  return state.preview[layoutKey] ?? null
 }
 
-export function setPreviewTab(workspaceId: string, tabId: string | null): void {
-  const scope = workspaceId
+export function setPreviewTab(layoutKey: string, tabId: string | null): void {
+  const scope = layoutKey
   if ((state.preview[scope] ?? null) === tabId) return
   const { [scope]: _old, ...rest } = state.preview
   commit({ ...state, preview: tabId ? { ...rest, [scope]: tabId } : rest })
@@ -386,14 +386,14 @@ export function keepTab(tabId: string): void {
   commit({ ...state, preview })
 }
 
-export function pushClosedTab(workspaceId: string, entry: ClosedTab): void {
-  const scope = workspaceId
-  const list = [{ workspaceId, ...entry }, ...(state.closed[scope] ?? [])].slice(0, MAX_CLOSED)
+export function pushClosedTab(layoutKey: string, entry: ClosedTab): void {
+  const scope = layoutKey
+  const list = [{ layoutKey, ...entry }, ...(state.closed[scope] ?? [])].slice(0, MAX_CLOSED)
   commit({ ...state, closed: { ...state.closed, [scope]: list } })
 }
 
-export function popClosedTab(workspaceId: string): ClosedTab | null {
-  const scope = workspaceId
+export function popClosedTab(layoutKey: string): ClosedTab | null {
+  const scope = layoutKey
   const [entry, ...rest] = state.closed[scope] ?? []
   if (!entry) return null
   commit({ ...state, closed: { ...state.closed, [scope]: rest } })
@@ -401,19 +401,19 @@ export function popClosedTab(workspaceId: string): ClosedTab | null {
 }
 
 /** Puts a tab at a slot in a group, falling back to the focused group when that one is gone. */
-export function placeTab(workspaceId: string, tabId: string, preferredGroupId: string, index: number): void {
-  const layout = layoutFor(workspaceId)
+export function placeTab(layoutKey: string, tabId: string, preferredGroupId: string, index: number): void {
+  const layout = layoutFor(layoutKey)
   const kept = Boolean(layout.groups[preferredGroupId])
   const groupId = kept ? preferredGroupId : layout.focusedGroupId
   // The old slot means nothing in another group; the tab goes last there.
   if (!kept) index = Number.MAX_SAFE_INTEGER
-  if (groupOfTab(layout, tabId)) moveTab(workspaceId, tabId, groupId, index)
+  if (groupOfTab(layout, tabId)) moveTab(layoutKey, tabId, groupId, index)
   else {
     const group = layout.groups[groupId]
     if (!group) return
     const order = [...group.tabOrder]
     order.splice(Math.min(index, order.length), 0, tabId)
-    setLayout(workspaceId, {
+    setLayout(layoutKey, {
       ...layout,
       focusedGroupId: groupId,
       groups: { ...layout.groups, [groupId]: touch({ ...group, tabOrder: order }, tabId) }
@@ -422,8 +422,8 @@ export function placeTab(workspaceId: string, tabId: string, preferredGroupId: s
 }
 
 /** A terminal tab whose leader pane closed takes the next pane's id, keeping its slot, focus and title. */
-export function renameTab(workspaceId: string, oldId: string, newId: string): void {
-  const scope = workspaceId
+export function renameTab(layoutKey: string, oldId: string, newId: string): void {
+  const scope = layoutKey
   const layout = state.layouts[scope]
   const swap = (id: string) => (id === oldId ? newId : id)
   const layouts = layout

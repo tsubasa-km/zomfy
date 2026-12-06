@@ -366,7 +366,6 @@
       "apps/desktop/src/components/PaneArea.tsx: allWorkspaces",
       "apps/desktop/src/components/PaneArea.tsx: tabWorkspaceId",
       "apps/desktop/src/components/PaneArea.tsx: workspaceId",
-      "apps/desktop/src/components/PaneWindow.tsx: workspaceId",
       "apps/desktop/src/components/QuickOpen.tsx: findWorkspace",
       "apps/desktop/src/components/QuickOpen.tsx: floatingWorkspaceId",
       "apps/desktop/src/components/QuickOpen.tsx: workspace",

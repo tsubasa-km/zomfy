@@ -38,7 +38,7 @@ const DROP_AFTER = "after:absolute after:inset-y-0 after:right-0 after:z-10 afte
 
 /** Memoised: the strip's tabs keep their objects while unchanged (keepUnchangedTabs). */
 export const TabItem = memo(function TabItem({
-  workspaceId: layoutKey,
+  layoutKey: layoutKey,
   groupId,
   tab,
   groupTabs,
@@ -50,7 +50,7 @@ export const TabItem = memo(function TabItem({
   onActivate,
   paneProject
 }: {
-  workspaceId: string
+  layoutKey: string
   groupId: string
   tab: Tab
   /** The group's tabs in strip order, as of the strip's last render. */
@@ -280,7 +280,7 @@ ${place}` : title}
       </div>
       {menu && (
         <TabContextMenu
-          workspaceId={workspaceId}
+          layoutKey={workspaceId}
           groupId={groupId}
           tab={tab}
           groupTabs={groupTabs.current}

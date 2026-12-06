@@ -468,7 +468,7 @@ export function ToolDrawer({
                 {tools.map((tool) => (
                   <TabItem
                     key={tool.id}
-                    workspaceId={workspaceId}
+                    layoutKey={workspaceId}
                     groupId={`drawer:${workspaceId}`}
                     tab={tool}
                     groupTabs={groupTabs}

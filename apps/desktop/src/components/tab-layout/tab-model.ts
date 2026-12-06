@@ -120,12 +120,12 @@ export function workspaceOfTab(tabId: string): string | null {
  * the main window's, which holds the tabs of every workspace shown there. `drawer` asks for the
  * terminals and browsers kept in a workspace's pull-down drawer instead of the strip.
  */
-export function useTabs(workspaceId: string, where: 'strip' | 'drawer' = 'strip'): Tab[] {
+export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'): Tab[] {
   // A pane window holds tabs of any folder (docs/specs/open-in-new-window.md): which ones, its layout says.
-  const paneWindow = isPaneWindowKey(workspaceId)
+  const paneWindow = isPaneWindowKey(layoutKey)
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
-  const inScope = (id: string, s: StoreState) => (paneWindow ? true : workspaceId === WINDOW_TABS ? inWindowTabs(id, s) : id === workspaceId)
+  const inScope = (id: string, s: StoreState) => (paneWindow ? true : layoutKey === WINDOW_TABS ? inWindowTabs(id, s) : id === layoutKey)
   const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.workspaceId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
@@ -140,12 +140,12 @@ export function useTabs(workspaceId: string, where: 'strip' | 'drawer' = 'strip'
   const floating = useStore((s) => s.hosts.local?.harness?.floatingFolderId ?? null)
   // A string, not a list: the store hands out fresh workspace objects on every read.
   const known = useStore((s) => allWorkspaces(s).map((w) => w.id).join(' '))
-  const holds = useWindowHolds(workspaceId)
+  const holds = useWindowHolds(layoutKey)
   const previous = useRef<Tab[]>([])
   const fresh = useMemo(() => {
     // A page or panel left behind by a deleted workspace is nobody's tab.
     const exists = new Set(known.split(' '))
-    const here = (id: string) => (paneWindow ? exists.has(id) : workspaceId === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === workspaceId)
+    const here = (id: string) => (paneWindow ? exists.has(id) : layoutKey === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === layoutKey)
     const tabs: Tab[] = [
       ...sessions
         // A chat has a tab only while it is open; the sidebar lists the rest.
@@ -161,14 +161,14 @@ export function useTabs(workspaceId: string, where: 'strip' | 'drawer' = 'strip'
         .map((browser) => ({ kind: 'browser' as const, id: browser.id, createdAt: browser.createdAt, browser })),
       ...panelTabs.filter((t) => here(t.workspaceId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
     ]
-    if (holdsProjectPanes(workspaceId) && where === 'strip') tabs.push(...Object.entries(startTabs).map(([id, start]) => ({ kind: 'start' as const, id, createdAt: 0, start })))
+    if (holdsProjectPanes(layoutKey) && where === 'strip') tabs.push(...Object.entries(startTabs).map(([id, start]) => ({ kind: 'start' as const, id, createdAt: 0, start })))
     const held = where === 'drawer' ? tabs : tabs.filter(holds)
     const placed = held.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
     // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
     if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
     return placed.sort((a, b) => a.createdAt - b.createdAt)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` changes what inWindowTabs answers
-  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, workspaceId, panes, open, meta, where, startTabs, floating, known, holds, paneWindow])
+  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, layoutKey, panes, open, meta, where, startTabs, floating, known, holds, paneWindow])
   const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
   previous.current = tabs
   return tabs
@@ -234,11 +234,11 @@ export function absoluteEditorPath(workspaceId: string, relative: string): strin
  * Keeps the app-wide focus equal to the focused group's active tab: the tab's own workspace
  * remembers it, and among the window's tabs that workspace becomes the active one.
  */
-export function syncFrontTab(workspaceId: string): void {
-  const layout = layoutFor(layoutKeyOf(workspaceId))
+export function syncFrontTab(layoutKey: string): void {
+  const layout = layoutFor(layoutKeyOf(layoutKey))
   const active = layout.groups[layout.focusedGroupId]?.activeTabId ?? null
   // A window left with no tab at all has none in front either, and offers a new chat.
-  if (active || getState().frontTabByKey[WINDOW_TABS]) selectLayoutTab(active, workspaceId)
+  if (active || getState().frontTabByKey[WINDOW_TABS]) selectLayoutTab(active, layoutKey)
 }
 
 /**
@@ -246,14 +246,14 @@ export function syncFrontTab(workspaceId: string): void {
  * (`workspaceId` only says which layout it is). With no tab left among the window's, no workspace
  * is in front.
  */
-export function selectLayoutTab(tabId: string | null, workspaceId: string): void {
-  if (tabId) selectTab(isStartTab(tabId) ? null : (workspaceOfTab(tabId) ?? workspaceId), tabId)
-  else if (layoutKeyOf(workspaceId) === WINDOW_TABS) selectTab(null, '')
+export function selectLayoutTab(tabId: string | null, layoutKey: string): void {
+  if (tabId) selectTab(isStartTab(tabId) ? null : (workspaceOfTab(tabId) ?? layoutKey), tabId)
+  else if (layoutKeyOf(layoutKey) === WINDOW_TABS) selectTab(null, '')
 }
 
-export function activateTab(workspaceId: string, groupId: string, tabId: string): void {
-  activateInGroup(layoutKeyOf(workspaceId), groupId, tabId)
-  syncFrontTab(workspaceId)
+export function activateTab(layoutKey: string, groupId: string, tabId: string): void {
+  activateInGroup(layoutKeyOf(layoutKey), groupId, tabId)
+  syncFrontTab(layoutKey)
 }
 
 // ── Close and reopen ────────────────────────────────────────────────────
@@ -278,7 +278,7 @@ function reopenSpec(tab: Tab, meta: TabMeta | undefined): ReopenSpec | null {
 }
 
 /** Closes tabs as one action: one prompt for unsaved files, then each source is released. */
-export function closeTabs(workspaceId: string, tabs: Tab[], settled: ReadonlySet<string> = new Set()): boolean {
+export function closeTabs(layoutKey: string, tabs: Tab[], settled: ReadonlySet<string> = new Set()): boolean {
   const meta = getTabLayoutState().meta
   if (tabs.length === 0) return false
   // An untitled tab with text asks Save / Don't Save / Cancel first (docs/specs/new-untitled-file.md);
@@ -286,7 +286,7 @@ export function closeTabs(workspaceId: string, tabs: Tab[], settled: ReadonlySet
   const untitled = tabs.flatMap((t) => (t.kind === 'editor' && t.editor.untitled && t.editor.dirty && !settled.has(t.id) ? [t.editor] : []))
   if (untitled.length > 0) {
     void settleUntitledBeforeClose(untitled).then((ok) => {
-      if (ok) closeTabs(workspaceId, tabs, new Set([...settled, ...untitled.map((e) => e.id)]))
+      if (ok) closeTabs(layoutKey, tabs, new Set([...settled, ...untitled.map((e) => e.id)]))
     })
     return false
   }
@@ -296,17 +296,17 @@ export function closeTabs(workspaceId: string, tabs: Tab[], settled: ReadonlySet
     if (!window.confirm(t('Discard unsaved changes?\n\n{names}', { names }))) return false
   }
 
-  const layout = layoutFor(layoutKeyOf(workspaceId))
+  const layout = layoutFor(layoutKeyOf(layoutKey))
   for (const tab of [...tabs].reverse()) {
     const spec = reopenSpec(tab, meta[tab.id])
     const group = groupOfTab(layout, tab.id)
     if (spec && group) {
-      pushClosedTab(layoutKeyOf(tabWorkspaceId(tab) ?? workspaceId), { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
+      pushClosedTab(layoutKeyOf(tabWorkspaceId(tab) ?? layoutKey), { groupId: group.id, index: group.tabOrder.indexOf(tab.id), spec })
     }
   }
 
   const ids = tabs.map((t) => t.id)
-  const next = removeTabsFromLayout(layoutKeyOf(workspaceId), ids)
+  const next = removeTabsFromLayout(layoutKeyOf(layoutKey), ids)
   // A chat's tab goes but the chat stays, running or not; deleting it is the sidebar's, with a confirm.
   hideChats(tabs.filter((t) => t.kind === 'chat').map((t) => t.id))
   for (const tab of tabs) {
@@ -322,7 +322,7 @@ export function closeTabs(workspaceId: string, tabs: Tab[], settled: ReadonlySet
   forgetTabMeta(tabs.filter((t) => t.kind !== 'chat').map((t) => t.id))
   forgetPanes(ids)
   // Session close picks its own fallback; the focused group's MRU choice wins, as in Orca.
-  selectLayoutTab(next, workspaceId)
+  selectLayoutTab(next, layoutKey)
   return true
 }
 

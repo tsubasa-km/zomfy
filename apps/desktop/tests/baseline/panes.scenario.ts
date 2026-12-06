@@ -224,8 +224,8 @@ const find = (tree: unknown, name: string) => elements(tree).find((el) => nameOf
 
 /** What each pane of the window draws: the window's tabs rendered twice, so effects settle. */
 function panes() {
-  run(() => PaneArea({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
-  const tabs = run(() => PaneArea({ workspaceId: WINDOW_TABS, emptyHint: 'empty' }))
+  run(() => PaneArea({ layoutKey: WINDOW_TABS, emptyHint: 'empty' }))
+  const tabs = run(() => PaneArea({ layoutKey: WINDOW_TABS, emptyHint: 'empty' }))
   const split = find(tabs, 'SplitLayout')!
   const root = split.props.node as Parameters<typeof layoutTree.leafGroupIds>[0]
   const renderLeaf = split.props.renderLeaf as (groupId: string) => Element | null

@@ -69,7 +69,7 @@ function PaneWindowBody({ id }: { id: string }) {
       <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
         {OWN_TITLE_BAR && <TitleBar />}
         <main className="flex min-h-0 min-w-0 flex-1">
-          <PaneArea workspaceId={id} emptyHint={t('No tabs yet. Start one here, or find more under + in the tab bar.')} />
+          <PaneArea layoutKey={id} emptyHint={t('No tabs yet. Start one here, or find more under + in the tab bar.')} />
         </main>
       </div>
       <PointerDragLayer />
