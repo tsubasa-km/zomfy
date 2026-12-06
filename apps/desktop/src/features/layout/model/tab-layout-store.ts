@@ -53,7 +53,7 @@ export interface ClosedTab {
   index: number
   spec: ReopenSpec
   /** The workspace the tab belonged to, where a reopened terminal, file or page starts again. */
-  workspaceId?: string
+  folderId?: string
 }
 
 interface TabLayoutState {

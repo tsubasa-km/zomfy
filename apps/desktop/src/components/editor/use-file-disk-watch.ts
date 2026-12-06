@@ -6,13 +6,13 @@ const POLL_MS = 2000
 
 /** Polls the open file's stat (the daemon has no watcher) and reports each change once. */
 export function useFileDiskWatch({
-  workspaceId,
+  folderId: folderId,
   path,
   knownMtimeMs,
   enabled,
   onChange
 }: {
-  workspaceId: string
+  folderId: string
   path: string
   /** The disk version the tab holds; updated by the caller after loads and saves. */
   knownMtimeMs: React.RefObject<number | undefined>
@@ -29,7 +29,7 @@ export function useFileDiskWatch({
     const check = (): void => {
       if (busy || document.visibilityState !== 'visible' || knownMtimeMs.current === undefined) return
       busy = true
-      void harnessRequest(HARNESS_METHODS.fsStat, { folderId: workspaceId, path })
+      void harnessRequest(HARNESS_METHODS.fsStat, { folderId, path })
         .then((stat) => {
           const known = knownMtimeMs.current
           if (known === undefined) return
@@ -49,5 +49,5 @@ export function useFileDiskWatch({
       window.clearInterval(timer)
       window.removeEventListener('focus', check)
     }
-  }, [workspaceId, path, knownMtimeMs, enabled])
+  }, [folderId, path, knownMtimeMs, enabled])
 }

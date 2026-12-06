@@ -1,4 +1,4 @@
-import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
 import type { HostId } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
@@ -28,10 +28,10 @@ export function ancestorsOf(path: string): string[] {
   return dirs
 }
 
-export function absolutePath(workspacePath: string, relative: string): string {
-  if (!relative) return workspacePath
-  const sep = workspacePath.includes('\\') ? '\\' : '/'
-  return `${workspacePath.replace(/[\\/]+$/, '')}${sep}${relative.replaceAll('/', sep)}`
+export function absolutePath(folderPath: string, relative: string): string {
+  if (!relative) return folderPath
+  const sep = folderPath.includes('\\') ? '\\' : '/'
+  return `${folderPath.replace(/[\\/]+$/, '')}${sep}${relative.replaceAll('/', sep)}`
 }
 
 export function copyText(text: string): void {
@@ -49,6 +49,6 @@ export const REVEAL_LABEL = platform.includes('Mac')
     : t('Open Containing Folder')
 
 /** Opens a folder in the host's file manager, or the folder holding a file with the file selected. */
-export function revealInFileManager(hostId: HostId, workspacePath: string, relative: string, isDir: boolean): void {
-  openWorkspaceIn(isDir ? 'explorer' : 'reveal', hostId, absolutePath(workspacePath, relative))
+export function revealInFileManager(hostId: HostId, folderPath: string, relative: string, isDir: boolean): void {
+  openFolderIn(isDir ? 'explorer' : 'reveal', hostId, absolutePath(folderPath, relative))
 }

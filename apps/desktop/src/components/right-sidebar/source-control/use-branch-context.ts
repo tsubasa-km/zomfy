@@ -3,11 +3,11 @@ import { HARNESS_METHODS, type GitBranchCompareResult, type GitStatusResult } fr
 import { harnessRequest } from '@/daemon-connection'
 import type { GitHistoryState } from './GitHistoryPanel'
 
-const baseRefKey = (workspaceId: string) => `zomfy:source-control-base-ref:${workspaceId}`
+const baseRefKey = (folderId: string) => `zomfy:source-control-base-ref:${folderId}`
 
-function readStoredBaseRef(workspaceId: string): string | null {
+function readStoredBaseRef(folderId: string): string | null {
   try {
-    return localStorage.getItem(baseRefKey(workspaceId))
+    return localStorage.getItem(baseRefKey(folderId))
   } catch {
     return null
   }
@@ -17,9 +17,9 @@ function readStoredBaseRef(workspaceId: string): string | null {
  * Compare-with-base and the commit graph for one workspace. Both reload when HEAD, the upstream
  * or the base ref move (Orca refreshes them off the same status signals).
  */
-export function useBranchContext(workspaceId: string, status: GitStatusResult | null, repo = '') {
+export function useBranchContext(folderId: string, status: GitStatusResult | null, repo = '') {
   // Each repository keeps its own base: a repository below the workspace has other branches.
-  const storeKey = repo ? `${workspaceId}:${repo}` : workspaceId
+  const storeKey = repo ? `${folderId}:${repo}` : folderId
   const [baseRef, setBaseRefState] = useState<string | null>(() => readStoredBaseRef(storeKey))
   const [compare, setCompare] = useState<{ loading: boolean; result: GitBranchCompareResult | null }>({ loading: true, result: null })
   const [history, setHistory] = useState<GitHistoryState>({ status: 'loading' })
@@ -42,11 +42,11 @@ export function useBranchContext(workspaceId: string, status: GitStatusResult | 
     const seq = ++requestSeq.current
     setCompare((prev) => ({ loading: true, result: prev.result }))
     setHistory((prev) => ({ status: 'loading', result: prev.result }))
-    void harnessRequest(HARNESS_METHODS.gitBranchCompare, { folderId: workspaceId, repo, baseRef })
+    void harnessRequest(HARNESS_METHODS.gitBranchCompare, { folderId, repo, baseRef })
       .then((result) => {
         if (seq !== requestSeq.current) return
         setCompare({ loading: false, result })
-        return harnessRequest(HARNESS_METHODS.gitHistory, { folderId: workspaceId, repo, baseRef: result.summary.baseRef })
+        return harnessRequest(HARNESS_METHODS.gitHistory, { folderId, repo, baseRef: result.summary.baseRef })
       })
       .then(
         (result) => {
@@ -59,7 +59,7 @@ export function useBranchContext(workspaceId: string, status: GitStatusResult | 
           setHistory((prev) => ({ status: 'error', result: prev.result, error: message }))
         }
       )
-  }, [workspaceId, repo, baseRef])
+  }, [folderId, repo, baseRef])
 
   const isRepo = status?.isRepo ?? false
   const signal = `${status?.head ?? ''}|${status?.branch ?? ''}|${status?.upstream?.upstreamName ?? ''}|${status?.upstream?.ahead ?? ''}|${status?.upstream?.behind ?? ''}`

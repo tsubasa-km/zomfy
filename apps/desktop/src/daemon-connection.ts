@@ -45,10 +45,10 @@ import { publish } from "./daemon/events";
 import { askManagerCall, askPermission, closeResolvedAsk, dropRequestsOf, isResolvedAsk, whenThreadKnown } from "./daemon/window-requests";
 import { WINDOW_ROLE } from "./lib/window-role";
 import { spliceReplay } from "./lib/replay-splice";
-import { workspaceHost } from "./lib/host-lists";
+import { folderHost } from "./lib/host-lists";
 import {
   allProjects,
-  findWorkspace,
+  findFolder,
   batchUpdates,
   getState,
   whenState,
@@ -407,14 +407,14 @@ function hostOf(params: unknown): HostId {
   if (typeof params !== "object" || params === null) return LOCAL_HOST;
   const p = params as Record<string, unknown>;
   const state = getState();
-  if (typeof p.workspaceId === "string") return findWorkspace(p.workspaceId)?.hostId ?? LOCAL_HOST;
+  if (typeof p.workspaceId === "string") return findFolder(p.workspaceId)?.hostId ?? LOCAL_HOST;
   if (typeof p.terminalId === "string") return state.terminals.find((t) => t.id === p.terminalId)?.hostId ?? LOCAL_HOST;
   if (typeof p.projectId === "string") return allProjects().find((x) => x.id === p.projectId)?.hostId ?? LOCAL_HOST;
   return LOCAL_HOST;
 }
 
 /** How long a request for a workspace no host has listed yet waits for the hosts still connecting. */
-const UNLISTED_WORKSPACE_WAIT_MS = 20_000;
+const UNLISTED_FOLDER_WAIT_MS = 20_000;
 
 /**
  * The host of a request that names a workspace no host has listed yet. A remote host's workspaces
@@ -422,9 +422,9 @@ const UNLISTED_WORKSPACE_WAIT_MS = 20_000;
  * restored at startup, a link clicked while a host reconnects) waits for it rather than going to
  * this computer, which answers "Unknown workspace".
  */
-async function hostOfUnlisted(workspaceId: string): Promise<HostId> {
-  await whenState((s) => workspaceHost(s.hosts, workspaceId, LOCAL_HOST) !== "pending", UNLISTED_WORKSPACE_WAIT_MS);
-  const host = workspaceHost(getState().hosts, workspaceId, LOCAL_HOST);
+async function hostOfUnlisted(folderId: string): Promise<HostId> {
+  await whenState((s) => folderHost(s.hosts, folderId, LOCAL_HOST) !== "pending", UNLISTED_FOLDER_WAIT_MS);
+  const host = folderHost(getState().hosts, folderId, LOCAL_HOST);
   return host && host !== "pending" ? host : LOCAL_HOST;
 }
 
@@ -433,11 +433,11 @@ export async function harnessRequest<M extends HarnessMethod>(
   params: HarnessRequests[M]["params"],
   explicitHost?: HostId,
 ): Promise<HarnessRequests[M]["result"]> {
-  const workspaceId = (params as { workspaceId?: unknown } | null)?.workspaceId;
+  const folderId = (params as { folderId?: unknown } | null)?.folderId;
   const hostId =
     explicitHost ??
-    (typeof workspaceId === "string" && workspaceHost(getState().hosts, workspaceId, LOCAL_HOST) === "pending"
-      ? await hostOfUnlisted(workspaceId)
+    (typeof folderId === "string" && folderHost(getState().hosts, folderId, LOCAL_HOST) === "pending"
+      ? await hostOfUnlisted(folderId)
       : hostOf(params));
   const conn = await requireConnection(hostId);
   return conn.agent.request<HarnessRequests[M]["result"]>(method, params);
@@ -506,16 +506,16 @@ function applyReplay(sessionId: string, buffered: acp.SessionNotification[], thr
 
 /** Starts a shell in a workspace and makes it the active tab. */
 export async function createTerminal(
-  workspaceId: string,
+  folderId: string,
   shellId?: string,
   launch?: Pick<CreateTerminalParams, "agent" | "prompt" | "command" | "inline">,
   /** `select: false` leaves focus where it is (a new split pane focuses itself instead). */
   options: { select?: boolean } = {},
 ): Promise<string> {
-  const hostId = hostOf({ workspaceId });
+  const hostId = hostOf({ workspaceId: folderId });
   const info = await harnessRequest(
     HARNESS_METHODS.terminalCreate,
-    { folderId: workspaceId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
+    { folderId, ...(shellId ? { shellId } : {}), ...launch, cols: 120, rows: 30 },
     hostId,
   );
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);

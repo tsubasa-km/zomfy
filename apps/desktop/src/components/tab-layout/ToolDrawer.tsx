@@ -15,7 +15,7 @@ import { rowInsertion, setInsertionMark, tabDrag, visibleTabs, type DraggedTab }
 import { getPanelTabs } from '@/stores/panel-tab-store'
 import { ProjectPanelView, useProjectPanels } from './project-panels'
 import { SurfaceList, type Surface } from './SurfaceList'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { setDrawerDepth, setDrawerDock, useDrawerDepth, useDrawerDock } from '@/stores/drawer-dock-store'
 import { drawerAlongEdge, drawerDragTarget, drawerMinDepth, drawerResizeDepth, isDrawerSide, type DrawerDock, type DrawerEdge, type DrawerPoint } from './drawer-docking'
 import { DrawerMemory, modeChangeUnpins } from './drawer-memory'
@@ -84,18 +84,18 @@ const GIT_PANELS = new Set(['panel:source-control', 'panel:checks'])
  * handles drag to slide the drawer along its edge or dock it on another. The drawer remembers its pin and choice for `tabId`. The focused pane also answers requests from elsewhere.
  */
 export function ToolDrawer({
-  workspaceId,
+  folderId: folderId,
   tabId,
   exclude,
   focused = false
 }: {
-  workspaceId: string
+  folderId: string
   tabId?: string
   exclude?: string | null
   focused?: boolean
 }) {
   // Its own terminals and browsers: opened here, or moved here from the tab strip. The strip's stay there.
-  const tabs = useTabs(workspaceId, 'drawer')
+  const tabs = useTabs(folderId, 'drawer')
   const tools = tabs.flatMap((t): Extract<Tab, { kind: 'terminal' | 'browser' }>[] =>
     (t.kind === 'terminal' || t.kind === 'browser') && t.id !== exclude ? [t] : []
   )
@@ -162,7 +162,7 @@ export function ToolDrawer({
   const panel = panels.find((p) => p.id === activeId)
   const activeTool = panel ? undefined : (tools.find((t) => t.id === activeId) ?? tools[0])
   const activePanel = panel?.id
-  const git = useStore((s) => Boolean(allWorkspaces(s).find((w) => w.id === workspaceId)?.branch))
+  const git = useStore((s) => Boolean(allFolders(s).find((w) => w.id === folderId)?.branch))
   // Nothing open here yet: the drawer offers its surfaces instead of guessing one.
   const surfaces: Surface[] = [
     {
@@ -170,9 +170,9 @@ export function ToolDrawer({
       key: 'T',
       label: t('Terminal'),
       icon: <SquareTerminal className="size-4" />,
-      open: () => void newTerminalTab(workspaceId, undefined, { select: false, drawer: true })
+      open: () => void newTerminalTab(folderId, undefined, { select: false, drawer: true })
     },
-    { id: 'browser', key: 'B', label: t('Browser'), icon: <Globe className="size-4" />, open: () => newDrawerBrowser(workspaceId) },
+    { id: 'browser', key: 'B', label: t('Browser'), icon: <Globe className="size-4" />, open: () => newDrawerBrowser(folderId) },
     ...panels.map(({ id, label, icon: Icon }) => ({
       id,
       key: PANEL_KEYS[id],
@@ -311,7 +311,7 @@ export function ToolDrawer({
   const request = useDrawerRequest((r) => r)
   const showing = activePanel ?? activeTool?.id ?? null
   useEffect(() => {
-    if (!request || !focused || request.workspaceId !== workspaceId) return
+    if (!request || !focused || request.folderId !== folderId) return
     takeDrawerRequest(request)
     clearTimeout(timer.current)
     const hide = request.action === 'hide' || (request.action === 'toggle' && shown && (!request.panel || request.panel === showing))
@@ -324,7 +324,7 @@ export function ToolDrawer({
     if (!openOnClick) setPinned(true)
     setOpen(true)
     // Only a new request acts; what the drawer shows when it arrives is read, not watched.
-  }, [request, focused, workspaceId])
+  }, [request, focused, folderId])
 
   // Tabs dragged here (from the strip, or along the drawer's own row) land in the drawer; a closed
   // drawer opens under a drag that rests on its handle, and closes again when the drag moves on.
@@ -333,7 +333,7 @@ export function ToolDrawer({
   const sprung = useRef(false)
   useEffect(() => () => clearTimeout(springTimer.current), [])
   const takes = (drag: DraggedTab) =>
-    drag.workspaceId === workspaceId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
+    drag.workspaceId === folderId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
   /** Where on the drawer's tab row a drop goes; undefined off the row, null over the dragged tab itself. */
   const rowSlot = (drag: DraggedTab, point: { x: number; y: number }) => {
     const row = drawerRef.current?.querySelector('[data-drawer-tab-row]')
@@ -348,10 +348,10 @@ export function ToolDrawer({
     clearTimeout(timer.current)
     if (drag.kind === 'panel') {
       const tab = getPanelTabs().find((p) => p.id === drag.tabId)
-      if (tab) movePanelToDrawer(workspaceId, { kind: 'panel', id: tab.id, createdAt: tab.createdAt, panel: tab })
+      if (tab) movePanelToDrawer(folderId, { kind: 'panel', id: tab.id, createdAt: tab.createdAt, panel: tab })
       return
     }
-    placeInDrawer(workspaceId, groupTabs.current.map((t) => t.id), drag.tabId, index)
+    placeInDrawer(folderId, groupTabs.current.map((t) => t.id), drag.tabId, index)
     setActiveId(drag.tabId)
     setOpen(true)
   }
@@ -468,8 +468,8 @@ export function ToolDrawer({
                 {tools.map((tool) => (
                   <TabItem
                     key={tool.id}
-                    layoutKey={workspaceId}
-                    groupId={`drawer:${workspaceId}`}
+                    layoutKey={folderId}
+                    groupId={`drawer:${folderId}`}
                     tab={tool}
                     groupTabs={groupTabs}
                     active={tool.id === activeTool?.id}
@@ -498,11 +498,11 @@ export function ToolDrawer({
                 </DropdownMenuTrigger>
                 {/* Opened here, they belong to the drawer, not the tab strip, and come to its front. */}
                 <DropdownMenuContent align="start">
-                  <DropdownMenuItem onSelect={() => void newTerminalTab(workspaceId, undefined, { select: false, drawer: true })}>
+                  <DropdownMenuItem onSelect={() => void newTerminalTab(folderId, undefined, { select: false, drawer: true })}>
                     <SquareTerminal className="size-3.5" />
                     {t('Terminal')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => newDrawerBrowser(workspaceId)}>
+                  <DropdownMenuItem onSelect={() => newDrawerBrowser(folderId)}>
                     <Globe className="size-3.5" />
                     {t('Browser')}
                   </DropdownMenuItem>
@@ -535,8 +535,8 @@ export function ToolDrawer({
                   aria-label={t('Open as tab')}
                   data-drawer-open-tab
                   onClick={() => {
-                    if (activePanel) openPanelTab(workspaceId, activePanel)
-                    else if (activeTool) moveToTabStrip(workspaceId, activeTool.id)
+                    if (activePanel) openPanelTab(folderId, activePanel)
+                    else if (activeTool) moveToTabStrip(folderId, activeTool.id)
                     if (!openOnClick) setPinned(false)
                     setOpen(false)
                   }}
@@ -555,7 +555,7 @@ export function ToolDrawer({
             ))}
             {activePanel && (
               <div className="absolute inset-0 flex flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
-                <ProjectPanelView key={activePanel} id={activePanel} workspaceId={workspaceId} />
+                <ProjectPanelView key={activePanel} id={activePanel} folderId={folderId} />
               </div>
             )}
             {!activePanel && !activeTool && shown && (

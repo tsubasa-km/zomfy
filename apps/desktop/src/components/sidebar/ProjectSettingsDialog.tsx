@@ -255,7 +255,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     remote={remote}
                     value={account}
                     onChange={setAccount}
-                    workspaceId={primaryId}
+                    folderId={primaryId}
                     onLoginOpened={onClose}
                   />
                 </div>

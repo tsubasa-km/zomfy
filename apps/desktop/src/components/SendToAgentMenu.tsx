@@ -23,19 +23,19 @@ import { t } from '@/i18n/i18n'
 // or a new one. A busy agent queues it behind its running turn.
 
 /** Sends `prompt` to an existing session, or a new Claude session when `sessionId` is null. */
-export async function sendToAgent(workspaceId: string, sessionId: string | null, prompt: string): Promise<void> {
+export async function sendToAgent(folderId: string, sessionId: string | null, prompt: string): Promise<void> {
   if (sessionId) {
     submitPrompt(sessionId, prompt, [])
     selectSession(sessionId)
     return
   }
-  const created = await createSession(workspaceId)
+  const created = await createSession(folderId)
   selectSession(created)
   await sendPrompt(created, prompt)
 }
 
 export function SendToAgentMenu({
-  workspaceId,
+  folderId: folderId,
   buildPrompt,
   count,
   disabledTooltip = t('All notes sent'),
@@ -44,7 +44,7 @@ export function SendToAgentMenu({
   onSent,
   className
 }: {
-  workspaceId: string
+  folderId: string
   /** Called on select so the prompt reflects the latest state; null means nothing to send. */
   buildPrompt: () => string | null
   count: number
@@ -55,7 +55,7 @@ export function SendToAgentMenu({
   onSent?: () => void
   className?: string
 }) {
-  const sessions = useThreadsInFolder(workspaceId)
+  const sessions = useThreadsInFolder(folderId)
   const [error, setError] = useState<string | null>(null)
   const disabled = count === 0
 
@@ -63,7 +63,7 @@ export function SendToAgentMenu({
     const prompt = buildPrompt()
     if (!prompt) return
     setError(null)
-    void sendToAgent(workspaceId, sessionId, prompt).then(onSent, (e) => setError(e instanceof Error ? e.message : String(e)))
+    void sendToAgent(folderId, sessionId, prompt).then(onSent, (e) => setError(e instanceof Error ? e.message : String(e)))
   }
 
   return (

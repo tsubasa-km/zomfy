@@ -20,9 +20,9 @@ function folderOfTab(tabId: string): string | null {
   const s = getState()
   return (
     s.terminals.find((x) => x.id === tabId)?.folderId ??
-    s.editorTabs.find((x) => x.id === tabId)?.workspaceId ??
-    getBrowserTabs().find((x) => x.id === tabId)?.workspaceId ??
-    getPanelTabs().find((x) => x.id === tabId)?.workspaceId ??
+    s.editorTabs.find((x) => x.id === tabId)?.folderId ??
+    getBrowserTabs().find((x) => x.id === tabId)?.folderId ??
+    getPanelTabs().find((x) => x.id === tabId)?.folderId ??
     null
   )
 }

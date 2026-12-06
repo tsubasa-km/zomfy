@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import { useTabLayout } from '@/features/layout'
 import { WINDOW_TABS } from '@/lib/window-role'
@@ -41,14 +41,14 @@ export function usePane(layoutKey: string, groupId: string, tabs: Tab[], activeI
   const stored = useTabLayout((s) => (inWindow ? s.layouts[scope]?.groups[groupId]?.project : undefined))
   const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)
   const catalog = useProjectCatalog()
-  const ownHost = useStore((s) => (inWindow ? null : (allWorkspaces(s).find((w) => w.id === layoutKey)?.hostId ?? null)))
-  const ownProject = useStore((s) => (inWindow ? null : (allWorkspaces(s).find((w) => w.id === layoutKey)?.projectId ?? null)))
+  const ownHost = useStore((s) => (inWindow ? null : (allFolders(s).find((w) => w.id === layoutKey)?.hostId ?? null)))
+  const ownProject = useStore((s) => (inWindow ? null : (allFolders(s).find((w) => w.id === layoutKey)?.projectId ?? null)))
   const project: ProjectRef | null | undefined = inWindow ? stored : ownHost && ownProject ? { hostId: ownHost, projectId: ownProject } : null
   const toolsFolder = useStore((s) => {
     if (!inWindow) return layoutKey
     if (stored === undefined) return null
     const threads = new Map(tabs.flatMap((tab) => (tab.kind === 'chat' ? [[tab.id, tab.session] as const] : [])))
-    return toolsFolderFrom(stored, [activeId, ...(recent ?? []).slice().reverse()], (id) => threads.get(id), catalog, allWorkspaces(s))
+    return toolsFolderFrom(stored, [activeId, ...(recent ?? []).slice().reverse()], (id) => threads.get(id), catalog, allFolders(s))
   })
   const projectKey = project === undefined ? undefined : JSON.stringify(project)
   const pane = useMemo<PaneValue>(

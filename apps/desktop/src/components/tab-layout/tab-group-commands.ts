@@ -41,10 +41,10 @@ export function moveTabTo(layoutKey: string, tabId: string, groupId: string, ind
  * tab row they open at that place, on the pane's edge in a new split beside it, elsewhere at the end
  * of that pane's tabs. A file already open moves there. Tabs opened this way are kept, not previews.
  */
-export function openFilesAt(layoutKey: string, fileWorkspaceId: string, paths: string[], target: TabDropTarget): void {
+export function openFilesAt(layoutKey: string, fileFolderId: string, paths: string[], target: TabDropTarget): void {
   placeTabsAt(layoutKey, target, (path) => {
-    openEditorTab({ workspaceId: fileWorkspaceId, kind: 'file', path, staged: false })
-    return getState().editorTabs.find((t) => t.workspaceId === fileWorkspaceId && t.kind === 'file' && t.path === path && !t.staged)?.id ?? null
+    openEditorTab({ folderId: fileFolderId, kind: 'file', path, staged: false })
+    return getState().editorTabs.find((t) => t.folderId === fileFolderId && t.kind === 'file' && t.path === path && !t.staged)?.id ?? null
   }, paths)
 }
 

@@ -354,7 +354,7 @@ export function WorkflowInspector({
               <Choice
                 label={t('Runs in')}
                 value={c.folder ?? 'run-worktree'}
-                onChange={(workspace) => set({ folder: workspace })}
+                onChange={(folder) => set({ folder })}
                 options={[
                   { value: 'run-worktree', label: t('A worktree made for the run') },
                   { value: 'main', label: t("The project's main folder") }

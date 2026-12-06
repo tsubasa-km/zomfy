@@ -11,16 +11,16 @@ import {
 import { harnessRequest } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
-import { showNewWorkspace } from '@/app/workspace-start'
+import { showNewFolder } from '@/app/workspace-start'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'
-import { setTasks, type NewWorkspaceRequest } from '@/stores/tasks-store'
+import { setTasks, type NewFolderRequest } from '@/stores/tasks-store'
 import { WorkItemPicker } from '@/components/tasks/WorkItemPicker'
-import { buildWorkItemPrompt, workItemLabel, workItemWorkspaceName } from '@/components/tasks/work-item-prompt'
+import { buildWorkItemPrompt, workItemLabel, workItemFolderName } from '@/components/tasks/work-item-prompt'
 import { HostedReviewIcon } from '@/components/right-sidebar/checks/review-presentation'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
-import { NO_PARENT, ParentWorkspaceField, fieldLabel } from './new-workspace-fields'
+import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
+import { NO_PARENT, ParentFolderField, fieldLabel } from './new-workspace-fields'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -31,7 +31,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { openAddProjectDialog } from '@/lib/project-dialogs'
-import { suggestWorkspaceName } from '@/lib/workspace-name-suggestion'
+import { suggestFolderName } from '@/lib/workspace-name-suggestion'
 import { IS_MAC } from '@/keybindings/keybinding-chords'
 import { ProjectCombobox } from '@/components/sidebar/ProjectCombobox'
 import { t } from '@/i18n/i18n'
@@ -46,9 +46,9 @@ const textareaClass =
 type StartFrom = 'new-branch' | 'existing-branch'
 type AgentChoice = ChatAgentId | 'none'
 
-export type { NewWorkspaceRequest }
+export type { NewFolderRequest as NewWorkspaceRequest }
 
-export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspaceRequest | null; onClose: () => void }) {
+export function NewFolderDialog({ request, onClose }: { request: NewFolderRequest | null; onClose: () => void }) {
   const [project, setProject] = useState<HostedProject | null>(null)
   /** What a blank name becomes (Orca's generated creature names). */
   const [suggestedName, setSuggestedName] = useState('')
@@ -75,7 +75,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
 
   useEffect(() => {
     setProject(request?.project ?? null)
-    setSuggestedName(request ? suggestWorkspaceName() : '')
+    setSuggestedName(request ? suggestFolderName() : '')
     setName('')
     setPrompt('')
     setAgent(defaultChatAgent())
@@ -123,7 +123,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
 
   function linkWorkItem(item: HostedWorkItem) {
     setWorkItem(item)
-    setName(workItemWorkspaceName(item))
+    setName(workItemFolderName(item))
     setAgent('claude')
     setPrompt(buildWorkItemPrompt(item))
     // List rows carry no body; fetch it so the prompt holds the item's text.
@@ -162,7 +162,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
           : null
       const existing = (isGit && startFrom === 'existing-branch') || reviewBranch !== null
       const linkedNote = workItem ? `${workItemLabel(workItem)}: ${workItem.title}` : ''
-      const workspace = await harnessRequest(
+      const folder = await harnessRequest(
         HARNESS_METHODS.folderCreate,
         {
           projectId: project.id,
@@ -178,7 +178,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
       )
       setTasks({ open: false })
       // What the workspace starts with comes to the front.
-      await showNewWorkspace(workspace, agent, prompt)
+      await showNewFolder(folder, agent, prompt)
       onClose()
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -196,7 +196,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
           <DialogDescription>
             {isGit
               ? request?.parent
-                ? t('A child of {parent} in {project}.', { parent: workspaceLabel(request.parent), project: label })
+                ? t('A child of {parent} in {project}.', { parent: folderLabel(request.parent), project: label })
                 : t('A new git worktree and branch in {project}.', { project: label })
               : t('Starts new work in {project}, sharing its folder.', { project: label })}
           </DialogDescription>
@@ -391,7 +391,7 @@ export function NewWorkspaceDialog({ request, onClose }: { request: NewWorkspace
                     </div>
                   )}
 
-                  <ParentWorkspaceField value={parentId} onChange={setParentId} siblings={siblings} />
+                  <ParentFolderField value={parentId} onChange={setParentId} siblings={siblings} />
                 </>
               )}
 

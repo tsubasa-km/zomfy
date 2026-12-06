@@ -17243,3 +17243,602 @@ exports[`desktop store replay 15 the link drops: the host goes offline and open 
   ],
 }
 `;
+
+exports[`desktop store replay 16 a transcript load is one write, however long, and builds what applying it update by update builds: 15 offline — state 1`] = `
+{
+  "requests": [],
+  "state": {
+    "dashboardOpen": true,
+    "editorTabs": [],
+    "floating": {
+      "maximized": false,
+      "open": false,
+    },
+    "frontTab": {
+      "folderId": "w2",
+      "tabId": "s4",
+    },
+    "frontTabByKey": {
+      "w1": "s3",
+      "w2": "s4",
+      "window": "s4",
+    },
+    "hosts": {
+      "local": {
+        "connection": {
+          "daemon": "<undefined>",
+          "kind": "offline",
+          "reason": "Lost contact with the daemon; it may still be running there",
+        },
+        "harnessWorkspaces": [
+          "w1",
+          "w2",
+          "w3",
+          "wf",
+        ],
+        "label": "This computer",
+        "notice": "<undefined>",
+        "shells": [
+          {
+            "id": "pwsh",
+            "label": "PowerShell",
+            "path": "pwsh.exe",
+          },
+        ],
+      },
+    },
+    "rememberedHosts": [],
+    "sessions": [
+      {
+        "agent": "claude",
+        "createdAt": 1767257990100,
+        "cwd": "C:/src/w1",
+        "folderId": "w1",
+        "hostId": "local",
+        "id": "s1",
+        "items": [
+          {
+            "kind": "user",
+            "messageId": "m0",
+            "text": "Please fix the login form",
+          },
+          {
+            "kind": "agent",
+            "text": "Looking at it",
+          },
+          {
+            "id": "tc0",
+            "images": [],
+            "input": {
+              "path": "login.tsx",
+            },
+            "kind": "tool",
+            "output": "export function Login() {}",
+            "parentId": null,
+            "status": "completed",
+            "title": "Read login.tsx",
+            "toolKind": "read",
+          },
+          {
+            "kind": "agent",
+            "text": " (live)",
+          },
+          {
+            "images": [
+              {
+                "data": "AAAA",
+                "mimeType": "image/png",
+              },
+            ],
+            "kind": "user",
+            "messageId": "m1",
+            "text": "Also add a test",
+          },
+          {
+            "kind": "thought",
+            "text": "The form needs a test.",
+          },
+          {
+            "kind": "agent",
+            "text": "Adding a test now.",
+          },
+          {
+            "id": "tc1",
+            "images": [
+              {
+                "data": "BBBB",
+                "mimeType": "image/png",
+              },
+            ],
+            "input": {
+              "path": "login.test.ts",
+            },
+            "kind": "tool",
+            "output": 
+"1 file changed
+"
+,
+            "parentId": null,
+            "status": "completed",
+            "title": "Edit login.test.ts",
+            "toolKind": "edit",
+            "toolName": "Edit",
+          },
+          {
+            "id": "tc2",
+            "input": null,
+            "kind": "tool",
+            "output": "",
+            "parentId": "tc1",
+            "status": "failed",
+            "title": "Run tests (bun test)",
+            "toolKind": "execute",
+            "toolName": "Bash",
+          },
+          {
+            "id": "plan:9",
+            "input": {
+              "todos": [
+                {
+                  "content": "Write the test",
+                  "status": "completed",
+                },
+                {
+                  "content": "Run it",
+                  "status": "in_progress",
+                },
+              ],
+            },
+            "kind": "tool",
+            "output": "",
+            "parentId": null,
+            "status": "completed",
+            "title": "Plan",
+            "toolKind": "think",
+            "toolName": "TodoWrite",
+          },
+          {
+            "id": "c1",
+            "kind": "compaction",
+            "status": "completed",
+          },
+          {
+            "kind": "notice",
+            "severity": "warning",
+            "text": "Rate limited; retrying",
+          },
+          {
+            "chosen": "expired",
+            "input": {
+              "command": "rm -rf build",
+            },
+            "kind": "permission",
+            "options": [
+              {
+                "kind": "allow_once",
+                "name": "Allow",
+                "optionId": "allow",
+              },
+              {
+                "kind": "reject_once",
+                "name": "Deny",
+                "optionId": "deny",
+              },
+            ],
+            "requestId": "<uuid:1>",
+            "title": "rm -rf build",
+            "toolName": "Bash",
+          },
+          {
+            "chosen": "expired",
+            "input": null,
+            "kind": "permission",
+            "options": [
+              {
+                "kind": "allow_once",
+                "name": "Allow",
+                "optionId": "allow",
+              },
+            ],
+            "requestId": "<uuid:2>",
+            "title": "git push",
+          },
+        ],
+        "lastActivityAt": 1767258002000,
+        "loaded": true,
+        "status": "needs-you",
+        "title": "Fix the login form",
+        "turnStartedAt": 1767258003000,
+        "yourTurnSince": 1767258002000,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990200,
+        "cwd": "C:/src/w1",
+        "folderId": "w1",
+        "hostId": "local",
+        "id": "s2",
+        "items": [],
+        "lastActivityAt": 1767258001000,
+        "loaded": false,
+        "status": "idle",
+        "title": "Thread s2",
+        "turnStartedAt": null,
+        "yourTurnSince": 1767258001000,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990300,
+        "cwd": "C:/src/w1",
+        "folderId": "w1",
+        "hostId": "local",
+        "id": "s3",
+        "items": [
+          {
+            "kind": "notice",
+            "severity": "error",
+            "text": "Agent crashed",
+          },
+        ],
+        "lastActivityAt": 1767257995300,
+        "loaded": true,
+        "status": "working",
+        "title": "New thread",
+        "turnStartedAt": null,
+        "yourTurnSince": 1767257995300,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990400,
+        "cwd": "C:/src/w2",
+        "folderId": "w2",
+        "hostId": "local",
+        "id": "s4",
+        "items": [],
+        "lastActivityAt": 1767257995400,
+        "loaded": false,
+        "origin": "workflow",
+        "parentId": "s2",
+        "status": "idle",
+        "title": "Step: review",
+        "turnStartedAt": null,
+        "yourTurnSince": 1767257995400,
+      },
+      {
+        "agent": "claude",
+        "archived": true,
+        "createdAt": 1767257990500,
+        "cwd": "C:/src/w3",
+        "folderId": "w3",
+        "hostId": "local",
+        "id": "s5",
+        "items": [],
+        "lastActivityAt": 1767257995500,
+        "loaded": false,
+        "status": "idle",
+        "title": "Old notes",
+        "turnStartedAt": null,
+        "yourTurnSince": 1767257995500,
+      },
+      {
+        "agent": "claude",
+        "createdAt": 1767257990600,
+        "cwd": "C:/src/w3",
+        "folderId": "w3",
+        "hostId": "local",
+        "id": "s6",
+        "items": [],
+        "lastActivityAt": 1767257995600,
+        "loaded": false,
+        "status": "working",
+        "title": "Broken build",
+        "turnStartedAt": 1767258009000,
+        "yourTurnSince": 1767257995600,
+      },
+    ],
+    "startTabs": {},
+    "terminals": [
+      {
+        "createdAt": 1767257999001,
+        "cwd": "C:/src/w1",
+        "exitCode": null,
+        "folderId": "w1",
+        "hostId": "local",
+        "id": "t1",
+        "shell": "pwsh",
+        "title": "pwsh",
+      },
+      {
+        "createdAt": 1767257999002,
+        "cwd": "C:/src/w1",
+        "exitCode": null,
+        "folderId": "w1",
+        "hostId": "local",
+        "id": "t2",
+        "shell": "pwsh",
+        "title": "bun test",
+      },
+    ],
+    "unread": {
+      "s1": true,
+      "s2": true,
+    },
+  },
+}
+`;
+
+exports[`desktop store replay 16 a transcript load is one write, however long, and builds what applying it update by update builds: 15 offline — other stores 1`] = `
+{
+  "automations": {
+    "byHost": {
+      "local": {
+        "automations": [
+          {
+            "enabled": true,
+            "id": "au1",
+            "name": "Nightly",
+          },
+        ],
+        "runs": [],
+      },
+    },
+    "pageOpen": true,
+    "selectedId": null,
+  },
+  "bots": {
+    "accessRequests": [],
+    "bots": "<undefined>",
+    "connector": null,
+    "notices": "<undefined>",
+    "pageOpen": true,
+    "selectedId": null,
+  },
+  "chat": {
+    "catalogs": {},
+    "mentionFiles": {},
+    "sessions": {
+      "s1": {
+        "draft": "",
+        "draftImages": [],
+        "queue": [],
+        "queuePauseReason": null,
+        "queuePaused": false,
+        "usage": {
+          "categories": [],
+          "costUsd": 0.42,
+          "estimated": true,
+          "items": [],
+          "mcpTools": [],
+          "memoryFiles": [],
+          "size": 200000,
+          "used": 12000,
+        },
+      },
+    },
+  },
+  "chatAgents": {
+    "agents": [
+      {
+        "id": "claude",
+        "label": "Claude",
+        "status": "ready",
+      },
+    ],
+    "kind": "ready",
+  },
+  "devices": {
+    "devices": [
+      {
+        "id": "phone1",
+        "name": "Phone",
+      },
+    ],
+    "pairing": null,
+  },
+  "hostSettings": {
+    "commitMessages": "claude",
+    "titleModel": null,
+  },
+  "inbox": {
+    "open": false,
+    "todos": [
+      {
+        "createdAt": 1767258000000,
+        "done": true,
+        "id": "todo1",
+        "text": "Read the review",
+      },
+    ],
+  },
+  "projectCatalog": [
+    {
+      "id": "cp1",
+      "locations": [
+        {
+          "hostId": "local",
+          "projectId": "p1",
+        },
+      ],
+      "name": "app",
+    },
+  ],
+  "tabLayout": {
+    "closed": {},
+    "layouts": {},
+    "meta": {},
+    "open": {
+      "s1": true,
+      "s3": true,
+      "s4": true,
+    },
+    "preview": {},
+  },
+  "workflowRuns": [
+    {
+      "createdAt": 1767258000000,
+      "currentNodeId": "n1",
+      "folderId": "w2",
+      "hostId": "local",
+      "id": "r1",
+      "projectId": "p1",
+      "rounds": {},
+      "sessionsByNode": {
+        "n1": [
+          "s4",
+        ],
+      },
+      "status": "running",
+      "steps": [
+        {
+          "endedAt": null,
+          "id": "st1",
+          "label": "Write",
+          "nodeId": "n1",
+          "outcome": null,
+          "sessionIds": [
+            "s4",
+          ],
+          "startedAt": 1767258000000,
+          "summary": "",
+        },
+      ],
+      "task": "Review the login form",
+      "workflow": {
+        "edges": [],
+        "id": "wfl1",
+        "name": "Review",
+        "nodes": [],
+        "projectId": "p1",
+        "updatedAt": 1767258000000,
+      },
+      "workflowId": "wfl1",
+    },
+  ],
+}
+`;
+
+exports[`desktop store replay 16 a transcript load is one write, however long, and builds what applying it update by update builds: 15 offline — selectors 1`] = `
+{
+  "floatingWorkspaceId": "wf",
+  "folderStatus": {
+    "w1": "needs-you",
+    "w2": "idle",
+    "w3": "working",
+    "wf": "none",
+  },
+  "frontTab": {
+    "bySessionStore": {
+      "w1": "s3",
+      "w2": "s4",
+      "window": "s4",
+    },
+    "byTabLayout": {},
+  },
+  "mostPressing": "s1",
+  "pages": {
+    "automations": true,
+    "board": true,
+    "bots": true,
+    "dashboard": true,
+    "projects": true,
+    "skills": true,
+    "tasks": true,
+    "workflows": true,
+  },
+  "phases": {
+    "s1": {
+      "needsPerson": false,
+      "phase": "needs-answer",
+    },
+    "s2": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s3": {
+      "needsPerson": false,
+      "phase": "working",
+    },
+    "s4": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s5": {
+      "needsPerson": true,
+      "phase": "your-turn",
+    },
+    "s6": {
+      "needsPerson": false,
+      "phase": "working",
+    },
+  },
+  "placeForNew": null,
+  "projects": [
+    "local:p1",
+    "local:p2",
+  ],
+  "sections": [
+    {
+      "id": "needs-answer",
+      "nodes": [
+        {
+          "children": [],
+          "id": "s1",
+          "phase": "needs-answer",
+          "status": "needs-you",
+        },
+      ],
+    },
+    {
+      "id": "your-turn",
+      "nodes": [
+        {
+          "children": [
+            "s4",
+          ],
+          "id": "s2",
+          "phase": "your-turn",
+          "status": "idle",
+        },
+      ],
+    },
+    {
+      "id": "working",
+      "nodes": [
+        {
+          "children": [],
+          "id": "s6",
+          "phase": "working",
+          "status": "working",
+        },
+        {
+          "children": [],
+          "id": "s3",
+          "phase": "working",
+          "status": "working",
+        },
+      ],
+    },
+    {
+      "id": "archived",
+      "nodes": [
+        {
+          "children": [],
+          "id": "s5",
+          "phase": "your-turn",
+          "status": "idle",
+        },
+      ],
+    },
+  ],
+  "unread": [
+    "s1",
+    "s2",
+  ],
+  "workspaces": [
+    "w1",
+    "w2",
+    "w3",
+    "wf",
+  ],
+}
+`;

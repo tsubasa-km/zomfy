@@ -1,7 +1,7 @@
 import { memo, useRef, useState } from 'react'
 import { Archive, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { previewSession, selectSession } from '@/app/thread-navigation'
 import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
@@ -45,7 +45,7 @@ function chatProject(session: ThreadRecord) {
  */
 export const SessionRow = memo(function SessionRow({
   session,
-  showWorkspace,
+  showFolder: showFolder,
   place,
   drag,
   showActive,
@@ -57,7 +57,7 @@ export const SessionRow = memo(function SessionRow({
   glow
 }: {
   session: ThreadRecord
-  showWorkspace?: boolean
+  showFolder?: boolean
   /** Where the chat works when that is not the project's own checkout (its worktree's branch). */
   place?: string
   /** Dragging the row drags its workspace (onto the main area, to open it beside others). */
@@ -82,7 +82,7 @@ export const SessionRow = memo(function SessionRow({
   // A thread's tab id is the thread's: in front, it is this row's.
   const frontId = useFrontTabId()
   const open = Boolean(showActive) && frontId === session.id
-  const workspaceName = useStore((s) => allWorkspaces(s).find((w) => w.id === folderId)?.name ?? '')
+  const folderName = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.name ?? '')
   // Most chats have no tab at any moment; clicking one opens it.
   const tabClosed = useTabLayout((s) => !s.open[session.id])
   const selected = chatSelection.use((s) => s.scope === SCOPE && s.ids.length > 1 && s.ids.includes(session.id))
@@ -137,7 +137,7 @@ export const SessionRow = memo(function SessionRow({
       />
     ) : (
       <span className={cn('min-w-0 flex-1 truncate', card && !compact && 'text-foreground', card?.unread && 'font-semibold text-foreground')}>
-        {showWorkspace ? `${workspaceName} · ` : ''}
+        {showFolder ? `${folderName} · ` : ''}
         {session.title}
       </span>
     )

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowLeft, CalendarClock, FileText, FolderOpen, Pencil, Plus, Trash2, X, Zap } from 'lucide-react'
 import { HARNESS_METHODS, type Bot, type BotAsker, type BotSource, type ConnectorStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { openBotHomeFile } from '@/app/bot-chats'
 import {
@@ -14,7 +14,7 @@ import {
   useBots
 } from '@/stores/bots-store'
 import { openSettings } from '@/stores/app-overlay-store'
-import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
 import { BotAvatar } from '@/components/bots/BotAvatar'
 import { BotEditorDialog } from '@/components/bots/BotEditorDialog'
 import { AccessRequestRow } from '@/components/bots/AccessRequestRow'
@@ -76,8 +76,8 @@ function RelaySummary({ status }: { status: ConnectorStatus | null }) {
   )
 }
 
-function homeOf(bot: Bot, workspaces: { id: string; path: string }[]): string | null {
-  return workspaces.find((w) => w.id === bot.homeFolderId)?.path ?? null
+function homeOf(bot: Bot, folders: { id: string; path: string }[]): string | null {
+  return folders.find((w) => w.id === bot.homeFolderId)?.path ?? null
 }
 
 function AskersEditor({ bot, source }: { bot: Bot; source: (typeof ASK_SOURCES)[number] }) {
@@ -207,7 +207,7 @@ function BotAutomations({ bot }: { bot: Bot }) {
       <AutomationEditorDialog
         open={editor !== null}
         existing={editor?.existing ?? null}
-        defaultWorkspace={null}
+        defaultFolder={null}
         botPreset={editor && !editor.existing ? { bot, mode: editor.mode } : null}
         onOpenChange={(open) => !open && setEditor(null)}
       />
@@ -217,7 +217,7 @@ function BotAutomations({ bot }: { bot: Bot }) {
 
 function BotDetail({ bot }: { bot: Bot }) {
   const hosts = useStore((s) => s.hosts)
-  const home = useMemo(() => homeOf(bot, allWorkspaces({ hosts })), [bot, hosts])
+  const home = useMemo(() => homeOf(bot, allFolders({ hosts })), [bot, hosts])
   const allRequests = useBots((s) => s.accessRequests)
   const requests = useMemo(() => allRequests.filter((r) => r.botId === bot.id), [allRequests, bot.id])
   const [editing, setEditing] = useState(false)
@@ -251,7 +251,7 @@ function BotDetail({ bot }: { bot: Bot }) {
           <FileText />
           {t('Open MEMORY.md')}
         </Button>
-        <Button size="sm" variant="outline" disabled={!home} onClick={() => home && openWorkspaceIn('explorer', LOCAL_HOST, home)}>
+        <Button size="sm" variant="outline" disabled={!home} onClick={() => home && openFolderIn('explorer', LOCAL_HOST, home)}>
           <FolderOpen />
           {t('Open home folder')}
         </Button>

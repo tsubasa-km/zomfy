@@ -17,15 +17,15 @@ export function isSourceControlSplitOpenModifier(event: ModifierKeys, isMac: boo
 
 /** Opens (or reveals) an editor tab, then moves it beside the pane that was focused. */
 export async function openEditorTabInSplit(tab: Omit<EditorTab, 'id' | 'createdAt'>): Promise<void> {
-  const { workspaceId } = tab
-  const sourceGroupId = layoutFor(layoutKeyOf(workspaceId)).focusedGroupId
+  const { folderId: folderId } = tab
+  const sourceGroupId = layoutFor(layoutKeyOf(folderId)).focusedGroupId
   openEditorTab(tab)
-  const id = getState().frontTabByKey[workspaceId]
+  const id = getState().frontTabByKey[folderId]
   if (!id) return
   // The layout places a new tab on its next reconcile; split it out once it has a group.
   const deadline = Date.now() + PLACEMENT_WAIT_MS
-  while (!groupOfTab(layoutFor(layoutKeyOf(workspaceId)), id) && Date.now() < deadline) {
+  while (!groupOfTab(layoutFor(layoutKeyOf(folderId)), id) && Date.now() < deadline) {
     await new Promise((resolve) => requestAnimationFrame(resolve))
   }
-  if (groupOfTab(layoutFor(layoutKeyOf(workspaceId)), id)) splitTabTo(workspaceId, id, sourceGroupId, 'right')
+  if (groupOfTab(layoutFor(layoutKeyOf(folderId)), id)) splitTabTo(folderId, id, sourceGroupId, 'right')
 }

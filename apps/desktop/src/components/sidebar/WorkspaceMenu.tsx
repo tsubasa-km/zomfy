@@ -39,14 +39,14 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
-import { WorkspaceStatusIcon } from './WorkspaceStatusIcon'
+import { FolderStatusIcon } from './WorkspaceStatusIcon'
 import { t } from '@/i18n/i18n'
 
 // Items and order follow Orca's WorktreeContextMenuView: Update, status, Open in, Copy Path,
 // Copy Worktree Name, Pin, Mark Read/Unread, Sleep, Delete.
 
 /** `shell` is one of the local daemon's shell ids, for a terminal; none is the terminal app's default. */
-export function openWorkspaceIn(target: 'vscode' | 'explorer' | 'terminal' | 'reveal' | 'default', hostId: HostId, path: string, shell?: string): void {
+export function openFolderIn(target: 'vscode' | 'explorer' | 'terminal' | 'reveal' | 'default', hostId: HostId, path: string, shell?: string): void {
   void invoke('open_workspace_in', { target, host: hostId, path, shell: shell ?? null }).catch((e: unknown) => window.alert(String(e)))
 }
 
@@ -59,7 +59,7 @@ export function OpenTerminalItem({ hostId, path, label, icon = true }: { hostId:
   const glyph = icon ? <SquareTerminal className="size-3.5" /> : null
   if (hostId !== LOCAL_HOST || shells.length < 2) {
     return (
-      <DropdownMenuItem onSelect={() => openWorkspaceIn('terminal', hostId, path)}>
+      <DropdownMenuItem onSelect={() => openFolderIn('terminal', hostId, path)}>
         {glyph}
         {label}
       </DropdownMenuItem>
@@ -72,12 +72,12 @@ export function OpenTerminalItem({ hostId, path, label, icon = true }: { hostId:
         {label}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
-        <DropdownMenuItem data-open-terminal-shell="default" onSelect={() => openWorkspaceIn('terminal', hostId, path)}>
+        <DropdownMenuItem data-open-terminal-shell="default" onSelect={() => openFolderIn('terminal', hostId, path)}>
           {t('Windows Terminal default')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {shells.map((shell) => (
-          <DropdownMenuItem key={shell.id} data-open-terminal-shell={shell.id} onSelect={() => openWorkspaceIn('terminal', hostId, path, shell.id)}>
+          <DropdownMenuItem key={shell.id} data-open-terminal-shell={shell.id} onSelect={() => openFolderIn('terminal', hostId, path, shell.id)}>
             {t(shell.label)}
           </DropdownMenuItem>
         ))}
@@ -94,13 +94,13 @@ export function OpenInSubmenu({ hostId, path }: { hostId: HostId; path: string }
         {t('Open in')}
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent>
-        <DropdownMenuItem onSelect={() => openWorkspaceIn('vscode', hostId, path)}>
+        <DropdownMenuItem onSelect={() => openFolderIn('vscode', hostId, path)}>
           <Code2 className="size-3.5" />
           VS Code
         </DropdownMenuItem>
         {/* No local file manager can show an SSH host's folders; VS Code Remote-SSH can. */}
         {!isSshHost(hostId) && (
-          <DropdownMenuItem onSelect={() => openWorkspaceIn('explorer', hostId, path)}>
+          <DropdownMenuItem onSelect={() => openFolderIn('explorer', hostId, path)}>
             <FolderOpen className="size-3.5" />
             {t('File Explorer')}
           </DropdownMenuItem>
@@ -111,36 +111,36 @@ export function OpenInSubmenu({ hostId, path }: { hostId: HostId; path: string }
   )
 }
 
-export function updateWorkspace(workspaceId: string, patch: FolderPatch): Promise<unknown> {
-  return harnessRequest(HARNESS_METHODS.folderUpdate, { folderId: workspaceId, patch }).catch((e: unknown) =>
+export function updateFolder(folderId: string, patch: FolderPatch): Promise<unknown> {
+  return harnessRequest(HARNESS_METHODS.folderUpdate, { folderId, patch }).catch((e: unknown) =>
     window.alert(e instanceof Error ? e.message : String(e))
   )
 }
 
-const update = (workspaceId: string, patch: FolderPatch) => void updateWorkspace(workspaceId, patch)
+const update = (folderId: string, patch: FolderPatch) => void updateFolder(folderId, patch)
 
 /** Mark Read also clears the window's per-session unread marks. */
-export function markWorkspaceRead(workspaceId: string, read: boolean): void {
-  update(workspaceId, { unread: !read })
-  if (read) for (const s of threadsInFolder(workspaceId)) markSeen(s.id)
+export function markFolderRead(folderId: string, read: boolean): void {
+  update(folderId, { unread: !read })
+  if (read) for (const s of threadsInFolder(folderId)) markSeen(s.id)
 }
 
 /** Stops what runs in a workspace (agent turns, shells) without deleting anything, like Orca's sleep. */
-export function sleepWorkspace(workspaceId: string): void {
+export function sleepFolder(folderId: string): void {
   const state = getState()
-  for (const s of threadsInFolder(workspaceId)) if (s.status !== 'idle') cancelTurn(s.id)
-  for (const t of state.terminals) if (t.folderId === workspaceId) closeTerminal(t.id)
+  for (const s of threadsInFolder(folderId)) if (s.status !== 'idle') cancelTurn(s.id)
+  for (const t of state.terminals) if (t.folderId === folderId) closeTerminal(t.id)
 }
 
-export function WorkspaceMenuItems({
-  workspace,
+export function FolderMenuItems({
+  folder: folder,
   hostId,
   unread,
   onUpdate,
   onDelete,
   onNewChild
 }: {
-  workspace: Folder
+  folder: Folder
   hostId: HostId
   unread: boolean
   onUpdate: () => void
@@ -159,7 +159,7 @@ export function WorkspaceMenuItems({
           {canOpenInNewWindow() && (
             <DropdownMenuItem
               data-workspace-action="open-window"
-              onSelect={() => openSidebarItemInNewWindow({ kind: 'workspace', id: workspace.id, hostId })}
+              onSelect={() => openSidebarItemInNewWindow({ kind: 'workspace', id: folder.id, hostId })}
             >
               <AppWindow className="size-3.5" />
               {t('Open in New Window')}
@@ -169,7 +169,7 @@ export function WorkspaceMenuItems({
       )}
       <DropdownMenuSub>
         <DropdownMenuSubTrigger data-workspace-action="status">
-          <WorkspaceStatusIcon status={workspace.status} />
+          <FolderStatusIcon status={folder.status} />
           {t('Status')}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
@@ -177,17 +177,17 @@ export function WorkspaceMenuItems({
             <DropdownMenuItem
               key={s.id}
               data-workspace-status={s.id}
-              onSelect={() => update(workspace.id, { status: s.id as FolderStatusId })}
+              onSelect={() => update(folder.id, { status: s.id as FolderStatusId })}
             >
-              <WorkspaceStatusIcon status={s.id} />
+              <FolderStatusIcon status={s.id} />
               {t(s.label)}
-              {workspace.status === s.id && <span className="ml-auto text-xs text-muted-foreground">✓</span>}
+              {folder.status === s.id && <span className="ml-auto text-xs text-muted-foreground">✓</span>}
             </DropdownMenuItem>
           ))}
-          {workspace.status && (
+          {folder.status && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => update(workspace.id, { status: null })}>{t('Clear status')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => update(folder.id, { status: null })}>{t('Clear status')}</DropdownMenuItem>
             </>
           )}
         </DropdownMenuSubContent>
@@ -198,46 +198,46 @@ export function WorkspaceMenuItems({
           {t('New Child Worktree…')}
         </DropdownMenuItem>
       )}
-      {workspace.parentFolderId && (
+      {folder.parentFolderId && (
         <DropdownMenuItem
           data-workspace-action="detach"
-          onSelect={() => update(workspace.id, { parentFolderId: null })}
+          onSelect={() => update(folder.id, { parentFolderId: null })}
         >
           <Unlink className="size-3.5" />
           {t('Detach from Parent')}
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator />
-      <OpenInSubmenu hostId={hostId} path={workspace.path} />
-      <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(workspace.path)}>
+      <OpenInSubmenu hostId={hostId} path={folder.path} />
+      <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(folder.path)}>
         <Copy className="size-3.5" />
         {t('Copy Path')}
       </DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(workspace.branch ?? workspace.name)}>
+      <DropdownMenuItem onSelect={() => void navigator.clipboard.writeText(folder.branch ?? folder.name)}>
         <Copy className="size-3.5" />
         {t('Copy Worktree Name')}
       </DropdownMenuItem>
-      <DropdownMenuItem data-workspace-action="pin" onSelect={() => update(workspace.id, { pinned: !workspace.pinned })}>
-        {workspace.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
-        {workspace.pinned ? t('Unpin') : t('Pin')}
+      <DropdownMenuItem data-workspace-action="pin" onSelect={() => update(folder.id, { pinned: !folder.pinned })}>
+        {folder.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+        {folder.pinned ? t('Unpin') : t('Pin')}
       </DropdownMenuItem>
       <DropdownMenuItem
         data-workspace-action="read"
-        onSelect={() => markWorkspaceRead(workspace.id, unread)}
+        onSelect={() => markFolderRead(folder.id, unread)}
       >
         {unread ? <MailOpen className="size-3.5" /> : <Mail className="size-3.5" />}
         {unread ? t('Mark Read') : t('Mark Unread')}
       </DropdownMenuItem>
-      <DropdownMenuItem data-workspace-action="sleep" onSelect={() => sleepWorkspace(workspace.id)}>
+      <DropdownMenuItem data-workspace-action="sleep" onSelect={() => sleepFolder(folder.id)}>
         <Moon className="size-3.5" />
         {t('Sleep')}
       </DropdownMenuItem>
-      {!workspace.isPrimary && (
+      {!folder.isPrimary && (
         <>
           <DropdownMenuSeparator />
           <DropdownMenuItem data-workspace-action="delete" variant="destructive" onSelect={onDelete}>
             <Trash2 className="size-3.5" />
-            {workspace.branch ? t('Delete Worktree') : t('Remove Folder from the List')}
+            {folder.branch ? t('Delete Worktree') : t('Remove Folder from the List')}
           </DropdownMenuItem>
         </>
       )}

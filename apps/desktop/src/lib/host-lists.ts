@@ -12,7 +12,7 @@ interface HostLike {
 }
 
 const projectLists = new WeakMap<object, Hosted<Project>[]>()
-const workspaceLists = new WeakMap<object, Hosted<Folder>[]>()
+const folderLists = new WeakMap<object, Hosted<Folder>[]>()
 
 export function hostedProjects(hosts: Record<string, HostLike>): Hosted<Project>[] {
   let list = projectLists.get(hosts)
@@ -24,8 +24,8 @@ export function hostedProjects(hosts: Record<string, HostLike>): Hosted<Project>
 }
 
 /** The floating workspace of a host other than `localHost` is left out: only this computer's is used. */
-export function hostedWorkspaces(hosts: Record<string, HostLike>, localHost: string): Hosted<Folder>[] {
-  let list = workspaceLists.get(hosts)
+export function hostedFolders(hosts: Record<string, HostLike>, localHost: string): Hosted<Folder>[] {
+  let list = folderLists.get(hosts)
   if (!list) {
     list = Object.values(hosts).flatMap(
       (h) =>
@@ -33,7 +33,7 @@ export function hostedWorkspaces(hosts: Record<string, HostLike>, localHost: str
           ?.filter((w) => h.id === localHost || w.id !== h.harness?.floatingFolderId)
           .map((w) => ({ ...w, hostId: h.id })) ?? []
     )
-    workspaceLists.set(hosts, list)
+    folderLists.set(hosts, list)
   }
   return list
 }
@@ -43,12 +43,12 @@ export function hostedWorkspaces(hosts: Record<string, HostLike>, localHost: str
  * workspaces yet (still connecting) may own it, or null when none does. A request for a workspace
  * must not fall back to this computer while the host it belongs to is still on its way.
  */
-export function workspaceHost(
+export function folderHost(
   hosts: Record<string, HostLike & { connection?: { kind: string } }>,
-  workspaceId: string,
+  folderId: string,
   localHost: string
 ): string | 'pending' | null {
-  const found = hostedWorkspaces(hosts, localHost).find((w) => w.id === workspaceId)
+  const found = hostedFolders(hosts, localHost).find((w) => w.id === folderId)
   if (found) return found.hostId
   return Object.values(hosts).some((h) => !h.harness && h.connection?.kind !== 'offline') ? 'pending' : null
 }

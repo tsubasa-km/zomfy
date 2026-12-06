@@ -1,23 +1,23 @@
 import { describe, expect, test } from 'bun:test'
-import { chatFolderBelow, classifyLinkHref, containingWorkspace, fromChatFolder, looksLikeFilePath, toChatFolder, workspaceRelativePath } from '../src/lib/link-targets.ts'
+import { chatFolderBelow, classifyLinkHref, containingFolder, fromChatFolder, looksLikeFilePath, toChatFolder, folderRelativePath } from '../src/lib/link-targets.ts'
 
 describe('containingWorkspace', () => {
-  const workspaces = [
+  const folders = [
     { id: 'main', path: '/home/me/repo' },
     { id: 'wt', path: '/home/me/repo/.worktrees/fix' },
     { id: 'win', path: 'C:\\dev\\app' }
   ]
 
   test('finds the checkout a full path lies in, the deepest root first', () => {
-    expect(containingWorkspace('/home/me/repo/src/a.ts', workspaces)).toEqual({ workspaceId: 'main', path: 'src/a.ts' })
-    expect(containingWorkspace('/home/me/repo/.worktrees/fix/src/a.ts', workspaces)).toEqual({ workspaceId: 'wt', path: 'src/a.ts' })
-    expect(containingWorkspace('c:/DEV/app/README.md', workspaces)).toEqual({ workspaceId: 'win', path: 'README.md' })
+    expect(containingFolder('/home/me/repo/src/a.ts', folders)).toEqual({ workspaceId: 'main', path: 'src/a.ts' })
+    expect(containingFolder('/home/me/repo/.worktrees/fix/src/a.ts', folders)).toEqual({ workspaceId: 'wt', path: 'src/a.ts' })
+    expect(containingFolder('c:/DEV/app/README.md', folders)).toEqual({ workspaceId: 'win', path: 'README.md' })
   })
 
   test('nothing for a path in no workspace, or a relative one', () => {
-    expect(containingWorkspace('/etc/hosts', workspaces)).toBeNull()
-    expect(containingWorkspace('/home/me/repository/a.ts', workspaces)).toBeNull()
-    expect(containingWorkspace('src/a.ts', workspaces)).toBeNull()
+    expect(containingFolder('/etc/hosts', folders)).toBeNull()
+    expect(containingFolder('/home/me/repository/a.ts', folders)).toBeNull()
+    expect(containingFolder('src/a.ts', folders)).toBeNull()
   })
 })
 
@@ -46,14 +46,14 @@ describe('classifyLinkHref', () => {
 
 describe('workspaceRelativePath', () => {
   test('relative paths stay inside the workspace', () => {
-    expect(workspaceRelativePath('./src/a.ts', '/repo')).toBe('src/a.ts')
-    expect(workspaceRelativePath('../other/a.ts', '/repo')).toBeNull()
+    expect(folderRelativePath('./src/a.ts', '/repo')).toBe('src/a.ts')
+    expect(folderRelativePath('../other/a.ts', '/repo')).toBeNull()
   })
   test('absolute paths under the root', () => {
-    expect(workspaceRelativePath('/repo/src/a.ts', '/repo/')).toBe('src/a.ts')
-    expect(workspaceRelativePath('/repository/a.ts', '/repo')).toBeNull()
-    expect(workspaceRelativePath(String.raw`c:\Repo\src\a.ts`, String.raw`C:\repo`)).toBe('src/a.ts')
-    expect(workspaceRelativePath('/etc/hosts', '/repo')).toBeNull()
+    expect(folderRelativePath('/repo/src/a.ts', '/repo/')).toBe('src/a.ts')
+    expect(folderRelativePath('/repository/a.ts', '/repo')).toBeNull()
+    expect(folderRelativePath(String.raw`c:\Repo\src\a.ts`, String.raw`C:\repo`)).toBe('src/a.ts')
+    expect(folderRelativePath('/etc/hosts', '/repo')).toBeNull()
   })
 })
 

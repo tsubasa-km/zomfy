@@ -108,7 +108,7 @@ export function LargeFileViewer({
   opened: OpenedDocument
   chosenEncoding: TextEncoding | undefined
 }): React.JSX.Element {
-  const { workspaceId, path } = tab
+  const { folderId: folderId, path } = tab
   const [encoding, setEncoding] = useState<TextEncoding | undefined>(chosenEncoding ?? opened.format.encoding)
   const [generation, setGeneration] = useState(0)
   const [index, setIndex] = useState<FileLineIndex | null>(null)
@@ -150,7 +150,7 @@ export function LargeFileViewer({
     setFind(NO_FIND)
     void (async () => {
       for (;;) {
-        const next = await harnessRequest(HARNESS_METHODS.fsLineIndex, { folderId: workspaceId, path, ...(encoding ? { encoding } : {}) })
+        const next = await harnessRequest(HARNESS_METHODS.fsLineIndex, { folderId, path, ...(encoding ? { encoding } : {}) })
         if (!live) return
         mtime.current = next.mtimeMs
         setIndex(next)
@@ -162,10 +162,10 @@ export function LargeFileViewer({
     return () => {
       live = false
     }
-  }, [workspaceId, path, encoding, generation])
+  }, [folderId, path, encoding, generation])
 
   useFileDiskWatch({
-    workspaceId,
+    folderId: folderId,
     path,
     knownMtimeMs: mtime,
     enabled: index !== null,
@@ -193,7 +193,7 @@ export function LargeFileViewer({
       if ((pages.current.has(page) && !partial.current.has(page)) || pending.current.has(page)) continue
       pending.current.add(page)
       const startLine = page * PAGE_LINES + 1
-      void harnessRequest(HARNESS_METHODS.fsReadLines, { folderId: workspaceId, path, encoding: index.encoding, mtimeMs: index.mtimeMs, startLine, count: PAGE_LINES })
+      void harnessRequest(HARNESS_METHODS.fsReadLines, { folderId, path, encoding: index.encoding, mtimeMs: index.mtimeMs, startLine, count: PAGE_LINES })
         .then((result) => {
           if (`${mtime.current}:${index.encoding}` !== version) return
           // A page the index has not finished is asked for again once it has.
@@ -209,7 +209,7 @@ export function LargeFileViewer({
         .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
         .finally(() => pending.current.delete(page))
     }
-  }, [workspaceId, path, version, known, complete, first, rows]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [folderId, path, version, known, complete, first, rows]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const scrollTo = useCallback((line0: number) => setTop(Math.max(0, Math.round(line0))), [])
 
@@ -277,7 +277,7 @@ export function LargeFileViewer({
         let fromLine: number | null = 1
         while (fromLine !== null && found.length < MAX_MATCHES) {
           const result: FileFindResult = await harnessRequest(HARNESS_METHODS.fsFindInFile, {
-            folderId: workspaceId,
+            folderId: folderId,
             path,
             encoding: index.encoding,
             mtimeMs: index.mtimeMs,
@@ -295,7 +295,7 @@ export function LargeFileViewer({
         setFind((state) => ({ ...state, scanning: null }))
       })().catch((e: unknown) => scan.current === token && setFind({ ...NO_FIND, error: e instanceof Error ? e.message : String(e) }))
     },
-    [index, workspaceId, path, options]
+    [index, folderId, path, options]
   )
 
   useEffect(() => {
@@ -360,7 +360,7 @@ export function LargeFileViewer({
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-editor-surface" data-editor-tab={tab.id} data-large-file onKeyDown={onKeyDown} onPointerDownCapture={() => claimEditorStatus(tab.id)}>
       <EditorPanelHeader
-        workspaceId={workspaceId}
+        folderId={folderId}
         path={path}
         external
         status={

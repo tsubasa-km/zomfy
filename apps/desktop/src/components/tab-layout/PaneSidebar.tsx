@@ -86,7 +86,7 @@ function PanelButtons({ paneKey }: { paneKey: string }) {
 const WIDTH_KEY = 'right'
 
 /** The sidebar of the pane `paneKey`, on `workspaceId`'s files, changes and checks. Hidden while closed. */
-export function PaneSidebar({ paneKey, workspaceId }: { paneKey: string; workspaceId: string }) {
+export function PaneSidebar({ paneKey, folderId: folderId }: { paneKey: string; folderId: string }) {
   const { open, shown } = useShownPanel(paneKey)
   // One width for every panel, so switching panels never moves the edge; each pane its own, from
   // the width the single sidebar had until it is dragged.
@@ -96,7 +96,7 @@ export function PaneSidebar({ paneKey, workspaceId }: { paneKey: string; workspa
   if (!open) return null
   return (
     <aside
-      data-pane-sidebar={workspaceId}
+      data-pane-sidebar={folderId}
       data-pane-sidebar-key={paneKey}
       style={{ width }}
       className={cn(
@@ -107,7 +107,7 @@ export function PaneSidebar({ paneKey, workspaceId }: { paneKey: string; workspa
       <SidebarResizeHandle widthKey={WIDTH_KEY} edge="left" onWidth={(next) => setPaneSidebarWidth(paneKey, next)} />
       <PanelButtons paneKey={paneKey} />
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <ProjectPanelView key={shown} id={shown} workspaceId={workspaceId} />
+        <ProjectPanelView key={shown} id={shown} folderId={folderId} />
       </div>
     </aside>
   )

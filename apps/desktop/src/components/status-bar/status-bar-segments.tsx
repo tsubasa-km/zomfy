@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { CircleX, GitBranch, PanelsTopLeft, Settings, TriangleAlert, ZoomIn } from 'lucide-react'
 import {
   allProjects,
-  findWorkspace,
-  floatingWorkspaceId,
+  findFolder,
+  floatingFolderId,
   getState,
   setDashboardOpen,
   setFloating,
@@ -13,7 +13,7 @@ import { setRightSidebar } from '@/app/right-sidebar'
 import { isThreadInFolder, useThreads, useThreadsWith } from '@/features/threads'
 import { openSettings } from '@/stores/app-overlay-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
-import { countProblems, useWorkspaceProblems } from '@/lib/lsp/problems-store'
+import { countProblems, useFolderProblems } from '@/lib/lsp/problems-store'
 import { setSetting, useSetting } from '@/stores/settings-store'
 import { FloatingPaneTriggerMenu } from '@/components/floating-pane/FloatingPaneTriggerMenu'
 import { useFloatingPaneTrigger } from '@/components/floating-pane/use-floating-pane-trigger'
@@ -70,21 +70,21 @@ export function Segment({
 
 function BranchSegment() {
   const front = useFrontTab().folderId
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : front))
+  const folderId = useStore((s) => (s.dashboardOpen ? null : front))
   useStore((s) => s.hosts)
   // Re-renders when a project is renamed: its name is in the catalog.
   useProjectCatalog()
-  const workspace = workspaceId ? findWorkspace(workspaceId) : null
+  const folder = folderId ? findFolder(folderId) : null
   const label = useShortcutLabel('sidebar.sourceControl.toggle')
-  if (!workspace) return null
-  const branch = workspace.branch ?? (workspace.projectId ? t('detached') : t('folder'))
+  if (!folder) return null
+  const branch = folder.branch ?? (folder.projectId ? t('detached') : t('folder'))
   // The window has no header naming the workspace in front, so this segment does: its project, then its branch.
-  const project = allProjects().find((p) => p.hostId === workspace.hostId && p.id === workspace.projectId)
-  const text = project ? `${projectLabel(project)} · ${branch}` : workspace.scratch ? t('Quick thread') : branch
+  const project = allProjects().find((p) => p.hostId === folder.hostId && p.id === folder.projectId)
+  const text = project ? `${projectLabel(project)} · ${branch}` : folder.scratch ? t('Quick thread') : branch
   return (
     <Segment
       label={t('Branch {name}', { name: branch })}
-      tooltip={`${workspace.displayName ?? workspace.name} · ${t('Source Control')}${label ? ` (${label})` : ''}`}
+      tooltip={`${folder.displayName ?? folder.name} · ${t('Source Control')}${label ? ` (${label})` : ''}`}
       onClick={() => setRightSidebar({ open: true, tab: 'source-control' })}
     >
       <GitBranch className="size-3" />
@@ -133,15 +133,15 @@ function AgentsSegment() {
 /** Errors and warnings in the front workspace's open files; opens the Problems panel. */
 function ProblemsSegment() {
   const front = useFrontTab().folderId
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : front))
-  const hasFiles = useStore((s) => s.editorTabs.some((tab) => tab.kind === 'file' && tab.workspaceId === workspaceId))
-  const { errors, warnings } = countProblems(useWorkspaceProblems(workspaceId))
-  if (!workspaceId || !hasFiles) return null
+  const folderId = useStore((s) => (s.dashboardOpen ? null : front))
+  const hasFiles = useStore((s) => s.editorTabs.some((tab) => tab.kind === 'file' && tab.folderId === folderId))
+  const { errors, warnings } = countProblems(useFolderProblems(folderId))
+  if (!folderId || !hasFiles) return null
   return (
     <Segment
       label={t('Problems')}
       tooltip={t('{errors} errors, {warnings} warnings in the open files', { errors, warnings })}
-      onClick={() => requestDrawer(workspaceId, 'panel:problems', 'show')}
+      onClick={() => requestDrawer(folderId, 'panel:problems', 'show')}
     >
       <span data-status-problems className="inline-flex items-center gap-2">
         <span className={cn('inline-flex items-center gap-1', errors > 0 && 'text-destructive')}>
@@ -170,7 +170,7 @@ function ZoomSegment() {
 }
 
 function FloatingPaneSegment() {
-  const floatingId = useStore((s) => floatingWorkspaceId(s))
+  const floatingId = useStore((s) => floatingFolderId(s))
   const open = useStore((s) => s.floating.open)
   const waiting = useThreads((threads) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && x.status === 'needs-you'))
   const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && s.unread[x.id] === true))

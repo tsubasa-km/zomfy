@@ -9,14 +9,14 @@ import type {
 import { WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
-import { hostedProjects, hostedWorkspaces } from '@/lib/host-lists'
+import { hostedProjects, hostedFolders } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostId }
 export type HostedProject = Project & { hostId: HostId }
-export type HostedWorkspace = Folder & { hostId: HostId }
+export type HostedFolder = Folder & { hostId: HostId }
 
 /**
  * What is known about a remote host's daemon while this window cannot use it. Loss of contact is
@@ -43,7 +43,7 @@ export interface HostEntry {
 /** File previews and diffs opened from the right sidebar; they live only in this window. */
 export interface EditorTab {
   id: string
-  workspaceId: string
+  folderId: string
   kind: 'file' | 'diff'
   path: string
   staged: boolean
@@ -290,7 +290,7 @@ export function updateHarnessState(hostId: HostId, harness: HarnessState): void 
   // (a WSL workspace at startup); once all have, it was deleted.
   const allListed = Object.values(hosts).every((h) => h.harness || h.connection.kind === 'offline')
   const keep = (id: string) => known.has(id) || !allListed
-  const editorTabs = state.editorTabs.filter((t) => keep(t.workspaceId))
+  const editorTabs = state.editorTabs.filter((t) => keep(t.folderId))
   set({ ...state, hosts, editorTabs })
 }
 
@@ -300,35 +300,35 @@ export function allProjects(hosts: StoreState['hosts'] = state.hosts): HostedPro
 }
 
 /** Every workspace; only this computer's floating panel is used, so other hosts' are left out. */
-export function allWorkspaces(s: Pick<StoreState, 'hosts'> = state): HostedWorkspace[] {
-  return hostedWorkspaces(s.hosts, LOCAL_HOST)
+export function allFolders(s: Pick<StoreState, 'hosts'> = state): HostedFolder[] {
+  return hostedFolders(s.hosts, LOCAL_HOST)
 }
 
-export function findWorkspace(workspaceId: string): HostedWorkspace | null {
-  return allWorkspaces().find((w) => w.id === workspaceId) ?? null
+export function findFolder(folderId: string): HostedFolder | null {
+  return allFolders().find((w) => w.id === folderId) ?? null
 }
 
-export function floatingWorkspaceId(s: StoreState = state): string | null {
+export function floatingFolderId(s: StoreState = state): string | null {
   return s.hosts[LOCAL_HOST]?.harness?.floatingFolderId ?? null
 }
 
-export function isFloating(workspaceId: string): boolean {
-  return floatingWorkspaceId() === workspaceId
+export function isFloating(folderId: string): boolean {
+  return floatingFolderId() === folderId
 }
 
 /** Whether a workspace's tabs are among the main window's, rather than the floating panel's. */
-export function inWindowTabs(workspaceId: string, s: StoreState = state): boolean {
-  return WINDOW_ROLE === 'main' && workspaceId !== floatingWorkspaceId(s)
+export function inWindowTabs(folderId: string, s: StoreState = state): boolean {
+  return WINDOW_ROLE === 'main' && folderId !== floatingFolderId(s)
 }
 
 
 /** `tabId` in front of its workspace's tabs: in the window when they live there (a pane window's own), taking its focus. */
-function withTabFocus(s: StoreState, workspaceId: string | null, tabId: string): StoreState {
+function withTabFocus(s: StoreState, folderId: string | null, tabId: string): StoreState {
   const frontTabByKey = { ...s.frontTabByKey }
-  if (workspaceId) frontTabByKey[workspaceId] = tabId
+  if (folderId) frontTabByKey[folderId] = tabId
   if (WINDOW_ID) frontTabByKey[WINDOW_ID] = tabId
   // Among the main window's tabs, also the window's own front tab; the window keeps no front workspace (plan leaf A4).
-  if (WINDOW_ROLE === 'main' && (!workspaceId || inWindowTabs(workspaceId, s))) frontTabByKey[WINDOW_TABS] = tabId
+  if (WINDOW_ROLE === 'main' && (!folderId || inWindowTabs(folderId, s))) frontTabByKey[WINDOW_TABS] = tabId
   return { ...s, frontTabByKey }
 }
 
@@ -395,7 +395,7 @@ export function selectTerminal(terminalId: string): void {
 export function findEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): EditorTab | undefined {
   return state.editorTabs.find(
     (t) =>
-      t.workspaceId === tab.workspaceId &&
+      t.folderId === tab.folderId &&
       t.kind === tab.kind &&
       t.path === tab.path &&
       t.staged === tab.staged &&
@@ -411,7 +411,7 @@ export function openEditorTab(tab: Omit<EditorTab, 'id' | 'createdAt'>): void {
     ? { ...existing, ...(tab.line !== undefined ? { line: tab.line } : {}) }
     : { ...tab, id: `${tab.kind}:${crypto.randomUUID()}`, createdAt: Date.now() }
   const editorTabs = existing ? state.editorTabs.map((t) => (t.id === target.id ? target : t)) : [...state.editorTabs, target]
-  set(withTabFocus({ ...state, editorTabs }, tab.workspaceId, target.id))
+  set(withTabFocus({ ...state, editorTabs }, tab.folderId, target.id))
 }
 
 /** An untitled tab saved at `path`: the same tab, now that file's ordinary one. */
@@ -437,13 +437,13 @@ export function closeEditorTab(id: string): void {
 }
 
 /** Follows a file or folder the explorer renamed or moved, so its open tabs keep working. */
-export function moveEditorTabs(workspaceId: string, from: string, to: string): void {
+export function moveEditorTabs(folderId: string, from: string, to: string): void {
   const moved = (path: string) => path === from || path.startsWith(`${from}/`)
-  if (!state.editorTabs.some((t) => t.workspaceId === workspaceId && moved(t.path))) return
+  if (!state.editorTabs.some((t) => t.folderId === folderId && moved(t.path))) return
   set({
     ...state,
     editorTabs: state.editorTabs.map((t) =>
-      t.workspaceId === workspaceId && moved(t.path) ? { ...t, path: to + t.path.slice(from.length) } : t
+      t.folderId === folderId && moved(t.path) ? { ...t, path: to + t.path.slice(from.length) } : t
     )
   })
 }
@@ -452,11 +452,11 @@ export function moveEditorTabs(workspaceId: string, from: string, to: string): v
  * Puts a tab in front of the tabs it lives among. `workspaceId` is the tab's own workspace (null
  * for the "New thread" tab, which has none); among the window's tabs that also makes it the active one.
  */
-export function selectTab(workspaceId: string | null, tabId: string): void {
-  const next = withTabFocus(state, workspaceId, tabId)
+export function selectTab(folderId: string | null, tabId: string): void {
+  const next = withTabFocus(state, folderId, tabId)
   if (
     next.frontTabByKey[WINDOW_TABS] === state.frontTabByKey[WINDOW_TABS] &&
-    (!workspaceId || state.frontTabByKey[workspaceId] === tabId)
+    (!folderId || state.frontTabByKey[folderId] === tabId)
   ) {
     return
   }
@@ -464,11 +464,11 @@ export function selectTab(workspaceId: string | null, tabId: string): void {
 }
 
 /** `tabId` in front of `workspaceId`'s tabs, wherever they live; a chat's tab is shown first (app/thread-navigation). */
-export function focusTab(workspaceId: string, tabId: string): void {
+export function focusTab(folderId: string, tabId: string): void {
   // A chat or terminal picked anywhere (sidebar, inbox, a card) must not stay hidden behind the Workflows page.
   openWorkflows(null)
-  const focused = withTabFocus(state, workspaceId, tabId)
-  if (isFloating(workspaceId)) return set({ ...focused, floating: { ...state.floating, open: true } })
+  const focused = withTabFocus(state, folderId, tabId)
+  if (isFloating(folderId)) return set({ ...focused, floating: { ...state.floating, open: true } })
   set(focused)
 }
 
@@ -482,13 +482,13 @@ export function setRightSidebarState(change: Partial<StoreState['rightSidebar']>
  * plan leaf W5) or the floating panel's tabs are one workspace's. A project pane's sidebar shows its tools'
  * folder (components/tab-layout/PaneContext).
  */
-export function paneSidebarWorkspaceId(scope: string, s: StoreState = state): string | null {
-  return allWorkspaces(s).some((w) => w.id === scope) ? scope : null
+export function paneSidebarFolderId(scope: string, s: StoreState = state): string | null {
+  return allFolders(s).some((w) => w.id === scope) ? scope : null
 }
 
 /** paneSidebarWorkspaceId as a hook: a string, so the pane redraws only when it changes. */
-export function usePaneSidebarWorkspaceId(scope: string): string | null {
-  return useStore((s) => paneSidebarWorkspaceId(scope, s))
+export function usePaneSidebarFolderId(scope: string): string | null {
+  return useStore((s) => paneSidebarFolderId(scope, s))
 }
 
 /** A chat's latest turn ended, or asked for approval, while the person was not looking. */
@@ -505,9 +505,9 @@ export function followMovedChat(sessionId: string, from: string, to: string): vo
 }
 
 /** The tab `workspaceId` remembers in front, or none. */
-export function setFrontTab(workspaceId: string, tabId: string | null): void {
-  const { [workspaceId]: _, ...rest } = state.frontTabByKey
-  const frontTabByKey = tabId === null ? rest : { ...state.frontTabByKey, [workspaceId]: tabId }
+export function setFrontTab(folderId: string, tabId: string | null): void {
+  const { [folderId]: _, ...rest } = state.frontTabByKey
+  const frontTabByKey = tabId === null ? rest : { ...state.frontTabByKey, [folderId]: tabId }
   set({ ...state, frontTabByKey })
 }
 

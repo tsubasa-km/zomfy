@@ -201,9 +201,9 @@ export function setBoardOpen(boardOpen: boolean): void {
   set({ boardOpen })
 }
 
-export function setSummaries(hostWorkspaceIds: string[], list: FolderSummary[]): void {
+export function setSummaries(hostFolderIds: string[], list: FolderSummary[]): void {
   const summaries = { ...state.summaries }
-  for (const id of hostWorkspaceIds) delete summaries[id]
+  for (const id of hostFolderIds) delete summaries[id]
   for (const s of list) summaries[s.folderId] = s
   set({ summaries })
 }

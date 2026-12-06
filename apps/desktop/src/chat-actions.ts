@@ -225,27 +225,27 @@ export async function setSessionAgent(sessionId: string, agent: ChatAgentId): Pr
   }
 }
 
-export async function loadCatalog(workspaceId: string, refresh = false): Promise<void> {
-  const current = getChatState().catalogs[workspaceId]
+export async function loadCatalog(folderId: string, refresh = false): Promise<void> {
+  const current = getChatState().catalogs[folderId]
   if (current && !refresh && current.status !== 'error') return
-  setCatalog(workspaceId, { status: 'loading', value: current?.value ?? null })
+  setCatalog(folderId, { status: 'loading', value: current?.value ?? null })
   try {
-    const value = await harnessRequest(HARNESS_METHODS.sessionCatalog, { folderId: workspaceId, refresh })
-    setCatalog(workspaceId, { status: 'ready', value })
+    const value = await harnessRequest(HARNESS_METHODS.sessionCatalog, { folderId, refresh })
+    setCatalog(folderId, { status: 'ready', value })
   } catch (error) {
-    setCatalog(workspaceId, { status: 'error', value: current?.value ?? null, error: String(error) })
+    setCatalog(folderId, { status: 'error', value: current?.value ?? null, error: String(error) })
   }
 }
 
-export async function loadMentionFiles(workspaceId: string): Promise<void> {
-  const current = getChatState().mentionFiles[workspaceId]
+export async function loadMentionFiles(folderId: string): Promise<void> {
+  const current = getChatState().mentionFiles[folderId]
   if (current?.status === 'loading') return
-  setMentionFiles(workspaceId, { status: 'loading', value: current?.value ?? null })
+  setMentionFiles(folderId, { status: 'loading', value: current?.value ?? null })
   try {
-    const value = await harnessRequest(HARNESS_METHODS.sessionMentionFiles, { folderId: workspaceId })
-    setMentionFiles(workspaceId, { status: 'ready', value })
+    const value = await harnessRequest(HARNESS_METHODS.sessionMentionFiles, { folderId })
+    setMentionFiles(folderId, { status: 'ready', value })
   } catch (error) {
-    setMentionFiles(workspaceId, { status: 'error', value: current?.value ?? null, error: String(error) })
+    setMentionFiles(folderId, { status: 'error', value: current?.value ?? null, error: String(error) })
   }
 }
 
@@ -326,12 +326,12 @@ export async function forkChat(sessionId: string, fromMessageId?: string): Promi
 export async function importThread(
   hostId: string,
   conversation: { agent: ChatAgentId; conversationId: string },
-  workspaceId?: string
+  folderId?: string
 ): Promise<string> {
   const { agent, conversationId } = conversation
   const info = await harnessRequest(
     HARNESS_METHODS.sessionResume,
-    { ...(workspaceId ? { folderId: workspaceId } : {}), agent, conversationId },
+    { ...(folderId ? { folderId } : {}), agent, conversationId },
     hostId
   )
   const record = threadOfInfo(hostId, info)

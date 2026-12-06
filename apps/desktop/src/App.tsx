@@ -28,7 +28,7 @@ import { TourGate, installTourCommands } from '@/components/tour/GuidedTour'
 import { QuickOpen } from '@/components/QuickOpen'
 import { CommandPalette } from '@/components/CommandPalette'
 import { StatusBar } from '@/components/status-bar/StatusBar'
-import { WorkspaceBoard } from '@/components/sidebar/WorkspaceBoard'
+import { FolderBoard } from '@/components/sidebar/WorkspaceBoard'
 import { TasksPage } from '@/components/tasks/TasksPage'
 import { MainArea } from '@/components/MainArea'
 import { WorkflowsPage } from '@/components/workflows/WorkflowsPage'
@@ -156,7 +156,7 @@ export default function App() {
               ) : dashboardOpen ? (
                 <AgentDashboard />
               ) : boardOpen ? (
-                <WorkspaceBoard />
+                <FolderBoard />
               ) : tasksOpen ? (
                 <TasksPage />
               ) : (

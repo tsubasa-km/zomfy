@@ -5,9 +5,9 @@ import { getState, hostLabel, whenState } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { openSettings } from '@/stores/app-overlay-store'
 import { t } from '@/i18n/i18n'
-import { forgetLspSession, hostOfWorkspace, openLspDocument, setLspListeners, type LspSession } from './lsp-client'
+import { forgetLspSession, hostOfFolder, openLspDocument, setLspListeners, type LspSession } from './lsp-client'
 import { toLspContentChanges, toMarker } from './lsp-convert'
-import { monacoUri, wireUri, workspaceFileOf } from './lsp-models'
+import { monacoUri, wireUri, folderFileOf } from './lsp-models'
 import type { LspDiagnostic, LspDocumentDiagnosticReport, LspWorkspaceEdit } from './lsp-types'
 
 // Keeps each open file's language servers in step with its editor model: opened when the file first
@@ -42,11 +42,11 @@ export class LspDocument {
 
   constructor(
     readonly model: Model,
-    readonly workspaceId: string,
+    readonly folderId: string,
     readonly path: string
   ) {
-    this.hostId = hostOfWorkspace(workspaceId)
-    this.uri = wireUri(workspaceId, path)
+    this.hostId = hostOfFolder(folderId)
+    this.uri = wireUri(folderId, path)
     this.languageId = model.getLanguageId()
     this.listeners = [model.onDidChangeContent((event) => this.changed(event)), model.onWillDispose(() => this.dispose())]
   }
@@ -82,7 +82,7 @@ export class LspDocument {
     this.lastConnect = Date.now()
     let opened
     try {
-      opened = await openLspDocument(this.workspaceId, this.path, this.model.getLanguageId())
+      opened = await openLspDocument(this.folderId, this.path, this.model.getLanguageId())
     } catch {
       // The host is unreachable; watchHost connects again when it is back.
       return
@@ -186,7 +186,7 @@ export class LspDocument {
   }
 
   private tabs() {
-    return getState().editorTabs.filter((tab) => tab.kind === 'file' && tab.workspaceId === this.workspaceId && tab.path === this.path)
+    return getState().editorTabs.filter((tab) => tab.kind === 'file' && tab.folderId === this.folderId && tab.path === this.path)
   }
 
   /**
@@ -250,7 +250,7 @@ export function allDocuments(): LspDocument[] {
 export function trackDocument(model: Model, fallback?: { folderId: string; path: string }): void {
   if (documents.has(model) || model.isDisposed()) return
   // The tab names its file exactly; a model's URI can only be read back for ordinary names.
-  const file = fallback ?? workspaceFileOf(model)
+  const file = fallback ?? folderFileOf(model)
   if (!file) return
   const doc = new LspDocument(model, file.folderId, file.path)
   documents.set(model, doc)

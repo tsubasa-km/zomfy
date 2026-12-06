@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { HARNESS_METHODS, type SshConnection, type SshConnectionInput, type SshConnectionTag } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, getState, selectTerminal } from '@/session-store'
+import { allFolders, getState, selectTerminal } from '@/session-store'
 import { setTerminals } from '@/app/terminals'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
@@ -12,21 +12,21 @@ import { placeForNew } from '@/lib/front-tab'
 // manages them, which opens from the "+" menu and the command palette.
 
 const lists = createExternalStore<Partial<Record<HostId, SshConnection[]>>>({})
-const dialog = createExternalStore<{ open: boolean; workspaceId: string | null }>({ open: false, workspaceId: null })
+const dialog = createExternalStore<{ open: boolean; folderId: string | null }>({ open: false, folderId: null })
 
 export const useSshConnectionsDialog = () => dialog.use((d) => d)
 
 /** Opens the list; its tabs open in `workspaceId` (else the workspace in front). */
-export function openSshConnectionsDialog(workspaceId: string | null = null): void {
-  dialog.set({ open: true, workspaceId: workspaceId ?? placeForNew() })
+export function openSshConnectionsDialog(folderId: string | null = null): void {
+  dialog.set({ open: true, folderId: folderId ?? placeForNew() })
 }
 
 export function closeSshConnectionsDialog(): void {
   dialog.update((d) => ({ ...d, open: false }))
 }
 
-export function workspaceHost(workspaceId: string | null): HostId {
-  return (workspaceId && allWorkspaces(getState()).find((w) => w.id === workspaceId)?.hostId) || LOCAL_HOST
+export function folderHost(folderId: string | null): HostId {
+  return (folderId && allFolders(getState()).find((w) => w.id === folderId)?.hostId) || LOCAL_HOST
 }
 
 export async function loadSshConnections(hostId: HostId): Promise<SshConnection[]> {
@@ -55,9 +55,9 @@ export async function deleteSshConnection(hostId: HostId, id: string): Promise<v
 }
 
 /** Logs in to the connection in a new terminal tab of the workspace, in front. */
-export async function openSshConnection(workspaceId: string, connectionId: string): Promise<string> {
-  const hostId = workspaceHost(workspaceId)
-  const info = await harnessRequest(HARNESS_METHODS.sshConnectionOpen, { id: connectionId, folderId: workspaceId, cols: 120, rows: 30 }, hostId)
+export async function openSshConnection(folderId: string, connectionId: string): Promise<string> {
+  const hostId = folderHost(folderId)
+  const info = await harnessRequest(HARNESS_METHODS.sshConnectionOpen, { id: connectionId, folderId, cols: 120, rows: 30 }, hostId)
   setTerminals(hostId, [...getState().terminals.filter((term) => term.hostId === hostId && term.id !== info.id), info])
   selectTerminal(info.id)
   return info.id

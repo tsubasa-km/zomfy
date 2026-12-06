@@ -11,7 +11,7 @@ const SKIPPED_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'target',
 
 const cache = new Map<string, { at: number; files: Promise<string[]> }>()
 
-async function walk(workspaceId: string): Promise<string[]> {
+async function walk(folderId: string): Promise<string[]> {
   const files: string[] = []
   const queue = ['']
   let dirs = 0
@@ -19,7 +19,7 @@ async function walk(workspaceId: string): Promise<string[]> {
     const batch = queue.splice(0, 8)
     dirs += batch.length
     const listings = await Promise.all(
-      batch.map((dir) => harnessRequest(HARNESS_METHODS.fsList, { folderId: workspaceId, dir }).catch(() => []))
+      batch.map((dir) => harnessRequest(HARNESS_METHODS.fsList, { folderId, dir }).catch(() => []))
     )
     for (const entry of listings.flat()) {
       if (entry.kind === 'dir') {
@@ -30,11 +30,11 @@ async function walk(workspaceId: string): Promise<string[]> {
   return files.slice(0, MAX_FILES)
 }
 
-export function workspaceFiles(workspaceId: string): Promise<string[]> {
-  const hit = cache.get(workspaceId)
+export function folderFiles(folderId: string): Promise<string[]> {
+  const hit = cache.get(folderId)
   if (hit && Date.now() - hit.at < FRESH_MS) return hit.files
-  const files = walk(workspaceId)
-  cache.set(workspaceId, { at: Date.now(), files })
+  const files = walk(folderId)
+  cache.set(folderId, { at: Date.now(), files })
   return files
 }
 

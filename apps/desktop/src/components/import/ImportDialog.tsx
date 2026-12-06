@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { FolderInput, Loader2 } from 'lucide-react'
 import { CHAT_AGENT_IDS, HARNESS_METHODS, chatAgentLabel, type ChatAgentId, type OrcaProject } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace, hostLabel, useStore } from '@/session-store'
+import { findFolder, hostLabel, useStore } from '@/session-store'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { closeImport, useImportRequest, type ImportRequest } from '@/stores/import-store'
 import { foundSources, readingSources, shownSource, type ImportSourceId, type SourceProbe } from '@/lib/import-sources'
@@ -47,9 +47,9 @@ const sourceLabel = (id: ImportSourceId): string => (id === 'orca' ? 'Orca' : ch
 function ImportBody({ request }: { request: ImportRequest }) {
   const hosts = useStore((s) => s.hosts)
   const [start] = useState(() => {
-    const workspace = findWorkspace(request.workspaceId ?? placeForNew() ?? '')
-    const hostId = request.hostId ?? workspace?.hostId ?? LOCAL_HOST
-    return { hostId, workspaceId: workspace && workspace.hostId === hostId ? workspace.id : null }
+    const folder = findFolder(request.folderId ?? placeForNew() ?? '')
+    const hostId = request.hostId ?? folder?.hostId ?? LOCAL_HOST
+    return { hostId, workspaceId: folder && folder.hostId === hostId ? folder.id : null }
   })
   const [hostId, setHostId] = useState<HostId>(start.hostId)
   const [orca, setOrca] = useState<Answer<OrcaProject[]> | null>(null)
@@ -158,8 +158,8 @@ function ImportBody({ request }: { request: ImportRequest }) {
           key={`${hostId}:${source}`}
           hostId={hostId}
           agent={source as ChatAgentId}
-          allFolders={agentAnswer.items}
-          startWorkspaceId={hostId === start.hostId ? start.workspaceId : null}
+          threadsInAllFolders={agentAnswer.items}
+          startFolderId={hostId === start.hostId ? start.workspaceId : null}
         />
       ) : (
         <>

@@ -61,7 +61,7 @@ const { getStartTabs } = await import('../../src/stores/start-tab-store')
 const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, subscribeThreads, workspaceStatus } = await import('../../src/features/threads')
+const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, subscribeThreads, folderStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
 const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
@@ -85,7 +85,7 @@ const { resumeTurn } = await import('../../src/chat-actions')
 
 // ── The daemon's world ───────────────────────────────────────────────────
 
-const workspace = (id: string, projectId: string | null, name: string, extra: Record<string, unknown> = {}) => ({
+const folder = (id: string, projectId: string | null, name: string, extra: Record<string, unknown> = {}) => ({
   id,
   projectId,
   name,
@@ -96,7 +96,7 @@ const workspace = (id: string, projectId: string | null, name: string, extra: Re
   ...extra
 })
 
-const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
+const harness = (folders = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
   ({
     host: { id: 'local', label: 'This computer', platform: 'win32' },
     projects: [
@@ -104,18 +104,18 @@ const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
       { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
     ],
     folders: [
-      workspace('w1', 'p1', 'app'),
-      workspace('w2', 'p1', 'app-feature', { isPrimary: false }),
-      workspace('w3', 'p2', 'docs'),
-      workspace('wf', null, 'quick', { scratch: true })
-    ].filter((w) => workspaces.includes(w.id)),
+      folder('w1', 'p1', 'app'),
+      folder('w2', 'p1', 'app-feature', { isPrimary: false }),
+      folder('w3', 'p2', 'docs'),
+      folder('wf', null, 'quick', { scratch: true })
+    ].filter((w) => folders.includes(w.id)),
     floatingFolderId: 'wf'
   }) as HarnessState
 
-const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
+const sessionInfo = (id: string, folderId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
-  folderId: workspaceId,
-  cwd: `C:/src/${workspaceId}`,
+  folderId: folderId,
+  cwd: `C:/src/${folderId}`,
   title: `Thread ${id}`,
   status: 'idle',
   createdAt: T0 - 10_000 + Number(id.slice(1)) * 100,
@@ -140,12 +140,12 @@ put(
 )
 const broadcastSessions = () => daemon.notify(HARNESS_NOTIFICATIONS.sessionsChanged, [...list.values()])
 
-const terminal = (id: string, workspaceId: string, title: string): TerminalInfo => ({
+const terminal = (id: string, folderId: string, title: string): TerminalInfo => ({
   id,
-  folderId: workspaceId,
+  folderId: folderId,
   title,
   shell: 'pwsh',
-  cwd: `C:/src/${workspaceId}`,
+  cwd: `C:/src/${folderId}`,
   createdAt: T0 - 1_000 + Number(id.slice(1)),
   exitCode: null
 })
@@ -234,14 +234,14 @@ function selectors() {
   const phase = (x: (typeof threads)[number]) => phaseOf(x, now, 6)
   const tree = chatTree(threads, phase)
   const node = (n: (typeof tree)[number]) => ({ id: n.chat.id, status: n.status, phase: n.phase, children: n.children.map((c) => c.id) })
-  const workspaces = ss.allWorkspaces().map((w) => w.id)
+  const folders = ss.allFolders().map((w) => w.id)
   const layout = getTabLayoutState()
   return {
     sections: chatSections(tree, getSidebarState().pinned ?? []).map((sec) => ({ id: sec.id, nodes: sec.nodes.map(node) })),
     mostPressing: mostPressing(tree)?.chat.id ?? null,
     phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, workspaceStatus(threads.filter((x) => x.folderId === w))])),
+    folderStatus: Object.fromEntries(folders.map((w) => [w, folderStatus(threads.filter((x) => x.folderId === w))])),
     frontTab: {
       bySessionStore: s.frontTabByKey,
       byTabLayout: Object.fromEntries(
@@ -249,9 +249,9 @@ function selectors() {
       )
     },
     placeForNew: front.placeForNew(),
-    floatingWorkspaceId: ss.floatingWorkspaceId(),
+    floatingWorkspaceId: ss.floatingFolderId(),
     projects: ss.allProjects().map((p) => `${p.hostId}:${p.id}`),
-    workspaces,
+    workspaces: folders,
     pages: {
       dashboard: s.dashboardOpen,
       board: getSidebarState().boardOpen,

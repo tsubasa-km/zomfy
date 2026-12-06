@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { FolderOpen, Server } from 'lucide-react'
 import { toast } from 'sonner'
-import { allWorkspaces, useStore } from '@/session-store'
-import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
+import { allFolders, useStore } from '@/session-store'
+import { DEFAULT_SHELL_PIN, defaultTerminalFolder, shellPin } from '@/lib/new-tab-pins'
 import { useAllHostSettings } from '@/stores/host-settings-store'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { openSshConnectionsDialog } from '@/lib/ssh-connections'
@@ -31,23 +31,23 @@ const failedTerminal = (error: unknown) =>
  * the SSH logins, `SSH connections…` and `Other folder…`. A shell opens in the pane's workspace when
  * it is on that host, else in the host's default folder. `defaultShell` is the pane's host's default.
  */
-export function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaultShell: Node | null } {
+export function useTerminalBranch(folderId: string | null): { branch: Node[]; defaultShell: Node | null } {
   const hosts = useStore((s) => s.hosts)
-  const workspaces = useStore((s) => allWorkspaces(s))
-  const paneHost = workspaces.find((w) => w.id === workspaceId)?.hostId ?? null
+  const folders = useStore((s) => allFolders(s))
+  const paneHost = folders.find((w) => w.id === folderId)?.hostId ?? null
   const connected = useMemo(() => {
     const list = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
     return paneHost ? [...list.filter((h) => h.id === paneHost), ...list.filter((h) => h.id !== paneHost)] : list
   }, [hosts, paneHost])
   const settings = useAllHostSettings(connected.map((h) => h.id))
-  const commands = useCommandItems(workspaceId)
-  const ssh = useSshItems(workspaceId)
+  const commands = useCommandItems(folderId)
+  const ssh = useSshItems(folderId)
   return useMemo(() => {
     const several = connected.length > 1
     let defaultShell: Node | null = null
     const hostNodes: Node[] = []
     for (const host of connected) {
-      const folder = host.id === paneHost && workspaceId ? workspaceId : defaultTerminalWorkspace(workspaces, host.id, workspaceId)
+      const folder = host.id === paneHost && folderId ? folderId : defaultTerminalFolder(folders, host.id, folderId)
       if (!folder || host.shells.length === 0) continue
       const theDefault: boolean = !defaultShell && (host.id === paneHost || !paneHost)
       const shells: Node[] = defaultShellFirst(host.shells, settings[host.id]?.defaultShellId).map((shell, at): Node => {
@@ -72,7 +72,7 @@ export function useTerminalBranch(workspaceId: string | null): { branch: Node[];
       else hostNodes.push(...shells)
     }
     const rest: Node[] = [...commands, ...ssh].map((item) => leaf(item))
-    if (workspaceId) {
+    if (folderId) {
       rest.push(
         leaf({
           pin: 'ssh-connections',
@@ -81,7 +81,7 @@ export function useTerminalBranch(workspaceId: string | null): { branch: Node[];
           keywords: 'ssh connections remote',
           icon: <Server className="size-4" />,
           label: t('SSH connections…'),
-          run: () => openSshConnectionsDialog(workspaceId)
+          run: () => openSshConnectionsDialog(folderId)
         })
       )
     }
@@ -93,9 +93,9 @@ export function useTerminalBranch(workspaceId: string | null): { branch: Node[];
         keywords: 'new terminal other folder host shell dialog',
         icon: <FolderOpen className="size-4" />,
         label: t('Other folder…'),
-        run: () => requestNewTerminal(workspaceId)
+        run: () => requestNewTerminal(folderId)
       })
     )
     return { branch: [...hostNodes, ...rest], defaultShell }
-  }, [connected, settings, workspaces, paneHost, workspaceId, commands, ssh])
+  }, [connected, settings, folders, paneHost, folderId, commands, ssh])
 }

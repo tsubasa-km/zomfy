@@ -1,10 +1,10 @@
 import { ChevronDown, Copy, Eye, FileText, FolderSearch, SquareArrowOutUpRight } from 'lucide-react'
 import { FileIcon, FolderIcon } from '@/components/FileIcon'
 import type { GitChange } from '@zomfy/protocol'
-import { allWorkspaces, openEditorTab, useStore } from '@/session-store'
+import { allFolders, openEditorTab, useStore } from '@/session-store'
 import { setRightSidebar } from '@/app/right-sidebar'
 import { GIT_STATUS_COLOR, GIT_STATUS_LETTER } from '@/hooks/use-git-status'
-import { openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
+import { openFolderIn } from '@/components/sidebar/WorkspaceMenu'
 import { Button } from '@/components/ui/button'
 import {
   ContextMenu,
@@ -118,28 +118,28 @@ export function DiffLineCounts({ added, removed }: { added: number | null; remov
 
 /** Orca's entry context menu: view the change, open the file, copy paths, reveal it. */
 function ChangeContextMenu({
-  workspaceId,
+  folderId: folderId,
   repo,
   entry,
   onOpenDiff,
   onOpenChange,
   children
 }: {
-  workspaceId: string
+  folderId: string
   repo?: string
   entry: GitChange
   onOpenDiff: () => void
   onOpenChange?: (open: boolean) => void
   children: React.ReactNode
 }) {
-  // Select primitives: allWorkspaces builds new objects, which would never compare equal.
-  const workspacePath = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.path ?? null)
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? null)
-  const workspace = workspacePath !== null && hostId !== null ? { path: workspacePath, hostId } : null
+  // Select primitives: allFolders builds new objects, which would never compare equal.
+  const folderPath = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.path ?? null)
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? null)
+  const folder = folderPath !== null && hostId !== null ? { path: folderPath, hostId } : null
   // The change's path is the repository's; a repository below the workspace adds its folder.
   const path = repo ? `${repo}/${entry.path}` : entry.path
-  const sep = workspace?.path.includes('\\') ? '\\' : '/'
-  const absolutePath = workspace ? `${workspace.path.replace(/[\\/]+$/, '')}${sep}${path.split('/').join(sep)}` : null
+  const sep = folder?.path.includes('\\') ? '\\' : '/'
+  const absolutePath = folder ? `${folder.path.replace(/[\\/]+$/, '')}${sep}${path.split('/').join(sep)}` : null
   const exists = entry.status !== 'deleted'
   return (
     <ContextMenu onOpenChange={onOpenChange}>
@@ -151,7 +151,7 @@ function ChangeContextMenu({
         </ContextMenuItem>
         <ContextMenuItem
           disabled={!exists}
-          onSelect={() => openEditorTab({ workspaceId, kind: 'file', path, staged: false })}
+          onSelect={() => openEditorTab({ folderId: folderId, kind: 'file', path, staged: false })}
         >
           <FileText className="size-3.5" />
           {t('Open File')}
@@ -167,10 +167,10 @@ function ChangeContextMenu({
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
-          disabled={!absolutePath || !exists || !workspace}
+          disabled={!absolutePath || !exists || !folder}
           onSelect={() => {
-            if (!absolutePath || !workspace) return
-            openWorkspaceIn('reveal', workspace.hostId, absolutePath)
+            if (!absolutePath || !folder) return
+            openFolderIn('reveal', folder.hostId, absolutePath)
           }}
         >
           <SquareArrowOutUpRight className="size-3.5" />
@@ -186,7 +186,7 @@ function ChangeContextMenu({
 }
 
 export function ChangeRow({
-  workspaceId,
+  folderId: folderId,
   repo,
   entry,
   depth = 0,
@@ -198,7 +198,7 @@ export function ChangeRow({
   onContextMenu,
   actions
 }: {
-  workspaceId: string
+  folderId: string
   repo?: string
   entry: GitChange
   depth?: number
@@ -215,7 +215,7 @@ export function ChangeRow({
   const dirPath = slash >= 0 ? entry.path.slice(0, slash) : ''
   const color = GIT_STATUS_COLOR[entry.status]
   return (
-    <ChangeContextMenu workspaceId={workspaceId} repo={repo} entry={entry} onOpenDiff={onOpenDiff} onOpenChange={(open) => open && onContextMenu?.()}>
+    <ChangeContextMenu folderId={folderId} repo={repo} entry={entry} onOpenDiff={onOpenDiff} onOpenChange={(open) => open && onContextMenu?.()}>
       <div
         role="button"
         tabIndex={0}

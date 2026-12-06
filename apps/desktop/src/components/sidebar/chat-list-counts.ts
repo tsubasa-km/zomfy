@@ -1,15 +1,15 @@
 import { useMemo } from 'react'
-import { floatingWorkspaceId } from '@/session-store'
+import { floatingFolderId } from '@/session-store'
 import { placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import { useSidebarStore } from '@/stores/sidebar-store'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
 
 /** How many chats the list holds and how many the search keeps, for the search field's counter. */
 export function useChatListCounts(): { total: number; matched: number } {
   const query = useSidebarStore((s) => s.filters.query)
   // Counted in the selector and handed out as a string, so a chat streaming does not redraw the sidebar.
   const counts = useThreadsWith((threads, s) => {
-    const floating = floatingWorkspaceId(s)
+    const floating = floatingFolderId(s)
     const listed = threads.filter(
       (x) => !x.sideOf && !x.parentId && x.origin !== 'workflow' && x.origin !== 'bot' && placeOfThread(x).folderId !== floating && !x.archived
     )
@@ -19,7 +19,7 @@ export function useChatListCounts(): { total: number; matched: number } {
     for (const host of Object.values(s.hosts)) {
       for (const w of host.harness?.folders ?? []) {
         const project = host.harness?.projects.find((p) => p.id === w.projectId)
-        where.set(w.id, `${project ? projectLabel(project) : ''} ${w.branch ?? ''} ${workspaceLabel(w)}`.toLowerCase())
+        where.set(w.id, `${project ? projectLabel(project) : ''} ${w.branch ?? ''} ${folderLabel(w)}`.toLowerCase())
       }
     }
     const hit = (x: ThreadRecord) => x.title.toLowerCase().includes(needle) || (where.get(placeOfThread(x).folderId) ?? '').includes(needle)

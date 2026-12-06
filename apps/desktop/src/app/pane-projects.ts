@@ -4,7 +4,7 @@
 // opens in. It reads the threads, the folders and the catalog, and writes the layout and the projects'
 // remembered tabs.
 
-import { allWorkspaces, floatingWorkspaceId, getState, inWindowTabs } from '@/session-store'
+import { allFolders, floatingFolderId, getState, inWindowTabs } from '@/session-store'
 import { getThread, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
@@ -19,7 +19,7 @@ const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, g
 
 /** A folder's project: a ref, null for a folder of no project, undefined for one not in this window now. */
 function projectOfFolder(folderId: string): ProjectRef | null | undefined {
-  const folder = allWorkspaces().find((w) => w.id === folderId)
+  const folder = allFolders().find((w) => w.id === folderId)
   // A pane window holds tabs of any folder; the main window those not in the floating panel or a pop-out.
   if (!folder || (WINDOW_ID === null && !inWindowTabs(folderId))) return undefined
   return folder.projectId ? { hostId: folder.hostId, projectId: folder.projectId } : null
@@ -50,7 +50,7 @@ function folderOfKnownTab(tabId: string): string | null {
   const s = getState()
   const thread = getThread(tabId)
   if (thread) return placeOfThread(thread).folderId
-  return s.terminals.find((t) => t.id === tabId)?.folderId ?? s.editorTabs.find((t) => t.id === tabId)?.workspaceId ?? null
+  return s.terminals.find((t) => t.id === tabId)?.folderId ?? s.editorTabs.find((t) => t.id === tabId)?.folderId ?? null
 }
 
 /**
@@ -136,14 +136,14 @@ export function toolsFolderFrom(
   ids: readonly (string | null)[],
   threadOf: (id: string) => ThreadRecord | undefined,
   catalog: readonly CatalogProject[],
-  workspaces: readonly (Folder & { hostId: string })[]
+  folders: readonly (Folder & { hostId: string })[]
 ): string | null {
   if (project === null) return null
   for (const id of ids) {
     const thread = id ? threadOf(id) : undefined
     if (thread && sameProject(projectOfThread(thread), project, catalog)) return placeOfThread(thread).folderId
   }
-  const here = workspaces.filter((w) => w.hostId === project.hostId && w.projectId === project.projectId)
+  const here = folders.filter((w) => w.hostId === project.hostId && w.projectId === project.projectId)
   return (here.find((w) => w.isPrimary) ?? here[0])?.id ?? null
 }
 
@@ -151,7 +151,7 @@ export function toolsFolderFrom(
 export function paneToolsFolder(groupId: string): string | null {
   const group = layoutFor(THIS_WINDOW).groups[groupId]
   if (!group || group.project === undefined) return null
-  return toolsFolderFrom(group.project, [group.activeTabId, ...group.recentTabIds.slice().reverse()], getThread, getProjectCatalog(), allWorkspaces())
+  return toolsFolderFrom(group.project, [group.activeTabId, ...group.recentTabIds.slice().reverse()], getThread, getProjectCatalog(), allFolders())
 }
 
 /**
@@ -161,7 +161,7 @@ export function paneToolsFolder(groupId: string): string | null {
  * that folder.
  */
 export function focusedPaneToolsFolder(): string | null {
-  const floating = floatingWorkspaceId()
+  const floating = floatingFolderId()
   if (floating && getState().floating.open && document.activeElement?.closest('[data-floating-workspace]')) return floating
   return paneToolsFolder(layoutFor(THIS_WINDOW).focusedGroupId)
 }

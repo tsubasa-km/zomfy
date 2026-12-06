@@ -21,7 +21,7 @@ const OP_FAILURE: Record<RemoteOpKind, string> = {
  * operations, and AI message generation. One operation at a time, like Orca's commit area.
  */
 export function useCommitFlows({
-  workspaceId,
+  folderId: folderId,
   repo,
   message,
   setMessage,
@@ -29,7 +29,7 @@ export function useCommitFlows({
   stageAll,
   onSettled
 }: {
-  workspaceId: string
+  folderId: string
   /** A repository below the workspace; '' for its own. */
   repo: string
   message: string
@@ -51,12 +51,12 @@ export function useCommitFlows({
       setRemoteOp(op)
       setRemoteError(null)
       try {
-        if (op === 'push' || op === 'publish') await harnessRequest(HARNESS_METHODS.gitPush, { folderId: workspaceId, repo })
-        else if (op === 'force_push') await harnessRequest(HARNESS_METHODS.gitPush, { folderId: workspaceId, repo, forceWithLease: true })
-        else if (op === 'pull') await harnessRequest(HARNESS_METHODS.gitPull, { folderId: workspaceId, repo })
-        else if (op === 'fast_forward') await harnessRequest(HARNESS_METHODS.gitPull, { folderId: workspaceId, repo, ffOnly: true })
-        else if (op === 'sync') await harnessRequest(HARNESS_METHODS.gitSync, { folderId: workspaceId, repo })
-        else await harnessRequest(HARNESS_METHODS.gitFetch, { folderId: workspaceId, repo })
+        if (op === 'push' || op === 'publish') await harnessRequest(HARNESS_METHODS.gitPush, { folderId, repo })
+        else if (op === 'force_push') await harnessRequest(HARNESS_METHODS.gitPush, { folderId, repo, forceWithLease: true })
+        else if (op === 'pull') await harnessRequest(HARNESS_METHODS.gitPull, { folderId, repo })
+        else if (op === 'fast_forward') await harnessRequest(HARNESS_METHODS.gitPull, { folderId, repo, ffOnly: true })
+        else if (op === 'sync') await harnessRequest(HARNESS_METHODS.gitSync, { folderId, repo })
+        else await harnessRequest(HARNESS_METHODS.gitFetch, { folderId, repo })
         return true
       } catch (e) {
         setRemoteError(`${OP_FAILURE[op]}: ${errorText(e)}`)
@@ -66,15 +66,15 @@ export function useCommitFlows({
         onSettled()
       }
     },
-    [workspaceId, repo, onSettled]
+    [folderId, repo, onSettled]
   )
 
   const cancelGenerate = useCallback(() => {
     if (!generating) return
     generationSeq.current++
     setGenerating(false)
-    void harnessRequest(HARNESS_METHODS.gitCancelCommitMessage, { folderId: workspaceId, repo }).catch(() => {})
-  }, [generating, workspaceId, repo])
+    void harnessRequest(HARNESS_METHODS.gitCancelCommitMessage, { folderId, repo }).catch(() => {})
+  }, [generating, folderId, repo])
 
   const commit = useCallback(
     async (options: { amend?: boolean } = {}): Promise<boolean> => {
@@ -83,7 +83,7 @@ export function useCommitFlows({
       setIsCommitting(true)
       setCommitError(null)
       try {
-        await harnessRequest(HARNESS_METHODS.gitCommit, { folderId: workspaceId, repo, message, amend: options.amend })
+        await harnessRequest(HARNESS_METHODS.gitCommit, { folderId, repo, message, amend: options.amend })
         setMessage('')
         return true
       } catch (e) {
@@ -94,7 +94,7 @@ export function useCommitFlows({
         onSettled()
       }
     },
-    [cancelGenerate, workspaceId, repo, message, setMessage, onSettled]
+    [cancelGenerate, folderId, repo, message, setMessage, onSettled]
   )
 
   const runPrimary = useCallback(
@@ -124,14 +124,14 @@ export function useCommitFlows({
     setGenerating(true)
     setGenerateError(null)
     try {
-      const { message: generated } = await harnessRequest(HARNESS_METHODS.gitGenerateCommitMessage, { folderId: workspaceId, repo })
+      const { message: generated } = await harnessRequest(HARNESS_METHODS.gitGenerateCommitMessage, { folderId, repo })
       if (seq === generationSeq.current) setMessage(generated)
     } catch (e) {
       if (seq === generationSeq.current) setGenerateError(t("Couldn't generate a commit message: {error}", { error: errorText(e) }))
     } finally {
       if (seq === generationSeq.current) setGenerating(false)
     }
-  }, [workspaceId, repo, setMessage])
+  }, [folderId, repo, setMessage])
 
   // Unstaging everything leaves nothing to commit, so an old commit error no longer applies.
   useEffect(() => {

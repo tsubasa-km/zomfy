@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { allWorkspaces, floatingWorkspaceId, getState, setFloating, useStore } from '@/session-store'
+import { allFolders, floatingFolderId, getState, setFloating, useStore } from '@/session-store'
 import { isThreadInFolder, useThreadsWith } from '@/features/threads'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { PaneArea } from '@/components/PaneArea'
@@ -39,8 +39,8 @@ function isTitlebarTarget(panel: HTMLElement, target: EventTarget | null): boole
   return row.hasAttribute('data-pane-header') || row.getBoundingClientRect().top - panel.getBoundingClientRect().top < 4
 }
 
-function FloatingPanePanel({ workspaceId, open, maximized }: { workspaceId: string; open: boolean; maximized: boolean }) {
-  const path = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.path ?? '')
+function FloatingPanePanel({ folderId: folderId, open, maximized }: { folderId: string; open: boolean; maximized: boolean }) {
+  const path = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.path ?? '')
   const initial = useRef<ReturnType<typeof readInitialPanelBounds> | null>(null)
   initial.current ??= readInitialPanelBounds(maximized)
   const committedRef = useRef(initial.current.committed)
@@ -83,10 +83,10 @@ function FloatingPanePanel({ workspaceId, open, maximized }: { workspaceId: stri
 
   // The panel is one project pane that does not split (docs/specs/project-panes.md, "The floating panel"): a
   // layout saved while it could split becomes one pane.
-  const panes = useTabLayout((s) => (s.layouts[workspaceId] ? leafGroupIds(s.layouts[workspaceId].root).length : 1))
+  const panes = useTabLayout((s) => (s.layouts[folderId] ? leafGroupIds(s.layouts[folderId].root).length : 1))
   useEffect(() => {
-    if (panes > 1) storeReconciledLayout(workspaceId, onePane(layoutFor(workspaceId)))
-  }, [panes, workspaceId])
+    if (panes > 1) storeReconciledLayout(folderId, onePane(layoutFor(folderId)))
+  }, [panes, folderId])
 
   return (
     // Above notification cards, below the z-50 dialog layer. The shadow sits on the outer shell and
@@ -136,12 +136,12 @@ function FloatingPanePanel({ workspaceId, open, maximized }: { workspaceId: stri
     >
       <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-black/14 bg-card dark:border-white/14">
         <PaneArea
-          layoutKey={workspaceId}
+          layoutKey={folderId}
           emptyHint={t('Floating panel in {path}. Use + to start Claude here.', { path })}
           sidebars={false}
           trailing={
             <FloatingPaneWindowControls
-              workspaceId={workspaceId}
+              folderId={folderId}
               maximized={maximized}
               onToggleMaximized={toggleMaximized}
               onMinimize={() => setFloating({ open: false })}
@@ -155,7 +155,7 @@ function FloatingPanePanel({ workspaceId, open, maximized }: { workspaceId: stri
 }
 
 export function FloatingPane() {
-  const floatingId = useStore((s) => floatingWorkspaceId(s))
+  const floatingId = useStore((s) => floatingFolderId(s))
   const { open, maximized } = useStore((s) => s.floating)
   const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && (x.status === 'needs-you' || s.unread[x.id] === true)))
   const tabCount = useTabs(floatingId ?? '').length
@@ -206,7 +206,7 @@ export function FloatingPane() {
   if (!available) return null
   return (
     <>
-      {(open || tabCount > 0) && <FloatingPanePanel workspaceId={floatingId} open={open} maximized={maximized} />}
+      {(open || tabCount > 0) && <FloatingPanePanel folderId={floatingId} open={open} maximized={maximized} />}
       {trigger.floatingButton && <FloatingPaneToggleButton open={open} unread={unread} onToggle={() => setFloating({ open: !open })} />}
     </>
   )

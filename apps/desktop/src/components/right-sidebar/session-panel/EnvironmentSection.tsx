@@ -1,5 +1,5 @@
 import { Folder, GitBranch, Monitor, type LucideIcon } from 'lucide-react'
-import { allProjects, allWorkspaces, hostLabel, useStore } from '@/session-store'
+import { allProjects, allFolders, hostLabel, useStore } from '@/session-store'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
 import { Section } from './panel-parts'
 import { t } from '@/i18n/i18n'
@@ -22,14 +22,14 @@ function Row({ icon: Icon, label, value, detail }: { icon: LucideIcon; label: st
   )
 }
 
-export function EnvironmentSection({ workspaceId }: { workspaceId: string }) {
-  // Primitives only: allWorkspaces and allProjects build new objects on every call.
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? null)
-  const path = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.path ?? '')
-  const branch = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.branch ?? null)
-  const primary = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.isPrimary ?? true)
-  const scratch = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.scratch === true)
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
+export function EnvironmentSection({ folderId: folderId }: { folderId: string }) {
+  // Primitives only: allFolders and allProjects build new objects on every call.
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? null)
+  const path = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.path ?? '')
+  const branch = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.branch ?? null)
+  const primary = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.isPrimary ?? true)
+  const scratch = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.scratch === true)
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const project = useStore((s) => {
     const found = allProjects(s.hosts).find((p) => p.id === projectId && p.hostId === hostId)
     return found ? projectLabel(found) : null

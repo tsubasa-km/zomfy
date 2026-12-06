@@ -1,4 +1,4 @@
-import { allProjects, allWorkspaces } from '@/session-store'
+import { allProjects, allFolders } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { listedProject, type ProjectRef } from '@/features/projects'
 import { placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
@@ -30,15 +30,15 @@ export function workflowHomeOfThread(thread: ThreadRecord): { hostId: HostId; pr
 }
 
 /** The workflow home of the project a workspace belongs to; null for a workspace in no project. */
-export function workflowHomeOfWorkspace(workspaceId: string | null): WorkflowHomeOf | null {
-  if (!workspaceId) return null
-  const workspace = allWorkspaces().find((w) => w.id === workspaceId)
-  return workflowHomeOfProject(workspace?.projectId ? { hostId: workspace.hostId, projectId: workspace.projectId } : null)
+export function workflowHomeOfFolder(folderId: string | null): WorkflowHomeOf | null {
+  if (!folderId) return null
+  const folder = allFolders().find((w) => w.id === folderId)
+  return workflowHomeOfProject(folder?.projectId ? { hostId: folder.hostId, projectId: folder.projectId } : null)
 }
 
 /** The Workflows page of the chat's project, on the mentioned workflow or run. */
-export function openWorkflowMention(mention: { kind: string; sourceId?: string }, workspaceId: string | null): void {
-  const home = workflowHomeOfWorkspace(workspaceId)
+export function openWorkflowMention(mention: { kind: string; sourceId?: string }, folderId: string | null): void {
+  const home = workflowHomeOfFolder(folderId)
   if (!home || !mention.sourceId) return
   openWorkflows({ ...home, ...(mention.kind === 'run' ? { runId: mention.sourceId } : { workflowId: mention.sourceId }) })
 }

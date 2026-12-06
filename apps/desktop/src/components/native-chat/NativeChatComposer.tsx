@@ -110,7 +110,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     commands: external
       ? { items: agentState?.commands ?? [], status: agentState?.phase === 'starting' ? 'loading' : 'ready' }
       : { items: catalog?.value?.commands ?? [], status: catalog?.status ?? 'loading' },
-    filesWorkspaceId: place.folderId,
+    filesFolderId: place.folderId,
     filesFolder: folder,
     // The daemon lists a chat's MCP servers for Claude chats; other agents' get none.
     connectorsSessionId: external ? null : session.id,
@@ -364,7 +364,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     onSelect={(permissionMode) => void setSessionOptions(session.id, { permissionMode })}
                   />
                 ) : null}
-                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: place.hostId, sessionId: session.id, workspaceId: place.folderId }} session={session} /> : null}
+                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: place.hostId, sessionId: session.id, folderId: place.folderId }} session={session} /> : null}
                 <NativeChatDictationButton
                   onTranscript={(text) => {
                     // Appends to the draft as it is when the transcript lands, not when recording began.
@@ -420,7 +420,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
 const AGENT_SWITCH_NOTE = t("The thread stays. The new agent gets a selection of this conversation as text, not the previous agent's context.")
 
 /** The workspace file an editor tab shows, when it belongs to `workspaceId`. */
-function editorTabPath(tabId: string, workspaceId: string): string | null {
+function editorTabPath(tabId: string, folderId: string): string | null {
   const tab = getState().editorTabs.find((t) => t.id === tabId)
-  return tab && tab.workspaceId === workspaceId ? tab.path : null
+  return tab && tab.folderId === folderId ? tab.path : null
 }

@@ -17,8 +17,8 @@ export function projectLabel(project: Pick<Project, 'name' | 'displayName'> & { 
   return named ?? project.displayName ?? project.name
 }
 
-export function workspaceLabel(workspace: Pick<Folder, 'name' | 'displayName'>): string {
-  return workspace.displayName ?? workspace.name
+export function folderLabel(folder: Pick<Folder, 'name' | 'displayName'>): string {
+  return folder.displayName ?? folder.name
 }
 
 export function sortProjects<T extends Project>(projects: T[]): T[] {

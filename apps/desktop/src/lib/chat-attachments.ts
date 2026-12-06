@@ -4,14 +4,14 @@ import { requestComposerFocus } from '@/chat-actions'
 import { patchChatSession } from '@/stores/chat-store'
 import {
   allProjects,
-  allWorkspaces,
+  allFolders,
   getState,
   openEditorTab,
   selectTab,
   selectTerminal
 } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { selectWorkspace } from '@/app/thread-navigation'
+import { selectFolder } from '@/app/thread-navigation'
 import { getThread, getThreads, getTranscript, ensureSessionLoaded, isThreadInFolder, placeOfThread, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
@@ -93,13 +93,13 @@ function transcriptText(session: ThreadRecord): string {
 }
 
 /** Shows what a mention names (the file, the chat, or the terminal) and briefly outlines it there. */
-export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'sourceId'>, workspaceId: string | null, folder: string | null = null): void {
+export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'sourceId'>, folderId: string | null, folder: string | null = null): void {
   const state = getState()
   const threads = getThreads()
   const id = CSS.escape(mention.sourceId ?? '')
   if (mention.kind === 'mcp') {
     // The chat's servers and their state are in its Session panel.
-    if (workspaceId) requestDrawer(workspaceId, 'panel:agent', 'show')
+    if (folderId) requestDrawer(folderId, 'panel:agent', 'show')
     return
   }
   if (mention.kind === 'skill') {
@@ -108,26 +108,26 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
   }
   if (mention.kind === 'worktree' || mention.kind === 'branch') {
     // The worktree itself, or the one of the chat's project that has the branch checked out.
-    const chatWorkspace = allWorkspaces(state).find((w) => w.id === workspaceId)
+    const chatFolder = allFolders(state).find((w) => w.id === folderId)
     const tree =
       mention.kind === 'worktree'
-        ? allWorkspaces(state).find((w) => w.id === mention.sourceId)
-        : allWorkspaces(state).find((w) => w.branch === mention.path && w.projectId === chatWorkspace?.projectId && w.hostId === chatWorkspace?.hostId)
-    if (tree) selectWorkspace(tree.id)
+        ? allFolders(state).find((w) => w.id === mention.sourceId)
+        : allFolders(state).find((w) => w.branch === mention.path && w.projectId === chatFolder?.projectId && w.hostId === chatFolder?.hostId)
+    if (tree) selectFolder(tree.id)
     else toast.info(mention.kind === 'worktree' ? t('That worktree is gone.') : t('No worktree has that branch checked out.'))
     return
   }
   if (mention.kind === 'workflow' || mention.kind === 'run') {
-    openWorkflowMention(mention, workspaceId)
+    openWorkflowMention(mention, folderId)
     return
   }
   if (mention.kind === 'project') {
     // The project's main checkout, as a click on its card shows it: on the chat's host first.
-    const chat = workspaceId ? threads.find((s) => isThreadInFolder(s, workspaceId)) : undefined
+    const chat = folderId ? threads.find((s) => isThreadInFolder(s, folderId)) : undefined
     const named = allProjects(state.hosts).filter((p) => (p.displayName ?? p.name) === mention.path || projectLabel(p) === mention.path)
     const project = named.find((p) => chat && p.hostId === placeOfThread(chat).hostId) ?? named[0]
-    const primary = project && allWorkspaces(state).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)
-    if (primary) selectWorkspace(primary.id)
+    const primary = project && allFolders(state).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)
+    if (primary) selectFolder(primary.id)
     else toast.info(t('That project is not set up on this host.'))
     return
   }
@@ -143,15 +143,15 @@ export function openChatMention(mention: Pick<ChatMention, 'kind' | 'path' | 'so
   }
   if (mention.kind === 'folder') {
     // Folders open no tab; the workspace's Explorer shows them.
-    if (workspaceId) requestDrawer(workspaceId, 'panel:explorer', 'show')
+    if (folderId) requestDrawer(folderId, 'panel:explorer', 'show')
     return
   }
   if (mention.kind === 'file') {
-    if (!workspaceId) return
+    if (!folderId) return
     // Mentions are written as the chat's agent reads them, from the chat's own folder.
     const path = fromChatFolder(mention.path, folder)
-    openEditorTab({ workspaceId, kind: 'file', path, staged: false })
-    const tab = getState().editorTabs.find((t) => t.workspaceId === workspaceId && t.kind === 'file' && t.path === path)
+    openEditorTab({ folderId: folderId, kind: 'file', path, staged: false })
+    const tab = getState().editorTabs.find((t) => t.folderId === folderId && t.kind === 'file' && t.path === path)
     if (tab) flashWhenShown(`[data-editor-tab="${CSS.escape(tab.id)}"]`)
     return
   }

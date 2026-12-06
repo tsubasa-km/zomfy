@@ -1,5 +1,5 @@
 import type { Folder } from '@zomfy/protocol'
-import { workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { folderLabel } from '@/components/sidebar/workspace-visibility'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { t } from '@/i18n/i18n'
@@ -12,7 +12,7 @@ export const NO_PARENT = '__none__'
 export const fieldLabel = 'text-xs font-medium text-muted-foreground'
 
 /** The workspace the new one is a child of: none, or one of the project's other workspaces. */
-export function ParentWorkspaceField({ value, onChange, siblings }: { value: string; onChange: (id: string) => void; siblings: Folder[] }) {
+export function ParentFolderField({ value, onChange, siblings }: { value: string; onChange: (id: string) => void; siblings: Folder[] }) {
   return (
     <div className="space-y-1.5">
       <Label className={fieldLabel}>{t('Parent worktree')}</Label>
@@ -24,7 +24,7 @@ export function ParentWorkspaceField({ value, onChange, siblings }: { value: str
           <SelectItem value={NO_PARENT}>{t('None')}</SelectItem>
           {siblings.map((w) => (
             <SelectItem key={w.id} value={w.id}>
-              {workspaceLabel(w)}
+              {folderLabel(w)}
             </SelectItem>
           ))}
         </SelectContent>

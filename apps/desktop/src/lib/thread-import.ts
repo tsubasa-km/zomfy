@@ -52,17 +52,17 @@ export function folderName(path: string): string {
 export type ThreadPlace =
   | { kind: 'here' }
   | { kind: 'below'; path: string }
-  | { kind: 'elsewhere'; workspaceId: string | null }
+  | { kind: 'elsewhere'; folderId: string | null }
   | { kind: 'gone' }
 
 export function threadPlace(thread: Pick<PastConversation, 'cwd' | 'folderId' | 'folderMissing'>, here: { id: string; path: string }): ThreadPlace {
   if (thread.folderMissing) return { kind: 'gone' }
-  if ((thread.folderId ?? null) !== here.id) return { kind: 'elsewhere', workspaceId: thread.folderId ?? null }
+  if ((thread.folderId ?? null) !== here.id) return { kind: 'elsewhere', folderId: thread.folderId ?? null }
   const below = chatFolderBelow(thread.cwd, here.path)
   return below ? { kind: 'below', path: below } : { kind: 'here' }
 }
 
 /** An empty thread's Recent conversations: those its workspace owns that no thread shows yet. */
-export function recentConversations(list: PastConversation[], workspaceId: string): PastConversation[] {
-  return list.filter((c) => !c.openSessionId && (c.folderId ?? null) === workspaceId && !c.folderMissing)
+export function recentConversations(list: PastConversation[], folderId: string): PastConversation[] {
+  return list.filter((c) => !c.openSessionId && (c.folderId ?? null) === folderId && !c.folderMissing)
 }

@@ -27,7 +27,7 @@ export interface ChatCardInfo {
   quick: boolean
   /** Under its project's folder the row leaves the project line out. */
   foldered: boolean
-  workspaceId: string
+  folderId: string
   /** The checked-out branch; null for a folder that is not a git checkout. */
   branch?: string | null
   /** A worktree made for the chat, as opposed to the project's own checkout. */
@@ -299,7 +299,7 @@ export function ChatHoverDetails({ session, card, childCount }: { session: Threa
         )}
         {card.branch && (
           <div className="flex items-center gap-2 pl-[22px] empty:hidden" data-chat-hover-review>
-            <ReviewBadge workspaceId={card.workspaceId} showNumber />
+            <ReviewBadge folderId={card.folderId} showNumber />
           </div>
         )}
         <DetailLine icon={<TuiAgentIcon agent={agent} size={13} />}>

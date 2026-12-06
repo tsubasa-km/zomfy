@@ -1,19 +1,19 @@
 // "Find in Folder" hands the search panel a files-to-include glob; the panel may not be mounted
 // yet, so the request waits here until it is.
 
-type FindInFolder = { workspaceId: string; include: string }
+type FindInFolder = { folderId: string; include: string }
 
 let pending: FindInFolder | null = null
 const listeners = new Set<(request: FindInFolder) => void>()
 
-export function requestFindInFolder(workspaceId: string, include: string): void {
-  pending = { workspaceId, include }
+export function requestFindInFolder(folderId: string, include: string): void {
+  pending = { folderId: folderId, include }
   for (const listener of listeners) listener(pending)
 }
 
 /** Takes a waiting request for this workspace, if any. */
-export function takeFindInFolder(workspaceId: string): string | null {
-  if (pending?.workspaceId !== workspaceId) return null
+export function takeFindInFolder(folderId: string): string | null {
+  if (pending?.folderId !== folderId) return null
   const { include } = pending
   pending = null
   return include

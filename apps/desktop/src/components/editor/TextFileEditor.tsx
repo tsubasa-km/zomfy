@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Editor, { type OnMount } from '@monaco-editor/react'
 import { HARNESS_METHODS, type FileStat, type TextEncoding } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, useStore, type EditorTab } from '@/session-store'
+import { allFolders, useStore, type EditorTab } from '@/session-store'
 import { setEditorDirty } from '@/app/editor-tabs'
 import { monaco } from '@/lib/monaco-setup'
 import { DropdownMenuCheckboxItem, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut } from '@/components/ui/dropdown-menu'
@@ -140,7 +140,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         if (mode === 'open' && kept && known) {
           // Back on a tab whose model is still here: only the disk version needs checking.
           show(known, kept)
-          const stat = await harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.workspaceId, path: tab.path })
+          const stat = await harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.folderId, path: tab.path })
           if (controller.signal.aborted) return
           if (stat.exists && Math.abs(stat.mtimeMs - known.mtimeMs) <= 1) return
           const dirty = kept.getAlternativeVersionId() !== known.savedVersionId
@@ -155,7 +155,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         }
         const chosen = encoding === undefined ? known?.chosenEncoding : (encoding ?? undefined)
         setProgress({ loaded: 0, total: 0 })
-        const opened = await readDocument(tab.workspaceId, tab.path, {
+        const opened = await readDocument(tab.folderId, tab.path, {
           ...(chosen ? { encoding: chosen } : {}),
           signal: controller.signal,
           onProgress: (loaded, total) => loading.current === controller && setProgress({ loaded, total })
@@ -195,7 +195,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
         if (loading.current === controller) setProgress(null)
       }
     },
-    [tab.id, tab.workspaceId, tab.path, tab.untitled, uri, show]
+    [tab.id, tab.folderId, tab.path, tab.untitled, uri, show]
   )
 
   useEffect(() => {
@@ -205,7 +205,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   // A read that failed while the file's host was away (still connecting at startup, or dropped) is
   // tried again once the host is back, rather than leaving the tab blank until it is reopened.
   const hostUp = useStore((s) => {
-    const hostId = allWorkspaces(s).find((w) => w.id === tab.workspaceId)?.hostId
+    const hostId = allFolders(s).find((w) => w.id === tab.folderId)?.hostId
     return hostId !== undefined && s.hosts[hostId]?.connection.kind === 'connected'
   })
   const wasUp = useRef(hostUp)
@@ -258,7 +258,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       const version = model.getAlternativeVersionId()
       const total = model.getValueLength()
       try {
-        const result = await writeDocument(tab.workspaceId, tab.path, () => modelPieces(model), target, mtime.current, {
+        const result = await writeDocument(tab.folderId, tab.path, () => modelPieces(model), target, mtime.current, {
           onProgress: (sent) => setSaving(total > 0 ? sent / total : 0)
         })
         record.format = target
@@ -286,7 +286,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   saveRef.current = save
 
   useFileDiskWatch({
-    workspaceId: tab.workspaceId,
+    folderId: tab.folderId,
     path: tab.path,
     knownMtimeMs: mtime,
     enabled: file?.kind === 'text' && !tab.untitled,
@@ -301,7 +301,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const keepMyEdits = (): void => {
     setExternalChange(null)
     // The next save deliberately overwrites the newer disk content.
-    void harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.workspaceId, path: tab.path })
+    void harnessRequest(HARNESS_METHODS.fsStat, { folderId: tab.folderId, path: tab.path })
       .then((stat) => {
         mtime.current = stat.exists ? stat.mtimeMs : undefined
         const record = documents.get(monaco.Uri.parse(uri).toString())
@@ -371,7 +371,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   const markResolved = (): void => {
     void (async () => {
       if (isTabDirty(tab.id)) await saveRef.current()
-      await harnessRequest(HARNESS_METHODS.gitStage, { folderId: tab.workspaceId, paths: [tab.path] })
+      await harnessRequest(HARNESS_METHODS.gitStage, { folderId: tab.folderId, paths: [tab.path] })
       setHadConflicts(false)
     })().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }
@@ -400,7 +400,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-editor-surface" data-editor-tab={tab.id} onFocusCapture={() => claimEditorStatus(tab.id)} onPointerDownCapture={() => claimEditorStatus(tab.id)}>
       <EditorPanelHeader
-        workspaceId={tab.workspaceId}
+        folderId={tab.folderId}
         path={tab.path}
         external={!tab.untitled}
         symbols={showSource ? symbols : undefined}
@@ -518,12 +518,12 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
           <div className="space-y-2">
             <div className="text-sm font-medium text-foreground">{t('Binary file')}</div>
             <div className="text-xs text-muted-foreground">{t('This file cannot be displayed as text.')}</div>
-            {canOpenFileExternally(tab.workspaceId) && (
+            {canOpenFileExternally(tab.folderId) && (
               <div className="flex flex-wrap justify-center gap-2 pt-2">
-                <Button size="sm" data-binary-action="open-default" onClick={() => openFileWithDefaultApp(tab.workspaceId, tab.path)}>
+                <Button size="sm" data-binary-action="open-default" onClick={() => openFileWithDefaultApp(tab.folderId, tab.path)}>
                   {t('Open with Default App')}
                 </Button>
-                <Button size="sm" variant="outline" data-binary-action="reveal" onClick={() => revealFile(tab.workspaceId, tab.path)}>
+                <Button size="sm" variant="outline" data-binary-action="reveal" onClick={() => revealFile(tab.folderId, tab.path)}>
                   {REVEAL_LABEL}
                 </Button>
               </div>
@@ -562,7 +562,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
             <div className="min-h-0 min-w-0 flex-1" data-text-preview={preview.id}>
               <preview.Component
                 content={liveText}
-                workspaceId={tab.workspaceId}
+                folderId={tab.folderId}
                 path={tab.path}
                 revealLine={(line, column = 1) => {
                   codeEditor?.revealLineInCenter(line)
@@ -611,7 +611,7 @@ export function TextFileEditor({ tab }: { tab: EditorTab }) {
       )}
       {compareOpen && (
         <ExternalFileChangeCompareDialog
-          workspaceId={tab.workspaceId}
+          folderId={tab.folderId}
           path={tab.path}
           currentContent={codeEditor?.getValue() ?? ''}
           onClose={() => setCompareOpen(false)}

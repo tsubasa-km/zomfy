@@ -29,8 +29,8 @@ export interface WorkspaceEditOutcome {
   failureReason?: string
 }
 
-function fileTabs(workspaceId: string, path: string) {
-  return getState().editorTabs.filter((tab) => tab.kind === 'file' && tab.workspaceId === workspaceId && tab.path === path)
+function fileTabs(folderId: string, path: string) {
+  return getState().editorTabs.filter((tab) => tab.kind === 'file' && tab.folderId === folderId && tab.path === path)
 }
 
 function editModel(model: monaco.editor.ITextModel, edits: LspTextEdit[]): void {

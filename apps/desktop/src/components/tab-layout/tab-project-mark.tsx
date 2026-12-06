@@ -1,10 +1,10 @@
-import { allProjects, allWorkspaces, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { projectOfThread } from '@/features/threads'
 import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { ProjectBadge } from '@/components/sidebar/project-mark'
 import { projectLabel } from '@/components/sidebar/workspace-visibility'
-import { tabWorkspaceId, type Tab } from './tab-model'
+import { tabFolderId, type Tab } from './tab-model'
 import { t } from '@/i18n/i18n'
 
 // A tab of another project than its pane's shows that project's mark before its own icon
@@ -16,10 +16,10 @@ function useTabProjectKey(tab: Tab): string | null {
   return useStore((s) => {
     if (tab.kind === 'browser') return null
     // A New thread tab is a tab of the project its thread starts in (docs/specs/project-panes.md).
-    if (tab.kind === 'start' && !tab.start.workspaceId) return tab.start.project ? `${tab.start.project.hostId}
+    if (tab.kind === 'start' && !tab.start.folderId) return tab.start.project ? `${tab.start.project.hostId}
 ${tab.start.project.projectId}` : 'none'
     if (tab.kind === 'start') {
-      const folder = allWorkspaces(s).find((w) => w.id === tab.start.workspaceId)
+      const folder = allFolders(s).find((w) => w.id === tab.start.folderId)
       return folder ? (folder.projectId ? `${folder.hostId}
 ${folder.projectId}` : 'none') : null
     }
@@ -27,7 +27,7 @@ ${folder.projectId}` : 'none') : null
       const project = projectOfThread(tab.session)
       return project ? `${project.hostId}\n${project.projectId}` : 'none'
     }
-    const folder = allWorkspaces(s).find((w) => w.id === tabWorkspaceId(tab))
+    const folder = allFolders(s).find((w) => w.id === tabFolderId(tab))
     if (!folder) return null
     return folder.projectId ? `${folder.hostId}\n${folder.projectId}` : 'none'
   })

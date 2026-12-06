@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
-import { floatingWorkspaceId, useStore, type HostedProject, type HostedWorkspace } from '@/session-store'
+import { floatingFolderId, useStore, type HostedProject, type HostedFolder } from '@/session-store'
 import { placeOfThread, projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
 import { openStartTab } from '@/app/start-tabs'
@@ -18,7 +18,7 @@ import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { ProjectActionsMenuItems } from '@/components/sidebar/ProjectActionsMenu'
 import { idleWorktrees } from '@/lib/idle-worktrees'
 import { projectEntries, shortHostNames, type ProjectEntry } from '@/components/sidebar/project-entries'
-import { mergeOrder, projectLabel, sortProjects, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { mergeOrder, projectLabel, sortProjects, folderLabel } from '@/components/sidebar/workspace-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -102,9 +102,9 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const hosts = useStore((s) => s.hosts)
   const allSessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
-  const floating = useStore((s) => floatingWorkspaceId(s))
+  const floating = useStore((s) => floatingFolderId(s))
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
-  const terminalWorkspaces = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.folderId])).join(' '))
+  const terminalFolders = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.folderId])).join(' '))
   const query = useSidebarStore((s) => s.filters.query)
   const pinned = useSidebarStore((s) => s.pinnedChats)
   const collapsedSections = useSidebarStore((s) => s.collapsedSections)
@@ -124,28 +124,28 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
 
   const ordered = sortedHosts(hosts)
   const names = shortHostNames(ordered)
-  const workspaces: HostedWorkspace[] = ordered.flatMap((h) => h.harness?.folders.map((w) => ({ ...w, hostId: h.id })) ?? [])
-  const workspaceById = new Map(workspaces.map((w) => [w.id, w]))
+  const folders: HostedFolder[] = ordered.flatMap((h) => h.harness?.folders.map((w) => ({ ...w, hostId: h.id })) ?? [])
+  const folderById = new Map(folders.map((w) => [w.id, w]))
   const projects: HostedProject[] = ordered.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
   const projectOf = (chat: ThreadRecord) => listedProject(projectOfThread(chat), projects)
 
   const terminalCount = new Map<string, number>()
-  for (const workspaceId of terminalWorkspaces ? terminalWorkspaces.split(' ') : []) {
-    terminalCount.set(workspaceId, (terminalCount.get(workspaceId) ?? 0) + 1)
+  for (const folderId of terminalFolders ? terminalFolders.split(' ') : []) {
+    terminalCount.set(folderId, (terminalCount.get(folderId) ?? 0) + 1)
   }
 
   // A row names its host with a mark only in a card whose project (or threads) span hosts
   // (docs/specs/threads-under-projects.md, "Hosts are the threads', not the cards'").
   const cardOf = (session: ThreadRecord, hostMark = false): ChatCardInfo => {
     const place = placeOfThread(session)
-    const w = workspaceById.get(place.folderId)
+    const w = folderById.get(place.folderId)
     const project = projectOf(session)
     return {
-      project: project ? projectLabel(project) : w?.scratch ? t('Quick thread') : w ? workspaceLabel(w) : '',
+      project: project ? projectLabel(project) : w?.scratch ? t('Quick thread') : w ? folderLabel(w) : '',
       quick: !project && Boolean(w?.scratch),
       // Inside its project's card a row need not repeat the project.
       foldered: !session.archived,
-      workspaceId: place.folderId,
+      folderId: place.folderId,
       branch: w?.branch,
       worktree: Boolean(w && project && !w.isPrimary),
       path: w?.path,
@@ -161,7 +161,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   }
 
   // The floating panel's chats are that panel's, and a chat whose workspace this window has not heard of has no row to draw.
-  const known = allSessions.filter((s) => placeOfThread(s).folderId !== floating && workspaceById.has(placeOfThread(s).folderId))
+  const known = allSessions.filter((s) => placeOfThread(s).folderId !== floating && folderById.has(placeOfThread(s).folderId))
   // A workflow run's step chats stay folded under the chat the run was started from. One with no
   // such chat to sit under is left out (the Workflows page has it), unless it waits for the person.
   const parents = new Set(known.map((s) => s.id))
@@ -187,7 +187,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     const { chat, children } = node
     const open = expanded.includes(chat.id)
     const under = open ? children : (node.hits ?? [])
-    const w = workspaceById.get(placeOfThread(chat).folderId)
+    const w = folderById.get(placeOfThread(chat).folderId)
     const dragOf = (s: ThreadRecord) => (w ? { kind: 'workspace' as const, id: w.id, hostId: w.hostId, projectId: w.projectId, sessionId: s.id } : undefined)
     // What the chats under it are doing that lifts the row: a child's own Your turn or Quiet does not.
     const childPhase = foldedTurnPhase('quiet', children.map(phase))
@@ -340,7 +340,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                         actions={actions}
                         copies={copies}
                         badgeFor={(hostId) => names[hostId] ?? hostId}
-                        idleWorktrees={idleWorktrees(workspaces, members, allSessions)}
+                        idleWorktrees={idleWorktrees(folders, members, allSessions)}
                       />
                     </DropdownMenuContent>
                   </DropdownMenu>

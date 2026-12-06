@@ -15,9 +15,9 @@ export const canOpenInNewWindow = (): boolean => canOpenPaneWindow()
 export function openTabInNewWindow(
   tab: { tabId: string; kind: string },
   screen: DragPoint | undefined,
-  workspaceOf: (tabId: string) => string | null
+  folderOf: (tabId: string) => string | null
 ): void {
-  if (canOpenInNewWindow()) openTabInPaneWindow(tab, screen, workspaceOf)
+  if (canOpenInNewWindow()) openTabInPaneWindow(tab, screen, folderOf)
 }
 
 /** A thread row or project card released outside the window (or its menu's item). */

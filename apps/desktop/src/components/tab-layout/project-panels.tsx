@@ -1,5 +1,5 @@
 import { Bot, CircleAlert, Files, FolderGit2, GitCompare, ListChecks, MessagesSquare, Plug, PlugZap, Search, Workflow, type LucideIcon } from 'lucide-react'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { FileExplorer } from '@/components/right-sidebar/FileExplorer'
 import { SearchPanel } from '@/components/right-sidebar/SearchPanel'
 import { SourceControl } from '@/components/right-sidebar/SourceControl'
@@ -57,31 +57,31 @@ export function panelLabel(id: string): string {
   return PANELS.find((p) => p.id === id)?.label ?? t('Panel')
 }
 
-export function ProjectPanelView({ id, workspaceId }: { id: string; workspaceId: string }) {
-  const name = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.name ?? '')
+export function ProjectPanelView({ id, folderId: folderId }: { id: string; folderId: string }) {
+  const name = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.name ?? '')
   const plugin = useActivePluginPanels().find((p) => `plugin:${p.tab}` === id)
-  if (plugin) return <PluginPanel key={`${plugin.tab}:${workspaceId}`} panel={plugin} workspaceId={workspaceId} />
+  if (plugin) return <PluginPanel key={`${plugin.tab}:${folderId}`} panel={plugin} folderId={folderId} />
   switch (id) {
     case 'panel:explorer':
-      return <FileExplorer key={workspaceId} workspaceId={workspaceId} rootName={name} />
+      return <FileExplorer key={folderId} folderId={folderId} rootName={name} />
     case 'panel:search':
-      return <SearchPanel key={workspaceId} workspaceId={workspaceId} />
+      return <SearchPanel key={folderId} folderId={folderId} />
     case 'panel:source-control':
-      return <SourceControl key={workspaceId} workspaceId={workspaceId} />
+      return <SourceControl key={folderId} folderId={folderId} />
     case 'panel:checks':
-      return <ChecksPanel key={workspaceId} workspaceId={workspaceId} />
+      return <ChecksPanel key={folderId} folderId={folderId} />
     case 'panel:problems':
-      return <ProblemsPanel key={workspaceId} workspaceId={workspaceId} />
+      return <ProblemsPanel key={folderId} folderId={folderId} />
     case 'panel:ports':
-      return <PortsPanel key={workspaceId} workspaceId={workspaceId} />
+      return <PortsPanel key={folderId} folderId={folderId} />
     case 'panel:side-chat':
-      return <SideChatPanel key={workspaceId} workspaceId={workspaceId} />
+      return <SideChatPanel key={folderId} folderId={folderId} />
     case 'panel:agent':
-      return <AgentPanel key={workspaceId} workspaceId={workspaceId} />
+      return <AgentPanel key={folderId} folderId={folderId} />
     case 'panel:workflows':
-      return <WorkflowsPanel key={workspaceId} workspaceId={workspaceId} />
+      return <WorkflowsPanel key={folderId} folderId={folderId} />
     case 'panel:project':
-      return <ProjectPanel key={workspaceId} workspaceId={workspaceId} />
+      return <ProjectPanel key={folderId} folderId={folderId} />
     default:
       return <div className="m-auto px-4 text-center text-sm text-muted-foreground">{t('This panel is no longer available.')}</div>
   }

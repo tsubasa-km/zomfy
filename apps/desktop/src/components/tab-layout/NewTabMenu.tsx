@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Bot, ChevronRight, FilePlus, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, SquareTerminal } from 'lucide-react'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { openUntitledEditor } from '@/app/editor-tabs'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { loadDetectedAgents } from '@/lib/detected-agents'
@@ -67,9 +67,9 @@ function leavesOf(nodes: readonly Node[]): NewTabItem[] {
 }
 
 /** The pinned leaves, in pin order: each pin's item, or null while its target is not there. */
-export function usePinnedLeaves(workspaceId: string | null): { pin: string; item: NewTabItem | null }[] {
+export function usePinnedLeaves(folderId: string | null): { pin: string; item: NewTabItem | null }[] {
   const pins = useNewTabPins()
-  const branches = useBranches(workspaceId, false)
+  const branches = useBranches(folderId, false)
   return useMemo(() => {
     const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
     return pins.map((pin) => ({ pin, item: byPin.get(pin) ?? null }))
@@ -77,9 +77,9 @@ export function usePinnedLeaves(workspaceId: string | null): { pin: string; item
 }
 
 /** The tree the pane's "+" offers: New thread, the pins, then Terminal, Agent and Panel. */
-function useTree(workspaceId: string | null, pins: string[]): Node[] {
-  const newThread = useNewThreadItem(workspaceId)
-  const branches = useBranches(workspaceId, true)
+function useTree(folderId: string | null, pins: string[]): Node[] {
+  const newThread = useNewThreadItem(folderId)
+  const branches = useBranches(folderId, true)
   return useMemo(() => {
     const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
     const pinned = pins.flatMap((pin) => {
@@ -91,14 +91,14 @@ function useTree(workspaceId: string | null, pins: string[]): Node[] {
 }
 
 /** Terminal, Agent and Panel, each with what it holds; a branch with nothing is left out. */
-function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Node[] {
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
-  const chats = useChatItems(workspaceId)
-  const { branch: terminalChildren } = useTerminalBranch(workspaceId)
-  const { items: tuiAgents } = useTuiAgentItems(workspaceId)
-  const workflows = useWorkflowItems(workspaceId, refreshWorkflows)
-  const browser = useBrowserItems(workspaceId)
-  const panels = usePanelItems(workspaceId)
+function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[] {
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
+  const chats = useChatItems(folderId)
+  const { branch: terminalChildren } = useTerminalBranch(folderId)
+  const { items: tuiAgents } = useTuiAgentItems(folderId)
+  const workflows = useWorkflowItems(folderId, refreshWorkflows)
+  const browser = useBrowserItems(folderId)
+  const panels = usePanelItems(folderId)
   return useMemo(() => {
     // One branch per agent: its chat, its CLI in a terminal, the CLI with a first prompt.
     const providers = new Map<string, { label: string; children: Node[] }>()
@@ -109,7 +109,7 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
     }
     for (const item of chats) if (item.provider) under(item.provider).push(leaf(item, item.id, item.treeLabel ?? item.label))
     for (const item of tuiAgents) {
-      if (!item.provider || !workspaceId) continue
+      if (!item.provider || !folderId) continue
       const children = under(item.provider)
       children.push(leaf(item, item.id, item.treeLabel ?? item.label))
       const agent = item.provider.id
@@ -122,7 +122,7 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
             keywords: `${agent} launch agent with prompt`,
             icon: <MessageSquarePlus className="size-4" />,
             label: t('Launch {agent} with a prompt…', { agent: item.provider.label }),
-            run: () => requestAgentLaunchDialog(workspaceId, agent as Parameters<typeof requestAgentLaunchDialog>[1])
+            run: () => requestAgentLaunchDialog(folderId, agent as Parameters<typeof requestAgentLaunchDialog>[1])
           },
           `prompt:${agent}`,
           t('With a prompt…')
@@ -136,7 +136,7 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
       children: provider.children
     }))
     agentChildren.push(...workflows.map((item) => leaf(item)))
-    if (workspaceId) {
+    if (folderId) {
       agentChildren.push(
         leaf({
           pin: 'refresh-agents',
@@ -155,7 +155,7 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
       return children.length > 0 ? [{ id: `scope:${scope}`, label: scopeName(scope), icon: <Icon className="size-4" />, children }] : []
     }
     // Last, so what was above keeps its place (docs/specs/new-untitled-file.md).
-    const file: Node[] = workspaceId
+    const file: Node[] = folderId
       ? [
           leaf({
             pin: 'new-file',
@@ -164,12 +164,12 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
             keywords: 'new file untitled text editor',
             icon: <FilePlus className="size-4" />,
             label: t('File'),
-            run: () => void openUntitledEditor(workspaceId)
+            run: () => void openUntitledEditor(folderId)
           })
         ]
       : []
     return [...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren), ...file]
-  }, [workspaceId, hostId, chats, terminalChildren, tuiAgents, workflows, browser, panels])
+  }, [folderId, hostId, chats, terminalChildren, tuiAgents, workflows, browser, panels])
 }
 
 const NO_EXTRA: { before: Row[]; after: Row[] } = { before: [], after: [] }
@@ -342,14 +342,14 @@ function Submenu({
 
 function QuickPick({
   layoutKey,
-  workspaceId,
+  folderId: folderId,
   onClose,
   nodes,
   path = [],
   placeholder: fieldPlaceholder
 }: {
   layoutKey: string
-  workspaceId: string | null
+  folderId: string | null
   onClose: () => void
   /** A subtree to show instead of the whole tree (the Terminal pin's menu), and the path above it. */
   nodes?: Node[]
@@ -365,9 +365,9 @@ function QuickPick({
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pins = useNewTabPins()
   const recent = recentItems.use((list) => list)
-  const fullTree = useTree(workspaceId, pins)
+  const fullTree = useTree(folderId, pins)
   const tree = nodes ?? fullTree
-  const typed = useQueryRows(layoutKey, workspaceId, query)
+  const typed = useQueryRows(layoutKey, folderId, query)
   const extra = nodes ? NO_EXTRA : typed
   const searching = query.trim() !== ''
 
@@ -586,7 +586,7 @@ export function NewTabMenu({ pane }: { pane: PaneValue }) {
         onOpenAutoFocus={(e) => e.preventDefault()}
         onEscapeKeyDown={keepOpenForSubmenu}
       >
-        <QuickPick layoutKey={layoutKey} workspaceId={workspaceId} onClose={() => setOpen(false)} />
+        <QuickPick layoutKey={layoutKey} folderId={workspaceId} onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

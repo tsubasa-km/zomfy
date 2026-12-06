@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, X } from 'lucide-react'
-import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { allProjects, allFolders, getState, useStore } from '@/session-store'
 import { getThreads, isThreadInFolder, placeOfThread, useThreads, ensureSessionLoaded } from '@/features/threads'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
 import { ThreadView } from '@/components/ThreadView'
 import { ToolDrawer } from '@/components/tab-layout/ToolDrawer'
 import { useDrawerEdge } from '@/stores/drawer-dock-store'
@@ -35,7 +35,7 @@ function initialPanes(): (string | null)[] {
   const threads = getThreads()
   const chats = new Map<string, number>()
   for (const { folderId } of threads.map(placeOfThread)) chats.set(folderId, (chats.get(folderId) ?? 0) + 1)
-  const ranked = allWorkspaces(s)
+  const ranked = allFolders(s)
     .filter((w) => w.projectId && (chats.get(w.id) ?? 0) > 0)
     .sort((a, b) => (chats.get(b.id) ?? 0) - (chats.get(a.id) ?? 0))
   const picked: string[] = []
@@ -54,8 +54,8 @@ export function toggleProjectGridPreview(): void {
   preview.set({ open: !open, panes: !open && panes.length === 0 ? initialPanes() : panes })
 }
 
-function setPane(index: number, workspaceId: string): void {
-  preview.update((s) => ({ ...s, panes: s.panes.map((id, i) => (i === index ? workspaceId : id)) }))
+function setPane(index: number, folderId: string): void {
+  preview.update((s) => ({ ...s, panes: s.panes.map((id, i) => (i === index ? folderId : id)) }))
 }
 
 export function installProjectGridPreview(): void {
@@ -84,21 +84,21 @@ export function ProjectGridPreview() {
         </Button>
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-px bg-border">
-        {panes.map((workspaceId, index) => (
-          <PreviewPane key={index} index={index} workspaceId={workspaceId} />
+        {panes.map((folderId, index) => (
+          <PreviewPane key={index} index={index} folderId={folderId} />
         ))}
       </div>
     </div>
   )
 }
 
-function WorkspacePicker({ index, current }: { index: number; current: string | null }) {
+function FolderPicker({ index, current }: { index: number; current: string | null }) {
   const options = useStore((s) => {
     const projects = new Map(allProjects(s.hosts).map((p) => [p.id, projectLabel(p)]))
     return JSON.stringify(
-      allWorkspaces(s)
+      allFolders(s)
         .filter((w) => w.projectId)
-        .map((w) => ({ id: w.id, project: projects.get(w.projectId!) ?? '', name: workspaceLabel(w), branch: w.branch }))
+        .map((w) => ({ id: w.id, project: projects.get(w.projectId!) ?? '', name: folderLabel(w), branch: w.branch }))
     )
   })
   const list: { id: string; project: string; name: string; branch: string | null }[] = JSON.parse(options)
@@ -130,23 +130,23 @@ function WorkspacePicker({ index, current }: { index: number; current: string | 
   )
 }
 
-function PreviewPane({ index, workspaceId }: { index: number; workspaceId: string | null }) {
-  if (!workspaceId) {
+function PreviewPane({ index, folderId: folderId }: { index: number; folderId: string | null }) {
+  if (!folderId) {
     return (
       <section className="flex min-h-0 min-w-0 flex-col bg-background">
         <header className="flex h-9 shrink-0 items-center border-b border-border px-1.5">
-          <WorkspacePicker index={index} current={null} />
+          <FolderPicker index={index} current={null} />
         </header>
         <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">{t('Empty pane')}</div>
       </section>
     )
   }
-  return <FolderPreviewPane index={index} workspaceId={workspaceId} />
+  return <FolderPreviewPane index={index} folderId={folderId} />
 }
 
-function FolderPreviewPane({ index, workspaceId }: { index: number; workspaceId: string }) {
+function FolderPreviewPane({ index, folderId: folderId }: { index: number; folderId: string }) {
   // Every chat of the workspace, including ones whose tab was closed: the pane is the session list.
-  const chats = useThreads((threads) => threads.filter((c) => isThreadInFolder(c, workspaceId) && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt), shallowEqual)
+  const chats = useThreads((threads) => threads.filter((c) => isThreadInFolder(c, folderId) && !c.sideOf).sort((a, b) => b.createdAt - a.createdAt), shallowEqual)
   const drawerEdge = useDrawerEdge()
   const [chatId, setChatId] = useState<string | null>(null)
   const chat = chats.find((c) => c.id === chatId) ?? chats[0]
@@ -156,7 +156,7 @@ function FolderPreviewPane({ index, workspaceId }: { index: number; workspaceId:
   return (
     <section className="relative flex min-h-0 min-w-0 flex-col overflow-hidden bg-background" data-preview-pane={index}>
       <header className="flex h-9 shrink-0 items-center gap-0.5 overflow-hidden border-b border-border px-1.5">
-        <WorkspacePicker index={index} current={workspaceId} />
+        <FolderPicker index={index} current={folderId} />
         <div className="flex min-w-0 items-center gap-0.5 overflow-hidden">
           {chats.map((c) => (
             <button
@@ -179,7 +179,7 @@ function FolderPreviewPane({ index, workspaceId }: { index: number; workspaceId:
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">{t('No threads in this folder')}</div>
         )}
-        <ToolDrawer workspaceId={workspaceId} />
+        <ToolDrawer folderId={folderId} />
       </div>
     </section>
   )

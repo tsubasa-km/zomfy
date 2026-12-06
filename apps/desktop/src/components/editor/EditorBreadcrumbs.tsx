@@ -3,7 +3,7 @@ import { FileIcon, FolderIcon } from '@/components/FileIcon'
 import { Box, Braces, ChevronRight, Hash, SquareFunction, Variable } from 'lucide-react'
 import { HARNESS_METHODS, type FileEntry } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findWorkspace, openEditorTab } from '@/session-store'
+import { findFolder, openEditorTab } from '@/session-store'
 import type { monaco } from '@/lib/monaco-setup'
 import {
   DropdownMenu,
@@ -20,12 +20,12 @@ import { t } from '@/i18n/i18n'
 // folder or the file opens a menu of what is beside it, to move to a neighbouring file from here.
 
 /** What a folder holds, folders first; each folder opens the same list one level down. */
-function FolderEntries({ workspaceId, dir, current }: { workspaceId: string; dir: string; current: string }) {
+function FolderEntries({ folderId: folderId, dir, current }: { folderId: string; dir: string; current: string }) {
   const [entries, setEntries] = useState<FileEntry[] | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let gone = false
-    harnessRequest(HARNESS_METHODS.fsList, { folderId: workspaceId, dir })
+    harnessRequest(HARNESS_METHODS.fsList, { folderId, dir })
       .then((list) => {
         if (gone) return
         const rank = (entry: FileEntry): number => (entry.kind === 'dir' ? 0 : 1)
@@ -35,7 +35,7 @@ function FolderEntries({ workspaceId, dir, current }: { workspaceId: string; dir
     return () => {
       gone = true
     }
-  }, [workspaceId, dir])
+  }, [folderId, dir])
 
   if (failed) return <DropdownMenuItem disabled>{t('Could not list this folder')}</DropdownMenuItem>
   if (!entries) return <DropdownMenuItem disabled>{t('Loading…')}</DropdownMenuItem>
@@ -50,7 +50,7 @@ function FolderEntries({ workspaceId, dir, current }: { workspaceId: string; dir
               <span className="truncate">{entry.name}</span>
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent className="max-h-[60vh] max-w-80 overflow-y-auto">
-              <FolderEntries workspaceId={workspaceId} dir={entry.path} current={current} />
+              <FolderEntries folderId={folderId} dir={entry.path} current={current} />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ) : (
@@ -58,7 +58,7 @@ function FolderEntries({ workspaceId, dir, current }: { workspaceId: string; dir
             key={entry.path}
             data-breadcrumb-entry={entry.path}
             className={entry.path === current ? 'bg-accent/60' : undefined}
-            onSelect={() => openEditorTab({ workspaceId, kind: 'file', path: entry.path, staged: false })}
+            onSelect={() => openEditorTab({ folderId: folderId, kind: 'file', path: entry.path, staged: false })}
           >
             <FileIcon name={entry.path} className="size-3.5" />
             <span className="truncate">{entry.name}</span>
@@ -69,7 +69,7 @@ function FolderEntries({ workspaceId, dir, current }: { workspaceId: string; dir
   )
 }
 
-function Crumb({ workspaceId, dir, current, label, last }: { workspaceId: string; dir: string; current: string; label: ReactNode; last?: boolean }) {
+function Crumb({ folderId: folderId, dir, current, label, last }: { folderId: string; dir: string; current: string; label: ReactNode; last?: boolean }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -78,7 +78,7 @@ function Crumb({ workspaceId, dir, current, label, last }: { workspaceId: string
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" sideOffset={4} className="max-h-[60vh] max-w-80 min-w-48 overflow-y-auto">
-        <FolderEntries workspaceId={workspaceId} dir={dir} current={current} />
+        <FolderEntries folderId={folderId} dir={dir} current={current} />
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -93,12 +93,12 @@ function SymbolIcon({ kind }: { kind: monaco.languages.SymbolKind }) {
 const separator = <ChevronRight aria-hidden className="size-3 shrink-0 text-muted-foreground/50" />
 
 export function EditorBreadcrumbs({
-  workspaceId,
+  folderId: folderId,
   path,
   symbols,
   onSymbol
 }: {
-  workspaceId: string
+  folderId: string
   /** Workspace-relative, '/'-separated. */
   path: string
   /** The symbols around the cursor, outermost first. */
@@ -108,22 +108,22 @@ export function EditorBreadcrumbs({
   const parts = path.split('/')
   const fileName = parts[parts.length - 1]!
   const folders = parts.slice(0, -1)
-  const root = findWorkspace(workspaceId)?.path.split(/[\\/]/).filter(Boolean).pop()
+  const root = findFolder(folderId)?.path.split(/[\\/]/).filter(Boolean).pop()
   return (
     <nav className="editor-breadcrumbs" aria-label={t('Breadcrumbs')} data-editor-breadcrumbs>
       {root && (
         <>
-          <Crumb workspaceId={workspaceId} dir="" current={path} label={root} />
+          <Crumb folderId={folderId} dir="" current={path} label={root} />
           {separator}
         </>
       )}
       {folders.map((name, i) => (
         <Fragment key={i}>
-          <Crumb workspaceId={workspaceId} dir={folders.slice(0, i + 1).join('/')} current={path} label={name} />
+          <Crumb folderId={folderId} dir={folders.slice(0, i + 1).join('/')} current={path} label={name} />
           {separator}
         </Fragment>
       ))}
-      <Crumb workspaceId={workspaceId} dir={folders.join('/')} current={path} label={<><FileIcon name={path} className="size-3.5" /><span className="truncate">{fileName}</span></>} last />
+      <Crumb folderId={folderId} dir={folders.join('/')} current={path} label={<><FileIcon name={path} className="size-3.5" /><span className="truncate">{fileName}</span></>} last />
       {symbols?.map((symbol, i) => (
         <Fragment key={`${i}:${symbol.name}`}>
           {separator}

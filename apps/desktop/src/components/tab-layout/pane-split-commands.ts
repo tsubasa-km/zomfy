@@ -34,11 +34,11 @@ interface TabContext {
  */
 function activeTabContext(): TabContext | null {
   const active = document.activeElement
-  const inWorkspace = active instanceof Element ? active.closest('[data-workspace-tabs]') : null
+  const inFolder = active instanceof Element ? active.closest('[data-workspace-tabs]') : null
   const unfocused = !active || active === document.body || !!active.closest('[cmdk-root]')
-  if (!inWorkspace && !unfocused) return null
-  const focused = inWorkspace ? active : null
-  const shown = inWorkspace ?? document.querySelector(`[data-workspace-tabs="${WINDOW_TABS}"]`) ?? document.querySelector('[data-workspace-tabs]')
+  if (!inFolder && !unfocused) return null
+  const focused = inFolder ? active : null
+  const shown = inFolder ?? document.querySelector(`[data-workspace-tabs="${WINDOW_TABS}"]`) ?? document.querySelector('[data-workspace-tabs]')
   const workspaceId = shown?.getAttribute('data-workspace-tabs') ?? null
   if (!workspaceId) return null
   const layout = layoutFor(layoutKeyOf(workspaceId))

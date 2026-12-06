@@ -19,20 +19,20 @@ export function BinaryFileView({ tab, kind }: { tab: EditorTab; kind: 'image' | 
   const load = useCallback(async () => {
     setError(null)
     try {
-      const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: tab.workspaceId, path: tab.path })
+      const content = await harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId: tab.folderId, path: tab.path })
       mtime.current = content.mtimeMs
       setFile(content)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
-  }, [tab.workspaceId, tab.path])
+  }, [tab.folderId, tab.path])
 
   useEffect(() => {
     void load()
   }, [load])
 
   useFileDiskWatch({
-    workspaceId: tab.workspaceId,
+    folderId: tab.folderId,
     path: tab.path,
     knownMtimeMs: mtime,
     enabled: file !== null,
@@ -44,7 +44,7 @@ export function BinaryFileView({ tab, kind }: { tab: EditorTab; kind: 'image' | 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-editor-surface" data-editor-tab={tab.id}>
       <EditorPanelHeader
-        workspaceId={tab.workspaceId}
+        folderId={tab.folderId}
         path={tab.path}
         external
         status={

@@ -13,26 +13,26 @@ import { nextUntitledName } from '@/lib/untitled-files'
  * there takes the place of. A file that already has a tab just comes to the front, and a preview tab
  * the person keeps (a double click, an edit, a move) stays for good.
  */
-export function previewEditorFile(workspaceId: string, path: string): void {
-  previewEditorTab({ workspaceId, kind: 'file', path, staged: false })
+export function previewEditorFile(folderId: string, path: string): void {
+  previewEditorTab({ folderId: folderId, kind: 'file', path, staged: false })
 }
 
 /** The same for any editor tab: a search hit, a change's diff. */
 export function previewEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
-  const { workspaceId } = spec
+  const { folderId: folderId } = spec
   if (findEditorTab(spec)) return openEditorTab(spec)
-  const oldId = previewTabOf(layoutKeyOf(workspaceId))
+  const oldId = previewTabOf(layoutKeyOf(folderId))
   const old = oldId ? getState().editorTabs.find((t) => t.id === oldId && !t.dirty) : undefined
-  const slot = old ? groupOfTab(layoutFor(layoutKeyOf(workspaceId)), old.id) : null
+  const slot = old ? groupOfTab(layoutFor(layoutKeyOf(folderId)), old.id) : null
   openEditorTab(spec)
   const opened = findEditorTab(spec)
   if (!opened) return
   if (old && slot) {
-    placeTab(layoutKeyOf(workspaceId), opened.id, slot.id, slot.tabOrder.indexOf(old.id))
-    removeTabsFromLayout(layoutKeyOf(workspaceId), [old.id])
+    placeTab(layoutKeyOf(folderId), opened.id, slot.id, slot.tabOrder.indexOf(old.id))
+    removeTabsFromLayout(layoutKeyOf(folderId), [old.id])
     closeEditorTab(old.id)
   }
-  setPreviewTab(layoutKeyOf(workspaceId), opened.id)
+  setPreviewTab(layoutKeyOf(folderId), opened.id)
 }
 
 /** A double click on what opened a preview tab keeps that tab. */
@@ -42,10 +42,10 @@ export function keepEditorTab(spec: Omit<EditorTab, 'id' | 'createdAt'>): void {
 }
 
 /** "+" › File: a new untitled tab in `workspaceId`, named Untitled-N, in front. Returns its id. */
-export function openUntitledEditor(workspaceId: string): string {
+export function openUntitledEditor(folderId: string): string {
   const name = nextUntitledName(getState().editorTabs.filter((t) => t.untitled).map((t) => t.path))
-  openEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })
-  const opened = findEditorTab({ workspaceId, kind: 'file', path: name, staged: false, untitled: true })!
+  openEditorTab({ folderId: folderId, kind: 'file', path: name, staged: false, untitled: true })
+  const opened = findEditorTab({ folderId: folderId, kind: 'file', path: name, staged: false, untitled: true })!
   keepTab(opened.id)
   return opened.id
 }

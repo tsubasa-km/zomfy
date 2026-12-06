@@ -10,38 +10,38 @@ import { drawerOrderAfterDrop } from './drawer-order'
 import { closeTabs, selectLayoutTab, type Tab } from './tab-model'
 
 /** A browser tab kept in the pull-down drawer. */
-export function newDrawerBrowser(workspaceId: string): string {
-  const tab = addBrowserTab(workspaceId)
+export function newDrawerBrowser(folderId: string): string {
+  const tab = addBrowserTab(folderId)
   setTabMeta(tab.id, { drawer: true })
   return tab.id
 }
 
 /** A drawer terminal or browser becomes a tab of the strip, in front. */
-export function moveToTabStrip(workspaceId: string, tabId: string): void {
+export function moveToTabStrip(folderId: string, tabId: string): void {
   setTabMeta(tabId, { drawer: undefined, drawerRank: undefined })
-  selectTab(workspaceId, tabId)
+  selectTab(folderId, tabId)
 }
 
 /**
  * Puts a terminal or browser at `index` among a drawer's tabs, `order` being their ids as the drawer
  * shows them; one from the strip moves into the drawer, which then shows it (docs/specs/drawer-tabs.md).
  */
-export function placeInDrawer(workspaceId: string, order: string[], tabId: string, index: number): void {
+export function placeInDrawer(folderId: string, order: string[], tabId: string, index: number): void {
   drawerOrderAfterDrop(order, tabId, index).forEach((id, drawerRank) => setTabMeta(id, id === tabId ? { drawer: true, drawerRank } : { drawerRank }))
   if (!order.includes(tabId)) {
-    selectLayoutTab(removeTabsFromLayout(layoutKeyOf(workspaceId), [tabId]), workspaceId)
-    requestDrawer(workspaceId, tabId, 'show')
+    selectLayoutTab(removeTabsFromLayout(layoutKeyOf(folderId), [tabId]), folderId)
+    requestDrawer(folderId, tabId, 'show')
   }
 }
 
 /** A strip's panel tab dropped on a drawer: the tab closes and the drawer shows the panel. */
-export function movePanelToDrawer(workspaceId: string, tab: Extract<Tab, { kind: 'panel' }>): void {
-  if (!closeTabs(workspaceId, [tab])) return
-  requestDrawer(workspaceId, tab.panel.panel, 'show')
+export function movePanelToDrawer(folderId: string, tab: Extract<Tab, { kind: 'panel' }>): void {
+  if (!closeTabs(folderId, [tab])) return
+  requestDrawer(folderId, tab.panel.panel, 'show')
 }
 
 /** A strip terminal or browser goes into the pull-down drawer, which then shows it. */
-export function moveToDrawer(workspaceId: string, tabId: string): void {
+export function moveToDrawer(folderId: string, tabId: string): void {
   setTabMeta(tabId, { drawer: true })
-  requestDrawer(workspaceId, tabId, 'show')
+  requestDrawer(folderId, tabId, 'show')
 }

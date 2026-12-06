@@ -176,7 +176,7 @@ export function PaneHeader({
           name (truncated) and the end stay. */}
       <div className="flex min-w-0 shrink items-stretch overflow-hidden @max-[26rem]/pane-header:[&_[data-quick-commands-label]]:hidden">
         <PinnedTabButtons pane={pane} />
-        {pane.toolsFolder && <QuickCommandsButton workspaceId={pane.toolsFolder} />}
+        {pane.toolsFolder && <QuickCommandsButton folderId={pane.toolsFolder} />}
       </div>
       <div className="min-w-0 flex-1" />
       {actions}

@@ -3,7 +3,7 @@ import { HARNESS_METHODS, type CleanupCandidate, type CleanupList, type Folder }
 import { harnessRequest } from '@/daemon-connection'
 import { useStore, type HostedProject } from '@/session-store'
 import { setSizes } from '@/stores/sidebar-store'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/workspace-visibility'
 import { formatBytes, sizeLabel } from '@/components/sidebar/workspace-size'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -82,16 +82,16 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
     else void load(false)
   }
 
-  async function freeSpace(workspaceId: string) {
+  async function freeSpace(folderId: string) {
     if (!project) return
-    setBusy(workspaceId)
+    setBusy(folderId)
     try {
-      const { freedBytes } = await harnessRequest(HARNESS_METHODS.folderFreeSpace, { folderId: workspaceId }, project.hostId)
-      setFreed((f) => ({ ...f, [workspaceId]: freedBytes }))
-      setFailed(({ [workspaceId]: _gone, ...rest }) => rest)
+      const { freedBytes } = await harnessRequest(HARNESS_METHODS.folderFreeSpace, { folderId }, project.hostId)
+      setFreed((f) => ({ ...f, [folderId]: freedBytes }))
+      setFailed(({ [folderId]: _gone, ...rest }) => rest)
       await load(false)
     } catch (e) {
-      setFailed((f) => ({ ...f, [workspaceId]: e instanceof Error ? e.message : String(e) }))
+      setFailed((f) => ({ ...f, [folderId]: e instanceof Error ? e.message : String(e) }))
     } finally {
       setBusy(null)
     }
@@ -127,8 +127,8 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
         {list && candidates.length === 0 && leftovers.length === 0 && <p className="text-sm text-muted-foreground">{t('Nothing to clean up.')}</p>}
         <ul className="min-h-0 space-y-1 overflow-y-auto">
           {candidates.map((c) => {
-            const workspace = byId.get(c.folderId)
-            if (!workspace) return null
+            const folder = byId.get(c.folderId)
+            if (!folder) return null
             const canDelete = deletable(c)
             return (
               <li key={c.folderId} className="flex items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-muted/40" data-cleanup-row={c.folderId}>
@@ -137,15 +137,15 @@ export function CleanupMergedDialog({ project, onClose }: { project: HostedProje
                   disabled={!canDelete}
                   checked={canDelete && checked.includes(c.folderId)}
                   data-cleanup-candidate={c.folderId}
-                  aria-label={t('Delete {name}', { name: workspaceLabel(workspace) })}
+                  aria-label={t('Delete {name}', { name: folderLabel(folder) })}
                   onCheckedChange={(v) => setChecked(v === true ? [...checked, c.folderId] : checked.filter((id) => id !== c.folderId))}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-baseline gap-2">
-                    <span className="truncate font-medium">{workspaceLabel(workspace)}</span>
+                    <span className="truncate font-medium">{folderLabel(folder)}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">{stateLabel(c)}</span>
                   </span>
-                  <span className="block truncate font-mono text-xs text-muted-foreground">{workspace.branch}</span>
+                  <span className="block truncate font-mono text-xs text-muted-foreground">{folder.branch}</span>
                   <span className="block text-xs text-muted-foreground">
                     {[activityLabel(c.lastActivityAt), c.size ? sizeLabel(c.size.total) : t('Not measured yet')].join(' · ')}
                   </span>

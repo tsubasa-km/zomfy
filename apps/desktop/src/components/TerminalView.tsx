@@ -12,7 +12,7 @@ import { dropPathsText, pathsFromDataTransfer } from '@/lib/terminal-file-drop'
 import { registerTerminalDropTarget } from '@/lib/native-file-drop'
 import { filePathDrag } from '@/lib/file-path-drag'
 import { commandsForProject, newQuickCommand, runQuickCommandInTerminal, useQuickCommands } from '@/lib/quick-commands'
-import { allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { allProjects, allFolders, getState, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSettings, useSetting, useSettings, type AppSettings } from '@/stores/settings-store'
 import { t } from '@/i18n/i18n'
@@ -82,7 +82,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
   const openMenuAtCursorRef = useRef(() => {})
 
   const hostId = useStore((s) => s.terminals.find((t) => t.id === terminal.id)?.hostId ?? LOCAL_HOST)
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === terminal.folderId)?.projectId ?? null)
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === terminal.folderId)?.projectId ?? null)
   const projectLabel = useStore((s) => allProjects(s.hosts).find((p) => p.id === projectId)?.name ?? null)
   const quickCommands = commandsForProject(useQuickCommands(hostId), projectId)
   const shellKind = terminal.shellKind ?? 'posix'
@@ -108,7 +108,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
     // A terminal shown before keeps its xterm while hidden, so this is a reattach, not a replay.
     const live = showTerminal({
       terminalId: terminal.id,
-      workspaceId: terminal.folderId,
+      folderId: terminal.folderId,
       startedAt: terminal.startedAt,
       host: element,
       xtermOptions: { ...terminalOptions(getSettings()), theme: currentTerminalTheme() }
@@ -324,7 +324,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
         }}
         onAddQuickCommand={() =>
           requestQuickCommandEditor({
-            workspaceId: terminal.folderId,
+            folderId: terminal.folderId,
             hostId,
             mode: 'add',
             command: newQuickCommand(projectId ? { type: 'project', projectId } : { type: 'global' })

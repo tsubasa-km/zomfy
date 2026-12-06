@@ -8,7 +8,7 @@ import { createExternalStore } from './external-store'
 
 export interface StartTab {
   /** The folder the thread starts in; null to start in the project, or in a scratch folder. */
-  workspaceId: string | null
+  folderId: string | null
   /** The project it starts in; null for a quick thread. */
   project: ProjectRef | null
 }
@@ -42,7 +42,7 @@ export function useStartTab(id: string): StartTab | undefined {
 
 /** Adds a New thread tab, or changes where one starts. */
 export function setStartTab(id: string, change: Partial<StartTab>): void {
-  store.update((s) => ({ ...s, [id]: { ...(s[id] ?? { workspaceId: null, project: null }), ...change } }))
+  store.update((s) => ({ ...s, [id]: { ...(s[id] ?? { folderId: null, project: null }), ...change } }))
 }
 
 export function removeStartTab(id: string): void {

@@ -54,17 +54,17 @@ export function rememberProjectProvider(projectId: string, provider: HostingProv
   store.update((s) => ({ ...s, providerByProject: { ...s.providerByProject, [projectId]: provider } }))
 }
 
-export interface NewWorkspaceRequest {
+export interface NewFolderRequest {
   project: HostedProject
   parent?: Folder
   /** Orca's linked work item: names the workspace and seeds the agent's first prompt. */
   workItem?: HostedWorkItem
 }
 
-const requests = createExternalStore<NewWorkspaceRequest | null>(null)
+const requests = createExternalStore<NewFolderRequest | null>(null)
 
-export const useNewWorkspaceRequest = () => requests.use((r) => r)
+export const useNewFolderRequest = () => requests.use((r) => r)
 
-export function openNewWorkspace(request: NewWorkspaceRequest | null): void {
+export function openNewFolder(request: NewFolderRequest | null): void {
   requests.set(request)
 }

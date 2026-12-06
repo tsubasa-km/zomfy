@@ -31,11 +31,11 @@ function lossText(modified: number, untracked: number): string {
   return untracked === 1 ? t('{n} untracked file will be lost.', { n: untracked }) : t('{n} untracked files will be lost.', { n: untracked })
 }
 
-export function DeleteWorkspaceDialog({
-  workspace,
+export function DeleteFolderDialog({
+  folder: folder,
   onClose
 }: {
-  workspace: Folder | null
+  folder: Folder | null
   onClose: () => void
 }) {
   const [deleteBranch, setDeleteBranch] = useState(true)
@@ -47,17 +47,17 @@ export function DeleteWorkspaceDialog({
   useEffect(() => {
     setError(null)
     setInspection(null)
-    if (workspace?.branch) {
-      void harnessRequest(HARNESS_METHODS.folderInspect, { folderId: workspace.id }).then(setInspection, () => undefined)
+    if (folder?.branch) {
+      void harnessRequest(HARNESS_METHODS.folderInspect, { folderId: folder.id }).then(setInspection, () => undefined)
     }
-  }, [workspace])
+  }, [folder])
 
   async function remove(force: boolean) {
-    if (!workspace) return
+    if (!folder) return
     setBusy(true)
     try {
       await harnessRequest(HARNESS_METHODS.folderRemove, {
-        folderId: workspace.id,
+        folderId: folder.id,
         deleteBranch,
         force
       })
@@ -70,14 +70,14 @@ export function DeleteWorkspaceDialog({
   }
 
   return (
-    <Dialog open={workspace !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={folder !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('Delete Folder')}</DialogTitle>
           <DialogDescription className="break-all">
-            {workspace?.scratch
-              ? t("Moves the quick thread's folder {path} to the trash and closes its threads.", { path: workspace.path })
-              : t('Removes the worktree at {path}.', { path: workspace?.path })}
+            {folder?.scratch
+              ? t("Moves the quick thread's folder {path} to the trash and closes its threads.", { path: folder.path })
+              : t('Removes the worktree at {path}.', { path: folder?.path })}
           </DialogDescription>
         </DialogHeader>
         {(dirty || !!inspection?.unpushedCommits) && (
@@ -102,7 +102,7 @@ export function DeleteWorkspaceDialog({
             </div>
           </div>
         )}
-        {workspace?.branch && (
+        {folder?.branch && (
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={deleteBranch} onCheckedChange={(v) => setDeleteBranch(v === true)} />
             {(() => {
@@ -110,7 +110,7 @@ export function DeleteWorkspaceDialog({
               return (
                 <>
                   {before}
-                  <code className="font-mono text-xs">{workspace.branch}</code>
+                  <code className="font-mono text-xs">{folder.branch}</code>
                   {after}
                 </>
               )
@@ -142,11 +142,11 @@ export function DeleteWorkspaceDialog({
 }
 
 /** Orca's "Folder details" (the Update item): display name and notes. */
-export function UpdateWorkspaceDialog({
-  workspace,
+export function UpdateFolderDialog({
+  folder: folder,
   onClose
 }: {
-  workspace: Folder | null
+  folder: Folder | null
   onClose: () => void
 }) {
   const [displayName, setDisplayName] = useState('')
@@ -154,22 +154,22 @@ export function UpdateWorkspaceDialog({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    setDisplayName(workspace?.displayName ?? workspace?.name ?? '')
-    setComment(workspace?.comment ?? '')
+    setDisplayName(folder?.displayName ?? folder?.name ?? '')
+    setComment(folder?.comment ?? '')
     setError(null)
-  }, [workspace])
+  }, [folder])
 
-  const saved = { displayName: workspace?.displayName ?? workspace?.name ?? '', comment: workspace?.comment ?? '' }
+  const saved = { displayName: folder?.displayName ?? folder?.name ?? '', comment: folder?.comment ?? '' }
   const { dirty, saving, save: submit } = useSaveState(saved, { displayName, comment }, save)
 
   async function save(): Promise<boolean> {
-    if (!workspace) return false
+    if (!folder) return false
     try {
       await harnessRequest(HARNESS_METHODS.folderUpdate, {
-        folderId: workspace.id,
+        folderId: folder.id,
         patch: {
           // Typing the original name back clears the override.
-          displayName: displayName.trim() === workspace.name ? '' : displayName,
+          displayName: displayName.trim() === folder.name ? '' : displayName,
           comment
         }
       })
@@ -182,11 +182,11 @@ export function UpdateWorkspaceDialog({
   }
 
   return (
-    <Dialog open={workspace !== null} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={folder !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t('Folder details')}</DialogTitle>
-          <DialogDescription className="break-all">{workspace?.path}</DialogDescription>
+          <DialogDescription className="break-all">{folder?.path}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"

@@ -29,7 +29,7 @@ export type LiveTerminalHandlers = {
  */
 export type LiveTerminal = {
   readonly terminalId: string
-  readonly workspaceId: string
+  readonly folderId: string
   readonly startedAt: number | undefined
   readonly xterm: Terminal
   readonly fit: FitAddon
@@ -54,7 +54,7 @@ const byLive = new WeakMap<LiveTerminal, Entry>()
 
 type Options = {
   terminalId: string
-  workspaceId: string
+  folderId: string
   startedAt: number | undefined
   /** The view's element; the terminal's own element goes inside it. */
   host: HTMLElement
@@ -62,7 +62,7 @@ type Options = {
 }
 
 function create(options: Options, ephemeral: boolean): Entry {
-  const { terminalId, workspaceId, startedAt, host } = options
+  const { terminalId, folderId: folderId, startedAt, host } = options
   const element = document.createElement('div')
   element.style.width = '100%'
   element.style.height = '100%'
@@ -78,14 +78,14 @@ function create(options: Options, ephemeral: boolean): Entry {
   xterm.loadAddon(fit)
   xterm.loadAddon(search)
   // Same route as every other link: system browser, Mod+click to an in-app tab.
-  xterm.loadAddon(new WebLinksAddon((event, uri) => openHref(uri, { inApp: isLinkModifier(event), workspaceId })))
+  xterm.loadAddon(new WebLinksAddon((event, uri) => openHref(uri, { inApp: isLinkModifier(event), folderId: folderId })))
   xterm.open(element)
   // xterm 6 draws no cursor until its first focus; an alternate-screen round trip starts it, so a
   // terminal nobody has clicked yet (a drawer's, a background split pane's) still shows one.
   xterm.write('[?1047h[?1047l')
 
-  const live: LiveTerminal = { terminalId, workspaceId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
-  const fileLinks = registerFileLinks(xterm, terminalId, workspaceId, () => live.handlers?.cwd() ?? '')
+  const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
+  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '')
 
   // Live output that arrives before the replay is written waits, so the screen stays in order.
   // Output keeps flowing in while the terminal is parked, so it is current when shown again.
@@ -162,7 +162,7 @@ function watchClosedTerminals(): void {
 export function showTerminal(options: Options): LiveTerminal {
   watchClosedTerminals()
   const kept = entries.get(options.terminalId)
-  if (kept && (kept.live.startedAt !== options.startedAt || kept.live.workspaceId !== options.workspaceId)) {
+  if (kept && (kept.live.startedAt !== options.startedAt || kept.live.folderId !== options.folderId)) {
     // A restart (or a move) starts the screen over.
     if (!kept.shown) drop(kept)
   } else if (kept && !kept.shown) {
