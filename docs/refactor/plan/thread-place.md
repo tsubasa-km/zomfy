@@ -30,6 +30,11 @@ Out of scope: moving a thread to another host; the pane side (the project panes 
 [decision's follow-up](../../decisions/projects-open-as-panes.md), "Follow-up decisions (2026-12-05)").
 The first leaf is E1.
 
+**Progress.** E1, E2 and E3 are done (merged into `refactor/integration` by 2026-12-06): the daemon
+states every thread's project and migrated the saved records; `projectOfThread` and `placeOfThread`
+are the only way to a thread's project and place; TP1 and TP2 are at 0 and run at severity `error`.
+Next: W0 (the rename table, with TP3), then C1 after the next release, then W1–W6.
+
 # As-is (measured at 7228b398, 2026-12-05)
 
 ## How a thread reaches its place
