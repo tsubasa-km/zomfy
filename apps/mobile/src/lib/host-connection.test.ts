@@ -20,6 +20,8 @@ const harness: HarnessState = {
 const session = (id: string, status: SessionInfo['status'] = 'idle'): SessionInfo => ({
   id,
   projectId: null,
+  agent: 'claude',
+  options: { model: null, permissionMode: 'default', effort: null },
   workspaceId: 'w1',
   cwd: '/repo',
   title: id,

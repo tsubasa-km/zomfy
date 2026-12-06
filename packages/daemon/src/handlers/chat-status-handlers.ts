@@ -28,7 +28,7 @@ export function registerChatStatusHandlers(ctx: HandlerContext): void {
   const claudeChat = (sessionId: string) => {
     const session = sessions.get(sessionId);
     if (!session) throw new Error("This thread is gone.");
-    if ((session.agent ?? "claude") !== "claude") throw new Error("Connectors are listed for Claude threads.");
+    if (session.agent !== "claude") throw new Error("Connectors are listed for Claude threads.");
     return session;
   };
 

@@ -73,7 +73,7 @@ export function sessionSummary(s: ThreadRecord, callerSessionId: string): Record
   return {
     sessionId: s.id,
     title: s.title,
-    agent: s.agent ?? 'claude',
+    agent: s.agent,
     ...(s.role ? { role: s.role } : {}),
     hostId: placeOfThread(s).hostId,
     workspaceId: placeOfThread(s).folderId,

@@ -198,7 +198,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const session = requireSession(p.sessionId);
     if (!isChatAgentId(p.agent)) throw new Error(`Unknown agent ${String(p.agent)}`);
     const to = p.agent;
-    if (to === (session.agent ?? "claude")) return publicInfo(session);
+    if (to === session.agent) return publicInfo(session);
     // The agent taking over is handed another agent's conversation.
     refuseUnattended(to, "a thread another agent has worked in");
     const refuseBusy = () => {
@@ -220,7 +220,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     // a second change asked for meanwhile sees this one done.
     if (requireSession(session.id) !== session) throw new Error(`Unknown session ${session.id}`);
     refuseBusy();
-    const from: ChatAgentId = session.agent ?? "claude";
+    const from: ChatAgentId = session.agent;
     if (to === from) return publicInfo(session);
     const resumes = to === "claude" ? session.claudeSessionId !== null : !!session.agentSessionIds?.[to];
     const answered = answeredBefore(transcript, from, to);
@@ -230,7 +230,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     // A resume scheduled for the old agent's usage limit is not the new agent's to run.
     autoResume.disable(session.id);
     sessions.update(session.id, {
-      agent: to === "claude" ? undefined : to,
+      agent: to,
       // An external agent reports its own options once its session opens; Claude chats have none of these.
       agentState: to === "claude" ? undefined : emptyAgentState(),
       handoffContext,

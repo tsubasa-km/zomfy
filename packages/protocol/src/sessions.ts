@@ -52,12 +52,11 @@ export interface SessionInfo {
   createdAt: number
   /** Set while a turn runs. */
   turnStartedAt: number | null
-  /** When a turn last started or ended, for ordering chats by recency; absent from older daemons and until the first turn. */
+  /** When a turn last started or ended, for ordering chats by recency; absent until the first turn. */
   lastActivityAt?: number
-  /** Absent from daemons that predate composer options. */
-  options?: SessionOptions
-  /** The agent the session runs; absent (older daemons) means Claude. */
-  agent?: ChatAgentId
+  options: SessionOptions
+  /** The agent the session runs. */
+  agent: ChatAgentId
   /** An external ACP agent's own options and commands; absent on Claude sessions. */
   agentState?: ChatAgentSessionState
   /** 'manager' for the Manager chat, which gets the orchestration system prompt. */
@@ -70,13 +69,13 @@ export interface SessionInfo {
    * One level only, so a parent never has a parent of its own. A side chat's parent is `sideOf`.
    */
   parentId?: string
-  /** Set while the daemon will resume this chat after a usage limit; absent from older daemons. */
+  /** Set while the daemon will resume this chat after a usage limit; absent or null when it will not. */
   autoResume?: AutoResumeState | null
   /** Claude's guess at the next prompt, offered as the composer's Tab completion; cleared by the next turn. */
   promptSuggestion?: string | null
   /** A workflow step's chat that works with local-only data: never relayed to the Lead or read by its tools. */
   localOnly?: boolean
-  /** Hidden from the sidebar and tab strip until unarchived; absent from older daemons. */
+  /** Hidden from the sidebar and tab strip until unarchived; absent when not archived. */
   archived?: boolean
   /**
    * 'workflow' for a chat a workflow run made for one of its steps or helpers; 'bot' for a bot's chat
@@ -89,27 +88,27 @@ export interface SessionInfo {
   botFrom?: BotChatFrom
   /**
    * The effort Claude's default resolved to on the chat's last turn run with no effort picked, and
-   * the chat's model option then (null: the default model). Absent until such a turn, and from older daemons.
+   * the chat's model option then (null: the default model). Absent until such a turn.
    */
   defaultEffort?: { model: string | null; effort: ChatEffort } | null
   /** MCP servers given to this chat alone when it was made (docs/specs/relay-settings.md); Claude only. */
   connectors?: ChatConnectorPreset[]
   /**
    * Work the chat has going after its turn ended, which brings it back on its own: null or absent
-   * when there is none, and from older daemons (docs/specs/turn-taking-states.md).
+   * when there is none (docs/specs/turn-taking-states.md).
    */
   background?: SessionBackground | null
   /**
    * When the agent's latest turn ended and handed the thread to the person; null while a turn
-   * runs and before the first. Absent from older daemons.
+   * runs and before the first; absent before the first too.
    */
   yourTurnSince?: number | null
-  /** When a window last showed the thread to the person (sessionMarkSeen). Absent until then and from older daemons. */
+  /** When a window last showed the thread to the person (sessionMarkSeen). Absent until then. */
   seenAt?: number | null
   /**
    * Until when the agent's prompt cache stays warm (epoch ms): the end of its last model call plus
    * its cache TTL, set when a turn ends or the agent stops to ask; null while a turn works. The
-   * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent from older daemons.
+   * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent before the first turn ends.
    */
   cacheWarmUntil?: number | null
 }

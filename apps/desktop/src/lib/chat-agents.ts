@@ -61,9 +61,9 @@ export function workspaceHostId(workspaceId: string): HostId {
   return allWorkspaces(getState()).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST
 }
 
-/** The agent a session runs; sessions from daemons that predate agents are Claude's. */
+/** The agent a session runs. */
 export function sessionAgent(session: Pick<ThreadRecord, 'agent'>): ChatAgentId {
-  return session.agent ?? 'claude'
+  return session.agent
 }
 
 export function isExternalAgentSession(session: Pick<ThreadRecord, 'agent'>): boolean {

@@ -217,7 +217,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const agentChangeable = !session.role && !session.localOnly
   const reconnecting = t('Reconnecting to {host}…', { host: hostLabel(place.hostId) })
   const agentLocked = working ? t('Stop the agent to change it') : offline ? reconnecting : null
-  const claudeLabels = !external && options ? sessionOptionLabels(options, models, session.defaultEffort) : null
+  const claudeLabels = !external ? sessionOptionLabels(options, models, session.defaultEffort) : null
   const key = SEND_LABEL[sendKey]
   // Shift turns the send (or queue) into "send, then New thread" where the thread can be left.
   const leavable = !workflow && canLeaveForNewThread(place.folderId, Boolean(session.sideOf))
@@ -313,7 +313,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                       )
                     }
                   </NativeChatAgentPicker>
-                ) : options || agentChangeable ? (
+                ) : (
                   <NativeChatAgentPicker
                     hostId={place.hostId}
                     current="claude"
@@ -326,26 +326,21 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     switching
                     onSelect={agentChangeable ? (agent) => void setSessionAgent(session.id, agent) : undefined}
                   >
-                    {(close) =>
-                      options ? (
-                        <NativeChatSessionOptionChoices
-                          options={options}
-                          models={models}
-                          loading={catalog?.status === 'loading'}
-                          defaultEffort={session.defaultEffort}
-                          onChange={(patch) => void setSessionOptions(session.id, patch)}
-                          onDone={close}
-                        />
-                      ) : (
-                        // A daemon that predates composer options: the agent can change, its model cannot.
-                        <p className="px-3 py-2.5 text-xs text-muted-foreground">{t('This agent offers no model to pick here.')}</p>
-                      )
-                    }
+                    {(close) => (
+                      <NativeChatSessionOptionChoices
+                        options={options}
+                        models={models}
+                        loading={catalog?.status === 'loading'}
+                        defaultEffort={session.defaultEffort}
+                        onChange={(patch) => void setSessionOptions(session.id, patch)}
+                        onDone={close}
+                      />
+                    )}
                   </NativeChatAgentPicker>
-                ) : null}
+                )}
                 {external ? (
                   <>
-                    {options && permissionModes.length > 0 ? (
+                    {permissionModes.length > 0 ? (
                       <NativeChatPermissionModePicker
                         current={options.permissionMode}
                         autoAvailable

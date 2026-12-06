@@ -506,7 +506,7 @@ export class WorkflowEngine {
     const kept = carried ? [carried.sessionId] : keep ? (run.sessionsByNode[node.id] ?? []) : [];
     const sessionIds = workspaces.map((ws, i) => {
       const existing = kept[i] && this.deps.sessions.get(kept[i]!);
-      if (existing && existing.workspaceId === ws.id && (existing.agent ?? "claude") === (stepAgent(node) ?? "claude")) return existing.id;
+      if (existing && existing.workspaceId === ws.id && existing.agent === (stepAgent(node) ?? "claude")) return existing.id;
       const record = this.deps.sessions.create({
         workspaceId: ws.id,
         cwd: ws.path,
@@ -744,7 +744,7 @@ export class WorkflowEngine {
     const id = run.handover?.sessionIds.length === 1 ? run.handover.sessionIds[0] : undefined;
     const session = id ? this.deps.sessions.get(id) : undefined;
     if (!session || count > 1 || node.config.runBy === "lead") return null;
-    if ((session.agent ?? "claude") !== (stepAgent(node) ?? "claude")) return null;
+    if (session.agent !== (stepAgent(node) ?? "claude")) return null;
     const workspace = (await this.deps.workspaces.snapshot()).workspaces.find((w) => w.id === session.workspaceId);
     return workspace ? { sessionId: session.id, workspace } : null;
   }
@@ -1067,7 +1067,7 @@ export class WorkflowEngine {
   /** The Claude chat the run was started from, which answers its questions and hears how it goes. */
   private requesterOf(run: WorkflowRun): string | null {
     const session = run.originSessionId ? this.deps.sessions.get(run.originSessionId) : undefined;
-    return session && (session.agent ?? "claude") === "claude" && !session.localOnly ? session.id : null;
+    return session && session.agent === "claude" && !session.localOnly ? session.id : null;
   }
 
   /** `secret`: the question holds local-only work, so the starting chat only hears that the run waits. */

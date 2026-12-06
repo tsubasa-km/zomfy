@@ -48,7 +48,7 @@ function share(tokens: number, size: number): string {
 }
 
 export function ContextSection({ session, usage, used }: { session: ThreadRecord; usage: ContextUsage | null; used: ChatUse }) {
-  const agent = session.agent ?? 'claude'
+  const agent = session.agent
   const compact = canCompact(session) ? <CompactButton session={session} /> : null
   if (!usage) {
     return (

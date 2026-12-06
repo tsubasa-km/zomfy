@@ -180,7 +180,7 @@ export function onComposerFocusRequest(sessionId: string, focus: () => void): ()
 
 export async function setSessionOptions(sessionId: string, options: Partial<SessionOptions>): Promise<void> {
   const target = session(sessionId)
-  if (!target?.options) return
+  if (!target) return
   const previous = target.options
   // The pick shows at once; the daemon's broadcast confirms or reverts it.
   overlayThread(sessionId, { options: { ...previous, ...options } })

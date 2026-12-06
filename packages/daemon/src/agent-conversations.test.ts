@@ -401,7 +401,7 @@ test('a conversation a thread already shows is marked, and importing it again re
     [CODEX.orphan, null]
   ])
   // A Claude thread that runs on a conversation shows it, imported or not.
-  h.records.push({ ...h.records[0], id: 'own', agent: undefined, agentSessionIds: undefined, importedFrom: undefined, claudeSessionId: CLAUDE_ID } as SessionRecord)
+  h.records.push({ ...h.records[0], id: 'own', agent: 'claude', agentSessionIds: undefined, importedFrom: undefined, claudeSessionId: CLAUDE_ID } as SessionRecord)
   expect((await h.history({ workspaceId: 'w-project' }))[0]?.openSessionId).toBe('own')
 })
 
