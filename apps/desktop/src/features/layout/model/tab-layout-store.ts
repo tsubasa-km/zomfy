@@ -170,7 +170,7 @@ export function reconcileLayout(
     const dead = new Set(Object.values(next.groups).flatMap((g) => g.tabOrder.filter((id) => !live.has(id))))
     if (dead.size > 0) {
       const groups = Object.fromEntries(Object.entries(next.groups).map(([id, g]) => [id, withoutTabs(g, dead)]))
-      next = collapseEmptyGroups({ ...next, groups })
+      next = collapseEmptyGroups({ ...next, groups }, next)
     }
   }
 
@@ -244,7 +244,7 @@ export function removeTabsFromLayout(workspaceId: string, ids: string[]): string
   const layout = layoutFor(workspaceId)
   const gone = new Set(ids)
   const groups = Object.fromEntries(Object.entries(layout.groups).map(([id, g]) => [id, withoutTabs(g, gone)]))
-  const next = collapseEmptyGroups({ ...layout, groups })
+  const next = collapseEmptyGroups({ ...layout, groups }, layout)
   setLayout(workspaceId, next)
   return next.groups[next.focusedGroupId]?.activeTabId ?? null
 }
@@ -277,7 +277,7 @@ export function moveTab(workspaceId: string, tabId: string, targetGroupId: strin
     order.splice(slot(order), 0, tabId)
     groups[target.id] = touch({ ...target, tabOrder: order }, tabId)
   }
-  setLayout(workspaceId, collapseEmptyGroups({ ...layout, groups, focusedGroupId: target.id }))
+  setLayout(workspaceId, collapseEmptyGroups({ ...layout, groups, focusedGroupId: target.id }, layout))
 }
 
 /** Orca's "Move Tab to Split": the tab opens a new group beside the target group. */
@@ -291,7 +291,7 @@ export function splitWithTab(workspaceId: string, tabId: string, targetGroupId: 
   const created = touch(newGroup([tabId]), tabId)
   const groups = { ...layout.groups, [source.id]: withoutTabs(source, new Set([tabId])), [created.id]: created }
   const root = insertBeside(layout.root, targetGroupId, created.id, side)
-  setLayout(workspaceId, collapseEmptyGroups({ root, groups, focusedGroupId: created.id }))
+  setLayout(workspaceId, collapseEmptyGroups({ root, groups, focusedGroupId: created.id }, layout))
 }
 
 export function canSplitTab(workspaceId: string, tabId: string): boolean {
@@ -471,11 +471,16 @@ export function returnWindowTabs(fromKey: string, intoKey: string, same: (a: Pro
       continue
     }
     const created: TabGroup = { ...group, id: newGroup().id }
-    into = collapseEmptyGroups({
-      root: { type: 'split', direction: 'horizontal', first: into.root, second: { type: 'leaf', groupId: created.id } },
-      groups: { ...into.groups, [created.id]: created },
-      focusedGroupId: into.focusedGroupId
-    })
+    // A window with nothing in it (one empty pane) takes the pane in its place, not beside it.
+    const lone = leafGroupIds(into.root)
+    into =
+      lone.length === 1 && into.groups[lone[0]!]?.tabOrder.length === 0
+        ? { root: { type: 'leaf', groupId: created.id }, groups: { [created.id]: created }, focusedGroupId: created.id }
+        : {
+            root: { type: 'split', direction: 'horizontal', first: into.root, second: { type: 'leaf', groupId: created.id } },
+            groups: { ...into.groups, [created.id]: created },
+            focusedGroupId: into.focusedGroupId
+          }
   }
   commit({ ...state, layouts: { ...layouts, [intoKey]: into } })
 }

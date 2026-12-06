@@ -141,7 +141,7 @@ export function PaneArea({
               isFocused={groupId === layout.focusedGroupId}
               hasSplit={hasSplit}
               trailing={groupId === trailingGroup ? trailing : undefined}
-              emptyHint={hasSplit ? t('Empty workspace') : emptyHint}
+              emptyHint={hasSplit ? t('Empty pane') : emptyHint}
               sidebar={sidebars}
             />
           )

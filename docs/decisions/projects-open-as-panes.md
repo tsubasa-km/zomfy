@@ -166,3 +166,8 @@ Accepted by the person on 2026-12-06 after the first leaves of the
   (`apps/desktop/src/features/layout/model/layout-migration.ts`), which reads the old front tab once, as the
   [project panes spec](../specs/project-panes.md#migration-of-saved-layouts) says. Anywhere else the comment
   has no effect on R12.
+- **The UI calls a split area a pane** (the person, 2026-12-06): where the UI names the split area
+  itself rather than its project, it says **pane** (Japanese ペイン): `Pane actions` (ペインの操作),
+  `Close pane` (ペインを閉じる), `Empty pane` (空のペイン), `Show in this pane` (このペインで表示), and
+  the tour and command descriptions that spoke of a workspace beside or at the edge of another. This
+  amends point 7's "the UI says project" for those words; a pane's header still shows its project.

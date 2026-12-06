@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed } from '../src/lib/new-window-target'
-import { getTabLayoutState, insertPane, layoutFor, returnWindowTabs, storeReconciledLayout, takeTabFrom } from '../src/features/layout/model/tab-layout-store'
+import { getTabLayoutState, insertPane, layoutFor, reconcileLayout, removeTabsFromLayout, returnWindowTabs, storeReconciledLayout, takeTabFrom } from '../src/features/layout/model/tab-layout-store'
 import { WINDOW_TABS } from '@/lib/window-role'
 import { newWindowLayout } from '../src/features/layout/model/layout-groups'
 import { leafGroupIds } from '../src/features/layout/model/layout-tree'
@@ -192,5 +192,21 @@ describe('a tab or a pane dropped on another window (docs/specs/open-in-new-wind
     const [target] = leafGroupIds(layoutFor('pane-split').root)
     insertPane('pane-split', target!, 'right', { project: ref('p1'), tabIds: [], activeTabId: null })
     expect(panes('pane-split').map((g) => [g.tabOrder, g.project])).toEqual([[['a'], ref('p1')], [[], ref('p1')]])
+  })
+})
+
+describe('a pane made empty on purpose', () => {
+  test('stays when other tabs go, by a close or by a reload that drops gone tabs; a pane a change empties closes', () => {
+    storeReconciledLayout('pane-keep', newWindowLayout(ref('p1'), ['a', 'b'], 'a'))
+    const [left] = leafGroupIds(layoutFor('pane-keep').root)
+    insertPane('pane-keep', left!, 'right', { project: ref('p1'), tabIds: [], activeTabId: null })
+    const panes = () => leafGroupIds(layoutFor('pane-keep').root).map((id) => layoutFor('pane-keep').groups[id]!.tabOrder)
+    removeTabsFromLayout('pane-keep', ['b'])
+    expect(panes()).toEqual([['a'], []])
+    const reloaded = reconcileLayout(layoutFor('pane-keep'), [], undefined, true)
+    expect(leafGroupIds(reloaded.root)).toHaveLength(1)
+    expect(reloaded.groups[leafGroupIds(reloaded.root)[0]!]!.tabOrder).toEqual([])
+    const kept = reconcileLayout(layoutFor('pane-keep'), ['a'], undefined, true)
+    expect(leafGroupIds(kept.root).map((id) => kept.groups[id]!.tabOrder)).toEqual([['a'], []])
   })
 })

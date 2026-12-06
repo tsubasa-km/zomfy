@@ -27,7 +27,8 @@ decision's follow-up decisions.
 
 # Words
 
-- **Project pane** (UI: the project; code: `pane`): a leaf of a window's split tree.
+- **Project pane** (UI: **pane**, ペイン, where the split area itself is named, its header showing its
+  project; code: `pane`): a leaf of a window's split tree (decided by the person 2026-12-06).
 - **Project**: a catalog project ([projects across hosts](projects-across-hosts.md)) or **No project**.
   A project has a folder on each host it is set up on: its main checkout, its worktrees.
 - **The tools' folder** of a pane: the folder (on its host) that the pane's `+`, `コマンド` and right
@@ -101,7 +102,9 @@ right edge where the sidebar opens. There are no headings, no helper sentences a
 - **The project menu** (slot 1): a filterable list of projects (mark, name), `No project` first, the
   pane's project checked. Picking one opens it in this pane: the pane's tabs of its old project go back
   into that project's memory and leave the pane, the new project's remembered tabs come in, and tabs of
-  other projects stay. It also has `Open in new window` and `Split right` for the pane's project.
+  other projects stay. It also has `Open in new window` and `Split right` for the pane's project. A pane `Split right`
+  makes with nothing to bring back stays empty, across restarts, until it is closed; a pane emptied by
+  moving or closing its last tab closes.
 - **Dragging the header** out of the window opens the pane in a window of its own; onto another pane
   splits there ([open-in-new-window](open-in-new-window.md)).
 

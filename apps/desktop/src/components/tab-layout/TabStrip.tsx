@@ -99,8 +99,8 @@ export function PaneActionsMenu({ onCloseGroup }: { onCloseGroup: () => void }) 
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={t('Workspace Actions')}
-          title={t('Workspace Actions')}
+          aria-label={t('Pane actions')}
+          title={t('Pane actions')}
           className="my-auto flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
         >
           <Ellipsis className="size-4" />
@@ -109,7 +109,7 @@ export function PaneActionsMenu({ onCloseGroup }: { onCloseGroup: () => void }) 
       <DropdownMenuContent align="end" side="bottom" sideOffset={4}>
         <DropdownMenuItem variant="destructive" data-menu-action="close-pane" onSelect={onCloseGroup}>
           <X className="size-4" />
-          {t('Close workspace')}
+          {t('Close pane')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
