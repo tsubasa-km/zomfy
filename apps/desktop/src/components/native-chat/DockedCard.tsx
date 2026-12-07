@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { t } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
-import { setDockedCardHeight, useDockedCardHeight } from '@/stores/docked-card-store'
+import { MIN_DOCKED_CARD_HEIGHT, setDockedCardHeight, useDockedCardHeight } from '@/stores/docked-card-store'
 
 // The card docked above the composer while the agent waits for the person (docs/specs/question-card-size.md):
 // its top edge drags, and it folds to one line. Folded, its content stays mounted, so answers are kept.
@@ -66,7 +66,7 @@ export function DockedCard({
             drag.current = { y: e.clientY, height: measure() }
           }}
           onPointerMove={(e) => {
-            if (drag.current && e.clientY !== drag.current.y) setDragged(Math.max(0, drag.current.height + drag.current.y - e.clientY))
+            if (drag.current && e.clientY !== drag.current.y) setDragged(Math.max(MIN_DOCKED_CARD_HEIGHT, drag.current.height + drag.current.y - e.clientY))
           }}
           onPointerUp={endDrag}
           onLostPointerCapture={endDrag}
