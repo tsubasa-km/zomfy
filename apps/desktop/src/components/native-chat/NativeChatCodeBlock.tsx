@@ -52,14 +52,14 @@ export function NativeChatCodeBlock({
       className="group/code relative my-3 min-w-0 max-w-full overflow-hidden rounded-lg border border-chat-code-border bg-chat-code-surface"
     >
       {language ? (
-        <div data-md-skip className="flex h-7.5 items-center justify-between px-3">
+        <div data-md-skip className="flex h-7.5 items-center justify-between gap-2 px-3">
           <span
             data-code-language={language}
-            className="min-w-0 font-sans text-xs text-chat-foreground-faint"
+            className="min-w-0 truncate font-sans text-xs text-chat-foreground-faint"
           >
-            <span className="truncate">{getCodeFenceLanguageLabel(language)}</span>
+            {getCodeFenceLanguageLabel(language)}
           </span>
-          {code ? <div className="-mr-1 flex items-center gap-0.5">{actions}</div> : null}
+          {code ? <div className="-mr-1 flex shrink-0 items-center gap-0.5">{actions}</div> : null}
         </div>
       ) : null}
       <pre
