@@ -28,11 +28,23 @@ export interface GithubIssueDeps {
   /** gh with its output whatever the exit code; throws a 'missing' HostingCliError when gh is not installed. */
   gh(args: string[], env?: Record<string, string>): Promise<HostingCliOutput>
   sleep(ms: number): Promise<void>
+  /** The account's avatar as a data: URL; empty when it cannot be fetched. */
+  avatar(login: string): Promise<string>
 }
 
 const defaultDeps: GithubIssueDeps = {
   gh: (args, env) => runHostingCliOutput('gh', homedir(), args, { timeoutMs: 60_000, env }),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  avatar: async (login) => {
+    try {
+      const response = await fetch(`https://avatars.githubusercontent.com/${login}?s=64`, { signal: AbortSignal.timeout(10_000) })
+      if (!response.ok) return ''
+      const type = response.headers.get('content-type') ?? 'image/png'
+      return `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`
+    } catch {
+      return ''
+    }
+  }
 }
 
 const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]*$/
@@ -142,9 +154,8 @@ export class GithubIssues {
     try {
       const json = await this.deps.gh(['auth', 'status', '--json', 'hosts'])
       const parsed = parseGhAuthStatusJson(json.stdout) ?? (await this.statusText())
-      const accounts = parsed
-        .filter((a) => a.host === HOST && !a.problem && LOGIN.test(a.login))
-        .map((a) => ({ login: a.login, avatarUrl: `https://avatars.githubusercontent.com/${a.login}?s=64`, active: a.active }))
+      const signedIn = parsed.filter((a) => a.host === HOST && !a.problem && LOGIN.test(a.login))
+      const accounts = await Promise.all(signedIn.map(async (a) => ({ login: a.login, avatarUrl: await this.deps.avatar(a.login), active: a.active })))
       return { cli: 'ok', accounts }
     } catch (error) {
       if (error instanceof HostingCliError && error.kind === 'missing') return { cli: 'missing', accounts: [] }

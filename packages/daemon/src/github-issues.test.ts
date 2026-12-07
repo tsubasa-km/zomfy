@@ -40,7 +40,7 @@ class FakeGh {
   installed = true
 
   deps(): GithubIssueDeps {
-    return { gh: async (args, env) => this.run(args, env), sleep: async () => {} }
+    return { gh: async (args, env) => this.run(args, env), sleep: async () => {}, avatar: async (login) => `data:image/png;base64,${login}` }
   }
 
   private who(env?: Record<string, string>): string {
@@ -197,8 +197,8 @@ describe('GithubIssues', () => {
     expect(await issues.accounts()).toEqual({
       cli: 'ok',
       accounts: [
-        { login: 'owner', avatarUrl: 'https://avatars.githubusercontent.com/owner?s=64', active: true },
-        { login: 'guest', avatarUrl: 'https://avatars.githubusercontent.com/guest?s=64', active: false }
+        { login: 'owner', avatarUrl: 'data:image/png;base64,owner', active: true },
+        { login: 'guest', avatarUrl: 'data:image/png;base64,guest', active: false }
       ]
     })
     gh.installed = false
