@@ -1,6 +1,8 @@
 # Directory Update Log
 
 ## 2026-12-07
+* **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md): the overlay is the app's `features/feedback/`, loaded on demand, and the window's daemon saves bundles and sends their summary (the dev server's Vite plugin is gone); part 1 of [feedback becomes GitHub issues](specs/feedback-to-issues.md).
+* **Creation**: [The feedback tool's UI loads on demand from one place in its feature](decisions/feedback-tool-on-demand.md), accepted: the one dynamic import of the feedback tool, in its feature; main.tsx's dev import goes away.
 * **Creation**: [Feedback becomes GitHub issues](specs/feedback-to-issues.md), draft, and the issue template `.github/ISSUE_TEMPLATE/zomfy-feedback.md`.
 * **Update**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md): the file is `.zomfy/quick-commands.yaml`, a plain list, and the UI says quick command everywhere, so the feature has one name.
 * **Update**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md), done: checked on screen in a preview (repository commands in the commands menu and the `+` quick pick with their mark, a pinned one greyed in another project, a broken file's error mark opening the file); this repository shares its debug app's start and stop commands.

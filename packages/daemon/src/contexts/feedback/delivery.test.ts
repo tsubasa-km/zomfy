@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { deliverFeedback, feedbackPrompt, feedbackTarget } from '../feedback-delivery.ts'
+import { deliverFeedback, feedbackPrompt, feedbackTarget } from './delivery.ts'
 
-// docs/specs/dev-feedback-overlay.md, "Delivery to the chat that asked": the dev server against a
+// docs/specs/dev-feedback-overlay.md, "Delivery to the chat that asked": the daemon against a
 // fake daemon speaking the real one's JSON-RPC over a WebSocket, one message per text frame.
 
 interface FakeSession {
@@ -31,7 +31,7 @@ async function fakeDaemon(sessions: FakeSession[], options: { refuse?: boolean }
       },
       message(ws, raw) {
         const message = JSON.parse(String(raw)) as { id: number; method: string; params: any }
-        const reply = (result: unknown) => ws.send(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }))
+        const reply = (result: unknown): void => void ws.send(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }))
         if (message.method === 'initialize') return reply({ protocolVersion: 1 })
         if (message.method === '_harness/sessions/list') return reply(sessions)
         if (message.method === 'session/prompt') {
@@ -121,12 +121,13 @@ describe('feedback delivery', () => {
     expect((await deliverFeedback('s', { sessionId: 'lead', daemonFile: join(dir, 'daemon.json') }, fast)).kind).toBe('clipboard')
   })
 
-  test('the target comes from the preview, or from the agent that runs the dev server', () => {
-    expect(feedbackTarget({})).toBeNull()
-    expect(feedbackTarget({ ZOMFY_FEEDBACK_REPORT_TO: 'a', ZOMFY_SESSION_ID: 'b', ZOMFY_FEEDBACK_DAEMON: 'C:/real/daemon.json' })).toEqual({
+  test('the target: the chat the window names, else the preview one, on the daemon the preview names or this one', () => {
+    expect(feedbackTarget(undefined, 'C:/own/daemon.json', {})).toBeNull()
+    expect(feedbackTarget(undefined, 'C:/own/daemon.json', { ZOMFY_SESSION_ID: 'agent' })).toBeNull()
+    expect(feedbackTarget(undefined, 'C:/own/daemon.json', { ZOMFY_FEEDBACK_REPORT_TO: 'a', ZOMFY_FEEDBACK_DAEMON: 'C:/real/daemon.json' })).toEqual({
       sessionId: 'a',
       daemonFile: 'C:/real/daemon.json'
     })
-    expect(feedbackTarget({ ZOMFY_SESSION_ID: 'b', ZOMFY_HOME: 'C:/home' })).toEqual({ sessionId: 'b', daemonFile: join('C:/home', 'daemon.json') })
+    expect(feedbackTarget('b', 'C:/own/daemon.json', { ZOMFY_FEEDBACK_REPORT_TO: 'a' })).toEqual({ sessionId: 'b', daemonFile: 'C:/own/daemon.json' })
   })
 })
