@@ -112,6 +112,8 @@ export interface AppSettings {
   newTabPins: string[]
   /** Hours a seen thread stays Your turn after its last activity before it goes Quiet; 0 never (docs/specs/turn-taking-states.md). */
   chatQuietAfterHours: number
+  /** The GitHub login the issue composer last created issues as; empty: gh's active one (docs/specs/feedback-to-issues.md). */
+  issueAccount: string
   /** The host and agent the host × agent settings pages show; empty falls back (docs/specs/settings-host-agent-scope.md). */
   settingsHost: string
   settingsAgent: string
@@ -183,6 +185,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   chatWaitingGlow: 'rainbow',
   newTabPins: ['shell:default'],
   chatQuietAfterHours: 24,
+  issueAccount: '',
   settingsHost: '',
   settingsAgent: '',
   developerTools: false

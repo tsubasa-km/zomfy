@@ -20,3 +20,4 @@ export {
 export { extentOf as feedbackMarkArea } from './model/geometry'
 export { describePin } from './model/pins'
 export { createFeedbackBundle, saveFeedbackImage, saveFeedbackPayload } from './api/feedback-api'
+export { withRepoPaths } from './model/source-paths'
