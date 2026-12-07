@@ -33,6 +33,10 @@ export async function requestArchived(sessionId: string, archived: boolean): Pro
   await harnessRequest(HARNESS_METHODS.sessionSetArchived, { sessionId, archived }, hostOf(sessionId))
 }
 
+export async function requestPinned(sessionId: string, pinned: boolean): Promise<void> {
+  await harnessRequest(HARNESS_METHODS.sessionSetPinned, { sessionId, pinned }, hostOf(sessionId))
+}
+
 /** The person was shown the thread since its turn was handed back. */
 export async function requestMarkSeen(sessionId: string): Promise<void> {
   await harnessRequest(HARNESS_METHODS.sessionMarkSeen, { sessionId }, hostOf(sessionId))

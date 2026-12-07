@@ -44,6 +44,7 @@ export {
   reloadSessionTranscript,
   requestAgentOption,
   requestArchived,
+  requestPinned,
   requestAutoResume,
   requestCloseThread,
   requestFork,

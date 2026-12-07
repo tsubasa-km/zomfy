@@ -4,15 +4,18 @@
 // feature's api; the link is the daemon layer's.
 
 import * as acp from '@agentclientprotocol/sdk'
-import { promptNotSent } from '@zomfy/protocol'
+import { PROMPT_FROM_AGENT_META, promptNotSent } from '@zomfy/protocol'
 import { describeError, closeTerminal, promptSession } from '@/daemon-connection'
 import { batchUpdates, getState } from '@/session-store'
 import { getThread, placeOfThread, requestCloseThread, latestTurnEnd, beginSend, updateTranscript, type ChatImage } from '@/features/threads'
 import { finishSend, removeThread } from '@/app/thread-reactions'
 import { t } from '@/i18n/i18n'
 
-/** False when the host could not be reached, so nothing was sent; the caller gives the text back. */
-export async function sendPrompt(sessionId: string, text: string, images: ChatImage[] = []): Promise<boolean> {
+/**
+ * False when the host could not be reached, so nothing was sent; the caller gives the text back.
+ * `fromAgent`: another thread's agent asked for it, not the person.
+ */
+export async function sendPrompt(sessionId: string, text: string, images: ChatImage[] = [], fromAgent = false): Promise<boolean> {
   const session = getThread(sessionId)
   if (!session) return false
   // The daemon echoes the prompt back as a user_message_chunk and owns the status once it reports the turn.
@@ -20,6 +23,7 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
   // A Stop is recorded by the daemon (a "Stopped" row that offers Continue).
   const outcome = await promptSession(placeOfThread(session).hostId, {
     sessionId,
+    ...(fromAgent ? { _meta: { [PROMPT_FROM_AGENT_META]: true } } : {}),
     prompt: [
       ...images.map((image): acp.ContentBlock => ({ type: 'image', data: image.data, mimeType: image.mimeType })),
       ...(text ? [{ type: 'text' as const, text }] : [])

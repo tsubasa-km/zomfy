@@ -11,13 +11,13 @@ import { sessionAgent } from '@/lib/chat-agents'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Input } from '@/components/ui/input'
-import { renameChat, setChatArchived } from '@/chat-rename-archive'
+import { renameChat, setChatArchived, setChatPinned } from '@/chat-rename-archive'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { useTabLayout } from '@/features/layout'
 import { chatSelection, gestureOf, keepTextUnselected } from '@/stores/list-selection'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
 import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/windows'
-import { setChatPinned, toggleChatExpanded } from '@/stores/sidebar-store'
+import { toggleChatExpanded } from '@/stores/sidebar-store'
 import { closePagesBesideSidebar } from '@/lib/app-pages'
 import { sidebarActions } from '@/components/sidebar/ProjectActionsMenu'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
@@ -327,7 +327,7 @@ export const SessionRow = memo(function SessionRow({
               {t('Rename…')}
             </ContextMenuItem>
             {card && !session.archived && (
-              <ContextMenuItem data-chat-action={card.pinned ? 'unpin' : 'pin'} onSelect={() => setChatPinned(session.id, !card.pinned)}>
+              <ContextMenuItem data-chat-action={card.pinned ? 'unpin' : 'pin'} onSelect={() => void setChatPinned(session.id, !card.pinned)}>
                 {card.pinned ? t('Unpin') : t('Pin to the top')}
               </ContextMenuItem>
             )}

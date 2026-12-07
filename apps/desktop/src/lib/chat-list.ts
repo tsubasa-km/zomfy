@@ -33,13 +33,14 @@ export function activityOf(session: ThreadRecord): number {
 
 /**
  * Top-level chats, each with the chats under it; a chat whose parent is not listed stands on its
- * own, as does a live chat whose parent was archived, so it is not shelved with it.
+ * own, as does one archived without its parent, or left out when its parent was archived: an
+ * archived chat is on the Archived shelf only.
  */
 export function chatTree(sessions: ThreadRecord[], phase: (s: ThreadRecord) => TurnPhase = (s) => phaseOf(s)): ChatNode[] {
   const byId = new Map(sessions.map((s) => [s.id, s]))
   const above = (s: ThreadRecord): ThreadRecord | undefined => {
     const up = byId.get(parentOf(s) ?? '')
-    return up && (!up.archived || s.archived) ? up : undefined
+    return up && Boolean(up.archived) === Boolean(s.archived) ? up : undefined
   }
   // The listed chat at the top of a chat's parents; a chat deeper than one level joins that one too.
   const rootOf = (s: ThreadRecord): ThreadRecord => {
@@ -92,6 +93,14 @@ export function chatSections(nodes: ChatNode[], pinned: string[]): { id: ChatSec
     { id: 'quiet' as const, nodes: recent(rest.filter((n) => n.phase === 'quiet')) },
     { id: 'archived' as const, nodes: recent(nodes.filter((n) => n.chat.archived)) }
   ].filter((section) => section.nodes.length > 0)
+}
+
+/** The pinned chats' ids, in the order they were pinned. */
+export function pinnedThreads(sessions: readonly ThreadRecord[]): string[] {
+  return sessions
+    .filter((s) => s.pinnedAt)
+    .sort((a, b) => a.pinnedAt! - b.pinnedAt!)
+    .map((s) => s.id)
 }
 
 /** The most recently active first (when a turn last started or ended). */

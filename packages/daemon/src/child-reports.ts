@@ -150,6 +150,11 @@ export class ChildReports {
     return launch.at >= (this.turnStarts.get(sessionId) ?? -Infinity) && this.now() - launch.at < this.inFlightMs;
   }
 
+  /** Its launcher has still to hear how the chat's work went. */
+  pending(sessionId: string): boolean {
+    return this.launchers.has(sessionId) || [...this.queues.values()].some((queue) => queue.stops.has(sessionId));
+  }
+
   /** wait_for_session told the caller these chats stopped: they leave its report. */
   delivered(caller: string, childIds: string[]): void {
     const queue = this.queues.get(caller);

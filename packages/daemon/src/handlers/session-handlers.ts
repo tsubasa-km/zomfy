@@ -159,7 +159,14 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
   });
   handle(HARNESS_METHODS.sessionSetArchived, async (p) => {
     const session = requireSession(p.sessionId);
-    sessions.update(session.id, { archived: p.archived === true });
+    // The person's choice: one they bring back, Zomfy does not archive again (archive-finished-helpers.md).
+    sessions.update(session.id, { archived: p.archived === true, autoArchived: false, keptOpen: p.archived !== true });
+    return publicInfo(session);
+  });
+  handle(HARNESS_METHODS.sessionSetPinned, async (p) => {
+    const session = requireSession(p.sessionId);
+    const pinnedAt = p.pinned === true ? Date.now() : null;
+    sessions.update(session.id, { pinnedAt, ...(pinnedAt && session.autoArchived ? { archived: false, autoArchived: false } : {}) });
     return publicInfo(session);
   });
   // A window showed the thread to the person: it can go Quiet once left alone (turn-taking-states.md).

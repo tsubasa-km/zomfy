@@ -26,7 +26,7 @@
   "apps/relay/src/slack/source.ts": 822,
   "packages/daemon/src/acp-agent-session.ts": 677,
   "packages/daemon/src/claude-turn.ts": 1113,
-  "packages/daemon/src/harness-agent.ts": 1240,
+  "packages/daemon/src/harness-agent.ts": 1211,
   "packages/daemon/src/project-registry.ts": 688,
   "packages/daemon/src/split-coordinator.ts": 603,
   "packages/daemon/src/workflow-engine.ts": 1294,

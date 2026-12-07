@@ -2,6 +2,7 @@ export { answerPermission, cancelTurn, createSession, requestCloseThread } from 
 export {
   requestAgentOption,
   requestArchived,
+  requestPinned,
   requestAutoResume,
   requestFork,
   requestMarkSeen,
