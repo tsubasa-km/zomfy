@@ -2,8 +2,8 @@
 type: Spec
 title: Feedback becomes GitHub issues — the comment tool in the app, and an issue composer
 description: The feedback overlay ships in the app as a developer tool the person turns on in Settings; after marking the screen, its issue composer turns the comments into one or more GitHub issues of Zomfy's repository, any comment in any issue, from the repository's issue template with each comment's screenshot and the environment filled in, created with the GitHub CLI as the account the person picks, and the images pushed to a branch of their own.
-status: draft
-x-zomfy-implementation: planned
+status: stable
+x-zomfy-implementation: in-progress
 tags: [desktop, daemon, feedback, github, settings]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 sources:
