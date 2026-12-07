@@ -1,16 +1,12 @@
 import type * as acp from "@agentclientprotocol/sdk";
 import {
-  CHAT_META,
-  MANAGER_MCP_SERVER_NAME,
-  agentStepsOf,
-  normalizeWrapUp,
-  personActionsOf,
+  nextStepsLine,
   type PromptOrigin,
   type SessionInfo,
   type SessionStatus,
-  type WrapUpCard,
 } from "@zomfy/protocol";
 import type { SessionRecord } from "./session-registry.ts";
+import { turnReply } from "./turn-transcript.ts";
 
 // A chat an agent prompted (send_prompt, create_session, create_worktree) reports to the chat that
 // prompted it, its launcher, when that turn stops: the daemon starts a turn in the launcher with a
@@ -64,30 +60,14 @@ export interface WaitReport {
   title?: string;
   status: SessionStatus | "gone" | "working";
   lastReply?: string;
+  /** What its last turn asks of the person and will do next, in one line. */
+  nextSteps?: string;
   waitingOn?: string[];
 }
 
 export const REPORT_HEADING = "[Chats you started have stopped]";
 const WITHHELD = "(withheld: it holds local-only data)";
-const WRAP_UP_TOOL = `mcp__${MANAGER_MCP_SERVER_NAME}__wrap_up`;
 const MAX_REPLY = 3000;
-
-/** A wrap_up as one line for the launching chat: what it asks of the person, then what it will do. */
-export function wrapUpLine(card: WrapUpCard): string {
-  const person = personActionsOf(card).map((step) => {
-    const line = step.owner === "person" ? step.text : `${step.owner}: ${step.text}`;
-    return step.command ? `${line} (run in ${step.command.shell}: ${step.command.code})` : line;
-  });
-  const agent = agentStepsOf(card).map((step) => step.text);
-  const parts = [
-    person.length > 0 ? `for the person: ${person.join("; ")}` : card.question ? "" : "nothing for the person",
-    card.question ? `asks: ${card.question.text} (${card.question.options.join(" / ")})` : "",
-    agent.length > 0 ? `it will next: ${agent.join("; ")}` : "",
-    // Older calls carried a summary.
-    card.summary ? `summary: ${card.summary}` : "",
-  ];
-  return parts.filter(Boolean).join(". ");
-}
 const TURN_LIMIT = 10;
 const TURN_LIMIT_WINDOW_MS = 10 * 60_000;
 
@@ -182,13 +162,14 @@ export class ChildReports {
         const status = this.settled(id);
         const session = this.deps.sessions.get(id);
         if (!session) return { sessionId: id, status: "gone" };
-        const { lastReply } = await this.said(session);
+        const { lastReply, nextSteps } = await this.said(session);
         const waitingOn = this.deps.waitingOn(id);
         return {
           sessionId: id,
           title: session.title,
           status: status ?? "working",
           ...(lastReply ? { lastReply } : {}),
+          ...(nextSteps ? { nextSteps } : {}),
           ...(waitingOn.length > 0 ? { waitingOn } : {}),
         };
       }),
@@ -327,30 +308,25 @@ export class ChildReports {
             ? "stopped with an error."
             : `needs the person${stop.waitingOn.length > 0 ? `: waiting on ${stop.waitingOn.join(", ")}` : ""}. If you can decide, answer with answer_approval (list_approvals gives the ids); otherwise tell the person, who sees the question in this thread.`;
       lines.push(`- "${session.title}" (sessionId ${session.id}) ${what}`);
-      const { lastReply, wrapUp } = await this.said(session);
-      if (wrapUp) lines.push(`  Its wrap-up: ${wrapUp}`);
+      const { lastReply, nextSteps } = await this.said(session);
+      if (nextSteps) lines.push(`  Its next steps: ${nextSteps}`);
       if (lastReply) lines.push("  Its last reply:", ...lastReply.split("\n").map((line) => `  > ${line}`));
     }
     if (working > 0) lines.push(`${working} other chat${working === 1 ? "" : "s"} you started ${working === 1 ? "is" : "are"} still working; you will be told when ${working === 1 ? "it stops" : "they stop"}.`);
     return lines.join("\n");
   }
 
-  /** What the chat said in its last turn, and what its wrap_up asks of the person. */
-  private async said(session: SessionRecord): Promise<{ lastReply: string; wrapUp: string }> {
-    if (session.localOnly) return { lastReply: WITHHELD, wrapUp: "" };
+  /** What the chat said in its last turn, and the next steps it ended with. */
+  private async said(session: SessionRecord): Promise<{ lastReply: string; nextSteps: string }> {
+    if (session.localOnly) return { lastReply: WITHHELD, nextSteps: "" };
     const transcript = await this.deps.sessions.transcript(session.id);
     const start = transcript.findLastIndex((u) => u.sessionUpdate === "user_message_chunk") + 1;
-    let reply = "";
-    let wrapUp = "";
-    for (const update of transcript.slice(start)) {
-      if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") reply += update.content.text;
-      if (update.sessionUpdate === "tool_call" && update._meta?.[CHAT_META.toolName] === WRAP_UP_TOOL) {
-        const card = normalizeWrapUp(update.rawInput);
-        if (card) wrapUp = wrapUpLine(card).replace(/\s+/g, " ").trim().slice(0, 1000);
-      }
-    }
-    reply = reply.trim();
-    // The end of the turn holds its answer.
-    return { lastReply: reply.length > MAX_REPLY ? `…${reply.slice(-MAX_REPLY)}` : reply, wrapUp };
+    const said = turnReply(transcript.slice(start));
+    const reply = said.text.trim();
+    return {
+      // The end of the turn holds its answer.
+      lastReply: reply.length > MAX_REPLY ? `…${reply.slice(-MAX_REPLY)}` : reply,
+      nextSteps: said.nextSteps ? nextStepsLine(said.nextSteps).slice(0, 1000) : "",
+    };
   }
 }

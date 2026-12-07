@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { mentionsToPlainText } from '@zomfy/protocol'
+import { hideNextSteps, mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
 import { allFolders, markSeen, useStore } from '@/session-store'
 import { selectSession, selectFolder } from '@/app/thread-navigation'
@@ -213,7 +213,7 @@ function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string;
       {entry.kind === 'finished' && (
         <div className="mt-1 flex items-start gap-2">
           <p className="line-clamp-2 min-w-0 flex-1 text-[11px] leading-snug text-foreground/85">
-            {session.status === 'error' ? t('The turn failed.') : (lastReply?.kind === 'agent' && mentionsToPlainText(lastReply.text).trim()) || t('Turn finished.')}
+            {session.status === 'error' ? t('The turn failed.') : (lastReply?.kind === 'agent' && mentionsToPlainText(hideNextSteps(lastReply.text)).trim()) || t('Turn finished.')}
           </p>
           <button
             type="button"

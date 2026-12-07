@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import type { TranscriptItem } from '../../../src/lib/transcript'
+import { shownItems, type ShownItem } from '../../../src/lib/transcript'
 import { app } from '../../../src/ui/app-model'
 import { AskCard } from '../../../src/ui/AskCard'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
@@ -26,13 +26,14 @@ export default function ChatScreen() {
   const info = state?.sessions.find((s) => s.id === sessionId)
   const [draft, setDraftState] = useState(() => (hostId && sessionId ? app.queue.draft(hostId, sessionId) : ''))
   const [sendError, setSendError] = useState<string | null>(null)
-  const list = useRef<FlatList<TranscriptItem>>(null)
+  const list = useRef<FlatList<ShownItem>>(null)
   const queueState = useObservable(app.queue.state)
   const queued = useMemo(() => queueState.queue.filter((p) => p.hostId === hostId && p.sessionId === sessionId), [queueState, hostId, sessionId])
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const connected = state?.status === 'connected'
   const running = info?.status === 'working' || transcript.sending
+  const shown = useMemo(() => shownItems(transcript.items, running), [transcript.items, running])
   const canOperate = state?.scopes.includes('chats:operate') ?? false
 
   // The draft is kept a moment after the last keystroke, so a restart does not lose it.
@@ -79,7 +80,7 @@ export default function ChatScreen() {
         ) : null}
         <FlatList
           ref={list}
-          data={transcript.items}
+          data={shown}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <TranscriptItemView item={item} />}
           contentContainerStyle={{ padding: space.md, gap: space.sm }}

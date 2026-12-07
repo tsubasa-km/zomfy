@@ -643,6 +643,9 @@ describe('helpers', () => {
       { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'it.' } }
     ] as never[]
     expect(lastAgentMessage(updates)).toBe('Fixed it.')
+    const steps = { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: '\n\n```next-steps\nyou: Merge it\n```' } } as never
+    expect(lastAgentMessage([...updates, steps])).toBe('Fixed it.')
+    expect(lastAgentMessage([...updates.slice(0, 2), steps])).toBe('Looking.')
     const limit = [{ sessionUpdate: 'notice', title: 'limit', _meta: { 'harness/turnEnd': { reason: 'usage-limit', resetsAt: 5 } } }] as never[]
     expect(turnFailure(limit)).toEqual({ category: 'usage_limit', resetsAt: 5 })
     expect(turnFailure([])).toBeUndefined()

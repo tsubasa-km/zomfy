@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as acp from '@agentclientprotocol/sdk'
 import type { Options, query, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import { HARNESS_METHODS, PROMPT_FROM_AGENT_META, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type ProjectThreadCatalog, type SessionInfo } from '@zomfy/protocol'
+import { HARNESS_METHODS, PROMPT_FROM_AGENT_META, NEXT_STEPS_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type ProjectThreadCatalog, type SessionInfo } from '@zomfy/protocol'
 import * as launchSpecs from './chat-agent-launch-specs.ts'
 import * as claudeCatalog from './claude-catalog.ts'
 import { git } from './git-cli.ts'
@@ -363,7 +363,7 @@ test('Zomfy’s instructions go ahead of an ACP conversation’s first prompt, o
   const id = await chat('codex', 'auto')
   const opening = (await say(id, 'hello')).said
   expect(opening).toContain('<zomfy-instructions>')
-  expect(opening).toContain(WRAP_UP_HINT)
+  expect(opening).toContain(NEXT_STEPS_HINT)
   expect(opening.endsWith('hello')).toBe(true)
   expect((await say(id, 'again')).said).toBe('echo: again')
   // The transcript keeps only what was typed.
@@ -415,7 +415,7 @@ test('Codex Direct opens its thread and starts each turn with the chat’s mode 
   const id = await chat('codex', 'acceptEdits')
   const { opened, turn } = JSON.parse((await say(id, 'params')).said)
   expect(opened).toMatchObject({ approvalPolicy: 'on-request', approvalsReviewer: 'user', sandbox: 'workspace-write' })
-  expect(opened.developerInstructions).toContain(WRAP_UP_HINT)
+  expect(opened.developerInstructions).toContain(NEXT_STEPS_HINT)
   expect(turn).toMatchObject({ approvalPolicy: 'on-request', approvalsReviewer: 'user', sandboxPolicy: { type: 'workspaceWrite' } })
   expect(turn.collaborationMode.mode).toBe('default')
   await setMode(id, 'plan')

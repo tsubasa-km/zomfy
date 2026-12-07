@@ -13,7 +13,7 @@ export function openNextStepsQuestion(rows: readonly TranscriptRowModel[]): Next
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!
     if (row.kind === 'user') return null
-    if (row.kind === 'next-steps') return row.card.question && row.followUp === undefined ? row : null
+    if (row.kind === 'next-steps') return row.card.ask && row.followUp === undefined ? row : null
   }
   return null
 }

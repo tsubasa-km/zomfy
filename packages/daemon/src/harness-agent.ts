@@ -15,10 +15,10 @@ import {
   promptNotSent,
   TURN_RECOVERY_META,
   TURN_RECOVERY_NOTIFICATIONS,
-  WRAP_UP_HINT,
+  NEXT_STEPS_HINT,
+  splitNextSteps,
   MENTION_HINT,
   chatAgentLabel,
-  normalizeWrapUp,
   isUntitledChat,
   type HarnessMethod,
   type HarnessRequests,
@@ -110,7 +110,7 @@ import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
-import { agentText, stepToolUse, turnEndOf } from "./turn-transcript.ts";
+import { stepToolUse, turnEndOf, turnReply } from "./turn-transcript.ts";
 import { registerHelperArchive } from "./handlers/helper-archive-handlers.ts";
 import { wokenByTurn } from "./helper-archive.ts";
 
@@ -225,7 +225,7 @@ export function createHarnessAgent(
       const before = (await sessions.transcript(sessionId)).length;
       const turn = await ctx.runStepTurn(sessionId, text, { outputFormat: { type: "json_schema", schema: HELPER_RESULT_SCHEMA } }, origin);
       const result = helperResult(turn.structured);
-      const said = result?.summary || turn.text.trim() || agentText((await sessions.transcript(sessionId)).slice(before));
+      const said = result?.summary || turn.text.trim() || turnReply((await sessions.transcript(sessionId)).slice(before)).text;
       const ended = turnEndOf((await sessions.transcript(sessionId)).slice(before));
       return {
         text: said,
@@ -395,14 +395,6 @@ export function createHarnessAgent(
   localTools.set("terminal_read", { offeredTo: () => true, route: (caller, _tool, args) => terminalTools.read(caller, args) });
   localTools.set("terminal_send", { offeredTo: () => true, route: (caller, _tool, args) => terminalTools.send(caller, args) });
   localTools.set("terminal_wait", { offeredTo: () => true, route: (caller, _tool, args) => terminalTools.wait(caller, args) });
-  // The call itself is the card: the window draws it from the call's input, so nothing waits here.
-  localTools.set("wrap_up", {
-    offeredTo: () => true,
-    route: async (_caller, _tool, args) =>
-      normalizeWrapUp(args)
-        ? { result: "Shown to the person as a Next steps card under your reply. Now write your complete answer as the final reply text (not in your thinking, which the person does not see), then end the turn." }
-        : { result: "Nothing to show: give personActions, what the person should do next (an empty list when nothing needs them).", isError: true },
-  });
 
   /** Recorded for replay, then sent to every client so a reconnected window sees live turns. */
   const sessionUpdates = new SessionUpdates(sessions, (params) => broadcast(acp.methods.client.session.update, params));
@@ -518,7 +510,7 @@ export function createHarnessAgent(
         // Changes only when the person changes the project's settings.
         quickChat || splits.isHelper(session.id) ? null : projectToolsOffNote(projectOfSession(session.id)),
         // A chat's turns end with the person; a helper's and a step's end with whoever started them.
-        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : WRAP_UP_HINT,
+        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : NEXT_STEPS_HINT,
         // Mentions the chat's replies may carry as chips (docs/specs/workflows-in-chat.md).
         splits.isHelper(session.id) || stepTurns.has(session.id) ? null : MENTION_HINT,
       ]
@@ -1091,7 +1083,7 @@ ${MENTION_HINT}` }
     reportPending: (session) => childReports.pending(session.id) || (!!session.parentId && splits.running(session.parentId)),
     async runStepTurn(sessionId, text, step, origin) {
       let result: { text: string; structured: unknown; usage?: WorkflowStepUsage; context?: WorkflowStepContext } = { text: "", structured: undefined };
-      stepTurns.set(sessionId, { step, onResult: (r) => (result = r) });
+      stepTurns.set(sessionId, { step, onResult: (r) => (result = { ...r, text: splitNextSteps(r.text).text }) });
       // Other agents have no result hook: their reply is what they said this turn.
       const record = sessions.get(sessionId);
       const external = !!record?.agent && record.agent !== "claude";
@@ -1104,7 +1096,7 @@ ${MENTION_HINT}` }
         if (external) {
           const used = record ? acpAgents.for(record)?.lastUsage : null;
           result = {
-            text: agentText(turn),
+            text: turnReply(turn).text,
             structured: undefined,
             ...(used ? { usage: used } : {}),
           };

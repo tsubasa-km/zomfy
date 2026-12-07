@@ -1,5 +1,5 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import { CHAT_META, TURN_RECOVERY_META, type TurnEndMeta } from "@zomfy/protocol";
+import { CHAT_META, TURN_RECOVERY_META, splitNextSteps, type SplitReply, type TurnEndMeta } from "@zomfy/protocol";
 import { toolCallCommand, toolCallPaths } from "./conversation-messages.ts";
 import type { StepToolUse } from "./handlers/handler-context.ts";
 
@@ -37,9 +37,22 @@ export function stepToolUse(updates: acp.SessionUpdate[]): StepToolUse {
   return use;
 }
 
-/** The agent's own words in a stretch of transcript, as one text. */
-export function agentText(updates: acp.SessionUpdate[]): string {
-  return updates
-    .flatMap((u) => (u.sessionUpdate === "agent_message_chunk" && u.content.type === "text" ? [u.content.text] : []))
-    .join("");
+const REPLY_BREAKS = new Set<acp.SessionUpdate["sessionUpdate"]>(["agent_thought_chunk", "tool_call", "user_message_chunk"]);
+
+/** The agent's own words in a stretch of transcript, as one text; each reply a paragraph of its own. */
+function agentText(updates: readonly acp.SessionUpdate[]): string {
+  let text = "";
+  let apart = false;
+  for (const update of updates) {
+    if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
+      text += apart && text.trim() ? `\n\n${update.content.text}` : update.content.text;
+      apart = false;
+    } else if (REPLY_BREAKS.has(update.sessionUpdate)) apart = true;
+  }
+  return text;
+}
+
+/** What the agent said in a turn, and the next steps it ended with (docs/specs/next-steps-card.md). */
+export function turnReply(updates: readonly acp.SessionUpdate[]): SplitReply {
+  return splitNextSteps(agentText(updates));
 }

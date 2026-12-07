@@ -1,5 +1,5 @@
 import { diffFromToolCall, type NativeChatDiffLine } from '@/shared/native-chat-diff'
-import type { TurnEndMeta } from '@zomfy/protocol'
+import { hideNextSteps, splitNextSteps, type NextSteps, type TurnEndMeta } from '@zomfy/protocol'
 import type { ThreadItem } from '@/features/threads'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { QUESTION_OPTION_IDS } from '@zomfy/protocol'
@@ -10,7 +10,6 @@ import {
   type NativeChatTaskList
 } from './native-chat-task-list'
 import { splitTaskNotifications } from './native-chat-task-notification'
-import { isWrapUpTool, parseRecap, wrapUpCardOf, type ParsedRecap, type WrapUpCard } from './next-steps'
 import { t } from '@/i18n/i18n'
 import type { ChatThinkingDisplay } from '@/stores/settings-store'
 
@@ -80,8 +79,7 @@ export function thinkingStartsOpen(display: ChatThinkingDisplay, prominent: bool
 
 /**
  * The index of the turn's last thinking row in `rows[from..]` with no tool run after it, when it
- * holds the answer by `thoughtHoldsAnswer`; else -1. The reply is the agent text after it, or the
- * recap a Next steps card was read from.
+ * holds the answer by `thoughtHoldsAnswer`; else -1. The reply is the agent text after it.
  */
 export function prominentThoughtIndex(rows: readonly TranscriptRowModel[], from: number): number {
   let reply = ''
@@ -89,20 +87,15 @@ export function prominentThoughtIndex(rows: readonly TranscriptRowModel[], from:
     const row = rows[i]!
     if (row.kind === 'tools') return -1
     if (row.kind === 'agent') reply = `${row.text}\n${reply}`
-    else if (row.kind === 'next-steps' && row.recap) reply = `${row.recap.text}\n${reply}`
     else if (row.kind === 'thought') return thoughtHoldsAnswer(row.text, reply) ? i : -1
   }
   return -1
 }
 
-/**
- * A turn's Next steps card, under the agent's reply: from its wrap_up call, or read from a final
- * message that ends with a next-steps recap (then `recap` holds that message, shown with the card).
- */
+/** A turn's Next steps card, under its last reply: the block that reply ends with (docs/specs/next-steps-card.md). */
 export type NextStepsRow = {
   kind: 'next-steps'
-  card: WrapUpCard
-  recap?: { text: string; parsed: ParsedRecap }
+  card: NextSteps
   /** The prompt that came next, so a step already asked for or an answer already given reads so. */
   followUp?: string
 }
@@ -195,9 +188,8 @@ class TranscriptBuilder {
   taskList: NativeChatTaskList | null = null
   board = new TaskBoard()
   turnEdits: ToolItem[] = []
-  /** Where the current turn's rows start, and the wrap_up card it called, for its next-steps card. */
+  /** Where the current turn's rows start. */
   turnStart = 0
-  wrapUp: WrapUpCard | null = null
   /** With `trackTools`: the top-level tool calls grouped, and the subagent calls put under them. */
   topLevelTools = new Set<string>()
   childTools = new Set<ToolItem>()
@@ -219,7 +211,6 @@ class TranscriptBuilder {
     copy.board = this.board.clone()
     copy.turnEdits = this.turnEdits.slice()
     copy.turnStart = this.turnStart
-    copy.wrapUp = this.wrapUp
     if (trackTools) {
       copy.topLevelTools = this.topLevelTools
       copy.childTools = this.childTools
@@ -231,46 +222,38 @@ class TranscriptBuilder {
     const { rows } = this
     const diff = turnDiff(this.turnEdits, this.cwd)
     if (diff) rows.push({ kind: 'turn-diff', diff })
-    const last = rows.findLastIndex((row, index) => index >= this.turnStart && row.kind === 'agent')
-    // The answer, recap and all, follows wrap_up (older chats wrote it before, then a short line);
-    // wrap_up is no row, so the recap is looked for in the turn's final run of replies (no tool in
-    // between), newest first, on either side of the call.
-    const recapAt = this.recapIndex(last)
-    const at = recapAt >= 0 ? recapAt : last
-    const reply = at >= 0 ? rows[at] : undefined
-    const parsed = recapAt >= 0 && reply?.kind === 'agent' ? parseRecap(reply.text) : null
-    const card = this.wrapUp ?? (parsed ? { summary: '', steps: parsed.steps } : null)
-    if (card) {
-      const row: NextStepsRow = {
-        kind: 'next-steps',
-        card,
-        ...(parsed && reply?.kind === 'agent' ? { recap: { text: reply.text, parsed } } : {}),
-        ...(followUp !== undefined ? { followUp } : {})
-      }
-      // The recap becomes the card; otherwise the card sits right under the reply (or ends the turn).
-      if (parsed) rows[at] = row
-      else rows.splice(at >= 0 ? at + 1 : rows.length, 0, row)
+    const last = this.lastReplyIndex()
+    const reply = rows[last]
+    if (reply?.kind === 'agent') {
+      const { text, nextSteps } = splitNextSteps(reply.text)
+      const shown: TranscriptRowModel[] = text.trim() ? [text === reply.text ? reply : { kind: 'agent', text }] : []
+      if (nextSteps) shown.push({ kind: 'next-steps', card: nextSteps, ...(followUp !== undefined ? { followUp } : {}) })
+      rows.splice(last, 1, ...shown)
     }
     // A new object, not a change to the row: rows before a fork are shared with the builder forked from.
     const thought = prominentThoughtIndex(rows, this.turnStart)
     if (thought >= 0) rows[thought] = { kind: 'thought', text: (rows[thought] as ThoughtRow).text, prominent: true }
     this.turnEdits = []
-    this.wrapUp = null
     this.turnStart = rows.length
   }
 
-  /** The newest reply from `last` back to the turn's last tool run that ends with a recap, or -1. */
-  private recapIndex(last: number): number {
-    for (let i = last; i >= this.turnStart; i--) {
-      const row = this.rows[i]!
-      if (row.kind === 'tools') return -1
-      if (row.kind === 'agent' && parseRecap(row.text)) return i
-    }
-    return -1
+  /** The current turn's last reply, or -1. */
+  private lastReplyIndex(): number {
+    return this.rows.findLastIndex((row, index) => index >= this.turnStart && row.kind === 'agent')
+  }
+
+  /** The running turn's reply without the block it may be ending with; the card shows once the turn ends. */
+  private hideComingNextSteps(): void {
+    const last = this.lastReplyIndex()
+    const reply = this.rows[last]
+    if (reply?.kind !== 'agent') return
+    const text = hideNextSteps(reply.text)
+    if (text !== reply.text) this.rows.splice(last, 1, ...(text.trim() ? [{ kind: 'agent' as const, text }] : []))
   }
 
   finish(turnRunning: boolean): TranscriptModel {
-    if (!turnRunning) this.closeTurn()
+    if (turnRunning) this.hideComingNextSteps()
+    else this.closeTurn()
     return { rows: this.rows, taskList: this.taskList }
   }
 
@@ -283,11 +266,6 @@ class TranscriptBuilder {
           break
         }
         const name = toolNameOf(item)
-        // wrap_up reads as the card at the turn's end; only a call that failed stays a tool line.
-        if (isWrapUpTool(name) && item.status !== 'failed') {
-          this.wrapUp = wrapUpCardOf(item.input) ?? this.wrapUp
-          break
-        }
         if (isTaskListTool(name)) {
           const list = normalizeNativeChatTaskList(item.input)
           if (list) {
