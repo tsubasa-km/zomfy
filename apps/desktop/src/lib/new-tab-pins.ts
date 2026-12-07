@@ -36,7 +36,7 @@ export function unpin(pins: readonly string[], id: string): string[] {
   return pins.filter((p) => p !== id)
 }
 
-export type PinKind = 'shell' | 'browser' | 'chat' | 'agent' | 'prompt' | 'command' | 'workflow' | 'ssh' | 'action' | 'panel'
+export type PinKind = 'shell' | 'browser' | 'chat' | 'agent' | 'prompt' | 'command' | 'repo-command' | 'workflow' | 'ssh' | 'action' | 'panel'
 
 /** What kind of item a pin id names, and the part after its prefix (the agent, command, … id). */
 export function parsePin(id: string): { kind: PinKind; key: string } {
@@ -52,6 +52,7 @@ export function parsePin(id: string): { kind: PinKind; key: string } {
     case 'agent':
     case 'prompt':
     case 'command':
+    case 'repo-command':
     case 'workflow':
     case 'ssh':
       return { kind: prefix, key }
@@ -59,6 +60,15 @@ export function parsePin(id: string): { kind: PinKind; key: string } {
       // Panels keep their own ids (`panel:explorer`, `plugin:…`).
       return { kind: 'panel', key: id }
   }
+}
+
+/**
+ * Each pin with the leaf it runs in this pane, or null when its target is not there now (a quick
+ * command of another project, a repository command the tools' folder's file lacks): shown greyed.
+ */
+export function resolvePins<T extends { pin: string | null }>(pins: readonly string[], leaves: readonly T[]): { pin: string; item: T | null }[] {
+  const byPin = new Map(leaves.flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
+  return pins.map((pin) => ({ pin, item: byPin.get(pin) ?? null }))
 }
 
 export interface TerminalPlaceFolder {

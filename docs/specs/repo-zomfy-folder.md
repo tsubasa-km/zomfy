@@ -2,8 +2,8 @@
 type: Spec
 title: A repository's .zomfy folder shares its commands
 description: A `.zomfy/` folder committed at a repository's root carries what everyone working in it shares, its quick commands and its worktree scripts; Zomfy reads it from the folder the pane's tools act on, never copies it, and shows its commands next to the person's own.
-status: draft
-x-zomfy-implementation: planned
+status: stable
+x-zomfy-implementation: done
 tags: [desktop, daemon, projects, commands, worktrees]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 sources:

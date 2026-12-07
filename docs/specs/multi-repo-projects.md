@@ -102,7 +102,7 @@ worktree works as before.
 
 ## Setup per repository
 
-Each repository's setup is its own `zomfy.yaml`/`orca.yaml` script read from its worktree, then its
+Each repository's setup is its own `.zomfy/scripts.yaml` (else `orca.yaml`) script read from its worktree, then its
 `setup` from Project Settings (the project's own folder keeps today's setup and archive fields). It
 runs in that repository's worktree, with `ZOMFY_ROOT_PATH` its main checkout, `ZOMFY_WORKTREE_PATH`
 its worktree and `ZOMFY_LAYOUT_ROOT` the thread's folder. A thread made from the window runs each in

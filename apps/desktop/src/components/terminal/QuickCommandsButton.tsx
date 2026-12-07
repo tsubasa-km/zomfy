@@ -1,20 +1,22 @@
 import { useState } from 'react'
-import { ChevronDown, Pencil, Play, Plus, Trash2 } from 'lucide-react'
-import { tuiAgentSpec, type QuickCommand } from '@zomfy/protocol'
+import { ChevronDown, FolderGit2, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { tuiAgentSpec } from '@zomfy/protocol'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { requestQuickCommandEditor } from '@/components/terminal/QuickCommandDialog'
 import {
+  REPO_COMMANDS_PATH,
   commandsForProject,
   newQuickCommand,
   removeQuickCommand,
   runQuickCommandInNewTab,
-  useQuickCommands
+  useFolderQuickCommands,
+  type RunnableQuickCommand
 } from '@/lib/quick-commands'
 import { cn } from '@/lib/utils'
-import { allFolders, useStore } from '@/session-store'
+import { allFolders, openEditorTab, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
@@ -40,13 +42,13 @@ function writeRecent(folderId: string, id: string): void {
   }
 }
 
-export function commandBody(command: QuickCommand): string {
+export function commandBody(command: RunnableQuickCommand): string {
   return command.action === 'agent-prompt'
     ? `${tuiAgentSpec(command.agent)?.label ?? command.agent}: ${command.prompt}`
     : command.command
 }
 
-export function QuickCommandIcon({ command, size = 12 }: { command: QuickCommand; size?: number }) {
+export function QuickCommandIcon({ command, size = 12 }: { command: RunnableQuickCommand; size?: number }) {
   return command.action === 'agent-prompt' ? (
     <span className="flex shrink-0 items-center justify-center text-muted-foreground">
       <TuiAgentIcon agent={command.agent} size={size} />
@@ -56,12 +58,31 @@ export function QuickCommandIcon({ command, size = 12 }: { command: QuickCommand
   )
 }
 
+/**
+ * The mark of a repository's command (docs/specs/repo-zomfy-folder.md); `broken`, in the error
+ * colour, stands for a `.zomfy/commands.yaml` that cannot be read.
+ */
+export function RepoMark({ broken = false }: { broken?: boolean }) {
+  const name = broken ? t("The repository's commands file cannot be read") : t('Repository command')
+  return (
+    <span role="img" aria-label={name} title={broken ? undefined : name} data-repo-mark={broken ? 'broken' : 'ok'} className="flex shrink-0">
+      <FolderGit2 className={cn('size-3', broken ? 'text-destructive' : 'text-muted-foreground/70')} />
+    </span>
+  )
+}
+
+/** The folder's `.zomfy/commands.yaml` in an editor tab: saving the file is how its commands are edited. */
+export function openRepoCommandsFile(folderId: string): void {
+  openEditorTab({ folderId, kind: 'file', path: REPO_COMMANDS_PATH, staged: false })
+}
+
 /** Runs saved commands in new tabs of this workspace; shown in the tab strip next to "+". */
 export function QuickCommandsButton({ folderId: folderId }: { folderId: string }) {
   const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
   const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
-  const { project, global } = commandsForProject(useQuickCommands(hostId), projectId)
-  const all = [...project, ...global]
+  const { own, repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const { project, global } = commandsForProject(own, projectId)
+  const all: RunnableQuickCommand[] = [...project, ...global, ...repo.commands]
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [recentId, setRecentId] = useState(() => readRecent(folderId))
@@ -74,14 +95,14 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
       mode: 'add',
       command: newQuickCommand(projectId ? { type: 'project', projectId } : { type: 'global' })
     })
-  const run = (command: QuickCommand) => {
+  const run = (command: RunnableQuickCommand) => {
     setOpen(false)
     setRecentId(command.id)
     writeRecent(folderId, command.id)
     runQuickCommandInNewTab(folderId, command)
   }
 
-  if (all.length === 0) {
+  if (all.length === 0 && !repo.error) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
@@ -103,19 +124,20 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
     )
   }
 
-  const matches = (c: QuickCommand) => {
+  const matches = (c: RunnableQuickCommand) => {
     const q = query.trim().toLowerCase()
     return !q || c.label.toLowerCase().includes(q) || commandBody(c).toLowerCase().includes(q)
   }
   const shownProject = project.filter(matches)
   const shownGlobal = global.filter(matches)
+  const shownRepo = repo.commands.filter(matches)
   const innerButton =
     'flex items-center bg-transparent leading-none text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
 
-  const renderItem = (command: QuickCommand) => (
+  const renderItem = (command: RunnableQuickCommand) => (
     <CommandItem
-      key={command.id}
-      value={command.id}
+      key={`${'source' in command ? 'repo' : 'own'}:${command.id}`}
+      value={`${'source' in command ? 'repo' : 'own'}:${command.id}`}
       onSelect={() => run(command)}
       data-quick-command={command.label}
       className="group/qc mx-1 my-0.5 cursor-pointer items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12px] leading-5 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
@@ -125,6 +147,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
         <span className="block truncate font-medium text-foreground">{command.label}</span>
         <span className="block truncate font-mono text-[11px] text-muted-foreground">{commandBody(command)}</span>
       </span>
+      {'source' in command && <RepoMark />}
       <span
         role="group"
         aria-label={t('Quick command actions')}
@@ -140,29 +163,33 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
             e.preventDefault()
             e.stopPropagation()
             setOpen(false)
-            requestQuickCommandEditor({ folderId: folderId, hostId, mode: 'edit', command })
+            if ('source' in command) openRepoCommandsFile(folderId)
+            else requestQuickCommandEditor({ folderId: folderId, hostId, mode: 'edit', command })
           }}
           className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label={t('Edit {label}', { label: command.label })}
         >
           <Pencil className="size-3" />
         </button>
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-          }}
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            void removeQuickCommand(hostId, command.id)
-          }}
-          className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
-          aria-label={t('Remove {label}', { label: command.label })}
-        >
-          <Trash2 className="size-3" />
-        </button>
+        {/* A repository's command is removed by editing its file. */}
+        {!('source' in command) && (
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+            }}
+            onClick={(e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              void removeQuickCommand(hostId, command.id)
+            }}
+            className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
+            aria-label={t('Remove {label}', { label: command.label })}
+          >
+            <Trash2 className="size-3" />
+          </button>
+        )}
       </span>
     </CommandItem>
   )
@@ -220,7 +247,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
               />
             )}
             <CommandList className="max-h-72 py-1">
-              {shownProject.length + shownGlobal.length === 0 && (
+              {shownProject.length + shownGlobal.length + shownRepo.length === 0 && !repo.error && (
                 <CommandEmpty className="py-4 text-center text-[11px]">
                   {query.trim() ? t('No commands match') : t('No commands')}
                 </CommandEmpty>
@@ -228,6 +255,23 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
               {shownProject.map(renderItem)}
               {shownProject.length > 0 && shownGlobal.length > 0 && <CommandSeparator className="my-1" />}
               {shownGlobal.map(renderItem)}
+              {shownProject.length + shownGlobal.length > 0 && (shownRepo.length > 0 || repo.error) && <CommandSeparator className="my-1" />}
+              {repo.error && (
+                <CommandItem
+                  value="repo-commands-error"
+                  onSelect={() => {
+                    setOpen(false)
+                    openRepoCommandsFile(folderId)
+                  }}
+                  title={repo.error.message}
+                  data-repo-commands-error
+                  className="mx-1 my-0.5 cursor-pointer items-center gap-2 rounded-[7px] px-2 py-1.5 font-mono text-[11px] text-muted-foreground data-[selected=true]:bg-accent"
+                >
+                  <RepoMark broken />
+                  <span className="min-w-0 flex-1 truncate">{REPO_COMMANDS_PATH}</span>
+                </CommandItem>
+              )}
+              {shownRepo.map(renderItem)}
             </CommandList>
             <div className="border-t border-border/50 p-1">
               <button

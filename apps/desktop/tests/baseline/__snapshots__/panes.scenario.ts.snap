@@ -603,7 +603,9 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
       },
       {
         "method": "_harness/quickCommands/list",
-        "params": {},
+        "params": {
+          "folderId": "w1",
+        },
       },
       {
         "method": "_harness/sshConnections/list",
@@ -759,10 +761,6 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
       },
       {
         "method": "_harness/settings/get",
-        "params": {},
-      },
-      {
-        "method": "_harness/quickCommands/list",
         "params": {},
       },
       {
@@ -1621,7 +1619,9 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
       },
       {
         "method": "_harness/quickCommands/list",
-        "params": {},
+        "params": {
+          "folderId": "w2",
+        },
       },
       {
         "method": "_harness/terminals/agents",

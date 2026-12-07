@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronRight, FilePlus, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, SquareTerminal } from 'lucide-react'
+import { Bot, ChevronRight, FilePlus, MessageSquarePlus, PanelsTopLeft, Plus, RefreshCw, SquareTerminal } from 'lucide-react'
 import { allFolders, useStore } from '@/session-store'
 import { openUntitledEditor } from '@/app/editor-tabs'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { loadDetectedAgents } from '@/lib/detected-agents'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { cascadeKey, cascadeNodes, pushRecent, searchRows, type CascadeLevel, type PickRow, type PickScope } from '@/lib/new-tab-pick'
+import { resolvePins } from '@/lib/new-tab-pins'
 import { cn } from '@/lib/utils'
 import { createExternalStore } from '@/stores/external-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -14,6 +15,7 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { focusGroup } from './tab-group-commands'
 import type { PaneValue } from './PaneContext'
 import { Marked } from './MarkedText'
+import { PinButton } from './NewTabPinButton'
 import { leaf, useTerminalBranch, type Node } from './new-tab-terminal'
 import { useQueryRows, type Row } from './new-tab-query-rows'
 import {
@@ -71,8 +73,7 @@ export function usePinnedLeaves(folderId: string | null): { pin: string; item: N
   const pins = useNewTabPins()
   const branches = useBranches(folderId, false)
   return useMemo(() => {
-    const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
-    return pins.map((pin) => ({ pin, item: byPin.get(pin) ?? null }))
+    return resolvePins(pins, leavesOf(branches))
   }, [pins, branches])
 }
 
@@ -176,42 +177,6 @@ const NO_EXTRA: { before: Row[]; after: Row[] } = { before: [], after: [] }
 
 // ── Rows ─────────────────────────────────────────────────────────────────
 
-/** A pin button that does not run the row it sits in. */
-function PinButton({ id, pinned, label, shown }: { id: string; pinned: boolean; label: string; shown: boolean }) {
-  const name = pinned ? t('Unpin {label}', { label }) : t('Pin {label} to the tab bar', { label })
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      aria-label={name}
-      title={name}
-      data-new-tab-pin={id}
-      data-pinned={pinned ? 'true' : 'false'}
-      className={cn(
-        'group/pin ml-auto flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-background/60 hover:text-foreground',
-        pinned ? 'text-foreground' : 'text-muted-foreground',
-        // Shown on the highlighted row; a pinned row keeps its pin in view.
-        !pinned && !shown && 'opacity-0 group-hover/new-tab:opacity-100'
-      )}
-      onPointerDown={(e) => e.preventDefault()}
-      onClick={(e) => {
-        e.stopPropagation()
-        toggleNewTabPin(id)
-      }}
-    >
-      {/* Pinned shows a filled pin; hovering it shows what pressing does. */}
-      {pinned ? (
-        <>
-          <Pin className="size-3.5 group-hover/pin:hidden" fill="currentColor" />
-          <PinOff className="hidden size-3.5 group-hover/pin:block" />
-        </>
-      ) : (
-        <Pin className="size-3.5" />
-      )}
-    </button>
-  )
-}
-
 /** A row of a menu: a branch (its submenu opens to the side), a leaf, or (with a query) a match with its path. */
 function MenuRow({
   node,
@@ -260,7 +225,7 @@ function MenuRow({
       data-new-tab-branch={branch ? node.id : undefined}
       data-highlighted={highlighted || undefined}
       // Why an entry is off is its tooltip, never a line on the row.
-      title={disabled && item?.detail ? item.detail : undefined}
+      title={disabled && item?.detail ? item.detail : item?.hint}
       className={cn(
         'group/new-tab flex h-7 cursor-default items-center gap-2 rounded-[7px] px-2 text-xs outline-none select-none [&_svg]:shrink-0',
         (highlighted || open) && 'bg-black/8 text-accent-foreground dark:bg-white/14',
@@ -274,6 +239,7 @@ function MenuRow({
         {path && path.length > 0 ? <span className="text-muted-foreground">{path.join(' › ')} › </span> : null}
         {marks ? <Marked text={item?.label ?? node.label} marks={marks} /> : node.label}
       </span>
+      {item?.mark}
       {item?.shortcut && !highlighted ? <span className="shrink-0 text-[11px] text-muted-foreground group-hover/new-tab:hidden">{item.shortcut}</span> : null}
       {item && item.pin !== null && !item.disabled ? <PinButton id={item.pin} pinned={pinned} label={item.short ?? item.label} shown={highlighted} /> : null}
       {branch ? <ChevronRight className="ml-auto size-3 text-muted-foreground" /> : null}

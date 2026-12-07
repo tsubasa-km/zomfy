@@ -4,31 +4,31 @@ import { basename, dirname, join, resolve } from 'node:path'
 import type { Project, ProjectHookInfo, ProjectHooks, Folder } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
+import { REPO_SCRIPTS_FILE, readRepoScripts } from './repo-zomfy-folder.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
-// Orca's orca.yaml `scripts.setup` / `scripts.archive` (src/main/hooks.ts, worktree-runner-script.ts).
-// zomfy.yaml is read first so a repo can carry harness-specific hooks next to Orca's.
+// The repository's `.zomfy/scripts.yaml` (docs/specs/repo-zomfy-folder.md), else Orca's root orca.yaml
+// `scripts.setup` / `scripts.archive` (src/main/hooks.ts, worktree-runner-script.ts), for Orca compatibility.
 
-const HOOK_FILES = ['zomfy.yaml', 'orca.yaml']
+const ORCA_FILE = 'orca.yaml'
 const ARCHIVE_TIMEOUT_MS = 120_000
 const SETUP_TIMEOUT_MS = 10 * 60_000
 
 export type HookKind = keyof ProjectHooks
 
-export async function readHookFile(root: string): Promise<{ file: string | null; hooks: ProjectHooks }> {
-  for (const name of HOOK_FILES) {
-    const path = join(root, name)
-    if (!existsSync(path)) continue
-    try {
-      const doc: unknown = Bun.YAML.parse(await readFile(path, 'utf8'))
-      const scripts = isRecord(doc) && isRecord(doc.scripts) ? doc.scripts : {}
-      return { file: name, hooks: { setup: text(scripts.setup), archive: text(scripts.archive) } }
-    } catch (error) {
-      log(`could not parse ${path}: ${String(error)}`)
-      return { file: name, hooks: {} }
-    }
+export async function readHookFile(root: string, home?: string): Promise<{ file: string | null; hooks: ProjectHooks }> {
+  const own = await readRepoScripts(root, home)
+  if (own) return { file: REPO_SCRIPTS_FILE, hooks: own }
+  const path = join(root, ORCA_FILE)
+  if (!existsSync(path)) return { file: null, hooks: {} }
+  try {
+    const doc: unknown = Bun.YAML.parse(await readFile(path, 'utf8'))
+    const scripts = isRecord(doc) && isRecord(doc.scripts) ? doc.scripts : {}
+    return { file: ORCA_FILE, hooks: { setup: text(scripts.setup), archive: text(scripts.archive) } }
+  } catch (error) {
+    log(`could not parse ${path}: ${String(error)}`)
+    return { file: ORCA_FILE, hooks: {} }
   }
-  return { file: null, hooks: {} }
 }
 
 export async function projectHookInfo(project: Project): Promise<ProjectHookInfo> {
