@@ -259,7 +259,7 @@ function RunPanel({ run, focusNode, onBack }: { run: HostedWorkflowRun; focusNod
           <div className="text-xs font-medium text-agent-question-text">
             {run.waiting.reason === 'limit' ? t('A loop needs your direction') : run.waiting.reason === 'ask' ? t('A step has a question') : t('Your turn')}
           </div>
-          <p className="text-xs whitespace-pre-wrap">{run.waiting.question}</p>
+          <p className="scrollbar-sleek max-h-48 overflow-y-auto text-xs whitespace-pre-wrap">{run.waiting.question}</p>
           <Textarea
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
