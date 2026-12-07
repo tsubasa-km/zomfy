@@ -3,7 +3,7 @@ type: Spec
 title: Splitting panes, in half or equally
 description: "Dropping on a pane's middle replaces, on the ring around it splits that pane in half, on its outer edge adds a pane to the row and makes the whole row equal, the highlight showing the result; splits made without dragging keep an equal row equal; closing keeps it equal; a divider's double-click makes it equal."
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, panes, drag-and-drop, layout]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T15:00:00Z" }
 ---

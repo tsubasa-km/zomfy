@@ -3,7 +3,7 @@ type: Spec
 title: Finished helper threads are archived
 description: A thread another thread or a workflow started is archived by the daemon once its work is over, so the sidebar holds the person's own threads and the helpers still at work; it comes back when it is prompted.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [threads, helpers, workflows, sidebar, daemon]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 ---
