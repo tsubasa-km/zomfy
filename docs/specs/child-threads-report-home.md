@@ -61,8 +61,8 @@ launcher:
   person or failed is reported without waiting for its siblings.
 - **Idle launcher:** the daemon starts a turn in it with a harness note (`Helper finished: <title>`,
   or `Helpers reported: N chats stopped`) listing each child, its session id, its status, its last
-  reply (3000 characters at most, withheld for a local-only chat) and its `wrap_up` summary if it
-  gave one. A child that needs the person lists what it waits on and tells the lead to answer with
+  reply (3000 characters at most, withheld for a local-only chat) and its
+  [next steps](next-steps-card.md) if it gave any. A child that needs the person lists what it waits on and tells the lead to answer with
   `answer_approval` when it can decide, else to tell the person, who sees the card in the lead.
 - **Busy launcher:** the note is kept and the daemon starts that turn when the launcher's current
   turn ends. A `wait_for_session` in that turn that already returned the child's stop takes the

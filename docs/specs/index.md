@@ -37,7 +37,7 @@
 * [Retire the acp-harness home and executable name](retire-legacy-home.md) - rewrites stored paths to ~/.zomfy, removes the old home's link, and installs the app as zomfy.exe
 * [Wake a Claude chat when its background work finishes](background-task-wake.md) - a turn that ends with background tasks running keeps its Claude process, and the chat resumes on its own when a task finishes
 * [Tool calls a stopped turn leaves open read as stopped](stopped-tool-calls.md) - Stop, a failed turn or a daemon restart closes every pending or running tool call as stopped, live and on replay
-* [The Next steps card](next-steps-card.md) - the card a turn ends with holds only what comes next: the person's next actions first (or one line saying nothing needs them), the question, the agent's steps quieter below
+* [The Next steps card](next-steps-card.md) - the card a turn ends with, from the `next-steps` block that ends the reply, holds only what comes next: the person's next actions first, the question, the agent's steps quieter below
 * [Direct Codex connection](codex-app-server.md) - Choose how a host runs Codex chats, through ACP or directly through Codex App Server.
 * [Fork a Codex thread](codex-thread-fork.md) - Branch a Codex conversation at its latest exchange or a selected earlier exchange over ACP or Direct.
 * [Zomfy's own skills, and worktrees that do not fill the disk](worktree-skills-and-storage.md) - bundled skills turned on per project and agent, worktree sizes, merged judged against the main checkout's branch, cleanup by dialog or policy, freed build output, long-path deletes

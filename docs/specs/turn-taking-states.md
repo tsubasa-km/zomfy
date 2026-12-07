@@ -122,7 +122,7 @@ means a finished task (the task list, the workspace board, the dashboard's TUI a
 - Notifications, the Inbox and the tray (another change covers helper threads there).
 - A control to stop one background task or cancel one wake-up.
 - The manager tools' `wait_for_session` reading these states.
-- Recording `wrap_up`'s question in the daemon (the glow spec reads it from the transcript).
+- Recording the Next steps question in the daemon (the glow spec reads it from the transcript).
 
 # Acceptance
 
