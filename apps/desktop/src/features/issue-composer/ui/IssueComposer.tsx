@@ -31,7 +31,18 @@ import { DraftCard } from './DraftCard'
  * drafts on the right, Create beside the account menu. `onClose` says whether every draft was made,
  * so the bundle can go; otherwise it stays on disk.
  */
-export function IssueComposer({ bundle, onClose, github = daemonGithub }: { bundle: IssueBundle; onClose: (allMade: boolean) => void; github?: IssueGithub }) {
+export function IssueComposer({
+  bundle,
+  onClose,
+  onCommentChange,
+  github = daemonGithub
+}: {
+  bundle: IssueBundle
+  onClose: (allMade: boolean) => void
+  /** A comment edited on its card, for the mark it came from. */
+  onCommentChange?: (comment: number, text: string) => void
+  github?: IssueGithub
+}) {
   const [state, setState] = useState<ComposerState>(() => initialState(bundle))
   const stateRef = useRef(state)
   const update = useCallback((change: (s: ComposerState) => ComposerState) => {
@@ -117,7 +128,10 @@ export function IssueComposer({ bundle, onClose, github = daemonGithub }: { bund
                 mark={mark}
                 edit={state.edits[mark.number] ?? { text: mark.comment, wholeView: false }}
                 drafts={draftsWith(state, mark.number)}
-                onEdit={(change) => update((s) => editComment(s, mark.number, change))}
+                onEdit={(change) => {
+                  update((s) => editComment(s, mark.number, change))
+                  if (change.text !== undefined) onCommentChange?.(mark.number, change.text)
+                }}
               />
             ))}
           </aside>
