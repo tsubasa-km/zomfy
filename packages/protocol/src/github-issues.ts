@@ -74,10 +74,19 @@ export interface GithubIssueCreateResult {
   issue?: { number: number; url: string }
 }
 
+/** The computer whose daemon creates the issues, as a person reads it, for the Environment section. */
+export interface GithubIssueSystem {
+  /** e.g. `Windows 11 (10.0.26200)`, `macOS 15.1`, `Ubuntu 24.04 LTS`. */
+  os: string
+  /** `local`, or `wsl:<distro>` when the daemon runs in WSL. */
+  host: string
+}
+
 export const GITHUB_ISSUE_METHODS = {
   githubIssueAccounts: '_harness/githubIssues/accounts',
   githubIssueTemplate: '_harness/githubIssues/template',
-  githubIssueCreate: '_harness/githubIssues/create'
+  githubIssueCreate: '_harness/githubIssues/create',
+  githubIssueSystem: '_harness/githubIssues/system'
 } as const
 
 export interface GithubIssueRequests {
@@ -87,4 +96,5 @@ export interface GithubIssueRequests {
   [GITHUB_ISSUE_METHODS.githubIssueTemplate]: { params: { account: string }; result: GithubIssueTemplate | null }
   /** Never throws for a GitHub failure: the result names the step that failed. */
   [GITHUB_ISSUE_METHODS.githubIssueCreate]: { params: GithubIssueCreateParams; result: GithubIssueCreateResult }
+  [GITHUB_ISSUE_METHODS.githubIssueSystem]: { params: Record<string, never>; result: GithubIssueSystem }
 }
