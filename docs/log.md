@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-07
+* **Update**: [Feedback becomes GitHub issues](specs/feedback-to-issues.md), done: checked on screen in dev and production previews (the Settings switch and title bar button, marks, the composer with a comment in two drafts, the account menu, Environment, a draft without a title); creating real issues and pushing images were tried only against a fake `gh`, by the person's choice.
 * **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md): the overlay is the app's `features/feedback/`, loaded on demand, and the window's daemon saves bundles and sends their summary (the dev server's Vite plugin is gone); part 1 of [feedback becomes GitHub issues](specs/feedback-to-issues.md).
 * **Creation**: [The feedback tool's UI loads on demand from one place in its feature](decisions/feedback-tool-on-demand.md), accepted: the one dynamic import of the feedback tool, in its feature; main.tsx's dev import goes away.
 * **Creation**: [Feedback becomes GitHub issues](specs/feedback-to-issues.md), draft, and the issue template `.github/ISSUE_TEMPLATE/zomfy-feedback.md`.
