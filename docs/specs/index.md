@@ -46,6 +46,7 @@
 * [Skills and connectors in the composer](composer-skills-and-connectors.md) - the `/` menu splits commands from skills, the `+` menu lists skills and connected MCP servers, and an `@mcp:` chip asks the agent to use a server
 * [Signing in to Claude from a chat](claude-sign-in.md) - a signed-out or expired Claude sign-in ends the turn with "Sign in to Claude" (a terminal running `claude auth login`) and "Try again"; the usage limits show it too
 * [A waiting question card can be resized and folded](question-card-size.md) - the question, plan and split cards take at most half the chat, drag by their top edge and fold to one line that still says the agent waits
+* [A project's mark is its own icon](project-icons.md) - the favicon, app icon or logo found in the project's folder, changed in Project Settings, the initials otherwise
 * [The place the person acts next glows](composer-waiting-glow.md) - a waiting question or approval card, the Next steps question, or the composer on Your turn glows in Rainbow (default), Accent pulse or Static outline, picked in Settings, or Off
 * [The thinking effort shows in the composer](composer-effort.md) - the model button reads "Opus · High", the default included, and the picker always selects a level
 * [A GitHub or GitLab account per project](project-hosting-accounts.md) - each project picks the account Zomfy, its agents and git use for its remote, through the CLI's env and a repo-local credential helper, never by switching

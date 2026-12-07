@@ -9,7 +9,8 @@ const HIT_TTL_MS = 30 * 24 * 3_600_000;
 const MISS_TTL_MS = 24 * 3_600_000;
 const TIMEOUT_MS = 5_000;
 const PAGE_CAP = 512 * 1024;
-const ICON_CAP = 256 * 1024;
+/** An icon past this is not shown. */
+export const ICON_CAP = 256 * 1024;
 const MAX_REDIRECTS = 3;
 const USER_AGENT = "Mozilla/5.0 (compatible; Zomfy)";
 
@@ -69,6 +70,10 @@ export function pickIconHref(html: string, base: string): string | null {
     if (!best || rank > best.rank) best = { href: url, rank };
   }
   return best?.href ?? null;
+}
+
+export function imageDataUrl(type: string, bytes: Uint8Array): string {
+  return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
 }
 
 type Fetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -134,7 +139,7 @@ async function fetchImage(fetchImpl: Fetch, url: string): Promise<string | null>
   }
   const bytes = await readCapped(response, ICON_CAP);
   if (!bytes || bytes.byteLength === 0) return null;
-  return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+  return imageDataUrl(type, bytes);
 }
 
 /**

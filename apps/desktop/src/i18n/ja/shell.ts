@@ -251,6 +251,13 @@ export const SHELL: Record<string, string> = {
   'Force Delete': '強制削除',
   'Folder details': 'フォルダーの詳細',
   'Display name': '表示名',
+  'Icon': 'アイコン',
+  'Initials': '頭文字',
+  'Image file': '画像ファイル',
+  'Images': '画像',
+  'Project icon': 'プロジェクトのアイコン',
+  'Choose an image file': '画像ファイルを選ぶ',
+  'Pick a file on the same host as the project.': 'プロジェクトと同じホストのファイルを選んでください。',
   Notes: 'ノート',
   'What is this folder for?': 'このフォルダーの用途は？',
 
