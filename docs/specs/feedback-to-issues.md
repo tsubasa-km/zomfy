@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Feedback becomes GitHub issues — the comment tool in the app, and an issue composer
-description: The feedback overlay ships in the app as a developer tool the person turns on in Settings; after marking the screen, its issue composer turns the comments into one or more GitHub issues of Zomfy's repository, any comment in any issue, from the repository's issue template with each comment's screenshot and the environment filled in, created with the GitHub CLI and the images pushed to a branch of their own.
+description: The feedback overlay ships in the app as a developer tool the person turns on in Settings; after marking the screen, its issue composer turns the comments into one or more GitHub issues of Zomfy's repository, any comment in any issue, from the repository's issue template with each comment's screenshot and the environment filled in, created with the GitHub CLI as the account the person picks, and the images pushed to a branch of their own.
 status: draft
 x-zomfy-implementation: planned
 tags: [desktop, daemon, feedback, github, settings]
@@ -85,9 +85,16 @@ have; that view is the check.
 
 ## The GitHub CLI
 
-- Runs on the computer the window is on, through its daemon, as the account `gh` has active.
-- Not installed, or not signed in: the Create button shows the state in the error colour and opens a
-  terminal tab with `gh auth login`.
+- Runs on the computer the window is on, through its daemon.
+- **The account is picked** beside Create: a menu of the GitHub accounts `gh` is signed in to on
+  this computer (`gh auth status`), each with its avatar and login; `Add account` opens a terminal
+  tab with `gh auth login`. The first time, `gh`'s active account is picked; after that, the last
+  one used (kept in Settings).
+- Zomfy uses the picked account for its own commands only (`GH_TOKEN` from `gh auth token --user
+  <login>`); it never switches `gh`'s active account, so terminals and agents keep theirs.
+- Where the images go (the repository's branch or the account's fork) follows the picked account.
+- Not installed, or no account signed in: the Create button shows the state in the error colour and
+  opens a terminal tab with `gh auth login`.
 - The target is Zomfy's own repository, `tsubasa-km/zomfy`, built into the app.
 
 # How
@@ -113,4 +120,6 @@ have; that view is the check.
 - A failed draft stays with its error and is created on a second Create; the others are not made
   twice.
 - No signed-in `gh`: Create shows the error state and opens `gh auth login` in a terminal tab.
+- With two accounts signed in, the issues are made by the picked one, whichever `gh` has active,
+  and `gh`'s active account is the same afterwards; the next composer starts with the last pick.
 - In the dev server, Send to the chat still works, now through the daemon.
