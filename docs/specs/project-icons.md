@@ -23,8 +23,8 @@ folders below it (`apps/web`), in well-known places: the folder itself, `public`
 `src-tauri/icons`, `assets`, `.idea` and a few like them. It never reads whole trees; it leaves out
 `node_modules`, build output, hidden folders, links, and whatever git ignores.
 
-The best is, in this order: a **favicon**, an app **icon**, a touch icon, a **logo**, an IDE's project icon;
-nearer the project's folder first; readable at 16–20 px (SVG, or 32 px and up) first. Only a **square** image
+Between images equally deep, the best is, in this order: a **favicon**, an app **icon**, a touch icon, a **logo**, an IDE's project icon;
+one two folders deeper gives way to the project's own app icon. Readable at 16–20 px (SVG, or 32 px and up) first. Only a **square** image
 is taken by itself: a wide logo is unreadable that small. Pinned-tab masks, banners and the like are left out.
 
 PNG, SVG, ICO, WebP and JPEG up to 256 KB count, told by their bytes, not their names. They are sent as
