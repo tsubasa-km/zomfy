@@ -1,16 +1,12 @@
 import type * as acp from "@agentclientprotocol/sdk";
 import {
-  CHAT_META,
-  MANAGER_MCP_SERVER_NAME,
-  agentStepsOf,
-  normalizeWrapUp,
-  personActionsOf,
+  nextStepsLine,
   type PromptOrigin,
   type SessionInfo,
   type SessionStatus,
-  type WrapUpCard,
 } from "@zomfy/protocol";
 import type { SessionRecord } from "./session-registry.ts";
+import { turnReply } from "./turn-transcript.ts";
 
 // A chat an agent prompted (send_prompt, create_session, create_worktree) reports to the chat that
 // prompted it, its launcher, when that turn stops: the daemon starts a turn in the launcher with a
@@ -51,8 +47,16 @@ interface Stop {
   outcome: Outcome;
   waitingOn: string[];
 }
+/** News a thread must act on, which starts a turn there (HandlerContext.tellThread). */
+export interface ThreadNote {
+  title: string;
+  text: string;
+  /** No turn could be started for it: the thread is gone, or reads it only when it next takes a turn. */
+  missed(): void;
+}
 interface Queue {
   stops: Map<string, Stop>;
+  notes: ThreadNote[];
   timer: ReturnType<typeof setTimeout> | null;
   firstAt: number;
   /** Set while the launcher's turn runs: the report goes once that turn ends. */
@@ -64,30 +68,14 @@ export interface WaitReport {
   title?: string;
   status: SessionStatus | "gone" | "working";
   lastReply?: string;
+  /** What its last turn asks of the person and will do next, in one line. */
+  nextSteps?: string;
   waitingOn?: string[];
 }
 
 export const REPORT_HEADING = "[Chats you started have stopped]";
 const WITHHELD = "(withheld: it holds local-only data)";
-const WRAP_UP_TOOL = `mcp__${MANAGER_MCP_SERVER_NAME}__wrap_up`;
 const MAX_REPLY = 3000;
-
-/** A wrap_up as one line for the launching chat: what it asks of the person, then what it will do. */
-export function wrapUpLine(card: WrapUpCard): string {
-  const person = personActionsOf(card).map((step) => {
-    const line = step.owner === "person" ? step.text : `${step.owner}: ${step.text}`;
-    return step.command ? `${line} (run in ${step.command.shell}: ${step.command.code})` : line;
-  });
-  const agent = agentStepsOf(card).map((step) => step.text);
-  const parts = [
-    person.length > 0 ? `for the person: ${person.join("; ")}` : card.question ? "" : "nothing for the person",
-    card.question ? `asks: ${card.question.text} (${card.question.options.join(" / ")})` : "",
-    agent.length > 0 ? `it will next: ${agent.join("; ")}` : "",
-    // Older calls carried a summary.
-    card.summary ? `summary: ${card.summary}` : "",
-  ];
-  return parts.filter(Boolean).join(". ");
-}
 const TURN_LIMIT = 10;
 const TURN_LIMIT_WINDOW_MS = 10 * 60_000;
 
@@ -130,6 +118,23 @@ export class ChildReports {
     this.launchers.set(target, { caller, at });
   }
 
+  /** Starts a turn in the chat with `note` once it is idle, with any reports it is due. */
+  tell(sessionId: string, note: ThreadNote): void {
+    if (!this.deps.sessions.get(sessionId)) return note.missed();
+    const queue = this.queueOf(sessionId);
+    queue.notes.push(note);
+    if (!queue.afterTurn) this.arm(sessionId, queue, 0);
+  }
+
+  private queueOf(caller: string): Queue {
+    let queue = this.queues.get(caller);
+    if (!queue) {
+      queue = { stops: new Map(), notes: [], timer: null, firstAt: this.now(), afterTurn: false };
+      this.queues.set(caller, queue);
+    }
+    return queue;
+  }
+
   /** A turn started in the chat. */
   turnStarted(sessionId: string): void {
     this.turnStarts.set(sessionId, this.now());
@@ -150,12 +155,17 @@ export class ChildReports {
     return launch.at >= (this.turnStarts.get(sessionId) ?? -Infinity) && this.now() - launch.at < this.inFlightMs;
   }
 
+  /** Its launcher has still to hear how the chat's work went. */
+  pending(sessionId: string): boolean {
+    return this.launchers.has(sessionId) || [...this.queues.values()].some((queue) => queue.stops.has(sessionId));
+  }
+
   /** wait_for_session told the caller these chats stopped: they leave its report. */
   delivered(caller: string, childIds: string[]): void {
     const queue = this.queues.get(caller);
     if (!queue) return;
     for (const id of childIds) queue.stops.delete(id);
-    if (queue.stops.size === 0) this.drop(caller);
+    if (queue.stops.size === 0 && queue.notes.length === 0) this.drop(caller);
   }
 
   /** How a chat reads to wait_for_session: null while it works. */
@@ -177,13 +187,14 @@ export class ChildReports {
         const status = this.settled(id);
         const session = this.deps.sessions.get(id);
         if (!session) return { sessionId: id, status: "gone" };
-        const { lastReply } = await this.said(session);
+        const { lastReply, nextSteps } = await this.said(session);
         const waitingOn = this.deps.waitingOn(id);
         return {
           sessionId: id,
           title: session.title,
           status: status ?? "working",
           ...(lastReply ? { lastReply } : {}),
+          ...(nextSteps ? { nextSteps } : {}),
           ...(waitingOn.length > 0 ? { waitingOn } : {}),
         };
       }),
@@ -205,6 +216,7 @@ export class ChildReports {
       if (ids.has(id)) continue;
       this.statuses.delete(id);
       this.turnStarts.delete(id);
+      for (const note of this.queues.get(id)?.notes ?? []) note.missed();
       this.drop(id);
       this.reportTurns.delete(id);
       const launch = this.launchers.get(id);
@@ -222,11 +234,7 @@ export class ChildReports {
     // A turn the person or the chat itself starts next is not the launcher's to hear about.
     if (outcome !== "needs-you") this.launchers.delete(childId);
     if (!this.deps.sessions.get(launch.caller)) return;
-    let queue = this.queues.get(launch.caller);
-    if (!queue) {
-      queue = { stops: new Map(), timer: null, firstAt: this.now(), afterTurn: false };
-      this.queues.set(launch.caller, queue);
-    }
+    const queue = this.queueOf(launch.caller);
     queue.stops.set(childId, { childId, outcome, waitingOn: outcome === "needs-you" ? this.deps.waitingOn(childId) : [] });
     if (!queue.afterTurn) this.arm(launch.caller, queue, Math.max(0, Math.min(this.batchMs, queue.firstAt + this.maxBatchMs - this.now())));
   }
@@ -254,12 +262,12 @@ export class ChildReports {
 
   private async flush(caller: string): Promise<void> {
     const queue = this.queues.get(caller);
-    if (!queue || queue.stops.size === 0) return this.drop(caller);
+    if (!queue || (queue.stops.size === 0 && queue.notes.length === 0)) return this.drop(caller);
     const lead = this.deps.sessions.get(caller);
     if (!lead) return this.drop(caller);
     const working = this.stillWorking(caller, queue.stops);
     // Finished work waits for its siblings: one turn when the last is done. A child that needs the person or failed goes now.
-    if (working.length > 0 && [...queue.stops.values()].every((s) => s.outcome === "finished")) {
+    if (working.length > 0 && queue.notes.length === 0 && [...queue.stops.values()].every((s) => s.outcome === "finished")) {
       // Looked at again later too, in case a sibling's prompt never started a turn.
       this.arm(caller, queue, this.inFlightMs);
       return;
@@ -269,13 +277,18 @@ export class ChildReports {
       return;
     }
     const stops = [...queue.stops.values()];
+    const notes = queue.notes;
     this.drop(caller);
-    const text = await this.reportText(stops, working.length);
-    const origin = this.originOf(stops);
+    const text = [...notes.map((n) => n.text), ...(stops.length > 0 ? [await this.reportText(stops, working.length)] : [])].join("\n\n");
+    const origin: PromptOrigin = notes[0] ? { kind: "harness-note", title: notes[0].title } : this.originOf(stops);
+    const keep = () => {
+      this.keepForNextTurn(caller, text);
+      for (const note of notes) note.missed();
+    };
     const recent = (this.reportTurns.get(caller) ?? []).filter((at) => this.now() - at < TURN_LIMIT_WINDOW_MS);
     if (lead.archived || this.deps.blocked(caller) || lead.status === "error" || recent.length >= TURN_LIMIT) {
       if (recent.length >= TURN_LIMIT) this.deps.log(`${caller} had ${recent.length} report turns in ten minutes; the next report waits for its next turn`);
-      return this.keepForNextTurn(caller, text);
+      return keep();
     }
     this.reportTurns.set(caller, [...recent, this.now()]);
     const stop = await this.deps.startTurn(caller, text, origin).catch((error) => {
@@ -285,13 +298,14 @@ export class ChildReports {
     if (stop !== "not-sent") return;
     // Another turn took the chat first: the report goes after it, or with the next one.
     if (this.deps.busy(caller) && this.deps.sessions.get(caller)) {
-      const again = this.queues.get(caller) ?? { stops: new Map(), timer: null, firstAt: this.now(), afterTurn: true };
+      const again = this.queueOf(caller);
+      again.notes.unshift(...notes);
       for (const s of stops) if (!again.stops.has(s.childId)) again.stops.set(s.childId, s);
       again.afterTurn = true;
-      this.queues.set(caller, again);
       return;
     }
-    if (this.deps.sessions.get(caller)) this.keepForNextTurn(caller, text);
+    if (this.deps.sessions.get(caller)) keep();
+    else for (const note of notes) note.missed();
   }
 
   private keepForNextTurn(caller: string, text: string): void {
@@ -322,30 +336,25 @@ export class ChildReports {
             ? "stopped with an error."
             : `needs the person${stop.waitingOn.length > 0 ? `: waiting on ${stop.waitingOn.join(", ")}` : ""}. If you can decide, answer with answer_approval (list_approvals gives the ids); otherwise tell the person, who sees the question in this thread.`;
       lines.push(`- "${session.title}" (sessionId ${session.id}) ${what}`);
-      const { lastReply, wrapUp } = await this.said(session);
-      if (wrapUp) lines.push(`  Its wrap-up: ${wrapUp}`);
+      const { lastReply, nextSteps } = await this.said(session);
+      if (nextSteps) lines.push(`  Its next steps: ${nextSteps}`);
       if (lastReply) lines.push("  Its last reply:", ...lastReply.split("\n").map((line) => `  > ${line}`));
     }
     if (working > 0) lines.push(`${working} other chat${working === 1 ? "" : "s"} you started ${working === 1 ? "is" : "are"} still working; you will be told when ${working === 1 ? "it stops" : "they stop"}.`);
     return lines.join("\n");
   }
 
-  /** What the chat said in its last turn, and what its wrap_up asks of the person. */
-  private async said(session: SessionRecord): Promise<{ lastReply: string; wrapUp: string }> {
-    if (session.localOnly) return { lastReply: WITHHELD, wrapUp: "" };
+  /** What the chat said in its last turn, and the next steps it ended with. */
+  private async said(session: SessionRecord): Promise<{ lastReply: string; nextSteps: string }> {
+    if (session.localOnly) return { lastReply: WITHHELD, nextSteps: "" };
     const transcript = await this.deps.sessions.transcript(session.id);
     const start = transcript.findLastIndex((u) => u.sessionUpdate === "user_message_chunk") + 1;
-    let reply = "";
-    let wrapUp = "";
-    for (const update of transcript.slice(start)) {
-      if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") reply += update.content.text;
-      if (update.sessionUpdate === "tool_call" && update._meta?.[CHAT_META.toolName] === WRAP_UP_TOOL) {
-        const card = normalizeWrapUp(update.rawInput);
-        if (card) wrapUp = wrapUpLine(card).replace(/\s+/g, " ").trim().slice(0, 1000);
-      }
-    }
-    reply = reply.trim();
-    // The end of the turn holds its answer.
-    return { lastReply: reply.length > MAX_REPLY ? `…${reply.slice(-MAX_REPLY)}` : reply, wrapUp };
+    const said = turnReply(transcript.slice(start));
+    const reply = said.text.trim();
+    return {
+      // The end of the turn holds its answer.
+      lastReply: reply.length > MAX_REPLY ? `…${reply.slice(-MAX_REPLY)}` : reply,
+      nextSteps: said.nextSteps ? nextStepsLine(said.nextSteps).slice(0, 1000) : "",
+    };
   }
 }

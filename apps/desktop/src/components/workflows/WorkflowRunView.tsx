@@ -22,6 +22,7 @@ import { canvasLayout } from './workflow-canvas-layout'
 import { WORKFLOW_EDGE_TYPES } from './workflow-route-edge'
 import { LoopViewPanel, loopDecor, useLoopView } from './workflow-loop-view'
 import { outcomeLabel } from './workflow-model'
+import { RunRetryMark } from './RunRetryMark'
 import { RUN_STATUS_CLASSES as STATUS_CLASSES, RUN_STATUS_LABELS as STATUS_LABELS } from './workflow-run-status'
 import { t } from '@/i18n/i18n'
 
@@ -215,7 +216,7 @@ function RunPanel({ run, focusNode, onBack }: { run: HostedWorkflowRun; focusNod
             {t('Editor')}
           </Button>
           <span className={cn('ml-auto rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium', STATUS_CLASSES[run.status])} data-run-status={run.status}>
-            {STATUS_LABELS[run.status]}
+            {run.retry?.at ? <RunRetryMark at={run.retry.at} /> : STATUS_LABELS[run.status]}
           </span>
           {live && (
             <Button variant="outline" size="sm" className="h-7" disabled={busy} onClick={() => void act(HARNESS_METHODS.workflowRunStop)}>
@@ -259,7 +260,7 @@ function RunPanel({ run, focusNode, onBack }: { run: HostedWorkflowRun; focusNod
           <div className="text-xs font-medium text-agent-question-text">
             {run.waiting.reason === 'limit' ? t('A loop needs your direction') : run.waiting.reason === 'ask' ? t('A step has a question') : t('Your turn')}
           </div>
-          <p className="text-xs whitespace-pre-wrap">{run.waiting.question}</p>
+          <p className="scrollbar-sleek max-h-48 overflow-y-auto text-xs whitespace-pre-wrap">{run.waiting.question}</p>
           <Textarea
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}

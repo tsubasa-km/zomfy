@@ -45,7 +45,7 @@ tab of another project or host turns the sidebar to that folder.[^as-is] With
 - **Width.** Dragging a sidebar's edge sets that pane's width; a double-click resets it. A sidebar is
   never wider than half its pane.
 - **Dropping a tab on a pane** is unchanged: a split divides the whole pane, its sidebar included; the
-  sidebar counts as the pane's right edge; a target inside the sidebar that takes the drop itself
+  sidebar counts as the pane's right side ([splitting panes](splitting-panes.md)); a target inside the sidebar that takes the drop itself
   (the side chat's composer, the file tree) wins.
 
 # Changes from today

@@ -16,6 +16,7 @@ import { sanitizeFolderName } from "../worktree-naming.ts";
 import { folderAfterMove } from "../folder-paths.ts";
 import { existsSync } from "node:fs";
 import { projectThreadCatalog } from "../project-thread-catalog.ts";
+import { ProjectIcons } from "../project-icons.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
 export function registerFolderHandlers(ctx: HandlerContext): void {
@@ -46,11 +47,20 @@ export function registerFolderHandlers(ctx: HandlerContext): void {
   if (process.env.NODE_ENV !== "test") cleanup.start();
 
   handle(HARNESS_METHODS.stateGet, () => folders.snapshot());
-  handle(HARNESS_METHODS.projectThreadCatalog, async ({ projectId, agent, model }) => {
-    if (agent !== "claude" && agent !== "codex") throw new Error("This agent has no project thread defaults.");
+  const projectOf = async (projectId: string) => {
     const project = (await folders.snapshot()).projects.find((entry) => entry.id === projectId);
     if (!project) throw new Error(`Unknown project ${projectId}`);
-    return projectThreadCatalog(project, agent, typeof model === "string" ? model : null);
+    return project;
+  };
+  const icons = new ProjectIcons();
+  handle(HARNESS_METHODS.projectIconGet, async (p) => {
+    const project = await projectOf(p.projectId);
+    return { icon: await (p.choice === undefined ? icons.current(project) : icons.chosen(project, p.choice)) };
+  });
+  handle(HARNESS_METHODS.projectIconCandidates, async (p) => ({ icons: await icons.candidates(await projectOf(p.projectId)) }));
+  handle(HARNESS_METHODS.projectThreadCatalog, async ({ projectId, agent, model }) => {
+    if (agent !== "claude" && agent !== "codex") throw new Error("This agent has no project thread defaults.");
+    return projectThreadCatalog(await projectOf(projectId), agent, typeof model === "string" ? model : null);
   });
   handle(HARNESS_METHODS.projectAdd, async (p) => {
     const project = await folders.addProject(expandHome(p.path), { requireGit: p.requireGit === true, displayName: p.displayName, repos: p.repos });

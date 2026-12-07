@@ -12,13 +12,12 @@ import { DEFAULT_SESSION_OPTIONS } from "../session-registry.ts";
 import { HARNESS_HOME } from "../harness-home.ts";
 import { log } from "../log.ts";
 import { relayChannels } from "../relay-channels.ts";
+import { turnReply } from "../turn-transcript.ts";
 
-/** The turn's last assistant message: what it said after its last tool call, else all it said. */
+/** The turn's last assistant message: what it said after its last tool call, else all it said. Its next steps are not posted. */
 export function lastAgentMessage(updates: acp.SessionUpdate[]): string {
-  const text = (list: acp.SessionUpdate[]) =>
-    list.flatMap((u) => (u.sessionUpdate === "agent_message_chunk" && u.content.type === "text" ? [u.content.text] : [])).join("");
   const lastTool = updates.findLastIndex((u) => u.sessionUpdate === "tool_call" || u.sessionUpdate === "tool_call_update");
-  return text(updates.slice(lastTool + 1)).trim() || text(updates).trim();
+  return turnReply(updates.slice(lastTool + 1)).text.trim() || turnReply(updates).text.trim();
 }
 
 /** How a turn ended short, from the notice it left, as a typed failure. */

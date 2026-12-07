@@ -82,6 +82,9 @@ describe("the thread's last reply", () => {
     ] as acp.SessionUpdate[];
     expect(lastReply(updates)).toBe("second answer");
     expect(lastReply(updates.slice(0, 3))).toBeNull();
+    const read = { sessionUpdate: "tool_call", toolCallId: "t", title: "Read" } as acp.SessionUpdate;
+    const steps = { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "```next-steps\nyou: Merge it\n```" } } as acp.SessionUpdate;
+    expect(lastReply([...updates, read, steps])).toBe("second answer");
   });
 
   test("is cut to the excerpt's length", () => {

@@ -9,7 +9,7 @@ import {
   type WorkflowSuggestion,
   type WorkflowSuggestions,
 } from "@zomfy/protocol";
-import { resolveClaudeExecutable } from "./claude-executable.ts";
+import { requireClaudeExecutable } from "./claude-executable.ts";
 import { log } from "./log.ts";
 
 // Proposes changes to a workflow from its last finished runs (reflective prompt evolution, as GEPA
@@ -78,7 +78,7 @@ export async function suggestWorkflowChanges(workflow: Workflow, runs: WorkflowR
   const stream = query({
     prompt,
     options: {
-      pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+      pathToClaudeCodeExecutable: await requireClaudeExecutable(),
       tools: [],
       maxTurns: 1,
       persistSession: false,

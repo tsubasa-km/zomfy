@@ -15,14 +15,15 @@ import {
   promptNotSent,
   TURN_RECOVERY_META,
   TURN_RECOVERY_NOTIFICATIONS,
-  WRAP_UP_HINT,
+  NEXT_STEPS_HINT,
+  splitNextSteps,
   MENTION_HINT,
   chatAgentLabel,
-  normalizeWrapUp,
   isUntitledChat,
   type HarnessMethod,
   type HarnessRequests,
   type TurnEndMeta,
+  PROMPT_FROM_AGENT_META,
   type PromptOrigin,
   type SessionWakeUp,
   type TurnResumeKind,
@@ -109,18 +110,12 @@ import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
-import { toolCallCommand, toolCallPaths } from "./conversation-messages.ts";
+import { stepToolUse, turnCutShort, turnEndOf, turnReply } from "./turn-transcript.ts";
+import { registerHelperArchive } from "./handlers/helper-archive-handlers.ts";
+import { wokenByTurn } from "./helper-archive.ts";
+import { acpStdioServers } from "./step-mcp-servers.ts";
 
 const SPLIT_TOOL = `mcp__${MANAGER_MCP_SERVER_NAME}__split_work`;
-
-/** How a turn ended short, from the notice it left (a usage limit, an error), if it did. */
-function turnEndOf(updates: acp.SessionUpdate[]): TurnEndMeta | null {
-  for (const update of [...updates].reverse()) {
-    const meta = (update as { _meta?: Record<string, unknown> })._meta?.[TURN_RECOVERY_META.turnEnd];
-    if (meta && typeof meta === "object") return meta as TurnEndMeta;
-  }
-  return null;
-}
 
 /** One agent app shared by every transport, so sessions outlive the connection that made them. */
 export function createHarnessAgent(
@@ -231,7 +226,7 @@ export function createHarnessAgent(
       const before = (await sessions.transcript(sessionId)).length;
       const turn = await ctx.runStepTurn(sessionId, text, { outputFormat: { type: "json_schema", schema: HELPER_RESULT_SCHEMA } }, origin);
       const result = helperResult(turn.structured);
-      const said = result?.summary || turn.text.trim() || agentText((await sessions.transcript(sessionId)).slice(before));
+      const said = result?.summary || turn.text.trim() || turnReply((await sessions.transcript(sessionId)).slice(before)).text;
       const ended = turnEndOf((await sessions.transcript(sessionId)).slice(before));
       return {
         text: said,
@@ -401,14 +396,6 @@ export function createHarnessAgent(
   localTools.set("terminal_read", { offeredTo: () => true, route: (caller, _tool, args) => terminalTools.read(caller, args) });
   localTools.set("terminal_send", { offeredTo: () => true, route: (caller, _tool, args) => terminalTools.send(caller, args) });
   localTools.set("terminal_wait", { offeredTo: () => true, route: (caller, _tool, args) => terminalTools.wait(caller, args) });
-  // The call itself is the card: the window draws it from the call's input, so nothing waits here.
-  localTools.set("wrap_up", {
-    offeredTo: () => true,
-    route: async (_caller, _tool, args) =>
-      normalizeWrapUp(args)
-        ? { result: "Shown to the person as a Next steps card under your reply. Now write your complete answer as the final reply text (not in your thinking, which the person does not see), then end the turn." }
-        : { result: "Nothing to show: give personActions, what the person should do next (an empty list when nothing needs them).", isError: true },
-  });
 
   /** Recorded for replay, then sent to every client so a reconnected window sees live turns. */
   const sessionUpdates = new SessionUpdates(sessions, (params) => broadcast(acp.methods.client.session.update, params));
@@ -524,7 +511,7 @@ export function createHarnessAgent(
         // Changes only when the person changes the project's settings.
         quickChat || splits.isHelper(session.id) ? null : projectToolsOffNote(projectOfSession(session.id)),
         // A chat's turns end with the person; a helper's and a step's end with whoever started them.
-        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : WRAP_UP_HINT,
+        splits.isHelper(session.id) || stepTurns.has(session.id) ? null : NEXT_STEPS_HINT,
         // Mentions the chat's replies may carry as chips (docs/specs/workflows-in-chat.md).
         splits.isHelper(session.id) || stepTurns.has(session.id) ? null : MENTION_HINT,
       ]
@@ -678,6 +665,7 @@ ${MENTION_HINT}`;
       cacheWarmUntil: null,
       // Orca renames a fresh agent tab after its first message; the agent's own title may replace it.
       ...(autoTitle ? { title: autoTitle, autoTitle, autoTitleSource: "prompt" as const } : {}),
+      ...wokenByTurn(session),
     });
     // A split's report this turn takes from the saved context (the person spoke first) is shown too.
     const report = origin?.kind === "harness-note" || woken ? null : reportIn(session.seedContext);
@@ -768,6 +756,8 @@ ${MENTION_HINT}`;
       if (!answered && sessions.get(session.id) === session && !session.handoffContext) sessions.update(session.id, { handoffContext: handoff });
     };
 
+    // A workflow step's chat does not resume by itself: its run does (workflows-recover.md).
+    const turnResumes = (end: TurnEndMeta | null) => autoResume.turnEnded(session.id, stepTurns.has(session.id) && !splits.isHelper(session.id) ? null : end);
     // Set by the turn when it ends short (a usage limit, an error); a holder, as a callback writes it.
     const outcome: { end: TurnEndMeta | null } = { end: null };
     // A Stop (not a newer prompt taking over, nor the chat closing) leaves a row that offers Continue.
@@ -782,7 +772,7 @@ ${MENTION_HINT}`;
         _meta: { [TURN_RECOVERY_META.turnEnd]: stopped },
       }).catch(() => undefined);
       sessions.update(session.id, { status: "idle", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
-      autoResume.turnEnded(session.id, stopped);
+      turnResumes(stopped);
       return { stopReason: "cancelled" };
     };
 
@@ -872,7 +862,7 @@ ${MENTION_HINT}` }
         yourTurnSince: Date.now(),
         cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env),
       });
-      autoResume.turnEnded(session.id, outcome.end);
+      turnResumes(outcome.end);
       if (!outcome.end && stopReason === "end_turn") {
         if (personStarted) {
           // The agent's own name, where it keeps one to read; then, with the host's switch on, one summary.
@@ -897,7 +887,7 @@ ${MENTION_HINT}` }
       await keepUnansweredHandoff();
       // The failure stays in the transcript, not just this reply, and can offer Retry or Resume.
       const raw = error instanceof Error ? error.message : String(error);
-      const limit = external ? undefined : detectUsageLimit({ text: raw });
+      const limit = detectUsageLimit({ text: raw });
       const signedOut = !external && !limit && isClaudeSignedOut(raw);
       const title = signedOut ? signedOutNotice(raw) : ((external ? null : explainClaudeFailure(raw)) ?? raw);
       const failed: TurnEndMeta = limit
@@ -912,7 +902,7 @@ ${MENTION_HINT}` }
         _meta: { [TURN_RECOVERY_META.turnEnd]: failed },
       }).catch(() => undefined);
       sessions.update(session.id, { status: "error", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
-      autoResume.turnEnded(session.id, failed);
+      turnResumes(failed);
       throw error;
     } finally {
       if (pendingTurns.get(session.id) === abort) {
@@ -996,9 +986,12 @@ ${MENTION_HINT}` }
       await Promise.all(sent);
       return { _meta: { [SESSION_REPLAY_META.replayedThrough]: through } };
     })
-    .onRequest("session/prompt", (ctx) =>
-      prompt(ctx.params, askAnyClient, connectionClients.canonical(ctx.client)),
-    )
+    .onRequest("session/prompt", (ctx) => {
+      const session = sessions.get(ctx.params.sessionId);
+      // Saved and told with the turn's own start, just below.
+      if (session && ctx.params._meta?.[PROMPT_FROM_AGENT_META] !== true) session.personWrote = true;
+      return prompt(ctx.params, askAnyClient, connectionClients.canonical(ctx.client));
+    })
     .onNotification("session/cancel", (ctx) => {
       pendingTurns.get(ctx.params.sessionId)?.abort();
     });
@@ -1026,6 +1019,7 @@ ${MENTION_HINT}` }
     if (!plan) return;
     try {
       await mover.move({ sessionId, folderId: plan.primaryId });
+      sessions.update(sessionId, { jobDone: true });
       if (sessions.all().some((s) => s.folderId === plan.folderId)) {
         await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: "Kept the worktree: other chats still work there" });
         return;
@@ -1089,9 +1083,11 @@ ${MENTION_HINT}` }
     autoApprove,
     cli,
     splitBusy: (sessionId) => splits.busy(sessionId),
+    tellThread: (sessionId, note) => childReports.tell(sessionId, note),
+    reportPending: (session) => childReports.pending(session.id) || (!!session.parentId && splits.running(session.parentId)),
     async runStepTurn(sessionId, text, step, origin) {
       let result: { text: string; structured: unknown; usage?: WorkflowStepUsage; context?: WorkflowStepContext } = { text: "", structured: undefined };
-      stepTurns.set(sessionId, { step, onResult: (r) => (result = r) });
+      stepTurns.set(sessionId, { step, onResult: (r) => (result = { ...r, text: splitNextSteps(r.text).text }) });
       // Other agents have no result hook: their reply is what they said this turn.
       const record = sessions.get(sessionId);
       const external = !!record?.agent && record.agent !== "claude";
@@ -1104,12 +1100,13 @@ ${MENTION_HINT}` }
         if (external) {
           const used = record ? acpAgents.for(record)?.lastUsage : null;
           result = {
-            text: agentText(turn),
+            text: turnReply(turn).text,
             structured: undefined,
             ...(used ? { usage: used } : {}),
           };
         }
-        return { stopReason, ...result, tools: stepToolUse(turn) };
+        const ended = turnCutShort(turn);
+        return { stopReason, ...result, tools: stepToolUse(turn), ...(ended ? { ended } : {}) };
       } finally {
         stepTurns.delete(sessionId);
       }
@@ -1161,6 +1158,7 @@ ${MENTION_HINT}` }
     registerLspHandlers,
     registerSshConnectionHandlers,
     registerChatStatusHandlers,
+    registerHelperArchive,
   ]) {
     register(ctx);
   }
@@ -1188,53 +1186,9 @@ ${MENTION_HINT}` }
 }
 
 /**
- * A step's stdio MCP servers in ACP's shape. On Windows anything but a program (npx is npx.cmd) only
- * starts through cmd; `PATH` is the host's full one, which the daemon's own may lack.
- */
-/**
  * The chat's own id, for what its agent runs: a preview it starts reports the person's UI feedback
  * back to this chat (docs/specs/dev-feedback-overlay.md).
  */
 export function chatIdEnv(sessionId: string): Record<string, string> {
   return { ZOMFY_SESSION_ID: sessionId };
-}
-
-function acpStdioServers(servers: StepOptions["mcpServers"], PATH: string): acp.McpServer[] {
-  return Object.entries(servers ?? {}).flatMap(([name, server]): acp.McpServer[] => {
-    if (!("command" in server) || (server.type && server.type !== "stdio")) return [];
-    const args = server.args ?? [];
-    const env = Object.entries(server.env ?? {}).map(([key, value]) => ({ name: key, value }));
-    const program = process.platform === "win32" && /\.exe$/i.test(Bun.which(server.command, { PATH }) ?? server.command);
-    return [process.platform === "win32" && !program ? { name, command: "cmd.exe", args: ["/d", "/c", server.command, ...args], env } : { name, command: server.command, args, env }];
-  });
-}
-
-/** Files a stretch of transcript read and edited, and the commands it ran. */
-function stepToolUse(updates: acp.SessionUpdate[]): StepToolUse {
-  const use: StepToolUse = { reads: [], edits: [], commands: [], skills: [], mcp: [], agents: [] };
-  for (const update of updates) {
-    if (update.sessionUpdate !== "tool_call") continue;
-    const input = update.rawInput && typeof update.rawInput === "object" ? (update.rawInput as Record<string, unknown>) : {};
-    // Claude names its tool in _meta; other agents title MCP calls "mcp.<server>.<tool>".
-    const named = update._meta?.[CHAT_META.toolName];
-    const tool = typeof named === "string" ? named : "";
-    const text = (v: unknown) => (typeof v === "string" && v.trim() ? [v.trim()] : []);
-    if (tool === "Skill") use.skills.push(...text(input.skill ?? input.command ?? input.name));
-    else if (tool === "Agent" || tool === "Task") use.agents.push(...text(input.subagent_type));
-    const server = tool.startsWith("mcp__") ? tool.split("__")[1] : /^mcp\.([^.]+)\./.exec(update.title ?? "")?.[1];
-    if (server) use.mcp.push(server);
-    const paths = toolCallPaths(update);
-    const command = toolCallCommand(update);
-    if (update.kind === "read") use.reads.push(...new Set(paths));
-    else if (update.kind === "edit") use.edits.push(...new Set(paths));
-    else if (update.kind === "execute" && command) use.commands.push(command);
-  }
-  return use;
-}
-
-/** The agent's own words in a stretch of transcript, as one text. */
-function agentText(updates: acp.SessionUpdate[]): string {
-  return updates
-    .flatMap((u) => (u.sessionUpdate === "agent_message_chunk" && u.content.type === "text" ? [u.content.text] : []))
-    .join("");
 }

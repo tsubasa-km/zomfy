@@ -37,7 +37,7 @@
 * [Retire the acp-harness home and executable name](retire-legacy-home.md) - rewrites stored paths to ~/.zomfy, removes the old home's link, and installs the app as zomfy.exe
 * [Wake a Claude chat when its background work finishes](background-task-wake.md) - a turn that ends with background tasks running keeps its Claude process, and the chat resumes on its own when a task finishes
 * [Tool calls a stopped turn leaves open read as stopped](stopped-tool-calls.md) - Stop, a failed turn or a daemon restart closes every pending or running tool call as stopped, live and on replay
-* [The Next steps card](next-steps-card.md) - the card a turn ends with holds only what comes next: the person's next actions first (or one line saying nothing needs them), the question, the agent's steps quieter below
+* [The Next steps card](next-steps-card.md) - the card a turn ends with, from the `next-steps` block that ends the reply, holds only what comes next: the person's next actions first, the question, the agent's steps quieter below
 * [Direct Codex connection](codex-app-server.md) - Choose how a host runs Codex chats, through ACP or directly through Codex App Server.
 * [Fork a Codex thread](codex-thread-fork.md) - Branch a Codex conversation at its latest exchange or a selected earlier exchange over ACP or Direct.
 * [Zomfy's own skills, and worktrees that do not fill the disk](worktree-skills-and-storage.md) - bundled skills turned on per project and agent, worktree sizes, merged judged against the main checkout's branch, cleanup by dialog or policy, freed build output, long-path deletes
@@ -45,6 +45,9 @@
 * [Claude in Chrome from Zomfy](claude-in-chrome.md) - a per-host switch with a per-project override that starts Claude chats with `--chrome`, listed in Connectors with Chrome's icon
 * [Skills and connectors in the composer](composer-skills-and-connectors.md) - the `/` menu splits commands from skills, the `+` menu lists skills and connected MCP servers, and an `@mcp:` chip asks the agent to use a server
 * [Signing in to Claude from a chat](claude-sign-in.md) - a signed-out or expired Claude sign-in ends the turn with "Sign in to Claude" (a terminal running `claude auth login`) and "Try again"; the usage limits show it too
+* [A waiting question card can be resized and folded](question-card-size.md) - the question, plan and split cards take at most half the chat, drag by their top edge and fold to one line that still says the agent waits
+* [A project's mark is its own icon](project-icons.md) - the favicon, app icon or logo found in the project's folder, changed in Project Settings, the initials otherwise
+* [Splitting panes, in half or equally](splitting-panes.md) - a drop's middle replaces, the ring halves, the outer edge makes the row equal; equal rows stay equal
 * [The place the person acts next glows](composer-waiting-glow.md) - a waiting question or approval card, the Next steps question, or the composer on Your turn glows in Rainbow (default), Accent pulse or Static outline, picked in Settings, or Off
 * [The thinking effort shows in the composer](composer-effort.md) - the model button reads "Opus · High", the default included, and the picker always selects a level
 * [A GitHub or GitLab account per project](project-hosting-accounts.md) - each project picks the account Zomfy, its agents and git use for its remote, through the CLI's env and a repo-local credential helper, never by switching
@@ -60,6 +63,8 @@
 * [Child threads stay quiet and report to the thread that launched them](child-threads-report-home.md) - helpers raise no notification, Inbox entry, unread mark or tray dot of their own, and the daemon tells the launching thread in one batched turn when they stop
 * [Threads say whose turn it is](turn-taking-states.md) - Needs your answer, Your turn, Working, Background work running and Quiet replace "Done" and "Settled" in the sidebar, tabs, thread, session panel and phone
 * [Scheduled wake-ups fire in a Zomfy chat](scheduled-wake-ups.md) - a chat that ends its turn with ScheduleWakeup, CronCreate or /loop keeps its Claude process until the wake-up fires, and the daemon fires one-shot wake-ups itself if the process goes
+* [A workflow does not stay stopped on a failure](workflows-recover.md) - a step cut short for a passing reason or a usage limit runs again by itself, a run that really failed is handed to the chat that started it or the Inbox, and one nobody picked up in a day is closed
+* [Finished helper threads are archived](archive-finished-helpers.md) - a thread another thread or a workflow started is archived by the daemon once its work is over, so the sidebar holds the person's own threads and the helpers still at work
 * [Secrets agents get as environment variables, redacted everywhere Zomfy shows them](agent-secrets.md) - API keys in the OS credential store reach the chosen agents as environment variables (the agent can read them) and are redacted from transcripts, terminal reads and logs; the page is scoped to one host and agent
 * [New terminals and agents get the current user environment](live-environment.md) - the daemon re-reads the Windows registry or a login-shell snapshot for each new terminal and agent process, and Reload environment forces it
 * [Codex and ACP agents follow the thread's permission mode, instructions, moves and titles](codex-and-acp-parity.md) - Zomfy's permission modes, its own instructions, chat moves and thread titles reach Codex (ACP and Direct) and other ACP agents as they reach Claude

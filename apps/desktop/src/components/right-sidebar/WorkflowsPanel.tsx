@@ -3,6 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import { allProjects, allFolders, useStore } from '@/session-store'
 import { loadWorkflowRuns, useWorkflowRuns, type HostedWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
+import { RunRetryMark } from '@/components/workflows/RunRetryMark'
 import { RUN_STATUS_CLASSES, RUN_STATUS_LABELS } from '@/components/workflows/workflow-run-status'
 import { relativeTime } from './checks/review-presentation'
 import { Button } from '@/components/ui/button'
@@ -91,7 +92,7 @@ function RunRow({ run, onOpen }: { run: HostedWorkflowRun; onOpen: () => void })
       </div>
       <div className="w-full truncate text-muted-foreground">{run.task}</div>
       <div className="flex w-full items-center gap-1.5 text-[11px]">
-        <span className={cn('shrink-0 font-medium', RUN_STATUS_CLASSES[run.status])}>{RUN_STATUS_LABELS[run.status]}</span>
+        <span className={cn('shrink-0 font-medium', RUN_STATUS_CLASSES[run.status])}>{run.retry?.at ? <RunRetryMark at={run.retry.at} /> : RUN_STATUS_LABELS[run.status]}</span>
         {step && <span className="min-w-0 truncate text-muted-foreground">· {step}</span>}
       </div>
       {run.status === 'waiting' && run.waiting?.question && (

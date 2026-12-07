@@ -501,7 +501,6 @@ export const CHAT: Record<string, string> = {
   'Tab Color': 'タブの色',
 
   // components/tab-layout/TabGroupPane.tsx
-  'New split': '新しい分割',
 
   // components/tab-layout/TabItem.tsx
   'Rename tab {title}': 'タブ「{title}」の名前を変更',
@@ -687,6 +686,9 @@ export const CHAT: Record<string, string> = {
 
   // components/native-chat/NativeChatQuestionCard.tsx
   'Questions from the agent': 'エージェントからの質問',
+  'Resize this card': 'カードの高さを変える',
+  'Fold this card': 'カードをたたむ',
+  'Unfold this card': 'カードを開く',
   'The agent has a question': 'エージェントから質問があります',
   'The agent has {n} questions': 'エージェントから {n} 件の質問があります',
   'Pick any that apply': '当てはまるものをすべて選択',

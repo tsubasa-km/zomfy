@@ -36,6 +36,12 @@ export interface ProjectThreadCatalog {
   supportsAutoMode?: boolean
 }
 
+/**
+ * `_meta` key on a `session/prompt` an agent asked for with a manager tool (send_prompt, create_session,
+ * create_worktree). Any other prompt a client sends is the person's own.
+ */
+export const PROMPT_FROM_AGENT_META = 'harness/fromAgent'
+
 export interface SessionInfo {
   id: string
   /** null for sessions an outside ACP client opened by cwd alone. */
@@ -77,6 +83,8 @@ export interface SessionInfo {
   localOnly?: boolean
   /** Hidden from the sidebar and tab strip until unarchived; absent when not archived. */
   archived?: boolean
+  /** When the person pinned it, which is also its place among the pinned; null or absent when not pinned. */
+  pinnedAt?: number | null
   /**
    * 'workflow' for a chat a workflow run made for one of its steps or helpers; 'bot' for a bot's chat
    * and the workers it starts (docs/specs/bots/desktop.md). The sidebar leaves both out unless asked.
@@ -308,6 +316,7 @@ export const SESSION_METHODS = {
   sessionConsultLead: '_harness/sessions/consultLead',
   sessionRename: '_harness/sessions/rename',
   sessionSetArchived: '_harness/sessions/setArchived',
+  sessionSetPinned: '_harness/sessions/setPinned',
   sessionSetAgent: '_harness/sessions/setAgent',
   sessionContinueInTerminal: '_harness/sessions/continueInTerminal',
   sessionClaudeSignIn: '_harness/sessions/claudeSignIn',
@@ -406,6 +415,7 @@ export interface SessionRequests {
   /** A blank title is refused. */
   [SESSION_METHODS.sessionRename]: { params: { sessionId: string; title: string }; result: SessionInfo }
   [SESSION_METHODS.sessionSetArchived]: { params: { sessionId: string; archived: boolean }; result: SessionInfo }
+  [SESSION_METHODS.sessionSetPinned]: { params: { sessionId: string; pinned: boolean }; result: SessionInfo }
   /**
    * Replaces the agent behind a chat; its transcript, title and place stay. The new agent gets a
    * selection of the conversation as text with its next prompt, not the old agent's own context.

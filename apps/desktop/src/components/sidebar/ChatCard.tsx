@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Archive, ArchiveRestore, FolderGit2, GitBranch, MessageSquare, MessagesSquare, Monitor, Pin, PinOff, SquareTerminal } from 'lucide-react'
 import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type FolderSummary } from '@zomfy/protocol'
-import type { ThreadRecord } from '@/features/threads'
+import { projectOfThread, type ThreadRecord } from '@/features/threads'
+import { ProjectBadge, projectColor } from '@/components/sidebar/project-mark'
 import { AgentStateDot } from '@/components/AgentStateDot'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { HostIcon } from '@/components/terminal/ShellIcon'
@@ -9,8 +10,7 @@ import { ReviewBadge } from '@/components/sidebar/FolderCardBadges'
 import { sessionAgent } from '@/lib/chat-agents'
 import { activityOf, compactAge, elapsed, useCoarseNow } from '@/lib/chat-list'
 import { backgroundSummary, backgroundWakeLabel, phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
-import { setChatArchived } from '@/chat-rename-archive'
-import { setChatPinned } from '@/stores/sidebar-store'
+import { setChatArchived, setChatPinned } from '@/chat-rename-archive'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -61,44 +61,17 @@ function DiffStats({ summary }: { summary: FolderSummary | undefined }) {
   )
 }
 
-// Literal class names, so Tailwind keeps them.
-const BADGE_COLORS = [
-  'bg-orange-500/15 text-orange-700 dark:text-orange-300',
-  'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-  'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  'bg-teal-500/15 text-teal-700 dark:text-teal-300',
-  'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300'
-]
-
-/** Two letters for a project: its first two words' initials, else its first two letters. */
-export function projectInitials(name: string): string {
-  const words = name.split(/[\s\-_./]+/).filter(Boolean)
-  const letters = words.length >= 2 ? [Array.from(words[0]!)[0], Array.from(words[1]!)[0]] : Array.from(words[0] ?? '').slice(0, 2)
-  return letters.join('').toUpperCase()
-}
-
-/** The same project gets the same colour on every row. */
-export function projectColor(name: string): string {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) | 0
-  return BADGE_COLORS[Math.abs(hash) % BADGE_COLORS.length]!
-}
-
-/** The project's badge: its initials on its colour, or grey on a settled row. */
-function ProjectBadge({ card, muted }: { card: ChatCardInfo; muted: boolean }) {
+/** The project's mark, quieter on a settled row; a quick thread's is a message. */
+function RowProjectMark({ session, card, muted }: { session: ThreadRecord; card: ChatCardInfo; muted: boolean }) {
   return (
-    <span
-      aria-hidden
-      data-chat-project-badge
-      className={cn(
-        'flex h-4 w-[18px] shrink-0 items-center justify-center rounded-[4px] text-[8.5px] leading-none font-bold tracking-tight',
-        muted ? 'bg-muted text-muted-foreground/80' : projectColor(card.project)
+    <span data-chat-project-badge className="flex shrink-0">
+      {card.quick ? (
+        <span aria-hidden className={cn('flex h-4 w-[18px] items-center justify-center rounded-[4px]', muted ? 'bg-muted text-muted-foreground/80' : projectColor(card.project))}>
+          <MessageSquare className="size-2.5" />
+        </span>
+      ) : (
+        <ProjectBadge name={card.project} project={projectOfThread(session)} muted={muted} />
       )}
-    >
-      {card.quick ? <MessageSquare className="size-2.5" /> : projectInitials(card.project)}
     </span>
   )
 }
@@ -199,7 +172,7 @@ export function ChatCardBody({
             <RowAction
               action={card.pinned ? 'unpin' : 'pin'}
               label={card.pinned ? t('Unpin') : t('Pin to the top')}
-              onClick={() => setChatPinned(session.id, !card.pinned)}
+              onClick={() => void setChatPinned(session.id, !card.pinned)}
             >
               {card.pinned ? <PinOff className="size-3" /> : <Pin className="size-3" />}
             </RowAction>
@@ -220,7 +193,7 @@ export function ChatCardBody({
     // One line; under its project's folder the badge has nothing to add.
     return (
       <div className="flex h-5 min-w-0 flex-1 items-center gap-2">
-        {!card.foldered && <ProjectBadge card={card} muted={compact} />}
+        {!card.foldered && <RowProjectMark session={session} card={card} muted={compact} />}
         {title}
         {pin}
         {trailing}
@@ -236,7 +209,7 @@ export function ChatCardBody({
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex h-4 min-w-0 items-center gap-2 text-[11px] leading-none text-muted-foreground">
-        <ProjectBadge card={card} muted={false} />
+        <RowProjectMark session={session} card={card} muted={false} />
         <span className="min-w-0 truncate" data-chat-project>
           {card.project}
           {card.host && ` · ${card.host}`}

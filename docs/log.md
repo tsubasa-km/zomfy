@@ -1,6 +1,10 @@
 # Directory Update Log
 
 ## 2026-12-07
+* **Update**: [Splitting panes](specs/splitting-panes.md), [the Next steps card](specs/next-steps-card.md), [finished helper threads are archived](specs/archive-finished-helpers.md) and [workflows recover](specs/workflows-recover.md), done: checked on screen in a preview of `development` (half and equal splits with their drop highlights, the YAML card in light and dark, a day-old helper moving to the Archived shelf while a recent one stays, a waiting run's hourglass and time).
+* **Update**: [The Next steps card](specs/next-steps-card.md), in progress: it comes from one `next-steps` YAML block at the end of the reply; the `wrap_up` tool and the recap read from the text go away.
+* **Creation**: [A waiting question card can be resized and folded](specs/question-card-size.md), done.
+* **Creation**: [A project's mark is its own icon](specs/project-icons.md), done.
 * **Update**: [Project panes](specs/project-panes.md) and [project drag to panes](specs/project-drag-to-panes.md): a pane is its project's workplace, so changing its project swaps all its tabs; a split that makes a new pane takes the focus. Done.
 * **Update**: the [thread place plan](refactor/plan/thread-place.md) and the [Workspace rename table](refactor/plan/workspace-rename.md) are done: the folder record is Folder everywhere, TP1–TP3 are at 0 and run at `error`, and the daemon no longer reads the `ACP_HARNESS_*` variables or `acp-harness.yaml`.
 

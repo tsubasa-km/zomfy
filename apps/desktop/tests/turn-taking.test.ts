@@ -95,7 +95,7 @@ describe('the sidebar groups', () => {
 describe('where the glow goes', () => {
   const nextSteps = (question: boolean, followUp?: string): NextStepsRow => ({
     kind: 'next-steps',
-    card: { summary: 'Done', steps: [{ owner: 'you', text: 'Check it' }], ...(question ? { question: { text: 'Ship it?', options: ['Yes', 'No'] } } : {}) },
+    card: { you: [{ text: 'Check it' }], agent: [], ...(question ? { ask: { text: 'Ship it?', options: ['Yes', 'No'] } } : {}) },
     ...(followUp !== undefined ? { followUp } : {})
   })
   const user: TranscriptRowModel = { kind: 'user', item: { kind: 'user', text: 'go' } as never }

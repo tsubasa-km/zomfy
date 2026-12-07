@@ -122,8 +122,8 @@ the agent's own title, then the first prompt.
 
 # Not in scope
 
-Usage-limit and sign-in detection for Codex, workflow data guards for external agents, child
-threads' `wrap_up` reports from external agents, Direct's context ring and `/` menu, connectors
+Usage-limit and sign-in detection for Codex, workflow data guards for external agents,
+Direct's context ring and `/` menu, connectors
 for external agents.
 
 # Acceptance

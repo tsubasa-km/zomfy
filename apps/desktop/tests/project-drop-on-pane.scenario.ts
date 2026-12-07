@@ -33,7 +33,7 @@ describe('a project dropped on a pane', () => {
 
   test('on an edge a new split of the project opens there, with what it remembers', () => {
     const [pane] = panes()
-    dropProjectOnPane(pane!.id, p1, 'left')
+    dropProjectOnPane(pane!.id, p1, { side: 'left', mode: 'half' })
     expect(panes().map((g) => [g.project, g.tabOrder])).toEqual([[p1, ['other', 'start:1']], [p2, ['m1', 'm2']]])
     expect(layoutFor(WINDOW_TABS).focusedGroupId).toBe(panes()[0]!.id)
   })
@@ -58,7 +58,7 @@ describe("a pane's project changes", () => {
     expect(panes().map((g) => [g.project, g.tabOrder])).toEqual([[p2, ['m1']]])
     expect(getProjectMemory()).toEqual([{ project: p1, tabOrder: ['a', 'of-docs', 'start:1'], activeTabId: 'start:1' }])
     const docs = panes()[0]!.id
-    dropProjectOnPane(docs, p1, 'left')
+    dropProjectOnPane(docs, p1, { side: 'left', mode: 'half' })
     openProjectPane(p2, 'new')
     expect(layoutFor(WINDOW_TABS).focusedGroupId).toBe(docs)
     expect(panes().map((g) => g.tabOrder)).toEqual([['a', 'of-docs', 'start:1'], ['m1']])

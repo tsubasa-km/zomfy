@@ -2,7 +2,7 @@ import { HARNESS_METHODS, TODO_NOTIFICATIONS } from "@zomfy/protocol";
 import { TodoStore } from "../todo-store.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
-export function registerTodoHandlers({ handle, broadcast }: HandlerContext): void {
+export function registerTodoHandlers({ handle, broadcast, services }: HandlerContext): void {
   const todos = new TodoStore();
   const changed = async () => broadcast(TODO_NOTIFICATIONS.todosChanged, await todos.list());
 
@@ -12,6 +12,10 @@ export function registerTodoHandlers({ handle, broadcast }: HandlerContext): voi
     await changed();
     return item;
   });
+  services.addTodo = async (text, link) => {
+    await todos.add({ text, link });
+    await changed();
+  };
   handle(HARNESS_METHODS.todoUpdate, async (p) => {
     const item = await todos.update(p.id, p.patch ?? {});
     await changed();

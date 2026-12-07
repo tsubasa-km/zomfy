@@ -4,7 +4,7 @@
   "apps/desktop/src/components/editor/table/delimited-dataset.ts": 459,
   "apps/desktop/src/components/editor/table/DelimitedTable.tsx": 983,
   "apps/desktop/src/components/editor/TextFileEditor.tsx": 624,
-  "apps/desktop/src/components/native-chat/native-chat-transcript-model.ts": 510,
+  "apps/desktop/src/components/native-chat/native-chat-transcript-model.ts": 488,
   "apps/desktop/src/components/native-chat/NativeChatComposer.tsx": 426,
   "apps/desktop/src/components/right-sidebar/FileExplorer.tsx": 645,
   "apps/desktop/src/components/right-sidebar/SourceControl.tsx": 579,
@@ -12,7 +12,7 @@
   "apps/desktop/src/components/sidebar/AddRepoPanels.tsx": 519,
   "apps/desktop/src/components/sidebar/ChatList.tsx": 453,
   "apps/desktop/src/components/sidebar/NewFolderDialog.tsx": 451,
-  "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 518,
+  "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 489,
   "apps/desktop/src/components/skills/SkillsPage.tsx": 403,
   "apps/desktop/src/components/tab-layout/NewTabMenu.tsx": 593,
   "apps/desktop/src/components/tab-layout/ToolDrawer.tsx": 636,
@@ -25,10 +25,9 @@
   "apps/relay/src/hub.ts": 826,
   "apps/relay/src/slack/source.ts": 822,
   "packages/daemon/src/acp-agent-session.ts": 677,
-  "packages/daemon/src/claude-turn.ts": 1113,
-  "packages/daemon/src/harness-agent.ts": 1240,
+  "packages/daemon/src/claude-turn.ts": 1107,
+  "packages/daemon/src/harness-agent.ts": 1194,
   "packages/daemon/src/project-registry.ts": 688,
   "packages/daemon/src/split-coordinator.ts": 603,
-  "packages/daemon/src/workflow-engine.ts": 1294,
-  "packages/protocol/src/manager.ts": 640
+  "packages/daemon/src/workflow-engine.ts": 1216
 }

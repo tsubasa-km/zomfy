@@ -2225,7 +2225,7 @@ exports[`panes baseline 15 a WSL terminal in front of the app pane, then termina
 }
 `;
 
-exports[`panes baseline 16 split right from the header: the new pane, empty, takes the focus: 16 split right 1`] = `
+exports[`panes baseline 16 split right from the header: the new pane, empty, takes the focus, the row stays equal: 16 split right 1`] = `
 {
   "layouts": {
     "window": {
@@ -2293,7 +2293,7 @@ exports[`panes baseline 16 split right from the header: the new pane, empty, tak
           },
           "type": "split",
         },
-        "ratio": 0.5,
+        "ratio": 0.6666666666666666,
         "second": {
           "groupId": "group:<uuid:4>",
           "type": "leaf",
@@ -2396,7 +2396,7 @@ exports[`panes baseline 16 split right from the header: the new pane, empty, tak
 }
 `;
 
-exports[`panes baseline 17 a project dropped on the edge of a pane not focused: its new pane takes the focus: 17 project on an edge 1`] = `
+exports[`panes baseline 17 a project dropped on the outer edge of a pane not focused: its new pane takes the focus, the row equal: 17 project on an edge 1`] = `
 {
   "layouts": {
     "window": {
@@ -2476,14 +2476,14 @@ exports[`panes baseline 17 a project dropped on the edge of a pane not focused: 
             },
             "type": "split",
           },
-          "ratio": 0.5,
+          "ratio": 0.6666666666666666,
           "second": {
             "groupId": "group:<uuid:4>",
             "type": "leaf",
           },
           "type": "split",
         },
-        "ratio": 0.5,
+        "ratio": 0.75,
         "second": {
           "groupId": "group:<uuid:5>",
           "type": "leaf",
@@ -2699,14 +2699,14 @@ exports[`panes baseline 18 a tab split off: its new pane takes the focus: 18 tab
             },
             "type": "split",
           },
-          "ratio": 0.5,
+          "ratio": 0.6666666666666666,
           "second": {
             "groupId": "group:<uuid:5>",
             "type": "leaf",
           },
           "type": "split",
         },
-        "ratio": 0.5,
+        "ratio": 0.75,
         "second": {
           "groupId": "group:<uuid:6>",
           "type": "leaf",

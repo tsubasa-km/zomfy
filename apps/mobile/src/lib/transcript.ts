@@ -3,7 +3,7 @@
 // updates folded in), the latest plan, and notices. Usage, modes and commands are ignored.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { CHAT_META, normalizeWrapUp, type WrapUpCard } from '@zomfy/protocol'
+import { CHAT_META, hideNextSteps, splitNextSteps, type NextSteps } from '@zomfy/protocol'
 
 export type PlanEntry = { content: string; status: string; priority?: string }
 
@@ -146,9 +146,30 @@ export function toolSummary(item: Extract<TranscriptItem, { kind: 'tool' }>): st
   return (command && !title.includes(command) ? `${title}: ${command}` : title).split('\n')[0]!
 }
 
-/** A wrap_up call's card (docs/specs/next-steps-card.md), shown instead of a tool line; else null. */
-export function wrapUpCardOf(item: Extract<TranscriptItem, { kind: 'tool' }>): WrapUpCard | null {
-  const name = item.toolName ?? item.title
-  if (!/(^|[_.:/])wrap_up$/.test(name) || item.status === 'failed') return null
-  return normalizeWrapUp(item.input)
+/** What the Chat screen lists: the items, and the Next steps card under a turn's last reply. */
+export type ShownItem = TranscriptItem | { kind: 'next-steps'; id: string; steps: NextSteps }
+
+/**
+ * The items with the next-steps block that ends each turn's last reply shown as its card
+ * (docs/specs/next-steps-card.md); in the running turn the block is hidden as it comes.
+ */
+export function shownItems(items: readonly TranscriptItem[], running: boolean): ShownItem[] {
+  let lastOfTurn = true
+  let latestTurn = true
+  const shown: ShownItem[] = []
+  for (const item of [...items].reverse()) {
+    if (item.kind === 'user') {
+      lastOfTurn = true
+      latestTurn = false
+    }
+    if (item.kind !== 'agent' || !lastOfTurn) {
+      shown.push(item)
+      continue
+    }
+    lastOfTurn = false
+    const { text, nextSteps } = running && latestTurn ? { text: hideNextSteps(item.text), nextSteps: null } : splitNextSteps(item.text)
+    if (nextSteps) shown.push({ kind: 'next-steps', id: `next-steps:${item.id}`, steps: nextSteps })
+    if (text.trim()) shown.push(text === item.text ? item : { ...item, text })
+  }
+  return shown.reverse()
 }

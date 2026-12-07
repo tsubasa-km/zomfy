@@ -2,10 +2,10 @@ import type { ThreadRecord } from '@/features/threads'
 
 /**
  * What this window changed on a thread before its host confirmed it (decision D1 of the threads-store
- * plan): a rename, archiving, composer or agent options, having seen it. Kept apart from the host's
+ * plan): a rename, archiving, pinning, composer or agent options, having seen it. Kept apart from the host's
  * record and shown over it until the host reports the thread again, which states every field.
  */
-export type ThreadOverlay = Partial<Pick<ThreadRecord, 'title' | 'archived' | 'options' | 'agentState' | 'seenAt'>>
+export type ThreadOverlay = Partial<Pick<ThreadRecord, 'title' | 'archived' | 'pinnedAt' | 'options' | 'agentState' | 'seenAt'>>
 
 /** A thread as shown: its record with the window's unconfirmed changes over it. */
 export function withOverlay<T extends ThreadRecord>(record: T, overlay: ThreadOverlay | undefined): T {

@@ -1,4 +1,5 @@
 import type { HostingAccountRef, HostingRemoteInfo } from './hosting'
+import type { ProjectIconChoice } from './project-icons'
 import type { ProjectThreadAgent, ProjectThreadCatalog, ProjectThreadDefaults } from './sessions'
 
 export type ProjectKind = 'git' | 'folder'
@@ -48,6 +49,8 @@ export interface Project {
   hostingAccount?: HostingAccountRef
   /** Starting model and effort for regular new threads on this project location. */
   threadDefaults?: ProjectThreadDefaults
+  /** The person's choice of icon (docs/specs/project-icons.md); unset is the one found in its folder. */
+  icon?: ProjectIconChoice
   /**
    * More repositories or folders of the project, beside its own folder (docs/specs/multi-repo-projects.md).
    * Unset or empty: a one-repository project, as before.
@@ -120,7 +123,7 @@ export interface ProjectGroup {
 
 /** null (or '') clears a field; JSON drops undefined, so it cannot. */
 export type ProjectPatch = {
-  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults']?: Project[K] | null
+  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults' | 'icon']?: Project[K] | null
 }
 
 export interface Folder {

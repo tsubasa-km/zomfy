@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { tmpdir } from "node:os";
 import type * as acp from "@agentclientprotocol/sdk";
 import type { query, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
-import { releaseFinishedTurn, runClaudeTurn, useQueryForTests } from "./claude-turn.ts";
+import { releaseFinishedTurn, runClaudeTurn } from "./claude-turn.ts";
+import { useQueryForTests } from "./claude-query.ts";
 
 /**
  * Claude processes the test drives. `exitDelayMs` is how long a killed one takes to end its message

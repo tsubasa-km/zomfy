@@ -1,6 +1,7 @@
 import {
   HARNESS_METHODS,
   isChatAgentId,
+  nextStepsAsText,
   QUESTION_OPTION_IDS,
   runResumable,
   type ManagedSessionStatus,
@@ -9,6 +10,7 @@ import {
   type TodoLink,
   type Workflow
 } from '@zomfy/protocol'
+import { replyForAgents } from '@/lib/reply-text'
 import {
   harnessRequest
 } from '@/daemon-connection'
@@ -304,18 +306,19 @@ async function readSession(sessionId: string, limit: number): Promise<unknown> {
   requireReachable(session)
   await ensureSessionLoaded(sessionId)
   const current = requireSession(sessionId)
+  const items = getTranscript(current.id).slice(-limit)
   return {
     ...sessionSummary(current, ''),
-    items: getTranscript(current.id).slice(-limit).flatMap(describeItem)
+    items: items.flatMap((item, index) => describeItem(item, replyForAgents(items, index)))
   }
 }
 
-function describeItem(item: ThreadItem): unknown[] {
+function describeItem(item: ThreadItem, reply: string): unknown[] {
   switch (item.kind) {
     case 'user':
       return [{ user: clip(item.text, 2000) }]
     case 'agent':
-      return item.text.trim() ? [{ agent: clip(item.text.trim(), 4000) }] : []
+      return reply.trim() ? [{ agent: clip(reply.trim(), 4000) }] : []
     case 'tool':
       return [{ tool: item.title, status: item.status }]
     case 'permission':
@@ -353,7 +356,7 @@ async function promptSession(sessionId: string, text: string, callerSessionId: s
   }
   // Loaded first: a replay after the prompt would drop approvals the turn asks for.
   await ensureSessionLoaded(sessionId)
-  const turn = sendPrompt(sessionId, text).finally(() => managerTurns.delete(sessionId))
+  const turn = sendPrompt(sessionId, text, [], true).finally(() => managerTurns.delete(sessionId))
   managerTurns.set(sessionId, turn)
   return { sent: true, sessionId, next: 'Call wait_for_session to get the result.' }
 }
@@ -478,7 +481,7 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
         sessionId: id,
         title: current.title,
         status: status ?? 'working',
-        ...(lastReply?.kind === 'agent' ? { lastReply: current.localOnly ? WITHHELD : clip(lastReply.text.trim(), 3000) } : {}),
+        ...(lastReply?.kind === 'agent' ? { lastReply: current.localOnly ? WITHHELD : clip(nextStepsAsText(lastReply.text).trim(), 3000) } : {}),
         ...(approvals.length > 0 ? { waitingOn: approvals.map((a) => ({ requestId: a.requestId, title: a.title })) } : {})
       }
     })

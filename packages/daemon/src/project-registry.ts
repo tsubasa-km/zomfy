@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, realpath, rm, writeFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { patchProjectAgentSettings } from './project-agent-settings.ts'
+import { patchProjectSettings } from './project-settings-patch.ts'
 import type {
   BranchList,
   CreateFolderParams,
@@ -303,7 +303,7 @@ export class ProjectRegistry {
       if (setup || archive) project.hooks = { ...(setup ? { setup } : {}), ...(archive ? { archive } : {}) }
       else delete project.hooks
     }
-    patchProjectAgentSettings(project, patch)
+    patchProjectSettings(project, patch)
     await this.save()
     return project
   }

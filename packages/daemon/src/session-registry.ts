@@ -66,6 +66,14 @@ export interface SessionRecord extends SessionInfo {
    * on by default: a turn that hits a usage limit schedules one unless this is set.
    */
   autoResumeOff?: boolean
+  /** The person sent a message here themselves; absent on records older than this, read from the transcript once. */
+  personWrote?: boolean
+  /** The person unarchived it: Zomfy leaves it out (docs/specs/archive-finished-helpers.md). */
+  keptOpen?: boolean
+  /** Zomfy archived it, so a turn starting in it brings it back. */
+  autoArchived?: boolean
+  /** Its job is visibly over (it finished its worktree); the next turn starts another. */
+  jobDone?: boolean
 }
 
 /** Records saved before a chat could change agents kept one `agentSessionId`, its only agent's. */
@@ -195,6 +203,7 @@ export class SessionRegistry {
       claudeSessionId: null,
       options: { ...DEFAULT_SESSION_OPTIONS },
       modeForEveryAgent: true,
+      personWrote: false,
       ...fields,
       agent: fields.agent ?? 'claude',
       projectId: projectOfFolder(this.folders, fields.folderId)
@@ -219,6 +228,16 @@ export class SessionRegistry {
     this.records.set(record.id, record)
     this.changed()
     return record
+  }
+
+  /** The same change to several sessions, saved and told to every client once. */
+  updateAll(ids: readonly string[], patch: Partial<SessionRecord>): void {
+    if (ids.length === 0) return
+    for (const id of ids) {
+      const record = this.records.get(id)
+      if (record) Object.assign(record, patch)
+    }
+    this.changed()
   }
 
   update(id: string, patch: Partial<SessionRecord>): void {
@@ -379,6 +398,10 @@ export function publicInfo(record: SessionRecord): SessionInfo {
     modeForEveryAgent: _modeHidden,
     autoResumeOff: _autoResumeOffHidden,
     initialModelOptions: _initialModelOptionsHidden,
+    personWrote: _personWroteHidden,
+    keptOpen: _keptOpenHidden,
+    autoArchived: _autoArchivedHidden,
+    jobDone: _jobDoneHidden,
     ...info
   } = record
   return info

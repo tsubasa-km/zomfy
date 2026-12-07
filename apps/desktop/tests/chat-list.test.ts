@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ThreadRecord } from '@/features/threads'
-import { chatTree, searchTree } from '../src/lib/chat-list.ts'
+import { chatTree, pinnedThreads, searchTree } from '../src/lib/chat-list.ts'
 
 let clock = 0
 const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
@@ -39,6 +39,20 @@ describe('chats an agent started', () => {
       ['live', []]
     ])
   })
+
+  test('leave their parent for the Archived shelf when they are archived and it is not', () => {
+    const lead = chat('lead')
+    const live = chat('live', { parentId: 'lead' })
+    const shelved = chat('shelved', { parentId: 'lead', archived: true })
+    expect(shape(chatTree([lead, live, shelved]))).toEqual([
+      ['lead', ['live']],
+      ['shelved', []]
+    ])
+  })
+})
+
+test('pinned chats are in the order they were pinned', () => {
+  expect(pinnedThreads([chat('a', { pinnedAt: 2 }), chat('b'), chat('c', { pinnedAt: 1 }), chat('d', { pinnedAt: null })])).toEqual(['c', 'a'])
 })
 
 describe('a search', () => {

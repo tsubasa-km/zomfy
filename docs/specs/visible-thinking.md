@@ -21,12 +21,12 @@ reads the sentence and misses the answer.
 When a turn has ended, its last thinking row with no tool calls after it is the candidate. It is
 shown **prominent** when both hold:
 
-- the reply after it is short: the turn's agent text after that thinking (a recap read as the
-  Next steps card counts) is under 280 characters once trimmed, or empty;
+- the reply after it is short: the turn's agent text after that thinking (without its
+  Next steps block) is under 280 characters once trimmed, or empty;
 - the thinking is substantial: at least 400 characters once trimmed, or at least 120 with a code
   fence in it.
 
-A wrap_up card is not a reply. A turn still running decides nothing, so thinking that streams stays
+A Next steps card is not a reply. A turn still running decides nothing, so thinking that streams stays
 collapsed and opens once the turn ends rather than jumping while the reply streams.
 
 ## How it looks
@@ -65,6 +65,6 @@ block-virtualized rows render as before.
 # Acceptance
 
 - `bun test` in `apps/desktop` covers the thresholds: short and empty replies, long and fenced
-  thinking, thinking before a tool call, a running turn, a recap reply.
+  thinking, thinking before a tool call, a running turn, a reply with a Next steps block.
 - In a fabricated transcript in the preview, a short-reply turn shows its thinking open and marked;
   the setting's three choices behave as above.

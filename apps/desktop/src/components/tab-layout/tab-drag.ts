@@ -3,9 +3,9 @@ import { useSyncExternalStore } from 'react'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
 import { layoutFor } from '@/features/layout'
-import { type LayoutNode, type SplitSide } from '@/features/layout'
+import { directionOf, inEqualRow, type LayoutNode, type SplitMode, type SplitSide } from '@/features/layout'
 import type { Tab } from './tab-model'
-import { containsPoint, resolvePaneEdgeZone } from './tab-drop-geometry'
+import { containsPoint, resolveSplitZone } from './tab-drop-geometry'
 
 // Tab drags (Orca's useTabDragSplit, tab-insertion.ts, tab-drop-zone.ts,
 // tab-group-panel-split-target.ts), on pointer events.
@@ -30,8 +30,6 @@ export const tabDrag = createPointerDragChannel<DraggedTab>([
   }
 ])
 
-export type DropZone = SplitSide | 'center'
-
 export interface InsertionMark {
   tabId: string
   side: 'before' | 'after'
@@ -39,7 +37,7 @@ export interface InsertionMark {
 
 export type TabDropTarget =
   | { kind: 'insert'; groupId: string; index: number; mark: InsertionMark | null }
-  | { kind: 'split'; groupId: string; side: SplitSide }
+  | { kind: 'split'; groupId: string; side: SplitSide; mode: SplitMode }
   | { kind: 'move'; groupId: string }
   /** Over the dragged tab itself, or a pane where the drop changes nothing. */
   | { kind: 'none' }
@@ -85,9 +83,12 @@ export function isSplitDropNoOp(
   sourceGroupId: string,
   sourceTabCount: number,
   targetGroupId: string,
-  side: SplitSide
+  side: SplitSide,
+  mode: SplitMode
 ): boolean {
   if (sourceGroupId === targetGroupId) return sourceTabCount <= 1
+  // A row the person resized becomes equal, its panes in the order they were.
+  if (mode === 'equal' && !inEqualRow(root, targetGroupId, directionOf(side))) return false
   return sourceTabCount === 1 && siblingOnSide(root, targetGroupId, side) === sourceGroupId
 }
 
@@ -150,8 +151,8 @@ export function resolveTabDropTarget(drag: DraggedTab, groupId: string, pane: HT
 
   const sourceCount = layout.groups[drag.groupId]?.tabOrder.length ?? 0
   // The floating panel does not split: its edges add to the pane as its body does.
-  const side = layoutSplits(layoutKeyOf(drag.layoutKey)) ? resolvePaneEdgeZone(pane.getBoundingClientRect(), body.getBoundingClientRect(), point, sidebar) : null
-  if (side && !isSplitDropNoOp(layout.root, drag.groupId, sourceCount, groupId, side)) return { kind: 'split', groupId, side }
+  const zone = layoutSplits(layoutKeyOf(drag.layoutKey)) ? resolveSplitZone(pane.getBoundingClientRect(), body.getBoundingClientRect(), point, sidebar) : null
+  if (zone && !isSplitDropNoOp(layout.root, drag.groupId, sourceCount, groupId, zone.side, zone.mode)) return { kind: 'split', groupId, ...zone }
   // A no-op edge falls back to the pane body, as Orca's pane-body droppable does.
   return drag.groupId === groupId ? { kind: 'none' } : { kind: 'move', groupId }
 }

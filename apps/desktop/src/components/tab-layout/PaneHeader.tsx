@@ -58,7 +58,7 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
     openProjectIn(pane.layoutKey, pane.groupId, ref)
   }
   const row = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none'
-  const mark = current ? <ProjectBadge name={current.name} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />
+  const mark = current ? <ProjectBadge name={current.name} project={current.ref} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />
   // The floating panel's pane stays on its folder's project: its mark and name show it, with no menu.
   if (!holdsProjectPanes(pane.layoutKey)) {
     return (
@@ -109,7 +109,7 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
               className={cn(row, current?.ref === c.ref && 'font-medium')}
               onClick={() => pick(c.ref)}
             >
-              <ProjectBadge name={c.name} />
+              <ProjectBadge name={c.name} project={c.ref} />
               <span className="truncate">{c.name}</span>
             </button>
           ))}

@@ -8,8 +8,8 @@ import { tabFolderId, type Tab } from './tab-model'
 import { t } from '@/i18n/i18n'
 
 // A tab of another project than its pane's shows that project's mark before its own icon
-// (docs/specs/project-panes.md, "Tabs of other projects"): the colour and initials the sidebar gives the
-// project, or No project's dashed square. Tabs of the pane's project and browser tabs show none.
+// (docs/specs/project-panes.md, "Tabs of other projects"): the icon or coloured initials the sidebar gives
+// the project, or No project's dashed square. Tabs of the pane's project and browser tabs show none.
 
 /** The tab's project as a key the store can compare: 'none' for No project, null for a tab of none. */
 function useTabProjectKey(tab: Tab): string | null {
@@ -50,7 +50,7 @@ export function TabProjectMark({ tab, paneProject }: { tab: Tab; paneProject: Pr
       {key === 'none' ? (
         <span aria-hidden className="h-4 w-[18px] rounded-[4px] border border-dashed border-muted-foreground/60" />
       ) : (
-        <ProjectBadge name={name ?? '?'} />
+        <ProjectBadge name={name ?? '?'} project={project} />
       )}
     </span>
   )

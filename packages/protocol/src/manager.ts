@@ -541,53 +541,6 @@ export const MANAGER_TOOLS = [
     readOnly: true
   },
   {
-    name: 'wrap_up',
-    description:
-      "Call once, as the last tool call of a turn in which you worked, before you write your answer. It shows the person a Next steps card under your reply that holds only what comes next, not a recap (what you did and checked belongs in your answer). Lead with personActions: what the person should do next, each { text } a short instruction to them (\"Update the app to 0.2.60\", \"Decide whether to ship on Friday\", \"Try the export in Settings → Data\"), most important first; leave it empty when nothing needs them, and the card says so. When an action is to run a command, give it a command { shell, code } (PowerShell unless the command is for another shell): the card shows it with a Run button. agentSteps, optional, is what you will do next, shown quieter. Add a question with 2-4 short answers only when the person's first action is a decision; pressing an answer sends it to you as their next prompt. It returns at once; then write your complete answer as the final reply text (not in your thinking, which the person does not see) and end the turn.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        personActions: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              text: str('One line, an instruction to the person ("Review the PR", "Ask 田中さん to approve the budget", "Open the report").'),
-              command: {
-                type: 'object',
-                description: 'When the action is to run a command: the command, which the person can run with one click. Do not repeat it in text.',
-                properties: {
-                  shell: { type: 'string', enum: ['powershell', 'pwsh', 'bash', 'sh', 'zsh', 'cmd'], description: 'The shell it runs in; powershell when left out (the person is on Windows).' },
-                  code: str('The command, one or more lines, without a prompt.')
-                },
-                required: ['code']
-              }
-            },
-            required: ['text']
-          },
-          description: 'What the person should do next, most important first, at most five. Empty when nothing needs them.'
-        },
-        agentSteps: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Optional: what you will do next, at most three, one short line each.'
-        },
-        question: {
-          type: 'object',
-          description: "Only when the person's first action is a decision: the decision, with its answers as buttons.",
-          properties: {
-            text: str('The question.'),
-            options: { type: 'array', items: { type: 'string' }, description: 'Two to four short answer labels.' }
-          },
-          required: ['text', 'options']
-        }
-      },
-      required: ['personActions']
-    },
-    readOnly: false,
-    selfOnly: true
-  },
-  {
     name: 'create_bot_automation',
     description:
       "Only in a Zomfy bot's chat: saves a schedule or an event trigger for this bot (\"every weekday at 9, summarise yesterday's merged PRs into #eng\"). It runs in the bot's home with its persona, on this computer, while Zomfy runs. Give `schedule` (an RRULE in the computer's local time, e.g. FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0) or `trigger` (an event in one of the bot's sources), never both. `resultsTo` is where the result is posted: 'thread' (this conversation's thread, the default when it came from a source), 'chat' (only the run's Zomfy chat), 'none', or a place's ref (discord:<guild>:<channel>, slack:<team>:<channel>, linear:<org>:<issue>). Say what you saved in your reply.",

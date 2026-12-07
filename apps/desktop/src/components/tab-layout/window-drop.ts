@@ -27,7 +27,7 @@ function placeWindowDrop(drop: WindowDrop): void {
   // As a drag from no tab here: the strip inserts, every edge splits, the body adds to the pane.
   const target = pane ? resolveTabDropTarget({ layoutKey: THIS_WINDOW, tabId: '', groupId: '', kind: 'editor' }, groupId, pane, point) : null
   if (drop.kind === 'pane') {
-    insertPane(THIS_WINDOW, groupId, target?.kind === 'split' ? target.side : 'right', drop.pane, drop.from)
+    insertPane(THIS_WINDOW, groupId, target?.kind === 'split' ? target.side : 'right', target?.kind === 'split' ? target.mode : 'auto', drop.pane, drop.from)
     return
   }
   // A tab from another window's drawer joins this window's strip.
@@ -35,7 +35,7 @@ function placeWindowDrop(drop: WindowDrop): void {
   if (getThread(drop.tabId)) showChat(drop.tabId)
   if (target?.kind === 'insert') return takeTabFrom(drop.from, THIS_WINDOW, drop.tabId, target.groupId, target.index)
   takeTabFrom(drop.from, THIS_WINDOW, drop.tabId, groupId, Number.MAX_SAFE_INTEGER)
-  if (target?.kind === 'split') splitWithTab(THIS_WINDOW, drop.tabId, groupId, target.side)
+  if (target?.kind === 'split') splitWithTab(THIS_WINDOW, drop.tabId, groupId, target.side, target.mode)
 }
 
 /** A tab or a pane's header released over this window from another one lands here; returns the stop. */

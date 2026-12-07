@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as acp from "@agentclientprotocol/sdk";
 import type { Options, query, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import { releaseFinishedTurn, runClaudeTurn, useQueryForTests } from "./claude-turn.ts";
+import { releaseFinishedTurn, runClaudeTurn } from "./claude-turn.ts";
+import { useQueryForTests } from "./claude-query.ts";
 import { claudeChromeOn } from "./chat-agent-launch-settings.ts";
 
 // Claude in Chrome (docs/specs/claude-in-chrome.md): the host's switch, the project's override, and

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CornerDownLeft, MessagesSquare, Plus, Undo2 } from 'lucide-react'
-import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId } from '@zomfy/protocol'
+import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, splitNextSteps, type ChatAgentId } from '@zomfy/protocol'
 import { useStore } from '@/session-store'
 import { getThreads, placeOfThread, useThreads, useTranscriptWith, ensureSessionLoaded, type ChatImage } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
@@ -65,7 +65,7 @@ export function SideChatPanel({ folderId: folderId }: { folderId: string }) {
             <IconAction
               label={t('Send last answer to main thread')}
               data="send-last"
-              onClick={() => sendToMainChat(anchor, lastAnswer.text)}
+              onClick={() => sendToMainChat(anchor, splitNextSteps(lastAnswer.text).text)}
             >
               <CornerDownLeft className="size-3.5" />
             </IconAction>

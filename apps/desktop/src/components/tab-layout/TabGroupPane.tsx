@@ -3,7 +3,7 @@ import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { usePaneSidebarFolderId } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
-import { paneSidebarKey } from '@/features/layout'
+import { groupOfTab, layoutFor, paneSidebarKey } from '@/features/layout'
 import { QuickStart } from '@/components/QuickStart'
 import { ThreadView } from '@/components/ThreadView'
 import { TerminalTabBody } from '@/components/terminal/TerminalPaneTree'
@@ -19,8 +19,8 @@ import { PaneHeader } from './PaneHeader'
 import { closeGroup } from './tab-group-commands'
 import { PaneSidebar, PaneSidebarToggle } from './PaneSidebar'
 import { usePane } from './PaneContext'
-import { dropHintRect } from './tab-drop-geometry'
-import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type DropZone } from './tab-drag'
+import { setDropHint } from './drop-hint'
+import { resolveTabDropTarget, setInsertionMark, tabDrag, type DraggedTab, type TabDropTarget } from './tab-drag'
 import { dropProjectAt, focusGroup, moveTabTo, openChatAt, openDrawerTabAt, openFilesAt, splitTabTo } from './tab-group-commands'
 import type { ProjectOnHost } from '@/lib/project-drop'
 import { sidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
@@ -29,18 +29,10 @@ import { tabFolderId, type Tab } from './tab-model'
 import { keptChatIds, mountedTabs } from './keep-mounted-tabs'
 import { TabShownContext } from './tab-shown'
 import { cn } from '@/lib/utils'
-import { t } from '@/i18n/i18n'
 
 // The editors bring Monaco (megabytes of script); loaded on the first file or diff tab, not at startup.
 const FileEditorView = lazy(() => import('@/components/FileEditorView').then((m) => ({ default: m.FileEditorView })))
 const DiffTabView = lazy(() => import('@/components/EditorTabViews').then((m) => ({ default: m.DiffTabView })))
-
-// The hint covers the place the new split takes: a share of the whole pane, its sidebar included.
-const pct = (share: number) => `${share * 100}%`
-const overlayRect = (zone: DropZone): React.CSSProperties => {
-  const r = dropHintRect(zone)
-  return { left: pct(r.left), top: pct(r.top), width: pct(r.width), height: pct(r.height) }
-}
 
 /** Memoised: the tab objects are kept while unchanged, so another tab's change leaves this view alone. */
 const TabBody = memo(function TabBody({ tab }: { tab: Tab }) {
@@ -149,7 +141,6 @@ export const TabGroupPane = memo(function TabGroupPane({
   const { pane, shown } = usePane(layoutKey, groupId, tabs, active?.id ?? null)
   const context = pane.toolsFolder
   const home = !holdsProjectPanes(layoutKey) ? layoutKey : active ? tabFolderId(active) : null
-  const [zone, setZone] = useState<DropZone | null>(null)
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
   // The pane's own right sidebar, on the pane's workspace.
@@ -165,23 +156,27 @@ export const TabGroupPane = memo(function TabGroupPane({
 
   // Tabs move only within their own workspace, as before; the floating panel is another workspace.
   // A drawer's tab is in no group, so like a file it splits from every edge (docs/specs/drawer-tabs.md).
+  // What the drop would make, marked over the panes; `tabId`: the tab dragged, whose pane closes when it was its last.
+  const showHint = (target: TabDropTarget, tabId: string) => {
+    const from = groupOfTab(layoutFor(scope), tabId)
+    const closing = from && from.id !== groupId && from.tabOrder.length === 1 ? from.id : null
+    setInsertionMark(target.kind === 'insert' ? target.mark : null)
+    setDropHint(target.kind === 'split' || target.kind === 'move' ? { layoutKey: scope, target, closing } : null)
+  }
+  const clearHint = () => {
+    setInsertionMark(null)
+    setDropHint(null)
+  }
   const asDropped = (drag: DraggedTab): DraggedTab => (drag.fromDrawer ? { ...drag, groupId: '' } : drag)
   const dropRef = tabDrag.useDropTarget({
     accepts: (drag) => layoutKeyOf(drag.layoutKey) === layoutKeyOf(layoutKey),
-    over: (drag, { point, element }) => {
-      const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
-      setInsertionMark(target.kind === 'insert' ? target.mark : null)
-      setZone(target.kind === 'split' ? target.side : target.kind === 'move' ? 'center' : null)
-    },
-    leave: () => {
-      setInsertionMark(null)
-      setZone(null)
-    },
+    over: (drag, { point, element }) => showHint(resolveTabDropTarget(asDropped(drag), groupId, element, point), drag.tabId),
+    leave: clearHint,
     drop: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asDropped(drag), groupId, element, point)
       if (drag.fromDrawer) openDrawerTabAt(layoutKey, drag.tabId, target)
       else if (target.kind === 'insert') moveTabTo(layoutKey, drag.tabId, target.groupId, target.index)
-      else if (target.kind === 'split') splitTabTo(layoutKey, drag.tabId, target.groupId, target.side)
+      else if (target.kind === 'split') splitTabTo(layoutKey, drag.tabId, target.groupId, target.side, target.mode)
       else if (target.kind === 'move') moveTabTo(layoutKey, drag.tabId, target.groupId, Number.MAX_SAFE_INTEGER)
     }
   })
@@ -191,15 +186,8 @@ export const TabGroupPane = memo(function TabGroupPane({
   const asTab = (drag: DraggedPaths): DraggedTab => ({ layoutKey: drag.folderId, tabId: '', groupId: '', kind: 'editor' })
   const fileDropRef = filePathDrag.useDropTarget({
     accepts: (drag) => (drag.files?.length ?? 0) > 0 && layoutKeyOf(drag.folderId) === layoutKeyOf(layoutKey),
-    over: (drag, { point, element }) => {
-      const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
-      setInsertionMark(target.kind === 'insert' ? target.mark : null)
-      setZone(target.kind === 'split' ? target.side : target.kind === 'move' ? 'center' : null)
-    },
-    leave: () => {
-      setInsertionMark(null)
-      setZone(null)
-    },
+    over: (drag, { point, element }) => showHint(resolveTabDropTarget(asTab(drag), groupId, element, point), ''),
+    leave: clearHint,
     drop: (drag, { point, element }) => {
       const target = resolveTabDropTarget(asTab(drag), groupId, element, point)
       openFilesAt(layoutKey, drag.folderId, drag.files ?? [], target)
@@ -224,21 +212,17 @@ export const TabGroupPane = memo(function TabGroupPane({
     accepts: (item) => droppedChat(item) !== null || droppedProject(item) !== null,
     over: (item, { point, element }) => {
       const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
+      const chat = droppedChat(item)
       // A project opens in the whole pane, from its tab row too: no place among the tabs is marked.
-      const project = droppedChat(item) === null
-      setInsertionMark(target.kind === 'insert' && !project ? target.mark : null)
-      setZone(target.kind === 'split' ? target.side : target.kind === 'move' || (project && target.kind === 'insert') ? 'center' : null)
+      showHint(!chat && target.kind === 'insert' ? { kind: 'move', groupId } : target, chat?.id ?? '')
     },
-    leave: () => {
-      setInsertionMark(null)
-      setZone(null)
-    },
+    leave: clearHint,
     drop: (item, { point, element }) => {
       const target = resolveTabDropTarget(droppedAsTab(item), groupId, element, point)
       const session = droppedChat(item)
       const project = session ? null : droppedProject(item)
       if (session) openChatAt(layoutKey, session.id, target)
-      else if (project) dropProjectAt(layoutKey, groupId, { hostId: project[0]!.hostId, projectId: project[0]!.projectId }, target.kind === 'split' ? target.side : null)
+      else if (project) dropProjectAt(layoutKey, groupId, { hostId: project[0]!.hostId, projectId: project[0]!.projectId }, target.kind === 'split' ? target : null)
     }
   })
   const paneRef = useCallback(
@@ -314,15 +298,6 @@ export const TabGroupPane = memo(function TabGroupPane({
       </div>
       {showSidebar && <PaneSidebar paneKey={sidebarKey} folderId={sidebarFolder} />}
       </div>
-      {zone && (
-        <div aria-hidden data-tab-drop-zone={zone} className="tab-drop-overlay" style={overlayRect(zone)}>
-          {zone !== 'center' && (
-            <span className="tab-drop-overlay__label pointer-events-none absolute bottom-2 left-2 rounded-sm px-1.5 py-0.5 font-medium">
-              {t('New split')}
-            </span>
-          )}
-        </div>
-      )}
       {/* Split, the pane being worked in is outlined, so where a keystroke goes is plain to see. */}
       {hasSplit && isFocused && (
         <div aria-hidden data-focused-pane-outline className="pointer-events-none absolute inset-0 z-30 border border-highlight/60" />
