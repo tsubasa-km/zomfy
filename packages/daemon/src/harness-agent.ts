@@ -110,9 +110,10 @@ import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
-import { agentText, stepToolUse, turnEndOf } from "./turn-transcript.ts";
+import { agentText, stepToolUse, turnCutShort, turnEndOf } from "./turn-transcript.ts";
 import { registerHelperArchive } from "./handlers/helper-archive-handlers.ts";
 import { wokenByTurn } from "./helper-archive.ts";
+import { acpStdioServers } from "./step-mcp-servers.ts";
 
 const SPLIT_TOOL = `mcp__${MANAGER_MCP_SERVER_NAME}__split_work`;
 
@@ -763,6 +764,8 @@ ${MENTION_HINT}`;
       if (!answered && sessions.get(session.id) === session && !session.handoffContext) sessions.update(session.id, { handoffContext: handoff });
     };
 
+    // A workflow step's chat does not resume by itself: its run does (workflows-recover.md).
+    const turnResumes = (end: TurnEndMeta | null) => autoResume.turnEnded(session.id, stepTurns.has(session.id) && !splits.isHelper(session.id) ? null : end);
     // Set by the turn when it ends short (a usage limit, an error); a holder, as a callback writes it.
     const outcome: { end: TurnEndMeta | null } = { end: null };
     // A Stop (not a newer prompt taking over, nor the chat closing) leaves a row that offers Continue.
@@ -777,7 +780,7 @@ ${MENTION_HINT}`;
         _meta: { [TURN_RECOVERY_META.turnEnd]: stopped },
       }).catch(() => undefined);
       sessions.update(session.id, { status: "idle", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
-      autoResume.turnEnded(session.id, stopped);
+      turnResumes(stopped);
       return { stopReason: "cancelled" };
     };
 
@@ -867,7 +870,7 @@ ${MENTION_HINT}` }
         yourTurnSince: Date.now(),
         cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env),
       });
-      autoResume.turnEnded(session.id, outcome.end);
+      turnResumes(outcome.end);
       if (!outcome.end && stopReason === "end_turn") {
         if (personStarted) {
           // The agent's own name, where it keeps one to read; then, with the host's switch on, one summary.
@@ -892,7 +895,7 @@ ${MENTION_HINT}` }
       await keepUnansweredHandoff();
       // The failure stays in the transcript, not just this reply, and can offer Retry or Resume.
       const raw = error instanceof Error ? error.message : String(error);
-      const limit = external ? undefined : detectUsageLimit({ text: raw });
+      const limit = detectUsageLimit({ text: raw });
       const signedOut = !external && !limit && isClaudeSignedOut(raw);
       const title = signedOut ? signedOutNotice(raw) : ((external ? null : explainClaudeFailure(raw)) ?? raw);
       const failed: TurnEndMeta = limit
@@ -907,7 +910,7 @@ ${MENTION_HINT}` }
         _meta: { [TURN_RECOVERY_META.turnEnd]: failed },
       }).catch(() => undefined);
       sessions.update(session.id, { status: "error", turnStartedAt: null, claudeSessionId: session.claudeSessionId, yourTurnSince: Date.now(), cacheWarmUntil: cacheWarmUntil(session, claudeLaunch.env) });
-      autoResume.turnEnded(session.id, failed);
+      turnResumes(failed);
       throw error;
     } finally {
       if (pendingTurns.get(session.id) === abort) {
@@ -1088,6 +1091,7 @@ ${MENTION_HINT}` }
     autoApprove,
     cli,
     splitBusy: (sessionId) => splits.busy(sessionId),
+    tellThread: (sessionId, note) => childReports.tell(sessionId, note),
     reportPending: (session) => childReports.pending(session.id) || (!!session.parentId && splits.running(session.parentId)),
     async runStepTurn(sessionId, text, step, origin) {
       let result: { text: string; structured: unknown; usage?: WorkflowStepUsage; context?: WorkflowStepContext } = { text: "", structured: undefined };
@@ -1109,7 +1113,8 @@ ${MENTION_HINT}` }
             ...(used ? { usage: used } : {}),
           };
         }
-        return { stopReason, ...result, tools: stepToolUse(turn) };
+        const ended = turnCutShort(turn);
+        return { stopReason, ...result, tools: stepToolUse(turn), ...(ended ? { ended } : {}) };
       } finally {
         stepTurns.delete(sessionId);
       }
@@ -1189,23 +1194,9 @@ ${MENTION_HINT}` }
 }
 
 /**
- * A step's stdio MCP servers in ACP's shape. On Windows anything but a program (npx is npx.cmd) only
- * starts through cmd; `PATH` is the host's full one, which the daemon's own may lack.
- */
-/**
  * The chat's own id, for what its agent runs: a preview it starts reports the person's UI feedback
  * back to this chat (docs/specs/dev-feedback-overlay.md).
  */
 export function chatIdEnv(sessionId: string): Record<string, string> {
   return { ZOMFY_SESSION_ID: sessionId };
-}
-
-function acpStdioServers(servers: StepOptions["mcpServers"], PATH: string): acp.McpServer[] {
-  return Object.entries(servers ?? {}).flatMap(([name, server]): acp.McpServer[] => {
-    if (!("command" in server) || (server.type && server.type !== "stdio")) return [];
-    const args = server.args ?? [];
-    const env = Object.entries(server.env ?? {}).map(([key, value]) => ({ name: key, value }));
-    const program = process.platform === "win32" && /\.exe$/i.test(Bun.which(server.command, { PATH }) ?? server.command);
-    return [process.platform === "win32" && !program ? { name, command: "cmd.exe", args: ["/d", "/c", server.command, ...args], env } : { name, command: server.command, args, env }];
-  });
 }

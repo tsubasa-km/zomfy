@@ -6,6 +6,7 @@ import {
   mergeEnvironment,
   parseEnvSnapshot,
   parseRegExport,
+  readWindowsEnvironment,
   windowsPersonEnvironment,
   type Environment
 } from './user-environment.ts'
@@ -173,4 +174,26 @@ describe('LiveEnvironment', () => {
     fail = true
     expect((await live.current()).FOO).toBe('ok')
   })
+})
+
+test('a Windows read whose user half fails changes nothing: the person’s Path folders stay', async () => {
+  const machine = [{ name: 'Path', value: 'C:\\Windows', expand: false }]
+  const user = [{ name: 'Path', value: 'C:\\Users\\me\\.local\\bin', expand: false }]
+  const launch = { PATH: 'C:\\Windows;C:\\Users\\me\\.local\\bin' }
+  let userFails = false
+  const env = new LiveEnvironment({
+    launch,
+    read: () =>
+      readWindowsEnvironment(launch, async (key) => {
+        if (key.startsWith('HKLM')) return machine
+        if (userFails) throw new Error('reg export exited 1')
+        return user
+      }),
+    platform: 'win32',
+    policy: 'fresh',
+    ttlMs: 0
+  })
+  expect((await env.current()).PATH).toBe(launch.PATH)
+  userFails = true
+  expect((await env.current()).PATH).toBe(launch.PATH)
 })

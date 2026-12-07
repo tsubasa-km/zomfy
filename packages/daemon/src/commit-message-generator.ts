@@ -1,7 +1,7 @@
 import { query } from '@anthropic-ai/claude-agent-sdk'
 import { git } from './git-cli.ts'
 import { log } from './log.ts'
-import { resolveClaudeExecutable } from './claude-executable.ts'
+import { requireClaudeExecutable } from './claude-executable.ts'
 
 // Orca's sparkle button (shared/commit-message-generation.ts): one tool-less Claude turn over the
 // staged diff, through the user's own claude CLI so their login applies (as in claude-turn.ts).
@@ -24,7 +24,7 @@ export async function generateCommitMessage(folderId: string, cwd: string): Prom
       prompt: buildCommitMessagePrompt(branch || null, summary, patch),
       options: {
         cwd,
-        pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+        pathToClaudeCodeExecutable: await requireClaudeExecutable(),
         tools: [],
         maxTurns: 1,
         persistSession: false,

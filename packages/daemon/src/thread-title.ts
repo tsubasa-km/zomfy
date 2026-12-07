@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chatAgentLaunch } from './chat-agent-launch-settings.ts'
 import { codexCommand } from './chat-agent-launch-specs.ts'
-import { resolveClaudeExecutable } from './claude-executable.ts'
+import { requireClaudeExecutable, resolveClaudeExecutable } from './claude-executable.ts'
 import { readClaudeThreadTitle } from './claude-history.ts'
 import { loadHostSettings } from './host-settings.ts'
 import { log } from './log.ts'
@@ -210,7 +210,7 @@ const claudeSummarizer: TitleSummarizer = {
         prompt,
         options: {
           cwd: tmpdir(),
-          pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+          pathToClaudeCodeExecutable: await requireClaudeExecutable(),
           model: 'haiku',
           tools: [],
           maxTurns: 1,

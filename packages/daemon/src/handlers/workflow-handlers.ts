@@ -14,7 +14,8 @@ export function registerWorkflowHandlers(ctx: HandlerContext): void {
   const { handle } = ctx;
   const runs = new WorkflowRunStore();
   const engine = new WorkflowEngine(ctx, runs, workflows, agents);
-  void engine.recover();
+  void engine.recover().then(() => engine.closeForgotten());
+  setInterval(() => void engine.closeForgotten(), 60 * 60_000).unref();
   ctx.services.workflowRun = (runId) => runs.get(runId);
   ctx.services.workflowRuns = () => runs.all();
   const experiments = new WorkflowExperiments(ctx, engine);

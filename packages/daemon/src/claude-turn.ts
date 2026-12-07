@@ -2,7 +2,6 @@ import { claudeCallCacheTtlMs } from "./prompt-cache-ttl.ts";
 import { mkdir } from "node:fs/promises";
 import * as acp from "@agentclientprotocol/sdk";
 import {
-  query,
   type CanUseTool,
   type PermissionMode,
   type Query,
@@ -23,7 +22,8 @@ import {
   type WorkflowStepContext,
   type WorkflowStepUsage,
 } from "@zomfy/protocol";
-import { CLAUDE_CHROME_ARGS, explainClaudeFailure, isClaudeSignedOut, resolveClaudeExecutable, signedOutNotice } from "./claude-executable.ts";
+import { claude } from "./claude-query.ts";
+import { CLAUDE_CHROME_ARGS, explainClaudeFailure, isClaudeSignedOut, signedOutNotice } from "./claude-executable.ts";
 import { CHAT_ATTACHMENT_DIR, deferAttachmentMentions } from "./chat-attachment-files.ts";
 import { detectUsageLimit } from "./usage-limit.ts";
 import { noteClaudeTurnEnded } from "./usage-limits.ts";
@@ -165,12 +165,6 @@ function abortedOrAfter(signal: AbortSignal, ms: number): Promise<void> {
     }
     signal.addEventListener("abort", done, { once: true });
   });
-}
-
-let startQuery: typeof query = query;
-/** Tests run turns against a fake SDK stream. */
-export function useQueryForTests(fake: typeof query | null): void {
-  startQuery = fake ?? query;
 }
 
 const CHAT_PERMISSION_MODES: readonly ChatPermissionMode[] = [
@@ -477,7 +471,7 @@ async function spawn(input: TurnInput, userMessage: SDKUserMessage): Promise<acp
   const processAbort = new AbortController();
 
   await mkdir(CHAT_ATTACHMENT_DIR, { recursive: true }).catch(() => undefined);
-  const executable = await resolveClaudeExecutable();
+  const executable = await claude().executable();
   // Stopped while the process was being set up: none is started.
   if (input.abort.signal.aborted) return "cancelled";
   const mcpServers = { ...input.mcpServers, ...input.step?.mcpServers };
@@ -485,7 +479,7 @@ async function spawn(input: TurnInput, userMessage: SDKUserMessage): Promise<acp
   // Claude Code's own Workflow tool runs workflows from its settings folders, not the project's: in a
   // harness chat only the project's (the run_workflow tool) are on offer.
   const disallowedTools = [...CLAUDE_TOOLS_OFF, ...(input.step?.disallowedTools ?? [])];
-  const stream = startQuery({
+  const stream = claude().query({
     // Streaming input keeps the process alive past the result: for context usage, the prompt
     // suggestion, and background tasks that start a turn of their own when they finish.
     prompt: prompt.stream,

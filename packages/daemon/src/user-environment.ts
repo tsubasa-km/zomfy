@@ -279,8 +279,12 @@ async function exportRegistryKey(key: string): Promise<RegistryValue[]> {
   }
 }
 
-async function readWindowsEnvironment(launch: Record<string, string | undefined>): Promise<Environment> {
-  const [machine, user] = await Promise.all([exportRegistryKey(WINDOWS_KEYS.machine), exportRegistryKey(WINDOWS_KEYS.user).catch(() => [])])
+/**
+ * Both halves or none: a user half that could not be read is not an empty one. Taken as empty, it would
+ * read as the person having removed every variable and Path folder of their own.
+ */
+export async function readWindowsEnvironment(launch: Record<string, string | undefined>, exportKey = exportRegistryKey): Promise<Environment> {
+  const [machine, user] = await Promise.all([exportKey(WINDOWS_KEYS.machine), exportKey(WINDOWS_KEYS.user)])
   return windowsPersonEnvironment(machine, user, launch)
 }
 

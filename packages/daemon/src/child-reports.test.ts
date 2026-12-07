@@ -306,3 +306,33 @@ describe("wrapUpLine", () => {
     );
   });
 });
+
+describe("news a thread must act on", () => {
+  const news = (missed: string[]) => ({ title: "Workflow failed: w", text: "[A workflow you started has failed]", missed: () => void missed.push("missed") });
+
+  test("starts a turn at once, or once the thread's own turn ends", async () => {
+    chat("lead");
+    const missed: string[] = [];
+    busy.add("lead");
+    reports.tell("lead", news(missed));
+    await sleep(60);
+    expect(turns).toEqual([]);
+    busy.delete("lead");
+    reports.turnEnded("lead");
+    await sleep(60);
+    expect(turns.map((t) => [t.sessionId, t.text, t.origin])).toEqual([["lead", "[A workflow you started has failed]", { kind: "harness-note", title: "Workflow failed: w" }]]);
+    expect(missed).toEqual([]);
+  });
+
+  test("is missed by a thread that is gone, or that reads it only when it next takes a turn", async () => {
+    const missed: string[] = [];
+    reports.tell("gone", news(missed));
+    expect(missed).toHaveLength(1);
+    chat("shelved", { archived: true });
+    reports.tell("shelved", news(missed));
+    await sleep(60);
+    expect(missed).toHaveLength(2);
+    expect(turns).toEqual([]);
+    expect(records.get("shelved")!.seedContext).toContain("has failed");
+  });
+});

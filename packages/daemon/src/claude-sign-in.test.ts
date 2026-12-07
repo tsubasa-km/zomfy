@@ -4,7 +4,8 @@ import type * as acp from "@agentclientprotocol/sdk";
 import type { query, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { TURN_RECOVERY_META } from "@zomfy/protocol";
 import { CLAUDE_SIGNED_OUT, isClaudeSignedOut, signedOutNotice } from "./claude-executable.ts";
-import { releaseFinishedTurn, runClaudeTurn, turnEffort, useQueryForTests } from "./claude-turn.ts";
+import { releaseFinishedTurn, runClaudeTurn, turnEffort } from "./claude-turn.ts";
+import { useQueryForTests } from "./claude-query.ts";
 import { claudeReadFailed } from "./usage-limits.ts";
 
 // docs/specs/claude-sign-in.md and docs/specs/composer-effort.md
