@@ -1,4 +1,4 @@
-import { PanelsTopLeft, PinOff, Server, SquareTerminal, Workflow as WorkflowIcon, FolderOpen, RefreshCw, Globe } from 'lucide-react'
+import { FolderGit2, PanelsTopLeft, PinOff, Server, SquareTerminal, Workflow as WorkflowIcon, FolderOpen, RefreshCw, Globe } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { ShellIcon } from '@/components/terminal/ShellIcon'
@@ -35,6 +35,8 @@ function missingPin(pin: string): { icon: React.ReactNode; name: string } {
       return { icon: <TuiAgentIcon agent={key as Parameters<typeof TuiAgentIcon>[0]['agent']} size={14} />, name: key }
     case 'command':
       return { icon: <SquareTerminal />, name: t('Quick command') }
+    case 'repo-command':
+      return { icon: <FolderGit2 />, name: key }
     case 'workflow':
       return { icon: <WorkflowIcon />, name: t('Workflow') }
     case 'ssh':

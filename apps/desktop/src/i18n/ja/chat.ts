@@ -769,5 +769,7 @@ export const CHAT: Record<string, string> = {
   'Could not check the starting model and effort. Try again or use the agent default.': '開始時のモデルと推論レベルを確認できませんでした。再試行するかエージェントの既定値を使ってください。',
   'Use agent defaults': 'エージェントの既定値を使う',
   'Reset to project defaults': 'プロジェクトの既定値に戻す',
-  'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…'
+  'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…',
+  'Repository command': 'リポジトリのコマンド',
+  "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません'
 }
