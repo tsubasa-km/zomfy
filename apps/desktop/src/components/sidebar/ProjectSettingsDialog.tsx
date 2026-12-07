@@ -24,7 +24,7 @@ import { sameFormValue, useSaveState } from '@/lib/use-save-state'
 import { t } from '@/i18n/i18n'
 
 // Orca's repository settings pane: display name, default base branch, worktree location and the
-// setup/archive scripts that run alongside orca.yaml's. The folder can change too, for a project
+// setup/archive scripts that run alongside .zomfy/scripts.yaml's (else orca.yaml's). The folder can change too, for a project
 // moved or renamed on disk.
 
 const fieldLabel = 'text-xs font-medium text-muted-foreground'

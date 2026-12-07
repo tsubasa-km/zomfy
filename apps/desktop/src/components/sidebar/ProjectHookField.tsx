@@ -6,7 +6,7 @@ const fieldLabel = 'text-xs font-medium text-muted-foreground'
 const textareaClass =
   'min-h-16 w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-1.5 font-mono text-xs shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring dark:bg-input/30'
 
-/** One of the project's scripts in Project Settings, after the one its zomfy.yaml or orca.yaml has. */
+/** One of the project's scripts in Project Settings, after the one its .zomfy/scripts.yaml or orca.yaml has. */
 export function ProjectHookField({
   id,
   label,
