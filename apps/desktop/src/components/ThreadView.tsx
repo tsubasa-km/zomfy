@@ -59,6 +59,7 @@ import { useNativeChatFind } from '@/components/native-chat/use-native-chat-find
 import { ContinueInTerminalContextMenuItem } from '@/components/native-chat/NativeChatTerminalMenuItem'
 import '@/components/native-chat/native-chat-appearance.css'
 import { BotChatHeader } from '@/components/bots/BotChatHeader'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 import { noteChatSeen } from '@/chat-seen'
 import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
@@ -204,7 +205,8 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       }}
     >
       <NativeChatCommandRunContext.Provider value={commandRunner}>
-      <div className="relative min-h-0 flex-1">
+      {/* A waiting card leaves a strip of the chat to read (docs/specs/question-card-size.md). */}
+      <div className={cn('relative flex-1', pendingPermission ? 'min-h-32' : 'min-h-0')}>
         <ContextMenu>
           <ContextMenuTrigger asChild>
             <div

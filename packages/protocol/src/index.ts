@@ -11,6 +11,7 @@ import { HOSTING_METHODS, type HostingRequests } from './hosting'
 import { LSP_METHODS, type LspRequests } from './lsp'
 import { PLUGIN_METHODS, type PluginRequests } from './plugins'
 import { PORT_METHODS, type PortRequests } from './ports'
+import { PROJECT_ICON_METHODS, type ProjectIconRequests } from './project-icons'
 import { PROJECT_CATALOG_METHODS, type ProjectCatalogRequests } from './project-catalog'
 import { WORKFLOW_METHODS, type WorkflowRequests } from './workflows'
 import { WORKFLOW_AGENT_METHODS, type WorkflowAgentRequests } from './workflow-access'
@@ -45,6 +46,7 @@ export * from './manager'
 export * from './plugins'
 export * from './ports'
 export * from './project-catalog'
+export * from './project-icons'
 export * from './quick-open'
 export * from './sessions'
 export * from './session-notes'
@@ -94,6 +96,7 @@ export const HARNESS_METHODS = {
   ...VOICE_METHODS,
   ...TURN_RECOVERY_METHODS,
   ...PROJECT_CATALOG_METHODS,
+  ...PROJECT_ICON_METHODS,
   ...WORKFLOW_METHODS,
   ...WORKFLOW_AGENT_METHODS,
   ...WORKFLOW_EXPERIMENT_METHODS,
@@ -134,6 +137,7 @@ export interface HarnessRequests
     VoiceRequests,
     TurnRecoveryRequests,
     ProjectCatalogRequests,
+    ProjectIconRequests,
     WorkflowRequests,
     WorkflowAgentRequests,
     WorkflowExperimentRequests,

@@ -303,7 +303,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               id={project.id}
               label={label}
               title={project.path}
-              badge={<ProjectBadge name={label} />}
+              badge={<ProjectBadge name={label} project={{ hostId: project.hostId, projectId: project.id }} />}
               drag={{ kind: 'project', id: project.id, hostId: project.hostId, projectId: project.id, copies: copies.map((c) => ({ hostId: c.hostId, projectId: c.id })) }}
               nodes={list}
               shown={entryKey({ primary: project, copies }) === focusedEntry ? 'focused' : openEntries.has(entryKey({ primary: project, copies })) ? 'open' : null}
