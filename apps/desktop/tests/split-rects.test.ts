@@ -45,10 +45,13 @@ describe('flat split layout', () => {
   test('a drag sets the ratio of its own split only, within bounds', () => {
     const tree = split('horizontal', leaf('a'), split('vertical', leaf('b'), leaf('c'), 0.4))
     const moved = withRatio(tree, 'second', 0.6)
+    const alone = { seamsBefore: 0, seamsAfter: 0 }
     expect(moved.type === 'split' && moved.ratio).toBeUndefined()
     expect(moved.type === 'split' && moved.second.type === 'split' && moved.second.ratio).toBe(0.6)
-    expect(ratioAt(100 + 3 + 0.5 * 594, 100, 600)).toBeCloseTo(0.5)
-    expect(ratioAt(0, 100, 600)).toBe(0.15)
-    expect(ratioAt(10_000, 100, 600)).toBe(0.85)
+    expect(ratioAt(100 + 3 + 0.5 * 594, 100, 600, alone)).toBeCloseTo(0.5)
+    expect(ratioAt(0, 100, 600, alone)).toBe(0.15)
+    // The second seam of a row of three: the first one's pixels are before it.
+    expect(ratioAt(9 + (2 / 3) * 588, 0, 600, { seamsBefore: 1, seamsAfter: 0 })).toBeCloseTo(2 / 3)
+    expect(ratioAt(10_000, 100, 600, alone)).toBe(0.85)
   })
 })

@@ -179,7 +179,7 @@ describe('a tab or a pane dropped on another window (docs/specs/open-in-new-wind
     storeReconciledLayout('pane-from', newWindowLayout(ref('p1'), ['a', 'b'], 'b'))
     storeReconciledLayout('pane-to', newWindowLayout(ref('p2'), ['c'], 'c'))
     const [target] = leafGroupIds(layoutFor('pane-to').root)
-    insertPane('pane-to', target!, 'left', { project: ref('p1'), tabIds: ['a', 'b'], activeTabId: 'b' }, 'pane-from')
+    insertPane('pane-to', target!, 'left', 'half', { project: ref('p1'), tabIds: ['a', 'b'], activeTabId: 'b' }, 'pane-from')
     const to = panes('pane-to')
     expect(to.map((g) => g.tabOrder)).toEqual([['a', 'b'], ['c']])
     expect(to[0]).toMatchObject({ project: ref('p1'), activeTabId: 'b' })
@@ -190,7 +190,7 @@ describe('a tab or a pane dropped on another window (docs/specs/open-in-new-wind
   test('Split right with nothing remembered keeps a new, empty pane of the project', () => {
     storeReconciledLayout('pane-split', newWindowLayout(ref('p1'), ['a'], 'a'))
     const [target] = leafGroupIds(layoutFor('pane-split').root)
-    insertPane('pane-split', target!, 'right', { project: ref('p1'), tabIds: [], activeTabId: null })
+    insertPane('pane-split', target!, 'right', 'auto', { project: ref('p1'), tabIds: [], activeTabId: null })
     expect(panes('pane-split').map((g) => [g.tabOrder, g.project])).toEqual([[['a'], ref('p1')], [[], ref('p1')]])
   })
 })
@@ -199,7 +199,7 @@ describe('a pane made empty on purpose', () => {
   test('stays when other tabs go, by a close or by a reload that drops gone tabs; a pane a change empties closes', () => {
     storeReconciledLayout('pane-keep', newWindowLayout(ref('p1'), ['a', 'b'], 'a'))
     const [left] = leafGroupIds(layoutFor('pane-keep').root)
-    insertPane('pane-keep', left!, 'right', { project: ref('p1'), tabIds: [], activeTabId: null })
+    insertPane('pane-keep', left!, 'right', 'auto', { project: ref('p1'), tabIds: [], activeTabId: null })
     const panes = () => leafGroupIds(layoutFor('pane-keep').root).map((id) => layoutFor('pane-keep').groups[id]!.tabOrder)
     removeTabsFromLayout('pane-keep', ['b'])
     expect(panes()).toEqual([['a'], []])

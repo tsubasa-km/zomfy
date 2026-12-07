@@ -501,7 +501,6 @@ export const CHAT: Record<string, string> = {
   'Tab Color': 'タブの色',
 
   // components/tab-layout/TabGroupPane.tsx
-  'New split': '新しい分割',
 
   // components/tab-layout/TabItem.tsx
   'Rename tab {title}': 'タブ「{title}」の名前を変更',

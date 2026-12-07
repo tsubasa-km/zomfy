@@ -11,16 +11,24 @@ export {
 } from './model/project-memory-store'
 export type { RememberedTabs } from './model/types'
 export {
+  directionOf,
+  inEqualRow,
+  insertBeside,
   leafGroupIds,
+  removeLeaf,
+  rowAsPanes,
+  rowShares,
   topRightGroupId,
   type LayoutNode,
   type SplitDirection,
+  type SplitMode,
   type SplitSide
 } from './model/layout-tree'
 export {
   activateInGroup,
   closeGroupLayout,
   emptyLayout,
+  equalizeRow,
   focusGroup,
   forgetTabMeta,
   getTabLayoutState,

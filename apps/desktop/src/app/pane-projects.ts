@@ -13,7 +13,7 @@ import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
 import type { CatalogProject, Folder } from '@zomfy/protocol'
 import { groupOfTab, insertPane, layoutFor, storeReconciledLayout } from '@/features/layout'
-import { leafGroupIds, type SplitSide } from '@/features/layout'
+import { leafGroupIds, type SplitMode, type SplitSide } from '@/features/layout'
 
 const same = (a: ProjectRef | null, b: ProjectRef | null) => sameProject(a, b, getProjectCatalog())
 
@@ -88,23 +88,23 @@ export function switchPaneProject(groupId: string, project: ProjectRef | null): 
  */
 export function splitPaneRight(groupId: string): void {
   const group = layoutFor(THIS_WINDOW).groups[groupId]
-  if (group) openProjectBeside(groupId, group.project ?? null, 'right')
+  if (group) openProjectBeside(groupId, group.project ?? null, 'right', 'auto')
 }
 
 /** A new pane of `project` on `side` of the pane `groupId`, bringing back the tabs the project remembers. */
-function openProjectBeside(groupId: string, project: ProjectRef | null, side: SplitSide): void {
+function openProjectBeside(groupId: string, project: ProjectRef | null, side: SplitSide, mode: SplitMode): void {
   const back = takeRememberedTabs(project, same)
-  insertPane(THIS_WINDOW, groupId, side, { project, tabIds: back?.tabOrder ?? [], activeTabId: back?.activeTabId ?? null })
+  insertPane(THIS_WINDOW, groupId, side, mode, { project, tabIds: back?.tabOrder ?? [], activeTabId: back?.activeTabId ?? null })
 }
 
 /**
- * A project card dropped on a pane (docs/specs/project-drag-to-panes.md): on its middle or tab row (`side`
+ * A project card dropped on a pane (docs/specs/project-drag-to-panes.md): on its middle or tab row (`split`
  * null) the pane opens the project as its header menu does; on an edge a new pane of the project opens there.
  * The pane's own project changes nothing.
  */
-export function dropProjectOnPane(groupId: string, project: ProjectRef, side: SplitSide | null): void {
-  if (side === null) switchPaneProject(groupId, project)
-  else openProjectBeside(groupId, project, side)
+export function dropProjectOnPane(groupId: string, project: ProjectRef, split: { side: SplitSide; mode: SplitMode } | null): void {
+  if (split === null) switchPaneProject(groupId, project)
+  else openProjectBeside(groupId, project, split.side, split.mode)
 }
 
 /**

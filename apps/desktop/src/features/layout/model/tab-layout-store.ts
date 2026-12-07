@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ProjectRef } from '@/features/projects'
 import { readStored, removeStored, writeStored } from '@/shared/persistence'
-import { insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitSide } from './layout-tree'
+import { appendRight, equalRowAt, insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitMode, type SplitSide } from './layout-tree'
 import { collapseEmptyGroups, dropGroup, newGroup, newWindowLayout, touch, withoutTabs, withoutTabsIn } from './layout-groups'
 
 // Orca's tab-group model (shared/tab-types.ts, store/slices/tabs): a split tree whose leaves are tab
@@ -272,8 +272,8 @@ export function moveTab(layoutKey: string, tabId: string, targetGroupId: string,
   setLayout(layoutKey, collapseEmptyGroups({ ...layout, groups, focusedGroupId: target.id }, layout))
 }
 
-/** Orca's "Move Tab to Split": the tab opens a new group beside the target group. */
-export function splitWithTab(layoutKey: string, tabId: string, targetGroupId: string, side: SplitSide): void {
+/** Orca's "Move Tab to Split": the tab opens a new group beside the target group (`mode`: docs/specs/splitting-panes.md). */
+export function splitWithTab(layoutKey: string, tabId: string, targetGroupId: string, side: SplitSide, mode: SplitMode): void {
   keepTab(tabId)
   const layout = layoutFor(layoutKey)
   const source = groupOfTab(layout, tabId)
@@ -282,7 +282,7 @@ export function splitWithTab(layoutKey: string, tabId: string, targetGroupId: st
   if (source.id === targetGroupId && source.tabOrder.length <= 1) return
   const created = touch(newGroup([tabId]), tabId)
   const groups = { ...layout.groups, [source.id]: withoutTabs(source, new Set([tabId])), [created.id]: created }
-  const root = insertBeside(layout.root, targetGroupId, created.id, side)
+  const root = insertBeside(layout.root, targetGroupId, created.id, side, mode)
   setLayout(layoutKey, collapseEmptyGroups({ root, groups, focusedGroupId: created.id }, layout))
 }
 
@@ -297,6 +297,12 @@ export function closeGroupLayout(layoutKey: string, groupId: string): void {
 export function setSplitRatio(layoutKey: string, path: string, ratio: number): void {
   const layout = layoutFor(layoutKey)
   setLayout(layoutKey, { ...layout, root: setRatioAt(layout.root, path ? path.split('.') : [], ratio) })
+}
+
+/** The row (column) of the split at `path` made equal (docs/specs/splitting-panes.md). */
+export function equalizeRow(layoutKey: string, path: string): void {
+  const layout = layoutFor(layoutKey)
+  setLayout(layoutKey, { ...layout, root: equalRowAt(layout.root, path ? path.split('.') : []) })
 }
 
 export function setTabMeta(tabId: string, patch: Partial<TabMeta>): void {
@@ -469,7 +475,7 @@ export function returnWindowTabs(fromKey: string, intoKey: string, same: (a: Pro
       lone.length === 1 && into.groups[lone[0]!]?.tabOrder.length === 0
         ? { root: { type: 'leaf', groupId: created.id }, groups: { [created.id]: created }, focusedGroupId: created.id }
         : {
-            root: { type: 'split', direction: 'horizontal', first: into.root, second: { type: 'leaf', groupId: created.id } },
+            root: appendRight(into.root, created.id),
             groups: { ...into.groups, [created.id]: created },
             focusedGroupId: into.focusedGroupId
           }
@@ -503,6 +509,7 @@ export function insertPane(
   toKey: string,
   targetGroupId: string,
   side: SplitSide,
+  mode: SplitMode,
   pane: { project: ProjectRef | null; tabIds: readonly string[]; activeTabId: string | null },
   fromKey?: string
 ): void {
@@ -513,6 +520,6 @@ export function insertPane(
   const into = withoutTabsIn(layouts[toKey] ?? emptyLayout(), ids)
   const created = Object.values(newWindowLayout(pane.project, pane.tabIds, pane.activeTabId).groups)[0]!
   const target = into.groups[targetGroupId] ? targetGroupId : into.focusedGroupId
-  layouts[toKey] = { root: insertBeside(into.root, target, created.id, side), groups: { ...into.groups, [created.id]: created }, focusedGroupId: created.id }
+  layouts[toKey] = { root: insertBeside(into.root, target, created.id, side, mode), groups: { ...into.groups, [created.id]: created }, focusedGroupId: created.id }
   commit({ ...state, layouts })
 }
