@@ -32,8 +32,9 @@ repository shares: nothing personal, no secrets, nothing Zomfy writes by itself.
 | `.zomfy/commands.yaml` | The repository's quick commands |
 | `.zomfy/scripts.yaml` | The worktree scripts: `setup` (after a worktree is made) and `archive` (before it is removed) |
 
-`.zomfy/scripts.yaml` replaces the root `zomfy.yaml`, which is no longer read (none of the person's
-projects had one on 2026-12-07; no fallback). Orca's root `orca.yaml` is still read when a repository
+`.zomfy/scripts.yaml` replaces the root `zomfy.yaml`, which is no longer read, so a repository's shared
+Zomfy settings have one place (decided 2026-12-07; none of the person's projects had a `zomfy.yaml`, so
+there is no fallback). Orca's root `orca.yaml` is still read when a repository
 has no `.zomfy/scripts.yaml`, for Orca compatibility.
 
 ```yaml
