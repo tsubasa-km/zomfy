@@ -325,7 +325,7 @@ describe('panes baseline', () => {
 
   test('05 drop the docs thread, which docs remembers, on the right edge: a new pane of docs', async () => {
     const group = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
-    groupCommands.openChatAt(WINDOW_TABS, 's3', { kind: 'split', groupId: group, side: 'right' })
+    groupCommands.openChatAt(WINDOW_TABS, 's3', { kind: 'split', groupId: group, side: 'right', mode: 'half' })
     await pin('05 split')
   })
 
@@ -403,7 +403,7 @@ describe('panes baseline', () => {
   })
 
   // A split that makes a new pane moves the focus to it (docs/specs/project-panes.md, "The model").
-  test('16 split right from the header: the new pane, empty, takes the focus', async () => {
+  test('16 split right from the header: the new pane, empty, takes the focus, the row stays equal', async () => {
     const from = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
     groupCommands.splitProjectRight(WINDOW_TABS, from)
     await pin('16 split right')
@@ -411,9 +411,9 @@ describe('panes baseline', () => {
     expect(focusedPane().tabs).toEqual([])
   })
 
-  test('17 a project dropped on the edge of a pane not focused: its new pane takes the focus', async () => {
+  test('17 a project dropped on the outer edge of a pane not focused: its new pane takes the focus, the row equal', async () => {
     const before = panes().map((p) => p.groupId)
-    groupCommands.dropProjectAt(WINDOW_TABS, before[0]!, { hostId: 'local', projectId: 'p2' }, 'left')
+    groupCommands.dropProjectAt(WINDOW_TABS, before[0]!, { hostId: 'local', projectId: 'p2' }, { side: 'left', mode: 'equal' })
     await pin('17 project on an edge')
     expect(before).not.toContain(focusedPane().groupId)
   })

@@ -9,7 +9,7 @@ import {
   showChat,
   splitWithTab
 } from '@/features/layout'
-import { type SplitSide } from '@/features/layout'
+import { type SplitMode, type SplitSide } from '@/features/layout'
 import { getState, openEditorTab } from '@/session-store'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { dropProjectOnPane, splitPaneRight, switchPaneProject } from '@/app/pane-projects'
@@ -35,9 +35,9 @@ export function splitAndFocus(layoutKey: string, split: () => void): void {
   syncFrontTab(layoutKey)
 }
 
-export function splitTabTo(layoutKey: string, tabId: string, groupId: string, side: SplitSide): void {
+export function splitTabTo(layoutKey: string, tabId: string, groupId: string, side: SplitSide, mode: SplitMode = 'auto'): void {
   if (!layoutSplits(layoutKeyOf(layoutKey))) return
-  splitAndFocus(layoutKey, () => splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, side))
+  splitAndFocus(layoutKey, () => splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, side, mode))
 }
 
 /** The header menu's `Split right`. */
@@ -51,9 +51,9 @@ export function openProjectIn(layoutKey: string, groupId: string, project: Proje
   syncFrontTab(layoutKey)
 }
 
-/** A project card dropped on a pane (docs/specs/project-drag-to-panes.md); `side` null for its middle. */
-export function dropProjectAt(layoutKey: string, groupId: string, project: ProjectRef, side: SplitSide | null): void {
-  splitAndFocus(layoutKey, () => dropProjectOnPane(groupId, project, side))
+/** A project card dropped on a pane (docs/specs/project-drag-to-panes.md); `split` null for its middle. */
+export function dropProjectAt(layoutKey: string, groupId: string, project: ProjectRef, split: { side: SplitSide; mode: SplitMode } | null): void {
+  splitAndFocus(layoutKey, () => dropProjectOnPane(groupId, project, split))
 }
 
 export function moveTabTo(layoutKey: string, tabId: string, groupId: string, index: number): void {
@@ -106,7 +106,7 @@ function placeTabs<T>(layoutKey: string, target: TabDropTarget, open: (item: T) 
     keepTab(tabId)
     placeTab(layoutKeyOf(layoutKey), tabId, groupId, index)
     if (target.kind === 'split' && i === 0 && layoutSplits(layoutKeyOf(layoutKey))) {
-      splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, target.side)
+      splitWithTab(layoutKeyOf(layoutKey), tabId, groupId, target.side, target.mode)
       // The rest follow the first into the new pane.
       groupId = layoutFor(layoutKeyOf(layoutKey)).focusedGroupId
     }

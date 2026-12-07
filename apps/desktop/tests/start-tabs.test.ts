@@ -35,7 +35,7 @@ describe('New thread tabs', () => {
 
   test('another pane has a New thread tab of its own', () => {
     const [left] = leafGroupIds(layoutFor(WINDOW_TABS).root)
-    insertPane(WINDOW_TABS, left!, 'right', { project: p2, tabIds: ['s2'], activeTabId: 's2' })
+    insertPane(WINDOW_TABS, left!, 'right', 'auto', { project: p2, tabIds: ['s2'], activeTabId: 's2' })
     const right = layoutFor(WINDOW_TABS).focusedGroupId
     const own = startTabOf(right)
     expect(own).not.toBe(startTabsIn(left!)[0])
