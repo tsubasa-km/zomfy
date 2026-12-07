@@ -15,6 +15,7 @@ import { selectFolder } from '@/app/thread-navigation'
 import { getThread, getThreads, getTranscript, ensureSessionLoaded, isThreadInFolder, placeOfThread, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
+import { replyForAgents } from '@/lib/reply-text'
 import { terminalScreenText } from '@/lib/terminal-screen-text'
 import { flashWhenShown } from '@/lib/flash-element'
 import { fromChatFolder } from '@/lib/link-targets'
@@ -84,9 +85,10 @@ export async function attachChat(chat: ThreadRecord, sourceId: string): Promise<
 /** Prompts, replies and tool calls, as a reader skimming the chat would want them. */
 function transcriptText(session: ThreadRecord): string {
   const lines = [`# ${session.title}`, '']
-  for (const item of getTranscript(session.id) as ThreadItem[]) {
+  const items = getTranscript(session.id) as ThreadItem[]
+  for (const [index, item] of items.entries()) {
     if (item.kind === 'user' && item.text) lines.push('## User', item.text, '')
-    else if (item.kind === 'agent' && item.text) lines.push('## Assistant', item.text, '')
+    else if (item.kind === 'agent' && item.text) lines.push('## Assistant', replyForAgents(items, index), '')
     else if (item.kind === 'tool') lines.push(`- tool: ${item.title} (${item.status})`)
   }
   return lines.join('\n')

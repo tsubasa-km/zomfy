@@ -414,7 +414,20 @@ Zomfy: this project has other worktrees, each worked on by its own chat. You may
 - side: <home>/workspaces/project/side (folder id <id:3>)
 Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
-When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+End a turn in which you worked (changed files, ran commands, investigated) with this block, the last thing in your reply; Zomfy shows it as a card. Every key is optional; with nothing to come, leave the block out.
+
+\`\`\`next-steps
+you:
+  - Try the export in Settings
+  - text: Install the fix
+    run: winget upgrade Zomfy
+agent:
+  - Watch CI
+ask: Ship it on Friday?
+options: [Ship it, Wait]
+\`\`\`
+
+you: what the person should do next (run: a command they can run with one click, PowerShell unless you add shell: bash; several lines after |). agent: what you will do next. ask: only a decision they must make first, its 2-4 options shown as buttons. Your complete answer comes before the block, in the reply and not only in your thinking, which the person does not see; don't repeat the next steps in it.
 
 Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>hello"
@@ -1098,7 +1111,20 @@ Zomfy: this project has other worktrees, each worked on by its own chat. You may
 - side: <home>/workspaces/project/side (folder id <id:3>)
 Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
-When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+End a turn in which you worked (changed files, ran commands, investigated) with this block, the last thing in your reply; Zomfy shows it as a card. Every key is optional; with nothing to come, leave the block out.
+
+\`\`\`next-steps
+you:
+  - Try the export in Settings
+  - text: Install the fix
+    run: winget upgrade Zomfy
+agent:
+  - Watch CI
+ask: Ship it on Friday?
+options: [Ship it, Wait]
+\`\`\`
+
+you: what the person should do next (run: a command they can run with one click, PowerShell unless you add shell: bash; several lines after |). agent: what you will do next. ask: only a decision they must make first, its 2-4 options shown as buttons. Your complete answer comes before the block, in the reply and not only in your thinking, which the person does not see; don't repeat the next steps in it.
 
 Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>fix the login form"
@@ -1561,7 +1587,20 @@ Zomfy: this project has other worktrees, each worked on by its own chat. You may
 - side: <home>/workspaces/project/side (folder id <id:3>)
 Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
-When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+End a turn in which you worked (changed files, ran commands, investigated) with this block, the last thing in your reply; Zomfy shows it as a card. Every key is optional; with nothing to come, leave the block out.
+
+\`\`\`next-steps
+you:
+  - Try the export in Settings
+  - text: Install the fix
+    run: winget upgrade Zomfy
+agent:
+  - Watch CI
+ask: Ship it on Friday?
+options: [Ship it, Wait]
+\`\`\`
+
+you: what the person should do next (run: a command they can run with one click, PowerShell unless you add shell: bash; several lines after |). agent: what you will do next. ask: only a decision they must make first, its 2-4 options shown as buttons. Your complete answer comes before the block, in the reply and not only in your thinking, which the person does not see; don't repeat the next steps in it.
 
 Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>before the move"
@@ -1693,7 +1732,20 @@ Zomfy: this project has other worktrees, each worked on by its own chat. You may
 Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 This worktree is yours alone. When the work the person asked for is done, verified and committed, call finish_worktree to bring it home; it merges or opens a pull request as the project is set up.
 
-When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+End a turn in which you worked (changed files, ran commands, investigated) with this block, the last thing in your reply; Zomfy shows it as a card. Every key is optional; with nothing to come, leave the block out.
+
+\`\`\`next-steps
+you:
+  - Try the export in Settings
+  - text: Install the fix
+    run: winget upgrade Zomfy
+agent:
+  - Watch CI
+ask: Ship it on Friday?
+options: [Ship it, Wait]
+\`\`\`
+
+you: what the person should do next (run: a command they can run with one click, PowerShell unless you add shell: bash; several lines after |). agent: what you will do next. ask: only a decision they must make first, its 2-4 options shown as buttons. Your complete answer comes before the block, in the reply and not only in your thinking, which the person does not see; don't repeat the next steps in it.
 
 Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions><agent-handoff>
@@ -1714,7 +1766,20 @@ Zomfy: this project has other worktrees, each worked on by its own chat. You may
 - side: <home>/workspaces/project/side (folder id <id:3>)
 Change files only in your own folder. To change another worktree, ask its chat with the harness tool send_prompt (find it with list_sessions), or, when every chat there is idle, call claim_worktree with its folder id and edit it until your turn ends.
 
-When you end a turn in which you worked (changed files, ran commands, investigated), finish in this order. Once the work is done, call the \`harness\` wrap_up tool as your last tool call (load it with tool search at that point if it is not loaded). It shows the person a Next steps card that holds only what comes next: personActions, what the person should do next as short instructions to them ({ text: "Update the app to 0.2.60" }), empty if nothing needs them; when an action is to run a command, put it in the action's command ({ shell: "powershell", code }; PowerShell unless it is for another shell) so the person can run it with one click; optionally agentSteps, your own next steps; and, when their first action is a decision, a question with answer options. Then write your complete answer as the final reply text, after the call: what you found, what you did and checked. Thinking is not shown to the person, so an answer drafted there never reaches them.
+End a turn in which you worked (changed files, ran commands, investigated) with this block, the last thing in your reply; Zomfy shows it as a card. Every key is optional; with nothing to come, leave the block out.
+
+\`\`\`next-steps
+you:
+  - Try the export in Settings
+  - text: Install the fix
+    run: winget upgrade Zomfy
+agent:
+  - Watch CI
+ask: Ship it on Friday?
+options: [Ship it, Wait]
+\`\`\`
+
+you: what the person should do next (run: a command they can run with one click, PowerShell unless you add shell: bash; several lines after |). agent: what you will do next. ask: only a decision they must make first, its 2-4 options shown as buttons. Your complete answer comes before the block, in the reply and not only in your thinking, which the person does not see; don't repeat the next steps in it.
 
 Zomfy draws links of the form [label](zomfy://<kind>/<ref>) in your replies as chips the person can click. Kinds and refs: thread/<session id>, project/<project name>, workflow/<workflow id>, run/<run id> (a live card of the run: its steps and state, and Answer, Stop, Resume), worktree/<folder id>, branch/<branch name>, file/<path from your folder>, folder/<path from your folder>, skill/<skill name>, mcp/<server name>. Percent-encode the ref except its slashes. The harness tools give the ready text in a \`mention\` field. Name a workflow run by its mention, never by a bare id: the person cannot see run ids. The person's messages use the same links: in them, # is a Zomfy thing, $ a skill or connector, @ a file or folder.
 </zomfy-instructions>before the move

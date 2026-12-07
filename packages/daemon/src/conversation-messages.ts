@@ -1,4 +1,5 @@
 import type * as acp from '@agentclientprotocol/sdk'
+import { nextStepsAsText } from '@zomfy/protocol'
 
 // The conversation in a stretch of the daemon's transcript, as whole messages: what a side chat is
 // seeded with and what an agent taking over a chat is handed (agent-handoff.ts).
@@ -74,5 +75,7 @@ export function conversationMessages(updates: readonly acp.SessionUpdate[]): Con
       for (const path of paths) if (!message.edits.includes(path)) message.edits.push(path)
     }
   }
+  // What a turn left to do is told in words: the block is the card's source, not part of the talk.
+  for (const message of messages) if (message.role === 'Assistant') message.text = nextStepsAsText(message.text)
   return messages.filter((m) => m.text.trim() || m.commands.length > 0 || m.edits.length > 0)
 }

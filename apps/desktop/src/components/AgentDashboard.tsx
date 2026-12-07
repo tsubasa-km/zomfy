@@ -4,6 +4,7 @@ import { PageCloseButton } from '@/components/PageCloseButton'
 import { allFolders, setDashboardOpen, useStore } from '@/session-store'
 import { selectSession } from '@/app/thread-navigation'
 import { placeOfThread, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
+import { hideNextSteps } from '@zomfy/protocol'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -161,7 +162,7 @@ function AgentCard({
           {folder}
         </div>
         {lastAgent?.kind === 'agent' && (
-          <div className="line-clamp-2 w-full text-xs leading-snug text-foreground/90">{markdownExcerpt(lastAgent.text)}</div>
+          <div className="line-clamp-2 w-full text-xs leading-snug text-foreground/90">{markdownExcerpt(hideNextSteps(lastAgent.text))}</div>
         )}
         {pendingAsk?.kind === 'permission' && (
           <div className="flex w-full items-start gap-1 rounded-md bg-agent-question/15 px-1.5 py-1 text-[11px] text-agent-question-text ring-1 ring-agent-question/25 ring-inset">

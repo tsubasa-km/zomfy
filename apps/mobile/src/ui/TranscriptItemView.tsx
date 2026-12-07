@@ -3,8 +3,8 @@ import { mentionsToPlainText } from '@zomfy/protocol'
 import { memo, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
-import { agentStepsOf, personActionsOf, type WrapUpCard, type WrapUpCommand } from '@zomfy/protocol'
-import { toolSummary, wrapUpCardOf, type TranscriptItem } from '../lib/transcript'
+import type { NextStepCommand, NextSteps } from '@zomfy/protocol'
+import { toolSummary, type ShownItem } from '../lib/transcript'
 import { styles as shared } from './components'
 import { t } from './i18n'
 import { colors, space } from './theme'
@@ -44,7 +44,7 @@ function Collapsible({ line, mark, markColor, children }: { line: string; mark: 
   )
 }
 
-export const TranscriptItemView = memo(function TranscriptItemView({ item }: { item: TranscriptItem }) {
+export const TranscriptItemView = memo(function TranscriptItemView({ item }: { item: ShownItem }) {
   switch (item.kind) {
     case 'user':
       return (
@@ -67,8 +67,6 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
         </Collapsible>
       )
     case 'tool': {
-      const card = wrapUpCardOf(item)
-      if (card) return <NextSteps card={card} />
       const color = item.status === 'failed' ? colors.danger : item.status === 'completed' ? colors.success : colors.accent
       return (
         <Collapsible line={toolSummary(item)} mark={toolMark(item.status)} markColor={color}>
@@ -89,6 +87,8 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
         </Collapsible>
       )
     }
+    case 'next-steps':
+      return <NextStepsCard steps={item.steps} />
     case 'plan':
       return (
         <View style={[shared.card, local.plan]}>
@@ -114,40 +114,37 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
 })
 
 /**
- * A wrap_up call (docs/specs/next-steps-card.md): the person's next actions, numbered and strong, then
+ * A turn's next steps (docs/specs/next-steps-card.md): the person's next actions, numbered and strong, then
  * the question, then the agent's own steps small and muted behind an arrow. No headings.
  */
-function NextSteps({ card }: { card: WrapUpCard }) {
-  const yours = personActionsOf(card)
-  const agents = agentStepsOf(card)
-  const forPerson = yours.length > 0 || Boolean(card.question)
-  if (!forPerson && agents.length === 0) return null
+function NextStepsCard({ steps: { you, agent, ask } }: { steps: NextSteps }) {
+  const forPerson = you.length > 0 || Boolean(ask)
   return (
     <View style={[shared.card, local.nextSteps, !forPerson && local.quietCard]} accessibilityLabel={t('Next steps')}>
-      {yours.map((step, i) => (
+      {you.map((step, i) => (
         <View key={i} style={[shared.row, local.top]}>
           <Text style={local.stepNumber}>{i + 1}</Text>
           <View style={local.actionBody}>
             <Text style={[shared.text, local.action]} selectable>
-              {mentionsToPlainText(step.owner === 'person' ? step.text : `${step.owner}: ${step.text}`)}
+              {mentionsToPlainText(step.text)}
             </Text>
             {step.command ? <ActionCommand command={step.command} /> : null}
           </View>
         </View>
       ))}
-      {card.question ? (
-        <View style={[local.question, yours.length === 0 && local.first]}>
+      {ask ? (
+        <View style={[local.question, you.length === 0 && local.first]}>
           <Text style={[shared.text, local.action]} selectable>
-            {mentionsToPlainText(card.question.text)}
+            {mentionsToPlainText(ask.text)}
           </Text>
-          <Text style={shared.muted}>{card.question.options.join(' · ')}</Text>
+          <Text style={shared.muted}>{ask.options.join(' · ')}</Text>
         </View>
       ) : null}
-      {agents.map((step, i) => (
+      {agent.map((step, i) => (
         <View key={`a${i}`} style={[shared.row, local.top, forPerson && i === 0 && local.agentFirst]}>
           <Text style={local.agentMark}>↳</Text>
           <Text style={[shared.muted, local.agentStep]} selectable>
-            {mentionsToPlainText(step.text)}
+            {mentionsToPlainText(step)}
           </Text>
         </View>
       ))}
@@ -156,7 +153,7 @@ function NextSteps({ card }: { card: WrapUpCard }) {
 }
 
 /** An action's command: shown to copy and run on the computer; the phone does not run it. */
-function ActionCommand({ command }: { command: WrapUpCommand }) {
+function ActionCommand({ command }: { command: NextStepCommand }) {
   const [copied, setCopied] = useState(false)
   return (
     <View style={local.command}>
