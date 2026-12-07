@@ -2,7 +2,6 @@ import {
   cyclesOf,
   runAnswersAsks,
   runResumable,
-  workflowPermissionMode,
   isAbsolutePath,
   localOnlySteps,
   resolveWorkflowAgents,
@@ -14,25 +13,23 @@ import {
   workflowOutcomes,
   type ManagerCallResult,
   type Workflow,
-  type ChatAgentId,
   type WorkflowContextRemoval,
   type WorkflowCycle,
   type WorkflowDataLink,
   type WorkflowDataSource,
-  type ChatPermissionMode,
   type WorkflowNode,
   type WorkflowOutcome,
   type WorkflowRun,
   type WorkflowRunStep,
   type WorkflowStepContext,
   type WorkflowStepUsage,
-  type WorkflowToolPolicy,
   type Folder,
 } from "@zomfy/protocol";
 import type { StepOptions } from "./claude-turn.ts";
 import type { HandlerContext, StepToolUse } from "./handlers/handler-context.ts";
-import { refuseUnattended } from "./chat-agent-launch-specs.ts";
 import { noteActivity } from "./session-activity.ts";
+import { startedStepAgent, stepAgent, stepOptions, stepPermissionMode } from "./workflow-step-options.ts";
+import { combine, fallbackOutcome, parseVerdict, verdictInText, verdictReminder, type Verdict } from "./workflow-verdict.ts";
 import { consultRequester } from "./requester-consult.ts";
 import type { WorkflowRunStore } from "./workflow-run-store.ts";
 import type { WorkflowStore } from "./workflow-store.ts";
@@ -63,15 +60,6 @@ const CHECK_TIMEOUT_MS = 30 * 60_000;
 const OUTPUT_TAIL = 4000;
 /** Files and commands kept per step for its scorecard. */
 const TOOL_LOG_CAP = 400;
-
-interface Verdict {
-  outcome: WorkflowOutcome;
-  summary: string;
-  /** Reviews: non-blocking findings for later. */
-  followUps?: string[];
-  /** Reviews: a blocking finding from last round is still not fixed. */
-  repeated?: boolean;
-}
 
 interface StepResult extends Verdict {
   sessionIds: string[];
@@ -1155,140 +1143,3 @@ export class WorkflowEngine {
 }
 
 const withheld = (label: string) => `(withheld: "${label}" worked with local-only data, which this step may not see)`;
-
-/** The structured result every session step must give. */
-function verdictSchema(outcomes: WorkflowOutcome[]): Record<string, unknown> {
-  // Steps that can send work back also report what can wait and whether they are going round in circles.
-  const review = outcomes.includes("changes")
-    ? {
-        followUps: { type: "array", items: { type: "string" }, description: "Non-blocking findings for later." },
-        repeated: { type: "boolean", description: "A blocking finding from last round is still not fixed." },
-      }
-    : {};
-  return {
-    type: "object",
-    properties: {
-      outcome: { type: "string", enum: outcomes },
-      summary: { type: "string" },
-      ...review,
-    },
-    required: ["outcome", "summary"],
-    additionalProperties: false,
-  };
-}
-
-function parseVerdict(value: unknown, outcomes: WorkflowOutcome[]): Verdict | null {
-  if (!value || typeof value !== "object") return null;
-  const outcome = "outcome" in value ? value.outcome : undefined;
-  const summary = "summary" in value ? value.summary : undefined;
-  if (typeof outcome !== "string" || !outcomes.includes(outcome)) return null;
-  const followUps = "followUps" in value && Array.isArray(value.followUps) ? value.followUps.filter((f): f is string => typeof f === "string" && !!f.trim()) : [];
-  return {
-    outcome,
-    summary: typeof summary === "string" ? summary : "",
-    ...(followUps.length > 0 ? { followUps } : {}),
-    ...("repeated" in value && value.repeated === true ? { repeated: true } : {}),
-  };
-}
-
-/** The agent a session step runs on when not Claude; steps run in the starting chat are always Claude. */
-function stepAgent(node: WorkflowNode): ChatAgentId | undefined {
-  const agent = node.config.agent;
-  return node.config.runBy !== "lead" && agent && agent !== "claude" ? agent : undefined;
-}
-
-/** A step's agent for a session about to start, refusing one only the person may start (refuseUnattended). */
-function startedStepAgent(node: WorkflowNode): { agent?: ChatAgentId } {
-  const agent = stepAgent(node);
-  refuseUnattended(agent, "workflows");
-  return agent ? { agent } : {};
-}
-
-/** The last JSON object in an agent's reply that carries an "outcome", fenced or bare. */
-export function verdictInText(text: string): unknown {
-  const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]!).reverse();
-  const end = text.lastIndexOf("}");
-  const bare = end < 0 ? [] : [...text.slice(0, end).matchAll(/\{/g)].map((m) => text.slice(m.index, end + 1)).reverse().slice(0, 40);
-  for (const candidate of [...fenced, ...bare]) {
-    try {
-      const value: unknown = JSON.parse(candidate.trim());
-      if (value && typeof value === "object" && "outcome" in value) return value;
-    } catch {
-      // Not this one.
-    }
-  }
-  return null;
-}
-
-function verdictReminder(outcomes: WorkflowOutcome[]): string {
-  return `Your reply did not end with the result. Reply with only one JSON object: {"outcome": one of ${outcomes.map((o) => `"${o}"`).join(", ")}, "summary": what the next step needs}.`;
-}
-
-/** Without a usable verdict a step goes the plain way on (or fails a review, which must decide). */
-function fallbackOutcome(outcomes: WorkflowOutcome[]): WorkflowOutcome {
-  if (outcomes.includes("changes")) return "changes";
-  return outcomes.find((o) => o !== "ask") ?? outcomes[0] ?? "next";
-}
-
-/** Several sessions' outcomes as the step's one. */
-function combine(node: WorkflowNode, outcomes: WorkflowOutcome[], join: "all" | "majority" | "any" | "first"): WorkflowOutcome {
-  if (outcomes.length === 1) return outcomes[0]!;
-  if (node.kind === "review") {
-    const approvals = outcomes.filter((o) => o === "approve").length;
-    const approved = join === "any" ? approvals > 0 : join === "majority" ? approvals * 2 > outcomes.length : approvals === outcomes.length;
-    if (approved) return "approve";
-    return outcomes.includes("changes") ? "changes" : "ask";
-  }
-  // Work steps: a question from any session stops for it; otherwise the most common outcome.
-  if (outcomes.includes("ask")) return "ask";
-  const counts = new Map<WorkflowOutcome, number>();
-  for (const o of outcomes) counts.set(o, (counts.get(o) ?? 0) + 1);
-  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]![0];
-}
-
-/** Claude's shell tool is PowerShell on Windows; a Bash(...) rule means the same command there. */
-function withShellTwins(rules: string[]): string[] {
-  if (process.platform !== "win32") return rules;
-  return [...rules, ...rules.filter((r) => r.startsWith("Bash(")).map((r) => `PowerShell(${r.slice(5)}`)];
-}
-
-const PLAYWRIGHT_MCP = { type: "stdio" as const, command: "npx", args: ["-y", "@playwright/mcp@latest", "--headless"] };
-
-/** Claude's own subagent tool; a step that spawns through the harness (and its cap) goes without it. */
-const BUILTIN_SUBAGENT_TOOLS = ["Agent", "Task"];
-
-/** A step's tool policy as the options its turn runs with. */
-function stepOptions(tools: WorkflowToolPolicy | undefined, outcomes: WorkflowOutcome[], spawns = false): StepOptions {
-  const mcpServers: NonNullable<StepOptions["mcpServers"]> = {};
-  const allowed: string[] = [];
-  for (const server of tools?.mcp ?? []) {
-    const name = server.name.trim() || server.preset || "server";
-    if (server.preset === "playwright") {
-      mcpServers[name] = PLAYWRIGHT_MCP;
-      // Looking at the page is the point of giving a reviewer a browser; it should not ask each time.
-      allowed.push(`mcp__${name}`);
-    } else if (server.command?.trim()) {
-      mcpServers[name] = { type: "stdio", command: server.command.trim(), args: server.args ?? [] };
-    }
-  }
-  const deny = withShellTwins([
-    ...(tools?.deny ?? []),
-    ...(tools?.readOnly ? ["Edit", "Write", "NotebookEdit", "MultiEdit"] : []),
-    ...(spawns ? BUILTIN_SUBAGENT_TOOLS : []),
-  ]);
-  const allow = withShellTwins([...allowed, ...(tools?.allow ?? [])]);
-  return {
-    ...(Object.keys(mcpServers).length > 0 ? { mcpServers } : {}),
-    ...(tools?.strictMcp ? { strictMcpConfig: true } : {}),
-    ...(tools?.skills ? { skills: tools.skills } : {}),
-    ...(allow.length ? { allowedTools: allow } : {}),
-    ...(deny.length ? { disallowedTools: deny } : {}),
-    outputFormat: { type: "json_schema", schema: verdictSchema(outcomes) },
-  };
-}
-
-/** The mode a step's chat starts in: the workflow's, except that a reviewer never edits unasked. */
-function stepPermissionMode(run: WorkflowRun, node: WorkflowNode): ChatPermissionMode {
-  const mode = workflowPermissionMode(run.workflow);
-  return node.kind === "review" && mode === "acceptEdits" ? "default" : mode;
-}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { verdictInText } from './workflow-engine.ts'
+import { verdictInText } from './workflow-verdict.ts'
 
 // Agents without structured output close their reply with the verdict as JSON.
 
