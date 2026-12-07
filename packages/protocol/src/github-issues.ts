@@ -5,6 +5,7 @@
 /** A GitHub account `gh` is signed in to on github.com. */
 export interface GithubIssueAccount {
   login: string
+  /** A `data:` URL (the app's CSP loads no remote image); empty when GitHub did not give one. */
   avatarUrl: string
   /** gh's active account; Zomfy never changes which one that is. */
   active: boolean
