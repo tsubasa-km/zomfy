@@ -109,6 +109,8 @@ import { PhoneRelay } from "./phone-relay.ts";
 import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
+import { chatIdEnv, registerFeedbackHandlers } from "./contexts/feedback/index.ts";
+import { DAEMON_INFO_PATH } from "./websocket-server.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
 import { stepToolUse, turnCutShort, turnEndOf, turnReply } from "./turn-transcript.ts";
 import { registerHelperArchive } from "./handlers/helper-archive-handlers.ts";
@@ -1181,14 +1183,7 @@ ${MENTION_HINT}` }
   phoneRelay = new PhoneRelay({ gateway, store: deviceStore, relayConfig: () => readRelayConfig(HARNESS_HOME), log });
   phoneRelay.attach(relayChannels);
   registerRemoteDeviceHandlers(handle, gateway, options.remoteGateway === true);
+  registerFeedbackHandlers({ handle, ownDaemonFile: DAEMON_INFO_PATH, log });
 
   return app;
-}
-
-/**
- * The chat's own id, for what its agent runs: a preview it starts reports the person's UI feedback
- * back to this chat (docs/specs/dev-feedback-overlay.md).
- */
-export function chatIdEnv(sessionId: string): Record<string, string> {
-  return { ZOMFY_SESSION_ID: sessionId };
 }

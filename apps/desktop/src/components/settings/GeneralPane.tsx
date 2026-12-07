@@ -82,6 +82,7 @@ export function GeneralPane() {
   const statusBarVisible = useSetting('statusBarVisible')
   const minimizeToTray = useSetting('minimizeToTrayOnClose')
   const language = useSetting('language')
+  const developerTools = useSetting('developerTools')
   const [confirmReset, setConfirmReset] = useState(false)
 
   return (
@@ -137,6 +138,14 @@ export function GeneralPane() {
               onChange={(checked) => setSetting('minimizeToTrayOnClose', checked)}
             />
           ) : null}
+          {/* The feedback tool; the dev server always has it, so there the switch shows it on. */}
+          <SettingsSwitchRow
+            label={t('Developer tools')}
+            keywords={['developer', 'feedback', 'issue', 'bug', 'report', 'github', '開発者', 'フィードバック']}
+            checked={import.meta.env.DEV || developerTools}
+            disabled={import.meta.env.DEV}
+            onChange={(checked) => setSetting('developerTools', checked)}
+          />
         </div>
       </div>
 

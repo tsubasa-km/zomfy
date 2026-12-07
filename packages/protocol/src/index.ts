@@ -33,6 +33,7 @@ import { CHAT_STATUS_METHODS, type ChatStatusRequests } from './chat-status'
 import { BOT_METHODS, type BotRequests } from './bots'
 import { REMOTE_DEVICE_METHODS, type RemoteDeviceRequests } from './remote-devices'
 import { SECRET_METHODS, type SecretRequests } from './secrets'
+import { FEEDBACK_METHODS, type FeedbackRequests } from './feedback'
 
 export * from './automation-schedules'
 export * from './automations'
@@ -74,6 +75,7 @@ export * from './phone-e2ee'
 export * from './turn-taking'
 export * from './secrets'
 export * from './agent-permissions'
+export * from './feedback'
 
 export const HARNESS_METHODS = {
   ...FOLDER_METHODS,
@@ -106,7 +108,8 @@ export const HARNESS_METHODS = {
   ...CHAT_STATUS_METHODS,
   ...BOT_METHODS,
   ...REMOTE_DEVICE_METHODS,
-  ...SECRET_METHODS
+  ...SECRET_METHODS,
+  ...FEEDBACK_METHODS
 } as const
 
 export const HARNESS_NOTIFICATIONS = {
@@ -147,7 +150,8 @@ export interface HarnessRequests
     ChatStatusRequests,
     BotRequests,
     RemoteDeviceRequests,
-    SecretRequests {}
+    SecretRequests,
+    FeedbackRequests {}
 
 export type HarnessMethod = keyof HarnessRequests
 export * from './chat-mentions'
