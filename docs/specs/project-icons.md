@@ -3,7 +3,7 @@ type: Spec
 title: A project's mark is its own icon
 description: "The daemon finds an icon in the project's folder (a favicon, an app icon, a logo) and every place that draws the project's mark shows it, falling back to the coloured initials; Project Settings picks another image or the initials, or goes back to automatic."
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, daemon, projects, sidebar, settings]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T13:00:00Z" }
 ---
