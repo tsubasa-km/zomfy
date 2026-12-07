@@ -9,9 +9,9 @@ import {
   releaseFinishedTurn,
   runClaudeTurn,
   setBackgroundIdleCapForTests,
-  useQueryForTests,
   wakeUpsOf,
 } from "./claude-turn.ts";
+import { useQueryForTests } from "./claude-query.ts";
 import { BackgroundTaskMarks } from "./background-task-marks.ts";
 import { HeldWakeUps } from "./held-wake-ups.ts";
 

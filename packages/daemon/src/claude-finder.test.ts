@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { rememberingFinder } from './claude-executable.ts'
+import { requireClaudeExecutable, rememberingFinder } from './claude-executable.ts'
 
 test('claude not found for a moment is used where it last was, while its file is there', async () => {
   const answers = ['C:/bin/claude.exe', undefined]
@@ -23,4 +23,8 @@ test('never found, it is not waited for', async () => {
   const at = Date.now()
   expect(await rememberingFinder(async () => undefined)()).toBeUndefined()
   expect(Date.now() - at).toBeLessThan(500)
+})
+
+test('starting Claude where there is none says so', async () => {
+  await expect(requireClaudeExecutable(async () => undefined)).rejects.toThrow('Claude Code was not found on this host')
 })

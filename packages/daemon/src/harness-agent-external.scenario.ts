@@ -41,7 +41,8 @@ mock.module('./claude-catalog.ts', () => ({
 }))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
-const { releaseFinishedTurn, useQueryForTests } = await import('./claude-turn.ts')
+const { releaseFinishedTurn } = await import('./claude-turn.ts')
+const { useQueryForTests } = await import('./claude-query.ts')
 const { ProjectRegistry } = await import('./project-registry')
 const { SessionRegistry } = await import('./session-registry.ts')
 const { folderProjects } = await import('./thread-project.ts')

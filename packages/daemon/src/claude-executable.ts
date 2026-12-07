@@ -55,8 +55,8 @@ export async function resolveClaudeExecutable(): Promise<string | undefined> {
 }
 
 /** The same, for starting it: without one the SDK would look for a copy of its own, which Zomfy does not ship. */
-export async function requireClaudeExecutable(): Promise<string> {
-  const path = await resolveClaudeExecutable();
+export async function requireClaudeExecutable(resolve = resolveClaudeExecutable): Promise<string> {
+  const path = await resolve();
   if (!path) throw new Error(CLAUDE_NOT_FOUND);
   return path;
 }

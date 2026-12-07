@@ -205,6 +205,22 @@ describe('a restart of the daemon', () => {
     expect(wf.timers.get('r')!.at).toBe(at)
   })
 
+  test('a run that had already ended, or waits for the person, stays as it was', async () => {
+    const before = [
+      left({ id: 'failed', status: 'failed', interrupted: true, endedAt: Date.now() }),
+      left({ id: 'interrupted', status: 'stopped', interrupted: true, endedAt: Date.now() }),
+      left({ id: 'stopped', status: 'stopped', endedAt: Date.now() }),
+      left({ id: 'done', status: 'done', endedAt: Date.now() }),
+      left({ id: 'waiting', status: 'waiting', waiting: { question: '?', reason: 'human' } })
+    ]
+    const wf = setup([], new Map(before.map((r) => [r.id, structuredClone(r)])), { c1: {} })
+    await wf.engine.recover()
+    await wf.engine.closeForgotten()
+    await Bun.sleep(20)
+    expect([...wf.runs.values()]).toEqual(before)
+    expect([wf.timers.size, wf.prompts, wf.told, wf.inbox]).toEqual([0, [], [], []])
+  })
+
   test('over and over at one step fails the run; a comparison’s run ends at once', async () => {
     const tired = left({ retry: { nodeId: 'dev', why: 'restart', limit: false, attempt: 3, at: null, sessionIds: [] } })
     const wf = setup([], new Map([['r', tired], ['e', left({ id: 'e', experimentId: 'x' })]]))
