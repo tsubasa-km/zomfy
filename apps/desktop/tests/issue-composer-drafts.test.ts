@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import type { GithubIssueCreateResult } from '@zomfy/protocol'
 import { pickAccount } from '../src/features/issue-composer/model/accounts'
+import { createDrafts } from '../src/features/issue-composer/model/create-drafts'
+import { focusInCrop } from '../src/features/issue-composer/model/crop-focus'
 import type { IssueBundle } from '../src/features/issue-composer/model/bundle'
 import {
   addDraft,
@@ -12,9 +15,11 @@ import {
   editComment,
   editDraft,
   initialState,
+  needsTitle,
   removeDraft,
   setStatus,
-  toggleComment
+  toggleComment,
+  type ComposerState
 } from '../src/features/issue-composer/model/drafts'
 
 const bundle: IssueBundle = {
@@ -104,5 +109,81 @@ describe('pickAccount', () => {
     expect(pickAccount(accounts, 'gone')).toBe('owner')
     expect(pickAccount(accounts, '')).toBe('owner')
     expect(pickAccount({ cli: 'ok', accounts: [] }, '')).toBeNull()
+  })
+})
+
+describe('a draft without a title', () => {
+  test('is flagged once it has comments or text, and Create leaves it out', () => {
+    let s = addDraft(initialState(bundle))
+    const [a, b] = s.drafts.map((d) => d.key) as [number, number]
+    expect(needsTitle(s.drafts[1]!)).toBe(false)
+    s = editDraft(toggleComment(s, a, 1), a, () => ({ title: 'A' }))
+    s = toggleComment(s, b, 2)
+    expect(needsTitle(s.drafts[1]!)).toBe(true)
+    expect(draftsToCreate(s).map((d) => d.key)).toEqual([a])
+  })
+})
+
+describe('createDrafts', () => {
+  test('a failed draft keeps its error; a second Create makes only it', async () => {
+    let state: ComposerState = addDraft(addDraft(initialState(bundle)))
+    const keys = state.drafts.map((d) => d.key)
+    keys.forEach((key, i) => {
+      state = editDraft(toggleComment(state, key, i + 1), key, () => ({ title: `Issue ${i}` }))
+    })
+    const sent: string[] = []
+    let failSecond = true
+    let number = 40
+    const run = {
+      read: () => state,
+      write: (change: (s: ComposerState) => ComposerState) => {
+        state = change(state)
+      },
+      create: async (draft: { title: string }): Promise<GithubIssueCreateResult> => {
+        sent.push(draft.title)
+        if (draft.title === 'Issue 1' && failSecond) return { steps: [{ step: 'account', ok: true }, { step: 'issue', ok: false, error: 'label not found' }] }
+        number += 1
+        return { steps: [], issue: { number, url: `https://github.com/tsubasa-km/zomfy/issues/${number}` } }
+      },
+      notCreated: 'not created'
+    }
+    await createDrafts(run)
+    expect(sent).toEqual(['Issue 0', 'Issue 1', 'Issue 2'])
+    expect(state.drafts.map((d) => d.status)).toEqual([
+      { kind: 'made', number: 41, url: 'https://github.com/tsubasa-km/zomfy/issues/41' },
+      { kind: 'failed', step: 'issue', error: 'label not found' },
+      { kind: 'made', number: 42, url: 'https://github.com/tsubasa-km/zomfy/issues/42' }
+    ])
+    failSecond = false
+    await createDrafts(run)
+    expect(sent).toEqual(['Issue 0', 'Issue 1', 'Issue 2', 'Issue 1'])
+    expect(state.drafts[1]!.status).toEqual({ kind: 'made', number: 43, url: 'https://github.com/tsubasa-km/zomfy/issues/43' })
+    expect(allMade(state)).toBe(true)
+  })
+
+  test('a thrown error is kept on its draft too', async () => {
+    let state: ComposerState = initialState(bundle)
+    state = editDraft(toggleComment(state, 0, 1), 0, () => ({ title: 'T' }))
+    await createDrafts({
+      read: () => state,
+      write: (change) => {
+        state = change(state)
+      },
+      create: async () => {
+        throw new Error('daemon gone')
+      },
+      notCreated: 'not created'
+    })
+    expect(state.drafts[0]!.status).toEqual({ kind: 'failed', step: null, error: 'daemon gone' })
+  })
+})
+
+describe('focusInCrop', () => {
+  test('a pin at its element’s corner, 24 px in; clamped at the view’s edge', () => {
+    const view = { width: 1000, height: 800 }
+    const wide = focusInCrop({ x: 100, y: 300, width: 800, height: 20 }, [100, 300], view)
+    expect(wide.x).toBeCloseTo(24 / 848)
+    expect(wide.y).toBeCloseTo(24 / 68)
+    expect(focusInCrop({ x: 10, y: 5, width: 100, height: 40 }, [10, 5], view)).toEqual({ x: 10 / 134, y: 5 / 69 })
   })
 })

@@ -8,6 +8,7 @@ import { getSetting, setSetting } from '@/stores/settings-store'
 import { daemonGithub, type IssueGithub } from '../api/github'
 import { pickAccount } from '../model/accounts'
 import type { IssueBundle } from '../model/bundle'
+import { createDrafts } from '../model/create-drafts'
 import {
   addDraft,
   allMade,
@@ -18,7 +19,6 @@ import {
   editDraft,
   initialState,
   removeDraft,
-  setStatus,
   toggleComment,
   type ComposerState
 } from '../model/drafts'
@@ -95,23 +95,12 @@ export function IssueComposer({
     if (!account || creating) return
     setCreating(true)
     setSetting('issueAccount', account)
-    for (const draft of draftsToCreate(stateRef.current)) {
-      update((s) => setStatus(s, draft.key, { kind: 'creating' }))
-      const params = createParams(bundle, stateRef.current, draft, sections, account)
-      try {
-        const result = await github.create(params)
-        const failed = result.steps.find((step) => !step.ok)
-        update((s) =>
-          setStatus(
-            s,
-            draft.key,
-            result.issue ? { kind: 'made', ...result.issue } : { kind: 'failed', step: failed?.step ?? null, error: failed?.error ?? t('The issue was not created') }
-          )
-        )
-      } catch (error) {
-        update((s) => setStatus(s, draft.key, { kind: 'failed', step: null, error: error instanceof Error ? error.message : String(error) }))
-      }
-    }
+    await createDrafts({
+      read: () => stateRef.current,
+      write: update,
+      create: (draft, now) => github.create(createParams(bundle, now, draft, sections, account)),
+      notCreated: t('The issue was not created')
+    })
     setCreating(false)
   }
 

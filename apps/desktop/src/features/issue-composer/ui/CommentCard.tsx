@@ -5,6 +5,7 @@ import { t } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { IssueBundleMark } from '../model/bundle'
 import { draftLetter, publishedImage, type CommentEdit, type Draft } from '../model/drafts'
+import { CardImage } from './CardImage'
 import { draftColor } from './draft-colors'
 
 /** One mark of the bundle: its number, the image it publishes, its comment, and the drafts it is in. */
@@ -60,7 +61,7 @@ export function CommentCard({
           </Tooltip>
         )}
       </div>
-      {image && <img src={image} alt={t('Comment {n}', { n: mark.number })} className="mt-2 max-h-44 w-full rounded-md bg-muted object-contain" />}
+      {image && <CardImage key={image} src={image} alt={t('Comment {n}', { n: mark.number })} focus={image === mark.crop ? mark.focus : undefined} />}
       <Textarea
         value={edit.text}
         aria-label={t('Comment {n}', { n: mark.number })}

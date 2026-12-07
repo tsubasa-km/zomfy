@@ -12,6 +12,8 @@ export interface IssueBundleMark {
   crop: string | null
   /** The whole view the mark was made on, the same kind of URL. */
   view: string | null
+  /** Where the mark's number sits in `crop`, as fractions of its width and height; the card keeps it in sight. */
+  focus?: { x: number; y: number }
 }
 
 export interface IssueBundle {

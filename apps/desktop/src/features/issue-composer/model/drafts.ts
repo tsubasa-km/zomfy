@@ -79,6 +79,12 @@ export function draftsWith(state: ComposerState, comment: number): Draft[] {
   return state.drafts.filter((d) => d.comments.includes(comment))
 }
 
+/** A draft with comments or text but no title: GitHub needs one, so it cannot be created until it has one. */
+export function needsTitle(draft: Draft): boolean {
+  if (draft.status.kind === 'made' || draft.title.trim()) return false
+  return draft.comments.length > 0 || Object.values(draft.sections).some((s) => s.trim())
+}
+
 /** A draft with no comment and no text cannot be created; nor one without a title, which GitHub needs. */
 export function canCreate(draft: Draft): boolean {
   if (draft.status.kind === 'made' || draft.status.kind === 'creating') return false

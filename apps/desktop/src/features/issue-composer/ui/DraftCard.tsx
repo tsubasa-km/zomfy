@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { t } from '@/i18n/i18n'
 import { cn } from '@/lib/utils'
 import type { IssueBundleMark } from '../model/bundle'
-import { draftLetter, publishedImage, type CommentEdit, type Draft } from '../model/drafts'
+import { draftLetter, needsTitle, publishedImage, type CommentEdit, type Draft } from '../model/drafts'
 import { draftColor } from './draft-colors'
 
 /** One issue to be: its title, the template's sections, its comments and the part the composer writes. */
@@ -60,7 +60,15 @@ export function DraftCard({
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-1">
             {titlePrefix && <span className="shrink-0 text-sm text-muted-foreground">{titlePrefix}</span>}
-            <Input value={draft.title} disabled={busy} placeholder={t('Title')} aria-label={t('Title')} onChange={(e) => onChange({ title: e.target.value })} className="h-8 font-medium" />
+            <Input
+              value={draft.title}
+              disabled={busy}
+              placeholder={t('Title')}
+              aria-label={t('Title')}
+              aria-invalid={needsTitle(draft)}
+              onChange={(e) => onChange({ title: e.target.value })}
+              className="h-8 font-medium aria-invalid:border-destructive aria-invalid:placeholder:text-destructive/70"
+            />
           </div>
         )}
         {busy ? (
