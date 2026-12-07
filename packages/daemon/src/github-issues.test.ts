@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { GithubIssueCreateParams } from '@zomfy/protocol'
-import { ASSET_BRANCH, GithubIssues, buildIssueBody, gitBlobSha, parseIssueTemplate, type GithubIssueDeps } from './github-issues.ts'
+import { ASSET_BRANCH, GithubIssues, buildIssueBody, gitBlobSha, oncePerLogin, osLabel, parseIssueTemplate, type GithubIssueDeps } from './github-issues.ts'
 import { HostingCliError, type HostingCliOutput } from './hosting-cli.ts'
 
 const TEMPLATE = `---
@@ -300,5 +300,43 @@ describe('GithubIssues', () => {
     const result = await new GithubIssues(gh.deps()).create(params('owner', { comments: [{ number: 2, text: 'Words only', pngBase64: null }] }))
     expect(result.steps.map((s) => s.step)).toEqual(['account', 'issue'])
     expect(gh.issues[0]!.body).toContain('### 2\n\nWords only')
+  })
+})
+
+describe('oncePerLogin', () => {
+  test('a login gh lists twice (GH_TOKEN and the keyring) is shown once, active when either entry is', () => {
+    expect(
+      oncePerLogin([
+        { login: 'owner', active: false },
+        { login: 'guest', active: false },
+        { login: 'owner', active: true }
+      ])
+    ).toEqual([
+      { login: 'owner', active: true },
+      { login: 'guest', active: false }
+    ])
+  })
+
+  test('accounts lists the doubled login once', async () => {
+    const gh = new FakeGh()
+    const run = gh.run.bind(gh)
+    gh.run = async (args, env) => {
+      if (args[0] === 'auth' && args[1] === 'status') {
+        const entry = (active: boolean) => ({ state: 'success', active, host: 'github.com', login: 'owner' })
+        return { stdout: JSON.stringify({ hosts: { 'github.com': [entry(true), entry(true)] } }), stderr: '', code: 0 }
+      }
+      return run(args, env)
+    }
+    expect((await new GithubIssues(gh.deps()).accounts()).accounts.map((a) => a.login)).toEqual(['owner'])
+  })
+})
+
+describe('osLabel', () => {
+  test('names Windows 11 from its build, and falls back to the kernel elsewhere', () => {
+    expect(osLabel('win32', '10.0.26200', null)).toBe('Windows 11 (10.0.26200)')
+    expect(osLabel('win32', '10.0.19045', null)).toBe('Windows 10 (10.0.19045)')
+    expect(osLabel('darwin', '24.1.0', '15.1')).toBe('macOS 15.1')
+    expect(osLabel('linux', '6.8.0', 'Ubuntu 24.04 LTS')).toBe('Ubuntu 24.04 LTS')
+    expect(osLabel('linux', '6.8.0', null)).toBe('linux 6.8.0')
   })
 })

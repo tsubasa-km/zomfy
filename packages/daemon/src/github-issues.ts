@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { homedir, release, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type {
   GithubIssueAccounts,
@@ -8,6 +8,7 @@ import type {
   GithubIssueCreateResult,
   GithubIssueSection,
   GithubIssueStep,
+  GithubIssueSystem,
   GithubIssueTemplate,
   GithubIssueEnvironmentLine
 } from '@zomfy/protocol'
@@ -137,6 +138,41 @@ export function buildIssueBody(
   return `${parts.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`
 }
 
+/**
+ * gh lists a login once per place it holds a token (GH_TOKEN in the environment and the keyring,
+ * say); the composer shows each login once, active when any of its entries is.
+ */
+export function oncePerLogin<A extends { login: string; active: boolean }>(accounts: A[]): A[] {
+  const byLogin = new Map<string, A>()
+  for (const account of accounts) {
+    const seen = byLogin.get(account.login)
+    byLogin.set(account.login, seen ? { ...seen, active: seen.active || account.active } : account)
+  }
+  return [...byLogin.values()]
+}
+
+/** The OS as a person names it: Windows 11 from build 22000 on, though its kernel still says 10.0. */
+export function osLabel(platform: string, kernel: string, distro: string | null): string {
+  if (platform === 'win32') {
+    const build = Number(kernel.split('.')[2] ?? 0)
+    return `Windows ${build >= 22000 ? '11' : '10'} (${kernel})`
+  }
+  if (platform === 'darwin') return distro ? `macOS ${distro}` : `macOS (Darwin ${kernel})`
+  return distro ?? `${platform} ${kernel}`
+}
+
+/** macOS's product version, or a Linux distribution's name; null when neither is found. */
+async function distroName(platform: string): Promise<string | null> {
+  if (platform === 'darwin') {
+    const proc = Bun.spawn(['sw_vers', '-productVersion'], { stdout: 'pipe', stderr: 'ignore' })
+    const text = (await new Response(proc.stdout).text()).trim()
+    return (await proc.exited) === 0 && text ? text : null
+  }
+  if (platform === 'win32') return null
+  const osRelease = await readFile('/etc/os-release', 'utf8').catch(() => '')
+  return /^PRETTY_NAME="?([^"\r\n]+)"?$/m.exec(osRelease)?.[1] ?? null
+}
+
 // --- gh -----------------------------------------------------------------------------------------
 
 export class GithubIssues {
@@ -154,7 +190,7 @@ export class GithubIssues {
     try {
       const json = await this.deps.gh(['auth', 'status', '--json', 'hosts'])
       const parsed = parseGhAuthStatusJson(json.stdout) ?? (await this.statusText())
-      const signedIn = parsed.filter((a) => a.host === HOST && !a.problem && LOGIN.test(a.login))
+      const signedIn = oncePerLogin(parsed.filter((a) => a.host === HOST && !a.problem && LOGIN.test(a.login)))
       const accounts = await Promise.all(signedIn.map(async (a) => ({ login: a.login, avatarUrl: await this.deps.avatar(a.login), active: a.active })))
       return { cli: 'ok', accounts }
     } catch (error) {
@@ -167,6 +203,13 @@ export class GithubIssues {
   private async statusText() {
     const plain = await this.deps.gh(['auth', 'status'])
     return parseGhAuthStatusText(`${plain.stdout}\n${plain.stderr}`)
+  }
+
+  /** This daemon's computer for the Environment section. */
+  async system(): Promise<GithubIssueSystem> {
+    const os = osLabel(process.platform, release(), await distroName(process.platform).catch(() => null))
+    const distro = process.env.WSL_DISTRO_NAME
+    return { os, host: distro ? `wsl:${distro}` : 'local' }
   }
 
   async template(login: string): Promise<GithubIssueTemplate | null> {

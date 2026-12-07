@@ -241,6 +241,7 @@ export function registerHostingHandlers({ handle, folders, folderRoot, terminals
   handle(HARNESS_METHODS.githubIssueAccounts, (p) => githubIssues().accounts(p.force === true))
   handle(HARNESS_METHODS.githubIssueTemplate, (p) => githubIssues().template(p.account))
   handle(HARNESS_METHODS.githubIssueCreate, (p) => githubIssues().create(p))
+  handle(HARNESS_METHODS.githubIssueSystem, () => githubIssues().system())
   handle(HARNESS_METHODS.hostingRemoteOf, async (p) => {
     if (p.path?.trim()) {
       const { remote } = await resolveHostingRemote(expandHome(p.path))
