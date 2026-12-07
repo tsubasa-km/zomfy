@@ -1,7 +1,7 @@
 import { query, type McpServerStatus, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { McpServerLaunches } from "./claude-launch-types.ts";
 import type { ChatMcpAuthStart, ChatMcpServer } from "@zomfy/protocol";
-import { CLAUDE_CHROME_ARGS, resolveClaudeExecutable } from "./claude-executable.ts";
+import { CLAUDE_CHROME_ARGS, requireClaudeExecutable } from "./claude-executable.ts";
 import { log } from "./log.ts";
 import { spawnEnvironment } from "./user-environment.ts";
 
@@ -177,7 +177,7 @@ export class ClaudeControl {
       prompt: idle(),
       options: {
         cwd: launch.cwd,
-        pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+        pathToClaudeCodeExecutable: await requireClaudeExecutable(),
         settingSources: ["user", "project", "local"],
         abortController: abort,
         stderr: (line) => log(`[claude control] ${line}`),

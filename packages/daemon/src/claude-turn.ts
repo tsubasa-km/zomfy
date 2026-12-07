@@ -23,7 +23,7 @@ import {
   type WorkflowStepContext,
   type WorkflowStepUsage,
 } from "@zomfy/protocol";
-import { CLAUDE_CHROME_ARGS, explainClaudeFailure, isClaudeSignedOut, resolveClaudeExecutable, signedOutNotice } from "./claude-executable.ts";
+import { CLAUDE_CHROME_ARGS, explainClaudeFailure, isClaudeSignedOut, requireClaudeExecutable, signedOutNotice } from "./claude-executable.ts";
 import { CHAT_ATTACHMENT_DIR, deferAttachmentMentions } from "./chat-attachment-files.ts";
 import { detectUsageLimit } from "./usage-limit.ts";
 import { noteClaudeTurnEnded } from "./usage-limits.ts";
@@ -477,7 +477,7 @@ async function spawn(input: TurnInput, userMessage: SDKUserMessage): Promise<acp
   const processAbort = new AbortController();
 
   await mkdir(CHAT_ATTACHMENT_DIR, { recursive: true }).catch(() => undefined);
-  const executable = await resolveClaudeExecutable();
+  const executable = await requireClaudeExecutable();
   // Stopped while the process was being set up: none is started.
   if (input.abort.signal.aborted) return "cancelled";
   const mcpServers = { ...input.mcpServers, ...input.step?.mcpServers };

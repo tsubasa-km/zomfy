@@ -1,6 +1,6 @@
 import { query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { ChatCatalog, ChatCommand, ChatCommandKind, ChatEffort } from "@zomfy/protocol";
-import { resolveClaudeExecutable } from "./claude-executable.ts";
+import { requireClaudeExecutable } from "./claude-executable.ts";
 import { log } from "./log.ts";
 
 const PROBE_TIMEOUT_MS = 30_000;
@@ -93,7 +93,7 @@ async function probe(cwd: string, modelEnv?: NodeJS.ProcessEnv): Promise<ChatCat
     prompt: noPrompt(),
     options: {
       cwd,
-      pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+      pathToClaudeCodeExecutable: await requireClaudeExecutable(),
       settingSources: ["user", "project", "local"],
       abortController: abort,
       ...(modelEnv ? { env: modelEnv, persistSession: false } : {}),
