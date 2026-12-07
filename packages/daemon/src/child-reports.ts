@@ -51,8 +51,16 @@ interface Stop {
   outcome: Outcome;
   waitingOn: string[];
 }
+/** News a thread must act on, which starts a turn there (HandlerContext.tellThread). */
+export interface ThreadNote {
+  title: string;
+  text: string;
+  /** No turn could be started for it: the thread is gone, or reads it only when it next takes a turn. */
+  missed(): void;
+}
 interface Queue {
   stops: Map<string, Stop>;
+  notes: ThreadNote[];
   timer: ReturnType<typeof setTimeout> | null;
   firstAt: number;
   /** Set while the launcher's turn runs: the report goes once that turn ends. */
@@ -130,6 +138,23 @@ export class ChildReports {
     this.launchers.set(target, { caller, at });
   }
 
+  /** Starts a turn in the chat with `note` once it is idle, with any reports it is due. */
+  tell(sessionId: string, note: ThreadNote): void {
+    if (!this.deps.sessions.get(sessionId)) return note.missed();
+    const queue = this.queueOf(sessionId);
+    queue.notes.push(note);
+    if (!queue.afterTurn) this.arm(sessionId, queue, 0);
+  }
+
+  private queueOf(caller: string): Queue {
+    let queue = this.queues.get(caller);
+    if (!queue) {
+      queue = { stops: new Map(), notes: [], timer: null, firstAt: this.now(), afterTurn: false };
+      this.queues.set(caller, queue);
+    }
+    return queue;
+  }
+
   /** A turn started in the chat. */
   turnStarted(sessionId: string): void {
     this.turnStarts.set(sessionId, this.now());
@@ -160,7 +185,7 @@ export class ChildReports {
     const queue = this.queues.get(caller);
     if (!queue) return;
     for (const id of childIds) queue.stops.delete(id);
-    if (queue.stops.size === 0) this.drop(caller);
+    if (queue.stops.size === 0 && queue.notes.length === 0) this.drop(caller);
   }
 
   /** How a chat reads to wait_for_session: null while it works. */
@@ -210,6 +235,7 @@ export class ChildReports {
       if (ids.has(id)) continue;
       this.statuses.delete(id);
       this.turnStarts.delete(id);
+      for (const note of this.queues.get(id)?.notes ?? []) note.missed();
       this.drop(id);
       this.reportTurns.delete(id);
       const launch = this.launchers.get(id);
@@ -227,11 +253,7 @@ export class ChildReports {
     // A turn the person or the chat itself starts next is not the launcher's to hear about.
     if (outcome !== "needs-you") this.launchers.delete(childId);
     if (!this.deps.sessions.get(launch.caller)) return;
-    let queue = this.queues.get(launch.caller);
-    if (!queue) {
-      queue = { stops: new Map(), timer: null, firstAt: this.now(), afterTurn: false };
-      this.queues.set(launch.caller, queue);
-    }
+    const queue = this.queueOf(launch.caller);
     queue.stops.set(childId, { childId, outcome, waitingOn: outcome === "needs-you" ? this.deps.waitingOn(childId) : [] });
     if (!queue.afterTurn) this.arm(launch.caller, queue, Math.max(0, Math.min(this.batchMs, queue.firstAt + this.maxBatchMs - this.now())));
   }
@@ -259,12 +281,12 @@ export class ChildReports {
 
   private async flush(caller: string): Promise<void> {
     const queue = this.queues.get(caller);
-    if (!queue || queue.stops.size === 0) return this.drop(caller);
+    if (!queue || (queue.stops.size === 0 && queue.notes.length === 0)) return this.drop(caller);
     const lead = this.deps.sessions.get(caller);
     if (!lead) return this.drop(caller);
     const working = this.stillWorking(caller, queue.stops);
     // Finished work waits for its siblings: one turn when the last is done. A child that needs the person or failed goes now.
-    if (working.length > 0 && [...queue.stops.values()].every((s) => s.outcome === "finished")) {
+    if (working.length > 0 && queue.notes.length === 0 && [...queue.stops.values()].every((s) => s.outcome === "finished")) {
       // Looked at again later too, in case a sibling's prompt never started a turn.
       this.arm(caller, queue, this.inFlightMs);
       return;
@@ -274,13 +296,18 @@ export class ChildReports {
       return;
     }
     const stops = [...queue.stops.values()];
+    const notes = queue.notes;
     this.drop(caller);
-    const text = await this.reportText(stops, working.length);
-    const origin = this.originOf(stops);
+    const text = [...notes.map((n) => n.text), ...(stops.length > 0 ? [await this.reportText(stops, working.length)] : [])].join("\n\n");
+    const origin: PromptOrigin = notes[0] ? { kind: "harness-note", title: notes[0].title } : this.originOf(stops);
+    const keep = () => {
+      this.keepForNextTurn(caller, text);
+      for (const note of notes) note.missed();
+    };
     const recent = (this.reportTurns.get(caller) ?? []).filter((at) => this.now() - at < TURN_LIMIT_WINDOW_MS);
     if (lead.archived || this.deps.blocked(caller) || lead.status === "error" || recent.length >= TURN_LIMIT) {
       if (recent.length >= TURN_LIMIT) this.deps.log(`${caller} had ${recent.length} report turns in ten minutes; the next report waits for its next turn`);
-      return this.keepForNextTurn(caller, text);
+      return keep();
     }
     this.reportTurns.set(caller, [...recent, this.now()]);
     const stop = await this.deps.startTurn(caller, text, origin).catch((error) => {
@@ -290,13 +317,14 @@ export class ChildReports {
     if (stop !== "not-sent") return;
     // Another turn took the chat first: the report goes after it, or with the next one.
     if (this.deps.busy(caller) && this.deps.sessions.get(caller)) {
-      const again = this.queues.get(caller) ?? { stops: new Map(), timer: null, firstAt: this.now(), afterTurn: true };
+      const again = this.queueOf(caller);
+      again.notes.unshift(...notes);
       for (const s of stops) if (!again.stops.has(s.childId)) again.stops.set(s.childId, s);
       again.afterTurn = true;
-      this.queues.set(caller, again);
       return;
     }
-    if (this.deps.sessions.get(caller)) this.keepForNextTurn(caller, text);
+    if (this.deps.sessions.get(caller)) keep();
+    else for (const note of notes) note.missed();
   }
 
   private keepForNextTurn(caller: string, text: string): void {

@@ -20,6 +20,7 @@ import {
   type WorkflowNode,
   type WorkflowOutcome,
   type WorkflowRun,
+  type WorkflowRunRetry,
   type WorkflowRunStep,
   type WorkflowStepContext,
   type WorkflowStepUsage,
@@ -28,6 +29,8 @@ import {
 import type { StepOptions } from "./claude-turn.ts";
 import type { HandlerContext, StepToolUse } from "./handlers/handler-context.ts";
 import { noteActivity } from "./session-activity.ts";
+import { failedRunNote, failedRunTodo, runForgotten } from "./workflow-handover.ts";
+import { failureText, nextRetry, RESTART_DELAY_MS, retryPreface, RunTimers, stepFailure, StepTurnCut, type StepFailure } from "./workflow-retry.ts";
 import { startedStepAgent, stepAgent, stepOptions, stepPermissionMode } from "./workflow-step-options.ts";
 import { combine, fallbackOutcome, parseVerdict, verdictInText, verdictReminder, type Verdict } from "./workflow-verdict.ts";
 import { consultRequester } from "./requester-consult.ts";
@@ -51,7 +54,7 @@ import { git, GitError } from "./git-cli.ts";
 
 type Deps = Pick<
   HandlerContext,
-  "folders" | "sessions" | "pendingTurns" | "broadcast" | "runStepTurn" | "emit" | "serveTool" | "autoApprove" | "acpAgents"
+  "folders" | "sessions" | "pendingTurns" | "broadcast" | "runStepTurn" | "emit" | "serveTool" | "autoApprove" | "acpAgents" | "tellThread" | "services"
 >;
 
 /** Outcomes counted against a step's round limit. */
@@ -122,28 +125,57 @@ export class WorkflowEngine {
     private readonly runs: WorkflowRunStore,
     private readonly workflows: WorkflowStore,
     private readonly agents: WorkflowAgentStore,
+    /** When each run waiting to try a step again goes on. */
+    private readonly retries = new RunTimers(),
   ) {
     deps.serveTool("spawn_agents", (caller, _tool, args) => this.spawnAgents(caller, args), (id) => this.spawners.has(id));
   }
 
-  /**
-   * A run left running by a previous daemon cannot pick its turn back up; a waiting one can. It ends
-   * as interrupted, for a window to offer to resume.
-   */
+  /** A run left running by a previous daemon goes on at its step; one that waited to, when it was going to. */
   async recover(): Promise<void> {
     for (const run of await this.runs.all()) {
       this.adoptChats(run);
       if (run.status !== "running") continue;
-      run.status = "stopped";
-      run.endedAt = Date.now();
-      if (!run.experimentId) run.interrupted = true;
       const open = run.steps.at(-1);
-      if (open && open.endedAt === null) {
-        open.endedAt = Date.now();
-        open.error = "The daemon restarted during this step.";
-      }
-      await this.runs.save(run);
+      if (open && open.endedAt === null) this.endStep(open, null, "", "The daemon restarted during this step.");
+      // A comparison cannot pick its queue back up, so its runs end with it.
+      if (run.experimentId) await this.finish(run, "stopped");
+      else if (run.retry?.at) this.goOnAt(run.id, Math.max(run.retry.at, Date.now() + RESTART_DELAY_MS));
+      else if (!(await this.tryAgain(run, open?.error ?? "The daemon restarted.", { kind: "restart" }))) await this.finish(run, "failed", "The daemon kept restarting during this step.");
     }
+  }
+
+  /** Runs that failed or were interrupted over a day ago are no longer offered back. */
+  async closeForgotten(now = Date.now()): Promise<void> {
+    for (const run of await this.runs.all()) {
+      if (!runForgotten(run, now)) continue;
+      delete run.interrupted;
+      await this.save(run);
+    }
+  }
+
+  /** The run's current step, cut short, is tried again later by itself; false when it is not to be. */
+  private async tryAgain(run: WorkflowRun, why: string, failure: StepFailure | { kind: "restart" }): Promise<boolean> {
+    const nodeId = run.currentNodeId;
+    const step = run.steps.at(-1);
+    if (!nodeId) return false;
+    // Its own chats come first in its record, then the helpers they spawned.
+    const own = step?.nodeId === nodeId ? step.sessionIds.slice(0, sessionCount(this.node(run, nodeId))) : [];
+    const before = run.retry?.nodeId === nodeId ? run.retry : null;
+    run.retry = nextRetry({ nodeId, why, sessionIds: own.length > 0 ? own : (before?.sessionIds ?? []) }, failure, before, Date.now());
+    if (!run.retry?.at) return false;
+    await this.save(run);
+    this.goOnAt(run.id, run.retry.at);
+    return true;
+  }
+
+  private goOnAt(runId: string, at: number): void {
+    this.retries.set(runId, at, () => {
+      this.retries.clear(runId);
+      void this.runs.get(runId).then((run) => {
+        if (run?.status === "running" && !this.live.has(runId)) return this.drive(run);
+      });
+    });
   }
 
   async list(projectId: string): Promise<WorkflowRun[]> {
@@ -275,6 +307,7 @@ export class WorkflowEngine {
     run.status = "running";
     run.endedAt = null;
     run.waiting = null;
+    run.retry = null;
     delete run.endReason;
     delete run.interrupted;
     await this.save(run);
@@ -379,18 +412,25 @@ export class WorkflowEngine {
           await this.wait(run, question, "human", undefined, this.lastHeldBack(run));
           return;
         }
+        const again = run.retry?.nodeId === node.id ? run.retry : null;
+        run.retry = again && { ...again, at: null };
         const step = this.beginStep(run, node, node.label);
         await this.save(run);
         let result: StepResult;
         try {
-          result = await this.execute(run, node, live);
+          result = await this.execute(run, node, live, again);
         } catch (error) {
           if (error instanceof RunStopped || live.stopped) return;
-          this.endStep(step, null, "", error instanceof Error ? error.message : String(error));
-          await this.finish(run, "failed", `"${node.label}" failed: ${step.error}`);
+          const why = failureText(error);
+          this.endStep(step, null, "", why);
+          // The step's other sessions end with it: none is left at work on a step that is over.
+          for (const id of live.sessions) this.deps.pendingTurns.get(id)?.abort();
+          if (await this.tryAgain(run, why, stepFailure(error))) return;
+          await this.finish(run, "failed", `"${node.label}" failed: ${why}`);
           return;
         }
         if (live.stopped) return;
+        run.retry = null;
         step.sessionIds = result.sessionIds;
         this.endStep(step, result.outcome, result.summary);
         if (run.escalation?.nodeId === node.id) run.escalation = null;
@@ -431,18 +471,20 @@ export class WorkflowEngine {
     }
   }
 
-  private async execute(run: WorkflowRun, node: WorkflowNode, live: LiveRun): Promise<StepResult> {
+  /** `again`: the step was cut short before, and goes on in the chats it was in when they are still there. */
+  private async execute(run: WorkflowRun, node: WorkflowNode, live: LiveRun, again: WorkflowRunRetry | null): Promise<StepResult> {
     if (node.kind === "check" || (node.kind === "custom" && node.config.runner === "command")) {
       return this.runCommand(run, node, live);
     }
     const outcomes = workflowOutcomes(node);
-    const count = Math.max(1, Math.min(8, node.config.parallel?.count ?? 1));
+    const count = sessionCount(node);
+    const resumed = again ? await this.chatsAndFolders(again.sessionIds, count) : null;
     // Along a "continue" arrow the step goes on in the chat the step before it ran in.
-    const carried = await this.carried(run, node, count);
+    const carried = resumed ? null : await this.carried(run, node, count);
     run.handover = null;
     const current = run.steps.at(-1);
     if (carried && current) current.continued = true;
-    const prompt = this.prompt(run, node, outcomes, !!carried);
+    const prompt = (again ? retryPreface(again) : "") + this.prompt(run, node, outcomes, !!carried);
     const maxAgents = node.config.runBy === "lead" ? 0 : Math.max(0, Math.min(16, node.config.maxAgents ?? 0));
     const step = stepOptions(node.config.tools, outcomes, maxAgents > 0);
     const guards = this.guardsFor(run, node);
@@ -459,15 +501,18 @@ export class WorkflowEngine {
         const result = await this.deps.runStepTurn(sessionId, prompt, step, origin);
         this.tally(run, result);
         if (live.stopped) throw new RunStopped();
+        // Cut short by its agent, which reports that rather than throw: what it has is no result.
+        if (result.ended) throw new StepTurnCut(result.ended.why, result.ended.end);
         // Another message in that chat (the person writing to it mid-step) cuts the turn short.
         if (result.stopReason === "cancelled") throw new Error("The step's turn was cut short by another message in its chat");
         let parsed = parseVerdict(result.structured, outcomes) ?? parseVerdict(verdictInText(result.text), outcomes);
         if (!parsed && stepAgent(node)) {
           // Another agent that forgot the closing JSON is asked for it once, rather than guessed.
-          const again = await this.deps.runStepTurn(sessionId, verdictReminder(outcomes), step, origin);
-          this.tally(run, again);
+          const reply = await this.deps.runStepTurn(sessionId, verdictReminder(outcomes), step, origin);
+          this.tally(run, reply);
           if (live.stopped) throw new RunStopped();
-          parsed = parseVerdict(verdictInText(again.text), outcomes);
+          if (reply.ended) throw new StepTurnCut(reply.ended.why, reply.ended.end);
+          parsed = parseVerdict(verdictInText(reply.text), outcomes);
         }
         return { ...(parsed ?? { outcome: fallbackOutcome(outcomes), summary: result.text }), index };
       } finally {
@@ -489,9 +534,9 @@ export class WorkflowEngine {
     }
 
     const join = node.config.parallel?.join ?? "all";
-    const folders = carried ? [carried.folder] : await this.stepFolders(run, node, count);
+    const folders = resumed ? resumed.map((r) => r.folder) : carried ? [carried.folder] : await this.stepFolders(run, node, count);
     const keep = node.kind === "agent" ? (node.config.session ?? "keep") === "keep" : false;
-    const kept = carried ? [carried.sessionId] : keep ? (run.sessionsByNode[node.id] ?? []) : [];
+    const kept = resumed ? resumed.map((r) => r.sessionId) : carried ? [carried.sessionId] : keep ? (run.sessionsByNode[node.id] ?? []) : [];
     const sessionIds = folders.map((ws, i) => {
       const existing = kept[i] && this.deps.sessions.get(kept[i]!);
       if (existing && existing.folderId === ws.id && existing.agent === (stepAgent(node) ?? "claude")) return existing.id;
@@ -733,8 +778,17 @@ export class WorkflowEngine {
     const session = id ? this.deps.sessions.get(id) : undefined;
     if (!session || count > 1 || node.config.runBy === "lead") return null;
     if (session.agent !== (stepAgent(node) ?? "claude")) return null;
-    const folder = (await this.deps.folders.snapshot()).folders.find((w) => w.id === session.folderId);
-    return folder ? { sessionId: session.id, folder: folder } : null;
+    return (await this.chatsAndFolders([session.id], 1))?.[0] ?? null;
+  }
+
+  /** These chats with their folders, or null when they are not `count` or one is gone. */
+  private async chatsAndFolders(ids: string[], count: number): Promise<{ sessionId: string; folder: Folder }[] | null> {
+    const { folders } = await this.deps.folders.snapshot();
+    const found = ids.flatMap((sessionId) => {
+      const folder = folders.find((w) => w.id === this.deps.sessions.get(sessionId)?.folderId);
+      return folder ? [{ sessionId, folder }] : [];
+    });
+    return found.length === count && ids.length === count ? found : null;
   }
 
   private prompt(run: WorkflowRun, node: WorkflowNode, outcomes: WorkflowOutcome[], continued = false): string {
@@ -1074,6 +1128,8 @@ export class WorkflowEngine {
   private async finish(run: WorkflowRun, status: "done" | "failed" | "stopped", why?: string): Promise<WorkflowRun> {
     run.status = status;
     run.waiting = null;
+    run.retry = null;
+    this.retries.clear(run.id);
     run.endedAt = Date.now();
     // A failure partway (not an End that says "failed") is an interruption the windows offer to resume.
     if (status === "failed" && !run.experimentId && runResumable(run)) run.interrupted = true;
@@ -1091,6 +1147,10 @@ export class WorkflowEngine {
       if (last && !last.error && status === "failed") last.error = why;
     }
     await this.save(run);
+    if (status === "failed" && !run.experimentId) {
+      this.handOver(run, this.heldBack(run, run.currentNodeId ?? "") ? "(withheld: the step worked with local-only data)" : (why ?? "it reached an End that says it failed"));
+      return run;
+    }
     const last = run.steps.filter((s) => s.summary && !this.heldBack(run, s.nodeId)).at(-1);
     const later = (run.followUps ?? []).filter((f) => !this.heldBack(run, f.nodeId));
     this.tellRequester(
@@ -1133,6 +1193,14 @@ export class WorkflowEngine {
     return new Promise((resolve) => this.endings.set(runId, [...(this.endings.get(runId) ?? []), resolve]));
   }
 
+  /** A run that really failed goes to the chat that started it, else to the person's Inbox (docs/specs/workflows-recover.md). */
+  private handOver(run: WorkflowRun, why: string): void {
+    const chat = run.originSessionId ? this.deps.sessions.get(run.originSessionId) : undefined;
+    const toInbox = () => void this.deps.services.addTodo?.(failedRunTodo(run, why), { hostId: "local", folderId: run.folderId, ...(chat ? { sessionId: chat.id } : {}) });
+    if (chat && !chat.localOnly) this.deps.tellThread(chat.id, { ...failedRunNote(run, why), missed: toInbox });
+    else toInbox();
+  }
+
   /** The chat that started the run hears how it goes, on its next turn. */
   private tellRequester(run: WorkflowRun, text: string): void {
     // A comparison's runs would only fill that chat.
@@ -1141,5 +1209,8 @@ export class WorkflowEngine {
     if (requester) noteActivity(this.deps.sessions, requester, text);
   }
 }
+
+/** How many sessions run the step side by side. */
+const sessionCount = (node: WorkflowNode) => Math.max(1, Math.min(8, node.config.parallel?.count ?? 1));
 
 const withheld = (label: string) => `(withheld: "${label}" worked with local-only data, which this step may not see)`;

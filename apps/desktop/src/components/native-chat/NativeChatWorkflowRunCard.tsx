@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { outcomeLabel } from '@/components/workflows/workflow-model'
+import { RunRetryMark } from '@/components/workflows/RunRetryMark'
 import { WorkflowRunMerge } from '@/components/workflows/WorkflowRunMerge'
 import { t } from '@/i18n/i18n'
 
@@ -72,7 +73,7 @@ export function NativeChatWorkflowRunCard({
       <div className="flex items-center gap-2">
         <WorkflowIcon className="size-4 shrink-0 text-chat-foreground-faint" />
         <span className="min-w-0 flex-1 truncate font-medium">{run.workflow.name}</span>
-        <span className={cn('text-xs font-medium', STATUS[run.status].tone)}>{STATUS[run.status].label}</span>
+        <span className={cn('text-xs font-medium', STATUS[run.status].tone)}>{run.retry?.at ? <RunRetryMark at={run.retry.at} /> : STATUS[run.status].label}</span>
       </div>
       <p className="line-clamp-2 text-xs text-chat-foreground-faint">{run.task}</p>
       <ol className="flex flex-wrap items-center gap-1 text-[11px]">

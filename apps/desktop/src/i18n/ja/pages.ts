@@ -1382,5 +1382,7 @@ export const PAGES: Record<string, string> = {
 
   // components/settings/SecretsPane.tsx (docs/specs/settings-host-agent-scope.md)
   '{agent} only': '{agent} のみ',
-  'Every agent': 'すべてのエージェント'
+  'Every agent': 'すべてのエージェント',
+  // components/workflows/RunRetryMark.tsx
+  'Goes on at {time}': '{time} に再開'
 }

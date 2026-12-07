@@ -14,6 +14,14 @@ export function turnEndOf(updates: acp.SessionUpdate[]): TurnEndMeta | null {
   return null;
 }
 
+/** A turn its agent ended on a usage limit or an error, with what it said; null for one that ran its course or was stopped. */
+export function turnCutShort(updates: acp.SessionUpdate[]): { end: TurnEndMeta; why: string } | null {
+  const end = turnEndOf(updates);
+  if (!end || end.reason === "interrupted") return null;
+  const said = updates.findLast((u) => u.sessionUpdate === "notice" && u._meta?.[TURN_RECOVERY_META.turnEnd] === end);
+  return { end, why: said?.sessionUpdate === "notice" ? said.title : "its agent ended the turn" };
+}
+
 /** Files a stretch of transcript read and edited, and the commands it ran. */
 export function stepToolUse(updates: acp.SessionUpdate[]): StepToolUse {
   const use: StepToolUse = { reads: [], edits: [], commands: [], skills: [], mcp: [], agents: [] };

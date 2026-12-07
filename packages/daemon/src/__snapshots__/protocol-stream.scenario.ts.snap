@@ -2488,6 +2488,7 @@ exports[`a workflow run with two agent steps 1`] = `
         "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {},
         "status": "running",
@@ -2587,6 +2588,7 @@ exports[`a workflow run with two agent steps 1`] = `
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {},
         "status": "running",
@@ -2688,6 +2690,7 @@ exports[`a workflow run with two agent steps 1`] = `
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "plan": [
@@ -2793,6 +2796,7 @@ exports[`a workflow run with two agent steps 1`] = `
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "plan": [
@@ -2916,6 +2920,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "plan": [
@@ -3049,6 +3054,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "plan": [
@@ -3184,6 +3190,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "build": [
@@ -3322,6 +3329,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "build": [
@@ -3497,6 +3505,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "handover": null,
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {
           "build": [
@@ -3873,6 +3882,7 @@ Choose the "ask" outcome only when you cannot go on at all; put the question in 
         "folderId": "<id:3>",
         "id": "<id:2>",
         "projectId": "<id:1>",
+        "retry": null,
         "rounds": {},
         "sessionsByNode": {},
         "status": "running",

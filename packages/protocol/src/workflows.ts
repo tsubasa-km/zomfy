@@ -347,6 +347,21 @@ export interface WorkflowRunStep {
   agentsUsed?: string[]
 }
 
+/** A step cut short for a passing reason or a usage limit, tried again by itself (docs/specs/workflows-recover.md). */
+export interface WorkflowRunRetry {
+  nodeId: string
+  /** What cut it short. */
+  why: string
+  /** It was the agent's usage limit. */
+  limit: boolean
+  /** Tries of this kind so far that were cut short too. */
+  attempt: number
+  /** When it goes on (epoch ms); null while the try runs. */
+  at: number | null
+  /** The chats it was cut short in, and goes on in. */
+  sessionIds: string[]
+}
+
 export interface WorkflowRun {
   id: string
   workflowId: string
@@ -403,6 +418,8 @@ export interface WorkflowRun {
   without?: WorkflowContextRemoval
   /** Taken along a "continue" arrow: the chat the next step goes on in. */
   handover?: { nodeId: string; sessionIds: string[] } | null
+  /** Set while the run (still `running`) waits to try a step again, and through that try. */
+  retry?: WorkflowRunRetry | null
   createdAt: number
   endedAt: number | null
 }
