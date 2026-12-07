@@ -3,7 +3,7 @@ type: Spec
 title: A waiting question card can be resized and folded
 description: "The question, plan and split cards docked above the composer leave the chat readable: at most half the chat by default, a top edge to drag (remembered), and a fold to one line in the question colour that keeps the answers picked so far while the agent goes on waiting."
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, desktop, questions, approvals]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T12:00:00Z" }
 ---
