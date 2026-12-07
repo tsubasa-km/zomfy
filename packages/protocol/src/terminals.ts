@@ -83,7 +83,7 @@ export type QuickCommand =
 type WithoutScope<T> = T extends unknown ? Omit<T, 'scope'> : never
 
 /**
- * A command of a repository's `.zomfy/commands.yaml` (docs/specs/repo-zomfy-folder.md). It has no
+ * A command of a repository's `.zomfy/quick-commands.yaml` (docs/specs/repo-zomfy-folder.md). It has no
  * scope: it belongs to the folder it was read from. `file` is the file's absolute path on the host.
  */
 export type RepoQuickCommand = WithoutScope<QuickCommand> & { source: 'repo'; file: string }
@@ -164,7 +164,7 @@ export interface TerminalRequests {
   /** `hold` stops agents typing into the terminal; `release` lets them again. */
   [TERMINAL_METHODS.terminalAgentControl]: { params: { terminalId: string; action: 'hold' | 'release' }; result: TerminalInfo }
   [TERMINAL_METHODS.agentsDetect]: { params: { refresh?: boolean }; result: DetectedAgents }
-  /** The person's own commands with those of `folderId`'s `.zomfy/commands.yaml`; null lists only the own. */
+  /** The person's own commands with those of `folderId`'s `.zomfy/quick-commands.yaml`; null lists only the own. */
   [TERMINAL_METHODS.quickCommandsList]: { params: { folderId: string | null }; result: QuickCommandList }
   /** Adds the command, or replaces the one with the same id. */
   [TERMINAL_METHODS.quickCommandSave]: { params: { command: QuickCommand }; result: QuickCommand[] }

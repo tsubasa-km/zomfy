@@ -9,13 +9,13 @@ import {
 import { createTerminal, harnessRequest } from '@/daemon-connection'
 import type { HostId } from '@/daemon/hosts'
 // Saved commands per daemon host, as Orca keeps quick commands with the host that runs them; a
-// repository's own, from its `.zomfy/commands.yaml`, per folder (docs/specs/repo-zomfy-folder.md).
+// repository's own, from its `.zomfy/quick-commands.yaml`, per folder (docs/specs/repo-zomfy-folder.md).
 
 /** A command the person can run: one of theirs or one of the repository's. */
 export type RunnableQuickCommand = QuickCommand | RepoQuickCommand
 
 /** The repository's commands file, relative to the folder it is read from. */
-export const REPO_COMMANDS_PATH = '.zomfy/commands.yaml'
+export const REPO_QUICK_COMMANDS_PATH = '.zomfy/quick-commands.yaml'
 
 /** A pinned repository command: it acts on the pane's tools' folder, greyed when that folder has no such id. */
 export function repoCommandPin(id: string): string {

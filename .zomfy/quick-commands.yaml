@@ -1,0 +1,7 @@
+# Quick commands everyone working in this repository shares (docs/specs/repo-zomfy-folder.md).
+- id: debug-start
+  label: Debug app (preview)
+  run: cd apps/desktop && bun scripts/preview.ts start 9 --seed
+- id: debug-stop
+  label: Stop the debug app
+  run: cd apps/desktop && bun scripts/preview.ts stop 9

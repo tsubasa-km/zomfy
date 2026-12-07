@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-07
+* **Update**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md): the file is `.zomfy/quick-commands.yaml`, a plain list, and the UI says quick command everywhere, so the feature has one name.
 * **Update**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md), done: checked on screen in a preview (repository commands in the commands menu and the `+` quick pick with their mark, a pinned one greyed in another project, a broken file's error mark opening the file); this repository shares its debug app's start and stop commands.
 * **Creation**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md), draft: a committed `.zomfy/` folder carries the repository's quick commands and worktree scripts; `.zomfy/scripts.yaml` replaces the root `zomfy.yaml`.
 * **Update**: [Splitting panes](specs/splitting-panes.md), [the Next steps card](specs/next-steps-card.md), [finished helper threads are archived](specs/archive-finished-helpers.md) and [workflows recover](specs/workflows-recover.md), done: checked on screen in a preview of `development` (half and equal splits with their drop highlights, the YAML card in light and dark, a day-old helper moving to the Archived shelf while a recent one stays, a waiting run's hourglass and time).

@@ -1,6 +1,6 @@
 import { HARNESS_METHODS } from "@zomfy/protocol";
 import { QuickCommandStore } from "../quick-command-store.ts";
-import { readRepoCommands } from "../repo-zomfy-folder.ts";
+import { readRepoQuickCommands } from "../repo-zomfy-folder.ts";
 import { resolveTerminalPaths } from "../terminal-path-links.ts";
 import { detectInstalledAgents } from "../tui-agent-detection.ts";
 import type { HandlerContext } from "./handler-context.ts";
@@ -57,7 +57,7 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
       // A folder this host no longer has: the person's own commands still list.
     }
     if (!root) return { commands: own };
-    const repo = await readRepoCommands(root);
+    const repo = await readRepoQuickCommands(root);
     return { commands: [...own, ...repo.commands], ...(repo.error ? { repoError: repo.error } : {}) };
   });
   handle(HARNESS_METHODS.quickCommandSave, async (p) => quickCommands.save(p.command));

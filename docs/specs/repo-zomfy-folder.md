@@ -29,7 +29,7 @@ repository shares: nothing personal, no secrets, nothing Zomfy writes by itself.
 
 | File | What it holds |
 |---|---|
-| `.zomfy/commands.yaml` | The repository's quick commands |
+| `.zomfy/quick-commands.yaml` | The repository's quick commands |
 | `.zomfy/scripts.yaml` | The worktree scripts: `setup` (after a worktree is made) and `archive` (before it is removed) |
 
 `.zomfy/scripts.yaml` replaces the root `zomfy.yaml`, which is no longer read, so a repository's shared
@@ -37,17 +37,20 @@ Zomfy settings have one place (decided 2026-12-07; none of the person's projects
 there is no fallback). Orca's root `orca.yaml` is still read when a repository
 has no `.zomfy/scripts.yaml`, for Orca compatibility.
 
+The file is the list of quick commands itself, with no key above it, so the one name of the feature,
+quick commands, is the only one it uses (decided 2026-12-07: the file was `.zomfy/commands.yaml` with a
+`commands:` key until then, never released).
+
 ```yaml
-# .zomfy/commands.yaml
-commands:
-  - label: Tests
-    run: bun test
-  - label: Dev server
-    run: bun run dev
-    enter: true          # the default; false types the command without running it
-  - label: Review the diff
-    agent: claude        # an agent command: the prompt goes to a new thread of this agent
-    prompt: Review the uncommitted changes for bugs.
+# .zomfy/quick-commands.yaml
+- label: Tests
+  run: bun test
+- label: Dev server
+  run: bun run dev
+  enter: true          # the default; false types the command without running it
+- label: Review the diff
+  agent: claude        # an agent command: the prompt goes to a new thread of this agent
+  prompt: Review the uncommitted changes for bugs.
 ```
 
 ```yaml
@@ -62,7 +65,7 @@ the label is reworded.
 
 From **the folder the pane's tools act on** ([project panes](project-panes.md)): the folder of the
 pane's project's thread last in front, else the project's main checkout. So a branch that changes
-`.zomfy/commands.yaml` shows its own commands while its thread is in front. The scripts are read from
+`.zomfy/quick-commands.yaml` shows its own commands while its thread is in front. The scripts are read from
 the worktree they run for, as today.
 
 - In a project with several repositories ([multi-repo projects](multi-repo-projects.md)), the folder
@@ -81,7 +84,7 @@ the worktree they run for, as today.
   tools' folder; it is greyed when that folder's file has no command with the id (another project,
   another branch, no file), as any pin whose target is not there is today.
 - They are not edited in the quick command dialog. `Edit` on one opens that folder's
-  `.zomfy/commands.yaml` in an editor tab; saving the file is the edit.
+  `.zomfy/quick-commands.yaml` in an editor tab; saving the file is the edit.
 - A file that cannot be read shows the repository mark in the error colour at the top of its
   commands, with the parser's message on hover; clicking it opens the file. The person's own
   commands are unaffected.
@@ -101,7 +104,7 @@ the worktree they run for, as today.
   repository's commands with the person's, each marked `source: 'repo'` (with the file's path) or
   `'own'`; a file that cannot be read comes back as `repoError`. One commit on its own, before the
   daemon and the window use it.
-- Daemon: one module reads and validates `.zomfy/commands.yaml` (`Bun.YAML.parse`, unknown keys
+- Daemon: one module reads and validates `.zomfy/quick-commands.yaml` (`Bun.YAML.parse`, unknown keys
   ignored, a bad entry dropped with its reason) and `.zomfy/scripts.yaml`; `project-hooks.ts` reads
   `scripts.yaml` in place of `zomfy.yaml`.
 - Desktop: the quick pick and the header row ask for the commands of the tools' folder; the
@@ -109,7 +112,7 @@ the worktree they run for, as today.
 
 # Acceptance
 
-- A repository with `.zomfy/commands.yaml`: its commands are in the `+` quick pick of a pane of that
+- A repository with `.zomfy/quick-commands.yaml`: its commands are in the `+` quick pick of a pane of that
   project, marked; running one opens a terminal in the tools' folder and runs it.
 - A worktree whose branch changes the file shows the changed commands while its thread is in front;
   bringing a thread in the main checkout to the front shows the main checkout's.

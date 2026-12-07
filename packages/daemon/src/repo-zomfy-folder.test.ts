@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readHookFile } from './project-hooks.ts'
-import { isHomeFolder, parseRepoCommands, readRepoCommands, readRepoScripts } from './repo-zomfy-folder.ts'
+import { isHomeFolder, parseRepoQuickCommands, readRepoQuickCommands, readRepoScripts } from './repo-zomfy-folder.ts'
 
 // docs/specs/repo-zomfy-folder.md
 
@@ -22,21 +22,20 @@ async function repo(files: Record<string, string>): Promise<string> {
   return dir
 }
 
-const FILE = '/r/.zomfy/commands.yaml'
+const FILE = '/r/.zomfy/quick-commands.yaml'
 
 test('commands are read in the file order, an id defaulting to the label and enter to true', () => {
-  const read = parseRepoCommands(
-    `commands:
-  - label: Tests
-    run: bun test
-  - label: Dev server
-    id: dev
-    run: bun run dev
-    enter: false
-    colour: blue          # unknown keys are ignored
-  - label: Review the diff
-    agent: claude
-    prompt: Review the uncommitted changes for bugs.
+  const read = parseRepoQuickCommands(
+    `- label: Tests
+  run: bun test
+- label: Dev server
+  id: dev
+  run: bun run dev
+  enter: false
+  colour: blue          # unknown keys are ignored
+- label: Review the diff
+  agent: claude
+  prompt: Review the uncommitted changes for bugs.
 `,
     FILE
   )
@@ -49,25 +48,24 @@ test('commands are read in the file order, an id defaulting to the label and ent
 })
 
 test('a bad entry is dropped with its reason and the others stay', () => {
-  const read = parseRepoCommands(
-    `commands:
-  - run: no label
-  - label: Both
-    run: x
-    agent: claude
-    prompt: y
-  - label: Unknown agent
-    agent: nobody
-    prompt: hi
-  - label: Neither
-  - label: Bad enter
-    run: x
-    enter: maybe
-  - label: Good
-    run: ok
-  - label: Good
-    run: twice
-  - plain text
+  const read = parseRepoQuickCommands(
+    `- run: no label
+- label: Both
+  run: x
+  agent: claude
+  prompt: y
+- label: Unknown agent
+  agent: nobody
+  prompt: hi
+- label: Neither
+- label: Bad enter
+  run: x
+  enter: maybe
+- label: Good
+  run: ok
+- label: Good
+  run: twice
+- plain text
 `,
     FILE
   )
@@ -84,38 +82,38 @@ test('a bad entry is dropped with its reason and the others stay', () => {
 })
 
 test('an empty file has no commands; a file of the wrong shape or bad YAML is an error', async () => {
-  expect(parseRepoCommands('', FILE).commands).toEqual([])
-  expect(() => parseRepoCommands('commands: tests', FILE)).toThrow('"commands" is not a list')
-  expect(() => parseRepoCommands('- a\n- b', FILE)).toThrow()
-  const dir = await repo({ '.zomfy/commands.yaml': 'commands: [\n  - label: x' })
-  const read = await readRepoCommands(dir, '/nowhere')
+  expect(parseRepoQuickCommands('', FILE).commands).toEqual([])
+  expect(() => parseRepoQuickCommands('label: tests', FILE)).toThrow('The file is not a list of quick commands')
+  expect(() => parseRepoQuickCommands('just text', FILE)).toThrow()
+  const dir = await repo({ '.zomfy/quick-commands.yaml': '[\n- label: x' })
+  const read = await readRepoQuickCommands(dir, '/nowhere')
   expect(read.commands).toEqual([])
-  expect(read.error?.file).toBe(join(dir, '.zomfy/commands.yaml'))
+  expect(read.error?.file).toBe(join(dir, '.zomfy/quick-commands.yaml'))
   expect(read.error?.message.length).toBeGreaterThan(0)
 })
 
 test('a folder with no file has no commands and no error', async () => {
   const dir = await repo({})
-  expect(await readRepoCommands(dir, '/nowhere')).toEqual({ commands: [], dropped: [] })
+  expect(await readRepoQuickCommands(dir, '/nowhere')).toEqual({ commands: [], dropped: [] })
 })
 
 test('an edit to the file is read the next time', async () => {
-  const dir = await repo({ '.zomfy/commands.yaml': 'commands:\n  - label: One\n    run: a\n' })
-  expect((await readRepoCommands(dir, '/nowhere')).commands.map((c) => c.label)).toEqual(['One'])
-  await writeFile(join(dir, '.zomfy/commands.yaml'), 'commands:\n  - label: One\n    run: a\n  - label: Two\n    run: b\n')
-  expect((await readRepoCommands(dir, '/nowhere')).commands.map((c) => c.label)).toEqual(['One', 'Two'])
+  const dir = await repo({ '.zomfy/quick-commands.yaml': '- label: One\n  run: a\n' })
+  expect((await readRepoQuickCommands(dir, '/nowhere')).commands.map((c) => c.label)).toEqual(['One'])
+  await writeFile(join(dir, '.zomfy/quick-commands.yaml'), '- label: One\n  run: a\n- label: Two\n  run: b\n')
+  expect((await readRepoQuickCommands(dir, '/nowhere')).commands.map((c) => c.label)).toEqual(['One', 'Two'])
 })
 
 test("the host's home directory is never read: its .zomfy is Zomfy's own data", async () => {
-  const dir = await repo({ '.zomfy/commands.yaml': 'commands:\n  - label: One\n    run: a\n', '.zomfy/scripts.yaml': 'setup: bun install\n' })
+  const dir = await repo({ '.zomfy/quick-commands.yaml': '- label: One\n  run: a\n', '.zomfy/scripts.yaml': 'setup: bun install\n' })
   expect(isHomeFolder(dir, dir)).toBe(true)
   expect(isHomeFolder(join(dir, 'sub'), dir)).toBe(false)
   expect(isHomeFolder(`${dir}/`, dir)).toBe(true)
-  expect(await readRepoCommands(dir, dir)).toEqual({ commands: [], dropped: [] })
+  expect(await readRepoQuickCommands(dir, dir)).toEqual({ commands: [], dropped: [] })
   expect(await readRepoScripts(dir, dir)).toBeNull()
   expect(await readHookFile(dir, dir)).toEqual({ file: null, hooks: {} })
   // The same folder as a repository elsewhere is read.
-  expect((await readRepoCommands(dir, '/nowhere')).commands).toHaveLength(1)
+  expect((await readRepoQuickCommands(dir, '/nowhere')).commands).toHaveLength(1)
   expect(await readRepoScripts(dir, '/nowhere')).toEqual({ setup: 'bun install', archive: undefined })
 })
 

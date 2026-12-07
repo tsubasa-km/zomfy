@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { requestQuickCommandEditor } from '@/components/terminal/QuickCommandDialog'
 import {
-  REPO_COMMANDS_PATH,
+  REPO_QUICK_COMMANDS_PATH,
   commandsForProject,
   newQuickCommand,
   removeQuickCommand,
@@ -60,7 +60,7 @@ export function QuickCommandIcon({ command, size = 12 }: { command: RunnableQuic
 
 /**
  * The mark of a repository's command (docs/specs/repo-zomfy-folder.md); `broken`, in the error
- * colour, stands for a `.zomfy/commands.yaml` that cannot be read.
+ * colour, stands for a `.zomfy/quick-commands.yaml` that cannot be read.
  */
 export function RepoMark({ broken = false }: { broken?: boolean }) {
   const name = broken ? t("The repository's commands file cannot be read") : t('Repository command')
@@ -71,9 +71,9 @@ export function RepoMark({ broken = false }: { broken?: boolean }) {
   )
 }
 
-/** The folder's `.zomfy/commands.yaml` in an editor tab: saving the file is how its commands are edited. */
+/** The folder's `.zomfy/quick-commands.yaml` in an editor tab: saving the file is how its commands are edited. */
 export function openRepoCommandsFile(folderId: string): void {
-  openEditorTab({ folderId, kind: 'file', path: REPO_COMMANDS_PATH, staged: false })
+  openEditorTab({ folderId, kind: 'file', path: REPO_QUICK_COMMANDS_PATH, staged: false })
 }
 
 /** Runs saved commands in new tabs of this workspace; shown in the tab strip next to "+". */
@@ -114,7 +114,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
             aria-label={t('Add quick command')}
           >
             <Play className="size-3.5" />
-            <span data-quick-commands-label className="text-[12px] font-medium">{t('Command')}</span>
+            <span data-quick-commands-label className="text-[12px] font-medium">{t('Quick command')}</span>
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
@@ -249,7 +249,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
             <CommandList className="max-h-72 py-1">
               {shownProject.length + shownGlobal.length + shownRepo.length === 0 && !repo.error && (
                 <CommandEmpty className="py-4 text-center text-[11px]">
-                  {query.trim() ? t('No commands match') : t('No commands')}
+                  {query.trim() ? t('No quick commands match') : t('No quick commands')}
                 </CommandEmpty>
               )}
               {shownProject.map(renderItem)}
@@ -268,7 +268,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
                   className="mx-1 my-0.5 cursor-pointer items-center gap-2 rounded-[7px] px-2 py-1.5 font-mono text-[11px] text-muted-foreground data-[selected=true]:bg-accent"
                 >
                   <RepoMark broken />
-                  <span className="min-w-0 flex-1 truncate">{REPO_COMMANDS_PATH}</span>
+                  <span className="min-w-0 flex-1 truncate">{REPO_QUICK_COMMANDS_PATH}</span>
                 </CommandItem>
               )}
               {shownRepo.map(renderItem)}
@@ -283,7 +283,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
                 className="flex w-full cursor-pointer items-center gap-2 rounded-[5px] px-2 py-1.5 text-[12px] text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <Plus className="size-3.5" />
-                {t('Command')}
+                {t('Quick command')}
               </button>
             </div>
           </Command>

@@ -13,7 +13,7 @@ import { QuickCommandIcon, RepoMark, openRepoCommandsFile } from '@/components/t
 import { useChatAgents } from '@/lib/chat-agents'
 import { useDetectedAgents } from '@/lib/detected-agents'
 import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
-import { REPO_COMMANDS_PATH, commandsForProject, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
+import { REPO_QUICK_COMMANDS_PATH, commandsForProject, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -174,7 +174,7 @@ export function useTuiAgentItems(folderId: string | null) {
 
 /**
  * The person's own commands (the project's, then global), then the repository's from the tools'
- * folder's `.zomfy/commands.yaml` (docs/specs/repo-zomfy-folder.md), each with the repository mark;
+ * folder's `.zomfy/quick-commands.yaml` (docs/specs/repo-zomfy-folder.md), each with the repository mark;
  * a file that cannot be read is one row in their place, the mark in the error colour.
  */
 export function useCommandItems(folderId: string | null): NewTabItem[] {
@@ -201,7 +201,7 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
           id: 'repo-commands-error',
           scope: 'terminal',
           keywords: 'command repository',
-          label: REPO_COMMANDS_PATH,
+          label: REPO_QUICK_COMMANDS_PATH,
           hint: repo.error.message,
           icon: <RepoMark broken />,
           run: () => openRepoCommandsFile(folderId)
