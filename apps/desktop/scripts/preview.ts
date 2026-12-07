@@ -88,6 +88,10 @@ const env = {
   // Bot homes (the master bot's included) stay in the preview's state, not the person's ~/zomfy/bots.
   ZOMFY_BOTS_DIR: join(home, "bots"),
   ZOMFY_ALLOWED_ORIGINS: `http://localhost:${ports.vite}`,
+  // The feedback tool's Send: the dev server tells the window which chat asked, and the preview's
+  // daemon delivers it to the person's daemon (docs/specs/dev-feedback-overlay.md).
+  ZOMFY_FEEDBACK_REPORT_TO: reportTo,
+  ZOMFY_FEEDBACK_DAEMON: realDaemon,
 };
 const pids: number[] = [];
 const remember = async (pid: number | undefined) => {
@@ -121,8 +125,6 @@ const viteEnv = {
   ...env,
   HARNESS_VITE_PORT: String(ports.vite),
   VITE_HARNESS_DAEMON: connection,
-  ZOMFY_FEEDBACK_REPORT_TO: reportTo,
-  ZOMFY_FEEDBACK_DAEMON: realDaemon,
   ...(profile ? { ZOMFY_PROFILE_BUILD: "1", VITE_ZOMFY_PERF: "1" } : {}),
 };
 const dist = join(home, "dist");

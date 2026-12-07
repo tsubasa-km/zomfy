@@ -14,6 +14,7 @@ import { startManagerCalls } from "./manager/manager-calls";
 import { startChatUsageEvents } from "./app/chat-usage-events";
 import { watchProjectMemorySaves, watchTabLayoutSaves } from "@/features/layout";
 import { watchStartTabSaves } from "./stores/start-tab-store";
+import { FeedbackTool } from "@/features/feedback";
 
 // Every window's threads follow the daemon link's events (daemon/events.ts) before any host connects.
 startThreadEvents();
@@ -27,8 +28,6 @@ watchStartTabSaves();
 // Both roots show links (chats, panels), and the webview has no opener of its own.
 installLinkRouting();
 followLanguageChanges(STORAGE_KEY);
-// The feedback overlay is a dev server tool; production builds drop this branch and its import.
-if (import.meta.env.DEV) void import("./dev/feedback/install");
 // A profiling build (scripts/preview.ts --profile) lets a measurement drive the stores.
 if (import.meta.env.VITE_ZOMFY_PERF) void import("./dev/perf-hook").then((m) => m.installPerfHook());
 
@@ -47,6 +46,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <React.Suspense fallback={null}>
         <Root />
       </React.Suspense>
+      {/* The feedback tool, while it is on: in the dev server always, else when Settings turns it on. */}
+      <FeedbackTool />
     </ErrorBoundary>
   </React.StrictMode>,
 );

@@ -18,7 +18,9 @@ element's selector, its React component and source file:line, and a picture.
 # Who it is for
 
 The person (and agents) running the app from the Vite dev server: `bun run dev`, a debug build that
-loads the dev server, or a preview (`scripts/preview.ts`). Never a production build.
+loads the dev server, or a preview (`scripts/preview.ts`). The installed app has the same overlay as
+a developer tool behind a switch in Settings, without the dev-only parts (Send to a chat, components
+and sources): [feedback becomes GitHub issues](feedback-to-issues.md).
 
 # What it does
 
@@ -109,11 +111,13 @@ Send produces one bundle:
    URL, document title, theme, viewport size and device pixel ratio, window role, the selected tabs
    (`[role=tab][aria-selected=true]`) and the focused element.
 
-The overlay posts it to the dev server, which writes it to
+The overlay sends it to its window's daemon, one request per image and one for the rest
+(`_harness/feedback/create`, `saveImage`, `save`), which writes it to
 `<os temp>/zomfy-feedback/<timestamp>/` and answers with the folder. `feedback.md` lists the
 screenshots with the marks each holds, and gives every mark its shot (and crop), noting the marks
 also on the overview. Source paths are written relative to the repository root
-(`apps/desktop/src/...`). The summary is short Markdown: the folder path, then one line per mark
+(`apps/desktop/src/...`): the dev server tells the overlay where it serves from and where the
+repository is, and the overlay rewrites the paths before sending. The summary is short Markdown: the folder path, then one line per mark
 (number, component, `file:line`, comment).
 
 ## Delivery to the chat that asked
@@ -126,16 +130,19 @@ wakes the agent.
   `ZOMFY_SESSION_ID` in its environment, so commands it runs see it. `scripts/preview.ts start`
   reads it (or `--report-to <session id>`, which wins) and the real daemon's connection file
   (`$ZOMFY_HOME/daemon.json`, default `~/.zomfy/daemon.json`, read before the preview points
-  `ZOMFY_HOME` at its own home), and passes both to the dev server as `ZOMFY_FEEDBACK_REPORT_TO` and
-  `ZOMFY_FEEDBACK_DAEMON`. `bun run dev` started by an agent finds them in its own environment
-  (`ZOMFY_SESSION_ID`, the default `daemon.json`).
-- **How.** After writing the bundle, the dev server connects to that daemon's WebSocket with the
+  `ZOMFY_HOME` at its own home), and passes both to the dev server and the preview's daemon as
+  `ZOMFY_FEEDBACK_REPORT_TO` and `ZOMFY_FEEDBACK_DAEMON`. The dev server gives the overlay the chat
+  (`ZOMFY_FEEDBACK_REPORT_TO`, else its own `ZOMFY_SESSION_ID`, so `bun run dev` started by an agent
+  finds its chat), and Send asks the window's daemon to deliver the summary there
+  (`_harness/feedback/send`); that daemon reaches the chat on the daemon `ZOMFY_FEEDBACK_DAEMON` names,
+  else on itself.
+- **How.** After writing the bundle, the daemon connects to the target daemon's WebSocket with the
   token from the file (read at each send, so a restarted daemon is found), lists the sessions, and
   sends the summary with `session/prompt`. It does not wait for the turn: once the daemon echoes the
   prompt, or after a few seconds, it disconnects. It never answers approvals; the person's windows
   do.
 - **A busy chat.** A prompt sent while a turn runs would stop that turn, so the summary waits: while
-  the chat is working or waits on the person, the dev server checks again every few seconds (a short
+  the chat is working or waits on the person, the daemon checks again every few seconds (a short
   connection each time, so it never holds an approval) and sends it once the chat is idle, for up to
   30 minutes. Then it gives up and logs that; the bundle stays on disk.
 - **No target.** With no session id or no connection file, the session unknown to that daemon, or the
@@ -148,11 +155,14 @@ wakes the agent.
 
 ## Production
 
-None of it reaches a production build: the overlay is a dynamic import behind
-`import.meta.env.DEV` in `main.tsx`, the endpoint is a Vite plugin with `apply: "serve"`, and the
-overlay is styled by its own plain CSS file imported with it (`src/dev/` is excluded from Tailwind's
-sources, so no utility class of it reaches the app's CSS). The delivery lives in the same plugin, in Node, so no browser code of it exists. The check is that `bun run build` output contains none of the overlay's identifiers (`zomfy-feedback`,
-`react-grab`, `modern-screenshot`, `perfect-freehand`, its `zf-` classes).
+The overlay is a feature of the app, `src/features/feedback/`, whose UI loads on demand from one
+place (`model/overlay-loader.ts`, [decision](../decisions/feedback-tool-on-demand.md)): in the dev
+server always, in a production build only once Settings › General › Developer tools is on. It is
+styled by its own plain CSS file loaded with it (`src/features/feedback/ui/` is excluded from
+Tailwind's sources, so no utility class of it reaches the app's CSS). A production build leaves out
+what it cannot know: Send (no chat asked), and each pin's component, owner stack and `file:line`; a
+pin keeps its selector, text, box and styles. The bundle and its delivery are the daemon's
+(`contexts/feedback/`).
 
 # Libraries
 
@@ -183,7 +193,6 @@ the app's tokens so it follows light and dark.
 
 # Not in scope
 
-- Production builds and the installed app.
 - Choosing the target chat in the overlay; it is the chat that started the preview.
 - Editing or moving a mark after it is made (remove it and make it again).
 - Pop-out windows other than the one the overlay runs in; each window has its own overlay.
@@ -201,4 +210,6 @@ the app's tokens so it follows light and dark.
 - In the person's Zomfy, a preview started from a throwaway chat delivers the summary into that chat
   as a prompt.
 - The overlay looks right in light and dark.
-- `bun run build` in `apps/desktop` produces a `dist` with no trace of the overlay.
+- `bun run build` in `apps/desktop` puts the overlay and its libraries (`react-grab`,
+  `modern-screenshot`, `perfect-freehand`, the `zf-` classes) in chunks of their own, which the app's
+  start-up code does not load.

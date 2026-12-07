@@ -42,7 +42,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 | # | Rule (name in the output) | Checks | Baseline |
 |---|---|---|---|
 | R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **18** (desktop 16, daemon 1, protocol 1; was 23 before L16c) |
-| R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
+| R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)); one exception, `features/feedback/model/overlay-loader.ts` ([decision](../decisions/feedback-tool-on-demand.md)) |
 | R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
 | — | `arch-exception-names-accepted-decision` (error) | an `// arch-exception:` comment naming a missing or not accepted decision | 0 |
 | R2 | `R2-protocol-imports-nothing`
@@ -204,7 +204,9 @@ Also, without a new rule: `R1-no-injected-callbacks` went from 9 to 7 when `setT
 the right sidebar's front workspace went (A4); `R1-no-injected-callbacks` went from 7 to 6 when the old
 pop-outs' `onPoppedOutSelect` went (W5); `R8-stores-do-not-import-stores` went from 10 to 8 when session-store stopped
 importing the layout stores (P1a), and `R1-no-dynamic-import` from 23 to 16 when the profiling hook's imports
-became static (P1b).
+became static (P1b). `R1-no-dynamic-import` went from 16 to 15 when the feedback tool moved into `features/feedback/`: `main.tsx`'s
+dev import went, and the feature's one on-demand import carries an accepted exception
+([decision](../decisions/feedback-tool-on-demand.md)).
 
 **One exception** (accepted by the person 2026-12-06, the decision's follow-up section):
 `R12-no-front-tab-context` does not count `apps/desktop/src/features/layout/model/layout-migration.ts` when

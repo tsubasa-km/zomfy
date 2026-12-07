@@ -86,6 +86,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
       { title: t('Status bar'), keywords: ['footer', 'status bar'] },
       { title: t('Minimize to Tray on Close'), keywords: ['tray', 'minimize', 'close', 'background'] },
       { title: t('Language'), keywords: ['language', 'japanese', 'english', 'locale', '言語', '日本語'] },
+      { title: t('Developer tools'), keywords: ['developer', 'feedback', 'issue', 'bug', 'report', 'github', '開発者', 'フィードバック'] },
       { title: t('Run setup again'), keywords: ['onboarding', 'welcome', 'first run', 'setup'] },
       { title: t('Take the tour'), keywords: ['tour', 'tutorial', 'guide', 'help', 'walkthrough'] },
       { title: t('Reset all settings'), keywords: ['defaults', 'restore'] }
