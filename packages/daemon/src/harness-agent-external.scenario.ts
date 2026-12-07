@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as acp from '@agentclientprotocol/sdk'
 import type { Options, query, SDKMessage } from '@anthropic-ai/claude-agent-sdk'
-import { HARNESS_METHODS, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type ProjectThreadCatalog, type SessionInfo } from '@zomfy/protocol'
+import { HARNESS_METHODS, PROMPT_FROM_AGENT_META, WRAP_UP_HINT, type ChatAgentId, type ChatPermissionMode, type CodexConnection, type ProjectThreadCatalog, type SessionInfo } from '@zomfy/protocol'
 import * as launchSpecs from './chat-agent-launch-specs.ts'
 import * as claudeCatalog from './claude-catalog.ts'
 import { git } from './git-cli.ts'
@@ -300,6 +300,35 @@ test('Codex over ACP starts in the chat’s mode and follows a change to plan', 
   expect((await say(id, 'state')).said).toBe('mode=read-only collaboration=plan')
   await setMode(id, 'acceptEdits')
   expect((await say(id, 'state')).said).toBe('mode=workspace-write collaboration=default')
+})
+
+test('a turn brings back a helper Zomfy archived, and only the person’s own prompt marks it as written in', async () => {
+  connection = 'acp'
+  const id = await chat('codex', 'auto')
+  sessions.update(id, { archived: true, autoArchived: true })
+  const send = (meta?: Record<string, unknown>) =>
+    client.agent.request(acp.methods.agent.session.prompt, { sessionId: id, prompt: [{ type: 'text', text: 'state' }], ...(meta ? { _meta: meta } : {}) })
+  await send({ [PROMPT_FROM_AGENT_META]: true })
+  expect(sessions.get(id)).toMatchObject({ archived: false, autoArchived: false, personWrote: false })
+  await send()
+  expect(sessions.get(id)?.personWrote).toBe(true)
+
+  // Archived by the person, it stays archived; brought back by the person, it is theirs to keep.
+  await request(HARNESS_METHODS.sessionSetArchived, { sessionId: id, archived: true })
+  await send()
+  expect(sessions.get(id)?.archived).toBe(true)
+  const shown = await request<SessionInfo>(HARNESS_METHODS.sessionSetArchived, { sessionId: id, archived: false })
+  expect(sessions.get(id)?.keptOpen).toBe(true)
+  // The daemon's own notes do not go to clients.
+  expect(shown).not.toHaveProperty('keptOpen')
+  expect(shown).not.toHaveProperty('personWrote')
+})
+
+test('pinning a helper Zomfy archived brings it back', async () => {
+  const id = await chat('codex', 'auto')
+  sessions.update(id, { archived: true, autoArchived: true })
+  expect(await request<SessionInfo>(HARNESS_METHODS.sessionSetPinned, { sessionId: id, pinned: true })).toMatchObject({ archived: false, pinnedAt: expect.any(Number) })
+  expect((await request<SessionInfo>(HARNESS_METHODS.sessionSetPinned, { sessionId: id, pinned: false })).pinnedAt).toBeNull()
 })
 
 test('a scheduled Codex bot run starts read-only', async () => {

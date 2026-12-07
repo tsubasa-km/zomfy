@@ -353,7 +353,7 @@ async function promptSession(sessionId: string, text: string, callerSessionId: s
   }
   // Loaded first: a replay after the prompt would drop approvals the turn asks for.
   await ensureSessionLoaded(sessionId)
-  const turn = sendPrompt(sessionId, text).finally(() => managerTurns.delete(sessionId))
+  const turn = sendPrompt(sessionId, text, [], true).finally(() => managerTurns.delete(sessionId))
   managerTurns.set(sessionId, turn)
   return { sent: true, sessionId, next: 'Call wait_for_session to get the result.' }
 }

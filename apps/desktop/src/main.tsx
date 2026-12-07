@@ -9,6 +9,7 @@ import { STORAGE_KEY } from "./stores/settings-store";
 import { ErrorBoundary, ViewError } from "./components/ErrorBoundary";
 import { startThreadEvents } from "./app/thread-events";
 import { startHostEvents } from "./app/host-events";
+import { startPinsHandover } from "./app/pins-handover";
 import { startManagerCalls } from "./manager/manager-calls";
 import { startChatUsageEvents } from "./app/chat-usage-events";
 import { watchProjectMemorySaves, watchTabLayoutSaves } from "@/features/layout";
@@ -17,6 +18,7 @@ import { watchStartTabSaves } from "./stores/start-tab-store";
 // Every window's threads follow the daemon link's events (daemon/events.ts) before any host connects.
 startThreadEvents();
 startHostEvents();
+startPinsHandover();
 startManagerCalls();
 startChatUsageEvents();
 watchTabLayoutSaves();

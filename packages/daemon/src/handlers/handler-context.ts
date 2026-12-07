@@ -14,7 +14,7 @@ import type { PromptOrigin } from "@zomfy/protocol";
 import type { TurnAutoResume } from "../turn-auto-resume.ts";
 import type { StepOptions } from "../claude-turn.ts";
 import type { AcpAgentSessions } from "../acp-agent-sessions.ts";
-import type { SessionRegistry } from "../session-registry.ts";
+import type { SessionRecord, SessionRegistry } from "../session-registry.ts";
 import type { TerminalManager } from "../terminal-manager.ts";
 import type { ProjectRegistry } from "../project-registry";
 import type { ManagerRoute } from "../manager-mcp-server.ts";
@@ -65,6 +65,8 @@ export interface HandlerContext {
     managerBotChat?: (sessionId: string) => boolean;
     /** A workflow run on this host, for a chat's `@run:` mention (docs/specs/workflows-in-chat.md). */
     workflowRun?: (runId: string) => Promise<WorkflowRun | null>;
+    /** Every workflow run kept on this host. */
+    workflowRuns?: () => Promise<WorkflowRun[]>;
   };
   /** Hears each update `emit` records, before it is sent; returns how to stop. */
   onSessionUpdate(listener: (sessionId: string, update: acp.SessionUpdate) => void): () => void;
@@ -78,6 +80,8 @@ export interface HandlerContext {
   cli: CliConversations;
   /** Why parts split off (split_work) keep the chat's folder busy, or null. */
   splitBusy(sessionId: string): string | null;
+  /** Whether the thread that launched this one has still to be told how its work went. */
+  reportPending(session: SessionRecord): boolean;
   /** One workflow step's turn: the step's tools for this turn only, and its final text and structured result. */
   runStepTurn(
     sessionId: string,

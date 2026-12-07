@@ -60,8 +60,6 @@ interface SidebarState {
   expandedChats: string[]
   /** The projects' order across hosts, as `hostId:projectId`; each host keeps only its own order. */
   projectOrder: string[]
-  /** Chats kept at the top of the chat list, in the order they were pinned. */
-  pinnedChats: string[]
   /** Chat list sections folded shut ('archived' starts that way). */
   collapsedSections: string[]
   /** Multi-selected workspace ids (Ctrl/Shift click). */
@@ -77,7 +75,7 @@ interface SidebarState {
 const KEY = 'zomfy.sidebar.v1'
 type Saved = Pick<
   SidebarState,
-  'filters' | 'cardLayout' | 'cardProperties' | 'collapsedProjects' | 'expandedChats' | 'projectOrder' | 'pinnedChats' | 'collapsedSections'
+  'filters' | 'cardLayout' | 'cardProperties' | 'collapsedProjects' | 'expandedChats' | 'projectOrder' | 'collapsedSections'
 >
 
 function readSaved(): Partial<Saved> {
@@ -97,7 +95,6 @@ let state: SidebarState = {
   collapsedProjects: saved.collapsedProjects ?? [],
   expandedChats: saved.expandedChats ?? [],
   projectOrder: saved.projectOrder ?? [],
-  pinnedChats: saved.pinnedChats ?? [],
   collapsedSections: saved.collapsedSections ?? ['archived'],
   selection: [],
   selectionAnchor: null,
@@ -119,7 +116,6 @@ function set(change: Partial<SidebarState>): void {
       collapsedProjects: state.collapsedProjects,
       expandedChats: state.expandedChats,
       projectOrder: state.projectOrder,
-      pinnedChats: state.pinnedChats,
       collapsedSections: state.collapsedSections
     }
     localStorage.setItem(KEY, JSON.stringify(persisted))
@@ -181,11 +177,6 @@ export function toggleProjectCollapsed(projectId: string): void {
 
 export function toggleChatExpanded(sessionId: string): void {
   set({ expandedChats: toggleIn(state.expandedChats, sessionId) })
-}
-
-export function setChatPinned(sessionId: string, pinned: boolean): void {
-  const others = state.pinnedChats.filter((id) => id !== sessionId)
-  set({ pinnedChats: pinned ? [...others, sessionId] : others })
 }
 
 

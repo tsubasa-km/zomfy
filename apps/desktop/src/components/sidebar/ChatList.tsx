@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { foldedTurnPhase } from '@zomfy/protocol'
-import { cardsByActivity, chatSectionLabel, chatSections, chatTree, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
+import { cardsByActivity, chatSectionLabel, chatSections, chatTree, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId, pinnedThreads } from '@/lib/chat-list'
 import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
@@ -106,7 +106,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
   const terminalFolders = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.folderId])).join(' '))
   const query = useSidebarStore((s) => s.filters.query)
-  const pinned = useSidebarStore((s) => s.pinnedChats)
+  const pinned = pinnedThreads(allSessions)
   const collapsedSections = useSidebarStore((s) => s.collapsedSections)
   const collapsedProjects = useSidebarStore((s) => s.collapsedProjects)
   const expanded = useSidebarStore((s) => s.expandedChats)

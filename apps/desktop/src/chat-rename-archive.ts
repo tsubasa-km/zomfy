@@ -1,6 +1,6 @@
 import { layoutKeyOf } from "@/lib/layout-key";
 import { toast } from 'sonner'
-import { getThread, overlayThread, placeOfThread, requestArchived, requestRename } from '@/features/threads'
+import { getThread, overlayThread, placeOfThread, requestArchived, requestPinned, requestRename } from '@/features/threads'
 import { hideChats, removeTabsFromLayout, showChat } from '@/features/layout'
 import { selectLayoutTab } from '@/components/tab-layout/tab-model'
 import { t } from '@/i18n/i18n'
@@ -43,5 +43,18 @@ export async function setChatArchived(sessionId: string, archived: boolean): Pro
     overlayThread(sessionId, { archived: before.archived })
     if (archived) showChat(sessionId)
     toast.error(archived ? t("Couldn't archive the thread") : t("Couldn't unarchive the thread"), { description: describe(error) })
+  }
+}
+
+/** Keeps a thread at the top of its card, below those pinned before it, or lets it go. */
+export async function setChatPinned(sessionId: string, pinned: boolean): Promise<void> {
+  const before = getThread(sessionId)
+  if (!before || Boolean(before.pinnedAt) === pinned) return
+  overlayThread(sessionId, { pinnedAt: pinned ? Date.now() : null })
+  try {
+    await requestPinned(sessionId, pinned)
+  } catch {
+    // Its row goes back to how it was, which says so.
+    overlayThread(sessionId, { pinnedAt: before.pinnedAt })
   }
 }

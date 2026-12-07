@@ -9,8 +9,7 @@ import { ReviewBadge } from '@/components/sidebar/FolderCardBadges'
 import { sessionAgent } from '@/lib/chat-agents'
 import { activityOf, compactAge, elapsed, useCoarseNow } from '@/lib/chat-list'
 import { backgroundSummary, backgroundWakeLabel, phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
-import { setChatArchived } from '@/chat-rename-archive'
-import { setChatPinned } from '@/stores/sidebar-store'
+import { setChatArchived, setChatPinned } from '@/chat-rename-archive'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -199,7 +198,7 @@ export function ChatCardBody({
             <RowAction
               action={card.pinned ? 'unpin' : 'pin'}
               label={card.pinned ? t('Unpin') : t('Pin to the top')}
-              onClick={() => setChatPinned(session.id, !card.pinned)}
+              onClick={() => void setChatPinned(session.id, !card.pinned)}
             >
               {card.pinned ? <PinOff className="size-3" /> : <Pin className="size-3" />}
             </RowAction>

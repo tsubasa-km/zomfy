@@ -23,6 +23,7 @@ import {
   type HarnessMethod,
   type HarnessRequests,
   type TurnEndMeta,
+  PROMPT_FROM_AGENT_META,
   type PromptOrigin,
   type SessionWakeUp,
   type TurnResumeKind,
@@ -109,18 +110,11 @@ import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
-import { toolCallCommand, toolCallPaths } from "./conversation-messages.ts";
+import { agentText, stepToolUse, turnEndOf } from "./turn-transcript.ts";
+import { registerHelperArchive } from "./handlers/helper-archive-handlers.ts";
+import { wokenByTurn } from "./helper-archive.ts";
 
 const SPLIT_TOOL = `mcp__${MANAGER_MCP_SERVER_NAME}__split_work`;
-
-/** How a turn ended short, from the notice it left (a usage limit, an error), if it did. */
-function turnEndOf(updates: acp.SessionUpdate[]): TurnEndMeta | null {
-  for (const update of [...updates].reverse()) {
-    const meta = (update as { _meta?: Record<string, unknown> })._meta?.[TURN_RECOVERY_META.turnEnd];
-    if (meta && typeof meta === "object") return meta as TurnEndMeta;
-  }
-  return null;
-}
 
 /** One agent app shared by every transport, so sessions outlive the connection that made them. */
 export function createHarnessAgent(
@@ -678,6 +672,7 @@ ${MENTION_HINT}`;
       cacheWarmUntil: null,
       // Orca renames a fresh agent tab after its first message; the agent's own title may replace it.
       ...(autoTitle ? { title: autoTitle, autoTitle, autoTitleSource: "prompt" as const } : {}),
+      ...wokenByTurn(session),
     });
     // A split's report this turn takes from the saved context (the person spoke first) is shown too.
     const report = origin?.kind === "harness-note" || woken ? null : reportIn(session.seedContext);
@@ -996,9 +991,12 @@ ${MENTION_HINT}` }
       await Promise.all(sent);
       return { _meta: { [SESSION_REPLAY_META.replayedThrough]: through } };
     })
-    .onRequest("session/prompt", (ctx) =>
-      prompt(ctx.params, askAnyClient, connectionClients.canonical(ctx.client)),
-    )
+    .onRequest("session/prompt", (ctx) => {
+      const session = sessions.get(ctx.params.sessionId);
+      // Saved and told with the turn's own start, just below.
+      if (session && ctx.params._meta?.[PROMPT_FROM_AGENT_META] !== true) session.personWrote = true;
+      return prompt(ctx.params, askAnyClient, connectionClients.canonical(ctx.client));
+    })
     .onNotification("session/cancel", (ctx) => {
       pendingTurns.get(ctx.params.sessionId)?.abort();
     });
@@ -1026,6 +1024,7 @@ ${MENTION_HINT}` }
     if (!plan) return;
     try {
       await mover.move({ sessionId, folderId: plan.primaryId });
+      sessions.update(sessionId, { jobDone: true });
       if (sessions.all().some((s) => s.folderId === plan.folderId)) {
         await emit(sessionId, { sessionUpdate: "notice", severity: "info", title: "Kept the worktree: other chats still work there" });
         return;
@@ -1089,6 +1088,7 @@ ${MENTION_HINT}` }
     autoApprove,
     cli,
     splitBusy: (sessionId) => splits.busy(sessionId),
+    reportPending: (session) => childReports.pending(session.id) || (!!session.parentId && splits.running(session.parentId)),
     async runStepTurn(sessionId, text, step, origin) {
       let result: { text: string; structured: unknown; usage?: WorkflowStepUsage; context?: WorkflowStepContext } = { text: "", structured: undefined };
       stepTurns.set(sessionId, { step, onResult: (r) => (result = r) });
@@ -1161,6 +1161,7 @@ ${MENTION_HINT}` }
     registerLspHandlers,
     registerSshConnectionHandlers,
     registerChatStatusHandlers,
+    registerHelperArchive,
   ]) {
     register(ctx);
   }
@@ -1207,34 +1208,4 @@ function acpStdioServers(servers: StepOptions["mcpServers"], PATH: string): acp.
     const program = process.platform === "win32" && /\.exe$/i.test(Bun.which(server.command, { PATH }) ?? server.command);
     return [process.platform === "win32" && !program ? { name, command: "cmd.exe", args: ["/d", "/c", server.command, ...args], env } : { name, command: server.command, args, env }];
   });
-}
-
-/** Files a stretch of transcript read and edited, and the commands it ran. */
-function stepToolUse(updates: acp.SessionUpdate[]): StepToolUse {
-  const use: StepToolUse = { reads: [], edits: [], commands: [], skills: [], mcp: [], agents: [] };
-  for (const update of updates) {
-    if (update.sessionUpdate !== "tool_call") continue;
-    const input = update.rawInput && typeof update.rawInput === "object" ? (update.rawInput as Record<string, unknown>) : {};
-    // Claude names its tool in _meta; other agents title MCP calls "mcp.<server>.<tool>".
-    const named = update._meta?.[CHAT_META.toolName];
-    const tool = typeof named === "string" ? named : "";
-    const text = (v: unknown) => (typeof v === "string" && v.trim() ? [v.trim()] : []);
-    if (tool === "Skill") use.skills.push(...text(input.skill ?? input.command ?? input.name));
-    else if (tool === "Agent" || tool === "Task") use.agents.push(...text(input.subagent_type));
-    const server = tool.startsWith("mcp__") ? tool.split("__")[1] : /^mcp\.([^.]+)\./.exec(update.title ?? "")?.[1];
-    if (server) use.mcp.push(server);
-    const paths = toolCallPaths(update);
-    const command = toolCallCommand(update);
-    if (update.kind === "read") use.reads.push(...new Set(paths));
-    else if (update.kind === "edit") use.edits.push(...new Set(paths));
-    else if (update.kind === "execute" && command) use.commands.push(command);
-  }
-  return use;
-}
-
-/** The agent's own words in a stretch of transcript, as one text. */
-function agentText(updates: acp.SessionUpdate[]): string {
-  return updates
-    .flatMap((u) => (u.sessionUpdate === "agent_message_chunk" && u.content.type === "text" ? [u.content.text] : []))
-    .join("");
 }
