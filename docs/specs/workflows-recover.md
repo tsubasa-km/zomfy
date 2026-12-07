@@ -3,7 +3,7 @@ type: Spec
 title: A workflow does not stay stopped on a failure
 description: A step cut short for a passing reason (its agent could not start, the connection or the daemon went, a usage limit) runs again by itself; a run that really failed is handed to the chat that started it, else to the Inbox; one nobody picked up in a day is closed.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [workflows, daemon, usage-limits, inbox]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 ---
