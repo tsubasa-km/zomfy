@@ -615,8 +615,7 @@ export const CHAT: Record<string, string> = {
   'Run: {command}': '実行: {command}',
   'More quick commands': 'その他のクイックコマンド',
   'Search quick commands...': 'クイックコマンドを検索...',
-  'No commands match': '一致するコマンドはありません',
-  'No commands': 'コマンドはありません',
+  'No quick commands match': '一致するクイックコマンドはありません',
 
   // components/terminal/SetTerminalTitleDialog.tsx
   'Set Terminal Title': 'ターミナルのタイトルを設定',

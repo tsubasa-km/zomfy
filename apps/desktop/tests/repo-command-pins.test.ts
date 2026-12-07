@@ -4,9 +4,9 @@ import { parsePin, resolvePins } from '../src/lib/new-tab-pins.ts'
 import { repoCommandPin, splitQuickCommandList } from '../src/lib/quick-commands.ts'
 
 // docs/specs/repo-zomfy-folder.md: a pinned repository command acts on the pane's tools' folder and is
-// greyed (no leaf) when that folder's .zomfy/commands.yaml has no command with its id.
+// greyed (no leaf) when that folder's .zomfy/quick-commands.yaml has no command with its id.
 
-const FILE = '/repo/.zomfy/commands.yaml'
+const FILE = '/repo/.zomfy/quick-commands.yaml'
 
 const listed: QuickCommandList = {
   commands: [

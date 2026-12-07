@@ -8,7 +8,7 @@ import { log } from './log.ts'
 // shares, committed at its root. Read from the folder the pane's tools act on, each time it is
 // needed; never copied anywhere. Unknown keys are ignored; a bad entry is dropped with its reason.
 
-export const REPO_COMMANDS_FILE = '.zomfy/commands.yaml'
+export const REPO_QUICK_COMMANDS_FILE = '.zomfy/quick-commands.yaml'
 export const REPO_SCRIPTS_FILE = '.zomfy/scripts.yaml'
 
 /** A folder that is the host's home directory: its `.zomfy` is Zomfy's own data, never a repository's. */
@@ -20,7 +20,7 @@ export function isHomeFolder(folder: string, home = homedir()): boolean {
   return norm(folder) === norm(home)
 }
 
-export interface RepoCommandsRead {
+export interface RepoQuickCommandsRead {
   commands: RepoQuickCommand[]
   /** The file exists but cannot be read as a list of commands: the parser's (or the shape's) message. */
   error?: { file: string; message: string }
@@ -28,15 +28,15 @@ export interface RepoCommandsRead {
   dropped: string[]
 }
 
-const NONE: RepoCommandsRead = { commands: [], dropped: [] }
+const NONE: RepoQuickCommandsRead = { commands: [], dropped: [] }
 
 /** Parsed files by path, kept while their size and modification time stay the same. */
-const cache = new Map<string, { key: string; read: RepoCommandsRead }>()
+const cache = new Map<string, { key: string; read: RepoQuickCommandsRead }>()
 
-/** The commands of `folder`'s `.zomfy/commands.yaml`; none when there is no file or the folder is home. */
-export async function readRepoCommands(folder: string, home = homedir()): Promise<RepoCommandsRead> {
+/** The commands of `folder`'s `.zomfy/quick-commands.yaml`; none when there is no file or the folder is home. */
+export async function readRepoQuickCommands(folder: string, home = homedir()): Promise<RepoQuickCommandsRead> {
   if (isHomeFolder(folder, home)) return NONE
-  const file = join(folder, REPO_COMMANDS_FILE)
+  const file = join(folder, REPO_QUICK_COMMANDS_FILE)
   const info = await stat(file).catch(() => null)
   if (!info?.isFile()) {
     cache.delete(file)
@@ -45,9 +45,9 @@ export async function readRepoCommands(folder: string, home = homedir()): Promis
   const key = `${info.size}:${info.mtimeMs}`
   const cached = cache.get(file)
   if (cached?.key === key) return cached.read
-  let read: RepoCommandsRead
+  let read: RepoQuickCommandsRead
   try {
-    read = parseRepoCommands(await readFile(file, 'utf8'), file)
+    read = parseRepoQuickCommands(await readFile(file, 'utf8'), file)
   } catch (error) {
     read = { commands: [], dropped: [], error: { file, message: error instanceof Error ? error.message : String(error) } }
   }
@@ -57,16 +57,14 @@ export async function readRepoCommands(folder: string, home = homedir()): Promis
   return read
 }
 
-/** Validates the text of a `commands.yaml`; throws when it is no YAML or not a list of commands. */
-export function parseRepoCommands(text: string, file: string): RepoCommandsRead {
+/** Validates the text of a `quick-commands.yaml`; throws when it is no YAML or not a list of commands. */
+export function parseRepoQuickCommands(text: string, file: string): RepoQuickCommandsRead {
   const doc: unknown = Bun.YAML.parse(text)
   if (doc === null || doc === undefined) return { commands: [], dropped: [] }
-  if (!isRecord(doc)) throw new Error('The file is not a mapping with a "commands" list')
-  if (doc.commands === undefined || doc.commands === null) return { commands: [], dropped: [] }
-  if (!Array.isArray(doc.commands)) throw new Error('"commands" is not a list')
+  if (!Array.isArray(doc)) throw new Error('The file is not a list of quick commands')
   const commands: RepoQuickCommand[] = []
   const dropped: string[] = []
-  doc.commands.forEach((entry: unknown, index: number) => {
+  doc.forEach((entry: unknown, index: number) => {
     const result = parseEntry(entry, file)
     const at = `command ${index + 1}`
     if (typeof result === 'string') dropped.push(`${at} dropped: ${result}`)
