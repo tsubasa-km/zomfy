@@ -1,4 +1,4 @@
-import { CHAT_AGENT_NOTIFICATIONS, HARNESS_METHODS, isChatAgentId, isGuardedChatAgent } from "@zomfy/protocol";
+import { CHAT_AGENT_NOTIFICATIONS, HARNESS_METHODS, isChatAgentId } from "@zomfy/protocol";
 import { updateChatAgentLaunch } from "../chat-agent-launch-settings.ts";
 import { checkUpdates, listChatAgents } from "../chat-agent-launch-specs.ts";
 import { scheduleAgentUpdateChecks } from "../chat-agent-updates.ts";
@@ -18,7 +18,6 @@ export function registerChatAgentHandlers({ handle, broadcast }: HandlerContext)
       env: p.env,
       codexConnection: p.codexConnection,
       ...(p.agent === "claude" && p.claudeChrome !== undefined ? { claudeChrome: p.claudeChrome } : {}),
-      ...(p.consent !== undefined && isGuardedChatAgent(p.agent) ? { consent: p.consent } : {}),
     });
     const agents = await listChatAgents(false);
     if (p.codexConnection !== undefined || p.claudeChrome !== undefined) broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, agents);

@@ -5,7 +5,6 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname, join } from 'node:path'
 import { isChatAgentId, type Bot, type BotAccessRequest, type BotAsker, type BotNotice, type BotInput, type BotSource, type ChatPermissionMode } from '@zomfy/protocol'
 import { limits, type Conversation, type HelloBot } from '@zomfy/relay-contract'
-import { refuseUnattended } from './chat-agent-launch-specs.ts'
 
 const SOURCES: readonly BotSource[] = ['discord', 'slack', 'github', 'linear']
 const HANDLE = /^[a-z0-9][a-z0-9_-]*$/
@@ -38,7 +37,6 @@ export function validateBotFields(fields: BotPatch & Pick<Bot, 'name' | 'handle'
     throw new Error(`A handle is lower-case letters, digits, - and _, starting with a letter or digit, at most ${limits.maxHandleChars} long`)
   }
   if (!isChatAgentId(fields.agent)) throw new Error(`Unknown agent ${String(fields.agent)}`)
-  refuseUnattended(fields.agent, 'bots')
   if (fields.permissionMode !== undefined && !PERMISSION_MODES.includes(fields.permissionMode)) {
     throw new Error(`Unknown permission mode ${String(fields.permissionMode)}`)
   }

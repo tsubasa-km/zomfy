@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path'
 import {
   CHAT_AGENT_IDS,
   chatAgentLabel,
-  isGuardedChatAgent,
   tuiAgentSpec,
   type ChatAgentId,
   type ChatAgentInfo,
@@ -102,27 +101,12 @@ export async function codexConnection(): Promise<CodexConnection> {
   return (await chatAgentLaunch('codex')).codexConnection ?? 'acp'
 }
 
-/**
- * How this host starts the agent's ACP server right now (custom command, PATH, probes). A guarded
- * agent the person has not turned on is never started, however it is installed.
- */
+/** How this host starts the agent's ACP server right now (custom command, PATH, probes). */
 export async function resolveChatAgent(agent: ChatAgentId): Promise<ResolvedChatAgent> {
   const launch = await chatAgentLaunch(agent)
   const resolved = await resolveInstalledChatAgent(agent, launch)
   if (agent === 'codex') return { ...resolved, codexConnection: launch.codexConnection ?? 'acp' }
-  if (resolved.status !== 'ready' || !isGuardedChatAgent(agent) || launch.consent) return resolved
-  return { status: 'needs-consent', detail: guardedAgentNotice(agent) }
-}
-
-/** Why a guarded agent waits for the person, as settings and a refused start say it. */
-export function guardedAgentNotice(agent: ChatAgentId): string {
-  return `${chatAgentLabel(agent)}'s terms forbid using it from another app on consumer plans, and Google suspends accounts that do. Turn it on in Settings › Agents only if you accept that risk.`
-}
-
-/** Refuses a guarded agent where no person starts it: a schedule, a workflow, another agent's conversation. */
-export function refuseUnattended(agent: string | null | undefined, where: string): void {
-  if (!agent || !isGuardedChatAgent(agent)) return
-  throw new Error(`${chatAgentLabel(agent)} runs only in threads you start yourself, not in ${where}: its terms forbid driving it from another app, and accounts that do are suspended.`)
+  return resolved
 }
 
 async function resolveInstalledChatAgent(agent: ChatAgentId, launch: ChatAgentLaunch): Promise<ResolvedChatAgent> {
@@ -189,8 +173,7 @@ export async function listChatAgents(refresh: boolean): Promise<ChatAgentInfo[]>
           ? (update?.packageName === '@openai/codex' ? update : null)
           : launch.command ? null : update,
         ...(id === 'codex' ? { codexConnection: launch.codexConnection ?? 'acp' } : {}),
-        ...(id === 'claude' ? { claudeChrome: launch.claudeChrome === true } : {}),
-        ...(isGuardedChatAgent(id) ? { consent: !!launch.consent } : {})
+        ...(id === 'claude' ? { claudeChrome: launch.claudeChrome === true } : {})
       }
     })
   )

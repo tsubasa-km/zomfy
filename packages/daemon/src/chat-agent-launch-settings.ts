@@ -13,8 +13,6 @@ const PATH = join(HARNESS_HOME, 'chat-agents.json')
 export interface ChatAgentLaunch {
   command: string | null
   env: Record<string, string>
-  /** A guarded agent (GUARDED_CHAT_AGENTS) the person turned on for this host. */
-  consent?: boolean
   codexConnection?: CodexConnection
   /** Claude only: this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
@@ -40,7 +38,6 @@ export async function chatAgentLaunch(agent: ChatAgentId): Promise<ChatAgentLaun
   return {
     command: saved?.command ?? null,
     env: { ...saved?.env },
-    ...(saved?.consent ? { consent: true } : {}),
     ...(agent === 'codex' ? { codexConnection: saved?.codexConnection === 'app-server' ? 'app-server' : 'acp' } : {}),
     ...(agent === 'claude' && saved?.claudeChrome === true ? { claudeChrome: true } : {})
   }
@@ -56,8 +53,6 @@ async function saveLaunch(agent: ChatAgentId, patch: ChatAgentLaunchPatch): Prom
   const store = await load()
   const next = await chatAgentLaunch(agent)
   if (patch.command !== undefined) next.command = patch.command?.trim() || null
-  if (patch.consent === true) next.consent = true
-  if (patch.consent === false) delete next.consent
   if (patch.codexConnection !== undefined) {
     if (agent !== 'codex' || (patch.codexConnection !== 'acp' && patch.codexConnection !== 'app-server')) {
       throw new Error('Invalid Codex connection setting')
