@@ -65,7 +65,7 @@ export interface ProjectRepo {
   /** Relative to the project's folder, with "/" separators; may climb ("../legacy"). Never ".". */
   path: string
   kind: ProjectKind
-  /** Its setup command, run in its worktree after its own zomfy.yaml or orca.yaml script. */
+  /** Its setup command, run in its worktree after its own .zomfy/scripts.yaml or orca.yaml script. */
   setup?: string
 }
 
@@ -312,7 +312,7 @@ export interface FolderChanges {
 }
 
 export interface ProjectHookInfo {
-  /** orca.yaml or zomfy.yaml at the project root, when present. */
+  /** `.zomfy/scripts.yaml`, else orca.yaml, at the project root, when present. */
   file: string | null
   fileHooks: ProjectHooks
   localHooks: ProjectHooks

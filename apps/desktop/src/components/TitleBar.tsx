@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { PanelLeft, RefreshCw, Settings, type LucideIcon } from 'lucide-react'
+import { MessageSquarePlus, PanelLeft, RefreshCw, Settings, type LucideIcon } from 'lucide-react'
 import { restartToUpdate, useAppUpdate } from '@/lib/app-update'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -10,6 +10,7 @@ import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { toggleFeedbackMode, useFeedbackMode, useFeedbackToolOn } from '@/features/feedback'
 
 /**
  * On Windows the main window drops the OS title bar (title_bar.rs) so the update button can sit beside
@@ -67,6 +68,14 @@ function BarButton({ icon: Icon, label, command, pressed, onClick }: { icon: Luc
   )
 }
 
+/** Toggles the feedback tool's mode; there only while the tool is on (docs/specs/feedback-to-issues.md). */
+function FeedbackButton() {
+  const on = useFeedbackToolOn()
+  const active = useFeedbackMode()
+  if (!on) return null
+  return <BarButton icon={MessageSquarePlus} label={`${t('Feedback mode')} (Ctrl+Shift+.)`} command="feedback.toggle" pressed={active} onClick={toggleFeedbackMode} />
+}
+
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false)
   useEffect(() => {
@@ -98,6 +107,7 @@ export function TitleBar() {
       {MAIN && <UpdateButton />}
       {MAIN && (
         <div className="mr-1.5 flex items-center gap-0.5">
+          <FeedbackButton />
           <BarButton icon={Settings} label={t('Settings')} command="app.settings" onClick={() => openSettings()} />
         </div>
       )}

@@ -1,7 +1,7 @@
 // Which screen ("view") the person is marking (docs/specs/dev-feedback-overlay.md): marks made on
 // one view share a screenshot; moving to another screen, or opening a dialog, menu or popover,
 // starts another. Nothing here touches the DOM until called, so tests can import `sameView`.
-import type { FeedbackBox } from "./bundle";
+import type { FeedbackBox } from "@zomfy/protocol";
 
 /** A coarse fingerprint of what is on screen: the app's topmost element at a grid of points, and the open layers. */
 export interface ViewPrint {

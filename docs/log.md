@@ -1,6 +1,13 @@
 # Directory Update Log
 
 ## 2026-12-07
+* **Update**: [Feedback becomes GitHub issues](specs/feedback-to-issues.md), done: checked on screen in dev and production previews (the Settings switch and title bar button, marks, the composer with a comment in two drafts, the account menu, Environment, a draft without a title); creating real issues and pushing images were tried only against a fake `gh`, by the person's choice.
+* **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md): the overlay is the app's `features/feedback/`, loaded on demand, and the window's daemon saves bundles and sends their summary (the dev server's Vite plugin is gone); part 1 of [feedback becomes GitHub issues](specs/feedback-to-issues.md).
+* **Creation**: [The feedback tool's UI loads on demand from one place in its feature](decisions/feedback-tool-on-demand.md), accepted: the one dynamic import of the feedback tool, in its feature; main.tsx's dev import goes away.
+* **Creation**: [Feedback becomes GitHub issues](specs/feedback-to-issues.md), draft, and the issue template `.github/ISSUE_TEMPLATE/zomfy-feedback.md`.
+* **Update**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md): the file is `.zomfy/quick-commands.yaml`, a plain list, and the UI says quick command everywhere, so the feature has one name.
+* **Update**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md), done: checked on screen in a preview (repository commands in the commands menu and the `+` quick pick with their mark, a pinned one greyed in another project, a broken file's error mark opening the file); this repository shares its debug app's start and stop commands.
+* **Creation**: [A repository's .zomfy folder shares its commands](specs/repo-zomfy-folder.md), draft: a committed `.zomfy/` folder carries the repository's quick commands and worktree scripts; `.zomfy/scripts.yaml` replaces the root `zomfy.yaml`.
 * **Update**: [Splitting panes](specs/splitting-panes.md), [the Next steps card](specs/next-steps-card.md), [finished helper threads are archived](specs/archive-finished-helpers.md) and [workflows recover](specs/workflows-recover.md), done: checked on screen in a preview of `development` (half and equal splits with their drop highlights, the YAML card in light and dark, a day-old helper moving to the Archived shelf while a recent one stays, a waiting run's hourglass and time).
 * **Update**: [The Next steps card](specs/next-steps-card.md), in progress: it comes from one `next-steps` YAML block at the end of the reply; the `wrap_up` tool and the recap read from the text go away.
 * **Creation**: [A waiting question card can be resized and folded](specs/question-card-size.md), done.

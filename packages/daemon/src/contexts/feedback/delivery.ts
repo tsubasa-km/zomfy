@@ -1,23 +1,17 @@
-// Dev server only: sends a feedback bundle's summary to the chat that started the preview, in the
-// person's own Zomfy (docs/specs/dev-feedback-overlay.md, "Delivery to the chat that asked"). It
-// speaks the daemon's JSON-RPC over its WebSocket, one message per text frame, as a window does, but
-// never answers the daemon's requests (approvals stay with the person's windows) and stays connected
-// only for a moment at a time.
+// Sends a feedback bundle's summary to the chat that asked for the feedback, in the person's own
+// Zomfy (docs/specs/dev-feedback-overlay.md, "Delivery to the chat that asked"). That chat may live on
+// another daemon than this one (a preview's daemon reports to the person's), so it speaks the target
+// daemon's JSON-RPC over its WebSocket, one message per text frame, as a window does, but never
+// answers the daemon's requests (approvals stay with the person's windows) and stays connected only
+// for a moment at a time.
 import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
+import { HARNESS_METHODS, PROMPT_NOT_SENT_META, type FeedbackDelivery } from "@zomfy/protocol";
 
 export interface FeedbackTarget {
   sessionId: string;
   /** The real daemon's connection file (`daemon.json`): url, token, protocolPrefix. */
   daemonFile: string;
 }
-
-/** Where the summary went, for the overlay's toast. */
-export type FeedbackDelivery =
-  | { kind: "sent"; title: string }
-  | { kind: "queued"; title: string }
-  | { kind: "clipboard"; reason: string };
 
 export interface DeliveryOptions {
   pollMs?: number;
@@ -34,15 +28,17 @@ interface SessionRow {
   status?: string;
 }
 
-const SESSIONS_LIST = "_harness/sessions/list";
 const ACP_PROTOCOL_VERSION = 1;
 
-/** The target the preview (or an agent's own `bun run dev`) was given; null when none. */
-export function feedbackTarget(env: Record<string, string | undefined> = process.env): FeedbackTarget | null {
-  const sessionId = env.ZOMFY_FEEDBACK_REPORT_TO || env.ZOMFY_SESSION_ID;
+/**
+ * The chat to report to: the one the window names (a dev build started by an agent knows its
+ * chat), else the one this daemon was started for (a preview: `ZOMFY_FEEDBACK_REPORT_TO`), on the
+ * daemon `ZOMFY_FEEDBACK_DAEMON` names (the person's, for a preview) or this one. Null when none.
+ */
+export function feedbackTarget(reportTo: string | undefined, ownDaemonFile: string, env: Record<string, string | undefined> = process.env): FeedbackTarget | null {
+  const sessionId = reportTo || env.ZOMFY_FEEDBACK_REPORT_TO;
   if (!sessionId) return null;
-  const daemonFile = env.ZOMFY_FEEDBACK_DAEMON || join(env.ZOMFY_HOME || join(homedir(), ".zomfy"), "daemon.json");
-  return { sessionId, daemonFile };
+  return { sessionId, daemonFile: env.ZOMFY_FEEDBACK_DAEMON || ownDaemonFile };
 }
 
 /** The prompt the agent gets: the summary, said to come from the person's marks in the preview. */
@@ -112,12 +108,12 @@ async function connect(target: FeedbackTarget, timeoutMs: number): Promise<Rpc> 
       socket.close();
     },
   };
-  await rpc.request("initialize", { protocolVersion: ACP_PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "zomfy-dev-feedback", version: "0" } });
+  await rpc.request("initialize", { protocolVersion: ACP_PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "zomfy-feedback", version: "0" } });
   return rpc;
 }
 
 async function findSession(rpc: Rpc, sessionId: string): Promise<SessionRow | null> {
-  const list = (await rpc.request(SESSIONS_LIST, {})) as SessionRow[];
+  const list = (await rpc.request(HARNESS_METHODS.sessionsList, {})) as SessionRow[];
   return (Array.isArray(list) ? list : []).find((s) => s.id === sessionId) ?? null;
 }
 
@@ -137,9 +133,8 @@ async function prompt(rpc: Rpc, sessionId: string, text: string, echoMs: number)
   );
   const first = await Promise.race([echoed.then(() => "echoed" as const), reply, timeout(echoMs)]);
   if (typeof first === "object" && "error" in first) throw first.error;
-  // PROMPT_NOT_SENT_META of @zomfy/protocol, under its current and legacy keys.
   const meta = typeof first === "object" ? first.result?._meta : undefined;
-  if (meta?.["zomfy/notSent"] === true || meta?.["acp-harness/notSent"] === true) {
+  if (meta?.[PROMPT_NOT_SENT_META] === true) {
     throw new Error("the chat did not take the prompt");
   }
 }
@@ -198,4 +193,12 @@ export async function deliverFeedback(summary: string, target: FeedbackTarget | 
   });
   queues.set(target.sessionId, settled);
   return { kind: "queued", title };
+}
+
+/**
+ * The chat's own id, for what its agent runs: a preview or dev build it starts reports the person's
+ * UI feedback back to this chat (docs/specs/dev-feedback-overlay.md).
+ */
+export function chatIdEnv(sessionId: string): Record<string, string> {
+  return { ZOMFY_SESSION_ID: sessionId };
 }

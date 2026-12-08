@@ -80,6 +80,24 @@ export type QuickCommand =
   | (QuickCommandBase & { action: 'terminal-command'; command: string; appendEnter: boolean })
   | (QuickCommandBase & { action: 'agent-prompt'; agent: TuiAgentId; prompt: string })
 
+type WithoutScope<T> = T extends unknown ? Omit<T, 'scope'> : never
+
+/**
+ * A command of a repository's `.zomfy/quick-commands.yaml` (docs/specs/repo-zomfy-folder.md). It has no
+ * scope: it belongs to the folder it was read from. `file` is the file's absolute path on the host.
+ */
+export type RepoQuickCommand = WithoutScope<QuickCommand> & { source: 'repo'; file: string }
+
+/** A listed command: the person's own (`quick-commands.json`) or the tools' folder's repository's. */
+export type ListedQuickCommand = (QuickCommand & { source: 'own' }) | RepoQuickCommand
+
+export interface QuickCommandList {
+  /** The person's own commands, then the repository's in the file's order. */
+  commands: ListedQuickCommand[]
+  /** The repository's file exists but cannot be read: its path and the parser's message. */
+  repoError?: { file: string; message: string }
+}
+
 export interface CreateTerminalParams {
   folderId: string
   shellId?: string
@@ -146,7 +164,8 @@ export interface TerminalRequests {
   /** `hold` stops agents typing into the terminal; `release` lets them again. */
   [TERMINAL_METHODS.terminalAgentControl]: { params: { terminalId: string; action: 'hold' | 'release' }; result: TerminalInfo }
   [TERMINAL_METHODS.agentsDetect]: { params: { refresh?: boolean }; result: DetectedAgents }
-  [TERMINAL_METHODS.quickCommandsList]: { params: Record<string, never>; result: QuickCommand[] }
+  /** The person's own commands with those of `folderId`'s `.zomfy/quick-commands.yaml`; null lists only the own. */
+  [TERMINAL_METHODS.quickCommandsList]: { params: { folderId: string | null }; result: QuickCommandList }
   /** Adds the command, or replaces the one with the same id. */
   [TERMINAL_METHODS.quickCommandSave]: { params: { command: QuickCommand }; result: QuickCommand[] }
   [TERMINAL_METHODS.quickCommandRemove]: { params: { id: string }; result: QuickCommand[] }

@@ -117,7 +117,6 @@
       "apps/desktop/src/main.tsx: import(./App)",
       "apps/desktop/src/main.tsx: import(./components/DashboardWindow)",
       "apps/desktop/src/main.tsx: import(./components/PaneWindow)",
-      "apps/desktop/src/main.tsx: import(./dev/feedback/install)",
       "apps/desktop/src/main.tsx: import(./dev/perf-hook)"
     ]
   },

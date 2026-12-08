@@ -8,6 +8,7 @@ import {
 } from '@zomfy/protocol'
 import { currentBranch } from '../git-cli.ts'
 import { githubHosting } from '../github-hosting.ts'
+import { githubIssues } from '../github-issues.ts'
 import { gitlabHosting } from '../gitlab-hosting.ts'
 import { checkoutReviewBranch, createReviewDefaults, linkedReviewNumber, reviewDiffRevisions } from '../hosted-review-git.ts'
 import { TtlCache } from '../hosting-cache.ts'
@@ -236,6 +237,11 @@ export function registerHostingHandlers({ handle, folders, folderRoot, terminals
       program: { argv: loginArgv(p.provider, host, exe), title: p.provider === 'github' ? 'Sign in to GitHub' : 'Sign in to GitLab' }
     })
   })
+  // Feedback becomes GitHub issues (docs/specs/feedback-to-issues.md), always on this host.
+  handle(HARNESS_METHODS.githubIssueAccounts, (p) => githubIssues().accounts(p.force === true))
+  handle(HARNESS_METHODS.githubIssueTemplate, (p) => githubIssues().template(p.account))
+  handle(HARNESS_METHODS.githubIssueCreate, (p) => githubIssues().create(p))
+  handle(HARNESS_METHODS.githubIssueSystem, () => githubIssues().system())
   handle(HARNESS_METHODS.hostingRemoteOf, async (p) => {
     if (p.path?.trim()) {
       const { remote } = await resolveHostingRemote(expandHome(p.path))

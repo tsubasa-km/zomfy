@@ -1384,5 +1384,15 @@ export const PAGES: Record<string, string> = {
   '{agent} only': '{agent} のみ',
   'Every agent': 'すべてのエージェント',
   // components/workflows/RunRetryMark.tsx
-  'Goes on at {time}': '{time} に再開'
+  'Goes on at {time}': '{time} に再開',
+  'Developer tools': '開発者ツール',
+  'Feedback mode': 'フィードバックモード',
+  'Leave feedback mode': 'フィードバックモードを終える',
+  'Select elements': '要素を選ぶ',
+  Draw: '描く',
+  Arrow: '矢印',
+  Rectangle: '四角形',
+  'Mark {n}': 'マーク {n}',
+  'Comment on mark {n}': 'マーク {n} へのコメント',
+  'Remove mark {n}': 'マーク {n} を削除'
 }

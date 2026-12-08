@@ -9,11 +9,11 @@ import { openStartTab } from '@/app/start-tabs'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import type { PickScope } from '@/lib/new-tab-pick'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
+import { QuickCommandIcon, RepoMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandsButton'
 import { useChatAgents } from '@/lib/chat-agents'
 import { useDetectedAgents } from '@/lib/detected-agents'
 import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
-import { commandsForProject, runQuickCommandInNewTab, useQuickCommands } from '@/lib/quick-commands'
+import { REPO_QUICK_COMMANDS_PATH, commandsForProject, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -46,6 +46,10 @@ export interface NewTabItem {
   lead?: boolean
   /** Its name in the menu and the pinned button's tooltip. */
   label: string
+  /** A small mark after its name in the quick pick (a repository's command). */
+  mark?: React.ReactNode
+  /** Its row's tooltip in the quick pick. */
+  hint?: string
   /** The pinned button's text; none shows the icon only. */
   short?: string
   icon: React.ReactNode
@@ -168,12 +172,19 @@ export function useTuiAgentItems(folderId: string | null) {
   return { detected, items }
 }
 
+/**
+ * The person's own commands (the project's, then global), then the repository's from the tools'
+ * folder's `.zomfy/quick-commands.yaml` (docs/specs/repo-zomfy-folder.md), each with the repository mark;
+ * a file that cannot be read is one row in their place, the mark in the error colour.
+ */
 export function useCommandItems(folderId: string | null): NewTabItem[] {
   const hostId = useFolderHost(folderId)
   const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
-  const { project, global } = commandsForProject(useQuickCommands(hostId), projectId)
+  // A No project pane has no repository: its repository commands' pins stay greyed.
+  const { own, repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const { project, global } = commandsForProject(own, projectId)
   if (!folderId) return []
-  return [...project, ...global].map((command) => ({
+  const mine: NewTabItem[] = [...project, ...global].map((command) => ({
     pin: `command:${command.id}`,
     id: `command:${command.id}`,
     scope: 'terminal' as const,
@@ -183,6 +194,32 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     icon: <QuickCommandIcon command={command} />,
     run: () => runQuickCommandInNewTab(folderId, command)
   }))
+  const broken: NewTabItem[] = repo.error
+    ? [
+        {
+          pin: null,
+          id: 'repo-commands-error',
+          scope: 'terminal',
+          keywords: 'command repository',
+          label: REPO_QUICK_COMMANDS_PATH,
+          hint: repo.error.message,
+          icon: <RepoMark broken />,
+          run: () => openRepoCommandsFile(folderId)
+        }
+      ]
+    : []
+  const theirs: NewTabItem[] = repo.commands.map((command) => ({
+    pin: repoCommandPin(command.id),
+    id: repoCommandPin(command.id),
+    scope: 'terminal' as const,
+    keywords: 'command repository',
+    label: command.label,
+    short: command.label,
+    icon: <QuickCommandIcon command={command} />,
+    mark: <RepoMark />,
+    run: () => runQuickCommandInNewTab(folderId, command)
+  }))
+  return [...mine, ...broken, ...theirs]
 }
 
 // ── Workflows ────────────────────────────────────────────────────────────
