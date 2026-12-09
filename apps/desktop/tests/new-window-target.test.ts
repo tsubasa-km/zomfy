@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed } from '../src/lib/new-window-target'
-import { getTabLayoutState, insertPane, layoutFor, reconcileLayout, removeTabsFromLayout, returnWindowTabs, storeReconciledLayout, takeTabFrom } from '../src/features/layout/model/tab-layout-store'
+import { join } from 'node:path'
+import { insertPane, layoutFor, reconcileLayout, removeTabsFromLayout, storeReconciledLayout, takeTabFrom } from '../src/features/layout/model/tab-layout-store'
 import { WINDOW_TABS } from '@/lib/window-role'
 import { newWindowLayout } from '../src/features/layout/model/layout-groups'
 import { leafGroupIds } from '../src/features/layout/model/layout-tree'
@@ -76,7 +77,6 @@ describe('what opens in the new window', () => {
 
 const ref = (projectId: string): ProjectRef => ({ hostId: 'local', projectId })
 const projectOf = (folderId: string) => (folderId === 'w-empty' ? ref('p2') : folderId.startsWith('w-') ? ref('p1') : null)
-const sameRef = (a: ProjectRef | null, b: ProjectRef | null) => JSON.stringify(a) === JSON.stringify(b)
 
 describe('what a pane window opens with (docs/specs/open-in-new-window.md)', () => {
   test("a tab: one pane of its folder's project with the tab in front", () => {
@@ -106,24 +106,19 @@ describe('what a pane window opens with (docs/specs/open-in-new-window.md)', () 
 })
 
 describe('closing a pane window', () => {
-  test("each pane's tabs go into a main pane of the same project, else a new split on the right", () => {
-    storeReconciledLayout(WINDOW_TABS, newWindowLayout(ref('p1'), ['m1'], 'm1'))
-    const closing = newWindowLayout(ref('p1'), ['x1', 'x2'], 'x1')
-    const other = newWindowLayout(ref('p3'), ['y1'], 'y1')
-    const [a] = leafGroupIds(closing.root)
-    const [b] = leafGroupIds(other.root)
-    storeReconciledLayout('pane-test', {
-      root: { type: 'split', direction: 'horizontal', first: { type: 'leaf', groupId: a! }, second: { type: 'leaf', groupId: b! } },
-      groups: { ...closing.groups, ...other.groups },
-      focusedGroupId: a!
+  // In a process of its own: the scenario makes this window a pane window, which bun would keep for every file.
+  test("closes its tabs: an unsaved file stops the close, and none goes to the main window", async () => {
+    const child = Bun.spawn([process.execPath, 'test', './tests/pane-window-close.scenario.ts'], {
+      cwd: join(import.meta.dir, '..'),
+      stdout: 'pipe',
+      stderr: 'pipe',
+      windowsHide: true
     })
-    returnWindowTabs('pane-test', WINDOW_TABS, sameRef)
-    const main = layoutFor(WINDOW_TABS)
-    const panes = leafGroupIds(main.root).map((id) => main.groups[id]!)
-    expect(panes.map((g) => g.tabOrder)).toEqual([['m1', 'x1', 'x2'], ['y1']])
-    expect(panes[1]!.project).toEqual(ref('p3'))
-    expect(getTabLayoutState().layouts['pane-test']).toBeUndefined()
-  })
+    const [exit, out, err] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()])
+    if (exit !== 0) console.error(out + err)
+    expect(exit).toBe(0)
+    expect(err).toMatch(/\b3 pass\b/)
+  }, 60_000)
 })
 
 describe('which window takes a new tab no window holds (decided 2026-12-06)', () => {

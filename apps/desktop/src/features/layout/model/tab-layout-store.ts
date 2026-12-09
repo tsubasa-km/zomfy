@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { ProjectRef } from '@/features/projects'
 import { readStored, removeStored, writeStored } from '@/shared/persistence'
-import { appendRight, equalRowAt, insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitMode, type SplitSide } from './layout-tree'
+import { equalRowAt, insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitMode, type SplitSide } from './layout-tree'
 import { collapseEmptyGroups, dropGroup, newGroup, newWindowLayout, touch, withoutTabs, withoutTabsIn } from './layout-groups'
 
 // Orca's tab-group model (shared/tab-types.ts, store/slices/tabs): a split tree whose leaves are tab
@@ -449,38 +449,17 @@ export function renameTab(layoutKey: string, oldId: string, newId: string): void
 
 // ── Pane windows (docs/specs/open-in-new-window.md; plan leaf W4) ─────────────
 
-/**
- * A closed window's tabs go back into the layout `intoKey` and its own layout goes away, in one save: each
- * pane's tabs into a pane of the same project there (`same` compares projects), else into a new split on the
- * right, one per closed pane.
- */
-export function returnWindowTabs(fromKey: string, intoKey: string, same: (a: ProjectRef | null, b: ProjectRef | null) => boolean): void {
-  const { [fromKey]: from, ...layouts } = state.layouts
-  if (!from) return
-  let into = layoutFor(intoKey)
-  for (const id of leafGroupIds(from.root)) {
-    const group = from.groups[id]
-    if (!group || group.tabOrder.length === 0) continue
-    const panes = leafGroupIds(into.root).flatMap((g) => into.groups[g] ?? [])
-    const match = group.project === undefined ? undefined : panes.find((g) => g.project !== undefined && same(g.project, group.project ?? null))
-    if (match) {
-      const tabOrder = [...match.tabOrder, ...group.tabOrder.filter((tab) => !match.tabOrder.includes(tab))]
-      into = { ...into, groups: { ...into.groups, [match.id]: { ...match, tabOrder } } }
-      continue
-    }
-    const created: TabGroup = { ...group, id: newGroup().id }
-    // A window with nothing in it (one empty pane) takes the pane in its place, not beside it.
-    const lone = leafGroupIds(into.root)
-    into =
-      lone.length === 1 && into.groups[lone[0]!]?.tabOrder.length === 0
-        ? { root: { type: 'leaf', groupId: created.id }, groups: { [created.id]: created }, focusedGroupId: created.id }
-        : {
-            root: appendRight(into.root, created.id),
-            groups: { ...into.groups, [created.id]: created },
-            focusedGroupId: into.focusedGroupId
-          }
-  }
-  commit({ ...state, layouts: { ...layouts, [intoKey]: into } })
+/** The tabs a window's panes hold, pane by pane: what closing the window closes. */
+export function tabsOfLayout(layoutKey: string): string[] {
+  const layout = state.layouts[layoutKey]
+  return layout ? leafGroupIds(layout.root).flatMap((id) => layout.groups[id]?.tabOrder ?? []) : []
+}
+
+/** A closed window's layout goes away; its tabs were closed with it (docs/specs/open-in-new-window.md). */
+export function forgetLayout(layoutKey: string): void {
+  if (!state.layouts[layoutKey]) return
+  const { [layoutKey]: _closed, ...layouts } = state.layouts
+  commit({ ...state, layouts })
 }
 
 /**
