@@ -53,9 +53,11 @@ forward with it in front instead.
 - Dragging a tab onto another window drops it there as in its own window (into a pane, or into a new
   split at the edge).
 - Dragging a pane's header onto another window puts the pane there as a new split.
-- **Closing a window** sends its panes' tabs to the main window: each pane's tabs into a pane of the
-  same project if one is open there, else into a new split on the right (one per closed pane). A
-  window with no tabs left closes by itself.
+- **Closing a window closes its tabs**, as a browser does: each tab as if the person closed it in its
+  pane (a file with unsaved changes asks first, and Cancel keeps the window open), and nothing moves
+  to the main window. A thread stays in the sidebar and can be opened again (decided by the person
+  2026-12-09; until then the tabs moved to the main window, which they did not want). A window with no
+  tabs left closes by itself.
 
 The dashboard window is not a pane window and stays as it is. The browser preview has no windows; there
 nothing happens.
@@ -69,7 +71,7 @@ nothing happens.
 | Title bar | the system's | Zomfy's |
 | Its tabs in the main window | removed while it is open (`poppedOut`) | a tab is in one window; nothing else is removed |
 | Layout key | the workspace id | the window |
-| Going back | "Back to the main window", or drag the header | drag a tab or a pane's header; closing the window |
+| Going back | "Back to the main window", or drag the header | drag a tab or a pane's header (closing the window closes its tabs) |
 
 # Acceptance
 
@@ -78,9 +80,10 @@ nothing happens.
 - In that window: split right, open a terminal of another host from `+`, drag a tab of another project
   in; the window looks and works as the main window's panes do, and its title bar is Zomfy's.
 - Restarting Zomfy brings the window back with its panes.
-- Closing the window puts its tabs back into the main window as above.
-- Unit tests (`tests/new-window-target.test.ts`, extended) cover what each source opens and where tabs go
-  when a window closes; a preview (Tauri) shows a split pop-out window with Zomfy's title bar.
+- Closing the window closes its tabs: the main window's panes are unchanged, the window's threads stay
+  in the sidebar, and an unsaved file asks before the window closes.
+- Unit tests (`tests/new-window-target.test.ts`, extended) cover what each source opens and that a closing
+  window's tabs go nowhere; a preview (Tauri) shows a split pop-out window with Zomfy's title bar.
 
 [^decision]: Decision: projects open as panes
 [^panes]: Spec: project panes
