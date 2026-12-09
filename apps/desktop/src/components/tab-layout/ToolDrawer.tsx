@@ -16,8 +16,10 @@ import { getPanelTabs } from '@/stores/panel-tab-store'
 import { ProjectPanelView, useProjectPanels } from './project-panels'
 import { SurfaceList, type Surface } from './SurfaceList'
 import { allFolders, useStore } from '@/session-store'
-import { setDrawerDepth, setDrawerDock, useDrawerDepth, useDrawerDock } from '@/stores/drawer-dock-store'
-import { drawerAlongEdge, drawerDragTarget, drawerMinDepth, drawerResizeDepth, isDrawerSide, type DrawerDock, type DrawerEdge, type DrawerPoint } from './drawer-docking'
+import { setDrawerDepth, useDrawerDepth, useDrawerDock } from '@/stores/drawer-dock-store'
+import { drawerMinDepth, drawerResizeDepth, isDrawerSide, type DrawerEdge } from './drawer-docking'
+import { useDrawerDockDrag } from './use-drawer-dock-drag'
+import { handleKeepsPointer, leftHandleSpot } from './drawer-handle'
 import { DrawerMemory, modeChangeUnpins } from './drawer-memory'
 import './tool-drawer.css'
 import { getSetting, useSetting } from '@/stores/settings-store'
@@ -48,22 +50,6 @@ function firstFocusable(drawer: HTMLElement): HTMLElement | null {
 
 const OPPOSITE_EDGE: Record<DrawerEdge, DrawerEdge> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
 const HANDLE_FILL = 'fill-[color-mix(in_srgb,var(--foreground)_9%,var(--background))]'
-
-interface DockDrag {
-  handle: HTMLButtonElement
-  pointerId: number
-  start: DrawerPoint
-  edge: DrawerEdge
-  offset: number
-  detached: boolean
-  moved: boolean
-}
-
-interface DockPreview {
-  dock: DrawerDock | null
-  x: number
-  y: number
-}
 
 const remembered = new DrawerMemory()
 
@@ -115,11 +101,11 @@ export function ToolDrawer({
   const dock = useDrawerDock()
   const side = isDrawerSide(dock.edge)
   const depth = useDrawerDepth(dock.edge)
-  const drag = useRef<DockDrag | null>(null)
-  const ignorePointerClick = useRef(false)
-  const [preview, setPreview] = useState<DockPreview | null>(null)
   const resizing = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const { drag, ignorePointerClick, preview, dragEvents } = useDrawerDockDrag(rootRef, dock.edge, () => resizing.current, () => clearTimeout(timer.current))
+  // After the handle opened the drawer, its spot keeps the pointer until the pointer leaves it (drawer-handle.ts).
+  const [handleKeeps, setHandleKeeps] = useState(false)
   // Entering click mode unpins the active drawer only; other tabs keep their pins for hover mode.
   const lastAction = useRef(openAction)
   useEffect(() => {
@@ -138,6 +124,9 @@ export function ToolDrawer({
   }, [toolIds])
 
   const shown = open || pinned
+  useEffect(() => {
+    if (!shown) setHandleKeeps(false)
+  }, [shown])
   const handleRef = useRef<HTMLButtonElement | null>(null)
   // Opened from the keyboard, the drawer takes the focus its now hidden handle had.
   const focusOnOpen = useRef(false)
@@ -193,80 +182,10 @@ export function ToolDrawer({
   const later = (next: boolean, ms: number) => {
     clearTimeout(timer.current)
     if (getSetting('drawerOpenAction') === 'click' || drag.current || resizing.current) return
-    timer.current = setTimeout(() => setOpen(next), ms)
-  }
-
-  const startDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0 || resizing.current || drag.current) return
-    const handle = event.currentTarget
-    const rect = handle.getBoundingClientRect()
-    const center = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
-    const start = { clientX: event.clientX, clientY: event.clientY }
-    ignorePointerClick.current = false
-    clearTimeout(timer.current)
-    handle.setPointerCapture(event.pointerId)
-    drag.current = {
-      handle,
-      pointerId: event.pointerId,
-      start,
-      edge: dock.edge,
-      offset: drawerAlongEdge(dock.edge, start) - drawerAlongEdge(dock.edge, center),
-      detached: false,
-      moved: false
-    }
-  }
-
-  const updateDrag = (event: React.PointerEvent<HTMLButtonElement>): DockPreview | null => {
-    const active = drag.current
-    const bounds = rootRef.current?.getBoundingClientRect()
-    if (!active || active.pointerId !== event.pointerId || !bounds) return null
-    const { clientX, clientY } = event
-    if (!active.moved && Math.hypot(clientX - active.start.clientX, clientY - active.start.clientY) < 5) return null
-    active.moved = true
-    const target = drawerDragTarget(bounds, active.edge, active.start, event, active.offset, active.detached)
-    active.detached = target.detached
-    return { dock: target.dock, x: clientX - bounds.left, y: clientY - bounds.top }
-  }
-
-  const finishDrag = (target: DrawerDock | null = null) => {
-    const active = drag.current
-    if (!active) return
-    drag.current = null
-    ignorePointerClick.current = active.moved
-    if (active.handle.hasPointerCapture(active.pointerId)) active.handle.releasePointerCapture(active.pointerId)
-    setPreview(null)
-    if (target) setDrawerDock(target)
-  }
-
-  useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !drag.current) return
-      event.preventDefault()
-      event.stopPropagation()
-      finishDrag()
-    }
-    window.addEventListener('keydown', onEscape, true)
-    return () => window.removeEventListener('keydown', onEscape, true)
-  }, [])
-
-  const dragEvents = {
-    onPointerDown: startDrag,
-    onPointerMove: (event: React.PointerEvent<HTMLButtonElement>) => {
-      const next = updateDrag(event)
-      if (next) setPreview(next)
-    },
-    onPointerUp: (event: React.PointerEvent<HTMLButtonElement>) => {
-      const active = drag.current
-      if (!active || active.pointerId !== event.pointerId) return
-      const next = updateDrag(event)
-      finishDrag(next?.dock)
-    },
-    onPointerCancel: (event: React.PointerEvent<HTMLButtonElement>) => {
-      if (drag.current?.pointerId === event.pointerId) finishDrag()
-    },
-    onLostPointerCapture: (event: React.PointerEvent<HTMLButtonElement>) => {
-      if (drag.current?.pointerId === event.pointerId) finishDrag()
-    }
+    timer.current = setTimeout(() => {
+      setOpen(next)
+      if (next) setHandleKeeps(handleKeepsPointer('handle-hover'))
+    }, ms)
   }
 
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -421,7 +340,7 @@ export function ToolDrawer({
     <div ref={rootRef} style={positionStyle} className="tool-drawer pointer-events-none absolute inset-0 z-10 [container-type:size] [--tab-bottom-inset:0px] [--tab-left-inset:0px] [--tab-right-inset:0px] [--tab-top-inset:0px]">
       <button
         type="button"
-        className={cn('tool-drawer__tab group text-muted-foreground hover:text-foreground', shown ? 'invisible' : 'pointer-events-auto', 'cursor-grab', preview && 'opacity-0')}
+        className={cn('tool-drawer__tab group text-muted-foreground hover:text-foreground', !shown ? 'pointer-events-auto' : handleKeeps ? 'pointer-events-auto z-[1] opacity-0' : 'invisible', 'cursor-grab', preview && 'opacity-0')}
         data-drawer-handle
         data-edge={dock.edge}
         ref={handleRefs}
@@ -431,11 +350,18 @@ export function ToolDrawer({
         {...dragEvents}
         onPointerEnter={openOnClick ? undefined : () => later(true, OPEN_DELAY_MS)}
         onPointerLeave={() => {
-          if (!drag.current && !shown) clearTimeout(timer.current)
+          if (drag.current) return
+          if (!shown) return clearTimeout(timer.current)
+          if (!handleKeeps) return
+          // Out of the spot and not into the drawer: a hover-shown drawer closes as on leaving it.
+          const left = leftHandleSpot({ openOnClick, pinned })
+          setHandleKeeps(left.keepsPointer)
+          if (left.closeLater) later(false, CLOSE_DELAY_MS)
         }}
         onClick={(event) => {
           if (event.detail && ignorePointerClick.current) return
           focusOnOpen.current = event.detail === 0
+          setHandleKeeps(handleKeepsPointer(event.detail === 0 ? 'keyboard' : 'handle-click'))
           setOpen(true)
         }}
       >
