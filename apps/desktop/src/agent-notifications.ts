@@ -4,6 +4,7 @@ import { allFolders, getState, isFloating } from './session-store'
 import { onSessionTransition } from '@/app/thread-reactions'
 import { getThread, getThreads, placeOfThread, type ThreadRecord } from '@/features/threads'
 import { getSettings } from './stores/settings-store'
+import { chatAgentLabel } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 import { parentThread, speaksToPerson } from './lib/child-threads'
 import { frontTab } from '@/lib/front-tab'
@@ -29,6 +30,14 @@ function ensurePermission(): Promise<boolean> {
   return permission
 }
 
+/** A notification's title, named by the thread's own agent: a Codex or ACP thread is not Claude's. */
+export function notificationTitle(agent: string, event: 'needs-you' | 'error' | 'finished', folder: string): string {
+  const name = chatAgentLabel(agent)
+  if (event === 'needs-you') return t('{agent} needs you · {folder}', { agent: name, folder })
+  if (event === 'error') return t('{agent} stopped with an error · {folder}', { agent: name, folder })
+  return t('{agent} finished · {folder}', { agent: name, folder })
+}
+
 export function installAgentNotifications(): void {
   onSessionTransition(({ session, from, to }) => {
     const settings = getSettings()
@@ -40,12 +49,7 @@ export function installAgentNotifications(): void {
     const parent = settings.notifyHelperThreads ? null : parentThread(session, getThreads())
     if (settings.notifySuppressWhenFocused && isOnScreen(session)) return
     const folder = allFolders().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('folder')
-    const title =
-      to === 'needs-you'
-        ? t('Claude needs you · {folder}', { folder })
-        : to === 'error'
-          ? t('Claude stopped with an error · {folder}', { folder })
-          : t('Claude finished · {folder}', { folder })
+    const title = notificationTitle(session.agent, to === 'needs-you' ? 'needs-you' : to === 'error' ? 'error' : 'finished', folder)
     void ensurePermission().then((granted) => {
       if (granted) sendNotification({ title, body: parent ? t('{thread} · from {helper}', { thread: parent.title, helper: session.title }) : session.title })
     })

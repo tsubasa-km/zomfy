@@ -1,11 +1,8 @@
 // Japanese for the chat area, keyed by the English text as the code writes it.
 export const CHAT: Record<string, string> = {
   // agent-notifications.ts
-  'Claude needs you · {folder}': 'Claude が対応を待っています · {folder}',
   'Question from {from}': '{from} からの質問',
   'Instructions for "{step}" from the workflow "{workflow}"': 'ワークフロー「{workflow}」のステップ「{step}」への指示',
-  'Claude stopped with an error · {folder}': 'Claude がエラーで停止しました · {folder}',
-  'Claude finished · {folder}': 'Claude が完了しました · {folder}',
   'Usage limit reset: resumed · {folder}': '使用量の上限がリセットされ、再開しました · {folder}',
 
   // chat-actions.ts
@@ -770,5 +767,10 @@ export const CHAT: Record<string, string> = {
 
   // components/terminal/QuickCommandPlaces.tsx
   Everywhere: 'どこでも',
-  Me: '自分'
+  Me: '自分',
+
+  // agent-notifications.ts (named by the thread's agent)
+  '{agent} needs you · {folder}': '{agent} が対応を待っています · {folder}',
+  '{agent} stopped with an error · {folder}': '{agent} がエラーで停止しました · {folder}',
+  '{agent} finished · {folder}': '{agent} が完了しました · {folder}'
 }
