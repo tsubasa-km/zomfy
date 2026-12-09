@@ -96,6 +96,11 @@ export interface QuickCommandList {
   commands: ListedQuickCommand[]
   /** The repository's file exists but cannot be read: its path and the parser's message. */
   repoError?: { file: string; message: string }
+  /**
+   * The tools' folder is inside a git repository, so its `.zomfy/quick-commands.yaml` can be saved to
+   * (docs/specs/quick-command-destinations.md); absent when no folder was asked for.
+   */
+  inRepository?: boolean
 }
 
 type WithoutScopeAndId<T> = T extends unknown ? Omit<T, 'scope' | 'id'> & { id?: string } : never
