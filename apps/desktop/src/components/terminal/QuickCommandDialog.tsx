@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { TUI_AGENTS, isGuardedChatAgent, supportsAgentPromptQuickCommand, type QuickCommand, type TuiAgentId } from '@zomfy/protocol'
+import { TUI_AGENTS, isGuardedChatAgent, supportsAgentPromptQuickCommand, type TuiAgentId } from '@zomfy/protocol'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -8,12 +8,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { saveQuickCommand } from '@/lib/quick-commands'
+import { QuickCommandPlaces, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
+import { useGitStatus } from '@/hooks/use-git-status'
+import {
+  REPO_QUICK_COMMANDS_PATH,
+  defaultPlace,
+  placeOf,
+  repositoryPlaceState,
+  saveQuickCommandAt,
+  useFolderQuickCommands,
+  type QuickCommandPlace,
+  type RunnableQuickCommand
+} from '@/lib/quick-commands'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
 import { cn } from '@/lib/utils'
 import { allFolders, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
-import { t, tc } from '@/i18n/i18n'
+import { t } from '@/i18n/i18n'
 
 // Ported from Orca's TerminalQuickCommandDialog and its field components.
 
@@ -27,7 +38,8 @@ interface EditorRequest {
   folderId: string
   hostId: HostId
   mode: 'add' | 'edit'
-  command: QuickCommand
+  /** A new one starts in `defaultPlace`; a saved one, the person's or the repository's, in its own place. */
+  command: RunnableQuickCommand
 }
 
 // The menus that open the editor unmount on select, so the request goes through a tiny store.
@@ -41,15 +53,16 @@ export function requestQuickCommandEditor(next: EditorRequest | null): void {
 
 interface Draft {
   label: string
-  action: QuickCommand['action']
+  action: RunnableQuickCommand['action']
   command: string
   appendEnter: boolean
   agent: TuiAgentId
   prompt: string
-  scope: QuickCommand['scope']
+  place: QuickCommandPlace
 }
 
-function toDraft(command: QuickCommand): Draft {
+function toDraft(request: EditorRequest, projectId: string | null): Draft {
+  const { command } = request
   return {
     label: command.label,
     action: command.action,
@@ -57,8 +70,15 @@ function toDraft(command: QuickCommand): Draft {
     appendEnter: command.action === 'terminal-command' ? command.appendEnter : true,
     agent: command.action === 'agent-prompt' ? command.agent : (PROMPT_AGENTS[0]?.id ?? 'claude'),
     prompt: command.action === 'agent-prompt' ? command.prompt : '',
-    scope: command.scope
+    place: request.mode === 'add' ? defaultPlace(projectId) : placeOf(command)
   }
+}
+
+/** The tools' folder's `.zomfy/quick-commands.yaml` on its host, written with the folder path's own separator. */
+function repoFile(folderPath: string | undefined): string | null {
+  if (!folderPath) return null
+  const separator = folderPath.includes('\\') ? '\\' : '/'
+  return `${folderPath.replace(/[\\/]+$/, '')}${separator}${REPO_QUICK_COMMANDS_PATH.replace(/\//g, separator)}`
 }
 
 export function QuickCommandDialog({ folderId: folderId }: { folderId: string }) {
@@ -70,30 +90,42 @@ export function QuickCommandDialog({ folderId: folderId }: { folderId: string })
     () => request
   )
   const open = current?.folderId === folderId ? current : null
-  const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  // Only an open dialog reads the folder's git status and its repository's file.
+  return open ? <QuickCommandEditor key={`${open.mode}:${open.command.id}`} open={open} /> : null
+}
+
+function QuickCommandEditor({ open }: { open: EditorRequest }) {
+  const { folderId, hostId } = open
+  const folder = useStore((s) => allFolders(s).find((w) => w.id === folderId))
+  const projectId = folder?.projectId ?? null
+  const { repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const { status } = useGitStatus(projectId ? folderId : null)
+  const [draft, setDraft] = useState<Draft>(() => toDraft(open, projectId))
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setDraft(open ? toDraft(open.command) : null)
-  }, [open])
+  useEffect(() => setError(null), [draft])
 
-  if (!open || !draft) return null
+  const repository = repositoryPlaceState(projectId, status?.isRepo ?? null, Boolean(repo.error))
   const isAgent = draft.action === 'agent-prompt'
   const body = isAgent ? draft.prompt : draft.command
-  const canSave = !saving && draft.label.trim().length > 0 && body.trim().length > 0
-  const update = (change: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...change } : d))
+  const placeReady = draft.place !== 'repository' || repository === 'ready'
+  const canSave = !saving && placeReady && draft.label.trim().length > 0 && body.trim().length > 0
+  const update = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }))
+  const file = repo.error?.file ?? ('file' in open.command ? open.command.file : repoFile(folder?.path))
 
   const save = async () => {
     if (!canSave) return
-    const base = { id: open.command.id, label: draft.label.trim(), scope: draft.scope }
-    const next: QuickCommand = isAgent
-      ? { ...base, action: 'agent-prompt', agent: draft.agent, prompt: draft.prompt.trimEnd() }
-      : { ...base, action: 'terminal-command', command: draft.command.trimEnd(), appendEnter: draft.appendEnter }
+    const label = draft.label.trim()
+    const content = isAgent
+      ? { label, action: 'agent-prompt' as const, agent: draft.agent, prompt: draft.prompt.trimEnd() }
+      : { label, action: 'terminal-command' as const, command: draft.command.trimEnd(), appendEnter: draft.appendEnter }
     setSaving(true)
     try {
-      await saveQuickCommand(open.hostId, next)
+      await saveQuickCommandAt({ hostId, folderId, projectId }, draft.place, content, open.mode === 'edit' ? open.command : null)
       requestQuickCommandEditor(null)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
       setSaving(false)
     }
@@ -208,24 +240,24 @@ export function QuickCommandDialog({ folderId: folderId }: { folderId: string })
           </div>
 
           <div className="space-y-2">
-            <Label>{t('Scope')}</Label>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={draft.scope.type}
-              onValueChange={(value) => {
-                if (value === 'global') update({ scope: { type: 'global' } })
-                if (value === 'project' && projectId) update({ scope: { type: 'project', projectId } })
+            <Label>{t('Place')}</Label>
+            <QuickCommandPlaces
+              value={draft.place}
+              onChange={(place) => update({ place })}
+              projectId={projectId}
+              repository={repository}
+              file={file}
+              fileError={repo.error?.message ?? null}
+              onOpenFile={() => {
+                requestQuickCommandEditor(null)
+                openRepoCommandsFile(folderId)
               }}
-              className="justify-start"
-            >
-              <ToggleGroupItem value="global" className={TOGGLE_ITEM_CLASS}>
-                {tc('Global', 'scope')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="project" disabled={!projectId} className={TOGGLE_ITEM_CLASS}>
-                {t('Project')}
-              </ToggleGroupItem>
-            </ToggleGroup>
+            />
+            {error && (
+              <p role="alert" className="text-[11px] text-destructive">
+                {error}
+              </p>
+            )}
           </div>
         </fieldset>
 

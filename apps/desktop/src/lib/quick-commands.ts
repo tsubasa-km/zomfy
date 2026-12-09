@@ -4,7 +4,8 @@ import {
   type QuickCommand,
   type QuickCommandList,
   type QuickCommandScope,
-  type RepoQuickCommand
+  type RepoQuickCommand,
+  type RepoQuickCommandEntry
 } from '@zomfy/protocol'
 import { createTerminal, harnessRequest } from '@/daemon-connection'
 import type { HostId } from '@/daemon/hosts'
@@ -37,11 +38,6 @@ function changed(): void {
   for (const listener of listeners) listener()
 }
 
-function set(hostId: HostId, list: QuickCommand[]): void {
-  byHost.set(hostId, list)
-  changed()
-}
-
 const folderKey = (hostId: HostId, folderId: string) => `${hostId}|${folderId}`
 
 /** Splits a listed result into the host's own commands and the folder's repository's. */
@@ -58,18 +54,21 @@ export function splitQuickCommandList(list: QuickCommandList): { own: QuickComma
   return { own, repo: list.repoError ? { commands, error: list.repoError } : { commands } }
 }
 
+/** Keeps a listed result: the host's own commands, and the folder's repository's when it was asked for. */
+function apply(hostId: HostId, folderId: string | null, list: QuickCommandList): void {
+  const { own, repo } = splitQuickCommandList(list)
+  byHost.set(hostId, own)
+  if (folderId) {
+    const key = folderKey(hostId, folderId)
+    // Polled: an unchanged file leaves the same object, so nothing renders again.
+    if (JSON.stringify(byFolder.get(key)) !== JSON.stringify(repo)) byFolder.set(key, repo)
+  }
+  changed()
+}
+
 export function loadQuickCommands(hostId: HostId, folderId: string | null = null): Promise<void> {
   return harnessRequest(HARNESS_METHODS.quickCommandsList, { folderId }, hostId).then(
-    (list) => {
-      const { own, repo } = splitQuickCommandList(list)
-      byHost.set(hostId, own)
-      if (folderId) {
-        const key = folderKey(hostId, folderId)
-        // Polled: an unchanged file leaves the same object, so nothing renders again.
-        if (JSON.stringify(byFolder.get(key)) !== JSON.stringify(repo)) byFolder.set(key, repo)
-      }
-      changed()
-    },
+    (list) => apply(hostId, folderId, list),
     () => undefined
   )
 }
@@ -133,12 +132,74 @@ export function useFolderQuickCommands(hostId: HostId, folderId: string | null):
   return { own, repo }
 }
 
-export async function saveQuickCommand(hostId: HostId, command: QuickCommand): Promise<void> {
-  set(hostId, await harnessRequest(HARNESS_METHODS.quickCommandSave, { command }, hostId))
+export async function removeQuickCommand(hostId: HostId, id: string): Promise<void> {
+  apply(hostId, null, await harnessRequest(HARNESS_METHODS.quickCommandRemove, { place: 'own', id }, hostId))
 }
 
-export async function removeQuickCommand(hostId: HostId, id: string): Promise<void> {
-  set(hostId, await harnessRequest(HARNESS_METHODS.quickCommandRemove, { id }, hostId))
+/**
+ * Where a quick command is saved (docs/specs/quick-command-destinations.md): the host's own list for
+ * every project, the same list for this project, or the tools' folder's `.zomfy/quick-commands.yaml`.
+ */
+export type QuickCommandPlace = 'everywhere' | 'me' | 'repository'
+
+export function placeOf(command: RunnableQuickCommand): QuickCommandPlace {
+  if ('source' in command) return 'repository'
+  return command.scope.type === 'global' ? 'everywhere' : 'me'
+}
+
+/** A new quick command starts in `me` in a project pane and `everywhere` in a No project pane. */
+export function defaultPlace(projectId: string | null): QuickCommandPlace {
+  return projectId ? 'me' : 'everywhere'
+}
+
+/**
+ * The repository button: `disabled` in a No project pane and outside a git repository (also while that
+ * is not known yet), `broken` when the folder's file cannot be read (saving there is refused).
+ */
+export function repositoryPlaceState(projectId: string | null, isRepo: boolean | null, fileBroken: boolean): 'ready' | 'broken' | 'disabled' {
+  if (!projectId || !isRepo) return 'disabled'
+  return fileBroken ? 'broken' : 'ready'
+}
+
+/** What a quick command does, wherever it is saved. */
+export type QuickCommandContent = RepoQuickCommandEntry extends infer Entry ? (Entry extends unknown ? Omit<Entry, 'id'> : never) : never
+
+export interface QuickCommandTarget {
+  hostId: HostId
+  /** The tools' folder: its repository's file is the `repository` place. */
+  folderId: string
+  projectId: string | null
+}
+
+/**
+ * Saves `content` to `place`. A saved quick command (`previous`) whose place changes **moves**: it is
+ * written to the new place first and removed from the old one only once that succeeded. Moving
+ * between `everywhere` and `me` changes the scope of the same entry, so nothing is removed.
+ */
+export async function saveQuickCommandAt(
+  target: QuickCommandTarget,
+  place: QuickCommandPlace,
+  content: QuickCommandContent,
+  previous: RunnableQuickCommand | null
+): Promise<void> {
+  const { hostId, folderId } = target
+  const from = previous ? placeOf(previous) : null
+  if (place === 'repository') {
+    const command: RepoQuickCommandEntry = from === 'repository' ? { ...content, id: previous!.id } : content
+    apply(hostId, folderId, await harnessRequest(HARNESS_METHODS.quickCommandSave, { place: 'repo', folderId, command }, hostId))
+  } else {
+    if (place === 'me' && !target.projectId) throw new Error('A No project pane has no project to save to')
+    const scope: QuickCommandScope = place === 'me' ? { type: 'project', projectId: target.projectId! } : { type: 'global' }
+    const id = previous && from !== 'repository' ? previous.id : newQuickCommand(scope).id
+    const command: QuickCommand = { ...content, id, scope }
+    apply(hostId, null, await harnessRequest(HARNESS_METHODS.quickCommandSave, { place: 'own', command }, hostId))
+  }
+  if (!previous || (from === 'repository') === (place === 'repository')) return
+  const removed =
+    from === 'repository'
+      ? await harnessRequest(HARNESS_METHODS.quickCommandRemove, { place: 'repo', folderId, id: previous.id }, hostId)
+      : await harnessRequest(HARNESS_METHODS.quickCommandRemove, { place: 'own', id: previous.id }, hostId)
+  apply(hostId, from === 'repository' ? folderId : null, removed)
 }
 
 /** Project commands first, then global ones; commands of other projects are hidden. */

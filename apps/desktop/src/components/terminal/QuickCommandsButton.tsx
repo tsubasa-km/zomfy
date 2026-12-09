@@ -1,22 +1,24 @@
 import { useState } from 'react'
-import { ChevronDown, FolderGit2, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { tuiAgentSpec } from '@zomfy/protocol'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { requestQuickCommandEditor } from '@/components/terminal/QuickCommandDialog'
+import { PlaceMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
 import {
   REPO_QUICK_COMMANDS_PATH,
   commandsForProject,
   newQuickCommand,
+  placeOf,
   removeQuickCommand,
   runQuickCommandInNewTab,
   useFolderQuickCommands,
   type RunnableQuickCommand
 } from '@/lib/quick-commands'
 import { cn } from '@/lib/utils'
-import { allFolders, openEditorTab, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
@@ -56,24 +58,6 @@ export function QuickCommandIcon({ command, size = 12 }: { command: RunnableQuic
   ) : (
     <Play className="size-3 shrink-0 text-muted-foreground" fill="currentColor" strokeWidth={0} />
   )
-}
-
-/**
- * The mark of a repository's command (docs/specs/repo-zomfy-folder.md); `broken`, in the error
- * colour, stands for a `.zomfy/quick-commands.yaml` that cannot be read.
- */
-export function RepoMark({ broken = false }: { broken?: boolean }) {
-  const name = broken ? t("The repository's commands file cannot be read") : t('Repository command')
-  return (
-    <span role="img" aria-label={name} title={broken ? undefined : name} data-repo-mark={broken ? 'broken' : 'ok'} className="flex shrink-0">
-      <FolderGit2 className={cn('size-3', broken ? 'text-destructive' : 'text-muted-foreground/70')} />
-    </span>
-  )
-}
-
-/** The folder's `.zomfy/quick-commands.yaml` in an editor tab: saving the file is how its commands are edited. */
-export function openRepoCommandsFile(folderId: string): void {
-  openEditorTab({ folderId, kind: 'file', path: REPO_QUICK_COMMANDS_PATH, staged: false })
 }
 
 /** Runs saved commands in new tabs of this workspace; shown in the tab strip next to "+". */
@@ -147,7 +131,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
         <span className="block truncate font-medium text-foreground">{command.label}</span>
         <span className="block truncate font-mono text-[11px] text-muted-foreground">{commandBody(command)}</span>
       </span>
-      {'source' in command && <RepoMark />}
+      <PlaceMark place={placeOf(command)} />
       <span
         role="group"
         aria-label={t('Quick command actions')}
@@ -163,15 +147,14 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
             e.preventDefault()
             e.stopPropagation()
             setOpen(false)
-            if ('source' in command) openRepoCommandsFile(folderId)
-            else requestQuickCommandEditor({ folderId: folderId, hostId, mode: 'edit', command })
+            requestQuickCommandEditor({ folderId: folderId, hostId, mode: 'edit', command })
           }}
           className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
           aria-label={t('Edit {label}', { label: command.label })}
         >
           <Pencil className="size-3" />
         </button>
-        {/* A repository's command is removed by editing its file. */}
+        {/* A repository's command is removed by editing its file, or moved to another place in the dialog. */}
         {!('source' in command) && (
           <button
             type="button"
@@ -267,7 +250,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
                   data-repo-commands-error
                   className="mx-1 my-0.5 cursor-pointer items-center gap-2 rounded-[7px] px-2 py-1.5 font-mono text-[11px] text-muted-foreground data-[selected=true]:bg-accent"
                 >
-                  <RepoMark broken />
+                  <PlaceMark place="repository" broken />
                   <span className="min-w-0 flex-1 truncate">{REPO_QUICK_COMMANDS_PATH}</span>
                 </CommandItem>
               )}

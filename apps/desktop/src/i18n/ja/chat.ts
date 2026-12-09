@@ -770,5 +770,11 @@ export const CHAT: Record<string, string> = {
   'Reset to project defaults': 'プロジェクトの既定値に戻す',
   'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…',
   'Repository command': 'リポジトリのコマンド',
-  "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません'
+  "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません',
+
+  // components/terminal/QuickCommandPlaces.tsx
+  Everywhere: 'どこでも',
+  Me: '自分',
+  Repository: 'リポジトリ',
+  Place: '保存先'
 }
