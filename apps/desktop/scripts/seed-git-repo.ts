@@ -1,13 +1,20 @@
 // One seeded project's folder for a preview (scripts/seed-preview.ts): a git repository with a commit.
 import { spawnSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 /** Git accepts `path` as the top of a work tree: a `.git` folder alone is not enough. */
 export function isWorkTree(path: string): boolean {
   const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { cwd: path, encoding: "utf8", windowsHide: true });
-  const norm = (p: string) => (process.platform === "win32" ? resolve(p).toLowerCase() : resolve(p));
-  return result.status === 0 && norm(result.stdout.trim()) === norm(path);
+  if (result.status !== 0) return false;
+  // Real paths on both sides: Windows reaches a temp folder through a short 8.3 name (RUNNER~1) that git
+  // reports in full.
+  const norm = (p: string) => {
+    const real = realpathSync.native(resolve(p));
+    return process.platform === "win32" ? real.toLowerCase() : real;
+  };
+  return norm(result.stdout.trim()) === norm(path);
 }
 
 /**
