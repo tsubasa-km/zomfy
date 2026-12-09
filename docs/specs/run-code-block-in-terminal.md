@@ -44,7 +44,10 @@ terminal sends a paste:
 | Has not (PowerShell and Windows PowerShell under ConPTY, Command Prompt) | Each line followed by Enter | As if the person typed each line |
 
 Which applies is read from the shell's own output (its last `ESC[?2004h` or `ESC[?2004l`) when the
-lines are sent, by the daemon, which is the one that sees it. Command Prompt's blank lines are left
+lines are sent, by the daemon, which is the one that sees it. The daemon sends them once the shell's
+output has gone quiet; a POSIX shell's prompt, which turns bracketed paste on, can come well after
+that (Git Bash runs its login scripts first), so for a POSIX shell it waits up to 3 seconds more for
+bracketed paste to come on before typing the lines instead. Command Prompt's blank lines are left
 out, since one only reprints the prompt. Nothing is added around the lines.
 
 ## A line that reads stdin
@@ -60,6 +63,8 @@ The lines after a line that reads stdin must stay commands, not become its input
 - **Typed lines, Command Prompt**: a line that reads stdin (`set /p`, a program reading it) does take
   the lines typed after it, as it would if the person pasted them there. Command Prompt has no way to
   take several typed lines as one input; this is how it ran before too.
+- **Typed lines, a POSIX shell without bracketed paste** (an old bash, `sh`): a line that reads stdin
+  can take the lines after it, as with a paste there.
 
 # What it does not do
 

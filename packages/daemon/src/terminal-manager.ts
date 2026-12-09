@@ -19,6 +19,8 @@ const TITLE_NOTIFY_MS = 150
 const INLINE_SAVE_MS = 1000
 /** An agent that typed nothing for this long no longer shows as driving the terminal. */
 const AGENT_DRIVING_MS = 2 * 60_000
+/** How long a code block's lines wait for a POSIX shell's prompt to turn bracketed paste on. */
+const POSIX_PROMPT_WAIT_MS = 3_000
 
 /**
  * What the terminal sends back on its own (cursor and device reports, focus changes, colour
@@ -358,9 +360,18 @@ export class TerminalManager {
    * the shell turned bracketed paste on is only known from that prompt's output.
    */
   private async pasteStartup(live: LiveTerminal, lines: readonly string[]): Promise<void> {
+    const bracketed = () => bracketedPasteOn(live.replay.text() + live.pending)
     await this.waitForQuiet(live, 0, 300, 5_000)
+    // A POSIX shell turns bracketed paste on as it draws its prompt, which can come well after its
+    // first output goes quiet (Git Bash's login scripts); PowerShell and cmd.exe never turn it on.
+    if (live.spec.kind === 'posix') await this.waitUntil(live, bracketed, POSIX_PROMPT_WAIT_MS)
     if (!this.isCurrent(live)) return
-    live.pty.write(pastedLinesInput(lines, bracketedPasteOn(live.replay.text() + live.pending)))
+    live.pty.write(pastedLinesInput(lines, bracketed()))
+  }
+
+  private async waitUntil(live: LiveTerminal, done: () => boolean, maxMs: number): Promise<void> {
+    const deadline = Date.now() + maxMs
+    while (Date.now() < deadline && this.isCurrent(live) && !done()) await Bun.sleep(50)
   }
 
   /** Resolves once more than `afterReads` reads arrived and output then stayed quiet for `quietMs`. */
