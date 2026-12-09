@@ -4,8 +4,9 @@ import { SearchAddon } from '@xterm/addon-search'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest, subscribeTerminalOutput } from '@/daemon-connection'
-import { isLinkModifier, openHref } from '@/lib/link-routing'
+import { openHref, opensInAppTab } from '@/lib/link-routing'
 import { registerFileLinks } from '@/lib/terminal-file-links'
+import { CURSOR_WAKE } from '@/lib/terminal-sequences'
 import { getState, subscribeStore } from '@/session-store'
 
 /**
@@ -68,21 +69,24 @@ function create(options: Options, ephemeral: boolean): Entry {
   element.style.height = '100%'
   // xterm measures its font when it opens, which needs the element in the document.
   host.appendChild(element)
+  // Same route as every other link: system browser, Mod+click to an in-app tab, Shift+click always
+  // the system browser.
+  const openLink = (event: MouseEvent, uri: string) => openHref(uri, { inApp: opensInAppTab(event), folderId })
   const xterm = new Terminal({
     ...options.xtermOptions,
     // The search addon's match decorations use the proposed decoration API.
-    allowProposedApi: true
+    allowProposedApi: true,
+    // Links a program marks itself (OSC 8, as CLIs print sign-in URLs). They win over the URLs the
+    // web links addon finds in the same text, and xterm's own handler opens nothing in the app.
+    linkHandler: { activate: openLink }
   })
   const fit = new FitAddon()
   const search = new SearchAddon()
   xterm.loadAddon(fit)
   xterm.loadAddon(search)
-  // Same route as every other link: system browser, Mod+click to an in-app tab.
-  xterm.loadAddon(new WebLinksAddon((event, uri) => openHref(uri, { inApp: isLinkModifier(event), folderId: folderId })))
+  xterm.loadAddon(new WebLinksAddon(openLink))
   xterm.open(element)
-  // xterm 6 draws no cursor until its first focus; an alternate-screen round trip starts it, so a
-  // terminal nobody has clicked yet (a drawer's, a background split pane's) still shows one.
-  xterm.write('[?1047h[?1047l')
+  xterm.write(CURSOR_WAKE)
 
   const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
   const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '')

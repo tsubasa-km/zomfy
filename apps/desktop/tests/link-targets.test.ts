@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { chatFolderBelow, classifyLinkHref, containingFolder, fromChatFolder, looksLikeFilePath, toChatFolder, folderRelativePath } from '../src/lib/link-targets.ts'
+import { chatFolderBelow, classifyLinkHref, containingFolder, fromChatFolder, looksLikeFilePath, opensInAppBrowser, toChatFolder, folderRelativePath } from '../src/lib/link-targets.ts'
 
 describe('containingWorkspace', () => {
   const folders = [
@@ -18,6 +18,18 @@ describe('containingWorkspace', () => {
     expect(containingFolder('/etc/hosts', folders)).toBeNull()
     expect(containingFolder('/home/me/repository/a.ts', folders)).toBeNull()
     expect(containingFolder('src/a.ts', folders)).toBeNull()
+  })
+})
+
+describe('opensInAppBrowser', () => {
+  test('a plain click opens the default browser, Mod+click an in-app tab', () => {
+    expect(opensInAppBrowser({ modifier: false, shift: false })).toBe(false)
+    expect(opensInAppBrowser({ modifier: true, shift: false })).toBe(true)
+  })
+
+  test('Shift+click always opens the default browser (issue #41)', () => {
+    expect(opensInAppBrowser({ modifier: false, shift: true })).toBe(false)
+    expect(opensInAppBrowser({ modifier: true, shift: true })).toBe(false)
   })
 })
 

@@ -26,6 +26,7 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
       agent: p.agent,
       prompt: p.prompt,
       command: p.command,
+      pastedLines: p.pastedLines,
       inline: p.inline,
       cwd: folderRoot(p.folderId),
     }),

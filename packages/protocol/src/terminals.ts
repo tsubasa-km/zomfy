@@ -129,6 +129,11 @@ export interface CreateTerminalParams {
   prompt?: string
   /** Typed verbatim into the shell once it is ready; end it with a carriage return to run it (quick commands). */
   command?: string
+  /**
+   * Lines run once the shell is ready, as if pasted and Enter pressed (a chat code block's Run): one
+   * bracketed paste when the shell turned bracketed paste on, else each line typed with its Enter.
+   */
+  pastedLines?: string[]
   /** Starts the terminal under a chat code block rather than as a tab. */
   inline?: InlineTerminalAnchor
 }
