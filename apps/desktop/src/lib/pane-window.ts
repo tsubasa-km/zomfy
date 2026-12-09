@@ -11,7 +11,6 @@ import {
   groupOfTab,
   layoutFor,
   removeTabsFromLayout,
-  returnWindowTabs,
   showChat,
   storeReconciledLayout
 } from '@/features/layout'
@@ -25,7 +24,7 @@ import type { DragPoint } from '@/lib/pointer-drag'
 // Pane windows (docs/specs/open-in-new-window.md; plan leaf W4): windows other than the main one with split
 // project panes, each keeping its layout in the tab layout store under its id (`pane-<uuid>`, also its window
 // label). Every window shares that store through storage, so opening a window writes its first layout before
-// the window starts, a closing window hands its tabs to the main window's layout itself, and a window a tab or
+// the window starts, a closing window closes its tabs and drops its layout, and a window a tab or
 // a pane is dropped on takes it out of the other window's layout as it places it (components/tab-layout/window-drop).
 
 /** A window is asked to bring one of its tabs to the front (payload: the tab's id). */
@@ -164,21 +163,14 @@ export function reopenPaneWindows(): void {
 }
 
 /**
- * Pane window: closing it sends its tabs to the main window; the main window going away takes it along,
- * keeping its layout for the next start.
+ * Pane window: the main window going away takes it along, keeping its layout for the next start. Closing it on
+ * its own closes its tabs (components/PaneWindow).
  */
-export function installPaneWindow(id: string): () => void {
+export function installPaneWindow(): () => void {
   if (!isTauri()) return () => {}
   const current = getCurrentWindow()
-  const stopClose = current.onCloseRequested(() => {
-    returnWindowTabs(id, WINDOW_TABS, same)
-    removePaneWindow(id)
-  })
   const stopMain = Window.getByLabel('main').then((main) => main?.once('tauri://destroyed', () => void current.destroy()))
-  return () => {
-    void stopClose.then((stop) => stop())
-    void stopMain.then((stop) => stop?.())
-  }
+  return () => void stopMain.then((stop) => stop?.())
 }
 
 /** Pane window: its last tab went elsewhere, so it closes (its empty layout goes with it). */

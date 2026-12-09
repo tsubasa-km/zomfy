@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -21,6 +22,7 @@ import { allFolders, useStore } from '@/session-store'
 import type { HostId } from '@/daemon/hosts'
 import { placeOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
 /** Chats and terminals offered, newest first; the rest stay reachable by dragging their tabs in. */
@@ -81,8 +83,7 @@ export function NativeChatAttachMenu({
         {onMentionFile ? (
           <DropdownMenuItem onSelect={onMentionFile} data-attach-file>
             <AtSign />
-            <Sigil mark="@" />
-            {t('File')}
+            <SigilLabel mark="@">{t('File')}</SigilLabel>
           </DropdownMenuItem>
         ) : null}
         {onPickSkill && skills.length > 0 ? (
@@ -101,12 +102,19 @@ export function NativeChatAttachMenu({
   )
 }
 
-/** The sigil that picks the same thing from the keyboard, before the item's label (docs/specs/mention-sigils.md). */
-function Sigil({ mark }: { mark: '@' | '$' | '#' }) {
+/**
+ * An item's label, then the sigil that picks the same from the keyboard at the row's right end, where a menu
+ * shows a shortcut (docs/specs/mention-sigils.md). The label takes the free space, so the sigil sits before a
+ * submenu's chevron; a row without one keeps the chevron's room, and the sigils stay in one column.
+ */
+function SigilLabel({ mark, children, submenu = false }: { mark: '@' | '$' | '#'; children: React.ReactNode; submenu?: boolean }) {
   return (
-    <span aria-hidden className="-mr-1.5 w-2.5 shrink-0 font-mono text-xs text-muted-foreground" data-attach-sigil={mark}>
-      {mark}
-    </span>
+    <>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <DropdownMenuShortcut aria-hidden className={cn('w-2.5 text-center font-mono', !submenu && 'mr-6')} data-attach-sigil={mark}>
+        {mark}
+      </DropdownMenuShortcut>
+    </>
   )
 }
 
@@ -116,8 +124,9 @@ function SkillItems({ skills, onPick }: { skills: ChatCommand[]; onPick: (name: 
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-attach-skills>
         <Sparkles />
-        <Sigil mark="$" />
-        {t('Skill')}
+        <SigilLabel mark="$" submenu>
+          {t('Skill')}
+        </SigilLabel>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 w-80 overflow-y-auto">
         <SkillList skills={skills} onPick={onPick} />
@@ -189,8 +198,9 @@ function ConnectorItems({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-attach-connectors>
         <Plug />
-        <Sigil mark="$" />
-        {t('Connector')}
+        <SigilLabel mark="$" submenu>
+          {t('Connector')}
+        </SigilLabel>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 w-72 overflow-y-auto">
         {servers.length === 0 ? <DropdownMenuItem disabled>{t('Loading connectors…')}</DropdownMenuItem> : null}
@@ -230,8 +240,9 @@ function SnapshotItems({ session }: { session: ThreadRecord }) {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <MessageSquare />
-          <Sigil mark="#" />
-          {t('Thread')}
+          <SigilLabel mark="#" submenu>
+            {t('Thread')}
+          </SigilLabel>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-80 w-72 overflow-y-auto">
           {chats.length === 0 ? <DropdownMenuItem disabled>{t('No other threads')}</DropdownMenuItem> : null}

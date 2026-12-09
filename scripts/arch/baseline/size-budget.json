@@ -15,7 +15,7 @@
   "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 489,
   "apps/desktop/src/components/skills/SkillsPage.tsx": 403,
   "apps/desktop/src/components/tab-layout/NewTabMenu.tsx": 559,
-  "apps/desktop/src/components/tab-layout/ToolDrawer.tsx": 636,
+  "apps/desktop/src/components/tab-layout/ToolDrawer.tsx": 562,
   "apps/desktop/src/components/workflows/WorkflowInspector.tsx": 610,
   "apps/desktop/src/components/workflows/WorkflowsPage.tsx": 1002,
   "apps/desktop/src/daemon-connection.ts": 614,
