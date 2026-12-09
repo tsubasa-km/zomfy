@@ -9,11 +9,12 @@ import { openStartTab } from '@/app/start-tabs'
 import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import type { PickScope } from '@/lib/new-tab-pick'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { QuickCommandIcon, RepoMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandsButton'
+import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
+import { PlaceMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
 import { useChatAgents } from '@/lib/chat-agents'
 import { useDetectedAgents } from '@/lib/detected-agents'
 import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
-import { REPO_QUICK_COMMANDS_PATH, commandsForProject, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
+import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -192,6 +193,7 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     label: command.label,
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
+    mark: <PlaceMark place={placeOf(command)} />,
     run: () => runQuickCommandInNewTab(folderId, command)
   }))
   const broken: NewTabItem[] = repo.error
@@ -203,7 +205,7 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
           keywords: 'command repository',
           label: REPO_QUICK_COMMANDS_PATH,
           hint: repo.error.message,
-          icon: <RepoMark broken />,
+          icon: <PlaceMark place="repository" broken />,
           run: () => openRepoCommandsFile(folderId)
         }
       ]
@@ -216,7 +218,7 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     label: command.label,
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
-    mark: <RepoMark />,
+    mark: <PlaceMark place="repository" />,
     run: () => runQuickCommandInNewTab(folderId, command)
   }))
   return [...mine, ...broken, ...theirs]

@@ -595,9 +595,6 @@ export const CHAT: Record<string, string> = {
   'Toggle append Enter': 'Enter の付加を切り替え',
   'Append Enter — run immediately': 'Enter を付加 — すぐに実行',
   'Drag corner to resize': '角をドラッグしてサイズを変更',
-  Scope: '範囲',
-  Global: 'グローバル',
-  Project: 'プロジェクト',
   'Save ({shortcut})': '保存 ({shortcut})',
   Save: '保存',
 
@@ -769,6 +766,9 @@ export const CHAT: Record<string, string> = {
   'Use agent defaults': 'エージェントの既定値を使う',
   'Reset to project defaults': 'プロジェクトの既定値に戻す',
   'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…',
-  'Repository command': 'リポジトリのコマンド',
-  "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません'
+  "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません',
+
+  // components/terminal/QuickCommandPlaces.tsx
+  Everywhere: 'どこでも',
+  Me: '自分'
 }

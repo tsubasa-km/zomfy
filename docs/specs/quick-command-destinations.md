@@ -3,7 +3,7 @@ type: Spec
 title: Where a quick command is saved — everywhere, this project for me, or this project's repository
 description: The quick command dialog saves a quick command to one of three places, picked with three icon buttons — everywhere (the host's own list), this project for the person (the same list, for one project), or this project's repository (.zomfy/quick-commands.yaml of the tools' folder, shared with everyone); every quick command shows where it lives with the same icon, and changing the place moves it.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, daemon, quick-commands, projects]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-09T00:00:00Z" }
 sources:

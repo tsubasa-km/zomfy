@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-09
+* **Update**: [Where a quick command is saved](specs/quick-command-destinations.md), done: checked on screen in a preview (saving to the repository keeps the file's comments and other entries, moving to Me and back, the place icons in the menu and the `+` quick pick, a broken file); the dialog takes "in a repository" from the same answer as the menu's list.
 * **Creation**: [Where a quick command is saved](specs/quick-command-destinations.md), draft: three places in the quick command dialog, the third writing the repository's `.zomfy/quick-commands.yaml`.
 
 ## 2026-12-07
