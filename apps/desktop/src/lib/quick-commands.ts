@@ -26,6 +26,8 @@ export function repoCommandPin(id: string): string {
 export interface RepoCommands {
   commands: RepoQuickCommand[]
   error?: QuickCommandList['repoError']
+  /** The folder is in a git repository: the same answer that listed `commands`, so the two never disagree. */
+  inRepository?: boolean
 }
 
 const byHost = new Map<HostId, QuickCommand[]>()
@@ -51,7 +53,10 @@ export function splitQuickCommandList(list: QuickCommandList): { own: QuickComma
       own.push(rest)
     }
   }
-  return { own, repo: list.repoError ? { commands, error: list.repoError } : { commands } }
+  const repo: RepoCommands = { commands }
+  if (list.repoError) repo.error = list.repoError
+  if (list.inRepository !== undefined) repo.inRepository = list.inRepository
+  return { own, repo }
 }
 
 /** Keeps a listed result: the host's own commands, and the folder's repository's when it was asked for. */
@@ -153,12 +158,13 @@ export function defaultPlace(projectId: string | null): QuickCommandPlace {
 }
 
 /**
- * The repository button: `disabled` in a No project pane and outside a git repository (also while that
- * is not known yet), `broken` when the folder's file cannot be read (saving there is refused).
+ * The repository button, from the folder's listed repository commands: `disabled` in a No project pane
+ * and outside a git repository (also before the folder's list came), `broken` when the folder's file
+ * cannot be read (saving there is refused).
  */
-export function repositoryPlaceState(projectId: string | null, isRepo: boolean | null, fileBroken: boolean): 'ready' | 'broken' | 'disabled' {
-  if (!projectId || !isRepo) return 'disabled'
-  return fileBroken ? 'broken' : 'ready'
+export function repositoryPlaceState(projectId: string | null, repo: RepoCommands): 'ready' | 'broken' | 'disabled' {
+  if (!projectId || !repo.inRepository) return 'disabled'
+  return repo.error ? 'broken' : 'ready'
 }
 
 /** What a quick command does, wherever it is saved. */

@@ -19,7 +19,7 @@ mock.module('@/daemon-connection', () => ({
   }
 }))
 
-const { defaultPlace, placeOf, repositoryPlaceState, saveQuickCommandAt } = await import('../src/lib/quick-commands.ts')
+const { defaultPlace, placeOf, repositoryPlaceState, saveQuickCommandAt, splitQuickCommandList } = await import('../src/lib/quick-commands.ts')
 const { QuickCommandPlaces } = await import('../src/components/terminal/QuickCommandPlaces.tsx')
 
 afterEach(() => {
@@ -46,11 +46,20 @@ describe('places', () => {
   })
 
   test('the repository is disabled without a project or outside a git repository, broken when its file cannot be read', () => {
-    expect(repositoryPlaceState(null, true, false)).toBe('disabled')
-    expect(repositoryPlaceState('p1', false, false)).toBe('disabled')
-    expect(repositoryPlaceState('p1', null, false)).toBe('disabled')
-    expect(repositoryPlaceState('p1', true, true)).toBe('broken')
-    expect(repositoryPlaceState('p1', true, false)).toBe('ready')
+    const error = { file: FILE, message: 'bad' }
+    expect(repositoryPlaceState(null, { commands: [], inRepository: true })).toBe('disabled')
+    expect(repositoryPlaceState('p1', { commands: [], inRepository: false })).toBe('disabled')
+    expect(repositoryPlaceState('p1', { commands: [] })).toBe('disabled')
+    expect(repositoryPlaceState('p1', { commands: [], error, inRepository: true })).toBe('broken')
+    expect(repositoryPlaceState('p1', { commands: [], inRepository: true })).toBe('ready')
+  })
+
+  test('the repository button follows the same listed answer as the menu', () => {
+    // The daemon lists a folder's repository commands and, in the same answer, whether it is a repository.
+    const listed = (inRepository: boolean): QuickCommandList => ({ commands: [{ ...theirs }], inRepository })
+    expect(repositoryPlaceState('p1', splitQuickCommandList(listed(true)).repo)).toBe('ready')
+    expect(repositoryPlaceState('p1', splitQuickCommandList(listed(false)).repo)).toBe('disabled')
+    expect(splitQuickCommandList(listed(true)).repo.commands).toHaveLength(1)
   })
 })
 

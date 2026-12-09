@@ -1,4 +1,5 @@
 import { HARNESS_METHODS, type QuickCommand, type QuickCommandList } from "@zomfy/protocol";
+import { isGitRepository } from "../git-cli.ts";
 import { QuickCommandStore } from "../quick-command-store.ts";
 import {
   readRepoQuickCommands,
@@ -60,25 +61,37 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
     } catch {
       // A folder this host no longer has: the person's own commands still list.
     }
-    return listed(await quickCommands.list(), root ? await readRepoQuickCommands(root) : null);
+    return listed(await quickCommands.list(), root ? await repoOf(root, readRepoQuickCommands(root)) : null);
   });
   // A repository's quick command is written to the tools' folder's file, left uncommitted
   // (docs/specs/quick-command-destinations.md).
-  handle(HARNESS_METHODS.quickCommandSave, async (p) =>
-    p.place === "own"
-      ? listed(await quickCommands.save(p.command), null)
-      : listed(await quickCommands.list(), await saveRepoQuickCommand(folderRoot(p.folderId), p.command)),
-  );
-  handle(HARNESS_METHODS.quickCommandRemove, async (p) =>
-    p.place === "own"
-      ? listed(await quickCommands.remove(p.id), null)
-      : listed(await quickCommands.list(), await removeRepoQuickCommand(folderRoot(p.folderId), p.id)),
-  );
+  handle(HARNESS_METHODS.quickCommandSave, async (p) => {
+    if (p.place === "own") return listed(await quickCommands.save(p.command), null);
+    const root = folderRoot(p.folderId);
+    return listed(await quickCommands.list(), await repoOf(root, saveRepoQuickCommand(root, p.command)));
+  });
+  handle(HARNESS_METHODS.quickCommandRemove, async (p) => {
+    if (p.place === "own") return listed(await quickCommands.remove(p.id), null);
+    const root = folderRoot(p.folderId);
+    return listed(await quickCommands.list(), await repoOf(root, removeRepoQuickCommand(root, p.id)));
+  });
+}
+
+interface FolderRepo {
+  read: RepoQuickCommandsRead;
+  inRepository: boolean;
+}
+
+/** The folder's file as read (or written), with whether the folder is in a git repository, in one answer. */
+async function repoOf(root: string, read: Promise<RepoQuickCommandsRead>): Promise<FolderRepo> {
+  const [file, inRepository] = await Promise.all([read, isGitRepository(root)]);
+  return { read: file, inRepository };
 }
 
 /** The person's own commands, then the repository's in the file's order. */
-function listed(own: QuickCommand[], repo: RepoQuickCommandsRead | null): QuickCommandList {
+function listed(own: QuickCommand[], repo: FolderRepo | null): QuickCommandList {
   const commands = own.map((c) => ({ ...c, source: "own" as const }));
   if (!repo) return { commands };
-  return { commands: [...commands, ...repo.commands], ...(repo.error ? { repoError: repo.error } : {}) };
+  const { read, inRepository } = repo;
+  return { commands: [...commands, ...read.commands], ...(read.error ? { repoError: read.error } : {}), inRepository };
 }

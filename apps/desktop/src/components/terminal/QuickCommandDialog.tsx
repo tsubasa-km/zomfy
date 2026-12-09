@@ -9,7 +9,6 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandPlaces, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
-import { useGitStatus } from '@/hooks/use-git-status'
 import {
   REPO_QUICK_COMMANDS_PATH,
   defaultPlace,
@@ -90,7 +89,7 @@ export function QuickCommandDialog({ folderId: folderId }: { folderId: string })
     () => request
   )
   const open = current?.folderId === folderId ? current : null
-  // Only an open dialog reads the folder's git status and its repository's file.
+  // Only an open dialog watches the folder's repository commands.
   return open ? <QuickCommandEditor key={`${open.mode}:${open.command.id}`} open={open} /> : null
 }
 
@@ -98,15 +97,15 @@ function QuickCommandEditor({ open }: { open: EditorRequest }) {
   const { folderId, hostId } = open
   const folder = useStore((s) => allFolders(s).find((w) => w.id === folderId))
   const projectId = folder?.projectId ?? null
+  // The same list the menu shows: whether the folder is a repository comes with its repository's commands.
   const { repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
-  const { status } = useGitStatus(projectId ? folderId : null)
   const [draft, setDraft] = useState<Draft>(() => toDraft(open, projectId))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => setError(null), [draft])
 
-  const repository = repositoryPlaceState(projectId, status?.isRepo ?? null, Boolean(repo.error))
+  const repository = repositoryPlaceState(projectId, repo)
   const isAgent = draft.action === 'agent-prompt'
   const body = isAgent ? draft.prompt : draft.command
   const placeReady = draft.place !== 'repository' || repository === 'ready'
