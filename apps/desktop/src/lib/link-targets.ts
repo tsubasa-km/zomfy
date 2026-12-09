@@ -12,6 +12,15 @@ export type LinkTarget =
   /** javascript:, data:, unknown schemes: never followed. */
   | { kind: 'blocked' }
 
+/**
+ * Whether a clicked web link opens in an in-app browser tab: with the platform's modifier held
+ * (Ctrl, ⌘ on macOS), unless Shift is held too. A plain click and Shift+click open the OS's default
+ * browser; Shift is the way there that a terminal program's own mouse handling leaves alone.
+ */
+export function opensInAppBrowser(click: { modifier: boolean; shift: boolean }): boolean {
+  return click.modifier && !click.shift
+}
+
 const SCHEME_RE = /^([A-Za-z][A-Za-z0-9+.-]*):/
 const WINDOWS_DRIVE_RE = /^[A-Za-z]:[\\/]/
 

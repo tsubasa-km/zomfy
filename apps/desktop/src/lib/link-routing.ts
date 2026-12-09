@@ -17,6 +17,7 @@ import {
   isAbsolutePath,
   linkScope,
   folderRelativePath,
+  opensInAppBrowser,
   type LinkTarget
 } from './link-targets'
 import { placeForNew } from '@/lib/front-tab'
@@ -32,8 +33,9 @@ export { LINK_FOLDER_ID_ATTR }
 
 const nativeWindowOpen = window.open.bind(window)
 
-export function isLinkModifier(event: Pick<MouseEvent, 'metaKey' | 'ctrlKey'>): boolean {
-  return IS_MAC ? event.metaKey : event.ctrlKey
+/** Whether the click on a web link asks for an in-app browser tab (Mod+click) over the system browser. */
+export function opensInAppTab(event: Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>): boolean {
+  return opensInAppBrowser({ modifier: IS_MAC ? event.metaKey : event.ctrlKey, shift: event.shiftKey })
 }
 
 /** The system browser in the app; a new browser tab in the preview, which has no opener. */
@@ -129,7 +131,7 @@ function onLinkClick(event: MouseEvent): void {
   event.preventDefault()
   const scoped = linkScope(anchor)
   openLinkTarget(target, {
-    inApp: isLinkModifier(event),
+    inApp: opensInAppTab(event),
     folderId: scoped.folderId || placeForNew(),
     folder: scoped.folder
   })
