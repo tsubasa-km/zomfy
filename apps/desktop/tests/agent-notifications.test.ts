@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { notificationTitle } from './agent-notifications'
-import { CHAT } from './i18n/ja/chat'
+import { notificationTitle } from '../src/agent-notifications'
+import { CHAT } from '../src/i18n/ja/chat'
+
+// docs/specs/codex-and-acp-parity.md, Notifications.
 
 describe('notificationTitle', () => {
   test("names the thread's own agent, not always Claude", () => {
