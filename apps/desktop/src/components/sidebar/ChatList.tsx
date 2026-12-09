@@ -285,7 +285,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
 
   return (
     <div data-chat-list="project" className="flex min-h-0 flex-1 flex-col">
-      {/* Only the cards scroll; the Archived shelf stays at the sidebar's foot (docs/specs/threads-under-projects.md). */}
+      {/* Only the cards scroll; the Archived shelf stays at the sidebar's foot, set apart by a hairline and a recessed surface (docs/specs/threads-under-projects.md). */}
       <div className="worktree-sidebar-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-1 pb-3" data-chat-list-scroll>
         {cards.map(({ entry }) => {
           if (!entry) return looseCard
@@ -358,11 +358,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
         {nodes.length === 0 && projects.length === 0 && empty}
       </div>
       {archivedSection && (
-        // A hairline across its top edge and a recessed surface set the shelf apart from the cards above.
-        <div
-          data-chat-list-bottom
-          className="worktree-sidebar-scrollbar max-h-[40%] shrink-0 overflow-y-auto border-t border-worktree-sidebar-border bg-worktree-sidebar-accent/40 px-1 pb-2"
-        >
+        <div data-chat-list-bottom className="worktree-sidebar-scrollbar max-h-[40%] shrink-0 overflow-y-auto border-t border-worktree-sidebar-border bg-worktree-sidebar-accent/40 px-1 pb-2">
           {section('archived', archivedSection.nodes)}
         </div>
       )}
