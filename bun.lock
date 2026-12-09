@@ -131,6 +131,7 @@
         "@zomfy/protocol": "workspace:*",
         "@zomfy/relay-contract": "workspace:*",
         "iconv-lite": "0.7.3",
+        "yaml": "2.9.1",
       },
       "devDependencies": {
         "@types/bun": "1.4.3",
