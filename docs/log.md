@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-09
+* **Update**: [Where a quick command is saved](specs/quick-command-destinations.md), done: checked on screen in a preview (saving to the repository keeps the file's comments and other entries, moving to Me and back, the place icons in the menu and the `+` quick pick, a broken file); the dialog takes "in a repository" from the same answer as the menu's list.
+* **Creation**: [Where a quick command is saved](specs/quick-command-destinations.md), draft: three places in the quick command dialog, the third writing the repository's `.zomfy/quick-commands.yaml`.
+
 ## 2026-12-07
 * **Update**: [Feedback becomes GitHub issues](specs/feedback-to-issues.md), done: checked on screen in dev and production previews (the Settings switch and title bar button, marks, the composer with a comment in two drafts, the account menu, Environment, a draft without a title); creating real issues and pushing images were tried only against a fake `gh`, by the person's choice.
 * **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md): the overlay is the app's `features/feedback/`, loaded on demand, and the window's daemon saves bundles and sends their summary (the dev server's Vite plugin is gone); part 1 of [feedback becomes GitHub issues](specs/feedback-to-issues.md).

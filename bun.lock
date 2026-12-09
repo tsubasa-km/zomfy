@@ -12,7 +12,7 @@
     },
     "apps/desktop": {
       "name": "@zomfy/desktop",
-      "version": "0.2.74",
+      "version": "0.2.75",
       "dependencies": {
         "@agentclientprotocol/sdk": "2.0.0",
         "@codemirror/commands": "6.11.1",
@@ -131,6 +131,7 @@
         "@zomfy/protocol": "workspace:*",
         "@zomfy/relay-contract": "workspace:*",
         "iconv-lite": "0.7.3",
+        "yaml": "2.9.1",
       },
       "devDependencies": {
         "@types/bun": "1.4.3",

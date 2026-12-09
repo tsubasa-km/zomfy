@@ -96,7 +96,27 @@ export interface QuickCommandList {
   commands: ListedQuickCommand[]
   /** The repository's file exists but cannot be read: its path and the parser's message. */
   repoError?: { file: string; message: string }
+  /**
+   * The tools' folder is inside a git repository, so its `.zomfy/quick-commands.yaml` can be saved to
+   * (docs/specs/quick-command-destinations.md); absent when no folder was asked for.
+   */
+  inRepository?: boolean
 }
+
+type WithoutScopeAndId<T> = T extends unknown ? Omit<T, 'scope' | 'id'> & { id?: string } : never
+
+/**
+ * A repository's quick command as the dialog saves it (docs/specs/quick-command-destinations.md).
+ * Without `id` it is a new one, and the daemon picks an id no other entry of the file has.
+ */
+export type RepoQuickCommandEntry = WithoutScopeAndId<QuickCommand>
+
+/** Saves to the person's own list (`quick-commands.json`) or to the tools' folder's `.zomfy/quick-commands.yaml`. */
+export type QuickCommandSaveParams =
+  | { place: 'own'; command: QuickCommand }
+  | { place: 'repo'; folderId: string; command: RepoQuickCommandEntry }
+
+export type QuickCommandRemoveParams = { place: 'own'; id: string } | { place: 'repo'; folderId: string; id: string }
 
 export interface CreateTerminalParams {
   folderId: string
@@ -166,7 +186,11 @@ export interface TerminalRequests {
   [TERMINAL_METHODS.agentsDetect]: { params: { refresh?: boolean }; result: DetectedAgents }
   /** The person's own commands with those of `folderId`'s `.zomfy/quick-commands.yaml`; null lists only the own. */
   [TERMINAL_METHODS.quickCommandsList]: { params: { folderId: string | null }; result: QuickCommandList }
-  /** Adds the command, or replaces the one with the same id. */
-  [TERMINAL_METHODS.quickCommandSave]: { params: { command: QuickCommand }; result: QuickCommand[] }
-  [TERMINAL_METHODS.quickCommandRemove]: { params: { id: string }; result: QuickCommand[] }
+  /**
+   * Adds the command, or replaces the one with the same id. The result lists the person's own commands,
+   * with the folder's repository's when the place is the repository. A repository's file that cannot be
+   * read is never written: the request fails.
+   */
+  [TERMINAL_METHODS.quickCommandSave]: { params: QuickCommandSaveParams; result: QuickCommandList }
+  [TERMINAL_METHODS.quickCommandRemove]: { params: QuickCommandRemoveParams; result: QuickCommandList }
 }

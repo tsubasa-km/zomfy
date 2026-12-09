@@ -1,7 +1,8 @@
-import { readFile, stat } from 'node:fs/promises'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { isTuiAgentId, type ProjectHooks, type RepoQuickCommand } from '@zomfy/protocol'
+import { dirname, join, resolve } from 'node:path'
+import { isTuiAgentId, type ProjectHooks, type RepoQuickCommand, type RepoQuickCommandEntry } from '@zomfy/protocol'
+import { Document, isMap, isScalar, isSeq, parseDocument, type YAMLMap, type YAMLSeq } from 'yaml'
 import { log } from './log.ts'
 
 // A repository's `.zomfy/` folder (docs/specs/repo-zomfy-folder.md): what everyone working in it
@@ -98,6 +99,193 @@ function parseEntry(entry: unknown, file: string): RepoQuickCommand | string {
     return { ...base, action: 'agent-prompt', agent: entry.agent, prompt }
   }
   return 'it has neither "run" nor "agent"'
+}
+
+// Writing (docs/specs/quick-command-destinations.md). `yaml`'s Document finds the entry; only that
+// entry's own lines are edited, as a document of their own, and spliced back, so the other entries,
+// their order, comments and blank lines stay byte for byte (a whole-document `toString()` would
+// respace them). The change is left in the working tree: Zomfy never commits it.
+
+const STRINGIFY = { lineWidth: 0 } as const
+
+/** Writes are queued per file, so two at once never write over each other. */
+const writing = new Map<string, Promise<unknown>>()
+
+/**
+ * Adds `entry` to `folder`'s `.zomfy/quick-commands.yaml`, or replaces the entry with its id in place;
+ * creates the folder and the file when they are missing. Throws, writing nothing, when the file cannot
+ * be read or the folder is home.
+ */
+export function saveRepoQuickCommand(folder: string, entry: RepoQuickCommandEntry, home = homedir()): Promise<RepoQuickCommandsRead> {
+  return editRepoQuickCommands(folder, home, (source) => saveEntry(source, entry))
+}
+
+/** Removes the entry with `id` from `folder`'s file; nothing changes when there is none. */
+export function removeRepoQuickCommand(folder: string, id: string, home = homedir()): Promise<RepoQuickCommandsRead> {
+  return editRepoQuickCommands(folder, home, (source) => removeEntry(source, id))
+}
+
+function editRepoQuickCommands(folder: string, home: string, edit: (source: Source) => string | null): Promise<RepoQuickCommandsRead> {
+  if (isHomeFolder(folder, home)) return Promise.reject(new Error("The home directory is not a repository: its .zomfy folder is Zomfy's own"))
+  const file = join(folder, REPO_QUICK_COMMANDS_FILE)
+  const task = async () => {
+    const text = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return ''
+      throw error
+    })
+    const next = edit(readSource(text, file))
+    if (next !== null && next !== text) {
+      await mkdir(dirname(file), { recursive: true })
+      const temp = `${file}.tmp`
+      await writeFile(temp, next)
+      await rename(temp, file)
+      cache.delete(file)
+    }
+    return readRepoQuickCommands(folder, home)
+  }
+  const run = (writing.get(file) ?? Promise.resolve()).then(task, task)
+  writing.set(file, run.catch(() => undefined))
+  return run
+}
+
+interface Source {
+  text: string
+  eol: string
+  /** The file's list; null when the file is empty or only comments. */
+  seq: YAMLSeq | null
+  /** Each entry's id (its `id`, else its `label`), by position. */
+  ids: (string | undefined)[]
+}
+
+/** The file as a list to edit; throws when it cannot be read, so such a file is never written. */
+function readSource(text: string, file: string): Source {
+  parseRepoQuickCommands(text, file)
+  const doc = parseDocument(text)
+  const [error] = doc.errors
+  if (error) throw new Error(error.message)
+  if (doc.contents !== null && !isSeq(doc.contents)) throw new Error('The file is not a list of quick commands')
+  const seq = doc.contents
+  const ids = seq ? seq.items.map((item) => (isMap(item) ? entryId(item.toJSON()) : undefined)) : []
+  return { text, eol: text.includes('\r\n') ? '\r\n' : '\n', seq, ids }
+}
+
+function entryId(entry: unknown): string | undefined {
+  return isRecord(entry) ? (text(entry.id) ?? text(entry.label)) : undefined
+}
+
+function saveEntry(source: Source, entry: RepoQuickCommandEntry): string {
+  const label = text(entry.label)
+  if (!label) throw new Error('A quick command needs a label')
+  const index = entry.id === undefined ? -1 : source.ids.indexOf(entry.id)
+  const id = entry.id ?? freeId(label, source.ids)
+  const wanted = entryFields(entry, label, id)
+  if (index === -1) return appendEntry(source, wanted)
+  const region = entryRegion(source, index)
+  const doc = parseDocument(dedent(source.text.slice(region.start, region.end), region.column))
+  const item = (doc.contents as YAMLSeq).items[0]
+  if (isMap(item)) updateEntry(doc, item, wanted)
+  else (doc.contents as YAMLSeq).items[0] = doc.createNode(Object.fromEntries(wanted))
+  let replaced = indent(doc.toString(STRINGIFY), region.column, source.eol)
+  if (!/\n$/.test(source.text.slice(region.start, region.end))) replaced = replaced.replace(/\r?\n$/, '')
+  return source.text.slice(0, region.start) + replaced + source.text.slice(region.end)
+}
+
+/** `label` when no entry has it as its id, else `label 2`, `label 3`… */
+function freeId(label: string, ids: (string | undefined)[]): string {
+  let id = label
+  for (let n = 2; ids.includes(id); n++) id = `${label} ${n}`
+  return id
+}
+
+/** The keys an entry is written with, in order; `id` only when the label alone would not give it. */
+function entryFields(entry: RepoQuickCommandEntry, label: string, id: string): [string, unknown][] {
+  const fields: [string, unknown][] = [['label', label]]
+  if (id !== label) fields.push(['id', id])
+  if (entry.action === 'terminal-command') {
+    const run = text(entry.command)
+    if (!run) throw new Error('A quick command needs a command to run')
+    fields.push(['run', run])
+    if (!entry.appendEnter) fields.push(['enter', false])
+  } else {
+    const prompt = text(entry.prompt)
+    if (!prompt) throw new Error('An agent quick command needs a prompt')
+    fields.push(['agent', entry.agent], ['prompt', prompt])
+  }
+  return fields
+}
+
+/** Sets the wanted keys on an existing entry, keeping its comments, its other keys' order and an explicit `enter: true`. */
+function updateEntry(doc: Document, map: YAMLMap, wanted: [string, unknown][]): void {
+  if (wanted.some(([key]) => key === 'run') && !wanted.some(([key]) => key === 'enter') && map.has('enter')) wanted.push(['enter', true])
+  const keys = new Set(wanted.map(([key]) => key))
+  for (const key of ['id', 'run', 'enter', 'agent', 'prompt']) if (!keys.has(key)) map.delete(key)
+  let after = -1
+  for (const [key, value] of wanted) {
+    const at = map.items.findIndex((pair) => isScalar(pair.key) && pair.key.value === key)
+    if (at === -1) {
+      map.items.splice(after + 1, 0, doc.createPair(key, value))
+      after++
+      continue
+    }
+    const node = map.items[at]!.value
+    if (isScalar(node)) {
+      if (node.value !== value) node.value = value
+    } else map.items[at]!.value = doc.createNode(value)
+    after = at
+  }
+}
+
+function appendEntry(source: Source, wanted: [string, unknown][]): string {
+  const created = new Document([Object.fromEntries(wanted)]).toString(STRINGIFY)
+  if (!source.seq) {
+    const lead = source.text && !source.text.endsWith('\n') ? source.eol : ''
+    return source.text + lead + indent(created, 0, source.eol)
+  }
+  const at = source.seq.range?.[2] ?? source.text.length
+  const before = source.text.slice(0, at)
+  const lead = before.endsWith('\n') ? '' : source.eol
+  return before + lead + indent(created, entryRegion(source, 0).column, source.eol) + source.text.slice(at)
+}
+
+function removeEntry(source: Source, id: string): string | null {
+  const index = source.ids.indexOf(id)
+  if (index === -1) return null
+  const region = entryRegion(source, index)
+  let before = source.text.slice(0, region.start)
+  let after = source.text.slice(region.end)
+  // A blank line on each side of the removed entry would leave two in a row: one goes.
+  const blankAfter = /^[ \t]*\r?\n/.test(after) || after.trim() === ''
+  if (/(^|\n)[ \t]*\r?\n$/.test(before) && blankAfter && before.trim() !== '') before = before.replace(/[ \t]*\r?\n$/, '')
+  else if (before.trim() === '' && /^[ \t]*\r?\n/.test(after)) after = after.replace(/^[ \t]*\r?\n/, '')
+  return before + after
+}
+
+/** Where entry `index` is written: from the start of its `-` line to its end, and the `-`'s column. */
+function entryRegion(source: Source, index: number): { start: number; end: number; column: number } {
+  const item = source.seq?.items[index] as { range?: [number, number, number] } | undefined
+  const range = item?.range
+  if (!range) throw new Error('The entry has no place in the file')
+  let dash = range[0] - 1
+  while (dash >= 0 && /\s/.test(source.text[dash]!)) dash--
+  if (source.text[dash] !== '-') throw new Error('The list is not written one entry per "-": edit the file by hand')
+  const start = source.text.lastIndexOf('\n', dash) + 1
+  if (source.text.slice(start, dash).trim()) throw new Error('The list is not written one entry per "-": edit the file by hand')
+  return { start, end: range[2], column: dash - start }
+}
+
+function dedent(lines: string, column: number): string {
+  return lines
+    .split('\n')
+    .map((line) => line.slice(Math.min(column, line.length - line.trimStart().length)))
+    .join('\n')
+}
+
+function indent(lines: string, column: number, eol: string): string {
+  const pad = ' '.repeat(column)
+  return lines
+    .split('\n')
+    .map((line) => (line ? pad + line : line))
+    .join(eol)
 }
 
 /**
