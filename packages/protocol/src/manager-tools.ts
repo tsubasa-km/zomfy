@@ -152,6 +152,24 @@ export const MANAGER_TOOLS = [
     managerAllowed: true
   },
   {
+    name: 'add_project',
+    description:
+      "Adds a folder that already exists on a host as a Zomfy project, as the person's Add project dialog does: a git repository is added from its top folder with its worktrees; it creates nothing on disk. A folder already added (or inside one) returns that project with alreadyAdded: true and is left as it is. A folder outside git is refused unless allowNonGit is true, since it gets no worktrees or branches: pass it only when the person wants a plain folder.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        path: str('Absolute path of the folder on the host.'),
+        hostId: str('Host the folder is on (from list_hosts); this computer when left out.'),
+        displayName: str("Name shown for the project, when it should differ from the folder's name."),
+        repos: { type: 'array', items: { type: 'string' }, description: 'For a folder that holds several git repositories: their paths, relative to the folder.' },
+        allowNonGit: { type: 'boolean', description: 'Add a folder outside git as a plain folder project. Default false.' }
+      },
+      required: ['path']
+    },
+    readOnly: false,
+    managerAllowed: true
+  },
+  {
     name: 'wait_for_session',
     description:
       'Waits until any of the sessions (or, with all, every one) stops working (finished, needs the person, failed) or the timeout passes, then reports each one\'s status and last reply. Only for acting on a result within this turn: a chat you prompted is reported to you anyway when it stops, in a turn Zomfy starts, so you can end your turn instead. A timeout or "unverifiable" is a checkpoint, not a failure: wait again or inspect.',

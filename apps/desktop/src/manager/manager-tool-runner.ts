@@ -33,6 +33,7 @@ import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 import { clamp, clip, optString, reqString, reqStringArray, ToolError } from './tool-args'
 import { hostConnected, listHosts, listProjects, listSessions, pendingApprovalsOf, sessionSummary, statusOf } from './session-listing'
+import { addProjectTool } from './project-tools'
 
 // Runs the manager agent's tool calls in this window, which is linked to every host. Status is
 // the hosts' (broadcast into the session store); this file only reads it and presents it, and a
@@ -69,6 +70,8 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
       return moveChat(args, callerSessionId)
     case 'relocate_project':
       return relocateProject(reqString(args, 'projectId'), reqString(args, 'path'))
+    case 'add_project':
+      return addProjectTool(args)
     case 'wait_for_session':
       return waitForSessions(reqStringArray(args, 'sessionIds'), clamp(args.timeoutSeconds, 300, 1, 1800), callerSessionId, args.all === true)
     case 'list_approvals':
