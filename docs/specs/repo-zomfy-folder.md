@@ -95,7 +95,7 @@ the worktree they run for, as today.
 
 - Workflows in `.zomfy/workflows/`: later, once commands have been used. Editing a workflow on the
   page would then write to the repository, which needs its own decision.
-- Writing to `.zomfy/` from Zomfy's UI (saving a command "for the repository").
+- Writing to `.zomfy/` from Zomfy's UI: [where a quick command is saved](quick-command-destinations.md).
 - Pins, icons and layouts: personal, they stay on the person's computer.
 
 # How
