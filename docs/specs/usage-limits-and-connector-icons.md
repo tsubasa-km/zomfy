@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Usage limits by the context ring, and connector icons
-description: The chat's context-usage card also shows the account's usage limits and a Compact button, and the Session panel's Connectors list shows each MCP server's icon.
+description: The chat's context-usage card also shows the account's usage limits and a Compact button, the status bar's meter shows each account by its agent's icon in its own colour, and the Session panel's Connectors list shows each MCP server's icon.
 status: stable
 x-zomfy-implementation: done
 tags: [session-panel, chat, mcp, usage-limits]
@@ -37,6 +37,22 @@ each connector's logo, which makes a long list quick to scan.
   for a few seconds after.
 - It is disabled, its reason in its tooltip, while the agent is working, before the conversation
   has a message, and for an agent Zomfy cannot compact (any but Claude: "Claude only").
+
+## The status bar's meter
+
+The status bar's right side carries a usage meter for the front workspace's host
+(`components/status-bar/UsageLimitsSegment.tsx`):
+
+- One group per account that has windows (Claude; Codex when signed in), side by side, each led by
+  its agent's icon (the same icon as the agent's threads and terminals), then its 5-hour and weekly
+  percent: `[Claude icon] 5h 40% · Week 22%   [Codex icon] 5h 100% · Week 61%`. No agent names in
+  the bar: the icon says whose it is.
+- Each group is coloured by its own account's fullest window only: red at 95% or more, amber at 80%
+  or more, the bar's quiet grey otherwise. One account at its limit does not colour another's group.
+  Before, the whole meter showed Claude's numbers and took its colour from whichever account was
+  fullest, so a Codex limit turned Claude's figures red (issue #44).
+- The tooltip lists every window, each named with its agent's label; a click opens the Session
+  panel.
 
 # Connector icons
 
@@ -93,6 +109,8 @@ nothing about the service; that is why those are known by name.
   context numbers with reset times; *Open the Session panel* opens it.
 - The card's Compact sends `/compact` in a Claude chat that has a message and is not working; it
   is disabled while a turn runs and in a Codex or other agent's chat.
+- With Claude and Codex both read, the status bar shows two groups, each with its agent's icon;
+  with Codex at 100% only the Codex group is red (desktop unit test on the colour rule).
 - In Connectors, Gmail, Google Calendar, Notion and the like show their service's icon; a stdio
   server shows the terminal icon; a server whose icon cannot be fetched shows its letter.
 - Opening the panel again or re-reading the list makes no new favicon requests.
