@@ -146,7 +146,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
     () => ({
       shells: shells ?? [],
       sessionId: session.id,
-      run: (request: { shellId: string; input: string; title: string }, blockKey: string) =>
+      run: (request: { shellId: string; lines: string[]; title: string }, blockKey: string) =>
         void runCommandInline(place.folderId, { sessionId: session.id, blockKey }, request).catch(() => undefined)
     }),
     [shells, place.folderId, session.id]

@@ -99,21 +99,12 @@ export function missingShellReason(family: CommandShellFamily): string {
 }
 
 /**
- * What to type, Enter included. Several lines are wrapped in one group so the shell parses the
- * whole block before running any of it: a command that reads stdin cannot swallow the lines after
- * it. cmd.exe has no such group for typed input, so its lines run one by one.
+ * The lines the terminal runs as written, as if pasted (the daemon sends them as one bracketed paste
+ * when the shell turned it on, else typed line by line). A blank line in cmd.exe only reprints the
+ * prompt, so its blank lines are left out.
  */
-export function commandTerminalInput(lines: readonly string[], family: CommandShellFamily): string {
-  if (lines.length === 1) return `${lines[0]}\r`
-  switch (family) {
-    case 'posix':
-      return `{\r${lines.join('\r')}\r}\r`
-    case 'powershell':
-      // Dot-sourced so variables the block sets stay in the session, as if typed.
-      return `. {\r${lines.join('\r')}\r}\r`
-    case 'cmd':
-      return `${lines.filter((line) => line.trim()).join('\r')}\r`
-  }
+export function commandTerminalLines(lines: readonly string[], family: CommandShellFamily): string[] {
+  return family === 'cmd' ? lines.filter((line) => line.trim()) : [...lines]
 }
 
 /** The tab's title: the first command, shortened. */

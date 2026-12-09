@@ -4,6 +4,7 @@ import { tuiAgentSpec, type CreateTerminalParams, type ShellOption, type Termina
 import { log } from './log.ts'
 import { forgetInlineTerminal, loadInlineTerminals, saveInlineTerminal, type SavedInlineTerminal } from './inline-terminal-store.ts'
 import { OscScanner } from './terminal-osc.ts'
+import { bracketedPaste, bracketedPasteOn, pastedLinesInput } from './terminal-paste.ts'
 import { ReplayBuffer } from './terminal-replay.ts'
 import { buildAgentLaunchPlan } from './tui-agent-launch.ts'
 import { spawnEnvironment } from './user-environment.ts'
@@ -135,6 +136,7 @@ export class TerminalManager {
     this.saveInlineSoon(info.id)
     const typed = plan ? `${plan.command}\r` : params.command
     if (typed) void this.typeStartup(live, typed, plan?.followupPrompt ?? null)
+    else if (params.pastedLines?.length) void this.pasteStartup(live, params.pastedLines)
     return live.info
   }
 
@@ -345,11 +347,20 @@ export class TerminalManager {
     if (!followupPrompt) return
     await this.waitForQuiet(live, before + 1, 1_500, 20_000)
     if (!this.isCurrent(live)) return
-    const screen = live.replay.text() + live.pending
-    const bracketed = screen.lastIndexOf('\x1b[?2004h') > screen.lastIndexOf('\x1b[?2004l')
-    live.pty.write(bracketed ? `\x1b[200~${followupPrompt}\x1b[201~` : followupPrompt.replace(/\r?\n/g, ' '))
+    const bracketed = bracketedPasteOn(live.replay.text() + live.pending)
+    live.pty.write(bracketed ? bracketedPaste(followupPrompt) : followupPrompt.replace(/\r?\n/g, ' '))
     await Bun.sleep(300)
     if (this.isCurrent(live)) live.pty.write('\r')
+  }
+
+  /**
+   * A code block's lines once the shell has drawn its prompt, as a terminal pastes them: whether
+   * the shell turned bracketed paste on is only known from that prompt's output.
+   */
+  private async pasteStartup(live: LiveTerminal, lines: readonly string[]): Promise<void> {
+    await this.waitForQuiet(live, 0, 300, 5_000)
+    if (!this.isCurrent(live)) return
+    live.pty.write(pastedLinesInput(lines, bracketedPasteOn(live.replay.text() + live.pending)))
   }
 
   /** Resolves once more than `afterReads` reads arrived and output then stayed quiet for `quietMs`. */
