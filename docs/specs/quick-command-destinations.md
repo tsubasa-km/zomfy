@@ -2,8 +2,8 @@
 type: Spec
 title: Where a quick command is saved — everywhere, this project for me, or this project's repository
 description: The quick command dialog saves a quick command to one of three places, picked with three icon buttons — everywhere (the host's own list), this project for the person (the same list, for one project), or this project's repository (.zomfy/quick-commands.yaml of the tools' folder, shared with everyone); every quick command shows where it lives with the same icon, and changing the place moves it.
-status: draft
-x-zomfy-implementation: planned
+status: stable
+x-zomfy-implementation: in-progress
 tags: [desktop, daemon, quick-commands, projects]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-09T00:00:00Z" }
 sources:
@@ -71,8 +71,8 @@ repository mark the menu and the quick pick show today becomes the third of thes
   tools' folder's `folderId` and the entry), and a place that is the repository. One commit on its
   own.
 - Daemon: the `.zomfy` module (`repo-zomfy-folder.ts`) gains save and remove, through a YAML library
-  that edits a document in place (`yaml`, added to `packages/daemon` in a commit of its own, as the
-  person agrees); reading stays as it is.
+  that edits a document in place (`yaml`, added to `packages/daemon` in a commit of its own; the
+  person agreed on 2026-12-09); reading stays as it is.
 - Desktop: the three place buttons and the move in `QuickCommandDialog`; the dialog opens a
   repository's quick commands; the place icon in the lists.
 
