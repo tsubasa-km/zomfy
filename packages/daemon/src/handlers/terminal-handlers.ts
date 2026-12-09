@@ -1,6 +1,11 @@
-import { HARNESS_METHODS } from "@zomfy/protocol";
+import { HARNESS_METHODS, type QuickCommand, type QuickCommandList } from "@zomfy/protocol";
 import { QuickCommandStore } from "../quick-command-store.ts";
-import { readRepoQuickCommands } from "../repo-zomfy-folder.ts";
+import {
+  readRepoQuickCommands,
+  removeRepoQuickCommand,
+  saveRepoQuickCommand,
+  type RepoQuickCommandsRead,
+} from "../repo-zomfy-folder.ts";
 import { resolveTerminalPaths } from "../terminal-path-links.ts";
 import { detectInstalledAgents } from "../tui-agent-detection.ts";
 import type { HandlerContext } from "./handler-context.ts";
@@ -49,17 +54,31 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
   // The person's own commands, then the tools' folder's repository's, read from its file each time
   // (docs/specs/repo-zomfy-folder.md).
   handle(HARNESS_METHODS.quickCommandsList, async (p) => {
-    const own = (await quickCommands.list()).map((c) => ({ ...c, source: "own" as const }));
     let root: string | null = null;
     try {
       root = p.folderId ? folderRoot(p.folderId) : null;
     } catch {
       // A folder this host no longer has: the person's own commands still list.
     }
-    if (!root) return { commands: own };
-    const repo = await readRepoQuickCommands(root);
-    return { commands: [...own, ...repo.commands], ...(repo.error ? { repoError: repo.error } : {}) };
+    return listed(await quickCommands.list(), root ? await readRepoQuickCommands(root) : null);
   });
-  handle(HARNESS_METHODS.quickCommandSave, async (p) => quickCommands.save(p.command));
-  handle(HARNESS_METHODS.quickCommandRemove, async (p) => quickCommands.remove(p.id));
+  // A repository's quick command is written to the tools' folder's file, left uncommitted
+  // (docs/specs/quick-command-destinations.md).
+  handle(HARNESS_METHODS.quickCommandSave, async (p) =>
+    p.place === "own"
+      ? listed(await quickCommands.save(p.command), null)
+      : listed(await quickCommands.list(), await saveRepoQuickCommand(folderRoot(p.folderId), p.command)),
+  );
+  handle(HARNESS_METHODS.quickCommandRemove, async (p) =>
+    p.place === "own"
+      ? listed(await quickCommands.remove(p.id), null)
+      : listed(await quickCommands.list(), await removeRepoQuickCommand(folderRoot(p.folderId), p.id)),
+  );
+}
+
+/** The person's own commands, then the repository's in the file's order. */
+function listed(own: QuickCommand[], repo: RepoQuickCommandsRead | null): QuickCommandList {
+  const commands = own.map((c) => ({ ...c, source: "own" as const }));
+  if (!repo) return { commands };
+  return { commands: [...commands, ...repo.commands], ...(repo.error ? { repoError: repo.error } : {}) };
 }
