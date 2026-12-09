@@ -35,7 +35,10 @@ From top to bottom:
    the one the person looks for.
 3. **Archived**, its own shelf (not a card), **fixed at the foot of the sidebar**, outside the
    scrolling list: only the cards scroll, and the shelf stays in place however long or short the
-   list above is. Unfolded, the shelf scrolls on its own within at most 40% of the sidebar.
+   list above is. Unfolded, the shelf scrolls on its own within at most 40% of the sidebar. A
+   hairline across the sidebar's full width on the shelf's top edge, and a surface a shade
+   recessed from the sidebar's, set the shelf apart from the cards: an archived row never reads as
+   one of the threads above it (issue #45). No heading or words are added.
 
 ## A card
 
@@ -135,5 +138,7 @@ This replaces the View options menu (Workflow threads, Show bot chats), whose de
   stays so after a restart. A project on one host has no host marks.
 - Search narrows the cards to those with a match; pinning puts a thread at the top of its card;
   archiving moves it to Archived.
+- In light and dark, the Archived shelf's rows sit below a full-width hairline on a recessed
+  surface, apart from the last card's threads, whether the list above is short or scrolls.
 - `bun run typecheck` and the tests pass; the card grouping, its ordering and the glow rule have
   unit tests.

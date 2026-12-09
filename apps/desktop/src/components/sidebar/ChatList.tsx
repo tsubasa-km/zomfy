@@ -358,7 +358,11 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
         {nodes.length === 0 && projects.length === 0 && empty}
       </div>
       {archivedSection && (
-        <div data-chat-list-bottom className="worktree-sidebar-scrollbar max-h-[40%] shrink-0 overflow-y-auto px-1 pb-2">
+        // A hairline across its top edge and a recessed surface set the shelf apart from the cards above.
+        <div
+          data-chat-list-bottom
+          className="worktree-sidebar-scrollbar max-h-[40%] shrink-0 overflow-y-auto border-t border-worktree-sidebar-border bg-worktree-sidebar-accent/40 px-1 pb-2"
+        >
           {section('archived', archivedSection.nodes)}
         </div>
       )}
