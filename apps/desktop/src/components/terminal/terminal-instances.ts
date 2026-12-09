@@ -6,6 +6,7 @@ import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest, subscribeTerminalOutput } from '@/daemon-connection'
 import { isLinkModifier, openHref } from '@/lib/link-routing'
 import { registerFileLinks } from '@/lib/terminal-file-links'
+import { CURSOR_WAKE } from '@/lib/terminal-sequences'
 import { getState, subscribeStore } from '@/session-store'
 
 /**
@@ -80,9 +81,7 @@ function create(options: Options, ephemeral: boolean): Entry {
   // Same route as every other link: system browser, Mod+click to an in-app tab.
   xterm.loadAddon(new WebLinksAddon((event, uri) => openHref(uri, { inApp: isLinkModifier(event), folderId: folderId })))
   xterm.open(element)
-  // xterm 6 draws no cursor until its first focus; an alternate-screen round trip starts it, so a
-  // terminal nobody has clicked yet (a drawer's, a background split pane's) still shows one.
-  xterm.write('[?1047h[?1047l')
+  xterm.write(CURSOR_WAKE)
 
   const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
   const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '')
