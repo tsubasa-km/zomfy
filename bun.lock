@@ -12,7 +12,7 @@
     },
     "apps/desktop": {
       "name": "@zomfy/desktop",
-      "version": "0.2.74",
+      "version": "0.2.75",
       "dependencies": {
         "@agentclientprotocol/sdk": "2.0.0",
         "@codemirror/commands": "6.11.1",
