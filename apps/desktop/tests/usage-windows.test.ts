@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ProviderUsageLimits } from '@zomfy/protocol'
-import { busiestWindow, formatReset } from '../src/components/right-sidebar/session-panel/usage-windows'
+import { busiestWindow, formatReset, usageTone } from '../src/components/right-sidebar/session-panel/usage-windows'
 
 const provider = (name: ProviderUsageLimits['provider'], percents: (number | null)[]): ProviderUsageLimits => ({
   provider: name,
@@ -31,5 +31,20 @@ describe('busiestWindow', () => {
   test('none without a percentage', () => {
     expect(busiestWindow([provider('claude', [null])])).toBeNull()
     expect(busiestWindow([])).toBeNull()
+  })
+})
+
+describe('usageTone', () => {
+  test("follows the account's own fullest window", () => {
+    expect(usageTone(provider('claude', [10, 20]))).toBeNull()
+    expect(usageTone(provider('claude', [85, 20]))).toBe('near')
+    expect(usageTone(provider('codex', [30, 100]))).toBe('limit')
+    expect(usageTone(provider('codex', [null, null]))).toBeNull()
+  })
+  test('one account at its limit does not colour another (issue #44)', () => {
+    const claude = provider('claude', [100, 60])
+    const codex = provider('codex', [12, 30])
+    expect(usageTone(claude)).toBe('limit')
+    expect(usageTone(codex)).toBeNull()
   })
 })
