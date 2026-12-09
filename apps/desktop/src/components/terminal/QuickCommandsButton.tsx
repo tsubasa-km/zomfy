@@ -135,7 +135,8 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
       <span
         role="group"
         aria-label={t('Quick command actions')}
-        className="flex shrink-0 items-center gap-0.5 transition-opacity can-hover:opacity-0 group-hover/qc:opacity-100 group-data-[selected=true]/qc:opacity-100"
+        // As wide as both buttons, also with one, so every row's place mark stands in the same column.
+        className="flex w-[2.625rem] shrink-0 items-center justify-end gap-0.5 transition-opacity can-hover:opacity-0 group-hover/qc:opacity-100 group-data-[selected=true]/qc:opacity-100"
       >
         <button
           type="button"
