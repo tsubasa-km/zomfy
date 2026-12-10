@@ -264,6 +264,28 @@ These are not failures of the feature; acceptance checks them as refusals:
 - Checked on screen in a preview: the picker, the chip in each state, the frame, the cursor, the
   status bar icon and menu, light and dark.
 
+# As built (protocol and daemon; the desktop is still to come)
+
+- The protocol is `packages/protocol/src/computer-use.ts`: the host status, the methods and
+  notifications, `ChatComputerUse` on `SessionInfo.computerUse`, `Project.computerUse` and
+  `Project.computerUseAgentPick`, and `computerUseOn`, which daemon and desktop both use.
+- The daemon's `contexts/computer-use/` holds the pin (0.73.7, both Windows assets' SHA-256), the
+  install and PATH lookup, the per-chat `cua-driver mcp` client, the call check (`guard.ts`), the
+  service and the `computer` server. The host's switch is `~/.zomfy/computer-use.json`.
+  `chat-mcp-servers.ts` is now the one place a chat's MCP servers are built for Claude and for ACP
+  agents and Codex.
+- Cua Driver sends product telemetry by default and checks for updates. Every driver process Zomfy
+  starts runs with `CUA_DRIVER_RS_TELEMETRY_ENABLED=0`, `DO_NOT_TRACK=1`,
+  `CUA_DRIVER_RS_UPDATE_CHECK=0` and `CUA_DRIVER_DISABLE_RUN_SCRIPT=1`.
+- Offered tools: `list_windows`, `get_window_state`, `click`, `double_click`, `right_click`, `drag`,
+  `scroll`, `press_key`, `hotkey`, `type_text`, `set_value`, `zoom`, `verify_state`, `invoke_menu` and
+  `get_guide`. `run_steps` and `run_script` are withheld too: they act past the check of each call.
+- Cua Driver does not report the focused element on Windows, so typing with no element token asks
+  the password card when the window's last read showed a password field. Typing is refused until
+  the window has been read once.
+- The cursor's colour: Cua Driver only selects themes already installed, so the cursor in the
+  chat's accent colour is not done.
+
 # Decisions
 
 Decided by the person on 2026-12-10, each as recommended.
