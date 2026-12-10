@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-10
+* **Update**: [Each agent has its own settings](specs/per-agent-settings.md), stable and in progress: the person took every recommendation (an `Agent defaults` page, agent chips, Codex's two commands, Update for Claude only, every agent in the Hosts menu, Project Settings later), and the labels that name Claude for every agent are fixed in the same work.
+
 ## 2026-12-09
 * **Creation**: [Each agent has its own settings](specs/per-agent-settings.md), draft (issues #40, #48): a host and agent picker at the top of Settings › Agents, one section layout for every agent, the settings for every agent apart, and `claudeExecutablePath` moving to Claude's launch command.
 * **Update**: [Open in a new window](specs/open-in-new-window.md), in progress: closing a pane window closes its tabs as a browser does, instead of moving them to the main window.

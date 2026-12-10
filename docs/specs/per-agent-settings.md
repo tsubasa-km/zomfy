@@ -2,8 +2,7 @@
 type: Spec
 title: Each agent has its own settings, picked at the top of the Agents page
 description: Settings › Agents picks a host and an agent at the top and shows that agent's own section in one fixed layout for every agent (Claude Code, Codex and the ACP agents alike); the settings that apply to every agent sit apart; Claude's command moves into its own section by a one-time migration.
-status: draft
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [desktop, daemon, settings, agents]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-09T08:00:00Z" }
 ---
@@ -85,23 +84,39 @@ outside this spec.
      ends after the common rows.
 - **Command** is the program Zomfy starts for that agent on that host, empty meaning the catalog's:
   for Claude, the `claude` CLI the Agent SDK runs; for an ACP agent, its ACP server's command line;
-  for Codex, the command of the connection picked (see open question 3). The placeholder shows what
-  empty runs (`claude`, `codex-acp`, `codex`).
+  for Codex, the command of the connection picked, kept apart for ACP (`command`) and Direct
+  (`appServerCommand`) so switching keeps both (decision 3). The placeholder shows what empty runs.
+- The identity row's action slot holds Update only for Claude (`claude update`); another agent with
+  a newer release shows How to update there (decision 4).
 - Helper sentences under rows go: the field labels, the placeholder and the identity row carry it.
   Errors stay as words next to the row that failed.
 
 ## The settings for every agent, apart
 
 Default agent, Default permissions and Summarize thread titles (one row per host) are not under the
-picker: they apply whatever agent a thread runs (open question 1 decides where). "Default
+picker: they apply whatever agent a thread runs. They have their own Settings page, `Agent defaults`,
+just above `Agents` in the sidebar (decision 1). "Default
 permissions" is worded for every agent, and the mode is passed when a chat switches to any agent,
 not only to Claude.
 
 ## Elsewhere
 
 - **Notifications** name the thread's agent: "Codex finished · zomfy", "Gemini needs you · zomfy".
-- **Status bar › Hosts menu**: an outdated or updatable agent shows its mark there, not only Claude
-  (open question 5).
+- **Status bar › Hosts menu**: every agent the host has with an update or an outdated version shows
+  its icon and the amber mark, with Update (Claude) or How to update (decision 5).
+- **Labels elsewhere that name Claude for every agent** say the thread's agent, or no agent:
+  - the last turn's cost hint in the agent panel ("as Claude reports it", `AgentPanel.tsx`);
+  - the effort default ("Claude's default", `session-option-labels.ts`,
+    `NativeChatSessionOptionPicker.tsx`) names the thread's agent;
+  - the usage-limit banner ("Claude usage limit reached", `NativeChatTurnRecovery.tsx`) names the
+    thread's agent;
+  - the floating pane's empty state ("Use + to start Claude here", `FloatingPane.tsx`);
+  - the workflow node "Runs in the thread that started the run (Claude)" (`workflow-nodes.tsx`);
+  - the manager's empty-state example "Start Claude in a new worktree…" (`ManagerEmptyState.tsx`);
+  - the usage limits' account names come from `chatAgentLabel` instead of a fixed `PROVIDER_NAMES`
+    (`UsageLimitsSection.tsx`).
+
+  Fork and Compact stay marked Claude only: only Claude has them.
 - **Settings search**: a hit on an agent's own setting (Claude in Chrome, Codex connection, an
   agent's name) opens Agents with that agent picked.
 
@@ -116,6 +131,7 @@ not only to Claude.
 | Version, Update / install action | agent section, identity row | not stored |
 | Command | agent section, common | host `chat-agents.json` `<agent>.command` (Claude's moves here) |
 | Environment | agent section, common | host `chat-agents.json` `<agent>.env`, unchanged |
+| Codex Direct command | Codex section, common (Command, while Direct is picked) | host `chat-agents.json` `codex.appServerCommand`, new |
 | Codex connection | Codex section, own | host `chat-agents.json` `codex.codexConnection`, unchanged |
 | Claude in Chrome | Claude section, own | host `chat-agents.json` `claude.claudeChrome`, unchanged |
 | Consent | guarded agent's section, own | host `chat-agents.json` `<agent>.consent`, unchanged |
@@ -140,7 +156,7 @@ One-time, by each host's daemon when it loads its settings, with no fallback rea
 # Not in this spec
 
 - Project Settings' per-agent rows (Claude in Chrome override, new thread defaults for Claude and
-  Codex) keep their place (open question 6).
+  Codex) keep their place; a later spec gives Project Settings the same picker (decision 6).
 - Host-wide default model and effort per agent, connectors for agents other than Claude, sign-in for
   agents other than Claude, more title summarizers.
 
@@ -155,31 +171,30 @@ One-time, by each host's daemon when it loads its settings, with no fallback rea
   the update, `settings.json` no longer has the key, and Claude turns run that path.
 - Default agent, Default permissions and thread titles are outside the picker and say nothing about
   Claude; switching a chat to Codex or an ACP agent applies the default permission mode.
-- A Codex or ACP thread's notification names its agent.
+- A Codex or ACP thread's notification names its agent, and so do its effort default and its
+  usage-limit banner; the other labels listed above no longer name Claude for every agent.
+- Codex keeps a Command for ACP and one for Direct; a Direct Codex chat starts the Direct one.
+- The Hosts menu shows the update mark of any agent with one.
 - A search for "Chrome" or "Codex connection" opens Agents with that agent picked.
 - Checked on screen in a preview: the picker with one and several hosts, Claude, Codex (ACP and
   Direct), an ACP agent, a not-installed agent and Antigravity off, in light and dark.
 
-# Open questions
+# Decisions
 
-1. **Where do the settings for every agent go?** (a) Their own page in the Settings sidebar,
-   `Agent defaults`, just above `Agents`; (b) a block under the picked agent's section on the same
-   page; (c) a `General` chip first in the agent chips. **Recommended: (a)**: the picker stays at the
-   very top of Agents and nothing general sits among one agent's rows; (c) mixes a host-free page
-   into a host-scoped picker.
-2. **The agent picker's form.** (a) Chips with icon and name, the not-installed ones behind `⋯ N`;
-   (b) the dropdown of today. **Recommended: (a)**: the agents and their states are seen at a glance
-   and each sits in a fixed place; with ten agents in the catalog a dropdown hides all but one.
-3. **Codex's command over two connections.** (a) One Command row whose value belongs to the
-   connection picked, stored as `command` (ACP) and `appServerCommand` (Direct), so switching keeps
-   both; (b) one value for both. **Recommended: (a)**: the ACP server (`codex-acp`) and the App
-   Server (`codex`) are different programs.
-4. **Update for agents other than Claude.** (a) Only Claude gets an Update button (`claude update`);
-   the others show "How to update" in the same slot; (b) Zomfy updates npm-installed agents itself.
-   **Recommended: (a)**: Zomfy does not know how the others were installed; (b) can follow later.
-5. **Status bar Hosts menu.** (a) Every agent the host has with an update or an outdated version
-   shows its icon and the amber mark, and its Update or How to update; (b) Claude only, as today.
-   **Recommended: (a)**, so no agent is special there either.
-6. **Project Settings' agent rows.** (a) Leave them as they are now and give Project Settings the
-   same picker in a later spec; (b) do it here. **Recommended: (a)**: it changes project data and
-   its own page, and this spec is already a migration.
+Decided by the person on 2026-12-10, each as recommended.
+
+1. **The settings for every agent** have their own Settings page, `Agent defaults`, just above
+   `Agents`; the picker stays at the very top of Agents and nothing general sits among one agent's
+   rows. (Not: a block under the agent's section, or a `General` chip among the agents.)
+2. **The agent picker** is chips with icon and name, the not-installed ones behind `⋯ N`, so the
+   agents and their states are seen at a glance, each in a fixed place. (Not: today's dropdown.)
+3. **Codex's command** is one Command row whose value belongs to the connection picked, stored as
+   `command` (ACP) and `appServerCommand` (Direct): the ACP server and the App Server are different
+   programs. (Not: one value for both.)
+4. **Update** is a button only for Claude (`claude update`); the other agents show How to update in
+   the same slot, since Zomfy does not know how they were installed. (Not now: Zomfy updating
+   npm-installed agents.)
+5. **The status bar Hosts menu** shows every agent with an update or an outdated version, its icon
+   and the amber mark, with Update or How to update. (Not: Claude only.)
+6. **Project Settings' agent rows** stay as they are; a later spec gives Project Settings the same
+   picker. (Not here.)
