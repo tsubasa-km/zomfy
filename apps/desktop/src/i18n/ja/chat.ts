@@ -555,23 +555,11 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/workspace-tab-model.ts
   'Discard unsaved changes?\n\n{names}': '未保存の変更を破棄しますか？\n\n{names}',
 
-  // components/terminal/AgentLaunchDialog.tsx
-  'Launch Agent': 'エージェントを起動',
-  'Starts the agent in a new terminal tab with this as its first prompt.': '新しいターミナルタブでエージェントを起動し、これを最初のプロンプトとして渡します。',
+  // components/terminal/QuickCommandDialog.tsx (an agent quick command)
   'Choose agent': 'エージェントを選択',
   Prompt: 'プロンプト',
   'Ask the agent to investigate this folder': 'このフォルダーの調査をエージェントに依頼',
   Cancel: 'キャンセル',
-  Launch: '起動',
-
-  // components/terminal/AgentLaunchMenuItems.tsx
-  Agents: 'エージェント',
-  'Looking for agents…': 'エージェントを探しています…',
-  'Can’t reach this folder’s host to list its agents': 'このフォルダーのホストに接続できず、エージェントを一覧表示できません',
-  'No agents detected': 'エージェントが見つかりません',
-  'Launch {agent} in a new terminal': '新しいターミナルで {agent} を起動',
-  'Launch Agent with Prompt…': 'プロンプトを指定してエージェントを起動…',
-  'Refresh Agents': 'エージェントを再検出',
 
   // components/terminal/QuickCommandDialog.tsx
   'Edit Quick Command': 'クイックコマンドを編集',
@@ -730,9 +718,6 @@ export const CHAT: Record<string, string> = {
   'The agent reviews approval requests itself and asks only for what looks unsafe': 'エージェントが承認リクエストを自分で審査し、危なそうなものだけ確認します',
 
   // components/tab-layout/NewTabMenu.tsx (the quick pick's tree, panes-as-workspaces.md)
-  'In a terminal': 'ターミナルで',
-  'With a prompt…': 'プロンプトを指定…',
-  'Launch {agent} with a prompt…': 'プロンプトを指定して {agent} を起動…',
   'Other folder…': '別のフォルダー…',
   'Filter shells…': 'シェルを絞り込む…',
 
