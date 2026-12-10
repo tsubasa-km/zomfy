@@ -16,7 +16,7 @@ export interface HelperArchiverDeps {
   }
   runs(): Promise<WorkflowRun[]>
   folderExists(folderId: string): boolean
-  /** A turn, an ask or a Claude terminal has the thread now. */
+  /** A turn or an ask has the thread now. */
   busy(sessionId: string): boolean
   /** Its launching thread has still to be told how its work went. */
   reportPending(thread: SessionRecord): boolean

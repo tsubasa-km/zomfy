@@ -66,7 +66,6 @@ beforeEach(() => {
       },
     },
     busy: (id) => busy.has(id),
-    blocked: () => false,
     startTurn: async (sessionId, text, origin) => {
       if (busy.has(sessionId)) return "not-sent";
       turns.push({ sessionId, text, origin });
