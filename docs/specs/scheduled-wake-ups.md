@@ -54,7 +54,7 @@ wake-ups itself:
   late; an older one is dropped with a notice in the chat.
 - A recurring wake-up cannot be kept without its process: the chat gets a notice
   ("Stopped the scheduled task …") and it leaves the list.
-- Deleting a chat, continuing it in a terminal, changing its agent or moving it ends its process on
+- Deleting a chat, changing its agent or moving it ends its process on
   purpose and drops the wake-ups that process held; a held one whose chat was deleted never fires.
 
 # Out of scope

@@ -60,7 +60,7 @@ separator. `workspaceForFolder` compares the same way.
 ## Chats whose folder is a subfolder of their workspace
 
 A thread's folder (`cwd`) may lie below its workspace's root. Everything that runs the agent already
-uses the thread's folder: the agent process, Continue in terminal, sign-in terminals, tool paths
+uses the thread's folder: the agent process, sign-in terminals, tool paths
 shortened in the transcript. Besides that:
 
 - Relative paths the agent writes in the chat (links, path code, images) resolve against the
