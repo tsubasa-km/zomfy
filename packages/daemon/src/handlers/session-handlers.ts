@@ -270,15 +270,19 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const eras = agentEras(transcript, "claude");
     requireClaudePrompt(eras, start, "Rewinding");
     const ordinal = claudePromptsBefore(transcript, eras, start);
-    const claudeSessionId = session.claudeSessionId
+    const fork = session.claudeSessionId
       ? await conversationBefore(session.claudeSessionId, session.cwd, p.messageId, ordinal)
       : null;
+    const claudeSessionId = fork?.claudeSessionId ?? null;
     const text = transcript
       .slice(start)
       .filter((u): u is UserChunk => isPrompt(u) && u.messageId === p.messageId)
       .flatMap((u) => (u.content.type === "text" ? [u.content.text] : []))
       .join("\n");
-    const kept = transcript.slice(0, start);
+    // The prompts kept take the uuids the fork gave them, so the next rewind finds them by id.
+    const kept = transcript
+      .slice(0, start)
+      .map((u) => (isPrompt(u) && u.messageId && fork?.ids.has(u.messageId) ? { ...u, messageId: fork.ids.get(u.messageId) } : u));
     const imported = !claudeSessionId && awaitsImportHandoff(session, transcript);
     await sessions.replaceTranscript(session.id, kept);
     // Other agents that ran this chat after that message hold what was just dropped, and ACP cannot
@@ -337,7 +341,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const ordinal = claudePromptsBefore(transcript, eras, next);
     const fork = await conversationBefore(claudeSessionId, source.cwd, nextChunk.messageId, ordinal);
     if (!fork) throw new Error("That message is not in Claude's transcript");
-    return fork;
+    return fork.claudeSessionId;
   }
 
   /** Operations on Claude's own saved conversation. */
