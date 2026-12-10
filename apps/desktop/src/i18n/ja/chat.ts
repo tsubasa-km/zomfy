@@ -600,11 +600,16 @@ export const CHAT: Record<string, string> = {
   'Run quick command: {label}': 'クイックコマンドを実行: {label}',
   'Run quick command': 'クイックコマンドを実行',
   Run: '実行',
-  'Start {agent}: {prompt}': '{agent} を起動: {prompt}',
+  'Start {agent}: {prompt}': '{agent} のスレッドを開始: {prompt}',
   'Run: {command}': '実行: {command}',
   'More quick commands': 'その他のクイックコマンド',
   'Search quick commands...': 'クイックコマンドを検索...',
   'No quick commands match': '一致するクイックコマンドはありません',
+
+  // lib/quick-commands.ts (an agent quick command that cannot run, docs/specs/agents-only-as-chats.md)
+  '{agent} is not one of Zomfy’s chat agents': '{agent} は Zomfy のチャットエージェントではありません',
+  '{agent} only takes messages you write yourself': '{agent} には自分で書いたメッセージしか送れません',
+  '{agent} cannot run on this host now': '{agent} は今このホストで実行できません',
 
   // components/terminal/SetTerminalTitleDialog.tsx
   'Set Terminal Title': 'ターミナルのタイトルを設定',

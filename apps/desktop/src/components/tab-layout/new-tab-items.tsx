@@ -12,7 +12,8 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
 import { PlaceMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
 import { useChatAgents } from '@/lib/chat-agents'
-import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
+import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, useFolderQuickCommands, useQuickCommandBlock } from '@/lib/quick-commands'
+import { runQuickCommandInNewTab } from '@/app/quick-command-run'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -160,8 +161,14 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
   const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   // A No project pane has no repository: its repository commands' pins stay greyed.
   const { own, repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const blocked = useQuickCommandBlock(hostId)
   const { project, global } = commandsForProject(own, projectId)
   if (!folderId) return []
+  // A command that cannot run stays in its place, greyed, with why on hover (docs/specs/agents-only-as-chats.md).
+  const off = (command: Parameters<typeof blocked>[0]) => {
+    const reason = blocked(command)
+    return reason ? { disabled: true, detail: reason } : {}
+  }
   const mine: NewTabItem[] = [...project, ...global].map((command) => ({
     pin: `command:${command.id}`,
     id: `command:${command.id}`,
@@ -171,7 +178,8 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
     mark: <PlaceMark place={placeOf(command)} />,
-    run: () => runQuickCommandInNewTab(folderId, command)
+    run: () => runQuickCommandInNewTab(folderId, command),
+    ...off(command)
   }))
   const broken: NewTabItem[] = repo.error
     ? [
@@ -196,7 +204,8 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
     mark: <PlaceMark place="repository" />,
-    run: () => runQuickCommandInNewTab(folderId, command)
+    run: () => runQuickCommandInNewTab(folderId, command),
+    ...off(command)
   }))
   return [...mine, ...broken, ...theirs]
 }

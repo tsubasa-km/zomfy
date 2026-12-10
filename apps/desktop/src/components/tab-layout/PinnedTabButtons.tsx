@@ -56,7 +56,7 @@ function PinnedButton({ layoutKey, groupId, pin, item }: { layoutKey: string; gr
   const missing = item ? null : missingPin(pin)
   const name = item ? item.label : missing!.name
   // A pin whose target is not there now says so in its tooltip; the button itself stays put.
-  const title = off ? t('{name} is not available now', { name }) : name
+  const title = off ? (item?.detail ?? t('{name} is not available now', { name })) : name
   const short = item?.short
   return (
     <ContextMenu modal={false}>

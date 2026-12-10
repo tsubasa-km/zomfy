@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { TUI_AGENTS, isGuardedChatAgent, supportsAgentPromptQuickCommand, type TuiAgentId } from '@zomfy/protocol'
+import { CHAT_AGENT_IDS, chatAgentLabel, isGuardedChatAgent, type ChatAgentId } from '@zomfy/protocol'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -30,8 +30,10 @@ import { t } from '@/i18n/i18n'
 const TOGGLE_ITEM_CLASS =
   'data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground'
 
-// Typing a saved prompt into Antigravity is driving it from another app (GUARDED_CHAT_AGENTS).
-const PROMPT_AGENTS = TUI_AGENTS.filter((agent) => supportsAgentPromptQuickCommand(agent.id) && !isGuardedChatAgent(agent.id))
+// An agent command starts a chat thread (docs/specs/agents-only-as-chats.md). Sending a saved prompt to
+// Antigravity is driving it from another app (GUARDED_CHAT_AGENTS).
+const PROMPT_AGENTS: readonly ChatAgentId[] = CHAT_AGENT_IDS.filter((id) => !isGuardedChatAgent(id))
+const isPromptAgent = (id: string): id is ChatAgentId => PROMPT_AGENTS.some((agent) => agent === id)
 
 interface EditorRequest {
   folderId: string
@@ -55,7 +57,7 @@ interface Draft {
   action: RunnableQuickCommand['action']
   command: string
   appendEnter: boolean
-  agent: TuiAgentId
+  agent: ChatAgentId
   prompt: string
   place: QuickCommandPlace
 }
@@ -67,7 +69,7 @@ function toDraft(request: EditorRequest, projectId: string | null): Draft {
     action: command.action,
     command: command.action === 'terminal-command' ? command.command : '',
     appendEnter: command.action === 'terminal-command' ? command.appendEnter : true,
-    agent: command.action === 'agent-prompt' ? command.agent : (PROMPT_AGENTS[0]?.id ?? 'claude'),
+    agent: command.action === 'agent-prompt' && isPromptAgent(command.agent) ? command.agent : 'claude',
     prompt: command.action === 'agent-prompt' ? command.prompt : '',
     place: request.mode === 'add' ? defaultPlace(projectId) : placeOf(command)
   }
@@ -186,15 +188,15 @@ function QuickCommandEditor({ open }: { open: EditorRequest }) {
           {isAgent && (
             <div className="space-y-2">
               <Label>{t('Agent')}</Label>
-              <Select value={draft.agent} onValueChange={(value) => update({ agent: value as TuiAgentId })}>
+              <Select value={draft.agent} onValueChange={(value) => isPromptAgent(value) && update({ agent: value })}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={t('Choose agent')} />
                 </SelectTrigger>
                 <SelectContent position="popper" align="start" className="max-h-[min(20rem,var(--radix-select-content-available-height))]">
                   {PROMPT_AGENTS.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id}>
-                      <TuiAgentIcon agent={agent.id} size={16} />
-                      {agent.label}
+                    <SelectItem key={agent} value={agent}>
+                      <TuiAgentIcon agent={agent} size={16} />
+                      {chatAgentLabel(agent)}
                     </SelectItem>
                   ))}
                 </SelectContent>
