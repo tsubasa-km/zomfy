@@ -12,6 +12,7 @@ import { pruneChatAttachments } from "./chat-attachment-files.ts";
 import { HARNESS_HOME, takeHomeMigrationLog } from "./harness-home.ts";
 import { retireLegacyHomeAtStart } from "./legacy-home-retire.ts";
 import { migrateFolderRecord } from "./folder-record-migration.ts";
+import { migrateClaudeCommand } from "./claude-command-migration.ts";
 import { liveEnvironment } from "./user-environment.ts";
 
 const DEFAULT_PORT = 7801;
@@ -26,6 +27,8 @@ for (const line of takeHomeMigrationLog()) log(line);
 await retireLegacyHomeAtStart(log).catch((error) => log(`retiring the legacy home failed: ${error}`));
 // Stored state from before the folder record was renamed, carried over once (R1a).
 await migrateFolderRecord(HARNESS_HOME, log).catch((error) => log(`carrying the folder record over failed: ${error}`));
+// Claude's command, once a host setting, is Claude's launch command (docs/specs/per-agent-settings.md).
+await migrateClaudeCommand(HARNESS_HOME, log).catch((error) => log(`moving Claude's command failed: ${error}`));
 const folders = new ProjectRegistry();
 await folders.load();
 const sessions = new SessionRegistry(folderProjects(folders));

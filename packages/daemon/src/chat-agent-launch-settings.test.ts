@@ -37,3 +37,35 @@ test('Codex uses ACP for legacy settings and saves the host selection alongside 
     await rm(home, { recursive: true, force: true })
   }
 }, 15_000)
+
+test("Codex keeps a Direct command apart from its ACP command, and only Codex has one", async () => {
+  const home = await mkdtemp(join(tmpdir(), 'codex-direct-command-'))
+  const file = join(home, 'chat-agents.json')
+  try {
+    await writeFile(file, JSON.stringify({ codex: { command: 'custom-codex-acp', env: {} } }))
+    const script = `
+      import { chatAgentLaunch, updateChatAgentLaunch } from './src/chat-agent-launch-settings.ts'
+      await updateChatAgentLaunch('codex', { appServerCommand: '  C:/tools/codex.exe ' })
+      const set = await chatAgentLaunch('codex')
+      const refused = await updateChatAgentLaunch('gemini', { appServerCommand: 'x' }).then(() => false, () => true)
+      await updateChatAgentLaunch('codex', { appServerCommand: null })
+      console.log(JSON.stringify({ set, refused, cleared: await chatAgentLaunch('codex') }))
+    `
+    const child = Bun.spawn([process.execPath, '--eval', script], {
+      cwd: join(import.meta.dir, '..'),
+      env: { ...process.env, ZOMFY_HOME: home },
+      stdout: 'pipe',
+      stderr: 'inherit',
+      windowsHide: true
+    })
+    const [exit, output] = await Promise.all([child.exited, new Response(child.stdout).json()])
+    expect(exit).toBe(0)
+    expect(output).toEqual({
+      set: { command: 'custom-codex-acp', env: {}, codexConnection: 'acp', appServerCommand: 'C:/tools/codex.exe' },
+      refused: true,
+      cleared: { command: 'custom-codex-acp', env: {}, codexConnection: 'acp' }
+    })
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+}, 15_000)
