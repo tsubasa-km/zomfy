@@ -137,7 +137,7 @@ function FloatingPanePanel({ folderId: folderId, open, maximized }: { folderId: 
       <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-black/14 bg-card dark:border-white/14">
         <PaneArea
           layoutKey={folderId}
-          emptyHint={t('Floating panel in {path}. Use + to start Claude here.', { path })}
+          emptyHint={t('Floating panel in {path}. Use + to start an agent here.', { path })}
           sidebars={false}
           trailing={
             <FloatingPaneWindowControls

@@ -329,6 +329,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       <NativeChatQueuedMessageList sessionId={session.id} working={working} />
       {showLimitBanner ? (
         <NativeChatUsageLimitBanner
+          agentName={agentName}
           resetsAt={limitResetsAt}
           autoResume={session.autoResume ?? null}
           onResume={() => void resumeTurn(session.id, 'resume')}
