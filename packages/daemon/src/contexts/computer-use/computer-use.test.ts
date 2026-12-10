@@ -168,6 +168,16 @@ describe('the target window', () => {
     expect(sessions.get('s1')?.computerUse?.target?.windowId).toBe(200)
   })
 
+  test('a call follows the target where it now is', async () => {
+    const cu = await allowedService()
+    await cu.pick('s1', { pid: 10, windowId: 100 })
+    WINDOWS[0]!.bounds = { x: 50, y: 60, width: 800, height: 600 }
+    await cu.call('s1', 'click', { x: 1, y: 1 })
+    await Bun.sleep(5)
+    expect(sessions.get('s1')?.computerUse?.target?.bounds).toEqual({ x: 50, y: 60, width: 800, height: 600 })
+    WINDOWS[0]!.bounds = { x: 0, y: 0, width: 800, height: 600 }
+  })
+
   test('list_windows reaches the agent filtered', async () => {
     const cu = await allowedService()
     const reply = await cu.call('s1', 'list_windows', {})

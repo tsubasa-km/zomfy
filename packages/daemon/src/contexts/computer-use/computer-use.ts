@@ -305,6 +305,7 @@ export class ComputerUse {
     }
 
     this.setActivity(sessionId, "acting");
+    void this.followTarget(sessionId);
     try {
       const driver = await this.chatDriver(sessionId);
       const result: DriverResult = await driver.call(tool, verdict.args);
@@ -316,6 +317,16 @@ export class ComputerUse {
     } finally {
       this.setActivity(sessionId, "idle");
     }
+  }
+
+  /** The target where it is now, so the window's frame is drawn around it (it may have moved, or been minimized). */
+  private async followTarget(sessionId: string): Promise<void> {
+    const target = this.deps.session(sessionId)?.computerUse?.target;
+    if (!target) return;
+    const now = (await this.windows().catch(() => [])).find((w) => w.windowId === target.windowId && w.pid === target.pid);
+    const current = this.deps.session(sessionId)?.computerUse;
+    if (!now || current?.target?.windowId !== now.windowId || JSON.stringify(current.target) === JSON.stringify(now)) return;
+    this.deps.updateSession(sessionId, { computerUse: { ...current, target: now } });
   }
 
   private listReply(result: DriverResult): ToolReply {
