@@ -78,7 +78,11 @@ interface QuickCommandBase {
 
 export type QuickCommand =
   | (QuickCommandBase & { action: 'terminal-command'; command: string; appendEnter: boolean })
-  | (QuickCommandBase & { action: 'agent-prompt'; agent: TuiAgentId; prompt: string })
+  /**
+   * Starts a chat thread with `agent` and sends `prompt` (docs/specs/agents-only-as-chats.md). `agent` is
+   * kept as saved: only one of CHAT_AGENT_IDS runs; the window greys any other.
+   */
+  | (QuickCommandBase & { action: 'agent-prompt'; agent: string; prompt: string })
 
 type WithoutScope<T> = T extends unknown ? Omit<T, 'scope'> : never
 
