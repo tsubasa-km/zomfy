@@ -11,6 +11,7 @@ import { HARNESS_HOME, envVar } from "./harness-home.ts";
 import { join } from "node:path";
 import { log } from "./log.ts";
 import { MANAGER_MCP_PATH, managerMcp } from "./manager-mcp-server.ts";
+import { COMPUTER_MCP_PATH, computerMcp } from "./contexts/computer-use/index.ts";
 
 // Browsers do not apply CORS to WebSockets, so any page could reach a localhost port.
 // The token travels as a subprotocol because browser WebSockets cannot set headers.
@@ -91,6 +92,11 @@ export async function serveWebSocket(
         srv.timeout(req, 0);
         return managerMcp.handleHttp(req);
       }
+      // The `computer` server: a call can wait on the person's card (docs/specs/computer-use.md).
+      if (url.pathname === COMPUTER_MCP_PATH) {
+        srv.timeout(req, 0);
+        return computerMcp.handleHttp(req);
+      }
       if (url.pathname.startsWith(PLUGIN_PANEL_PATH_PREFIX)) return pluginPanels.handleHttp(req);
       if (url.pathname !== "/acp") return new Response("not found", { status: 404 });
       const origin = req.headers.get("origin");
@@ -134,6 +140,7 @@ export async function serveWebSocket(
 
   const url = `ws://127.0.0.1:${server.port}/acp`;
   managerMcp.setBaseUrl(`http://127.0.0.1:${server.port}`);
+  computerMcp.setBaseUrl(`http://127.0.0.1:${server.port}`);
   await mkdir(HARNESS_HOME, { recursive: true });
   await writeFile(
     DAEMON_INFO_PATH,

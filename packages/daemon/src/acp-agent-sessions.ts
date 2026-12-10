@@ -1,7 +1,7 @@
 import type * as acp from '@agentclientprotocol/sdk'
 import { AcpAgentSession, emptyAgentState } from './acp-agent-session.ts'
 import type { SessionRecord, SessionRegistry } from './session-registry.ts'
-import { managerMcp } from './manager-mcp-server.ts'
+import { acpChatServers } from './chat-mcp-servers.ts'
 import { mcpServersReady } from './mcp-ready.ts'
 import { restartHandoff } from './agent-handoff.ts'
 import { adoptAgentTitle } from './thread-title.ts'
@@ -88,7 +88,7 @@ export class AcpAgentSessions {
         const handoffContext = restartHandoff(transcript.slice(0, end), { agent: agentId, cwd: record.cwd })
         if (handoffContext && current()) this.sessions.update(record.id, { handoffContext })
       },
-      mcpServers: (capabilities) => [...managerMcp.acpServers(record.id, capabilities), ...(this.stepServers.get(record.id) ?? [])],
+      mcpServers: (capabilities) => acpChatServers(record.id, capabilities, this.stepServers.get(record.id) ?? []),
       ready: () => mcpServersReady(this.stepServers.get(record.id) ?? []),
       env: () => this.envFor(record),
       permissionMode: () => {
