@@ -2,9 +2,9 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
   CHAT_AGENT_IDS,
+  chatAgentHomepage,
   chatAgentLabel,
   isGuardedChatAgent,
-  tuiAgentSpec,
   type ChatAgentId,
   type ChatAgentInfo,
   type CodexConnection
@@ -215,7 +215,7 @@ export async function checkUpdates(network: boolean): Promise<boolean> {
 /** Where to install the agent, or the adapter it lacks: the vendor's own page. */
 function installUrl(agent: ChatAgentId, status: ChatAgentInfo['status']): string | null {
   if (status === 'needs-adapter') return SPECS.find((s) => s.agent === agent)?.adapter?.url ?? null
-  return tuiAgentSpec(agent)?.homepageUrl ?? null
+  return chatAgentHomepage(agent)
 }
 
 function helpText(base: string[], args: string[]): Promise<string> {
