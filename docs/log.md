@@ -1,6 +1,11 @@
 # Directory Update Log
 
+## 2026-12-10
+* **Update**: [Each agent has its own settings](specs/per-agent-settings.md), built on `feat/per-agent-settings` and still in progress: Settings › Agent defaults and the per-agent Agents page, Claude's command moved into its launch settings once, Codex's Direct command, every agent in the Hosts menu, and the labels that named Claude; an "As built" section notes what differs.
+* **Update**: [Each agent has its own settings](specs/per-agent-settings.md), stable and in progress: the person took every recommendation (an `Agent defaults` page, agent chips, Codex's two commands, Update for Claude only, every agent in the Hosts menu, Project Settings later), and the labels that name Claude for every agent are fixed in the same work.
+
 ## 2026-12-09
+* **Creation**: [Each agent has its own settings](specs/per-agent-settings.md), draft (issues #40, #48): a host and agent picker at the top of Settings › Agents, one section layout for every agent, the settings for every agent apart, and `claudeExecutablePath` moving to Claude's launch command.
 * **Update**: [Open in a new window](specs/open-in-new-window.md), in progress: closing a pane window closes its tabs as a browser does, instead of moving them to the main window.
 * **Update**: [Where a quick command is saved](specs/quick-command-destinations.md), done: checked on screen in a preview (saving to the repository keeps the file's comments and other entries, moving to Me and back, the place icons in the menu and the `+` quick pick, a broken file); the dialog takes "in a repository" from the same answer as the menu's list.
 * **Creation**: [Where a quick command is saved](specs/quick-command-destinations.md), draft: three places in the quick command dialog, the third writing the repository's `.zomfy/quick-commands.yaml`.

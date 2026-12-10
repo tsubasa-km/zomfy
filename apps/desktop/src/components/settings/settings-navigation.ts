@@ -1,4 +1,5 @@
-import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Palette, Server, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Palette, Server, Settings2, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
 // Orca's settings sidebar groups and sections (hooks/settings-navigation-*-sections.ts), trimmed
@@ -8,6 +9,8 @@ export interface SettingsSearchEntry {
   title: string
   description?: string
   keywords?: readonly string[]
+  /** One agent's own setting: a search that finds it shows that agent's section. */
+  agent?: ChatAgentId
 }
 
 export interface SettingsNavSection {
@@ -29,18 +32,29 @@ export const SETTINGS_NAV_GROUPS = [
 
 export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
+    id: 'agent-defaults',
+    title: t('Agent defaults'),
+    description: t('Settings for every agent: the default agent, default permissions and thread titles.'),
+    icon: Settings2,
+    group: 'capabilities',
+    entries: [
+      { title: t('Default agent'), keywords: ['agent', 'new thread', 'worktree'] },
+      { title: t('Default permissions'), keywords: ['permission', 'auto', 'approval', 'mode'] },
+      { title: t('Summarize thread titles'), keywords: ['title', 'summary', 'thread', 'haiku', 'codex', 'claude'] }
+    ]
+  },
+  {
     id: 'agents',
     title: t('Agents'),
-    description: t('Manage AI agents, set a default, and customize commands.'),
+    description: t('Each agent on each host: its version, command, environment and own settings.'),
     icon: Bot,
     group: 'capabilities',
     entries: [
-      { title: t('Default agent'), keywords: ['claude', 'agent'] },
-      { title: t('Claude Code command'), description: t('CLI each host runs for agent turns.'), keywords: ['claude', 'path', 'executable', 'cli'] },
-      {
-        title: t('Chat agents'),
-        keywords: ['codex', 'antigravity', 'gemini', 'opencode', 'copilot', 'acp', 'install', 'environment', 'account', 'CODEX_HOME']
-      }
+      { title: t('Command'), keywords: ['path', 'executable', 'cli', 'acp', 'claude', 'codex'] },
+      { title: t('Environment'), keywords: ['environment', 'variable', 'account', 'profile', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR'] },
+      { title: t('Claude in Chrome'), keywords: ['Chrome', 'browser', 'extension', '--chrome'], agent: 'claude' },
+      { title: t('Codex connection'), keywords: ['Codex', 'ACP', 'App Server', 'Direct', 'connection'], agent: 'codex' },
+      ...CHAT_AGENT_IDS.map((id) => ({ title: chatAgentLabel(id), keywords: [id, 'version', 'update', 'install'], agent: id }))
     ]
   },
   {
@@ -235,6 +249,13 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
     ]
   }
 ]
+
+/** The agent whose own setting a search finds first; null when it finds none, or no search runs. */
+export function searchedAgent(query: string): ChatAgentId | null {
+  if (!query.trim()) return null
+  const agents = SETTINGS_SECTIONS.find((s) => s.id === 'agents')?.entries ?? []
+  return agents.find((entry) => entry.agent && matchesSettingsSearch(query, entry))?.agent ?? null
+}
 
 function normalize(text: string): string {
   return text.toLowerCase().trim()

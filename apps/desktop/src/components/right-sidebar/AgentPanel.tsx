@@ -142,7 +142,7 @@ export function AgentPanel({ folderId: folderId }: { folderId: string }) {
         <div className="grid grid-cols-3 gap-2">
           <Figure label={t('Turns')} value={String(activity.turns)} />
           <Figure label={t('Tool calls')} value={String(activity.tools.reduce((n, [, c]) => n + c, 0))} />
-          <Figure label={t('Last turn')} value={usage?.costUsd != null ? `$${usage.costUsd.toFixed(2)}` : '—'} hint={t('What the last turn cost, as Claude reports it.')} />
+          <Figure label={t('Last turn')} value={usage?.costUsd != null ? `$${usage.costUsd.toFixed(2)}` : '—'} hint={t('What the last turn cost, as {agent} reports it.', { agent: chatAgentLabel(agent) })} />
         </div>
         {activity.tools.length > 0 && (
           <ul className="space-y-0.5" data-agent-tools>

@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import type { ClaudeCliStatus, ClaudeCliUpdateResult } from "@zomfy/protocol";
 // The SDK's exports map hides its package.json; Bun inlines this at build time.
 import sdkPackage from "../node_modules/@anthropic-ai/claude-agent-sdk/package.json" with { type: "json" };
-import { loadHostSettings } from "./host-settings.ts";
+import { chatAgentLaunch } from "./chat-agent-launch-settings.ts";
 import { hostPath } from "./tui-agent-detection.ts";
 
 /** How long a `claude` that was there a moment ago is waited for (it is being updated, say). */
@@ -49,9 +49,9 @@ export function rememberingFinder(find: () => Promise<string | undefined>, exist
 }
 const findClaude = rememberingFinder(detected);
 
-/** The Claude CLI path from Settings wins over the one found on PATH. */
+/** Claude's command from Settings › Agents wins over the one found on PATH. */
 export async function resolveClaudeExecutable(): Promise<string | undefined> {
-  return (await loadHostSettings()).claudeExecutablePath || (await findClaude());
+  return (await chatAgentLaunch("claude")).command || (await findClaude());
 }
 
 /** The same, for starting it: without one the SDK would look for a copy of its own, which Zomfy does not ship. */
