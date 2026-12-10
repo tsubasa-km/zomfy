@@ -264,10 +264,10 @@ These are not failures of the feature; acceptance checks them as refusals:
 - Checked on screen in a preview: the picker, the chip in each state, the frame, the cursor, the
   status bar icon and menu, light and dark.
 
-# As built (protocol and daemon; the desktop is still to come)
+# As built
 
-- The protocol is `packages/protocol/src/computer-use.ts`: the host status, the methods and
-  notifications, `ChatComputerUse` on `SessionInfo.computerUse`, `Project.computerUse` and
+- The protocol is `packages/protocol/src/computer-use.ts`: the host status, the methods,
+  `ChatComputerUse` on `SessionInfo.computerUse`, `Project.computerUse` and
   `Project.computerUseAgentPick`, and `computerUseOn`, which daemon and desktop both use.
 - The daemon's `contexts/computer-use/` holds the pin (0.73.7, both Windows assets' SHA-256), the
   install and PATH lookup, the per-chat `cua-driver mcp` client, the call check (`guard.ts`), the
@@ -285,6 +285,33 @@ These are not failures of the feature; acceptance checks them as refusals:
   the window has been read once.
 - The cursor's colour: Cua Driver only selects themes already installed, so the cursor in the
   chat's accent colour is not done.
+- **What a chat is doing travels on its session** (`ChatComputerUse.activity`: `acting`, `asking`,
+  absent when idle), as `status` does, so every window's chip, marks and frame follow the thread
+  list. A notification of its own would have grown `daemon-connection.ts` past its size budget
+  (R10); the person chose this on 2026-12-10. The host's status is asked when something shows it.
+- A password card leads with Deny through `PERMISSION_ASK_META.rejectFirst` on the ask, which the
+  approval card honours for any asker.
+- **The desktop** is `apps/desktop/src/features/computer-use/`: Settings › Computer use (a row per
+  host: Cua Driver's version, or Install with the pinned version, an amber version for a PATH copy
+  that is not used, and the allow switch, greyed with its reason where there is no desktop);
+  Project Settings' agent block (now `ProjectAgentFields` in `ProjectAgentSettings.tsx`) with Off /
+  Each chat / Every chat and *Agents can pick the window*; the chip in the strip above the composer
+  that holds the chat's workflow runs; the window picker; the screen mark on thread rows, chat cards
+  and tabs; the status bar's screen with its menu and Stop all; Stop beside the chip; the
+  `computerUse.stop` command (`Ctrl+Alt+Escape`, rebindable in Settings › Keyboard), held as a
+  system-wide key through Tauri's global-shortcut plugin only while a chat operates; and the frame,
+  a transparent click-through window (`public/computer-frame.html`) made through the one window
+  factory and placed at the target's bounds, which the daemon refreshes when a call starts.
+- **The per-chat switch is in the picker**, not in the `+` menu: in a project set to *Each chat*
+  the chip shows as a dashed screen, opens the picker with the chat's switch, and picking a window
+  turns computer use on for the chat. One place for the switch and the target.
+- **Colours**: blue for an agent acting in a window, the app's question colour (not amber) while a
+  card waits, so "waits for you" means one colour everywhere. The frame is shown while a chat acts
+  or waits and for 1.5 s after, not all the time a target is held.
+- Checked in a preview with a real Cua Driver 0.73.7 (installed by Install into the preview's own
+  home) and a real Claude turn on a test window of Zomfy's own: background typing landed, the
+  password card led with Deny and Deny sent nothing, the chip's Stop ended the turn. The frame's
+  native window and the system-wide key run only in the Tauri app and were not checked on screen.
 
 # Decisions
 
