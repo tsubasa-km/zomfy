@@ -32,8 +32,6 @@ export interface ComputerUseHostStatus {
   }
   /** Set while an install runs or after one failed; null otherwise. */
   install: { running: boolean; error: string | null } | null
-  /** Chats operating now, with what they are doing. */
-  activity: ComputerUseActivityEvent[]
 }
 
 /** A top-level window of the host's desktop, as the picker and the target show it. */
@@ -54,16 +52,15 @@ export interface ChatComputerUse {
   on?: boolean
   /** The window the chat may act in; null or absent when none is picked. */
   target?: ComputerUseWindow | null
+  /**
+   * What it is doing now, set by the daemon: a driver call running, or a card waiting for the person.
+   * Thread state like `status`, so it reaches every window with the thread list; absent when idle.
+   */
+  activity?: ComputerUseActivity
 }
 
 /** What a chat's computer use is doing: nothing, a driver call running, or a card waiting for the person. */
 export type ComputerUseActivity = 'idle' | 'acting' | 'asking'
-
-export interface ComputerUseActivityEvent {
-  sessionId: string
-  activity: ComputerUseActivity
-  target: ComputerUseWindow | null
-}
 
 /** Whether a chat gets the `computer` server: the host can and allows it, and the project (or the chat) turns it on. */
 export function computerUseOn(
@@ -87,13 +84,6 @@ export const COMPUTER_USE_METHODS = {
   computerUseSetChat: '_harness/computerUse/setChat',
   computerUsePick: '_harness/computerUse/pick',
   computerUseStop: '_harness/computerUse/stop'
-} as const
-
-export const COMPUTER_USE_NOTIFICATIONS = {
-  /** The host's status changed (allowed, driver installed, install progress). */
-  statusChanged: '_harness/computerUse/statusChanged',
-  /** A chat started or stopped acting, or a card of its is waiting. */
-  activity: '_harness/computerUse/activity'
 } as const
 
 export interface ComputerUseRequests {
