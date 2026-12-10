@@ -3,7 +3,7 @@ type: Spec
 title: Rewinding a Claude thread across a compaction
 description: Rewind and Fork from here find the chosen prompt in Claude's whole session file, compactions included, and fork from just before it, so a point before a compaction gives back the conversation Claude had then; later rewinds keep finding their prompts by id.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [daemon, threads, claude, rewind, fork]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-10T05:48:39Z" }
 ---
