@@ -12,7 +12,7 @@
   "apps/desktop/src/components/sidebar/AddRepoPanels.tsx": 519,
   "apps/desktop/src/components/sidebar/ChatList.tsx": 453,
   "apps/desktop/src/components/sidebar/NewFolderDialog.tsx": 451,
-  "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 489,
+  "apps/desktop/src/components/sidebar/ProjectSettingsDialog.tsx": 435,
   "apps/desktop/src/components/skills/SkillsPage.tsx": 403,
   "apps/desktop/src/components/tab-layout/NewTabMenu.tsx": 514,
   "apps/desktop/src/components/tab-layout/ToolDrawer.tsx": 562,
@@ -25,7 +25,7 @@
   "apps/relay/src/slack/source.ts": 822,
   "packages/daemon/src/acp-agent-session.ts": 677,
   "packages/daemon/src/claude-turn.ts": 1107,
-  "packages/daemon/src/harness-agent.ts": 1164,
+  "packages/daemon/src/harness-agent.ts": 1158,
   "packages/daemon/src/project-registry.ts": 688,
   "packages/daemon/src/split-coordinator.ts": 601,
   "packages/daemon/src/workflow-engine.ts": 1216
