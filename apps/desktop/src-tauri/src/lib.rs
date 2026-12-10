@@ -193,6 +193,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // The stop shortcut of computer use, held only while an agent operates (docs/specs/computer-use.md).
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // Remembers the main window's size and maximized state; the first launch opens maximized
         // (tauri.conf.json). Visibility is left out: the window opens hidden and shows itself once sized.
         // Decorations too: on Windows the app draws its own title bar (TitleBar.tsx).
@@ -203,7 +205,7 @@ pub fn run() {
                         & !tauri_plugin_window_state::StateFlags::VISIBLE
                         & !tauri_plugin_window_state::StateFlags::DECORATIONS,
                 )
-                .with_denylist(&["dashboard"])
+                .with_denylist(&["dashboard", "computer-frame"])
                 .build(),
         )
         .manage(explorer_drop::ExplorerDrops::default())

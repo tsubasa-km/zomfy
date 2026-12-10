@@ -2,6 +2,7 @@ import type { ChatAgentId, ChatAgentSessionState } from './chat-agents'
 import type { SessionRole } from './manager'
 import type { AutoResumeState } from './turn-recovery'
 import type { TerminalInfo } from './terminals'
+import type { ChatComputerUse } from './computer-use'
 
 /** The execution host owns session status; clients only present it (Orca's agent-status rule). */
 export type SessionStatus = 'idle' | 'working' | 'needs-you' | 'error'
@@ -119,6 +120,8 @@ export interface SessionInfo {
    * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent before the first turn ends.
    */
   cacheWarmUntil?: number | null
+  /** The chat's computer use: turned on here, and its target window (docs/specs/computer-use.md). */
+  computerUse?: ChatComputerUse
 }
 
 /** A chat's background work: its Claude process's live tasks and its pending scheduled wake-ups. */

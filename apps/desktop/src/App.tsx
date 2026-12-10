@@ -57,6 +57,7 @@ import { installProjectGridPreview, ProjectGridPreview, useProjectGridPreview } 
 import { installUiZoom } from '@/lib/ui-zoom'
 import '@/assets/main.css'
 import { useFrontTab } from '@/lib/front-tab'
+import { startComputerUse } from '@/features/computer-use'
 
 installTheme()
 installUiZoom()
@@ -73,6 +74,7 @@ installAppUpdates()
 installTerminalCommands()
 installWorkflowsCommands()
 installProjectGridPreview()
+startComputerUse()
 
 /**
  * A chat brought to the front (from the palette, a notification, a link) leaves the pages beside

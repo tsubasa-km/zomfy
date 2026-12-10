@@ -5,7 +5,9 @@
 /** `_meta` keys on a `session/request_permission` request. */
 export const PERMISSION_ASK_META = {
   /** The ask's id, the same on every client it went to; `resolved` names it. */
-  askId: 'harness/askId'
+  askId: 'harness/askId',
+  /** The ask leads with its refusal: the card shows the reject option first (typing into a password field). */
+  rejectFirst: 'harness/rejectFirst'
 } as const
 
 export const PERMISSION_ASK_NOTIFICATIONS = {

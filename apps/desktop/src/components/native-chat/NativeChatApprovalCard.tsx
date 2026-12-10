@@ -41,10 +41,9 @@ export function NativeChatApprovalCard({
   const questions = questionsToAnswer(permission)
   const glowing = useWaitingGlow(glow && questions.length === 0)
   if (questions.length > 0) return <NativeChatQuestionCard key={permission.requestId} permission={permission} questions={questions} from={from} glow={glow} />
-  // Allow first, as Orca puts the primary choice first.
-  const options = [...permission.options].sort(
-    (a, b) => Number(b.kind.startsWith('allow')) - Number(a.kind.startsWith('allow'))
-  )
+  // Allow first, as Orca puts the primary choice first; the refusal first when the asker leads with it.
+  const lead = permission.rejectFirst ? 'reject' : 'allow'
+  const options = [...permission.options].sort((a, b) => Number(b.kind.startsWith(lead)) - Number(a.kind.startsWith(lead)))
   const plan = planOf(permission.input)
   const parts = splitPartCount(permission)
   const typing = terminalSendTitle(permission)

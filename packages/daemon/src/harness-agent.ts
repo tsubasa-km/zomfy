@@ -91,7 +91,7 @@ import { TerminalScreens } from "./terminal-screen.ts";
 import { registerPluginHandlers } from "./handlers/plugin-handlers.ts";
 import { registerVoiceHandlers } from "./handlers/voice-handlers.ts";
 import { managerMcp, type ManagerRoute } from "./manager-mcp-server.ts";
-import { presetMcpServers } from "./connector-presets.ts";
+import { claudeChatServers } from "./chat-mcp-servers.ts";
 import { projectToolRefusal, projectToolsOffNote } from "./project-agent-tools.ts";
 import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
@@ -109,6 +109,7 @@ import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
 import { chatIdEnv, registerFeedbackHandlers } from "./contexts/feedback/index.ts";
+import { registerComputerUseHandlers } from "./contexts/computer-use/index.ts";
 import { DAEMON_INFO_PATH } from "./websocket-server.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
 import { stepToolUse, turnCutShort, turnEndOf, turnReply } from "./turn-transcript.ts";
@@ -786,16 +787,8 @@ ${MENTION_HINT}`;
         onTranscript: (path) => { claudeTranscript = path; },
         chrome: claudeChromeOn(claudeLaunch, projectOfSession(session.id)),
         askPermission,
-        // A quick chat sees its harness tools up front, so it can move itself into a project.
-        // Workflow steps see them up front too, for ask_requester.
-        // Then the servers the chat was started with (docs/specs/relay-settings.md).
-        mcpServers: {
-          ...presetMcpServers(session.connectors),
-          ...managerMcp.claudeServers(
-            session.id,
-            session.role === "manager" || session.role === "lead" || quickChat || stepTurns.has(session.id) || managerBot,
-          ),
-        },
+        // A quick chat sees its harness tools up front, so it can move itself into a project; workflow steps too, for ask_requester.
+        mcpServers: claudeChatServers(session, session.role === "manager" || session.role === "lead" || quickChat || stepTurns.has(session.id) || managerBot),
         // A manager bot's chat runs the Manager's own tools without asking, as the Manager chat does.
         allowedTools: autoAllowedManagerTools(managerBot ? "manager" : session.role, MANAGER_MCP_SERVER_NAME),
         ...(session.role === "manager"
@@ -1136,6 +1129,7 @@ ${MENTION_HINT}` }
     registerSshConnectionHandlers,
     registerChatStatusHandlers,
     registerHelperArchive,
+    registerComputerUseHandlers,
   ]) {
     register(ctx);
   }

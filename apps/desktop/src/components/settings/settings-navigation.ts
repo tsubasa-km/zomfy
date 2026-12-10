@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Palette, Server, Settings2, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Monitor, Palette, Server, Settings2, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
@@ -56,6 +56,14 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
       { title: t('Codex connection'), keywords: ['Codex', 'ACP', 'App Server', 'Direct', 'connection'], agent: 'codex' },
       ...CHAT_AGENT_IDS.map((id) => ({ title: chatAgentLabel(id), keywords: [id, 'version', 'update', 'install'], agent: id }))
     ]
+  },
+  {
+    id: 'computer-use',
+    title: t('Computer use'),
+    description: t('Agents act in a desktop window through Cua Driver, on hosts that allow it.'),
+    icon: Monitor,
+    group: 'capabilities',
+    entries: [{ title: t('Computer use'), keywords: ['computer use', 'Cua Driver', 'window', 'desktop', 'mouse', 'keyboard', 'install'] }]
   },
   {
     id: 'secrets',
