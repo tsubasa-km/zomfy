@@ -56,7 +56,6 @@ import type { TranscriptRowActions } from '@/components/native-chat/NativeChatTr
 import { NativeChatTranscriptRows, type TranscriptRowsHandle } from '@/components/native-chat/NativeChatTranscriptRows'
 import { createTranscriptBuilder } from '@/components/native-chat/native-chat-transcript-model'
 import { useNativeChatFind } from '@/components/native-chat/use-native-chat-find'
-import { ContinueInTerminalContextMenuItem } from '@/components/native-chat/NativeChatTerminalMenuItem'
 import '@/components/native-chat/native-chat-appearance.css'
 import { BotChatHeader } from '@/components/bots/BotChatHeader'
 import { cn } from '@/lib/utils'
@@ -312,7 +311,6 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
               {t('Fork Thread')}
               {forkReason && session.agent === 'codex' ? <span className="ml-auto pl-3 text-xs text-muted-foreground">{forkReason}</span> : null}
             </ContextMenuItem>
-            <ContinueInTerminalContextMenuItem session={session} />
           </ContextMenuContent>
         </ContextMenu>
         {find.open ? <NativeChatFindBar find={find} /> : null}

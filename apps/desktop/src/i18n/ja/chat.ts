@@ -229,12 +229,7 @@ export const CHAT: Record<string, string> = {
   // components/native-chat/NativeChatForkMenuItem.tsx
   'Fork Thread': 'スレッドをフォーク',
   'Claude only': 'Claude のみ',
-
-  // components/native-chat/NativeChatTerminalMenuItem.tsx
-  'Continue in Terminal': 'ターミナルで続ける',
   'While it is idle': '待機中のみ',
-  'Run this conversation in the claude CLI, which is reported to use less of the usage limit. The thread picks it up again on its next message.':
-    'この会話を claude CLI で続けます。CLI のほうが使用量の上限を消費しにくいという報告があります。次にこのスレッドへ送ったときに、続きから再開します。',
 
   // components/native-chat/NativeChatInlineTerminal.tsx
   ' · ended when the app closed': ' · アプリの終了時に終了',

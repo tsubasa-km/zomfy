@@ -524,15 +524,6 @@ export async function createTerminal(
   return info.id;
 }
 
-/** Opens a terminal running the `claude` CLI on a chat's conversation, as the active tab. */
-export async function continueChatInTerminal(sessionId: string, hostId: HostId): Promise<string> {
-  const info = await harnessRequest(HARNESS_METHODS.sessionContinueInTerminal, { sessionId }, hostId);
-  const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);
-  setTerminals(hostId, [...others, info]);
-  selectTerminal(info.id);
-  return info.id;
-}
-
 /** A terminal tab in the chat's folder running `claude auth login` on its host (docs/specs/claude-sign-in.md). */
 export async function openClaudeSignIn(sessionId: string, hostId: HostId): Promise<string> {
   const info = await harnessRequest(HARNESS_METHODS.sessionClaudeSignIn, { sessionId }, hostId);
