@@ -24,8 +24,16 @@ export function migratePins(pins: readonly string[]): string[] {
   return [...new Set(pins.map((p) => (p === 'terminal' ? DEFAULT_SHELL_PIN : p)))]
 }
 
+/**
+ * The pins of leaves that started an agent in a terminal (an agent's CLI, the CLI with a prompt,
+ * Refresh Agents), dropped once when they went (docs/specs/agents-only-as-chats.md).
+ */
+export function dropTerminalAgentPins(pins: readonly string[]): string[] {
+  return pins.filter((p) => p !== 'refresh-agents' && !p.startsWith('agent:') && !p.startsWith('prompt:'))
+}
+
 /** Leaves that are actions of their branch, pinned by their own id. */
-const ACTION_PINS = new Set(['ssh-connections', 'terminal-dialog', 'refresh-agents'])
+const ACTION_PINS = new Set(['ssh-connections', 'terminal-dialog'])
 
 /** Pins `id` at the end, or unpins it when already pinned. */
 export function togglePin(pins: readonly string[], id: string): string[] {
@@ -36,7 +44,7 @@ export function unpin(pins: readonly string[], id: string): string[] {
   return pins.filter((p) => p !== id)
 }
 
-export type PinKind = 'shell' | 'browser' | 'chat' | 'agent' | 'prompt' | 'command' | 'repo-command' | 'workflow' | 'ssh' | 'action' | 'panel'
+export type PinKind = 'shell' | 'browser' | 'chat' | 'command' | 'repo-command' | 'workflow' | 'ssh' | 'action' | 'panel'
 
 /** What kind of item a pin id names, and the part after its prefix (the agent, command, … id). */
 export function parsePin(id: string): { kind: PinKind; key: string } {
@@ -49,8 +57,6 @@ export function parsePin(id: string): { kind: PinKind; key: string } {
   switch (prefix) {
     case 'shell':
     case 'chat':
-    case 'agent':
-    case 'prompt':
     case 'command':
     case 'repo-command':
     case 'workflow':

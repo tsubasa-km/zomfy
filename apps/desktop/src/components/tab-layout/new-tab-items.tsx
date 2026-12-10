@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { Globe, Server, SquarePen, Workflow as WorkflowIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { HARNESS_METHODS, tuiAgentSpec, type ChatAgentId, type Workflow } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatAgentId, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, allFolders, floatingFolderId, useStore } from '@/session-store'
@@ -12,8 +12,6 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
 import { PlaceMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
 import { useChatAgents } from '@/lib/chat-agents'
-import { useDetectedAgents } from '@/lib/detected-agents'
-import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
 import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
@@ -150,28 +148,7 @@ export function useChatItems(folderId: string | null): NewTabItem[] {
   ]
 }
 
-// ── Terminal, agents, commands ───────────────────────────────────────────
-
-export function useTuiAgentItems(folderId: string | null) {
-  const detected = useDetectedAgents(useFolderHost(folderId))
-  const agents = detected.kind === 'ready' && folderId ? detected.agents : []
-  const items: NewTabItem[] = agents.map((agent) => {
-    const label = tuiAgentSpec(agent)?.label ?? agent
-    return {
-      pin: `agent:${agent}`,
-      id: `agent:${agent}`,
-      scope: 'agent',
-      keywords: `${agent} agent cli terminal`,
-      label,
-      provider: { id: agent, label },
-      treeLabel: t('In a terminal'),
-      short: label,
-      icon: <TuiAgentIcon agent={agent} size={14} />,
-      run: () => void launchAgentTerminal(folderId!, agent).catch(failed(t("Couldn't open a terminal")))
-    }
-  })
-  return { detected, items }
-}
+// ── Quick commands ───────────────────────────────────────────────────────
 
 /**
  * The person's own commands (the project's, then global), then the repository's from the tools'

@@ -35,10 +35,9 @@ const tree: PickNode<PickEntry>[] = [
         label: 'Codex',
         children: [
           { id: 'chat:codex', label: 'New thread', entry: e('chat:codex', 'New Codex Thread') },
-          { id: 'agent:codex', label: 'In a terminal', entry: e('agent:codex', 'Codex', 'codex agent cli terminal') }
+          { id: 'workflow:w1', label: 'Run Review…', entry: e('workflow:w1', 'Run Review…', 'run workflow codex review') }
         ]
-      },
-      { id: 'refresh-agents', label: 'Refresh Agents', entry: e('refresh-agents', 'Refresh Agents') }
+      }
     ]
   },
   { id: 'scope:panel', label: 'Panel', children: [{ id: 'browser', label: 'New Browser Tab', entry: e('browser', 'New Browser Tab') }] }
@@ -47,7 +46,7 @@ const ids = (rows: { node: { id: string } }[]) => rows.map((r) => r.node.id)
 
 test('the top menu lists New thread, the pins and the branches; a branch lists its children', () => {
   expect(ids(cascadeNodes(tree, null).map((node) => ({ node })))).toEqual(['new-thread', 'pin:terminal', 'scope:terminal', 'scope:agent', 'scope:panel'])
-  expect(cascadeNodes(tree, 'provider:codex').map((n) => n.id)).toEqual(['chat:codex', 'agent:codex'])
+  expect(cascadeNodes(tree, 'provider:codex').map((n) => n.id)).toEqual(['chat:codex', 'workflow:w1'])
   expect(cascadeNodes(tree, 'gone')).toEqual([])
 })
 
@@ -71,7 +70,7 @@ test('→ opens the highlighted branch beside it and moves in; ← and Escape cl
 
 test('a query lists the matching leaves flat with their path, once each, pinned first among equals', () => {
   const rows = searchRows(tree, 'codex', { pins: [], recent: [] })
-  expect(ids(rows)).toEqual(['agent:codex', 'chat:codex'])
+  expect(ids(rows)).toEqual(['chat:codex', 'workflow:w1'])
   expect(rows[0]!.path).toEqual(['Agent', 'Codex'])
   // The pinned terminal is listed once, under its branch.
   const term = searchRows(tree, 'new t', { pins: ['terminal'], recent: [] })

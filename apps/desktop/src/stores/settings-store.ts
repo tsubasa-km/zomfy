@@ -1,6 +1,6 @@
 import type { ChatPermissionMode } from '@zomfy/protocol'
 import { createExternalStore } from './external-store'
-import { migratePins } from '../lib/new-tab-pins'
+import { dropTerminalAgentPins, migratePins } from '../lib/new-tab-pins'
 
 // UI preferences for this window, persisted in localStorage. Defaults follow Orca's
 // (shared/default-global-settings.ts). Settings a daemon acts on live in host-settings-store.
@@ -122,7 +122,7 @@ export interface AppSettings {
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 4
+export const SETTINGS_REVISION = 5
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -214,7 +214,8 @@ export function isAllowedSettingValue(key: string, value: unknown): boolean {
  * thinking starts expanded, where "expand when the reply is short" was the default before. Revision 2:
  * the Terminal pin became the default terminal. Revision 3: the "After sending" choice left for Shift
  * on the send button (docs/specs/send-and-new-thread.md). Revision 4: the floating panel's two settings
- * renamed for the pane it is.
+ * renamed for the pane it is. Revision 5: the pins of the removed terminal agent leaves dropped
+ * (docs/specs/agents-only-as-chats.md).
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
@@ -233,6 +234,10 @@ export function migrateSettings(saved: Record<string, unknown>): Record<string, 
       if (from in moved) moved[to] ??= moved[from]
       delete moved[from]
     }
+  }
+  // Revision 5: no agent starts in a terminal any more; its leaves' pins point at nothing.
+  if (revision < 5 && Array.isArray(moved.newTabPins)) {
+    moved.newTabPins = dropTerminalAgentPins(moved.newTabPins.filter((p): p is string => typeof p === 'string'))
   }
   return moved
 }
