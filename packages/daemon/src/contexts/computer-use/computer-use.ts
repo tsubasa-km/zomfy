@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type * as acp from "@agentclientprotocol/sdk";
 import {
+  PERMISSION_ASK_META,
   computerUseOn,
   type ChatComputerUse,
   type ComputerUseActivity,
@@ -240,9 +241,12 @@ export class ComputerUse {
 
   /** The window as the picker shows it; refuses one Windows keeps out of reach. */
   private async window(ref: WindowRef): Promise<ComputerUseWindow> {
-    if (this.deps.outOfReach(ref.pid)) throw new Error("That window runs as administrator; Zomfy never drives elevated windows.");
-    const found = (await this.windows()).find((w) => w.windowId === ref.windowId && w.pid === ref.pid);
+    // Looked up first: a process that is gone cannot be read either, and would read as elevated.
+    const driver = await this.pickerDriver();
+    const listed = pickableWindows(await driver.call("list_windows", {}), () => false);
+    const found = listed.find((w) => w.windowId === ref.windowId && w.pid === ref.pid);
     if (!found) throw new Error("That window is gone or cannot be used.");
+    if (this.deps.outOfReach(ref.pid)) throw new Error("That window runs as administrator; Zomfy never drives elevated windows.");
     return found;
   }
 
@@ -362,6 +366,7 @@ export class ComputerUse {
           },
           // A password card leads with Deny.
           options: reasons.includes("password") ? [deny, allow] : [allow, deny],
+          ...(reasons.includes("password") ? { _meta: { [PERMISSION_ASK_META.rejectFirst]: true } } : {}),
         },
         state.asks.signal,
       );

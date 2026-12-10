@@ -210,6 +210,7 @@ describe('asked every time', () => {
     expect(text(await cu.call('s1', 'type_text', { element_token: 's00000001:1', text: 'secret' }))).toBe('The person did not allow this.')
     expect(asked[0]?.toolCall.title).toBe('Type into a password field in notepad.exe · Notes')
     expect(asked[0]?.options.map((o) => o.optionId)).toEqual(['deny', 'allow'])
+    expect(asked[0]?._meta?.['harness/rejectFirst']).toBe(true)
     expect(actions().some((c) => c.args.text === 'secret')).toBe(false)
   })
 })
