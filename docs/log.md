@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-10
+* **Update**: [Each agent has its own settings](specs/per-agent-settings.md), built on `feat/per-agent-settings` and still in progress: Settings › Agent defaults and the per-agent Agents page, Claude's command moved into its launch settings once, Codex's Direct command, every agent in the Hosts menu, and the labels that named Claude; an "As built" section notes what differs.
 * **Update**: [Each agent has its own settings](specs/per-agent-settings.md), stable and in progress: the person took every recommendation (an `Agent defaults` page, agent chips, Codex's two commands, Update for Claude only, every agent in the Hosts menu, Project Settings later), and the labels that name Claude for every agent are fixed in the same work.
 
 ## 2026-12-09
