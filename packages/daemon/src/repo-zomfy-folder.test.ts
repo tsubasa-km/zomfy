@@ -54,8 +54,7 @@ test('a bad entry is dropped with its reason and the others stay', () => {
   run: x
   agent: claude
   prompt: y
-- label: Unknown agent
-  agent: nobody
+- label: No agent
   prompt: hi
 - label: Neither
 - label: Bad enter
@@ -73,12 +72,18 @@ test('a bad entry is dropped with its reason and the others stay', () => {
   expect(read.dropped).toEqual([
     'command 1 dropped: it has no "label"',
     'command 2 dropped: it has both "run" and "agent"',
-    'command 3 dropped: "agent" is not an agent Zomfy knows (nobody)',
+    'command 3 dropped: it has no "agent"',
     'command 4 dropped: it has neither "run" nor "agent"',
     'command 5 dropped: "enter" is not true or false',
     'command 7 dropped: the id "Good" is used twice',
     'command 8 dropped: it is not a mapping'
   ])
+})
+
+test('an agent Zomfy cannot chat with is listed as saved, for the window to grey', () => {
+  const read = parseRepoQuickCommands('- label: Aider\n  agent: aider\n  prompt: hi\n', FILE)
+  expect(read.dropped).toEqual([])
+  expect(read.commands).toEqual([{ id: 'Aider', label: 'Aider', source: 'repo', file: FILE, action: 'agent-prompt', agent: 'aider', prompt: 'hi' }])
 })
 
 test('an empty file has no commands; a file of the wrong shape or bad YAML is an error', async () => {
