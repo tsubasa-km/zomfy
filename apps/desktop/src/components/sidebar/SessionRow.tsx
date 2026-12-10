@@ -6,6 +6,7 @@ import { previewSession, selectSession } from '@/app/thread-navigation'
 import { getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
 import { AgentStateDot } from '@/components/AgentStateDot'
+import { ComputerUseMark } from '@/features/computer-use'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
 import { phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
@@ -266,6 +267,7 @@ export const SessionRow = memo(function SessionRow({
             </span>
           )}
           {foldBadge}
+          <ComputerUseMark sessionId={session.id} />
           <AgentStateDot state={turnPhaseDot(shown, session.status) ?? 'idle'} size="sm" title={turnPhaseLabel(shown, session.status)} />
         </>
       )}

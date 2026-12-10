@@ -4,6 +4,7 @@ import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type FolderSummary } from '@zomf
 import { projectOfThread, type ThreadRecord } from '@/features/threads'
 import { ProjectBadge, projectColor } from '@/components/sidebar/project-mark'
 import { AgentStateDot } from '@/components/AgentStateDot'
+import { ComputerUseMark } from '@/features/computer-use'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { HostIcon } from '@/components/terminal/ShellIcon'
 import { ReviewBadge } from '@/components/sidebar/FolderCardBadges'
@@ -196,6 +197,7 @@ export function ChatCardBody({
         {!card.foldered && <RowProjectMark session={session} card={card} muted={compact} />}
         {title}
         {pin}
+        <ComputerUseMark sessionId={session.id} />
         {trailing}
         {card.hostMark && (
           <span className="flex shrink-0 text-muted-foreground/70" title={card.hostMark.name} data-chat-host={card.hostMark.id}>
@@ -219,6 +221,7 @@ export function ChatCardBody({
       <div className="flex h-5 min-w-0 items-center gap-1.5">
         {title}
         {pin}
+        <ComputerUseMark sessionId={session.id} />
         {trailing}
         {/* Which agent runs the chat is a quiet fact, not a signal: grey until the row is pointed at,
             so the agent's brand colour never competes with the state colours beside it. */}

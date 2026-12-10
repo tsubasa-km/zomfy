@@ -13,12 +13,11 @@ import { ProjectHookField } from '@/components/sidebar/ProjectHookField'
 import { ProjectIconField } from '@/components/sidebar/ProjectIconField'
 import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { ProjectReposField } from '@/components/sidebar/ProjectRepos'
-import { ProjectClaudeChromeField, ProjectThreadDefaultsEditor, type ClaudeChromeSetting } from '@/components/sidebar/ProjectAgentSettings'
+import { ProjectAgentFields, ProjectThreadDefaultsEditor, projectAgentForm, projectAgentPatch, type ProjectAgentForm } from '@/components/sidebar/ProjectAgentSettings'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { sameFormValue, useSaveState } from '@/lib/use-save-state'
 import { t } from '@/i18n/i18n'
@@ -37,11 +36,9 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [setup, setSetup] = useState('')
   const [archive, setArchive] = useState('')
   const [finishWith, setFinishWith] = useState<'merge' | 'pull-request'>('merge')
-  const [agentWorkflows, setAgentWorkflows] = useState(true)
-  const [agentSplitWork, setAgentSplitWork] = useState(true)
+  const [agent, setAgent] = useState<ProjectAgentForm>(() => projectAgentForm(null))
   const [mergeTarget, setMergeTarget] = useState('')
   const [cleanupMode, setCleanupMode] = useState<'host' | 'on' | 'off'>('host')
-  const [claudeChrome, setClaudeChrome] = useState<ClaudeChromeSetting>('host')
   const [threadDefaults, setThreadDefaults] = useState<ProjectThreadDefaults>({})
   const [branches, setBranches] = useState<BranchList | null>(null)
   const [hooks, setHooks] = useState<ProjectHookInfo | null>(null)
@@ -57,7 +54,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
 
   // What the project has saved, as the form holds it: Save is offered only when the form differs.
   const saved = formOf(project)
-  const form: ProjectForm = { folder, displayName, icon, baseRef, worktreeRoot, setup, archive, finishWith, agentWorkflows, agentSplitWork, mergeTarget, cleanupMode, claudeChrome, threadDefaults, account, repos, startRepo }
+  const form: ProjectForm = { folder, displayName, icon, baseRef, worktreeRoot, setup, archive, finishWith, agent, mergeTarget, cleanupMode, threadDefaults, account, repos, startRepo }
   const { dirty, saving, save: submit } = useSaveState(saved, form, save)
 
   useEffect(() => {
@@ -70,11 +67,9 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setSetup(saved.setup)
     setArchive(saved.archive)
     setFinishWith(saved.finishWith)
-    setAgentWorkflows(saved.agentWorkflows)
-    setAgentSplitWork(saved.agentSplitWork)
+    setAgent(saved.agent)
     setMergeTarget(saved.mergeTarget)
     setCleanupMode(saved.cleanupMode)
-    setClaudeChrome(saved.claudeChrome)
     setThreadDefaults(saved.threadDefaults)
     setError(null)
     setBranches(null)
@@ -138,8 +133,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
           patch: {
             ...(shared ? {} : { displayName: ownName ? '' : displayName }),
             ...(iconChanged ? { icon } : {}),
-            agentWorkflows,
-            claudeChrome: claudeChrome === 'host' ? null : claudeChrome === 'on',
+            ...projectAgentPatch(agent, project.kind === 'git'),
             ...(!sameFormValue(threadDefaults, saved.threadDefaults) ? { threadDefaults } : {}),
             ...(sameRepos(repos, saved.repos) && startRepo === saved.startRepo
               ? {}
@@ -150,7 +144,6 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                   worktreeRoot,
                   hooks: { setup, archive },
                   finishWith,
-                  agentSplitWork,
                   mergeTarget,
                   ...(remote !== undefined ? { hostingAccount: account } : {}),
                   // Only the switch this dialog shows is the project's own; the rest follow the host.
@@ -375,24 +368,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
               />
             </>
           )}
-          <div className="space-y-2" data-project-agent-settings>
-            <p className={fieldLabel}>{t('What agents may do on their own')}</p>
-            <SettingSwitch
-              id="project-agent-workflows"
-              label={t('Agents can start workflows')}
-              checked={agentWorkflows}
-              onChange={setAgentWorkflows}
-            />
-            {isGit && (
-              <SettingSwitch
-                id="project-agent-split-work"
-                label={t('Agents can split work into parallel worktrees')}
-                checked={agentSplitWork}
-                onChange={setAgentSplitWork}
-              />
-            )}
-          </div>
-          <ProjectClaudeChromeField value={claudeChrome} onChange={setClaudeChrome} />
+          <ProjectAgentFields value={agent} onChange={setAgent} isGit={isGit} labelClassName={fieldLabel} />
           {isGit && project && (
             <div className="sm:col-span-2">
               <BundledSkillsSettings project={project} />
@@ -424,11 +400,9 @@ type ProjectForm = {
   setup: string
   archive: string
   finishWith: 'merge' | 'pull-request'
-  agentWorkflows: boolean
-  agentSplitWork: boolean
+  agent: ProjectAgentForm
   mergeTarget: string
   cleanupMode: 'host' | 'on' | 'off'
-  claudeChrome: ClaudeChromeSetting
   threadDefaults: ProjectThreadDefaults
   account: HostingAccountRef | null
   repos: ProjectRepo[]
@@ -450,40 +424,12 @@ function formOf(project: HostedProject | null): ProjectForm {
     setup: project?.hooks?.setup ?? '',
     archive: project?.hooks?.archive ?? '',
     finishWith: project?.finishWith ?? 'merge',
-    agentWorkflows: project?.agentWorkflows !== false,
-    agentSplitWork: project?.agentSplitWork !== false,
+    agent: projectAgentForm(project),
     mergeTarget: project?.mergeTarget ?? '',
     cleanupMode: project?.cleanup?.deleteMerged === undefined ? 'host' : project.cleanup.deleteMerged ? 'on' : 'off',
-    claudeChrome: project?.claudeChrome === undefined ? 'host' : project.claudeChrome ? 'on' : 'off',
     threadDefaults: project?.threadDefaults ?? {},
     account: project?.hostingAccount ?? null,
     repos: project?.repos ?? [],
     startRepo: project?.startRepo ?? '.'
   }
-}
-
-function SettingSwitch({
-  id,
-  label,
-  hint,
-  checked,
-  onChange
-}: {
-  id: string
-  label: string
-  hint?: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={id} className="text-sm font-normal">
-          {label}
-        </Label>
-        {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
-      </div>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} data-setting={id} />
-    </div>
-  )
 }
