@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type * as acp from '@agentclientprotocol/sdk'
-import { COMPUTER_USE_NOTIFICATIONS, type ChatComputerUse, type Project } from '@zomfy/protocol'
+import type { ChatComputerUse, Project } from '@zomfy/protocol'
 import { ComputerUse, type ComputerUseDeps } from './computer-use.ts'
 import type { DriverConnection, DriverResult } from './driver-client.ts'
 
@@ -48,7 +48,7 @@ let sessions: Map<string, { computerUse?: ChatComputerUse; status: string; title
 let project: Project | null
 let answers: string[]
 let asked: acp.RequestPermissionRequest[]
-let broadcasts: { method: string; params: unknown }[]
+let activities: string[]
 let aborted: string[]
 
 function service(over: Partial<ComputerUseDeps> = {}) {
@@ -64,7 +64,10 @@ function service(over: Partial<ComputerUseDeps> = {}) {
     },
     outOfReach: (pid) => pid === 30,
     session: (id) => sessions.get(id),
-    updateSession: (id, patch) => Object.assign(sessions.get(id)!, patch),
+    updateSession: (id, patch) => {
+      Object.assign(sessions.get(id)!, patch)
+      if (patch.computerUse) activities.push(patch.computerUse.activity ?? 'idle')
+    },
     project: () => project,
     ask: async (request) => {
       asked.push(request)
@@ -73,7 +76,6 @@ function service(over: Partial<ComputerUseDeps> = {}) {
     },
     turnRunning: () => true,
     abortTurn: (id) => aborted.push(id),
-    broadcast: (method, params) => broadcasts.push({ method, params }),
     log: () => undefined,
     ...over,
   })
@@ -89,7 +91,7 @@ beforeEach(async () => {
   project = { computerUse: 'on' } as Project
   answers = []
   asked = []
-  broadcasts = []
+  activities = []
   aborted = []
 })
 afterEach(async () => {
@@ -110,7 +112,6 @@ describe('turning it on', () => {
     await cu.setAllowed(true)
     expect(cu.enabledFor('s1')).toBe(true)
     expect(JSON.parse(await readFile(join(home, 'computer-use.json'), 'utf8'))).toEqual({ allowed: true })
-    expect(broadcasts.some((b) => b.method === COMPUTER_USE_NOTIFICATIONS.statusChanged)).toBe(true)
   })
 
   test('follows the project, and a chat turns it on where the project asks', async () => {
@@ -179,14 +180,15 @@ describe('asked every time', () => {
   test('a foreground call waits for the card; Deny sends no input', async () => {
     const cu = await allowedService()
     await cu.pick('s1', { pid: 10, windowId: 100 })
+    activities = []
     answers = ['deny']
     expect(text(await cu.call('s1', 'click', { x: 1, y: 1, delivery_mode: 'foreground' }))).toBe('The person did not allow this.')
     expect(actions()).toEqual([])
     expect(asked[0]?.options[0]?.optionId).toBe('allow')
     answers = ['allow']
     expect(text(await cu.call('s1', 'click', { x: 1, y: 1, delivery_mode: 'foreground' }))).toBe('click done')
-    const states = broadcasts.filter((b) => b.method === COMPUTER_USE_NOTIFICATIONS.activity).map((b) => (b.params as { activity: string }).activity)
-    expect(states).toEqual(['asking', 'idle', 'asking', 'idle', 'acting', 'idle'])
+    expect(activities.filter((a, i) => a !== activities[i - 1])).toEqual(['asking', 'idle', 'asking', 'idle', 'acting', 'idle'])
+    expect(sessions.get('s1')?.computerUse?.activity).toBeUndefined()
   })
 
   test('typing into a password field asks with Deny first', async () => {

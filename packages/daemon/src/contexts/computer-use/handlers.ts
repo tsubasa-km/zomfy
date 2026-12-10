@@ -42,9 +42,14 @@ export function registerComputerUseHandlers(ctx: HandlerContext): ComputerUse {
     ask: async (request, signal) => (await ctx.asks.ask(request, signal)).response,
     turnRunning: (id) => ctx.pendingTurns.has(id),
     abortTurn: (id) => ctx.pendingTurns.get(id)?.abort(),
-    broadcast: ctx.broadcast,
     log,
   });
+  // No call runs across a daemon restart: an activity saved by the last one is stale.
+  for (const session of sessions.list()) {
+    if (!session.computerUse?.activity) continue;
+    const { activity: _stale, ...computerUse } = session.computerUse;
+    sessions.update(session.id, { computerUse });
+  }
   computerMcp.serve(service);
   void service.load().catch((error) => log(`computer use did not load: ${String(error)}`));
 

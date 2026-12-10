@@ -7,11 +7,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type * as acp from "@agentclientprotocol/sdk";
 import {
-  COMPUTER_USE_NOTIFICATIONS,
   computerUseOn,
   type ChatComputerUse,
   type ComputerUseActivity,
-  type ComputerUseActivityEvent,
   type ComputerUseHostStatus,
   type ComputerUseWindow,
   type Project,
@@ -42,7 +40,6 @@ export interface ComputerUseDeps {
   ask: (request: acp.RequestPermissionRequest, signal: AbortSignal) => Promise<acp.RequestPermissionResponse>;
   turnRunning: (sessionId: string) => boolean;
   abortTurn: (sessionId: string) => void;
-  broadcast: (method: string, params: unknown) => void;
   log: (line: string) => void;
 }
 
@@ -100,12 +97,7 @@ export class ComputerUse {
       pinnedVersion: CUA_DRIVER_VERSION,
       driver: { state: this.located.state, version: this.located.version },
       install: this.installing,
-      activity: [...this.chats].filter(([, c]) => c.activity !== "idle").map(([id]) => this.activityOf(id)),
     };
-  }
-
-  private changed(): void {
-    this.deps.broadcast(COMPUTER_USE_NOTIFICATIONS.statusChanged, this.status());
   }
 
   async setAllowed(allowed: boolean): Promise<ComputerUseHostStatus> {
@@ -114,7 +106,6 @@ export class ComputerUse {
     await mkdir(this.deps.home, { recursive: true });
     await writeFile(this.settingsFile(), `${JSON.stringify({ allowed }, null, 2)}\n`);
     if (!allowed) this.stop();
-    this.changed();
     return this.status();
   }
 
@@ -129,7 +120,6 @@ export class ComputerUse {
     if (this.deps.unavailable() !== null) throw new Error("Computer use needs Windows and the person's own desktop.");
     if (this.installing?.running) return this.status();
     this.installing = { running: true, error: null };
-    this.changed();
     try {
       await this.deps.install();
       this.located = await this.deps.locate();
@@ -137,7 +127,6 @@ export class ComputerUse {
     } catch (error) {
       this.installing = { running: false, error: error instanceof Error ? error.message : String(error) };
     }
-    this.changed();
     return this.status();
   }
 
@@ -158,15 +147,13 @@ export class ComputerUse {
     return state;
   }
 
-  private activityOf(sessionId: string): ComputerUseActivityEvent {
-    return { sessionId, activity: this.chats.get(sessionId)?.activity ?? "idle", target: this.deps.session(sessionId)?.computerUse?.target ?? null };
-  }
-
+  /** Kept on the session, so every window's thread marks, chip and frame follow it. */
   private setActivity(sessionId: string, activity: ComputerUseActivity): void {
     const state = this.chat(sessionId);
     if (state.activity === activity) return;
     state.activity = activity;
-    this.deps.broadcast(COMPUTER_USE_NOTIFICATIONS.activity, this.activityOf(sessionId));
+    const { activity: _was, ...rest } = this.deps.session(sessionId)?.computerUse ?? {};
+    this.deps.updateSession(sessionId, { computerUse: activity === "idle" ? rest : { ...rest, activity } });
   }
 
   private async driverProgram(): Promise<string> {
@@ -248,7 +235,6 @@ export class ComputerUse {
     const computerUse: ChatComputerUse = { ...session.computerUse, target };
     this.deps.updateSession(sessionId, { computerUse });
     this.chat(sessionId).guard.reset();
-    this.setActivity(sessionId, this.chat(sessionId).activity);
     return computerUse;
   }
 
