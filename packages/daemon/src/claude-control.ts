@@ -230,7 +230,7 @@ export function chatMcpServer(status: McpServerStatus, harnessServer: string): C
 export async function startMcpSignIn(stream: Query, server: string): Promise<ChatMcpAuthStart> {
   const controls = stream as unknown as McpAuthControls;
   if (typeof controls.mcpAuthenticate !== "function") {
-    throw new Error("This Claude Code cannot sign in to MCP servers from here. Run /mcp in a Claude terminal instead.");
+    throw new Error("This Claude Code cannot sign in to MCP servers from here. Instead, run `claude` in a terminal and type /mcp there.");
   }
   const answer = await controls.mcpAuthenticate(server);
   return { authUrl: answer?.authUrl ?? null, callbackExpected: answer?.callbackExpected === true };
