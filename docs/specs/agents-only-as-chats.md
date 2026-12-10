@@ -3,7 +3,7 @@ type: Spec
 title: Zomfy opens agents only as chat threads, never in a terminal
 description: Every way Zomfy started an agent CLI in a terminal goes (the quick pick's terminal agent entries, the launch dialog, CLI detection, agent icons on terminal tabs, Continue in Terminal), and an agent quick command starts a chat thread with its chat agent and sends its prompt.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, daemon, protocol, terminal, chat, quick-commands]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-10T00:00:00Z" }
 sources:
@@ -39,7 +39,9 @@ for each shell, title sniffing for tab icons, and a lock that kept a chat from t
   a terminal and type `/mcp` there.
 
 What a chat records when the person unarchives it (`keptOpen`) stays: it belongs to
-[finished helper threads are archived](archive-finished-helpers.md), not to the terminal.
+[finished helper threads are archived](archive-finished-helpers.md), not to the terminal. The agent
+icon component the chats share (`TuiAgentIcon`) keeps its name, to leave the 34 files that import it
+alone; it now shows only the chat agents' marks, and a letter for any other id.
 
 # What changes
 
