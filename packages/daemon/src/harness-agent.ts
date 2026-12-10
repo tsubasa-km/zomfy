@@ -40,7 +40,7 @@ import { HELPER_RESULT_SCHEMA, helperResult, reportIn, splitWorkHint } from "./s
 import { SplitStore } from "./split-store.ts";
 import { SplitCoordinator } from "./split-coordinator.ts";
 import { ChildReports } from "./child-reports.ts";
-import { hostPath } from "./tui-agent-detection.ts";
+import { hostPath } from "./user-environment.ts";
 import { TurnAutoResume } from "./turn-auto-resume.ts";
 import { recoveryPrompt } from "./turn-recovery.ts";
 import { detectUsageLimit } from "./usage-limit.ts";

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { HARNESS_METHODS } from "@zomfy/protocol";
 import { SshConnectionStore, sshArgs, terminalConnection } from "../ssh-connections.ts";
-import { hostPath } from "../tui-agent-detection.ts";
+import { hostPath } from "../user-environment.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
 /**

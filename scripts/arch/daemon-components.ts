@@ -19,7 +19,7 @@ export const DAEMON_COMPONENTS: { name: string; match: RegExp }[] = [
   { name: "Claude adapter", match: /^src\/(claude-|live-claude-queries)/ },
   { name: "Codex adapter", match: /^src\/codex-/ },
   { name: "ACP adapter", match: /^src\/acp-/ },
-  { name: "Agent launch & catalog", match: /^src\/(chat-agent-|tui-agent-|cli-conversations|agent-conversations|agent-handoff|usage-limit|prompt-cache-ttl)/ },
+  { name: "Agent launch & catalog", match: /^src\/(chat-agent-|agent-conversations|agent-handoff|usage-limit|prompt-cache-ttl)/ },
   {
     name: "Sessions & turns",
     match:

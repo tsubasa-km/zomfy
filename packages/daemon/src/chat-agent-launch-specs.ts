@@ -10,7 +10,7 @@ import {
   type CodexConnection
 } from '@zomfy/protocol'
 import { chatAgentLaunch, type ChatAgentLaunch } from './chat-agent-launch-settings.ts'
-import { hostPath } from './tui-agent-detection.ts'
+import { hostPath } from './user-environment.ts'
 import { resolveClaudeExecutable } from './claude-executable.ts'
 import { log } from './log.ts'
 import { agentUpdate, checkAgentUpdates, type NpmPackage } from './chat-agent-updates.ts'

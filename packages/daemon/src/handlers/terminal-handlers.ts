@@ -8,7 +8,6 @@ import {
   type RepoQuickCommandsRead,
 } from "../repo-zomfy-folder.ts";
 import { resolveTerminalPaths } from "../terminal-path-links.ts";
-import { detectInstalledAgents } from "../tui-agent-detection.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
 export function registerTerminalHandlers({ handle, terminals, folderRoot: folderRoot }: HandlerContext): void {
@@ -23,8 +22,6 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
       shellId: p.shellId,
       cols: p.cols,
       rows: p.rows,
-      agent: p.agent,
-      prompt: p.prompt,
       command: p.command,
       pastedLines: p.pastedLines,
       inline: p.inline,
@@ -52,7 +49,6 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
     return resolveTerminalPaths(info.cwd, folderRoot(info.folderId), p.paths);
   });
   handle(HARNESS_METHODS.terminalAgentControl, async (p) => terminals.setAgentControl(p.terminalId, p.action));
-  handle(HARNESS_METHODS.agentsDetect, async (p) => detectInstalledAgents(p.refresh === true));
   // The person's own commands, then the tools' folder's repository's, read from its file each time
   // (docs/specs/repo-zomfy-folder.md).
   handle(HARNESS_METHODS.quickCommandsList, async (p) => {

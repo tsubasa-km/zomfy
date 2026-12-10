@@ -18,12 +18,3 @@ describe('guarded agents', () => {
     expect(guardedAgentNotice('antigravity')).toContain('suspends accounts')
   })
 })
-
-describe('Antigravity in a terminal', () => {
-  test('starts on its own, but takes no prompt typed in for it', async () => {
-    const { buildAgentLaunchPlan } = await import('./tui-agent-launch.ts')
-    expect(buildAgentLaunchPlan('antigravity', undefined, 'powershell')).toEqual({ command: 'agy', followupPrompt: null })
-    expect(() => buildAgentLaunchPlan('antigravity', 'fix the bug', 'powershell')).toThrow(/without a prompt/)
-    expect(buildAgentLaunchPlan('aider', 'fix the bug', 'powershell').followupPrompt).toBe('fix the bug')
-  })
-})

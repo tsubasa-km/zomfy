@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import type { LspServerHint, LspServerRole, LspServerStatus, LspSetServerParams } from '@zomfy/protocol'
 import { HARNESS_HOME } from './harness-home.ts'
-import { hostPath } from './tui-agent-detection.ts'
+import { hostPath } from './user-environment.ts'
 import { log } from './log.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
