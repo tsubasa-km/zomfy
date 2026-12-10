@@ -3,7 +3,7 @@ import { closeTerminal, createTerminal, harnessRequest } from '@/daemon-connecti
 import { getState, selectTerminal } from '@/session-store'
 import { setTerminals } from '@/app/terminals'
 
-type CommandRun = { shellId: string; input: string; title: string }
+type CommandRun = { shellId: string; lines: string[]; title: string }
 
 /**
  * A new terminal under the code block, every run: an earlier run may still be busy or waiting for
@@ -12,8 +12,8 @@ type CommandRun = { shellId: string; input: string; title: string }
  */
 export async function runCommandInline(folderId: string, anchor: InlineTerminalAnchor, run: CommandRun): Promise<void> {
   for (const t of inlineTerminalsOf(anchor)) closeTerminal(t.id)
-  // The daemon types `command` once the shell is ready; it is the block's own text plus Enter.
-  const terminalId = await createTerminal(folderId, run.shellId, { command: run.input, inline: anchor }, { select: false })
+  // The daemon pastes the block's own lines once the shell is ready, then presses Enter.
+  const terminalId = await createTerminal(folderId, run.shellId, { pastedLines: run.lines, inline: anchor }, { select: false })
   if (run.title) {
     await harnessRequest(HARNESS_METHODS.terminalRename, { terminalId, title: run.title }).catch(() => undefined)
   }

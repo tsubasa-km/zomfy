@@ -90,8 +90,9 @@ prefixed tokens; a bare `@word` stays text.
 
 ## The + menu
 
-Each item shows its sigil before its label, as a quiet monospace prefix, so people learn them:
-Image…, `@`File, `$`Skill, `$`Connector, `#`Thread, Terminal. `#`Thread now inserts the thread's
+Each item shows its sigil at the right end of its row, quiet and monospace in one column, where a menu
+shows a shortcut, so people learn them: Image…, File `@`, Skill `$`, Connector `$`, Thread `#`,
+Terminal (the person moved them there from before the label, 2026-12-09). `#`Thread now inserts the thread's
 mention (the daemon hands its id, last reply and read_session); a transcript snapshot is still made
 by dragging the thread's tab in.
 

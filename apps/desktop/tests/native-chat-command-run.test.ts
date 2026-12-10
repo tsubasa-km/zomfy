@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   commandShellFamily,
-  commandTerminalInput,
+  commandTerminalLines,
   commandTerminalTitle,
   pickCommandShell,
   runnableCommandLines
@@ -59,14 +59,14 @@ describe('pickCommandShell', () => {
   })
 })
 
-describe('commandTerminalInput', () => {
-  test('one line runs as typed', () => {
-    expect(commandTerminalInput(['npm test'], 'posix')).toBe('npm test\r')
+describe('commandTerminalLines', () => {
+  test('the lines run as written, with no wrapper around them', () => {
+    expect(commandTerminalLines(['npm test'], 'posix')).toEqual(['npm test'])
+    expect(commandTerminalLines(['cd app', '', 'npm test'], 'posix')).toEqual(['cd app', '', 'npm test'])
+    expect(commandTerminalLines(['$x = 1', 'echo $x'], 'powershell')).toEqual(['$x = 1', 'echo $x'])
   })
-  test('several lines are parsed as one group before any runs', () => {
-    expect(commandTerminalInput(['cd app', 'npm test'], 'posix')).toBe('{\rcd app\rnpm test\r}\r')
-    expect(commandTerminalInput(['$x = 1', 'echo $x'], 'powershell')).toBe('. {\r$x = 1\recho $x\r}\r')
-    expect(commandTerminalInput(['cd app', '', 'dir'], 'cmd')).toBe('cd app\rdir\r')
+  test('cmd.exe leaves out blank lines', () => {
+    expect(commandTerminalLines(['cd app', '', 'dir'], 'cmd')).toEqual(['cd app', 'dir'])
   })
   test('titles name the first command', () => {
     expect(commandTerminalTitle(['# setup', 'npm ci', 'npm test'])).toBe('npm ci …')

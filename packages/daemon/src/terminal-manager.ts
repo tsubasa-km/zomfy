@@ -4,6 +4,7 @@ import { tuiAgentSpec, type CreateTerminalParams, type ShellOption, type Termina
 import { log } from './log.ts'
 import { forgetInlineTerminal, loadInlineTerminals, saveInlineTerminal, type SavedInlineTerminal } from './inline-terminal-store.ts'
 import { OscScanner } from './terminal-osc.ts'
+import { bracketedPaste, bracketedPasteOn, pastedLinesInput } from './terminal-paste.ts'
 import { ReplayBuffer } from './terminal-replay.ts'
 import { buildAgentLaunchPlan } from './tui-agent-launch.ts'
 import { spawnEnvironment } from './user-environment.ts'
@@ -18,6 +19,8 @@ const TITLE_NOTIFY_MS = 150
 const INLINE_SAVE_MS = 1000
 /** An agent that typed nothing for this long no longer shows as driving the terminal. */
 const AGENT_DRIVING_MS = 2 * 60_000
+/** How long a code block's lines wait for a POSIX shell's prompt to turn bracketed paste on. */
+const POSIX_PROMPT_WAIT_MS = 3_000
 
 /**
  * What the terminal sends back on its own (cursor and device reports, focus changes, colour
@@ -135,6 +138,7 @@ export class TerminalManager {
     this.saveInlineSoon(info.id)
     const typed = plan ? `${plan.command}\r` : params.command
     if (typed) void this.typeStartup(live, typed, plan?.followupPrompt ?? null)
+    else if (params.pastedLines?.length) void this.pasteStartup(live, params.pastedLines)
     return live.info
   }
 
@@ -345,11 +349,29 @@ export class TerminalManager {
     if (!followupPrompt) return
     await this.waitForQuiet(live, before + 1, 1_500, 20_000)
     if (!this.isCurrent(live)) return
-    const screen = live.replay.text() + live.pending
-    const bracketed = screen.lastIndexOf('\x1b[?2004h') > screen.lastIndexOf('\x1b[?2004l')
-    live.pty.write(bracketed ? `\x1b[200~${followupPrompt}\x1b[201~` : followupPrompt.replace(/\r?\n/g, ' '))
+    const bracketed = bracketedPasteOn(live.replay.text() + live.pending)
+    live.pty.write(bracketed ? bracketedPaste(followupPrompt) : followupPrompt.replace(/\r?\n/g, ' '))
     await Bun.sleep(300)
     if (this.isCurrent(live)) live.pty.write('\r')
+  }
+
+  /**
+   * A code block's lines once the shell has drawn its prompt, as a terminal pastes them: whether
+   * the shell turned bracketed paste on is only known from that prompt's output.
+   */
+  private async pasteStartup(live: LiveTerminal, lines: readonly string[]): Promise<void> {
+    const bracketed = () => bracketedPasteOn(live.replay.text() + live.pending)
+    await this.waitForQuiet(live, 0, 300, 5_000)
+    // A POSIX shell turns bracketed paste on as it draws its prompt, which can come well after its
+    // first output goes quiet (Git Bash's login scripts); PowerShell and cmd.exe never turn it on.
+    if (live.spec.kind === 'posix') await this.waitUntil(live, bracketed, POSIX_PROMPT_WAIT_MS)
+    if (!this.isCurrent(live)) return
+    live.pty.write(pastedLinesInput(lines, bracketed()))
+  }
+
+  private async waitUntil(live: LiveTerminal, done: () => boolean, maxMs: number): Promise<void> {
+    const deadline = Date.now() + maxMs
+    while (Date.now() < deadline && this.isCurrent(live) && !done()) await Bun.sleep(50)
   }
 
   /** Resolves once more than `afterReads` reads arrived and output then stayed quiet for `quietMs`. */

@@ -16,7 +16,9 @@ import { WINDOW_ID } from '@/lib/window-role'
 import { listen } from '@tauri-apps/api/event'
 import { closeEmptyPaneWindow, installPaneWindow, SHOW_TAB_EVENT } from '@/lib/pane-window'
 import { listenForWindowDrops } from '@/components/tab-layout/window-drop'
-import { watchWindowFocus } from '@/stores/pane-windows-store'
+import { removePaneWindow, watchWindowFocus } from '@/stores/pane-windows-store'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { closeWindowTabs } from '@/components/tab-layout/close-window-tabs'
 import { useTabLayout } from '@/features/layout'
 import { installTheme } from '@/lib/theme'
 import { installUiZoom } from '@/lib/ui-zoom'
@@ -45,7 +47,15 @@ function PaneWindowBody({ id }: { id: string }) {
     connectAllHosts()
     const stopKeys = installKeybindingDispatcher()
     const stopFocus = watchWindowFocus(id)
-    const stopWindow = installPaneWindow(id)
+    const stopWindow = installPaneWindow()
+    // Closing the window closes its tabs, as a browser does (docs/specs/open-in-new-window.md); an unsaved file the
+    // person keeps keeps the window open, and a window that closed is not reopened at the next start.
+    const stopClose = isTauri()
+      ? getCurrentWindow().onCloseRequested((event) => {
+          if (!closeWindowTabs(id)) return event.preventDefault()
+          removePaneWindow(id)
+        })
+      : null
     // Another window asks for a tab this one holds (a thread picked in the main window's sidebar).
     const unlistenShow = isTauri() ? listen<string>(SHOW_TAB_EVENT, (event) => showTab(event.payload)) : null
     const stopDrops = listenForWindowDrops()
@@ -53,6 +63,7 @@ function PaneWindowBody({ id }: { id: string }) {
       stopKeys()
       stopFocus()
       stopWindow()
+      void stopClose?.then((stop) => stop())
       void unlistenShow?.then((stop) => stop())
       stopDrops()
     }

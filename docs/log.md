@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-09
+* **Update**: [Open in a new window](specs/open-in-new-window.md), in progress: closing a pane window closes its tabs as a browser does, instead of moving them to the main window.
 * **Update**: [Where a quick command is saved](specs/quick-command-destinations.md), done: checked on screen in a preview (saving to the repository keeps the file's comments and other entries, moving to Me and back, the place icons in the menu and the `+` quick pick, a broken file); the dialog takes "in a repository" from the same answer as the menu's list.
 * **Creation**: [Where a quick command is saved](specs/quick-command-destinations.md), draft: three places in the quick command dialog, the third writing the repository's `.zomfy/quick-commands.yaml`.
 
@@ -137,3 +138,7 @@
 * **Creation**: [A turn's reply comes after the turn's last update](specs/turn-reply-after-its-updates.md), done: the daemon answers `session/prompt` only once every update the turn emitted has been recorded and sent; the protocol-stream baseline's prompt replies move after their turn's last chunk.
 * **Creation**: [A split area opens a project](specs/project-panes.md), done: every pane opens a project with its header row, pins, commands and sidebar; tabs of any project, marked; one New thread tab per pane; pane windows with their own panes; the floating panel one pane; the desktop checks D1–D12 wait for the release
 * **Change**: [Drag a project onto a split area](specs/project-drag-to-panes.md), done: a project card dropped on a pane's middle or tab row switches the pane to it as the header menu does; on an edge a new split opens it (asked by the person 2026-12-07)
+* **Creation**: [A chat's shell code block runs in a terminal as written, as if pasted](specs/run-code-block-in-terminal.md), done: the Run button no longer wraps several lines in `{ … }` (`. { … }` in PowerShell); the daemon sends them as one bracketed paste and Enter when the shell turned bracketed paste on, else typed line by line (asked by the person 2026-12-09)
+* **Change**: [Codex and ACP agents follow the thread's permission mode, instructions, moves and titles](specs/codex-and-acp-parity.md), done: desktop notifications name the thread's own agent ("Codex needs you · web") instead of always Claude (issue #19, asked by the person 2026-12-09)
+* **Change**: [Usage limits by the context ring, and connector icons](specs/usage-limits-and-connector-icons.md), done: the status bar's usage meter shows one group per account led by its agent's icon, each coloured by its own use only (issue #44, asked by the person 2026-12-09)
+* **Change**: [The thread list is a stack of project cards](specs/threads-under-projects.md), done: the Archived shelf at the sidebar's foot has a full-width hairline on its top edge and a recessed surface, so archived rows read apart from the threads above (issue #45, asked by the person 2026-12-09)

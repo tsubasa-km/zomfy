@@ -3,7 +3,7 @@ import { Play } from 'lucide-react'
 import type { ShellOption } from '@zomfy/protocol'
 import {
   commandShellFamily,
-  commandTerminalInput,
+  commandTerminalLines,
   commandTerminalTitle,
   missingShellReason,
   pickCommandShell,
@@ -11,7 +11,7 @@ import {
 } from './native-chat-command-run'
 import { t } from '@/i18n/i18n'
 
-export type CommandRunRequest = { shellId: string; input: string; title: string }
+export type CommandRunRequest = { shellId: string; lines: string[]; title: string }
 
 /** Provided by the chat transcript only, so code blocks elsewhere (skills, previews) never run. */
 export const NativeChatCommandRunContext = createContext<{
@@ -42,7 +42,7 @@ export function NativeChatRunCommandButton({
       data-native-chat-run-command
       onClick={() => {
         if (shell) {
-          runner.run({ shellId: shell.id, input: commandTerminalInput(lines, family), title: commandTerminalTitle(lines) }, blockKey)
+          runner.run({ shellId: shell.id, lines: commandTerminalLines(lines, family), title: commandTerminalTitle(lines) }, blockKey)
         }
       }}
       aria-label={label}

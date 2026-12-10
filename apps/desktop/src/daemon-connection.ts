@@ -508,7 +508,7 @@ function applyReplay(sessionId: string, buffered: acp.SessionNotification[], thr
 export async function createTerminal(
   folderId: string,
   shellId?: string,
-  launch?: Pick<CreateTerminalParams, "agent" | "prompt" | "command" | "inline">,
+  launch?: Pick<CreateTerminalParams, "agent" | "prompt" | "command" | "pastedLines" | "inline">,
   /** `select: false` leaves focus where it is (a new split pane focuses itself instead). */
   options: { select?: boolean } = {},
 ): Promise<string> {
