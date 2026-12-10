@@ -612,10 +612,6 @@ exports[`panes baseline 06 focus the left pane and press the default terminal pi
         "params": {},
       },
       {
-        "method": "_harness/terminals/agents",
-        "params": {},
-      },
-      {
         "method": "_harness/workflows/list",
         "params": {
           "projectId": "p1",
@@ -761,10 +757,6 @@ exports[`panes baseline 07 connect WSL and press its shell pin: a WSL terminal t
       },
       {
         "method": "_harness/settings/get",
-        "params": {},
-      },
-      {
-        "method": "_harness/terminals/agents",
         "params": {},
       },
       {
@@ -1622,10 +1614,6 @@ exports[`panes baseline 11b the default terminal pin in the worktree pane: a she
         "params": {
           "folderId": "w2",
         },
-      },
-      {
-        "method": "_harness/terminals/agents",
-        "params": {},
       },
       {
         "method": "_harness/workflows/list",
