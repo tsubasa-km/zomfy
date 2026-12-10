@@ -179,6 +179,16 @@ One-time, by each host's daemon when it loads its settings, with no fallback rea
 - Checked on screen in a preview: the picker with one and several hosts, Claude, Codex (ACP and
   Direct), an ACP agent, a not-installed agent and Antigravity off, in light and dark.
 
+# As built
+
+- The effort default's "Claude's default" (`session-option-labels.ts`,
+  `NativeChatSessionOptionPicker.tsx`) is left as it is: only Claude chats and new Claude threads
+  show that picker, so it already names the thread's agent. The notifications already named the
+  thread's agent on `development` when this was built.
+- A workflow step run in the thread that started the run shows a reply mark instead of Claude's icon.
+- Another agent's version shows only when the host's update check found a newer one
+  (`installed → latest`, amber); Claude's always shows.
+
 # Decisions
 
 Decided by the person on 2026-12-10, each as recommended.

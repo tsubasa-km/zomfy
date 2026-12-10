@@ -272,7 +272,7 @@ async function codexSetup(): Promise<{ command: string[]; env: NodeJS.ProcessEnv
   // A custom ACP command can use a different Codex installation or account.
   if (launch.codexConnection === 'acp' && launch.command) return null
   const env: NodeJS.ProcessEnv = { ...(await spawnEnvironment()), ...launch.env }
-  const command = await codexCommand(env.PATH)
+  const command = await codexCommand(launch, env.PATH)
   if (!command) return null
   const user = await readCodexConfig(join(env.CODEX_HOME || join(homedir(), '.codex'), 'config.toml'))
   // `--ignore-user-config` would send the text to OpenAI instead of the configured provider.

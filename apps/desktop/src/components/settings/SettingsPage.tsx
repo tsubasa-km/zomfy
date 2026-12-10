@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { SETTINGS_SECTIONS, matchesSettingsSearch, sectionMatchesSearch } from './settings-navigation'
 import { SettingsSearchProvider, SettingsSection } from './SettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
+import { AgentDefaultsPane } from './AgentDefaultsPane'
 import { AgentsPane } from './AgentsPane'
 import { SecretsPane } from './SecretsPane'
 import { AppearancePane } from './AppearancePane'
@@ -27,6 +28,8 @@ import { t } from '@/i18n/i18n'
 
 function renderPane(id: string, query: string): ReactNode {
   switch (id) {
+    case 'agent-defaults':
+      return <AgentDefaultsPane />
     case 'agents':
       return <AgentsPane />
     case 'secrets':

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo, type ChatAgentLaunchPatch } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
@@ -10,31 +10,29 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { loadChatAgents, setChatAgents, useChatAgents } from '@/lib/chat-agents'
 import { cn } from '@/lib/utils'
 import { useSaveState } from '@/lib/use-save-state'
+import { claudeCliWarning, loadClaudeCliStatus, updateClaudeCliOn, useClaudeCliStatus, useClaudeCliUpdating } from '@/stores/claude-cli-store'
 import { SettingsRow, SettingsSwitchRow, TextField } from './settings-form-controls'
 import { SearchableSetting } from './SettingsSection'
 import { t } from '@/i18n/i18n'
 
-// Orca's HostAgentLaunchSettings and HostAgentEnvironmentEditor: a chat agent's launch command and
-// environment on a host, for the host and agent picked at the top of the page. Values are
-// write-only: the daemon reports names, never values. An account is the agent's account-folder
-// variable (CODEX_HOME, CLAUDE_CONFIG_DIR…) set here.
-
-const STATUS_LABEL: Record<ChatAgentInfo['status'], string> = {
-  ready: t('Ready'),
-  missing: t('Not installed'),
-  'needs-adapter': t('Needs adapter'),
-  unsupported: t('No chat mode'),
-  'needs-consent': t('Off')
-}
+// Orca's HostAgentLaunchSettings and HostAgentEnvironmentEditor: one agent's section on one host, in
+// the layout every agent shares (docs/specs/per-agent-settings.md): who it is and what the host
+// lacks, then its command and environment, then its own settings. Environment values are write-only:
+// the daemon reports names, never values. An account is the agent's account-folder variable
+// (CODEX_HOME, CLAUDE_CONFIG_DIR…) set here.
 
 async function setLaunch(host: HostEntry, agent: ChatAgentId, patch: ChatAgentLaunchPatch): Promise<void> {
   setChatAgents(host.id, await harnessRequest(HARNESS_METHODS.chatAgentSetLaunch, { agent, ...patch }, host.id))
 }
 
-/**
- * One agent's launch settings on one host (docs/specs/settings-host-agent-scope.md): its state and
- * install link, then what it starts with. The host and agent are picked at the top of the page.
- */
+/** What an empty Command runs. */
+function defaultCommand(agent: ChatAgentInfo): string {
+  if (agent.id === 'claude') return 'claude'
+  if (agent.codexConnection === 'app-server') return 'codex'
+  if (agent.id === 'codex') return 'codex-acp'
+  return agent.status === 'ready' && !agent.command && agent.detail ? agent.detail : agent.id
+}
+
 export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agent: ChatAgentInfo }) {
   const state = useChatAgents(host.id)
   const [error, setError] = useState<string | null>(null)
@@ -51,24 +49,17 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
         return false
       }
     )
+  const direct = agent.codexConnection === 'app-server'
   return (
     <div className="space-y-1" data-chat-agent-settings={host.id} data-chat-agent={agent.id}>
-      <SearchableSetting entry={{ title: agent.label, keywords: [agent.id, 'agent', 'install'] }}>
-        <div className="flex items-center gap-2 py-1.5">
-          <TuiAgentIcon agent={agent.id} size={16} />
-          <span className="text-sm font-medium">{agent.label}</span>
-          <span
-            className={cn('text-xs', agent.status === 'ready' ? 'text-muted-foreground' : 'text-status-warning')}
-            data-chat-agent-status={agent.status}
-          >
-            {STATUS_LABEL[agent.status]}
+      <SearchableSetting entry={{ title: agent.label, keywords: [agent.id, 'agent', 'install', 'version', 'update'] }}>
+        <div className="flex items-center gap-2 py-1.5" data-chat-agent-status={agent.status}>
+          <span className={cn('inline-flex', agent.status !== 'ready' && agent.status !== 'needs-consent' && 'opacity-50')}>
+            <TuiAgentIcon agent={agent.id} size={18} />
           </span>
-          {agent.update ? (
-            <span className="text-xs text-primary" data-chat-agent-update={agent.update.latest}>
-              {t('Update available: {version}', { version: agent.update.latest })}
-            </span>
-          ) : null}
+          <span className="text-base font-medium">{agent.label}</span>
           <span className="flex-1" />
+          {agent.id === 'claude' ? <ClaudeVersion host={host} /> : <AgentVersion agent={agent} />}
           <InstallLink agent={agent} />
           <Button
             type="button"
@@ -76,22 +67,40 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
             size="xs"
             disabled={state.kind === 'loading'}
             onClick={() => void loadChatAgents(host.id, true)}
+            aria-label={t('Reload')}
+            title={t('Reload')}
           >
             <RefreshCw className={cn('size-3', state.kind === 'loading' && 'animate-spin')} />
-            {t('Reload')}
           </Button>
         </div>
       </SearchableSetting>
       {state.kind === 'failed' && state.agents.length === 0 ? (
         <p className="py-2 text-xs text-muted-foreground">{t('Can’t reach this host to list its agents: {reason}', { reason: state.reason })}</p>
       ) : null}
+      {agent.detail && agent.status !== 'ready' && agent.status !== 'needs-consent' ? (
+        <p className="font-mono text-xs break-all text-status-warning">{agent.detail}</p>
+      ) : null}
+    <div className="divide-y divide-border/40 pb-3">
+      <TextField
+        key={direct ? 'direct' : 'command'}
+        label={t('Command')}
+        keywords={[agent.id, 'command', 'path', 'executable', 'cli', 'acp']}
+        value={(direct ? agent.appServerCommand : agent.command) ?? ''}
+        placeholder={defaultCommand(agent)}
+        className="w-72 font-mono text-xs"
+        onChange={(value) =>
+          void run(direct ? { appServerCommand: value || null } : { command: value || null }).then((ok) => {
+            if (ok && agent.id === 'claude') void loadClaudeCliStatus(host.id)
+          })
+        }
+      />
+      <EnvironmentEditor agent={agent} onChange={(env) => run({ env })} />
+    </div>
     <div className="space-y-2 pb-3">
-      {agent.consent !== undefined ? <ConsentSection agent={agent} onChange={async (consent) => void (await run({ consent }))} /> : null}
       {agent.codexConnection !== undefined ? (
         <SettingsRow
           label={t('Codex connection')}
-          description={t('Applies to the next Codex message on this host.')}
-          keywords={['Codex', 'ACP', 'App Server', 'connection']}
+          keywords={['Codex', 'ACP', 'App Server', 'Direct', 'connection']}
           control={(
             <Select
               value={agent.codexConnection}
@@ -116,9 +125,6 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       {agent.claudeChrome !== undefined ? (
         <SettingsSwitchRow
           label={t('Claude in Chrome')}
-          description={t(
-            'Starts this host’s Claude chats with Claude in Chrome, so they can use your Chrome. Needs the Claude in Chrome extension installed and Chrome running. A project can override this in its settings.'
-          )}
           keywords={['Chrome', 'browser', 'Claude in Chrome', 'extension', '--chrome']}
           checked={agent.claudeChrome}
           disabled={savingChrome}
@@ -128,32 +134,41 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
           }}
         />
       ) : null}
-      {agent.detail && agent.status !== 'needs-consent' ? <p className="font-mono text-xs break-all text-muted-foreground">{agent.detail}</p> : null}
-      {agent.update ? (
-        <InstallHint>
-          {t('{package} {installed} is installed; {latest} is out. Update it the way you installed it.', {
-            package: agent.update.packageName,
-            installed: agent.update.installed,
-            latest: agent.update.latest
-          })}
-        </InstallHint>
-      ) : agent.status !== 'ready' && agent.status !== 'needs-consent' ? (
-        <InstallHint>{t('Install it on {host} from the official page, then press Reload.', { host: host.label })}</InstallHint>
-      ) : null}
-      {agent.id !== 'claude' && agent.codexConnection !== 'app-server' ? (
-        <TextField
-          label={t('{agent} command', { agent: agent.label })}
-          description={t('Starts this agent’s ACP server. Empty uses the catalog command.')}
-          keywords={[agent.id, 'command', 'acp']}
-          value={agent.command ?? ''}
-          placeholder={t('Catalog command')}
-          className="w-72 font-mono text-xs"
-          onChange={(value) => void run({ command: value || null })}
-        />
-      ) : null}
-      <EnvironmentEditor agent={agent} onChange={(env) => run({ env })} />
+      {agent.consent !== undefined ? <ConsentSection agent={agent} onChange={async (consent) => void (await run({ consent }))} /> : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>    </div>
+    </div>
+    </div>
+  )
+}
+
+/** Claude's CLI version against the one Zomfy is built for, and `claude update`. */
+function ClaudeVersion({ host }: { host: HostEntry }) {
+  const status = useClaudeCliStatus(host.id)
+  const busy = useClaudeCliUpdating(host.id)
+  if (!status?.path) return null
+  return (
+    <>
+      <span
+        className={cn('font-mono text-xs', status.outdated ? 'text-amber-500' : 'text-muted-foreground')}
+        title={status.outdated ? claudeCliWarning(status) : undefined}
+        data-agent-version={status.version ?? ''}
+      >
+        {status.version ?? '—'}
+      </span>
+      <Button size="xs" variant="outline" disabled={busy} onClick={() => void updateClaudeCliOn(host.id)} data-claude-update>
+        {busy ? t('Updating…') : t('Update')}
+      </Button>
+    </>
+  )
+}
+
+/** Another agent's version, known only when the host's update check found a newer one. */
+function AgentVersion({ agent }: { agent: ChatAgentInfo }) {
+  if (!agent.update) return null
+  return (
+    <span className="font-mono text-xs text-amber-500" title={agent.update.packageName} data-chat-agent-update={agent.update.latest}>
+      {agent.update.installed} → {agent.update.latest}
+    </span>
   )
 }
 
@@ -229,10 +244,6 @@ function ConsentSection({ agent, onChange }: { agent: ChatAgentInfo; onChange: (
   )
 }
 
-function InstallHint({ children }: { children: ReactNode }) {
-  return <p className="text-xs text-muted-foreground">{children}</p>
-}
-
 function EnvironmentEditor({
   agent,
   onChange
@@ -243,12 +254,7 @@ function EnvironmentEditor({
   const [newName, setNewName] = useState('')
   return (
     <SettingsRow
-      label={t('{agent} environment', { agent: agent.label })}
-      description={
-        agent.accountVariable
-          ? t('Variables this host starts {agent} with. Set {variable} to run another account.', { agent: agent.label, variable: agent.accountVariable })
-          : t('Variables this host starts {agent} with (API keys, an account’s config folder).', { agent: agent.label })
-      }
+      label={t('Environment')}
       keywords={[agent.id, 'environment', 'account', 'profile', ...(agent.accountVariable ? [agent.accountVariable] : [])]}
       alignTop
       control={

@@ -52,7 +52,10 @@ export interface ChatAgentInfo {
   detail: string | null
   /** The agent's account folder variable (CODEX_HOME…), suggested in settings; null when it has none. */
   accountVariable: string | null
-  /** Custom launch command for this host; null runs the catalog's. */
+  /**
+   * Custom launch command for this host; null runs the catalog's. Claude: the `claude` CLI the Agent
+   * SDK runs. Codex: its ACP server's command line (see appServerCommand for Direct).
+   */
   command: string | null
   /** Environment variable names set for this agent on this host; values never leave the host. */
   envNames: string[]
@@ -64,12 +67,16 @@ export interface ChatAgentInfo {
   consent?: boolean
   /** Present when this daemon supports selecting how Codex connects. */
   codexConnection?: CodexConnection
+  /** Codex only: the `codex` program Direct (App Server) connections start; null finds it on PATH. */
+  appServerCommand?: string | null
   /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
 }
 
 export interface ChatAgentLaunchPatch {
   command?: string | null
+  /** Codex only: the `codex` program for Direct connections; null finds it on PATH. */
+  appServerCommand?: string | null
   env?: { name: string; value: string | null }
   consent?: boolean
   codexConnection?: CodexConnection

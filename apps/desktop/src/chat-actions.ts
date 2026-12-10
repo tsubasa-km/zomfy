@@ -216,8 +216,8 @@ export async function setSessionAgent(sessionId: string, agent: ChatAgentId): Pr
   const target = session(sessionId)
   if (!target || sessionAgent(target) === agent) return
   try {
-    // Claude starts in the person's default mode here too, as in a new chat.
-    await requestThreadAgent(sessionId, agent, agent === 'claude' ? getSetting('defaultPermissionMode') : undefined)
+    // The new agent starts in the person's default mode here too, as in a new chat (mapped to its own modes).
+    await requestThreadAgent(sessionId, agent, getSetting('defaultPermissionMode'))
     // The context ring showed the previous agent's context.
     patchChatSession(sessionId, { usage: null })
   } catch (error) {

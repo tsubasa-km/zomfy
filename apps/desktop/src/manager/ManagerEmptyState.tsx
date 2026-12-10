@@ -3,7 +3,7 @@ import { t } from '@/i18n/i18n'
 
 const EXAMPLES = [
   t('What is every agent doing right now, on every host?'),
-  t('Start Claude in a new worktree of <project> to fix <bug>, then report back when it is done.'),
+  t('Start an agent in a new worktree of <project> to fix <bug>, then report back when it is done.'),
   t('Which sessions are waiting on me, and what do they need?')
 ]
 

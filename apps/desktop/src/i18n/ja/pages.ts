@@ -1394,5 +1394,20 @@ export const PAGES: Record<string, string> = {
   Rectangle: '四角形',
   'Mark {n}': 'マーク {n}',
   'Comment on mark {n}': 'マーク {n} へのコメント',
-  'Remove mark {n}': 'マーク {n} を削除'
+  'Remove mark {n}': 'マーク {n} を削除',
+  // docs/specs/per-agent-settings.md: Settings › Agent defaults and Agents, the Hosts menu, labels that named Claude
+  'Agent defaults': 'エージェントの既定',
+  'Settings for every agent: the default agent, default permissions and thread titles.': 'すべてのエージェントに共通の設定: 既定のエージェント、既定の権限、スレッド名。',
+  'Each agent on each host: its version, command, environment and own settings.': 'ホストごと・エージェントごとの設定: バージョン、コマンド、環境変数、固有の設定。',
+  'Summarize thread titles': 'スレッド名を要約で付ける',
+  'Update available': '更新があります',
+  'Agents not installed': '未インストールのエージェント',
+  'An agent is out of date': '古いエージェントがあります',
+  'How to update {agent} ({installed} → {latest})': '{agent} の更新方法（{installed} → {latest}）',
+  '{agent} usage limit reached': '{agent} の使用量の上限に達しました',
+  '{agent} did not say when the limit resets': '{agent} から上限のリセット時刻が示されませんでした',
+  'What the last turn cost, as {agent} reports it.': '{agent} が報告する、直前のターンのコストです。',
+  'Floating panel in {path}. Use + to start an agent here.': '{path} のフローティングパネルです。+ でエージェントを開始できます。',
+  'Start an agent in a new worktree of <project> to fix <bug>, then report back when it is done.': '<project> の新しいワークツリーでエージェントを起動して <bug> を直し、終わったら報告して。',
+  'Runs in the thread that started the run': '実行を開始したスレッドで動きます'
 }
