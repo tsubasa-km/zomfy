@@ -1,4 +1,4 @@
-import { FolderGit2, PanelsTopLeft, PinOff, Server, SquareTerminal, Workflow as WorkflowIcon, FolderOpen, RefreshCw, Globe } from 'lucide-react'
+import { FolderGit2, PanelsTopLeft, PinOff, Server, SquareTerminal, Workflow as WorkflowIcon, FolderOpen, Globe } from 'lucide-react'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { ShellIcon } from '@/components/terminal/ShellIcon'
@@ -30,8 +30,6 @@ function missingPin(pin: string): { icon: React.ReactNode; name: string } {
       return { icon: <ShellIcon shellId={shell.shellId} />, name }
     }
     case 'chat':
-    case 'agent':
-    case 'prompt':
       return { icon: <TuiAgentIcon agent={key as Parameters<typeof TuiAgentIcon>[0]['agent']} size={14} />, name: key }
     case 'command':
       return { icon: <SquareTerminal />, name: t('Quick command') }
@@ -43,8 +41,8 @@ function missingPin(pin: string): { icon: React.ReactNode; name: string } {
       return { icon: <Server />, name: 'SSH' }
     case 'action':
       return {
-        icon: key === 'refresh-agents' ? <RefreshCw /> : key === 'terminal-dialog' ? <FolderOpen /> : <Server />,
-        name: key === 'refresh-agents' ? t('Refresh Agents') : key === 'terminal-dialog' ? t('Other folder…') : t('SSH connections…')
+        icon: key === 'terminal-dialog' ? <FolderOpen /> : <Server />,
+        name: key === 'terminal-dialog' ? t('Other folder…') : t('SSH connections…')
       }
     case 'browser':
       return { icon: <Globe />, name: t('New Browser Tab') }
@@ -58,7 +56,7 @@ function PinnedButton({ layoutKey, groupId, pin, item }: { layoutKey: string; gr
   const missing = item ? null : missingPin(pin)
   const name = item ? item.label : missing!.name
   // A pin whose target is not there now says so in its tooltip; the button itself stays put.
-  const title = off ? t('{name} is not available now', { name }) : name
+  const title = off ? (item?.detail ?? t('{name} is not available now', { name })) : name
   const short = item?.short
   return (
     <ContextMenu modal={false}>

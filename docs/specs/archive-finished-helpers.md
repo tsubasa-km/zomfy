@@ -36,7 +36,7 @@ and are never touched.
 ## Never
 
 Working, waiting for the person or an approval, background tasks or wake-ups pending, an automatic
-resume pending, open in a Claude terminal, pinned, one the person has written in, or one the person
+resume pending, pinned, one the person has written in, or one the person
 unarchived.
 
 ## Coming back

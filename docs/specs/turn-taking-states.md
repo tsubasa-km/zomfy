@@ -115,7 +115,7 @@ or 72 hours, or Never (0). It is read by the desktop only; the phone uses the de
 "Your turn" reads あなたの番です in Japanese, in tooltips and accessible names.
 
 The words "Done" and "Settled" are no longer used for chat threads. "Done" remains only where it
-means a finished task (the task list, the workspace board, the dashboard's TUI agents).
+means a finished task (the task list, the workspace board).
 
 # Out of scope
 

@@ -38,8 +38,8 @@ export async function sendPrompt(sessionId: string, text: string, images: ChatIm
     return false
   }
   if ('reply' in outcome) {
-    // No turn ran for it (its conversation is open in a Claude terminal, the chat is a split's helper
-    // at work, or it was stopped while waiting on a merge): the message goes back into the box.
+    // No turn ran for it (the chat is a split's helper at work, or it was stopped while waiting on a
+    // merge): the message goes back into the box.
     if (promptNotSent(outcome.reply._meta)) {
       finishSend(sessionId, send, 'not-sent')
       return false

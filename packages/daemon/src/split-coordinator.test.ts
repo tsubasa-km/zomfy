@@ -92,7 +92,6 @@ function deps(extra: Partial<SplitCoordinatorDeps> = {}): SplitCoordinatorDeps {
     isStepTurn: () => false,
     leaving: (id) => leavingChats.has(id),
     autoApprove: new Set(),
-    cliHasConversation: () => false,
     notice: (_id, title) => void notices.push(title),
     confirm: async (_id, input) => {
       asked.push(input);

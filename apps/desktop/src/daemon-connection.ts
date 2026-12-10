@@ -508,7 +508,7 @@ function applyReplay(sessionId: string, buffered: acp.SessionNotification[], thr
 export async function createTerminal(
   folderId: string,
   shellId?: string,
-  launch?: Pick<CreateTerminalParams, "agent" | "prompt" | "command" | "pastedLines" | "inline">,
+  launch?: Pick<CreateTerminalParams, "command" | "pastedLines" | "inline">,
   /** `select: false` leaves focus where it is (a new split pane focuses itself instead). */
   options: { select?: boolean } = {},
 ): Promise<string> {
@@ -521,15 +521,6 @@ export async function createTerminal(
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);
   setTerminals(hostId, [...others, info]);
   if (options.select !== false) selectTerminal(info.id);
-  return info.id;
-}
-
-/** Opens a terminal running the `claude` CLI on a chat's conversation, as the active tab. */
-export async function continueChatInTerminal(sessionId: string, hostId: HostId): Promise<string> {
-  const info = await harnessRequest(HARNESS_METHODS.sessionContinueInTerminal, { sessionId }, hostId);
-  const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);
-  setTerminals(hostId, [...others, info]);
-  selectTerminal(info.id);
   return info.id;
 }
 

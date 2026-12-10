@@ -1,16 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronRight, FilePlus, MessageSquarePlus, PanelsTopLeft, Plus, RefreshCw, SquareTerminal } from 'lucide-react'
-import { allFolders, useStore } from '@/session-store'
+import { Bot, ChevronRight, FilePlus, PanelsTopLeft, Plus, SquareTerminal } from 'lucide-react'
 import { openUntitledEditor } from '@/app/editor-tabs'
-import { LOCAL_HOST } from '@/daemon/hosts'
-import { loadDetectedAgents } from '@/lib/detected-agents'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { cascadeKey, cascadeNodes, pushRecent, searchRows, type CascadeLevel, type PickRow, type PickScope } from '@/lib/new-tab-pick'
 import { resolvePins } from '@/lib/new-tab-pins'
 import { cn } from '@/lib/utils'
 import { createExternalStore } from '@/stores/external-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { requestAgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { focusGroup } from './tab-group-commands'
 import type { PaneValue } from './PaneContext'
@@ -25,7 +21,6 @@ import {
   useNewThreadItem,
   useNewTabPins,
   usePanelItems,
-  useTuiAgentItems,
   useWorkflowItems,
   type NewTabItem
 } from './new-tab-items'
@@ -93,15 +88,13 @@ function useTree(folderId: string | null, pins: string[]): Node[] {
 
 /** Terminal, Agent and Panel, each with what it holds; a branch with nothing is left out. */
 function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[] {
-  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
   const chats = useChatItems(folderId)
   const { branch: terminalChildren } = useTerminalBranch(folderId)
-  const { items: tuiAgents } = useTuiAgentItems(folderId)
   const workflows = useWorkflowItems(folderId, refreshWorkflows)
   const browser = useBrowserItems(folderId)
   const panels = usePanelItems(folderId)
   return useMemo(() => {
-    // One branch per agent: its chat, its CLI in a terminal, the CLI with a first prompt.
+    // One branch per agent: its chat.
     const providers = new Map<string, { label: string; children: Node[] }>()
     const under = (provider: { id: string; label: string }) => {
       const found = providers.get(provider.id) ?? { label: provider.label, children: [] }
@@ -109,27 +102,6 @@ function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[]
       return found.children
     }
     for (const item of chats) if (item.provider) under(item.provider).push(leaf(item, item.id, item.treeLabel ?? item.label))
-    for (const item of tuiAgents) {
-      if (!item.provider || !folderId) continue
-      const children = under(item.provider)
-      children.push(leaf(item, item.id, item.treeLabel ?? item.label))
-      const agent = item.provider.id
-      children.push(
-        leaf(
-          {
-            pin: `prompt:${agent}`,
-            id: `prompt:${agent}`,
-            scope: 'agent',
-            keywords: `${agent} launch agent with prompt`,
-            icon: <MessageSquarePlus className="size-4" />,
-            label: t('Launch {agent} with a prompt…', { agent: item.provider.label }),
-            run: () => requestAgentLaunchDialog(folderId, agent as Parameters<typeof requestAgentLaunchDialog>[1])
-          },
-          `prompt:${agent}`,
-          t('With a prompt…')
-        )
-      )
-    }
     const agentChildren: Node[] = [...providers].map(([id, provider]) => ({
       id: `provider:${id}`,
       label: provider.label,
@@ -137,19 +109,6 @@ function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[]
       children: provider.children
     }))
     agentChildren.push(...workflows.map((item) => leaf(item)))
-    if (folderId) {
-      agentChildren.push(
-        leaf({
-          pin: 'refresh-agents',
-          id: 'refresh-agents',
-          scope: 'agent',
-          keywords: 'refresh agents detect',
-          icon: <RefreshCw className="size-4" />,
-          label: t('Refresh Agents'),
-          run: () => void loadDetectedAgents(hostId, true)
-        })
-      )
-    }
     const panelChildren: Node[] = [...browser, ...panels].map((item) => leaf(item))
     const branch = (scope: PickScope, children: Node[]): Node[] => {
       const Icon = SCOPE_ICON[scope]
@@ -170,7 +129,7 @@ function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[]
         ]
       : []
     return [...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren), ...file]
-  }, [folderId, hostId, chats, terminalChildren, tuiAgents, workflows, browser, panels])
+  }, [folderId, chats, terminalChildren, workflows, browser, panels])
 }
 
 const NO_EXTRA: { before: Row[]; after: Row[] } = { before: [], after: [] }
@@ -373,11 +332,7 @@ function QuickPick({
 
   const runItem = (item: NewTabItem | undefined, remembered = true) => {
     if (!item || item.disabled) return
-    if (remembered && !item.lead && item.id !== 'refresh-agents') recentItems.update((list) => pushRecent(list, item.id))
-    if (item.id === 'refresh-agents') {
-      item.run()
-      return
-    }
+    if (remembered && !item.lead) recentItems.update((list) => pushRecent(list, item.id))
     onClose()
     item.run()
   }

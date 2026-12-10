@@ -11,7 +11,8 @@ import { matchTerminalShortcut } from '@/lib/terminal-shortcuts'
 import { dropPathsText, pathsFromDataTransfer } from '@/lib/terminal-file-drop'
 import { registerTerminalDropTarget } from '@/lib/native-file-drop'
 import { filePathDrag } from '@/lib/file-path-drag'
-import { commandsForProject, newQuickCommand, runQuickCommandInTerminal, useQuickCommands } from '@/lib/quick-commands'
+import { commandsForProject, newQuickCommand, useQuickCommandBlock, useQuickCommands } from '@/lib/quick-commands'
+import { runQuickCommandInTerminal } from '@/app/quick-command-run'
 import { allProjects, allFolders, getState, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSettings, useSetting, useSettings, type AppSettings } from '@/stores/settings-store'
@@ -85,6 +86,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
   const projectId = useStore((s) => allFolders(s).find((w) => w.id === terminal.folderId)?.projectId ?? null)
   const projectLabel = useStore((s) => allProjects(s.hosts).find((p) => p.id === projectId)?.name ?? null)
   const quickCommands = commandsForProject(useQuickCommands(hostId), projectId)
+  const blockedQuickCommand = useQuickCommandBlock(hostId)
   const shellKind = terminal.shellKind ?? 'posix'
 
   const send = (data: string) => {
@@ -317,7 +319,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
           focus()
         }}
         onRestart={restart}
-        quickCommands={{ ...quickCommands, projectLabel }}
+        quickCommands={{ ...quickCommands, projectLabel, blocked: blockedQuickCommand }}
         onQuickCommand={(command) => {
           runQuickCommandInTerminal(terminal.id, terminal.folderId, command)
           focus()

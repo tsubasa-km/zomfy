@@ -215,7 +215,6 @@
       "apps/desktop/src/hooks/use-git-status.ts",
       "apps/desktop/src/lib/chat-agents.ts",
       "apps/desktop/src/lib/chat-attachments.ts",
-      "apps/desktop/src/lib/detected-agents.ts",
       "apps/desktop/src/lib/hosting-accounts.ts",
       "apps/desktop/src/lib/lsp/lsp-client.ts",
       "apps/desktop/src/lib/lsp/lsp-models.ts",

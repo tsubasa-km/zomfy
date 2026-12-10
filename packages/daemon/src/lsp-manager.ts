@@ -17,7 +17,7 @@ import {
 } from './lsp-server-catalog.ts'
 import { LSP_TIMINGS, LspSession, type LspTimings } from './lsp-session.ts'
 import { LspUriTranslator } from './lsp-uris.ts'
-import { hostPath } from './tui-agent-detection.ts'
+import { hostPath } from './user-environment.ts'
 import { log } from './log.ts'
 
 // Starts a language server for a (window, workspace, server) the first time a file of its language

@@ -331,3 +331,10 @@ export async function spawnPath(): Promise<string> {
   return env.PATH ?? env[pathKey(env) ?? ''] ?? (process.env.PATH || process.env.Path || '')
 }
 
+/** PATH as a fresh shell would see it, so a CLI installed after the daemon started is found
+ *  (docs/specs/live-environment.md); `refresh` re-reads the person's environment now. */
+export async function hostPath(refresh = false): Promise<string> {
+  if (refresh) await liveEnvironment().reload()
+  return spawnPath()
+}
+

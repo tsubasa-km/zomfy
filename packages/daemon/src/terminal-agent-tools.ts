@@ -35,7 +35,7 @@ const fail = (result: string): ManagerCallResult => ({ result, isError: true })
 function describe(info: TerminalInfo): string {
   const what = info.connection
     ? `SSH login "${info.connection.name}"${info.connection.tag ? `, ${info.connection.tag} server` : ''}`
-    : `local ${info.agent ? `${info.agent} agent` : 'shell'}`
+    : 'local shell'
   const state = info.exitCode !== null ? `exited (${info.exitCode})` : 'running'
   const control =
     info.agentControl?.state === 'held'

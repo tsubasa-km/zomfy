@@ -1,5 +1,4 @@
 import { memo } from 'react'
-import { AgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { QuickCommandDialog } from '@/components/terminal/QuickCommandDialog'
 import { NewTabDialogs } from '@/components/tab-layout/NewTabDialogs'
 
@@ -7,7 +6,6 @@ import { NewTabDialogs } from '@/components/tab-layout/NewTabDialogs'
 export const TerminalFolderDialogs = memo(function TerminalFolderDialogs({ folderId }: { folderId: string }) {
   return (
     <>
-      <AgentLaunchDialog folderId={folderId} />
       <QuickCommandDialog folderId={folderId} />
       <NewTabDialogs folderId={folderId} />
     </>

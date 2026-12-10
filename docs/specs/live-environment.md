@@ -49,8 +49,8 @@ shell `bun run` was started from) stays:
 - **macOS and Linux**: a login shell can take seconds, so the snapshot is cached. A spawn uses the
   cache and, when it is older than 5 minutes, starts a fresh snapshot in the background for the
   next one. The first spawn after the daemon starts waits for the first snapshot.
-- **Reload environment** reads it now, whatever the cache, and also looks for agent CLIs on the new
-  `PATH` again (a CLI installed after the app started shows up in Settings › Agents).
+- **Reload environment** reads it now, whatever the cache, so the chat agents' status in Settings ›
+  Agents finds a CLI installed after the app started.
 
 ## Reload environment
 

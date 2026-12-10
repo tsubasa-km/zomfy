@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { Globe, Server, SquarePen, Workflow as WorkflowIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { HARNESS_METHODS, tuiAgentSpec, type ChatAgentId, type Workflow } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatAgentId, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, allFolders, floatingFolderId, useStore } from '@/session-store'
@@ -12,9 +12,8 @@ import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
 import { PlaceMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
 import { useChatAgents } from '@/lib/chat-agents'
-import { useDetectedAgents } from '@/lib/detected-agents'
-import { launchAgentTerminal } from '@/lib/agent-terminal-launch'
-import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, runQuickCommandInNewTab, useFolderQuickCommands } from '@/lib/quick-commands'
+import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, useFolderQuickCommands, useQuickCommandBlock } from '@/lib/quick-commands'
+import { runQuickCommandInNewTab } from '@/app/quick-command-run'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -150,28 +149,7 @@ export function useChatItems(folderId: string | null): NewTabItem[] {
   ]
 }
 
-// ── Terminal, agents, commands ───────────────────────────────────────────
-
-export function useTuiAgentItems(folderId: string | null) {
-  const detected = useDetectedAgents(useFolderHost(folderId))
-  const agents = detected.kind === 'ready' && folderId ? detected.agents : []
-  const items: NewTabItem[] = agents.map((agent) => {
-    const label = tuiAgentSpec(agent)?.label ?? agent
-    return {
-      pin: `agent:${agent}`,
-      id: `agent:${agent}`,
-      scope: 'agent',
-      keywords: `${agent} agent cli terminal`,
-      label,
-      provider: { id: agent, label },
-      treeLabel: t('In a terminal'),
-      short: label,
-      icon: <TuiAgentIcon agent={agent} size={14} />,
-      run: () => void launchAgentTerminal(folderId!, agent).catch(failed(t("Couldn't open a terminal")))
-    }
-  })
-  return { detected, items }
-}
+// ── Quick commands ───────────────────────────────────────────────────────
 
 /**
  * The person's own commands (the project's, then global), then the repository's from the tools'
@@ -183,8 +161,14 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
   const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   // A No project pane has no repository: its repository commands' pins stay greyed.
   const { own, repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const blocked = useQuickCommandBlock(hostId)
   const { project, global } = commandsForProject(own, projectId)
   if (!folderId) return []
+  // A command that cannot run stays in its place, greyed, with why on hover (docs/specs/agents-only-as-chats.md).
+  const off = (command: Parameters<typeof blocked>[0]) => {
+    const reason = blocked(command)
+    return reason ? { disabled: true, detail: reason } : {}
+  }
   const mine: NewTabItem[] = [...project, ...global].map((command) => ({
     pin: `command:${command.id}`,
     id: `command:${command.id}`,
@@ -194,7 +178,8 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
     mark: <PlaceMark place={placeOf(command)} />,
-    run: () => runQuickCommandInNewTab(folderId, command)
+    run: () => runQuickCommandInNewTab(folderId, command),
+    ...off(command)
   }))
   const broken: NewTabItem[] = repo.error
     ? [
@@ -219,7 +204,8 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
     short: command.label,
     icon: <QuickCommandIcon command={command} />,
     mark: <PlaceMark place="repository" />,
-    run: () => runQuickCommandInNewTab(folderId, command)
+    run: () => runQuickCommandInNewTab(folderId, command),
+    ...off(command)
   }))
   return [...mine, ...broken, ...theirs]
 }

@@ -40,8 +40,7 @@ import { HELPER_RESULT_SCHEMA, helperResult, reportIn, splitWorkHint } from "./s
 import { SplitStore } from "./split-store.ts";
 import { SplitCoordinator } from "./split-coordinator.ts";
 import { ChildReports } from "./child-reports.ts";
-import { CliConversations } from "./cli-conversations.ts";
-import { hostPath } from "./tui-agent-detection.ts";
+import { hostPath } from "./user-environment.ts";
 import { TurnAutoResume } from "./turn-auto-resume.ts";
 import { recoveryPrompt } from "./turn-recovery.ts";
 import { detectUsageLimit } from "./usage-limit.ts";
@@ -199,7 +198,6 @@ export function createHarnessAgent(
     isStepTurn: (sessionId) => stepTurns.has(sessionId),
     leaving: (sessionId) => finishing.has(sessionId) || mover.hasPending(sessionId),
     autoApprove,
-    cliHasConversation: (sessionId) => cli.has(sessionId),
     notice: (sessionId, title) => void emit(sessionId, { sessionUpdate: "notice", severity: "info", title }).catch(() => undefined),
     // The window shows the plan (the goal, each part's task and files) from the request's input.
     confirm: async (sessionId, input) => {
@@ -297,18 +295,9 @@ export function createHarnessAgent(
       }
     },
   });
-  /** The terminal running a chat's conversation in the CLI ("Continue in Terminal"), by chat. */
-  const cli = new CliConversations((terminalId) => {
-    try {
-      return terminals.get(terminalId).exitCode !== null;
-    } catch {
-      return true;
-    }
-  });
   const childReports = new ChildReports({
     sessions,
     busy: (sessionId) => pendingTurns.has(sessionId),
-    blocked: (sessionId) => cli.has(sessionId),
     // Never in place of a turn already running: prompt() would stop it.
     startTurn: async (sessionId, text, origin) => {
       if (pendingTurns.has(sessionId)) return "not-sent";
@@ -367,7 +356,6 @@ export function createHarnessAgent(
       managerRouting.forgetSession(id);
       // A deleted chat's split has no one to report to: its helpers stop, their worktrees stay.
       splits.forget(id);
-      cli.forget(id);
       mover.forget(id);
     }
     knownSessionIds = ids;
@@ -429,8 +417,8 @@ export function createHarnessAgent(
   async function startRecovery(sessionId: string, kind: TurnResumeKind): Promise<"started" | "busy" | "gone"> {
     const session = sessions.get(sessionId);
     if (!session) return "gone";
-    // A turn would be refused (the CLI has the conversation) or kept waiting (parts are merging).
-    if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.folderId)) return "busy";
+    // A turn would be kept waiting (parts are merging).
+    if (pendingTurns.has(sessionId) || splits.hold(session.folderId)) return "busy";
     const blocks = recoveryPrompt(await sessions.transcript(sessionId));
     void prompt({ sessionId, prompt: blocks }, askAnyClient, null, kind).catch(() => undefined);
     return "started";
@@ -480,7 +468,7 @@ export function createHarnessAgent(
     fire: async (sessionId, wakeUp) => {
       const session = sessions.get(sessionId);
       if (!session) return "gone";
-      if (pendingTurns.has(sessionId) || cli.has(sessionId) || splits.hold(session.folderId)) return "busy";
+      if (pendingTurns.has(sessionId) || splits.hold(session.folderId)) return "busy";
       void prompt({ sessionId, prompt: [{ type: "text", text: wakeUp.prompt || "Scheduled wake-up" }] }, askAnyClient, null, undefined, SCHEDULED_WAKE_UP).catch(
         (error) => log(`${sessionId} could not take its scheduled wake-up: ${String(error)}`),
       );
@@ -615,7 +603,7 @@ ${MENTION_HINT}`;
     }
     const session = sessions.get(params.sessionId);
     if (!session) throw new Error(`Unknown session ${params.sessionId}`);
-    if (woken && (acpAgents.for(session) || cli.has(session.id))) return { stopReason: "cancelled" };
+    if (woken && acpAgents.for(session)) return { stopReason: "cancelled" };
     // A helper at work on its part: a message now would cut its turn short and keep the part out.
     if (splits.isHelper(session.id) && stepTurns.has(session.id) && pendingTurns.has(session.id)) {
       await emit(session.id, {
@@ -623,18 +611,6 @@ ${MENTION_HINT}`;
         severity: "error",
         title: "This chat is working on its part of a split. Talk to the thread it works for; this chat takes messages once its part is done.",
       }).catch(() => undefined);
-      return { stopReason: "refusal", _meta: { ...PROMPT_NOT_SENT_REPLY_META } };
-    }
-    // "Continue in Terminal": while the CLI has the conversation, a second writer would split it.
-    if (cli.has(session.id)) {
-      await emit(session.id, {
-        sessionUpdate: "notice",
-        severity: "error",
-        title: "This conversation is open in a Claude terminal. Exit claude there (or close that terminal) to continue here.",
-      }).catch(() => undefined);
-      // The window marked the chat working when it sent the prompt: no turn runs, and the window
-      // puts the message back in the box (PROMPT_NOT_SENT_META).
-      sessions.update(session.id, { status: "idle", turnStartedAt: null });
       return { stopReason: "refusal", _meta: { ...PROMPT_NOT_SENT_REPLY_META } };
     }
 
@@ -1083,7 +1059,6 @@ ${MENTION_HINT}` }
     followFolder: (sessionId, cwd) => mover.follow(sessionId, cwd),
     serveTool: (tool, route, offeredTo) => localTools.set(tool, { route, offeredTo }),
     autoApprove,
-    cli,
     splitBusy: (sessionId) => splits.busy(sessionId),
     tellThread: (sessionId, note) => childReports.tell(sessionId, note),
     reportPending: (session) => childReports.pending(session.id) || (!!session.parentId && splits.running(session.parentId)),

@@ -51,7 +51,7 @@ messages and a second `result`) whose input is the notification. Nobody was list
   started (the model, effort, the instructions, the tools, a workflow step) starts a new process
   instead, as before.
 - Stop ends the turn and the process, as before; its background tasks end with it.
-- Closing the chat, moving it, switching its agent or continuing it in a terminal lets the process
+- Closing the chat, moving it, or switching its agent lets the process
   go. When background tasks were still running, the chat says they were stopped.
 
 ## Daemon restarts

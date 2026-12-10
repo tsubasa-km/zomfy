@@ -1,18 +1,34 @@
 // Agents a chat tab can run. Claude uses the Agent SDK. The daemon spawns the other agents on
-// their host and talks to them over ACP or, for Codex, App Server. Ids are the
-// terminal catalog's (tui-agents.ts), so icons, labels and detection are shared.
-
-import { tuiAgentSpec } from './tui-agents'
+// their host and talks to them over ACP or, for Codex, App Server.
 
 export const CHAT_AGENT_IDS = ['claude', 'codex', 'opencode', 'gemini', 'grok', 'copilot', 'qwen-code', 'goose', 'kimi', 'antigravity'] as const
 export type ChatAgentId = (typeof CHAT_AGENT_IDS)[number]
+
+/** Each chat agent's name and its vendor's page (where to install it). */
+const CHAT_AGENT_CATALOG: Record<ChatAgentId, { label: string; homepageUrl: string }> = {
+  claude: { label: 'Claude', homepageUrl: 'https://code.claude.com/docs' },
+  codex: { label: 'Codex', homepageUrl: 'https://github.com/openai/codex' },
+  opencode: { label: 'OpenCode', homepageUrl: 'https://opencode.ai/docs/cli/' },
+  gemini: { label: 'Gemini', homepageUrl: 'https://github.com/google-gemini/gemini-cli' },
+  grok: { label: 'Grok', homepageUrl: 'https://x.ai/cli' },
+  copilot: { label: 'GitHub Copilot', homepageUrl: 'https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli' },
+  'qwen-code': { label: 'Qwen Code', homepageUrl: 'https://github.com/QwenLM/qwen-code' },
+  goose: { label: 'Goose', homepageUrl: 'https://block.github.io/goose/' },
+  kimi: { label: 'Kimi', homepageUrl: 'https://github.com/MoonshotAI/kimi-cli' },
+  antigravity: { label: 'Antigravity', homepageUrl: 'https://antigravity.google/docs/cli/overview' }
+}
 
 export function isChatAgentId(value: unknown): value is ChatAgentId {
   return typeof value === 'string' && CHAT_AGENT_IDS.some((id) => id === value)
 }
 
+/** The agent's name; an id that is not a chat agent's is shown as it is. */
 export function chatAgentLabel(id: string): string {
-  return tuiAgentSpec(id)?.label ?? id
+  return isChatAgentId(id) ? CHAT_AGENT_CATALOG[id].label : id
+}
+
+export function chatAgentHomepage(id: ChatAgentId): string {
+  return CHAT_AGENT_CATALOG[id].homepageUrl
 }
 
 /**

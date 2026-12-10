@@ -229,12 +229,7 @@ export const CHAT: Record<string, string> = {
   // components/native-chat/NativeChatForkMenuItem.tsx
   'Fork Thread': 'スレッドをフォーク',
   'Claude only': 'Claude のみ',
-
-  // components/native-chat/NativeChatTerminalMenuItem.tsx
-  'Continue in Terminal': 'ターミナルで続ける',
   'While it is idle': '待機中のみ',
-  'Run this conversation in the claude CLI, which is reported to use less of the usage limit. The thread picks it up again on its next message.':
-    'この会話を claude CLI で続けます。CLI のほうが使用量の上限を消費しにくいという報告があります。次にこのスレッドへ送ったときに、続きから再開します。',
 
   // components/native-chat/NativeChatInlineTerminal.tsx
   ' · ended when the app closed': ' · アプリの終了時に終了',
@@ -560,23 +555,11 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/workspace-tab-model.ts
   'Discard unsaved changes?\n\n{names}': '未保存の変更を破棄しますか？\n\n{names}',
 
-  // components/terminal/AgentLaunchDialog.tsx
-  'Launch Agent': 'エージェントを起動',
-  'Starts the agent in a new terminal tab with this as its first prompt.': '新しいターミナルタブでエージェントを起動し、これを最初のプロンプトとして渡します。',
+  // components/terminal/QuickCommandDialog.tsx (an agent quick command)
   'Choose agent': 'エージェントを選択',
   Prompt: 'プロンプト',
   'Ask the agent to investigate this folder': 'このフォルダーの調査をエージェントに依頼',
   Cancel: 'キャンセル',
-  Launch: '起動',
-
-  // components/terminal/AgentLaunchMenuItems.tsx
-  Agents: 'エージェント',
-  'Looking for agents…': 'エージェントを探しています…',
-  'Can’t reach this folder’s host to list its agents': 'このフォルダーのホストに接続できず、エージェントを一覧表示できません',
-  'No agents detected': 'エージェントが見つかりません',
-  'Launch {agent} in a new terminal': '新しいターミナルで {agent} を起動',
-  'Launch Agent with Prompt…': 'プロンプトを指定してエージェントを起動…',
-  'Refresh Agents': 'エージェントを再検出',
 
   // components/terminal/QuickCommandDialog.tsx
   'Edit Quick Command': 'クイックコマンドを編集',
@@ -605,11 +588,16 @@ export const CHAT: Record<string, string> = {
   'Run quick command: {label}': 'クイックコマンドを実行: {label}',
   'Run quick command': 'クイックコマンドを実行',
   Run: '実行',
-  'Start {agent}: {prompt}': '{agent} を起動: {prompt}',
+  'Start {agent}: {prompt}': '{agent} のスレッドを開始: {prompt}',
   'Run: {command}': '実行: {command}',
   'More quick commands': 'その他のクイックコマンド',
   'Search quick commands...': 'クイックコマンドを検索...',
   'No quick commands match': '一致するクイックコマンドはありません',
+
+  // lib/quick-commands.ts (an agent quick command that cannot run, docs/specs/agents-only-as-chats.md)
+  '{agent} is not one of Zomfy’s chat agents': '{agent} は Zomfy のチャットエージェントではありません',
+  '{agent} only takes messages you write yourself': '{agent} には自分で書いたメッセージしか送れません',
+  '{agent} cannot run on this host now': '{agent} は今このホストで実行できません',
 
   // components/terminal/SetTerminalTitleDialog.tsx
   'Set Terminal Title': 'ターミナルのタイトルを設定',
@@ -730,9 +718,6 @@ export const CHAT: Record<string, string> = {
   'The agent reviews approval requests itself and asks only for what looks unsafe': 'エージェントが承認リクエストを自分で審査し、危なそうなものだけ確認します',
 
   // components/tab-layout/NewTabMenu.tsx (the quick pick's tree, panes-as-workspaces.md)
-  'In a terminal': 'ターミナルで',
-  'With a prompt…': 'プロンプトを指定…',
-  'Launch {agent} with a prompt…': 'プロンプトを指定して {agent} を起動…',
   'Other folder…': '別のフォルダー…',
   'Filter shells…': 'シェルを絞り込む…',
 

@@ -50,8 +50,6 @@ export interface SplitCoordinatorDeps {
   leaving(sessionId: string): boolean;
   /** Sessions whose asks are answered "allow" (a workflow comparison); helpers of such a chat are too. */
   autoApprove: Set<string>;
-  /** The chat's conversation runs in a `claude` terminal ("Continue in Terminal"). */
-  cliHasConversation(sessionId: string): boolean;
   notice(sessionId: string, title: string): void;
   /**
    * Asks the person in the chat whether to go ahead with this split (the tool's input), whatever
@@ -276,7 +274,7 @@ export class SplitCoordinator {
     if (session.options.permissionMode === "plan") {
       return fail("The person asked for a plan first (plan mode): propose the split in your plan instead of starting it.");
     }
-    const others = this.chatsIn(folderId).filter((s) => s.id !== caller && (this.deps.pendingTurns.has(s.id) || this.deps.cliHasConversation(s.id)));
+    const others = this.chatsIn(folderId).filter((s) => s.id !== caller && this.deps.pendingTurns.has(s.id));
     if (others.length > 0) return fail("Another chat is working in this folder; split the work once it is idle, so nothing changes under the parts.");
 
     // Taken before anything is awaited, so two calls at once cannot both start.
@@ -540,13 +538,13 @@ export class SplitCoordinator {
     }
   }
 
-  /** Resolves once no chat in the folder has a turn running or its conversation in a terminal. */
+  /** Resolves once no chat in the folder has a turn running. */
   private async untilIdle(folderId: string): Promise<void> {
     while (this.folderBusy(folderId)) await Bun.sleep(this.deps.pollMs ?? 500);
   }
 
   private folderBusy(folderId: string): boolean {
-    return this.chatsIn(folderId).some((s) => this.deps.pendingTurns.has(s.id) || this.deps.cliHasConversation(s.id));
+    return this.chatsIn(folderId).some((s) => this.deps.pendingTurns.has(s.id));
   }
 
   /** Text the chat's next turn starts with, kept whole (seedContext is read and cleared by that turn). */

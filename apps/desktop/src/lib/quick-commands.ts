@@ -1,6 +1,10 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import {
   HARNESS_METHODS,
+  chatAgentLabel,
+  isChatAgentId,
+  isGuardedChatAgent,
+  type ChatAgentInfo,
   type QuickCommand,
   type QuickCommandList,
   type QuickCommandScope,
@@ -9,6 +13,8 @@ import {
 } from '@zomfy/protocol'
 import { createTerminal, harnessRequest } from '@/daemon-connection'
 import type { HostId } from '@/daemon/hosts'
+import { useChatAgents } from '@/lib/chat-agents'
+import { t } from '@/i18n/i18n'
 // Saved commands per daemon host, as Orca keeps quick commands with the host that runs them; a
 // repository's own, from its `.zomfy/quick-commands.yaml`, per folder (docs/specs/repo-zomfy-folder.md).
 
@@ -230,20 +236,36 @@ export function quickCommandInput(command: { command: string; appendEnter: boole
   return command.appendEnter ? `${line}\r` : line
 }
 
-/** Context menu: terminal commands go to this terminal; agent prompts start their agent in a new tab. */
-export function runQuickCommandInTerminal(terminalId: string, folderId: string, command: RunnableQuickCommand): void {
-  if (command.action === 'agent-prompt') {
-    void createTerminal(folderId, undefined, { agent: command.agent, prompt: command.prompt })
-    return
-  }
+type TerminalCommand = Extract<RunnableQuickCommand, { action: 'terminal-command' }>
+
+/** A terminal command typed into a running terminal (its right-click menu). */
+export function typeTerminalCommand(terminalId: string, command: TerminalCommand): void {
   void harnessRequest(HARNESS_METHODS.terminalInput, { terminalId, data: quickCommandInput(command) })
 }
 
-/** Tab-strip button: every command gets a fresh tab, as Orca's runQuickCommandInNewTab. */
-export function runQuickCommandInNewTab(folderId: string, command: RunnableQuickCommand): void {
-  void createTerminal(
-    folderId,
-    undefined,
-    command.action === 'agent-prompt' ? { agent: command.agent, prompt: command.prompt } : { command: quickCommandInput(command) }
-  )
+/** A terminal command in a fresh terminal tab, as Orca's runQuickCommandInNewTab. */
+export function runTerminalCommandInNewTab(folderId: string, command: TerminalCommand): void {
+  void createTerminal(folderId, undefined, { command: quickCommandInput(command) })
+}
+
+/**
+ * Why a quick command cannot run, or null when it can (docs/specs/agents-only-as-chats.md): an agent
+ * command needs one of Zomfy's chat agents, not a guarded one, that the host (`agents`, its chat
+ * agents as last listed) can run now. A host not heard from yet blocks nothing.
+ */
+export function quickCommandBlock(command: RunnableQuickCommand, agents: readonly ChatAgentInfo[]): string | null {
+  if (command.action !== 'agent-prompt') return null
+  const agent = command.agent
+  if (!isChatAgentId(agent)) return t('{agent} is not one of Zomfy’s chat agents', { agent })
+  const label = chatAgentLabel(agent)
+  if (isGuardedChatAgent(agent)) return t('{agent} only takes messages you write yourself', { agent: label })
+  const info = agents.find((a) => a.id === agent)
+  if (info && info.status !== 'ready') return info.detail ?? t('{agent} cannot run on this host now', { agent: label })
+  return null
+}
+
+/** `quickCommandBlock` against the chat agents of `hostId`, kept current. */
+export function useQuickCommandBlock(hostId: HostId): (command: RunnableQuickCommand) => string | null {
+  const { agents } = useChatAgents(hostId)
+  return useCallback((command: RunnableQuickCommand) => quickCommandBlock(command, agents), [agents])
 }

@@ -1,6 +1,5 @@
-import { GitCompare, Globe, SquarePen } from 'lucide-react'
+import { GitCompare, Globe, SquarePen, SquareTerminal } from 'lucide-react'
 import { FileIcon } from '@/components/FileIcon'
-import { TerminalTabIcon } from '@/components/terminal/TerminalTabIcon'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { sessionAgent } from '@/lib/chat-agents'
 import { cn } from '@/lib/utils'
@@ -14,7 +13,7 @@ export function TabKindIcon({ tab, className }: { tab: Tab; className?: string }
     case 'chat':
       return <TuiAgentIcon agent={sessionAgent(tab.session)} size={12} />
     case 'terminal':
-      return <TerminalTabIcon terminal={tab.terminal} className={className} />
+      return <SquareTerminal className={cn('size-3.5', className)} />
     case 'editor':
       return tab.editor.kind === 'diff' ? (
         <GitCompare className={cn('size-3.5', className)} />

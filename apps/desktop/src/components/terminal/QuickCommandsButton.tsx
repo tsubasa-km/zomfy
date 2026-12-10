@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Pencil, Play, Plus, Trash2 } from 'lucide-react'
-import { tuiAgentSpec } from '@zomfy/protocol'
+import { chatAgentLabel } from '@zomfy/protocol'
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -13,10 +13,11 @@ import {
   newQuickCommand,
   placeOf,
   removeQuickCommand,
-  runQuickCommandInNewTab,
   useFolderQuickCommands,
+  useQuickCommandBlock,
   type RunnableQuickCommand
 } from '@/lib/quick-commands'
+import { runQuickCommandInNewTab } from '@/app/quick-command-run'
 import { cn } from '@/lib/utils'
 import { allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
@@ -46,7 +47,7 @@ function writeRecent(folderId: string, id: string): void {
 
 export function commandBody(command: RunnableQuickCommand): string {
   return command.action === 'agent-prompt'
-    ? `${tuiAgentSpec(command.agent)?.label ?? command.agent}: ${command.prompt}`
+    ? `${chatAgentLabel(command.agent)}: ${command.prompt}`
     : command.command
 }
 
@@ -65,12 +66,14 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
   const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
   const projectId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.projectId ?? null)
   const { own, repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const blocked = useQuickCommandBlock(hostId)
   const { project, global } = commandsForProject(own, projectId)
   const all: RunnableQuickCommand[] = [...project, ...global, ...repo.commands]
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [recentId, setRecentId] = useState(() => readRecent(folderId))
   const mostRecent = all.find((c) => c.id === recentId) ?? all[0] ?? null
+  const recentBlock = mostRecent ? blocked(mostRecent) : null
 
   const add = () =>
     requestQuickCommandEditor({
@@ -80,6 +83,7 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
       command: newQuickCommand(projectId ? { type: 'project', projectId } : { type: 'global' })
     })
   const run = (command: RunnableQuickCommand) => {
+    if (blocked(command)) return
     setOpen(false)
     setRecentId(command.id)
     writeRecent(folderId, command.id)
@@ -118,16 +122,22 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
   const innerButton =
     'flex items-center bg-transparent leading-none text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
 
-  const renderItem = (command: RunnableQuickCommand) => (
+  const renderItem = (command: RunnableQuickCommand) => {
+    const block = blocked(command)
+    return (
     <CommandItem
       key={`${'source' in command ? 'repo' : 'own'}:${command.id}`}
       value={`${'source' in command ? 'repo' : 'own'}:${command.id}`}
       onSelect={() => run(command)}
       data-quick-command={command.label}
+      data-blocked={block ? true : undefined}
+      title={block ?? undefined}
       className="group/qc mx-1 my-0.5 cursor-pointer items-center gap-2 rounded-[7px] px-2 py-1.5 text-[12px] leading-5 data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
     >
-      <QuickCommandIcon command={command} />
-      <span className="min-w-0 flex-1">
+      <span className={cn('flex', block && 'opacity-50')}>
+        <QuickCommandIcon command={command} />
+      </span>
+      <span className={cn('min-w-0 flex-1', block && 'opacity-50')}>
         <span className="block truncate font-medium text-foreground">{command.label}</span>
         <span className="block truncate font-mono text-[11px] text-muted-foreground">{commandBody(command)}</span>
       </span>
@@ -176,7 +186,8 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
         )}
       </span>
     </CommandItem>
-  )
+    )
+  }
 
   return (
     <div className="my-auto ml-1 flex h-7 shrink-0 items-stretch overflow-hidden rounded-md border border-border/60 text-muted-foreground">
@@ -186,7 +197,8 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
             type="button"
             onClick={() => mostRecent && run(mostRecent)}
             data-quick-commands-run
-            className={cn(innerButton, 'gap-1.5 rounded-l-md rounded-r-none px-1.5')}
+            aria-disabled={recentBlock ? true : undefined}
+            className={cn(innerButton, 'gap-1.5 rounded-l-md rounded-r-none px-1.5', recentBlock && 'opacity-50')}
             aria-label={mostRecent ? t('Run quick command: {label}', { label: mostRecent.label }) : t('Run quick command')}
           >
             <Play className="size-3 shrink-0" fill="currentColor" strokeWidth={0} />
@@ -194,8 +206,10 @@ export function QuickCommandsButton({ folderId: folderId }: { folderId: string }
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
-          {mostRecent?.action === 'agent-prompt'
-            ? t('Start {agent}: {prompt}', { agent: tuiAgentSpec(mostRecent.agent)?.label ?? mostRecent.agent, prompt: mostRecent.prompt })
+          {recentBlock
+            ? recentBlock
+            : mostRecent?.action === 'agent-prompt'
+            ? t('Start {agent}: {prompt}', { agent: chatAgentLabel(mostRecent.agent), prompt: mostRecent.prompt })
             : t('Run: {command}', { command: mostRecent ? commandBody(mostRecent) : '' })}
         </TooltipContent>
       </Tooltip>

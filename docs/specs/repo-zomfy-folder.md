@@ -49,7 +49,7 @@ quick commands, is the only one it uses (decided 2026-12-07: the file was `.zomf
   run: bun run dev
   enter: true          # the default; false types the command without running it
 - label: Review the diff
-  agent: claude        # an agent command: the prompt goes to a new thread of this agent
+  agent: claude        # an agent command: the prompt goes to a new thread of this chat agent
   prompt: Review the uncommitted changes for bugs.
 ```
 
@@ -90,6 +90,9 @@ the worktree they run for, as today.
   commands are unaffected.
 - A command runs only when the person picks it or its pin, exactly like the person's own: a terminal
   command in a terminal tab in the tools' folder, an agent command as a new thread there.
+- An agent command's `agent` is one of Zomfy's chat agents. One that is not (or a guarded one) is
+  still listed, greyed with the reason on hover, and does not run; the daemon no longer drops it as
+  a bad entry ([agents only as chats](agents-only-as-chats.md)).
 
 ## Not in this spec
 

@@ -20,7 +20,6 @@ import type { SessionRecord, SessionRegistry } from "../session-registry.ts";
 import type { TerminalManager } from "../terminal-manager.ts";
 import type { ProjectRegistry } from "../project-registry";
 import type { ManagerRoute } from "../manager-mcp-server.ts";
-import type { CliConversations } from "../cli-conversations.ts";
 import type { AskEveryClient } from "../ask-every-client.ts";
 import type { ThreadNote } from "../child-reports.ts";
 import type { AutomationService } from "../automation-service.ts";
@@ -81,8 +80,6 @@ export interface HandlerContext {
   folderRoot(folderId: string): string;
   /** Sessions whose permission asks are answered "allow" without a window (a comparison's runs). */
   autoApprove: Set<string>;
-  /** Chats whose conversation a `claude` terminal runs ("Continue in Terminal"); their turns wait for it to exit. */
-  cli: CliConversations;
   /** Why parts split off (split_work) keep the chat's folder busy, or null. */
   splitBusy(sessionId: string): string | null;
   /** Starts a turn in a thread with news it must act on, once it is idle; `missed` when none can be started there. */

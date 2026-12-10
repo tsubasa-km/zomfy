@@ -67,8 +67,7 @@ launcher:
 - **Busy launcher:** the note is kept and the daemon starts that turn when the launcher's current
   turn ends. A `wait_for_session` in that turn that already returned the child's stop takes the
   child out of the note, so nothing is said twice.
-- **Archived launcher, a launcher that cannot take a turn now** (its conversation is open in a
-  Claude terminal, its last turn failed): the note goes into the context its next turn starts with,
+- **Archived launcher, a launcher that cannot take a turn now** (its last turn failed): the note goes into the context its next turn starts with,
   and no turn is started. A launcher that was closed gets nothing.
 - A turn the person starts in the child, or one it starts itself, is not reported: the launcher
   link ends with the reported turn and is made again by the next `send_prompt`.
