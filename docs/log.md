@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-10
+* **Creation**: [Rewinding a Claude thread across a compaction](specs/claude-rewind-across-compaction.md), stable and in progress (the person chose forking from Claude's file): rewind and Fork from here find the prompt in the whole session file and fork from its parent, kept prompts take the fork's new ids, the count for old threads reads the file's markers, and a forked or imported compacted conversation shows every part.
 * **Update**: [Each agent has its own settings](specs/per-agent-settings.md), built on `feat/per-agent-settings` and still in progress: Settings › Agent defaults and the per-agent Agents page, Claude's command moved into its launch settings once, Codex's Direct command, every agent in the Hosts menu, and the labels that named Claude; an "As built" section notes what differs.
 * **Update**: [Each agent has its own settings](specs/per-agent-settings.md), stable and in progress: the person took every recommendation (an `Agent defaults` page, agent chips, Codex's two commands, Update for Claude only, every agent in the Hosts menu, Project Settings later), and the labels that name Claude for every agent are fixed in the same work.
 

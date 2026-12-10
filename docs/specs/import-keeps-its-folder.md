@@ -95,6 +95,9 @@ its own until its first message, which hands Claude the thread. Until then:
 - **Rewind** keeps what is left to hand over. It used to drop the handoff, so Claude would have
   started knowing nothing of the thread.
 
+Once Claude has a conversation of its own, rewind and fork find the prompt in it as
+[Rewinding a Claude thread across a compaction](claude-rewind-across-compaction.md) describes.
+
 ## Recent conversations (an empty thread)
 
 Lists the conversations this workspace owns (its folder and below) that no thread shows yet, and
