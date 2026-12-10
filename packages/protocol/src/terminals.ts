@@ -1,5 +1,3 @@
-import type { TuiAgentId } from './tui-agents'
-
 /** The command grammar a terminal's shell reads, for quoting typed or dropped text. */
 export type TerminalShellKind = 'posix' | 'powershell' | 'cmd'
 
@@ -26,8 +24,6 @@ export interface TerminalInfo {
   startedAt?: number
   /** null while the shell runs. */
   exitCode: number | null
-  /** Agent CLI the tab was launched with. */
-  agent?: TuiAgentId | null
   /** Title set with "Set Title…"; wins over OSC titles. */
   customTitle?: string | null
   /** Set while the terminal shows under a chat code block; null or absent for a tab. */
@@ -60,12 +56,6 @@ export interface ShellOption {
 export interface TerminalOutput {
   terminalId: string
   data: string
-}
-
-export interface DetectedAgents {
-  agents: TuiAgentId[]
-  /** The daemon host's platform; the probe ran there, not on the client. */
-  platform: string
 }
 
 export type QuickCommandScope = { type: 'global' } | { type: 'project'; projectId: string }
@@ -127,10 +117,6 @@ export interface CreateTerminalParams {
   shellId?: string
   cols: number
   rows: number
-  /** Launches this agent CLI in the new shell. */
-  agent?: TuiAgentId
-  /** Initial prompt for `agent`. */
-  prompt?: string
   /** Typed verbatim into the shell once it is ready; end it with a carriage return to run it (quick commands). */
   command?: string
   /**
@@ -155,7 +141,6 @@ export const TERMINAL_METHODS = {
   terminalSetInline: '_harness/terminals/setInline',
   terminalResolvePaths: '_harness/terminals/resolvePaths',
   terminalAgentControl: '_harness/terminals/agentControl',
-  agentsDetect: '_harness/terminals/agents',
   quickCommandsList: '_harness/quickCommands/list',
   quickCommandSave: '_harness/quickCommands/save',
   quickCommandRemove: '_harness/quickCommands/remove'
@@ -192,7 +177,6 @@ export interface TerminalRequests {
   }
   /** `hold` stops agents typing into the terminal; `release` lets them again. */
   [TERMINAL_METHODS.terminalAgentControl]: { params: { terminalId: string; action: 'hold' | 'release' }; result: TerminalInfo }
-  [TERMINAL_METHODS.agentsDetect]: { params: { refresh?: boolean }; result: DetectedAgents }
   /** The person's own commands with those of `folderId`'s `.zomfy/quick-commands.yaml`; null lists only the own. */
   [TERMINAL_METHODS.quickCommandsList]: { params: { folderId: string | null }; result: QuickCommandList }
   /**
