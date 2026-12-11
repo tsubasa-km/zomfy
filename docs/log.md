@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-11
+* **Update**: [The Next steps card](specs/next-steps-card.md), in progress on `fix/next-steps-last-block-of-turn`: the last block written in a turn is its card (the person decided on 2026-12-11), not only one ending the turn's last reply; every block ending a reply of the turn leaves its text, one helper over a turn's replies is used everywhere, and a running turn hides an earlier reply's block until the turn ends.
+
 ## 2026-12-10
 * **Update**: [Zomfy opens agents only as chat threads, never in a terminal](specs/agents-only-as-chats.md), done on `chore/remove-terminal-agents`: checked on screen in a preview (the `+` quick pick's Agent branch holds only `New thread`, an agent quick command from the repository started a Claude thread in its project with the prompt sent, one with `agent: aider` greyed with its reason on hover in the quick pick and the quick commands menu).
 * **Creation**: [Zomfy opens agents only as chat threads, never in a terminal](specs/agents-only-as-chats.md), stable and in progress (the person decided on 2026-12-10 to remove every terminal agent): the quick pick's `In a terminal`, `With a prompt…` and `Refresh Agents`, the launch dialog, CLI detection, agent icons on terminal tabs and Continue in Terminal go; an agent quick command starts a chat thread. [The + quick pick and pins](specs/new-tab-menu-and-pins.md), [panes as workspaces](specs/panes-as-workspaces.md), [the .zomfy folder](specs/repo-zomfy-folder.md), [where a quick command is saved](specs/quick-command-destinations.md), [turn-taking states](specs/turn-taking-states.md) and the specs that named a Claude terminal are updated to match.

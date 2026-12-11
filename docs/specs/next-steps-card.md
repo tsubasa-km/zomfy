@@ -3,7 +3,7 @@ type: Spec
 title: The Next steps card
 description: The card a turn ends with, written by the agent as a next-steps YAML block at the end of its reply, holds only what comes next - the person's own next actions, numbered and strong, the agent's question as buttons, and the agent's own next steps small and faint behind its icon, with no headings.
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [chat, desktop, mobile, next-steps, inbox, todos]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 ---
@@ -56,10 +56,29 @@ Every key is optional:
 
 ## Which block is the card
 
-- Only a block at the very end of the turn's last reply (blank lines may follow it). The same block
-  anywhere else, in an earlier reply of the turn, or inside another fence is ordinary text.
-- The fence is Markdown's: three or more backticks or tildes, tagged `next-steps`. When the turn has
-  ended, a fence never closed counts as closed at the reply's end.
+The last block written in the turn is the turn's card (decided 2026-12-11). An agent cannot know,
+when it writes the block, that the turn will go on: a background task's result, a subagent or a
+late check can make it reply again after it, and its question would then be lost as a raw code
+block.
+
+- A reply of the turn is a stretch of the agent's text between two prompts, thoughts or tool calls.
+  A block **ends a reply** when nothing but blank lines follows it in that reply.
+- Among the turn's replies, the latest one that ends with a block that can be read gives the card.
+  The card shows under the turn's last reply, as before, whichever reply its block came from.
+- Every block that ends a reply of the turn and can be read is taken out of that reply's text; the
+  earlier ones are superseded by the latest. A reply that was only its block leaves no text.
+- An empty block that ends the latest such reply counts as written: it says nothing comes next, so
+  the turn has no card. One that cannot be read stays in its reply as a code block ("Nothing is
+  lost", below) and supersedes nothing.
+- A block that is not at the end of its reply, or is inside another fence, is ordinary text.
+- The fence is Markdown's: three or more backticks or tildes, tagged `next-steps`. A fence never
+  closed counts as closed at its reply's end once something has come after that reply, or the turn
+  has ended.
+
+One helper over a turn's replies, `splitTurnReplies` in `packages/protocol/src/next-steps.ts`, gives
+each reply's text and the turn's card; every place below that shows or reads a turn uses it
+(`hideTurnNextSteps` while the turn runs, `turnRepliesAsText` for agents), so none decides this on
+its own.
 
 ## Reading it
 
@@ -80,8 +99,20 @@ unquoted colon, `- **bold**`, a tab), and cuts `Merge PR #12` at the `#` as a co
 
 ## While it streams
 
-The block is hidden from the first characters of its fence, so it never flashes as code. The card
-shows once the turn ends. Text that comes after the block makes it ordinary text, shown again.
+The block is hidden from the first characters of its fence, so it never flashes as code. Text that
+comes after the block in the same reply makes it ordinary text, shown again.
+
+A block that ends an earlier reply of a running turn (the agent went on with a tool call, a thought
+or more text) is hidden too, as it would be once the turn ends, and the card shows once the turn
+ends, as for a block in the last reply. Not shown early, because:
+
+- The card is what comes after the turn: while the agent works, the person's move is not due yet,
+  and the composer's glow, which points at the open question, is only for the person's turn.
+- A later block may supersede it, so a card shown early could change or go under the person's eyes.
+- The card sits under the turn's last reply, which moves while the turn runs.
+
+A turn kept open for a long time (the agent waiting on a background task) therefore shows its
+question only when it ends; the person can still read the reply and Stop the turn.
 
 ## What agents are told
 
@@ -138,12 +169,28 @@ Nothing else shows the block.
 
 Notifications show no reply text.
 
+What each takes from the turn, by the rule in "Which block is the card":
+
+- **A whole turn, read by an agent or a bot**: every ending block taken out of its reply, and the
+  turn's card told once, as a line after the turn's last reply (`turnRepliesAsText`): a turn's
+  reply for a split helper, a workflow step from another agent, a bot and the report to a helper's
+  launcher (`turn-transcript.ts`), a side chat's context and an agent handoff
+  (`conversation-messages.ts`), an attached thread and `read_session` (`reply-text.ts`), and
+  `wait_for_session`'s last reply (`manager-tool-runner.ts`), whose card may come from an earlier
+  reply of that turn.
+- **A Claude workflow step's result**: Claude's result text is its last reply only; its ending block
+  is taken out as before (`harness-agent.ts`). A block in an earlier reply is not in it.
+- **One reply's excerpt**: the dashboard, the Inbox and a side chat's "Send last answer to main
+  thread" show the last reply without its ending block, as before; a block from an earlier reply is
+  not in that reply, so there is nothing more to take out.
+
 # On the phone
 
 The phone app (`apps/mobile`) shows the block as a small Next steps block under the reply, without
 headings: the person's actions first, numbered and strong, then the question, then the agent's steps
 small and muted behind an arrow. An action's command shows under it as a code block with a copy
-button; the phone does not run it. The block is hidden as it streams there too.
+button; the phone does not run it. Which block is the card, and what a running turn hides, follow
+the same rule as on the desktop, through the same helper.
 
 # Saved chats
 
@@ -153,8 +200,13 @@ an ordinary tool row and as text; nothing reads them.
 # Acceptance
 
 - Tests cover the reader: the forms above, sloppy ones, broken ones (kept as text) and hostile ones.
-- Tests cover the transcript: the card under the reply, a block in the middle, a turn with several
-  replies, streaming (hidden from the fence's first characters), a reply that is only the block.
+- Tests cover the turn helper: the latest ending block gives the card and every ending block leaves
+  its reply, an unreadable one stays and supersedes nothing, a later empty block clears the card, a
+  block mid-reply stays text, the running form, and the agent-facing text.
+- Tests cover the transcript, on the desktop and the phone: the card under the turn's last reply, a
+  block in an earlier reply becoming the card, a later block superseding it, a block in the middle,
+  streaming (hidden from the fence's first characters), a running turn hiding an earlier reply's
+  block with no card yet, a reply that is only the block.
 - A card with actions, a command and a question, and one with only the agent's steps, render as
   above, in light and dark, with no headings. Copying the reply gives it without the block.
 - The daemon's readers in "Where else a reply's text goes" give no block.
