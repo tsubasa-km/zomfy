@@ -7,7 +7,7 @@ import { hostingAccounts } from './hosting-account-service.ts'
 import { log } from './log.ts'
 import { secrets } from './secret-service.ts'
 
-// Codex and OpenCode model lists for Settings and the New thread tab, probed the way a chat
+// Codex, OpenCode and Antigravity model lists for Settings and the New thread tab, probed the way a chat
 // session reports them (project-thread-catalog.ts does the same for project defaults): a
 // throwaway session that sends no prompt, cached until the agents list reloads. Command Code
 // lists its models from `--list-models` instead (chat-agent-launch-specs.ts).
@@ -22,7 +22,7 @@ export interface AgentModelList {
 const EMPTY: AgentModelList = { models: [], effectiveDefaultModel: null }
 const cache = new Map<string, Promise<AgentModelList>>()
 
-type CatalogAgent = 'codex' | 'opencode'
+type CatalogAgent = 'codex' | 'opencode' | 'antigravity'
 
 /**
  * The models this host's agent offers and its effective default, from a probe session. OpenCode
@@ -61,8 +61,9 @@ async function probe(agent: CatalogAgent): Promise<AgentModelList> {
     },
     onAgentSessionId: () => {},
     env: async () => env,
-    // OpenCode's first server start can take far longer than Codex's; the probe is cached after.
-    catalogProbe: AbortSignal.timeout(agent === 'opencode' ? 90_000 : 20_000)
+    // OpenCode's and Antigravity's first server start can take far longer than Codex's; the
+    // probe is cached after.
+    catalogProbe: AbortSignal.timeout(agent === 'codex' ? 20_000 : 90_000)
   })
   try {
     await session.ensureStarted()
@@ -77,11 +78,11 @@ async function probe(agent: CatalogAgent): Promise<AgentModelList> {
   }
 }
 
-/** Fills the default-model fields of Codex/OpenCode infos from their probed catalogs. */
+/** Fills the default-model fields of Codex/OpenCode/Antigravity infos from their probed catalogs. */
 export async function withAgentModelCatalogs(infos: ChatAgentInfo[], refresh: boolean): Promise<ChatAgentInfo[]> {
   return Promise.all(
     infos.map(async (info) => {
-      if (info.id !== 'codex' && info.id !== 'opencode') return info
+      if (info.id !== 'codex' && info.id !== 'opencode' && info.id !== 'antigravity') return info
       const launch = await chatAgentLaunch(info.id as CatalogAgent)
       const catalog = info.status === 'ready' ? await agentModelCatalog(info.id as CatalogAgent, launch, refresh) : EMPTY
       return {

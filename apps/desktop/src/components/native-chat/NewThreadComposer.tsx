@@ -27,8 +27,8 @@ import { t } from '@/i18n/i18n'
 // before a session exists. It offers what can be known by then: the agent, and for Claude the
 // permission mode, model and effort, which the thread's first turn runs with. An ACP agent's own
 // modes and models come from its session, so they show once the thread is open — except Command
-// Code, Codex and OpenCode, whose host model lists Settings already probed, so their drafts
-// offer models like Claude's does.
+// Code, Codex, OpenCode and Antigravity, whose host model lists Settings already probed, so
+// their drafts offer models like Claude's does.
 // What is picked here is remembered for the next new thread (stores/new-thread-store.ts).
 
 const NO_PROMPTS: readonly string[] = []
@@ -91,7 +91,7 @@ export function NewThreadComposer({
   // Command Code, Codex and OpenCode models are known before a session exists (Settings probed
   // them from the host), so their drafts pick models like Claude's does. The Default entry means
   // the model a thread would start on anyway: the Settings default, else the agent's own.
-  const draftModelsEnabled = agent === 'command-code' || agent === 'codex' || agent === 'opencode'
+  const draftModelsEnabled = agent === 'command-code' || agent === 'codex' || agent === 'opencode' || agent === 'antigravity'
   const draftInfo = draftModelsEnabled ? agents.find((a) => a.id === agent) : undefined
   const draftDefaultId = draftInfo?.defaultModel ?? draftInfo?.catalogDefaultModel ?? null
   const draftModels: ChatModel[] = draftInfo?.models?.length

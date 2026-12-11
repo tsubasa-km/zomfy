@@ -70,7 +70,7 @@ test("Codex keeps a Direct command apart from its ACP command, and only Codex ha
   }
 }, 15_000)
 
-test("Command Code, Codex and OpenCode keep a default model; other agents do not have one", async () => {
+test("Command Code, Codex, OpenCode and Antigravity keep a default model; other agents do not have one", async () => {
   const home = await mkdtemp(join(tmpdir(), 'command-code-launch-settings-'))
   try {
     const script = `
@@ -81,7 +81,8 @@ test("Command Code, Codex and OpenCode keep a default model; other agents do not
       const refusedSpaces = await updateChatAgentLaunch('command-code', { defaultModel: 'a b' }).then(() => false, () => true)
       await updateChatAgentLaunch('codex', { defaultModel: 'gpt-5.4-mini' })
       await updateChatAgentLaunch('opencode', { defaultModel: 'anthropic/claude-sonnet-4-5' })
-      const others = { codex: await chatAgentLaunch('codex'), opencode: await chatAgentLaunch('opencode') }
+      await updateChatAgentLaunch('antigravity', { defaultModel: 'gemini-4-hydrogen' })
+      const others = { codex: await chatAgentLaunch('codex'), opencode: await chatAgentLaunch('opencode'), antigravity: await chatAgentLaunch('antigravity') }
       await updateChatAgentLaunch('command-code', { defaultModel: null })
       console.log(JSON.stringify({ set, refused, refusedSpaces, others, cleared: await chatAgentLaunch('command-code') }))
     `
@@ -100,7 +101,8 @@ test("Command Code, Codex and OpenCode keep a default model; other agents do not
       refusedSpaces: true,
       others: {
         codex: { command: null, env: {}, codexConnection: 'acp', defaultModel: 'gpt-5.4-mini' },
-        opencode: { command: null, env: {}, defaultModel: 'anthropic/claude-sonnet-4-5' }
+        opencode: { command: null, env: {}, defaultModel: 'anthropic/claude-sonnet-4-5' },
+        antigravity: { command: null, env: {}, defaultModel: 'gemini-4-hydrogen' }
       },
       cleared: { command: null, env: {} }
     })

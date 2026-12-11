@@ -23,7 +23,7 @@ export interface ChatAgentLaunch {
   defaultModel?: string
 }
 
-const DEFAULT_MODEL_AGENTS: readonly ChatAgentId[] = ['command-code', 'codex', 'opencode']
+const DEFAULT_MODEL_AGENTS: readonly ChatAgentId[] = ['command-code', 'codex', 'opencode', 'antigravity']
 
 /** Whether Settings offers this agent a default model (docs/specs/agent-default-models.md). */
 export function supportsDefaultModel(agent: ChatAgentId): boolean {
@@ -85,7 +85,7 @@ async function saveLaunch(agent: ChatAgentId, patch: ChatAgentLaunchPatch): Prom
     else delete next.claudeChrome
   }
   if (patch.defaultModel !== undefined) {
-    if (!supportsDefaultModel(agent)) throw new Error('Only Command Code, Codex and OpenCode have a default model setting')
+    if (!supportsDefaultModel(agent)) throw new Error('Only Command Code, Codex, OpenCode and Antigravity have a default model setting')
     const model = patch.defaultModel?.trim()
     if (model) {
       if (/\s/.test(model) || model.length > 128) throw new Error(`'${model}' is not a model id`)

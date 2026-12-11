@@ -74,7 +74,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     // and either is skipped when it is the agent's own effective default. Codex project
     // defaults above already carry an explicit pick, so this only fills what they leave unset.
     let agentDefaultOptions: ThreadModelOptions | undefined;
-    if (!codexOptions && (agent === "command-code" || agent === "codex" || agent === "opencode")) {
+    if (!codexOptions && (agent === "command-code" || agent === "codex" || agent === "opencode" || agent === "antigravity")) {
       const launch = await chatAgentLaunch(agent);
       const wanted = p.threadOptions?.model ?? launch.defaultModel;
       if (wanted) {
