@@ -19,26 +19,30 @@ export interface ProjectAgentForm {
   /** docs/specs/computer-use.md: off, each chat turns it on, or every chat has it. */
   computerUse: ComputerUseProjectMode
   computerUseAgentPick: boolean
+  /** A git project's new threads get a worktree of their own (docs/specs/split-work.md). */
+  newThreadWorktrees: boolean
 }
 
 export function projectAgentForm(project: HostedProject | null): ProjectAgentForm {
   return {
     agentWorkflows: project?.agentWorkflows !== false,
     agentSplitWork: project?.agentSplitWork !== false,
+    newThreadWorktrees: project?.newThreadWorktrees !== false,
     claudeChrome: project?.claudeChrome === undefined ? 'host' : project.claudeChrome ? 'on' : 'off',
     computerUse: project?.computerUse ?? 'off',
     computerUseAgentPick: project?.computerUseAgentPick === true
   }
 }
 
-/** The project patch of the agent settings; splitting work is a git project's only. */
+/** The project patch of the agent settings; where new threads start is a git project's only. */
 export function projectAgentPatch(form: ProjectAgentForm, isGit: boolean): ProjectPatch {
   return {
     agentWorkflows: form.agentWorkflows,
+    agentSplitWork: form.agentSplitWork,
     claudeChrome: form.claudeChrome === 'host' ? null : form.claudeChrome === 'on',
     computerUse: form.computerUse === 'off' ? null : form.computerUse,
     computerUseAgentPick: form.computerUse !== 'off' && form.computerUseAgentPick ? true : null,
-    ...(isGit ? { agentSplitWork: form.agentSplitWork } : {})
+    ...(isGit ? { newThreadWorktrees: form.newThreadWorktrees } : {})
   }
 }
 
@@ -55,10 +59,13 @@ export function ProjectAgentFields({ value, onChange, isGit, labelClassName }: {
       <div className="space-y-2" data-project-agent-settings>
         <p className={labelClassName}>{t('What agents may do on their own')}</p>
         <SettingSwitch id="project-agent-workflows" label={t('Agents can start workflows')} checked={value.agentWorkflows} onChange={(agentWorkflows) => set({ agentWorkflows })} />
-        {isGit && (
-          <SettingSwitch id="project-agent-split-work" label={t('Agents can split work into parallel worktrees')} checked={value.agentSplitWork} onChange={(agentSplitWork) => set({ agentSplitWork })} />
-        )}
+        <SettingSwitch id="project-agent-split-work" label={t('Agents can split work into parallel worktrees')} checked={value.agentSplitWork} onChange={(agentSplitWork) => set({ agentSplitWork })} />
       </div>
+      {isGit && (
+        <div className="space-y-2 self-end" data-project-new-threads>
+          <SettingSwitch id="project-new-thread-worktrees" label={t('New threads get a worktree of their own')} checked={value.newThreadWorktrees} onChange={(newThreadWorktrees) => set({ newThreadWorktrees })} />
+        </div>
+      )}
       <ProjectClaudeChromeField value={value.claudeChrome} onChange={(claudeChrome) => set({ claudeChrome })} />
       <div className="space-y-2" data-project-computer-use={value.computerUse}>
         <Label className={labelClassName}>

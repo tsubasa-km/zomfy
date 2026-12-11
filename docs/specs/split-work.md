@@ -3,7 +3,7 @@ type: Spec
 title: Split work from any of the person's own chats
 description: "split_work runs a large task's parts at the same time, each by a helper in a worktree of its own, and merges them back in order; it is offered to every person's own Claude chat in a project folder, and a folder that is not a git repository becomes one when the person approves the split."
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: done
 tags: [split-work, helpers, worktrees, git, daemon, manager-tools]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-11T00:00:00Z" }
 sources:
@@ -168,6 +168,35 @@ The person took every recommendation on 2026-12-11[^person-2026-12-11]:
     picks up where the setup stopped.
 12. **The project's split switch** (`Agents can split work into parallel worktrees`) shows in
     Project Settings and the project panel for every project, not only git ones.
+
+# As built
+
+Built on `feat/split-work-anywhere` (2026-12-11).
+
+- **Where it lives.** `split-setup.ts` checks a split in any folder before the card and readies its
+  plan after it; `split-repository.ts` makes a folder a repository; `part-worktree-files.ts` copies
+  the ignored files a part needs (the person's `.claude/settings.local.json`, moved there from the
+  coordinator, and the folder's `.env*`); `ProjectRegistry.becomeGit` turns the project git and sets
+  `newThreadWorktrees: false`. `listWorktrees` and `gitUserName` moved from the registry into
+  `git-cli.ts` with the other git queries. The card's facts travel in the request's input under
+  `zomfySplitFacts` (`SplitApprovalFacts` in the protocol).
+- **One refusal more than decided:** a home folder or the root of a drive is never made a
+  repository; the chat is told to move the work into a folder of its own.
+- **`.gitignore`.** Zomfy's own starts with a line saying Zomfy wrote it; `.env.example` stays
+  tracked. Files over 50 MB are listed under Zomfy's heading in it, appended to the person's own
+  `.gitignore` when there was one. The card's preview of them looks through the folder before git
+  exists, skipping the folders the new `.gitignore` leaves out.
+- **Where the switches are.** `Agents can split work into parallel worktrees` shows in Project
+  Settings and the project panel for every project. `New threads get a worktree of their own` sits
+  in Project Settings for git projects only, and the panel's worktree section shows where new
+  threads start. It governs threads the person starts from New thread; threads agents start
+  (`create_session`, `create_worktree`) are as before.
+- **Checked:** tests with real git in temporary folders (making a repository, its `.gitignore`,
+  large files, identity and branch, refusals, a restart midway; splitting from the main checkout and
+  from a non-git folder, merging back, the person's edits left unmerged) and fake helpers; on screen
+  in a preview, the card for a new repository and for a main checkout (dark and light), the project
+  panel, and Project Settings for a git and a folder project, the folder project's switch saved off.
+  **Not checked:** a split run end to end by a live Claude chat, and other hosts (WSL, SSH).
 
 [^split-work]: split-work.ts: one split, from plan to report
 [^split-coordinator]: split-coordinator.ts: who may split, holds, recovery, tidy

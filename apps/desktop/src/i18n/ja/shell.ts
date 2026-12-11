@@ -529,6 +529,8 @@ export const SHELL: Record<string, string> = {
   'What agents may do on their own': 'エージェントが自分の判断でできること',
   'Agents can start workflows': 'エージェントがワークフローを開始できる',
   'Agents can split work into parallel worktrees': 'エージェントが作業を並列のワークツリーに分割できる',
+  'New threads': '新しいスレッド',
+  'New threads get a worktree of their own': '新しいスレッドごとに専用のワークツリーを作る',
 
   // components/sidebar/ProjectSettingsDialog.tsx (Claude in Chrome)
   'Claude in Chrome': 'Claude in Chrome',

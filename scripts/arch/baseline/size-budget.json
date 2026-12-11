@@ -4,7 +4,7 @@
   "apps/desktop/src/components/editor/table/delimited-dataset.ts": 459,
   "apps/desktop/src/components/editor/table/DelimitedTable.tsx": 983,
   "apps/desktop/src/components/editor/TextFileEditor.tsx": 624,
-  "apps/desktop/src/components/native-chat/native-chat-transcript-model.ts": 488,
+  "apps/desktop/src/components/native-chat/native-chat-transcript-model.ts": 461,
   "apps/desktop/src/components/native-chat/NativeChatComposer.tsx": 426,
   "apps/desktop/src/components/right-sidebar/FileExplorer.tsx": 645,
   "apps/desktop/src/components/right-sidebar/SourceControl.tsx": 579,
@@ -26,7 +26,6 @@
   "packages/daemon/src/acp-agent-session.ts": 677,
   "packages/daemon/src/claude-turn.ts": 1107,
   "packages/daemon/src/harness-agent.ts": 1158,
-  "packages/daemon/src/project-registry.ts": 688,
-  "packages/daemon/src/split-coordinator.ts": 601,
+  "packages/daemon/src/project-registry.ts": 683,
   "packages/daemon/src/workflow-engine.ts": 1216
 }

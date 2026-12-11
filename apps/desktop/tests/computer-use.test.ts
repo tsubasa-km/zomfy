@@ -53,13 +53,14 @@ describe('Project Settings agent fields', () => {
       agentSplitWork: true,
       claudeChrome: 'host',
       computerUse: 'off',
-      computerUseAgentPick: false
+      computerUseAgentPick: false,
+      newThreadWorktrees: true
     })
   })
 
   test('save the mode, and the agent pick only while computer use is not off', () => {
-    const form = { agentWorkflows: true, agentSplitWork: false, claudeChrome: 'on' as const, computerUse: 'ask' as const, computerUseAgentPick: true }
-    expect(projectAgentPatch(form, true)).toEqual({ agentWorkflows: true, claudeChrome: true, computerUse: 'ask', computerUseAgentPick: true, agentSplitWork: false })
-    expect(projectAgentPatch({ ...form, computerUse: 'off' }, false)).toEqual({ agentWorkflows: true, claudeChrome: true, computerUse: null, computerUseAgentPick: null })
+    const form = { agentWorkflows: true, agentSplitWork: false, claudeChrome: 'on' as const, computerUse: 'ask' as const, computerUseAgentPick: true, newThreadWorktrees: true }
+    expect(projectAgentPatch(form, true)).toEqual({ agentWorkflows: true, claudeChrome: true, computerUse: 'ask', computerUseAgentPick: true, agentSplitWork: false, newThreadWorktrees: true })
+    expect(projectAgentPatch({ ...form, computerUse: 'off' }, false)).toEqual({ agentWorkflows: true, claudeChrome: true, computerUse: null, computerUseAgentPick: null, agentSplitWork: false })
   })
 })
