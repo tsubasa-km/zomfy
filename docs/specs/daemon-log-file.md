@@ -3,7 +3,7 @@ type: Spec
 title: The daemon keeps its log in a size-capped file
 description: Every host's WebSocket daemon appends what it logs, redacted, to ~/.zomfy/logs/daemon.log, rotated at 5 MB into one older file, without ever blocking or crashing on a full disk or a locked file; each failed manager call gets a line naming the tool, the calling chat, the window chosen and the error.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [daemon, diagnostics, logging, manager, wsl, ssh]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-11T00:00:00Z" }
 ---
