@@ -2,7 +2,7 @@
 type: Spec
 title: Split work from any of the person's own chats
 description: "split_work runs a large task's parts at the same time, each by a helper in a worktree of its own, and merges them back in order; it is offered to every person's own Claude chat in a project folder, and a folder that is not a git repository becomes one when the person approves the split."
-status: draft
+status: stable
 x-zomfy-implementation: planned
 tags: [split-work, helpers, worktrees, git, daemon, manager-tools]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-11T00:00:00Z" }
@@ -124,50 +124,50 @@ helpers, the held folder, merges, report, recovery) is as in a worktree.
 - Managers, side chats, workflow steps, helpers and scratch chats are not offered `split_work`
   anywhere; a project with the switch off is not offered it.
 - A declined card leaves a non-git folder untouched.
+- A folder that holds a repository, or lies inside one, is refused without being changed.
+- A split cut short by a restart during the setup is reported, and the next split finishes the
+  setup.
+- New threads in a project made git by a split start in its main checkout until the person turns
+  on `New threads get a worktree of their own`.
 
-# Open questions
+# Decisions
 
-Not decided by the person; each with a recommendation.
+The person took every recommendation on 2026-12-11[^person-2026-12-11]:
 
-1. **Uncommitted changes in the main checkout when splitting.** In the main checkout they are often
-   the person's own. *Recommendation:* keep today's refusal; the chat commits only changes it made
-   itself, and asks the person about any others. Zomfy never stashes or commits them on its own.
-2. **The person editing in the main checkout while parts merge.** Zomfy holds only chat turns; the
-   person's editor and terminals keep writing. *Recommendation:* keep today's checks (no merge over
-   tracked changes, git refuses to overwrite untracked files, a merge that fails is aborted). In the
-   main checkout, the "commit first" turn must not commit changes the chat did not make: if they are
-   there, nothing is merged and the report tells the chat to ask the person when to merge.
-3. **Merging straight into `main` or `development`.** From the main checkout the parts land on
-   whatever branch is checked out, perhaps a protected one. *Recommendation:* merge there anyway;
-   it is where the person chose to work. The approval card names the branch the parts merge into.
-4. **Several repositories.** A project with `repos`, or a non-git folder that holds git
-   repositories (`nestedRepos`), would swallow them into a parent repository on `git init`.
-   *Recommendation:* never `git init` a folder that holds a repository; such a project is offered
-   `split_work` only once multi-repo splitting ([multi-repo-projects](multi-repo-projects.md)) is
-   built, and until then the tool says why.
-5. **Other hosts.** *Recommendation:* the project's own host runs every step, as for worktrees
-   today. A host without git is not offered `split_work`, and the chat can say why when asked.
-6. **What the approval card shows for a new repository.** *Recommendation:* one added line with a
-   git mark, "This folder becomes a git repository", and when there are any, the files over 50 MB
-   left out. No `.gitignore` listing on the card; the chat's report names what was left out.
-7. **Ignored files the parts need.** The new `.gitignore` leaves `.env*` and the large files out of
-   the parts' worktrees, so a part may not run there. *Recommendation:* copy the main checkout's
-   ignored `.env*` files into each part's worktree, as `.claude/settings.local.json` is copied
-   today; large files are not copied, and the helper prompt names them.
-8. **Large files later.** Left out of the first commit only, they show as new files forever.
-   *Recommendation:* add them to the new `.gitignore` under a comment saying Zomfy left them out
-   for size.
-9. **Git identity and branch name.** A host may have no `user.name` / `user.email`, and `git init`
-   may name the branch `master`. *Recommendation:* use the person's `init.defaultBranch`, else
-   `main`; when no identity is set, set a repository-local one (`Zomfy`, `zomfy@localhost`) and say
-   so in the report, without touching the person's global config.
-10. **New threads after the project becomes git.** In a git project a new thread may start in a
-    worktree of its own, which would change how the person works there.
-    *Recommendation:* a project made git by a split keeps starting new threads in its main checkout
-    until the person changes it.
-11. **A restart during the setup.** *Recommendation:* each step checks before it acts (`.git`
-    there, `.gitignore` there, a commit there), so a split cut short reports it, and the next split
+1. **Uncommitted changes in the main checkout when splitting.** Today's refusal stays: the chat
+   commits only changes it made itself, and asks the person about any others. Zomfy never stashes
+   or commits them on its own.
+2. **The person editing in the main checkout while parts merge.** Today's checks stay (no merge
+   over tracked changes, git refuses to overwrite untracked files, a merge that fails is aborted).
+   The "commit first" turn commits only changes the chat made; when others are left, nothing is
+   merged and the report tells the chat to ask the person when to merge.
+3. **Merging into whatever branch is checked out**, `main` or `development` included: it is where
+   the person chose to work. The approval card names the branch the parts merge into.
+4. **Several repositories.** Zomfy never runs `git init` in a folder that holds a repository, or
+   in one inside a repository. A project with `repos` is not offered `split_work` until multi-repo
+   splitting ([multi-repo-projects](multi-repo-projects.md)) is built; a folder holding
+   repositories is refused with the reason.
+5. **Other hosts.** The project's own host runs every step, as for worktrees. Where git is missing
+   the split is refused with that reason.
+6. **The approval card** adds one line with a git mark, "This folder becomes a git repository", and
+   the files over 50 MB left out, when there are any. The `.gitignore` is not listed on the card;
+   the chat's report names what was left out.
+7. **Ignored files the parts need.** The folder's ignored `.env*` files are copied into each part's
+   worktree, as `.claude/settings.local.json` is; large files are not copied, and the helper's
+   prompt names them.
+8. **Large files later** are added to the `.gitignore` under a comment saying Zomfy left them out
+   for size, so they do not show as new files forever.
+9. **Git identity and branch name.** The branch is the person's `init.defaultBranch`, else `main`.
+   When no `user.name` / `user.email` is set, the repository gets a local one (`Zomfy`,
+   `zomfy@localhost`), and the report says so; the person's global config is not touched.
+10. **New threads after the project becomes git.** A project made git by a split keeps starting new
+    threads in its main checkout. Project Settings has a switch for it on every git project
+    (`New threads get a worktree of their own`), off for such a project and on for the others.
+11. **A restart during the setup.** Each step checks before it acts (`.git` there, `.gitignore`
+    there, a first commit there), so a split cut short by a restart says so, and the next split
     picks up where the setup stopped.
+12. **The project's split switch** (`Agents can split work into parallel worktrees`) shows in
+    Project Settings and the project panel for every project, not only git ones.
 
 [^split-work]: split-work.ts: one split, from plan to report
 [^split-coordinator]: split-coordinator.ts: who may split, holds, recovery, tidy
