@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-11
+* **Creation**: [Command Code as a chat agent](specs/command-code-agent.md), done: Command Code (`command-code`) runs in chat threads and terminals over `cmd acp` — `cmdc` on native Windows, `cmd` in WSL/Linux, the full name as fallback — with its modes mapped (`default`, `accept-edits`/`auto-accept`, `plan`, `yolo`/`bypass`; no `auto`), its skills discovered under `.commandcode/skills`, and Settings naming its one-time sign-in and its opt-in todos mod.
+
 ## 2026-12-03
 * **Update**: the seven `refactor-*` decisions are accepted as recommended, and the [to-be design](refactor/to-be/design.md) is stable.
 * **Creation**: [To-be design](refactor/to-be/design.md), draft, with seven draft `refactor-*` decisions (vocabulary, daemon structure, desktop structure, client state, protocol, enforcement, order) for the person to decide.

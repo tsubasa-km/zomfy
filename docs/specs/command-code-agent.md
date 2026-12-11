@@ -3,7 +3,7 @@ type: Spec
 title: Command Code as a chat agent
 description: Command Code runs as a Zomfy chat and terminal agent over its ACP server, on native Windows and in WSL alike.
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: done
 tags: [chat, acp, daemon, desktop, agents]
 sources:
   - id: cc-acp
