@@ -3,7 +3,7 @@ type: Spec
 title: Command Code's default model in Settings
 description: Settings can pick the model new Command Code threads start on, per host, preselected with Command Code's own effective default.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, acp, daemon, desktop, agents, settings]
 sources:
   - id: cc-acp
