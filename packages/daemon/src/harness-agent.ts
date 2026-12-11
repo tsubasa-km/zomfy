@@ -127,7 +127,7 @@ export function createHarnessAgent(
   options: { remoteGateway?: boolean } = {},
 ): acp.AgentApp {
   const clients = new Set<acp.AgentContext>();
-  /** Maps a request's `ctx.client` to its window's connection client (see connection-clients.ts). */
+  /** Maps every client of a window's connection, onConnect's or a request's, to one (see connection-clients.ts). */
   const connectionClients = new ConnectionClients();
   const pendingTurns = new Map<string, AbortController>();
   // The TTL each Claude chat's last cache write had (prompt-cache-ttl.ts); the glow ends with it.
@@ -903,15 +903,15 @@ ${MENTION_HINT}` }
   const app = acp
     .agent({ name: "zomfy" })
     .onConnect((connection) => {
-      clients.add(connection.client);
-      connectionClients.add(connection.client);
-      clientClosed.set(connection.client, connection.closed.then(() => undefined, () => undefined));
-      asks.connected(connection.client);
+      const client = connectionClients.add(connection.client);
+      clients.add(client);
+      clientClosed.set(client, connection.closed.then(() => undefined, () => undefined));
+      asks.connected(client);
       void connection.closed.finally(() => {
-        clients.delete(connection.client);
-        connectionClients.delete(connection.client);
-        clientClosed.delete(connection.client);
-        managerRouting.forgetClient(connection.client);
+        clients.delete(client);
+        connectionClients.delete(client);
+        clientClosed.delete(client);
+        managerRouting.forgetClient(client);
       });
     })
     .onRequest("initialize", (ctx) => {
