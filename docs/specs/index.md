@@ -1,6 +1,7 @@
 # Specs
 
 * [Documentation-driven development](documentation-driven-development.md) - how specs, decisions and research are written and kept true
+* [Split work from any of the person's own chats](split-work.md) - planned: split_work runs a large task's parts at the same time, each by a helper in a worktree of its own, and merges them back in order; it is offered to every person's own Claude chat in a project folder, and a folder that is not a git repository becomes one when the person approves the split
 * [One right sidebar per project pane](pane-sidebars.md) - planned: each project pane of every window has its own right sidebar showing the pane's project at the tools' folder (the folder of the project's thread last in front); its buttons sit at the right end of the pane's header row
 * [Copy external files into the Explorer](explorer-file-drop.md) - Drop files from another app into the sidebar or tool drawer Explorer for a local or WSL workspace.
 * [UI principles - show, don't tell](ui-principles.md) - state and structure are shown with colour, shape, marks, glow and place, not explanatory words; words stay for content, field labels, errors and destructive warnings
