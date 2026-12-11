@@ -68,16 +68,18 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       ? await claudeStartingOptions(cwd, project, initial, permissionMode)
       : { ...DEFAULT_SESSION_OPTIONS, permissionMode };
     const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null) ? initial : undefined;
-    // Command Code's host default model (Settings), unless the thread already chose one or it is
-    // Command Code's own effective default, which the session starts on anyway.
+    // Command Code's starting model: the thread's own pick (the New thread tab's model menu),
+    // else the host default from Settings, unless either is Command Code's own effective
+    // default, which the session starts on anyway.
     let commandCodeOptions: ThreadModelOptions | undefined;
-    if (agent === "command-code" && !p.threadOptions?.model) {
+    if (agent === "command-code") {
       const launch = await chatAgentLaunch("command-code");
-      if (launch.defaultModel) {
+      const wanted = p.threadOptions?.model ?? launch.defaultModel;
+      if (wanted) {
         const probe = await commandCodeModels(launch);
-        commandCodeOptions = commandCodeThreadOptions(launch.defaultModel, probe);
-        if (!commandCodeOptions && probe.models.length && !canonicalCommandCodeModelId(launch.defaultModel, probe.models)) {
-          log(`Command Code default model "${launch.defaultModel}" is not in this host's model list; starting on its own default`);
+        commandCodeOptions = commandCodeThreadOptions(wanted, probe);
+        if (!commandCodeOptions && probe.models.length && !canonicalCommandCodeModelId(wanted, probe.models)) {
+          log(`Command Code model "${wanted}" is not in this host's model list; starting on its own default`);
         }
       }
     }

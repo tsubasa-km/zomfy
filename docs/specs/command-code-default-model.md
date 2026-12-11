@@ -3,7 +3,7 @@ type: Spec
 title: Command Code's default model in Settings
 description: Settings can pick the model new Command Code threads start on, per host, preselected with Command Code's own effective default.
 status: stable
-x-zomfy-implementation: done
+x-zomfy-implementation: in-progress
 tags: [chat, acp, daemon, desktop, agents, settings]
 sources:
   - id: cc-acp
@@ -54,6 +54,14 @@ anywhere else (an automation, a bot, a workflow) silently gets Command Code's de
   project defaults use, unless the person already chose a model for that thread. Effort is
   untouched: only the model is a host default. A thread resumed later keeps the model it was
   created with, as its ACP session already does.
+- **Choosing at thread creation, like Claude.** The New thread tab's agent menu offers Command
+  Code's models before the thread starts, from the same daemon-probed list, with a Default entry
+  naming the model that choice means (the host's stored default if one is set, else Command
+  Code's effective default). A pick is remembered for the next new Command Code thread separately
+  from Claude's model pick, and is sent as the thread's starting model options; the daemon
+  applies it over the host default, and an explicit thread pick still wins over both. Effort is
+  not offered before the thread starts (it depends on the model Command Code's session reports),
+  exactly as the pick after starting already works.
 - **Locked models are not hidden.** Neither ACP nor `--list-models` carries per-account
   entitlement[^cc-probe][^cc-entitlement], and Command Code documents the picker as the full
   catalog, with a plan-excluded model refused when the request is sent[^cc-acp]. Zomfy therefore
@@ -76,5 +84,9 @@ anywhere else (an automation, a bot, a workflow) silently gets Command Code's de
   Command Code's own default again.
 - An explicit model chosen for a thread still wins over the host default.
 - With no binary on the host, the section shows the existing not-installed detail and no picker.
+- The New thread tab with Command Code selected offers the same model list before starting,
+  preselected with the host default; picking another model starts the thread on it (verified on
+  screen in a preview), and the pick is remembered for the next Command Code thread without
+  disturbing Claude's remembered model.
 - typecheck, daemon tests (list parsing, default resolution, launch save/load, thread start),
   desktop tests, and `arch:check` pass with no new violations.
