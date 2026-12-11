@@ -14,8 +14,6 @@ export interface ChatAgentLaunch {
   /** Claude: the `claude` CLI the Agent SDK runs. ACP agents and Codex over ACP: the ACP server's command line. */
   command: string | null
   env: Record<string, string>
-  /** A guarded agent (GUARDED_CHAT_AGENTS) the person turned on for this host. */
-  consent?: boolean
   codexConnection?: CodexConnection
   /** Codex only: the `codex` program Direct (App Server) connections start; absent finds it on PATH. */
   appServerCommand?: string
@@ -45,7 +43,6 @@ export async function chatAgentLaunch(agent: ChatAgentId): Promise<ChatAgentLaun
   return {
     command: saved?.command ?? null,
     env: { ...saved?.env },
-    ...(saved?.consent ? { consent: true } : {}),
     ...(agent === 'codex' ? { codexConnection: saved?.codexConnection === 'app-server' ? 'app-server' : 'acp' } : {}),
     ...(agent === 'codex' && saved?.appServerCommand ? { appServerCommand: saved.appServerCommand } : {}),
     ...(agent === 'claude' && saved?.claudeChrome === true ? { claudeChrome: true } : {}),
@@ -69,8 +66,6 @@ async function saveLaunch(agent: ChatAgentId, patch: ChatAgentLaunchPatch): Prom
     if (command) next.appServerCommand = command
     else delete next.appServerCommand
   }
-  if (patch.consent === true) next.consent = true
-  if (patch.consent === false) delete next.consent
   if (patch.codexConnection !== undefined) {
     if (agent !== 'codex' || (patch.codexConnection !== 'acp' && patch.codexConnection !== 'app-server')) {
       throw new Error('Invalid Codex connection setting')

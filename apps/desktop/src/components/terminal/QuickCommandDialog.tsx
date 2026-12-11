@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { CHAT_AGENT_IDS, chatAgentLabel, isGuardedChatAgent, type ChatAgentId } from '@zomfy/protocol'
+import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -30,9 +30,8 @@ import { t } from '@/i18n/i18n'
 const TOGGLE_ITEM_CLASS =
   'data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground'
 
-// An agent command starts a chat thread (docs/specs/agents-only-as-chats.md). Sending a saved prompt to
-// Antigravity is driving it from another app (GUARDED_CHAT_AGENTS).
-const PROMPT_AGENTS: readonly ChatAgentId[] = CHAT_AGENT_IDS.filter((id) => !isGuardedChatAgent(id))
+// An agent command starts a chat thread (docs/specs/agents-only-as-chats.md).
+const PROMPT_AGENTS: readonly ChatAgentId[] = CHAT_AGENT_IDS
 const isPromptAgent = (id: string): id is ChatAgentId => PROMPT_AGENTS.some((agent) => agent === id)
 
 interface EditorRequest {

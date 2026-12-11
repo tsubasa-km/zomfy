@@ -35,7 +35,6 @@ without a window being open.
   `paused`, `createdAt`.
 - A bot lives on the host whose daemon holds its record; its `hello` lists it, and the Hub routes
   its deliveries there.
-- Guarded agents are refused for bots as for automations (`refuseUnattended(agent, 'bots')`).
 
 ## Home, SOUL and MEMORY
 
@@ -146,13 +145,13 @@ Phase B1, the daemon part (`bot-store.ts`, `bot-home.ts`, `bot-service.ts`, `bot
 - Bot records and access requests in `~/.zomfy/bots.json`; homes as described above, the rules in
   `AGENTS.md` (marked as Zomfy's) or, when the folder has its own `AGENTS.md` / `CLAUDE.md`, in
   `.zomfy-bot/AGENTS.md`, which the chat's first turn is pointed at. Handles are checked
-  (`[a-z0-9][a-z0-9_-]*`, 64 chars, unique); guarded agents are refused.
+  (`[a-z0-9][a-z0-9_-]*`, 64 chars, unique).
 - Every method's handler, and `chatCreate` for talking to a bot from Zomfy with no relay.
 - The connector client starts with the daemon when `relay/relay.json` exists, and on Pair.
 - `start` opens a chat and links the conversation (`linked`); `start` / `send` run a turn
   (`turn-started`, `turn-ended`, one `reply`), queued behind any running turn, a window's
-  included, and batched; `cancel` stops the turn it names (`expired` for another). A paused bot, an
-  asker with role `other` and a guarded agent are `refused`; a link to a deleted chat answers
+  included, and batched; `cancel` stops the turn it names (`expired` for another). A paused bot and
+  an asker with role `other` are `refused`; a link to a deleted chat answers
   `chat-gone` and `unknown`; `access_request` is stored for the owner. `answer`, `trigger`,
   `webhook_notice` and `pr_event` are acked `unsupported` until their phases.
 - A turn the daemon stopped in replies `interrupted` after the restart. Conversation links are kept
@@ -226,7 +225,6 @@ Not yet: the nightly memory tidy-up (B6), and the end-to-end checks on Discord.
   turn.
 - A `send` to a busy chat waits; two queued sends become one turn.
 - A `start` for a paused bot is acked `done refused` and creates no chat.
-- A bot with a guarded agent cannot be created.
 - A permission ask in a bot chat reaches the fake Hub as `prompt` and an open window at once; an
   `answer` delivery resolves it and the window's card closes; a later window answer is ignored.
 - An `answer` for an already-answered prompt is acked `expired`.

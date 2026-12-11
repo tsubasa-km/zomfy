@@ -3,7 +3,6 @@ import {
   HARNESS_METHODS,
   chatAgentLabel,
   isChatAgentId,
-  isGuardedChatAgent,
   type ChatAgentInfo,
   type QuickCommand,
   type QuickCommandList,
@@ -250,7 +249,7 @@ export function runTerminalCommandInNewTab(folderId: string, command: TerminalCo
 
 /**
  * Why a quick command cannot run, or null when it can (docs/specs/agents-only-as-chats.md): an agent
- * command needs one of Zomfy's chat agents, not a guarded one, that the host (`agents`, its chat
+ * command needs one of Zomfy's chat agents that the host (`agents`, its chat
  * agents as last listed) can run now. A host not heard from yet blocks nothing.
  */
 export function quickCommandBlock(command: RunnableQuickCommand, agents: readonly ChatAgentInfo[]): string | null {
@@ -258,7 +257,6 @@ export function quickCommandBlock(command: RunnableQuickCommand, agents: readonl
   const agent = command.agent
   if (!isChatAgentId(agent)) return t('{agent} is not one of Zomfy’s chat agents', { agent })
   const label = chatAgentLabel(agent)
-  if (isGuardedChatAgent(agent)) return t('{agent} only takes messages you write yourself', { agent: label })
   const info = agents.find((a) => a.id === agent)
   if (info && info.status !== 'ready') return info.detail ?? t('{agent} cannot run on this host now', { agent: label })
   return null

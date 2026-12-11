@@ -41,7 +41,6 @@ Claude included, under it.
 | Environment | Chat agents, picked pair | host `chat-agents.json` `env` | every agent |
 | Codex connection (ACP / Direct) | Chat agents, picked pair | host `chat-agents.json` `codexConnection` | Codex only |
 | Claude in Chrome | Chat agents, picked pair; Project Settings override | host `chat-agents.json` `claudeChrome`, `Project.claudeChrome` | Claude only |
-| Consent | Chat agents, picked pair | host `chat-agents.json` `consent` | guarded agents (Antigravity) |
 | Secrets | Secrets & environment, same picked pair | host `secrets.json` + OS credential store | every agent |
 | Notifications | Notifications | window | every agent; titles say "Claude" |
 | New thread defaults (model, effort) | Project Settings | project | Claude and Codex only |
@@ -68,7 +67,7 @@ outside this spec.
 
 - **Picker row at the top**: the host (its connection icon and name) and the agents that host knows
   as chips, each its icon and name. The picked chip is filled. A chip's state is a mark on the chip:
-  an amber dot for an update or an outdated version, a shield for a guarded agent that is off; an
+  an amber dot for an update or an outdated version; an
   agent not installed is greyed. Agents not installed on the host collect behind one `⋯ N` chip at
   the end, which opens a menu of them (greyed, their state the tooltip). Chips keep the catalog
   order, so an agent is always in the same place.
@@ -80,7 +79,7 @@ outside this spec.
      Reload.
   2. **Common rows**: Command, Environment. Every agent has both, Claude included.
   3. **The agent's own rows**, after a space and with no heading: Claude in Chrome for Claude; the
-     connection (ACP / Direct) for Codex; the consent block for a guarded agent. An agent with none
+     connection (ACP / Direct) for Codex. An agent with none
      ends after the common rows.
 - **Command** is the program Zomfy starts for that agent on that host, empty meaning the catalog's:
   for Claude, the `claude` CLI the Agent SDK runs; for an ACP agent, its ACP server's command line;
@@ -134,7 +133,6 @@ not only to Claude.
 | Codex Direct command | Codex section, common (Command, while Direct is picked) | host `chat-agents.json` `codex.appServerCommand`, new |
 | Codex connection | Codex section, own | host `chat-agents.json` `codex.codexConnection`, unchanged |
 | Claude in Chrome | Claude section, own | host `chat-agents.json` `claude.claudeChrome`, unchanged |
-| Consent | guarded agent's section, own | host `chat-agents.json` `<agent>.consent`, unchanged |
 | Secrets | Secrets & environment, same pair | unchanged |
 
 `HostSettings.claudeExecutablePath` is removed from the protocol; Claude's executable is read from

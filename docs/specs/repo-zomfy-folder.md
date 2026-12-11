@@ -90,7 +90,7 @@ the worktree they run for, as today.
   commands are unaffected.
 - A command runs only when the person picks it or its pin, exactly like the person's own: a terminal
   command in a terminal tab in the tools' folder, an agent command as a new thread there.
-- An agent command's `agent` is one of Zomfy's chat agents. One that is not (or a guarded one) is
+- An agent command's `agent` is one of Zomfy's chat agents. One that is not is
   still listed, greyed with the reason on hover, and does not run; the daemon no longer drops it as
   a bad entry ([agents only as chats](agents-only-as-chats.md)).
 

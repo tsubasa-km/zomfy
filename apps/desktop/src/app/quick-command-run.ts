@@ -3,7 +3,7 @@
 // its prompt. It reaches terminals and threads, so it is a coordinator here.
 
 import { toast } from 'sonner'
-import { isChatAgentId, isGuardedChatAgent } from '@zomfy/protocol'
+import { isChatAgentId } from '@zomfy/protocol'
 import { createSession } from '@/features/threads'
 import { sendPrompt } from '@/app/thread-actions'
 import { runTerminalCommandInNewTab, typeTerminalCommand, type RunnableQuickCommand } from '@/lib/quick-commands'
@@ -14,7 +14,7 @@ type AgentCommand = Extract<RunnableQuickCommand, { action: 'agent-prompt' }>
 /** A new chat thread with the command's chat agent in `folderId`, in front, given its prompt. */
 async function startAgentThread(folderId: string, command: AgentCommand): Promise<void> {
   // The lists grey these out; a stale click still starts nothing.
-  if (!isChatAgentId(command.agent) || isGuardedChatAgent(command.agent)) return
+  if (!isChatAgentId(command.agent)) return
   try {
     const sessionId = await createSession(folderId, command.agent)
     await sendPrompt(sessionId, command.prompt)

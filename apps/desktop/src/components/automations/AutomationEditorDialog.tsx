@@ -6,8 +6,7 @@ import {
   type AutomationSchedulePreset,
   type Bot,
   type ChatEffort,
-  type ChatPermissionMode,
-  isGuardedChatAgent
+  type ChatPermissionMode
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allFolders, useStore } from '@/session-store'
@@ -129,8 +128,7 @@ function EditorBody({
   const showSchedule = bot ? bot.mode === 'schedule' : draft.triggerKind === 'schedule'
   const botProblem = bot ? botDraftProblem(bot) : null
   const { agents } = useChatAgents(draft.hostId)
-  // Antigravity never runs on a schedule (GUARDED_CHAT_AGENTS).
-  const readyAgents = agents.filter((a) => a.id !== 'claude' && a.status === 'ready' && !isGuardedChatAgent(a.id))
+  const readyAgents = agents.filter((a) => a.id !== 'claude' && a.status === 'ready')
   const connectedHosts = Object.values(hosts).filter((h) => h.connection.kind === 'connected')
   const folders = useMemo(
     () => allFolders({ hosts }).filter((w) => w.hostId === draft.hostId),

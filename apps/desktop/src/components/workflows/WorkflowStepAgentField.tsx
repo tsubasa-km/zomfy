@@ -1,4 +1,4 @@
-import { chatAgentLabel, isChatAgentId, isGuardedChatAgent, type ChatAgentId } from '@zomfy/protocol'
+import { chatAgentLabel, isChatAgentId, type ChatAgentId } from '@zomfy/protocol'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { HostId } from '@/daemon/hosts'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
@@ -18,8 +18,7 @@ export function WorkflowStepAgentField({
   onChange: (agent: ChatAgentId | undefined) => void
 }) {
   const { agents } = useChatAgents(hostId)
-  // Antigravity never runs a workflow step (GUARDED_CHAT_AGENTS).
-  const ready = agents.filter((a) => a.id !== 'claude' && a.status === 'ready' && !isGuardedChatAgent(a.id)).map((a) => a.id)
+  const ready = agents.filter((a) => a.id !== 'claude' && a.status === 'ready').map((a) => a.id)
   const current = agent ?? 'claude'
   // A saved choice this host cannot run still shows, so the step does not silently change agent.
   const choices: ChatAgentId[] = ['claude', ...ready, ...(current !== 'claude' && !ready.includes(current) ? [current] : [])]

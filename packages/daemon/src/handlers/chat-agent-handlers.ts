@@ -1,4 +1,4 @@
-import { CHAT_AGENT_NOTIFICATIONS, HARNESS_METHODS, isChatAgentId, isGuardedChatAgent } from "@zomfy/protocol";
+import { CHAT_AGENT_NOTIFICATIONS, HARNESS_METHODS, isChatAgentId } from "@zomfy/protocol";
 import { updateChatAgentLaunch } from "../chat-agent-launch-settings.ts";
 import { checkUpdates, listChatAgents } from "../chat-agent-launch-specs.ts";
 import { scheduleAgentUpdateChecks } from "../chat-agent-updates.ts";
@@ -19,7 +19,6 @@ export function registerChatAgentHandlers({ handle, broadcast }: HandlerContext)
       ...(p.agent === "codex" && p.appServerCommand !== undefined ? { appServerCommand: p.appServerCommand } : {}),
       ...(p.agent === "claude" && p.claudeChrome !== undefined ? { claudeChrome: p.claudeChrome } : {}),
       ...(p.agent === "command-code" && p.defaultModel !== undefined ? { defaultModel: p.defaultModel } : {}),
-      ...(p.consent !== undefined && isGuardedChatAgent(p.agent) ? { consent: p.consent } : {}),
     });
     const agents = await listChatAgents(false);
     // What another window shows of the agent changed; an environment value it never sees did not.
