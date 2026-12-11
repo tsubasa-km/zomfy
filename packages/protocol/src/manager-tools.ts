@@ -263,7 +263,7 @@ export const MANAGER_TOOLS = [
   {
     name: 'split_work',
     description:
-      "Splits a large task into parts that run at the same time, each by a helper agent in a git worktree of its own branched from your last commit. It returns at once; end your turn. When every part is done and your turn has ended, the harness merges each finished part into your branch, one at a time and in the order given, and starts your next turn with every part's report and merge outcome. Use it for work with parts that touch different files; do shared groundwork (types, schemas, interfaces) yourself and commit it first. Your folder must have no uncommitted changes. A part that conflicts is not merged: its worktree and branch are kept and the report says how to bring it in. The person is asked to approve each split; manage_split stops a running one or tidies up after one.",
+      "Splits a large task into parts that run at the same time, each by a helper agent in a git worktree of its own branched from your last commit. It returns at once; end your turn. When every part is done and your turn has ended, the harness merges each finished part into your branch, one at a time and in the order given, and starts your next turn with every part's report and merge outcome. Use it for work with parts that touch different files; do shared groundwork (types, schemas, interfaces) yourself and commit it first. Your folder must have no uncommitted changes. It works in any folder of a project, its main checkout included; a folder that is not a git repository yet becomes one first (the person's approval of the split covers it). A part that conflicts is not merged: its worktree and branch are kept and the report says how to bring it in. The person is asked to approve each split; manage_split stops a running one or tidies up after one.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -560,3 +560,19 @@ export type ManagerToolName = (typeof MANAGER_TOOLS)[number]['name']
 export function isManagerToolName(name: string): name is ManagerToolName {
   return MANAGER_TOOLS.some((t) => t.name === name)
 }
+
+/**
+ * What the daemon adds to a split_work request's input, under SPLIT_FACTS_KEY, for the person's
+ * approval card (docs/specs/split-work.md).
+ */
+export interface SplitApprovalFacts {
+  /** The branch the finished parts are merged into: the one checked out in the chat's folder, or the new repository's. */
+  mergeInto: string
+  /** Set when approving first makes the chat's folder a git repository. */
+  newRepository?: {
+    /** Files over the size limit, left out of the repository (paths relative to the folder). */
+    leftOut: string[]
+  }
+}
+
+export const SPLIT_FACTS_KEY = 'zomfySplitFacts'

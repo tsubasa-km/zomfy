@@ -1,5 +1,6 @@
 import type { Project, Folder } from "@zomfy/protocol";
 import { git, GitError } from "./git-cli.ts";
+import { leftOutForSize } from "./split-repository.ts";
 import { sanitizeFolderName } from "./worktree-naming.ts";
 
 // split_work: one chat splits a large task into parts that run at the same time, each by a helper
@@ -195,7 +196,7 @@ export function partNames(parentName: string, parts: SplitPart[]): string[] {
   });
 }
 
-export function helperPrompt(request: SplitRequest, part: SplitPart, branch: string): string {
+export function helperPrompt(request: SplitRequest, part: SplitPart, branch: string, leftOut: string[] = []): string {
   const others = request.parts.filter((p) => p !== part);
   const ownsLockfile = part.owns.some((o) => LOCKFILES.has(o.split("/").at(-1)!.toLowerCase()));
   return [
@@ -209,6 +210,7 @@ export function helperPrompt(request: SplitRequest, part: SplitPart, branch: str
     ...part.owns.map((o) => `- ${o}`),
     ...(others.length > 0 ? ["", "Owned by the other parts; do not change them:", ...others.flatMap((p) => p.owns.map((o) => `- ${o} (${p.title})`))] : []),
     ...(ownsLockfile ? [] : ["", "Do not add dependencies or change lockfiles; if your part needs one, say so in your report instead."]),
+    ...(leftOut.length > 0 ? ["", `Left out of git for their size, so not in your worktree (say so in your report if your part needs them): ${leftOut.join(", ")}`] : []),
     "",
     `You are on branch ${branch}. When the part is done, check it (build, tests or whatever fits). Do not commit: Zomfy commits the files you own once you finish. Do not merge, rebase, push or switch branches, and do not use harness tools that change other worktrees.`,
     "End with your result: done is true only when the part is complete and you checked it; say what you changed, how you checked it, and anything left open. A part that is not done is kept for the chat that split the work, not merged.",
@@ -269,7 +271,7 @@ export async function planSplit(
   if (project.kind !== "git") throw new Error("split_work needs a git project: each part gets a worktree of its own.");
   if (!parent.branch) throw new Error("Your folder is not on a branch (detached HEAD), so the parts have nothing to merge into.");
   if (await dirty(parent.path, true)) {
-    throw new Error("Your folder has uncommitted changes. Commit what the parts should build on first; helpers start from your last commit.");
+    throw new Error("Your folder has uncommitted changes. Commit what the parts should build on first, only changes you made yourself, and ask the person about any others; helpers start from your last commit.");
   }
   // New files the chat has not committed stay out of the parts' worktrees: said, so groundwork is
   // not forgotten, but never a reason to delete anything.
@@ -289,6 +291,7 @@ export async function splitWork(deps: SplitDeps, folderId: string | null, args: 
 export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string> {
   const { request, parent, project, start } = plan;
   const names = partNames(parent.name, request.parts);
+  const leftOut = await leftOutForSize(parent.path);
 
   // One `git worktree add` at a time: two at once in one repository read each other's half-made
   // .git/worktrees entry and fail ("failed to read .../commondir"). The parts' work still runs side by side.
@@ -318,7 +321,7 @@ export async function runSplit(deps: SplitDeps, plan: SplitPlan): Promise<string
       const setupAdded = new Set(lines(await git(folder.path, ["-c", "core.quotePath=false", "ls-files", "--others", "--exclude-standard"])));
       if (deps.stopped()) return stopped();
       deps.partStarted?.(part);
-      const helper = await deps.runHelper(folder, part, helperPrompt(request, part, folder.branch ?? folder.name));
+      const helper = await deps.runHelper(folder, part, helperPrompt(request, part, folder.branch ?? folder.name, leftOut));
       outcome.report = helper.text.trim();
       if (deps.stopped()) return stopped();
       if (!helper.finished) {
@@ -484,7 +487,7 @@ async function mergeBlocker(parent: Folder, start: string): Promise<string | nul
   const kept = await git(parent.path, ["merge-base", "--is-ancestor", start, "HEAD"], { quiet: true }).then(() => true, () => false);
   if (!kept) return `your branch no longer contains the commit the parts started from (${start.slice(0, 8)}); its history was rewritten, so merging them could bring back what was removed.`;
   // Untracked files do not block a merge; git itself refuses one that would overwrite them.
-  if (await dirty(parent.path, true)) return "your folder has uncommitted changes; commit them, then merge the parts' branches.";
+  if (await dirty(parent.path, true)) return "your folder has uncommitted changes that are not yours to commit (the person may be editing); ask the person when to merge, then merge the parts' branches.";
   return null;
 }
 

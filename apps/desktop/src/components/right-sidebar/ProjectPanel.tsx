@@ -128,6 +128,7 @@ export function ProjectPanel({ folderId: folderId }: { folderId: string }) {
 
       {isGit && (
         <Section title={t('Worktrees')}>
+          <Row label={t('New threads')} value={project.newThreadWorktrees === false ? t('Main checkout') : t('Worktree')} />
           <Row label={t('Base branch')} value={project.defaultBaseRef ?? t('Automatic')} mono={!!project.defaultBaseRef} muted={!project.defaultBaseRef} />
           <Row
             label={t('When done')}
@@ -142,7 +143,7 @@ export function ProjectPanel({ folderId: folderId }: { folderId: string }) {
 
       <Section title={t('Agents on their own')}>
         <Row label={t('Workflows')} value={onOff(project.agentWorkflows !== false)} muted={project.agentWorkflows === false} />
-        {isGit && <Row label={t('Split work')} value={onOff(project.agentSplitWork !== false)} muted={project.agentSplitWork === false} />}
+        <Row label={t('Split work')} value={onOff(project.agentSplitWork !== false)} muted={project.agentSplitWork === false} />
       </Section>
     </div>
   )

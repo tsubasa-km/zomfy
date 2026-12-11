@@ -4,6 +4,7 @@
 
 src/split-work.test.ts              # real git: two worktrees, commits and merges per test
 src/split-coordinator.test.ts       # real git: worktrees, merges, branch deletion per test
+src/split-repository.test.ts        # real git: a folder made a repository and committed per test
 src/repo-layout.test.ts             # real git: nested repositories, worktrees, junctions, finishing
 src/worktree-cleanup.test.ts        # real git: worktrees made and swept, folder sizes measured
 src/worktree-finish.test.ts         # real git: worktrees merged and removed

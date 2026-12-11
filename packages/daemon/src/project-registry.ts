@@ -16,7 +16,7 @@ import type {
   FolderPatch
 } from '@zomfy/protocol'
 import { NOT_A_GIT_REPOSITORY } from '@zomfy/protocol'
-import { branchExists, currentBranch, git, isGitRepository, localBranches } from './git-cli.ts'
+import { branchExists, currentBranch, git, gitUserName, isGitRepository, listWorktrees, localBranches } from './git-cli.ts'
 import { branchPrefixFromUserName, firstFreeCandidate, sanitizeFolderName } from './worktree-naming.ts'
 import { log } from './log.ts'
 import { HARNESS_HOME, FOLDER_ROOT } from './harness-home.ts'
@@ -230,6 +230,18 @@ export class ProjectRegistry {
     return { project, primary }
   }
 
+  /** The project's folder has become a git repository (split_work made it one): a git project whose new threads stay in its main checkout. */
+  async becomeGit(projectId: string): Promise<Project> {
+    const project = this.requireProject(projectId)
+    if (!(await isGitRepository(project.path))) throw new Error(`${project.path} is not a git repository`)
+    const branch = await currentBranch(project.path)
+    for (const folder of this.state.folders) if (folder.projectId === projectId && samePath(folder.path, project.path)) folder.branch = branch
+    project.kind = 'git'
+    project.newThreadWorktrees = false
+    await this.save()
+    return project
+  }
+
   async removeProject(projectId: string): Promise<void> {
     // Worktrees on disk are kept; only the harness forgets the project.
     this.state.projects = this.state.projects.filter((p) => p.id !== projectId)
@@ -265,7 +277,7 @@ export class ProjectRegistry {
       else delete project.finishWith
     }
     // Only an explicit false is kept: unset is the default, which allows the tool.
-    for (const key of ['agentWorkflows', 'agentSplitWork'] as const) {
+    for (const key of ['agentWorkflows', 'agentSplitWork', 'newThreadWorktrees'] as const) {
       if (!(key in patch)) continue
       if (patch[key] === false) project[key] = false
       else delete project[key]
@@ -646,23 +658,6 @@ export class ProjectRegistry {
     const snapshot = await this.snapshot()
     for (const listener of this.listeners) listener(snapshot)
   }
-}
-
-/** `git worktree list --porcelain` (Git 2.7+); prunable entries whose folder is gone are skipped. */
-async function listWorktrees(root: string): Promise<{ path: string; branch: string | null }[]> {
-  const out = await git(root, ['worktree', 'list', '--porcelain']).catch(() => '')
-  const worktrees: { path: string; branch: string | null }[] = []
-  for (const block of out.split(/\n\n+/)) {
-    const path = /^worktree (.+)$/m.exec(block)?.[1]
-    if (!path || /^bare$/m.test(block) || !existsSync(path)) continue
-    const branch = /^branch refs\/heads\/(.+)$/m.exec(block)?.[1] ?? null
-    worktrees.push({ path: resolve(path), branch })
-  }
-  return worktrees
-}
-
-async function gitUserName(path: string): Promise<string | null> {
-  return git(path, ['config', 'user.name'], { quiet: true }).catch(() => null)
 }
 
 /** Orca's order: origin/HEAD, then origin/main, origin/master, main, master, then HEAD. */

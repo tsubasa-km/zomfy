@@ -1,3 +1,4 @@
+import { SPLIT_FACTS_KEY, type SplitApprovalFacts } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
 /** What the approval card knows about a request. */
@@ -17,6 +18,20 @@ export function splitPartCount(request: RequestFacts): number | null {
   const input = request.input
   if (!isSplitRequest(request) || typeof input !== 'object' || input === null || !('parts' in input) || !Array.isArray(input.parts)) return null
   return input.parts.length > 0 ? input.parts.length : null
+}
+
+/**
+ * What the daemon added to a split_work request for the card (docs/specs/split-work.md): the branch
+ * the parts merge into, and whether the folder first becomes a git repository. Null for any other request.
+ */
+export function splitFactsOf(request: RequestFacts): SplitApprovalFacts | null {
+  const input = request.input
+  if (splitPartCount(request) === null || typeof input !== 'object' || input === null || !(SPLIT_FACTS_KEY in input)) return null
+  const facts: unknown = (input as Record<string, unknown>)[SPLIT_FACTS_KEY]
+  if (typeof facts !== 'object' || facts === null || !('mergeInto' in facts) || typeof facts.mergeInto !== 'string') return null
+  const repo = 'newRepository' in facts && typeof facts.newRepository === 'object' && facts.newRepository !== null ? facts.newRepository : null
+  const leftOut = repo && 'leftOut' in repo && Array.isArray(repo.leftOut) ? repo.leftOut.filter((f): f is string => typeof f === 'string') : []
+  return { mergeInto: facts.mergeInto, ...(repo ? { newRepository: { leftOut } } : {}) }
 }
 
 /**
