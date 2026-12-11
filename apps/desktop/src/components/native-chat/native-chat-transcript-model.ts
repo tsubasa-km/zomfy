@@ -1,5 +1,6 @@
 import { diffFromToolCall, type NativeChatDiffLine } from '@/shared/native-chat-diff'
-import { hideNextSteps, splitNextSteps, type NextSteps, type TurnEndMeta } from '@zomfy/protocol'
+import type { TurnEndMeta } from '@zomfy/protocol'
+import { showTurnNextSteps, type NextStepsRow } from './native-chat-next-steps-rows'
 import type { ThreadItem } from '@/features/threads'
 import { EXPIRED_APPROVAL } from '@/lib/expired-approval'
 import { QUESTION_OPTION_IDS } from '@zomfy/protocol'
@@ -90,14 +91,6 @@ export function prominentThoughtIndex(rows: readonly TranscriptRowModel[], from:
     else if (row.kind === 'thought') return thoughtHoldsAnswer(row.text, reply) ? i : -1
   }
   return -1
-}
-
-/** A turn's Next steps card, under its last reply: the block that reply ends with (docs/specs/next-steps-card.md). */
-export type NextStepsRow = {
-  kind: 'next-steps'
-  card: NextSteps
-  /** The prompt that came next, so a step already asked for or an answer already given reads so. */
-  followUp?: string
 }
 
 export type TranscriptModel = {
@@ -222,14 +215,7 @@ class TranscriptBuilder {
     const { rows } = this
     const diff = turnDiff(this.turnEdits, this.cwd)
     if (diff) rows.push({ kind: 'turn-diff', diff })
-    const last = this.lastReplyIndex()
-    const reply = rows[last]
-    if (reply?.kind === 'agent') {
-      const { text, nextSteps } = splitNextSteps(reply.text)
-      const shown: TranscriptRowModel[] = text.trim() ? [text === reply.text ? reply : { kind: 'agent', text }] : []
-      if (nextSteps) shown.push({ kind: 'next-steps', card: nextSteps, ...(followUp !== undefined ? { followUp } : {}) })
-      rows.splice(last, 1, ...shown)
-    }
+    showTurnNextSteps(rows, this.turnStart, { running: false, ...(followUp !== undefined ? { followUp } : {}) })
     // A new object, not a change to the row: rows before a fork are shared with the builder forked from.
     const thought = prominentThoughtIndex(rows, this.turnStart)
     if (thought >= 0) rows[thought] = { kind: 'thought', text: (rows[thought] as ThoughtRow).text, prominent: true }
@@ -237,22 +223,9 @@ class TranscriptBuilder {
     this.turnStart = rows.length
   }
 
-  /** The current turn's last reply, or -1. */
-  private lastReplyIndex(): number {
-    return this.rows.findLastIndex((row, index) => index >= this.turnStart && row.kind === 'agent')
-  }
-
-  /** The running turn's reply without the block it may be ending with; the card shows once the turn ends. */
-  private hideComingNextSteps(): void {
-    const last = this.lastReplyIndex()
-    const reply = this.rows[last]
-    if (reply?.kind !== 'agent') return
-    const text = hideNextSteps(reply.text)
-    if (text !== reply.text) this.rows.splice(last, 1, ...(text.trim() ? [{ kind: 'agent' as const, text }] : []))
-  }
-
   finish(turnRunning: boolean): TranscriptModel {
-    if (turnRunning) this.hideComingNextSteps()
+    // The running turn's replies without the blocks they end with; the card shows once the turn ends.
+    if (turnRunning) showTurnNextSteps(this.rows, this.turnStart, { running: true })
     else this.closeTurn()
     return { rows: this.rows, taskList: this.taskList }
   }

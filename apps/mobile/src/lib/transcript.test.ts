@@ -87,9 +87,25 @@ describe('shownItems', () => {
     expect(shown[2]).toMatchObject({ steps: { you: [{ text: 'Update the app' }] } })
   })
 
-  test('a block in an earlier reply of the turn is text', () => {
-    const items = [user('u1'), agent('a1', BLOCK), tool, agent('a2', 'More.')]
-    expect(shownItems(items, false)).toEqual(items)
+  test('a block ending an earlier reply of the turn is its card, under the last reply', () => {
+    const items = [user('u1'), agent('a1', `A\n${BLOCK}`), tool, agent('a2', 'More.')]
+    expect(shownItems(items, false).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([
+      ['u1', 'go'], ['a1', 'A'], ['t', ''], ['a2', 'More.'], ['next-steps:a2', '']
+    ])
+  })
+
+  test('a later block supersedes it; a block mid-reply stays text', () => {
+    const later = '```next-steps\nagent: Watch CI\n```'
+    const mid = `${BLOCK}\n\nMore.`
+    const shown = shownItems([user('u1'), agent('a1', BLOCK), tool, agent('a2', `B\n${later}`), agent('a3', mid)], false)
+    expect(shown.map((item) => item.id)).toEqual(['u1', 't', 'a2', 'a3', 'next-steps:a3'])
+    expect(shown[3]).toMatchObject({ text: mid })
+    expect(shown[4]).toMatchObject({ steps: { you: [], agent: ['Watch CI'] } })
+  })
+
+  test("the running turn hides an earlier reply's block with no card yet", () => {
+    const items = [user('u1'), agent('a1', `A\n${BLOCK}`), tool, agent('a2', 'B')]
+    expect(shownItems(items, true).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([['u1', 'go'], ['a1', 'A'], ['t', ''], ['a2', 'B']])
   })
 
   test('the running turn hides it; earlier turns show theirs', () => {

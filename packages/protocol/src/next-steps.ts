@@ -94,17 +94,59 @@ function blockAtEnd(reply: string): Block | null {
   return found
 }
 
-/** A finished reply: what it says, and the next steps it ends with. A block that cannot be read stays in the text. */
-export function splitNextSteps(reply: string): SplitReply {
+/** The reply without the block it ends with, and that block read (null when empty); null when it ends with none that can be read. */
+function readBlockAtEnd(reply: string): SplitReply | null {
   const block = blockAtEnd(reply)
-  if (!block || block.body.length > MAX_BLOCK_CHARS) return { text: reply, nextSteps: null }
+  if (!block || block.body.length > MAX_BLOCK_CHARS) return null
   try {
     const nextSteps = readNextSteps(block.body)
     const empty = nextSteps.you.length === 0 && nextSteps.agent.length === 0 && !nextSteps.ask
     return { text: reply.slice(0, block.start).trimEnd(), nextSteps: empty ? null : nextSteps }
   } catch {
-    return { text: reply, nextSteps: null }
+    return null
   }
+}
+
+/** A finished reply: what it says, and the next steps it ends with. A block that cannot be read stays in the text. */
+export function splitNextSteps(reply: string): SplitReply {
+  return readBlockAtEnd(reply) ?? { text: reply, nextSteps: null }
+}
+
+/** A finished turn's replies without their blocks, and the turn's card. */
+export interface SplitTurn {
+  /** Each reply's text, in order, without the block it ends with. */
+  texts: string[]
+  /** From the latest reply that ends with a block that can be read; null when there is none or that block is empty. */
+  nextSteps: NextSteps | null
+}
+
+/**
+ * A finished turn, given as its replies in order: the last block written is the card, and every
+ * block that ends a reply leaves its text, the earlier ones superseded (docs/specs/next-steps-card.md).
+ */
+export function splitTurnReplies(replies: readonly string[]): SplitTurn {
+  let nextSteps: NextSteps | null = null
+  const texts = replies.map((reply) => {
+    const read = readBlockAtEnd(reply)
+    if (!read) return reply
+    nextSteps = read.nextSteps
+    return read.text
+  })
+  return { texts, nextSteps }
+}
+
+/** A running turn's replies, each without the block it ends with; the last may still be streaming. The card waits for the turn's end. */
+export function hideTurnNextSteps(replies: readonly string[]): string[] {
+  const last = replies.length - 1
+  return replies.map((reply, index) => (index === last ? hideNextSteps(reply) : (readBlockAtEnd(reply)?.text ?? reply)))
+}
+
+/** A finished turn's replies for an agent to read: without their blocks, the turn's card told as one line after the last. */
+export function turnRepliesAsText(replies: readonly string[]): string[] {
+  const { texts, nextSteps } = splitTurnReplies(replies)
+  const last = texts.length - 1
+  if (!nextSteps) return texts
+  return texts.map((text, index) => (index === last ? `${text}\n\nNext steps: ${nextStepsLine(nextSteps)}`.trim() : text))
 }
 
 /** A reply that may still be streaming, without a block at its end, however much of it has come. */
@@ -129,12 +171,6 @@ function inFence(text: string): boolean {
     } else if (fence[1]![0] === open[0] && fence[1]!.length >= open.length && !fence[2]!.trim()) open = null
   }
   return open !== null
-}
-
-/** A finished reply for an agent to read: its block as one plain line. */
-export function nextStepsAsText(reply: string): string {
-  const { text, nextSteps } = splitNextSteps(reply)
-  return nextSteps ? `${text}\n\nNext steps: ${nextStepsLine(nextSteps)}`.trim() : text
 }
 
 /** Next steps as one line: what they ask of the person, then what the agent will do. */
