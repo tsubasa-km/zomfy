@@ -38,6 +38,7 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
   const [error, setError] = useState<string | null>(null)
   const [savingConnection, setSavingConnection] = useState(false)
   const [savingChrome, setSavingChrome] = useState(false)
+  const [savingModel, setSavingModel] = useState(false)
   const run = (patch: ChatAgentLaunchPatch) =>
     setLaunch(host, agent.id, patch).then(
       () => {
@@ -50,6 +51,9 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       }
     )
   const direct = agent.codexConnection === 'app-server'
+  // Command Code starts on its own effective default until the person stores a choice here.
+  const commandCodeDefaultValue =
+    agent.id === 'command-code' ? (agent.defaultModel ?? agent.catalogDefaultModel ?? agent.models?.[0]?.id ?? '') : ''
   return (
     <div className="space-y-1" data-chat-agent-settings={host.id} data-chat-agent={agent.id}>
       <SearchableSetting entry={{ title: agent.label, keywords: [agent.id, 'agent', 'install', 'version', 'update'] }}>
@@ -146,6 +150,31 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
             setSavingChrome(true)
             void run({ claudeChrome }).finally(() => setSavingChrome(false))
           }}
+        />
+      ) : null}
+      {agent.id === 'command-code' && agent.models?.length ? (
+        <SettingsRow
+          label={t('Default model')}
+          keywords={['model', 'default', agent.id]}
+          control={(
+            <Select
+              value={commandCodeDefaultValue}
+              disabled={savingModel}
+              onValueChange={(value) => {
+                setSavingModel(true)
+                void run({ defaultModel: value }).finally(() => setSavingModel(false))
+              }}
+            >
+              <SelectTrigger className="h-8 w-72" aria-label={t('Default model')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {agent.models.map((model) => (
+                  <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         />
       ) : null}
       {agent.consent !== undefined ? <ConsentSection agent={agent} onChange={async (consent) => void (await run({ consent }))} /> : null}
