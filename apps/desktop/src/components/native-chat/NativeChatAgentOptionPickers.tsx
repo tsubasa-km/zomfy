@@ -13,6 +13,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { t } from '@/i18n/i18n'
+import { effortName } from '@/lib/chat-effort-label'
 
 // The composer pickers for an external ACP agent's own session options, laid out as Claude's are
 // (NativeChatSessionOptionPicker, NativeChatPermissionModePicker): its mode as a chip, and its
@@ -22,7 +23,8 @@ type Change = (optionId: string, value: string) => void
 
 /** The picked choice's name, as the composer shows an option. */
 export function choiceName(option: ChatAgentOption): string {
-  return option.choices.find((c) => c.value === option.currentValue)?.name ?? option.currentValue
+  const name = option.choices.find((c) => c.value === option.currentValue)?.name ?? option.currentValue
+  return option.category === 'thought_level' ? effortName(option.currentValue, name) : name
 }
 
 function modelChoiceFilter(value: string, search: string, keywords?: string[]): number {
@@ -154,7 +156,7 @@ export function NativeChatAgentModelChoices({
             >
               {effort.choices.map((choice) => (
                 <ToggleGroupItem key={choice.value} value={choice.value} title={choice.description ?? choice.name} data-effort={choice.value}>
-                  {choice.name}
+                  {effortName(choice.value, choice.name)}
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>

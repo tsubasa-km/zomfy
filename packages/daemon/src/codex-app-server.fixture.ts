@@ -77,6 +77,8 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     case 'model/list':
       reply(id, { data: [{ model: 'test-model', displayName: 'Test model', defaultReasoningEffort: 'low', supportedReasoningEfforts: [
         { reasoningEffort: 'low' }, { reasoningEffort: 'high' }
+      ] }, { model: 'second-model', displayName: 'Second model', defaultReasoningEffort: 'medium', supportedReasoningEfforts: [
+        { reasoningEffort: 'medium' }, { reasoningEffort: 'high' }
       ] }] })
       break
     case 'turn/start': {

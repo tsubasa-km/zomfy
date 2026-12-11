@@ -27,8 +27,6 @@ import {
   type CatalogProject,
   TURN_RECOVERY_NOTIFICATIONS,
   type ChatAgentId,
-  type ChatPermissionMode,
-  type ChatConnectorPreset,
   type CreateTerminalParams,
   type HarnessMethod,
   type HarnessRequests,
@@ -37,7 +35,6 @@ import {
   type ManagerCallParams,
   type Project,
   type SessionInfo,
-  type SessionRole,
   type ShellOption,
   type TerminalInfo,
   type TerminalOutput,
@@ -522,7 +519,7 @@ export async function createSession(
   agent?: ChatAgentId,
   /** `parentId`: the chat that started this one, which the sidebar folds it under. */
   /** `connectors`: MCP servers for this chat alone (docs/specs/relay-settings.md); Claude only. */
-  extra: { hostId?: HostId; role?: SessionRole; focus?: boolean; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[] } = {},
+  extra: Omit<HarnessRequests[typeof HARNESS_METHODS.sessionCreate]["params"], "workspaceId" | "agent"> & { hostId?: HostId; focus?: boolean } = {},
 ): Promise<string> {
   const hostId = extra.hostId ?? hostOf({ workspaceId });
   const params = {
@@ -531,6 +528,7 @@ export async function createSession(
     ...(agent && agent !== "claude" ? { agent } : {}),
     ...(extra.role ? { role: extra.role } : {}),
     ...(extra.parentId ? { parentId: extra.parentId } : {}),
+    ...(extra.threadOptions ? { threadOptions: extra.threadOptions } : {}),
     // Every agent starts in the person's mode (codex-and-acp-parity.md).
     permissionMode: extra.permissionMode ?? getSetting("defaultPermissionMode"),
   };

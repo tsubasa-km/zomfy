@@ -4,14 +4,14 @@ import { forkChat, forkUnavailableReason } from '@/chat-actions'
 import type { Session } from '@/session-store'
 import { t } from '@/i18n/i18n'
 
-/** "Fork Thread" in a chat tab's menu; other agents' chats show it disabled, with the reason. */
+/** "Fork Thread" in a chat tab's menu. */
 export function ForkChatTabMenuItem({ session }: { session: Session }) {
   const reason = forkUnavailableReason(session)
   return (
-    <DropdownMenuItem data-menu-action="fork-chat" disabled={reason !== null} onSelect={() => void forkChat(session.id)}>
+    <DropdownMenuItem data-menu-action="fork-chat" disabled={reason !== null} title={reason ?? undefined} onSelect={() => void forkChat(session.id)}>
       <GitFork className="size-3.5" />
       {t('Fork Thread')}
-      {reason ? <span className="ml-auto pl-3 text-xs text-muted-foreground">{t('Claude only')}</span> : null}
+      {reason && session.agent === 'codex' ? <span className="ml-auto pl-3 text-xs text-muted-foreground">{reason}</span> : null}
     </DropdownMenuItem>
   )
 }

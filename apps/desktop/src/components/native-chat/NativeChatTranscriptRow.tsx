@@ -37,7 +37,7 @@ export type TranscriptRowActions = {
   onRevealFile: (path: string) => void
   /** A new chat with the conversation through this prompt's exchange. */
   onForkFrom?: (messageId: string) => void
-  /** Why forking is off in this chat (another agent's); the button shows disabled with it. */
+  /** Why forking is unavailable. The disabled button exposes this reason. */
   forkUnavailable?: string
   /** Only on the row of a turn that ended short with nothing after it: Continue or Retry. */
   onRecover?: (kind: 'continue' | 'retry') => void

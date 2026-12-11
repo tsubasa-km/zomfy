@@ -17,6 +17,25 @@ export interface SessionOptions {
   effort: ChatEffort | null
 }
 
+export type ProjectThreadAgent = 'claude' | 'codex'
+
+/** Null follows the agent's default. Each agent supplies its own IDs for both fields. */
+export interface ThreadModelOptions {
+  model: string | null
+  effort: string | null
+}
+
+export type ProjectThreadDefaults = Partial<Record<ProjectThreadAgent, ThreadModelOptions>>
+
+/** Models on this host and the efforts for the requested model (or the agent's default). */
+export interface ProjectThreadCatalog {
+  models: { value: string; name: string }[]
+  model: { value: string; name: string } | null
+  efforts: { value: string; name: string }[]
+  defaultEffort: string | null
+  supportsAutoMode?: boolean
+}
+
 export interface SessionInfo {
   id: string
   /** null for sessions an outside ACP client opened by cwd alone. */
@@ -324,7 +343,8 @@ export interface SessionRequests {
     /** `permissionMode`: the mode a Claude chat starts in (older daemons start in 'default'). */
     /** `parentId`: the chat that started this one (an agent's create_session); older daemons ignore it. */
     /** `connectors`: MCP servers for this chat alone, Claude only; older daemons ignore it. */
-    params: { workspaceId: string; agent?: ChatAgentId; role?: SessionRole; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[] }
+    /** `threadOptions`: explicit model and effort for this thread, over its project's settings. */
+    params: { workspaceId: string; agent?: ChatAgentId; role?: SessionRole; permissionMode?: ChatPermissionMode; parentId?: string; connectors?: ChatConnectorPreset[]; threadOptions?: ThreadModelOptions }
     result: SessionInfo
   }
   [SESSION_METHODS.sessionClose]: { params: { sessionId: string }; result: Record<string, never> }

@@ -5,6 +5,8 @@ import { managerMcp } from './manager-mcp-server.ts'
 import { mcpServersReady } from './mcp-ready.ts'
 import { restartHandoff } from './agent-handoff.ts'
 import { adoptAgentTitle } from './thread-title.ts'
+import { forkCodexConversation } from './codex-conversation-fork.ts'
+import type { CodexForkPoint } from './codex-fork-point.ts'
 
 /** The external agent processes running for this daemon, one per session. */
 export class AcpAgentSessions {
@@ -38,6 +40,11 @@ export class AcpAgentSessions {
     else this.stepServers.delete(sessionId)
   }
 
+  async forkCodex(record: SessionRecord, sourceId: string, point: CodexForkPoint | null) {
+    const env = await this.envFor(record).catch(() => ({}))
+    return forkCodexConversation(sourceId, record.cwd, record.options.permissionMode, env, point)
+  }
+
   /** Stops the session's server, as when its chat changes agent; the agent's own conversation stays reopenable. */
   release(sessionId: string): void {
     this.live.get(sessionId)?.dispose()
@@ -60,8 +67,13 @@ export class AcpAgentSessions {
         if (current()) await this.emit(record.id, update)
       },
       onState: (agentState) => {
-        if (current()) this.sessions.update(record.id, { agentState })
+        if (!current()) return
+        this.sessions.update(record.id, {
+          agentState: agentState.phase === 'ready' ? agentState : { ...agentState, options: record.agentState?.options ?? [] },
+          ...(agentState.phase === 'ready' ? { initialModelOptions: undefined } : {})
+        })
       },
+      initialModelOptions: () => record.initialModelOptions,
       onAgentSessionId: (agentSessionId) => {
         if (current()) this.sessions.update(record.id, { agentSessionIds: { ...record.agentSessionIds, [agentId]: agentSessionId } })
       },
