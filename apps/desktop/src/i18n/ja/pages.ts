@@ -1383,6 +1383,13 @@ export const PAGES: Record<string, string> = {
   // components/settings/SecretsPane.tsx (docs/specs/settings-host-agent-scope.md)
   '{agent} only': '{agent} のみ',
   'Every agent': 'すべてのエージェント',
+  // components/settings/ChatAgentLaunchSettings.tsx, Command Code only (docs/specs/command-code-agent.md)
+  'Sign in once in a terminal on this host — `cmdc login` on native Windows, `cmd login` elsewhere — or set COMMAND_CODE_API_KEY below. Until then its chats report not signed in.':
+    'このホストで一度ターミナルからサインインしてください（Windowsネイティブでは `cmdc login`、それ以外は `cmd login`）。または下に COMMAND_CODE_API_KEY を設定できます。サインインするまでチャットはサインインしていない旨を表示します。',
+  'Optional: `cmdc mods enable todos -g` (`cmd` outside Windows) turns on its todos mod, so its plan reaches Zomfy over ACP. Zomfy does not change this for you.':
+    '任意: `cmdc mods enable todos -g`（Windows以外は `cmd`）で todos mod を有効にすると、計画がACP経由でZomfyに届きます。Zomfyがこの設定を勝手に変更することはありません。',
+  'Default model': '既定のモデル',
+
   // components/workflows/RunRetryMark.tsx
   'Goes on at {time}': '{time} に再開',
   'Developer tools': '開発者ツール',

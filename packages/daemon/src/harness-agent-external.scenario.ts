@@ -226,6 +226,7 @@ test('an ACP adapter without fork support leaves the source open and creates no 
   expect(sessions.all()).toHaveLength(count)
   expect((await say(id, 'still here')).said).toBe('echo: still here')
 }, 15_000)
+
 test('a new Claude turn launches with the project defaults and validates the permission mode', async () => {
   const project = folders.requireFolder(second).project
   const patch = (threadDefaults: typeof project.threadDefaults | null) =>
@@ -267,10 +268,13 @@ test('project defaults apply to the first Codex turn through ACP and Direct', as
     })
     expect(catalog.efforts.map(({ value }) => value)).toEqual(['medium', 'high'])
     const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: first, agent: 'codex' })
-    if (connection === 'acp') {
-      expect(await say(id, 'model settings')).toEqual({ stopReason: 'end_turn', said: 'second-model · high' })
-    } else {
-      expect(JSON.parse((await say(id, 'params')).said).turn).toMatchObject({ model: 'second-model', effort: 'high' })
+    const blankFork = await fork(id)
+    for (const sessionId of [id, blankFork.id]) {
+      if (connection === 'acp') {
+        expect(await say(sessionId, 'model settings')).toEqual({ stopReason: 'end_turn', said: 'second-model · high' })
+      } else {
+        expect(JSON.parse((await say(sessionId, 'params')).said).turn).toMatchObject({ model: 'second-model', effort: 'high' })
+      }
     }
     const explicit = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, {
       folderId: first, agent: 'codex', threadOptions: { model: null, effort: null }

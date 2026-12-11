@@ -4,6 +4,7 @@
 import { chatAgentLabel } from '@zomfy/protocol'
 import { ClaudeIcon, OpenAIIcon } from '@/components/agent-icons'
 import antigravityUrl from '@/assets/agent-icons/antigravity.png'
+import commandCodeUrl from '@/assets/agent-icons/command-code.png'
 import geminiUrl from '@/assets/agent-icons/gemini.png'
 import gooseUrl from '@/assets/agent-icons/goose.png'
 import grokUrl from '@/assets/agent-icons/grok.png'
@@ -12,6 +13,7 @@ import qwenCodeUrl from '@/assets/agent-icons/qwen-code.png'
 
 const FAVICONS: Record<string, string> = {
   antigravity: antigravityUrl,
+  'command-code': commandCodeUrl,
   gemini: geminiUrl,
   goose: gooseUrl,
   grok: grokUrl,

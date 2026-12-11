@@ -1,7 +1,7 @@
 // Agents a chat tab can run. Claude uses the Agent SDK. The daemon spawns the other agents on
 // their host and talks to them over ACP or, for Codex, App Server.
 
-export const CHAT_AGENT_IDS = ['claude', 'codex', 'opencode', 'gemini', 'grok', 'copilot', 'qwen-code', 'goose', 'kimi', 'antigravity'] as const
+export const CHAT_AGENT_IDS = ['claude', 'codex', 'opencode', 'gemini', 'grok', 'copilot', 'qwen-code', 'goose', 'kimi', 'antigravity', 'command-code'] as const
 export type ChatAgentId = (typeof CHAT_AGENT_IDS)[number]
 
 /** Each chat agent's name and its vendor's page (where to install it). */
@@ -15,7 +15,8 @@ const CHAT_AGENT_CATALOG: Record<ChatAgentId, { label: string; homepageUrl: stri
   'qwen-code': { label: 'Qwen Code', homepageUrl: 'https://github.com/QwenLM/qwen-code' },
   goose: { label: 'Goose', homepageUrl: 'https://block.github.io/goose/' },
   kimi: { label: 'Kimi', homepageUrl: 'https://github.com/MoonshotAI/kimi-cli' },
-  antigravity: { label: 'Antigravity', homepageUrl: 'https://antigravity.google/docs/cli/overview' }
+  antigravity: { label: 'Antigravity', homepageUrl: 'https://antigravity.google/docs/cli/overview' },
+  'command-code': { label: 'Command Code', homepageUrl: 'https://commandcode.ai/docs' }
 }
 
 export function isChatAgentId(value: unknown): value is ChatAgentId {
@@ -87,6 +88,12 @@ export interface ChatAgentInfo {
   appServerCommand?: string | null
   /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
+  /** Command Code only: this host's stored default model; null follows Command Code's own default. */
+  defaultModel?: string | null
+  /** Command Code only: the models this host's Command Code lists, for the default-model picker. */
+  models?: ChatAgentModelChoice[]
+  /** Command Code only: Command Code's effective default model on this host (its config, else the catalog default). */
+  catalogDefaultModel?: string | null
 }
 
 export interface ChatAgentLaunchPatch {
@@ -98,6 +105,15 @@ export interface ChatAgentLaunchPatch {
   codexConnection?: CodexConnection
   /** Claude only: turn Claude in Chrome on or off for this host's Claude chats. */
   claudeChrome?: boolean
+  /** Command Code only: the model new threads start on; null follows Command Code's own default. */
+  defaultModel?: string | null
+}
+
+/** One model an agent's own list offers (Command Code's `--list-models` rows). */
+export interface ChatAgentModelChoice {
+  id: string
+  name: string
+  description: string | null
 }
 
 export interface ChatAgentUpdate {

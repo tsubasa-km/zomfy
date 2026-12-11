@@ -21,6 +21,8 @@ export interface ChatAgentLaunch {
   appServerCommand?: string
   /** Claude only: this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
+  /** Command Code only: the model new Command Code threads start on. */
+  defaultModel?: string
 }
 
 type Store = Partial<Record<ChatAgentId, ChatAgentLaunch>>
@@ -46,7 +48,8 @@ export async function chatAgentLaunch(agent: ChatAgentId): Promise<ChatAgentLaun
     ...(saved?.consent ? { consent: true } : {}),
     ...(agent === 'codex' ? { codexConnection: saved?.codexConnection === 'app-server' ? 'app-server' : 'acp' } : {}),
     ...(agent === 'codex' && saved?.appServerCommand ? { appServerCommand: saved.appServerCommand } : {}),
-    ...(agent === 'claude' && saved?.claudeChrome === true ? { claudeChrome: true } : {})
+    ...(agent === 'claude' && saved?.claudeChrome === true ? { claudeChrome: true } : {}),
+    ...(agent === 'command-code' && saved?.defaultModel ? { defaultModel: saved.defaultModel } : {})
   }
 }
 
@@ -78,6 +81,14 @@ async function saveLaunch(agent: ChatAgentId, patch: ChatAgentLaunchPatch): Prom
     if (agent !== 'claude' || typeof patch.claudeChrome !== 'boolean') throw new Error('Invalid Claude in Chrome setting')
     if (patch.claudeChrome) next.claudeChrome = true
     else delete next.claudeChrome
+  }
+  if (patch.defaultModel !== undefined) {
+    if (agent !== 'command-code') throw new Error('Only Command Code has a default model setting')
+    const model = patch.defaultModel?.trim()
+    if (model) {
+      if (/\s/.test(model) || model.length > 128) throw new Error(`'${model}' is not a model id`)
+      next.defaultModel = model
+    } else delete next.defaultModel
   }
   if (patch.env) {
     const name = patch.env.name.trim()

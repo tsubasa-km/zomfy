@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo, type ChatAgentLaunchPatch } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
@@ -38,6 +38,7 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
   const [error, setError] = useState<string | null>(null)
   const [savingConnection, setSavingConnection] = useState(false)
   const [savingChrome, setSavingChrome] = useState(false)
+  const [savingModel, setSavingModel] = useState(false)
   const run = (patch: ChatAgentLaunchPatch) =>
     setLaunch(host, agent.id, patch).then(
       () => {
@@ -50,6 +51,9 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       }
     )
   const direct = agent.codexConnection === 'app-server'
+  // Command Code starts on its own effective default until the person stores a choice here.
+  const commandCodeDefaultValue =
+    agent.id === 'command-code' ? (agent.defaultModel ?? agent.catalogDefaultModel ?? agent.models?.[0]?.id ?? '') : ''
   return (
     <div className="space-y-1" data-chat-agent-settings={host.id} data-chat-agent={agent.id}>
       <SearchableSetting entry={{ title: agent.label, keywords: [agent.id, 'agent', 'install', 'version', 'update'] }}>
@@ -94,6 +98,20 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
           })
         }
       />
+      {agent.id === 'command-code' ? (
+        <>
+          <InstallHint>
+            {t(
+              'Sign in once in a terminal on this host — `cmdc login` on native Windows, `cmd login` elsewhere — or set COMMAND_CODE_API_KEY below. Until then its chats report not signed in.'
+            )}
+          </InstallHint>
+          <InstallHint>
+            {t(
+              'Optional: `cmdc mods enable todos -g` (`cmd` outside Windows) turns on its todos mod, so its plan reaches Zomfy over ACP. Zomfy does not change this for you.'
+            )}
+          </InstallHint>
+        </>
+      ) : null}
       <EnvironmentEditor agent={agent} onChange={(env) => run({ env })} />
     </div>
     <div className="space-y-2 pb-3">
@@ -132,6 +150,31 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
             setSavingChrome(true)
             void run({ claudeChrome }).finally(() => setSavingChrome(false))
           }}
+        />
+      ) : null}
+      {agent.id === 'command-code' && agent.models?.length ? (
+        <SettingsRow
+          label={t('Default model')}
+          keywords={['model', 'default', agent.id]}
+          control={(
+            <Select
+              value={commandCodeDefaultValue}
+              disabled={savingModel}
+              onValueChange={(value) => {
+                setSavingModel(true)
+                void run({ defaultModel: value }).finally(() => setSavingModel(false))
+              }}
+            >
+              <SelectTrigger className="h-8 w-72" aria-label={t('Default model')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {agent.models.map((model) => (
+                  <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         />
       ) : null}
       {agent.consent !== undefined ? <ConsentSection agent={agent} onChange={async (consent) => void (await run({ consent }))} /> : null}
@@ -173,6 +216,10 @@ function AgentVersion({ agent }: { agent: ChatAgentInfo }) {
 }
 
 /** The vendor's page for what this host lacks: the agent, its adapter, or a newer release. */
+function InstallHint({ children }: { children: ReactNode }) {
+  return <p className="text-xs text-muted-foreground">{children}</p>
+}
+
 function InstallLink({ agent }: { agent: ChatAgentInfo }) {
   if (((agent.status === 'ready' || agent.status === 'needs-consent') && !agent.update) || !agent.installUrl) return null
   const url = agent.installUrl

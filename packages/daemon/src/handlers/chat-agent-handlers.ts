@@ -18,11 +18,12 @@ export function registerChatAgentHandlers({ handle, broadcast }: HandlerContext)
       codexConnection: p.codexConnection,
       ...(p.agent === "codex" && p.appServerCommand !== undefined ? { appServerCommand: p.appServerCommand } : {}),
       ...(p.agent === "claude" && p.claudeChrome !== undefined ? { claudeChrome: p.claudeChrome } : {}),
+      ...(p.agent === "command-code" && p.defaultModel !== undefined ? { defaultModel: p.defaultModel } : {}),
       ...(p.consent !== undefined && isGuardedChatAgent(p.agent) ? { consent: p.consent } : {}),
     });
     const agents = await listChatAgents(false);
     // What another window shows of the agent changed; an environment value it never sees did not.
-    if ([p.command, p.appServerCommand, p.codexConnection, p.claudeChrome].some((v) => v !== undefined)) broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, agents);
+    if ([p.command, p.appServerCommand, p.codexConnection, p.claudeChrome, p.defaultModel].some((v) => v !== undefined)) broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, agents);
     return agents;
   });
 }
