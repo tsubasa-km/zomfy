@@ -140,6 +140,20 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       ) : agent.status !== 'ready' && agent.status !== 'needs-consent' ? (
         <InstallHint>{t('Install it on {host} from the official page, then press Reload.', { host: host.label })}</InstallHint>
       ) : null}
+      {agent.id === 'command-code' ? (
+        <>
+          <InstallHint>
+            {t(
+              'Sign in once in a terminal on this host — `cmdc login` on native Windows, `cmd login` elsewhere — or set COMMAND_CODE_API_KEY below. Until then its chats report not signed in.'
+            )}
+          </InstallHint>
+          <InstallHint>
+            {t(
+              'Optional: `cmdc mods enable todos -g` (`cmd` outside Windows) turns on its todos mod, so its plan reaches Zomfy over ACP. Zomfy does not change this for you.'
+            )}
+          </InstallHint>
+        </>
+      ) : null}
       {agent.id !== 'claude' && agent.codexConnection !== 'app-server' ? (
         <TextField
           label={t('{agent} command', { agent: agent.label })}

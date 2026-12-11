@@ -6,6 +6,7 @@ import ampUrl from '@/assets/agent-icons/amp.png'
 import antigravityUrl from '@/assets/agent-icons/antigravity.png'
 import augUrl from '@/assets/agent-icons/aug.png'
 import clineUrl from '@/assets/agent-icons/cline.png'
+import commandCodeUrl from '@/assets/agent-icons/command-code.png'
 import continueUrl from '@/assets/agent-icons/continue.png'
 import crushUrl from '@/assets/agent-icons/crush.png'
 import cursorUrl from '@/assets/agent-icons/cursor.png'
@@ -24,6 +25,7 @@ const FAVICONS: Record<string, string> = {
   antigravity: antigravityUrl,
   aug: augUrl,
   cline: clineUrl,
+  'command-code': commandCodeUrl,
   continue: continueUrl,
   crush: crushUrl,
   cursor: cursorUrl,

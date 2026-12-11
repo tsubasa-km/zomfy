@@ -39,7 +39,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
       { title: t('Claude Code command'), description: t('CLI each host runs for agent turns.'), keywords: ['claude', 'path', 'executable', 'cli'] },
       {
         title: t('Chat agents'),
-        keywords: ['codex', 'antigravity', 'gemini', 'opencode', 'copilot', 'acp', 'install', 'environment', 'account', 'CODEX_HOME']
+        keywords: ['codex', 'antigravity', 'gemini', 'opencode', 'copilot', 'command-code', 'cmdc', 'acp', 'install', 'environment', 'account', 'CODEX_HOME']
       }
     ]
   },
