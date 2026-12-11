@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-11
+* **Creation**: [Command Code as a chat agent](specs/command-code-agent.md), done: Command Code (`command-code`) runs in chat threads and terminals over `cmd acp` — `cmdc` on native Windows, `cmd` in WSL/Linux, the full name as fallback — with its modes mapped (`default`, `accept-edits`/`auto-accept`, `plan`, `yolo`/`bypass`; no `auto`), its skills discovered under `.commandcode/skills`, and Settings naming its one-time sign-in and its opt-in todos mod.
+
 ## 2026-12-04
 * **Update**: [Fork a Codex thread](specs/codex-thread-fork.md), done. The tab menu and the prompt row fork a saved Codex conversation over Direct or ACP.
 * **Creation**: [Fork a Codex thread](specs/codex-thread-fork.md), draft.

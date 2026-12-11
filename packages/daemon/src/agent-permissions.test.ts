@@ -42,6 +42,24 @@ test('another ACP agent offers the modes its session modes match, or none', () =
   expect(permissionOptionIds('goose', [])).toEqual([])
 })
 
+test('Command Code modes map by its ACP spellings, and auto has no counterpart', () => {
+  // What its ACP session reports (docs/specs/command-code-agent.md): the aliases, not the
+  // canonical CLI names, and a fail-closed dont-ask Zomfy has no mode for.
+  const reported = [option('mode', 'mode', ['default', 'auto-accept', 'plan', 'dont-ask', 'bypass'], 'dont-ask')]
+  expect(agentPermissionSettings('command-code', 'default', reported)).toEqual([{ optionId: 'mode', value: 'default' }])
+  expect(agentPermissionSettings('command-code', 'acceptEdits', reported)).toEqual([{ optionId: 'mode', value: 'auto-accept' }])
+  expect(agentPermissionSettings('command-code', 'plan', reported)).toEqual([{ optionId: 'mode', value: 'plan' }])
+  expect(agentPermissionSettings('command-code', 'auto', reported)).toBeNull()
+  expect(agentPermissionSettings('command-code', 'bypassPermissions', reported)).toEqual([{ optionId: 'mode', value: 'bypass' }])
+  expect(agentPermissionModes('command-code', reported)).toEqual(['default', 'acceptEdits', 'plan', 'bypassPermissions'])
+  expect(permissionModeOfAgent('command-code', reported, 'bypassPermissions')).toBeNull()
+
+  // The canonical CLI spellings map the same way when a release reports those instead.
+  const canonical = [option('mode', 'mode', ['default', 'accept-edits', 'plan', 'yolo'])]
+  expect(agentPermissionSettings('command-code', 'acceptEdits', canonical)?.[0]?.value).toBe('accept-edits')
+  expect(agentPermissionSettings('command-code', 'bypassPermissions', canonical)?.[0]?.value).toBe('yolo')
+})
+
 test('the agent’s own mode change reads back as a Zomfy mode', () => {
   const now = (mode: string, collaboration: string) => [
     { ...codex[0]!, currentValue: mode },

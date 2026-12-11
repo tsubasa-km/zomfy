@@ -93,7 +93,17 @@ export const TUI_AGENTS = [
     promptInjectionMode: 'stdin-after-start',
     homepageUrl: 'https://www.atlassian.com/software/rovo-dev'
   },
-  { id: 'devin', label: 'Devin', detectCmd: 'devin', promptInjectionMode: 'stdin-after-start', homepageUrl: 'https://devin.ai' }
+  { id: 'devin', label: 'Devin', detectCmd: 'devin', promptInjectionMode: 'stdin-after-start', homepageUrl: 'https://devin.ai' },
+  {
+    id: 'command-code',
+    label: 'Command Code',
+    detectCmd: 'command-code',
+    // The npm package's other names for the same program: `cmdc` is its Windows alias and `cmd`
+    // its POSIX one (`cmd` is cmd.exe on native Windows, so it is never probed there).
+    detectAliases: ['commandcode', 'cmdc'],
+    promptInjectionMode: 'argv',
+    homepageUrl: 'https://commandcode.ai/docs'
+  }
 ] as const satisfies readonly TuiAgentSpec[]
 
 export type TuiAgentId = (typeof TUI_AGENTS)[number]['id']

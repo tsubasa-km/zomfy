@@ -28,6 +28,9 @@ interface AcpLaunch {
 interface AcpLaunchSpec {
   agent: Exclude<ChatAgentId, 'claude'>
   command: string
+  /** Spellings of the same binary, most specific first, for agents whose name differs by platform
+   *  (Command Code: `cmdc` on native Windows, `cmd` elsewhere). Defaults to `command`. */
+  commands?: () => readonly string[]
   /** A CLI whose ACP server ships separately: installed without `command`, the adapter is missing. */
   adapter?: { cli: string; hint: string; url: string }
   /** The npm packages a global npm install of the agent consists of, for the update check. Other
@@ -44,6 +47,16 @@ const ACP_FLAG_LAUNCHES: AcpLaunch[] = [
   { args: ['--experimental-acp'], probe: { args: ['--help'], pattern: /--experimental-acp\b/ } }
 ]
 const ACP_SUBCOMMAND_LAUNCH: AcpLaunch = { args: ['acp'], probe: { args: ['--help'], pattern: /^\s+acp\b/m } }
+
+/** Command Code's `--help` lists the subcommand as its own line (`cmd acp  Run as an ACP agent…`,
+ *  1.96.1), which the generic subcommand probe above misses. */
+export const COMMAND_CODE_ACP_PROBE = /\bacp\b[^\n]*ACP agent\b/
+
+/** The names the command-code npm package installs one program under, most specific first for the
+ *  host: bare `cmd` is cmd.exe on native Windows, so there `cmdc` leads (commandcode.ai/docs/windows). */
+export function commandCodeBinaries(platform: string): readonly string[] {
+  return platform === 'win32' ? ['cmdc', 'command-code', 'commandcode'] : ['cmd', 'command-code', 'commandcode']
+}
 
 const SPECS: AcpLaunchSpec[] = [
   {
@@ -84,6 +97,15 @@ const SPECS: AcpLaunchSpec[] = [
     agent: 'antigravity',
     command: 'agy',
     launches: [ACP_SUBCOMMAND_LAUNCH],
+    env: {},
+    accountVariable: null
+  },
+  {
+    agent: 'command-code',
+    command: 'command-code',
+    commands: () => commandCodeBinaries(process.platform),
+    npm: [{ name: 'command-code', bin: 'command-code' }],
+    launches: [{ args: ['acp'], probe: { args: ['--help'], pattern: COMMAND_CODE_ACP_PROBE } }],
     env: {},
     accountVariable: null
   }
@@ -152,15 +174,25 @@ async function resolveInstalledChatAgent(agent: ChatAgentId, launch: ChatAgentLa
     if (!found) return { status: 'missing', detail: `\`${program}\` (the custom command) is not on this host’s PATH` }
     return { status: 'ready', argv: [...(await resolveShim(found)), ...args], env, display: launch.command }
   }
-  const found = Bun.which(spec.command, { PATH })
-  if (!found) {
+  const candidates = spec.commands?.() ?? [spec.command]
+  let foundName: string | null = null
+  let found: string | null = null
+  for (const candidate of candidates) {
+    found = Bun.which(candidate, { PATH })
+    if (found) {
+      foundName = candidate
+      break
+    }
+  }
+  if (!found || !foundName) {
     if (spec.adapter && Bun.which(spec.adapter.cli, { PATH })) return { status: 'needs-adapter', detail: spec.adapter.hint }
-    return { status: 'missing', detail: `\`${spec.command}\` is not on this host’s PATH` }
+    const names = candidates.map((candidate) => `\`${candidate}\``).join(', ')
+    return { status: 'missing', detail: `${names} ${candidates.length > 1 ? 'are' : 'is'} not on this host’s PATH` }
   }
   const base = await resolveShim(found)
   for (const candidate of spec.launches) {
     if (!candidate.probe || candidate.probe.pattern.test(await helpText(base, candidate.probe.args))) {
-      return { status: 'ready', argv: [...base, ...candidate.args], env, display: [spec.command, ...candidate.args].join(' ') }
+      return { status: 'ready', argv: [...base, ...candidate.args], env, display: [foundName, ...candidate.args].join(' ') }
     }
   }
   return { status: 'unsupported', detail: `This ${chatAgentLabel(agent)} release has no ACP mode (checked \`${spec.command} --help\`)` }

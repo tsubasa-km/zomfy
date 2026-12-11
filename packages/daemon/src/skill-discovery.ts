@@ -39,7 +39,8 @@ const PROVIDERS: { id: string; name: string; global: string[] | null; workspace:
   { id: 'codebuddy', name: 'CodeBuddy', global: ['.codebuddy', 'skills'], workspace: ['.codebuddy', 'skills'] },
   { id: 'qoder', name: 'Qoder', global: ['.qoder', 'skills'], workspace: ['.qoder', 'skills'] },
   { id: 'kiro', name: 'Kiro', global: ['.kiro', 'skills'], workspace: ['.kiro', 'skills'], homeEnv: 'KIRO_HOME' },
-  { id: 'antigravity', name: 'Antigravity', global: ['.gemini', 'config', 'skills'], workspace: null }
+  { id: 'antigravity', name: 'Antigravity', global: ['.gemini', 'config', 'skills'], workspace: null },
+  { id: 'command-code', name: 'Command Code', global: ['.commandcode', 'skills'], workspace: ['.commandcode', 'skills'] }
 ]
 
 function stablePathId(path: string): string {
