@@ -3,7 +3,7 @@ type: Spec
 title: Default models for Codex and OpenCode
 description: The per-host default model and New thread model choice Command Code got now cover Codex and OpenCode too, from each agent's own probed model list.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, acp, daemon, desktop, agents, settings]
 sources:
   - id: cc-default-model
