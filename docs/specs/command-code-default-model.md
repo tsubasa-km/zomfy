@@ -3,7 +3,7 @@ type: Spec
 title: Command Code's default model in Settings
 description: Settings can pick the model new Command Code threads start on, per host, preselected with Command Code's own effective default.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, acp, daemon, desktop, agents, settings]
 sources:
   - id: cc-acp
@@ -67,8 +67,11 @@ anywhere else (an automation, a bot, a workflow) silently gets Command Code's de
 - Settings › Agents › Command Code on a host with Command Code installed shows a Default model
   picker whose options are the `--list-models` rows and whose initial selection is the effective
   default from `config get model` (verified on screen in a preview against the real binary).
-- Picking a model stores it per host; a new Command Code thread then starts on it (verified in a
-  daemon test against a fake ACP agent, and by the initial-options call the session makes).
+- Picking a model stores it per host (verified on screen in a preview: the choice lands in the
+  preview host's `chat-agents.json`); a new Command Code thread then starts on it through the
+  same initial-model-options path Codex project defaults use, whose decision logic (stored id
+  canonicalized against the list, skipped when it is the effective default) is unit-tested, and
+  whose `set_config_option` application was verified against the real ACP server.
 - Clearing the choice (back to the detected default entry) stores nothing, so the thread follows
   Command Code's own default again.
 - An explicit model chosen for a thread still wins over the host default.
