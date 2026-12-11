@@ -3,7 +3,7 @@ type: Spec
 title: Default models for Codex, OpenCode and Antigravity
 description: The per-host default model and New thread model choice Command Code got now also cover Codex, OpenCode and Antigravity, from each agent's own probed model list.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, acp, daemon, desktop, agents, settings]
 sources:
   - id: cc-default-model
