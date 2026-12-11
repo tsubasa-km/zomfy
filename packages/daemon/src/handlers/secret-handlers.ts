@@ -1,5 +1,6 @@
 import { CHAT_AGENT_NOTIFICATIONS, HARNESS_METHODS } from "@zomfy/protocol";
 import { listChatAgents } from "../chat-agent-launch-specs.ts";
+import { withAgentModelCatalogs } from "../agent-model-catalog.ts";
 import { secrets } from "../secret-service.ts";
 import { liveEnvironment } from "../user-environment.ts";
 import type { HandlerContext } from "./handler-context.ts";
@@ -15,7 +16,7 @@ export function registerSecretHandlers({ handle, broadcast }: HandlerContext): v
   handle(HARNESS_METHODS.environmentReload, async () => {
     const changed = await liveEnvironment().reload();
     // A CLI installed since the app started is found on the new PATH.
-    broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, await listChatAgents(true));
+    broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, await withAgentModelCatalogs(await listChatAgents(true), true));
     return { changed };
   });
 }

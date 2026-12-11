@@ -10,7 +10,8 @@ import { importConversation, pastConversations } from "../agent-conversations.ts
 import { liveClaudeQueries } from "../live-claude-queries.ts";
 import { agentEras, agentSwitchNotice, answeredBefore, importHandoff, pendingHandoff, type AgentEra } from "../agent-handoff.ts";
 import { emptyAgentState } from "../acp-agent-session.ts";
-import { canonicalCommandCodeModelId, commandCodeModels, commandCodeThreadOptions, resolveChatAgent } from "../chat-agent-launch-specs.ts";
+import { agentThreadOptions, canonicalAgentModelId, commandCodeModels, resolveChatAgent } from "../chat-agent-launch-specs.ts";
+import { agentModelCatalog } from "../agent-model-catalog.ts";
 import { releaseFinishedTurn } from "../claude-turn.ts";
 import { CLAUDE_SIGN_IN_ARGS, resolveClaudeExecutable } from "../claude-executable.ts";
 import { chatAgentLaunch } from "../chat-agent-launch-settings.ts";
@@ -68,18 +69,19 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       ? await claudeStartingOptions(cwd, project, initial, permissionMode)
       : { ...DEFAULT_SESSION_OPTIONS, permissionMode };
     const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null) ? initial : undefined;
-    // Command Code's starting model: the thread's own pick (the New thread tab's model menu),
-    // else the host default from Settings, unless either is Command Code's own effective
-    // default, which the session starts on anyway.
-    let commandCodeOptions: ThreadModelOptions | undefined;
-    if (agent === "command-code") {
-      const launch = await chatAgentLaunch("command-code");
+    // The starting model for agents with a host default (Settings) or a draft pick
+    // (docs/specs/agent-default-models.md): the thread's own pick wins over the host default,
+    // and either is skipped when it is the agent's own effective default. Codex project
+    // defaults above already carry an explicit pick, so this only fills what they leave unset.
+    let agentDefaultOptions: ThreadModelOptions | undefined;
+    if (!codexOptions && (agent === "command-code" || agent === "codex" || agent === "opencode")) {
+      const launch = await chatAgentLaunch(agent);
       const wanted = p.threadOptions?.model ?? launch.defaultModel;
       if (wanted) {
-        const probe = await commandCodeModels(launch);
-        commandCodeOptions = commandCodeThreadOptions(wanted, probe);
-        if (!commandCodeOptions && probe.models.length && !canonicalCommandCodeModelId(wanted, probe.models)) {
-          log(`Command Code model "${wanted}" is not in this host's model list; starting on its own default`);
+        const probe = agent === "command-code" ? await commandCodeModels(launch) : await agentModelCatalog(agent, launch);
+        agentDefaultOptions = agentThreadOptions(wanted, probe);
+        if (!agentDefaultOptions && probe.models.length && !canonicalAgentModelId(wanted, probe.models)) {
+          log(`${chatAgentLabel(agent)} model "${wanted}" is not in this host's model list; starting on its own default`);
         }
       }
     }
@@ -93,11 +95,11 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       ...(p.role === "lead" ? { role: p.role, title: "Lead" } : {}),
       // Every agent is held to the mode the chat starts in (codex-and-acp-parity.md).
       options,
-      ...(codexOptions ? { initialModelOptions: codexOptions } : commandCodeOptions ? { initialModelOptions: commandCodeOptions } : {}),
+      ...(codexOptions ? { initialModelOptions: codexOptions } : agentDefaultOptions ? { initialModelOptions: agentDefaultOptions } : {}),
     });
     // Started now, as Orca opens a chat's session on create, so its model and mode pickers fill in.
     const started = acpAgents.for(record)?.ensureStarted();
-    if (codexOptions || commandCodeOptions) {
+    if (codexOptions || agentDefaultOptions) {
       try {
         await started;
       } catch (error) {

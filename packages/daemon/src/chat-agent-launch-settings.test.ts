@@ -70,7 +70,7 @@ test("Codex keeps a Direct command apart from its ACP command, and only Codex ha
   }
 }, 15_000)
 
-test("Command Code keeps a default model, and only Command Code has one", async () => {
+test("Command Code, Codex and OpenCode keep a default model; other agents do not have one", async () => {
   const home = await mkdtemp(join(tmpdir(), 'command-code-launch-settings-'))
   try {
     const script = `
@@ -79,8 +79,11 @@ test("Command Code keeps a default model, and only Command Code has one", async 
       const set = await chatAgentLaunch('command-code')
       const refused = await updateChatAgentLaunch('gemini', { defaultModel: 'x' }).then(() => false, () => true)
       const refusedSpaces = await updateChatAgentLaunch('command-code', { defaultModel: 'a b' }).then(() => false, () => true)
+      await updateChatAgentLaunch('codex', { defaultModel: 'gpt-5.4-mini' })
+      await updateChatAgentLaunch('opencode', { defaultModel: 'anthropic/claude-sonnet-4-5' })
+      const others = { codex: await chatAgentLaunch('codex'), opencode: await chatAgentLaunch('opencode') }
       await updateChatAgentLaunch('command-code', { defaultModel: null })
-      console.log(JSON.stringify({ set, refused, refusedSpaces, cleared: await chatAgentLaunch('command-code') }))
+      console.log(JSON.stringify({ set, refused, refusedSpaces, others, cleared: await chatAgentLaunch('command-code') }))
     `
     const child = Bun.spawn([process.execPath, '--eval', script], {
       cwd: join(import.meta.dir, '..'),
@@ -95,6 +98,10 @@ test("Command Code keeps a default model, and only Command Code has one", async 
       set: { command: null, env: {}, defaultModel: 'claude-sonnet-5-5' },
       refused: true,
       refusedSpaces: true,
+      others: {
+        codex: { command: null, env: {}, codexConnection: 'acp', defaultModel: 'gpt-5.4-mini' },
+        opencode: { command: null, env: {}, defaultModel: 'anthropic/claude-sonnet-4-5' }
+      },
       cleared: { command: null, env: {} }
     })
   } finally {

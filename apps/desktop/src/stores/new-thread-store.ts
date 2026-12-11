@@ -23,17 +23,24 @@ interface NewThreadChoices {
   /** Claude's model and effort; null leaves each to Claude's own settings. */
   model: string | null
   effort: ChatEffort | null
-  /** Command Code's model, remembered apart from Claude's; null follows the host default. */
-  commandCodeModel: string | null
+  /** Per-agent draft models (Command Code, Codex, OpenCode), remembered apart from Claude's. */
+  agentModels: Partial<Record<ChatAgentId, string>>
 }
 
 const STORAGE_KEY = 'zomfy.new-thread.v1'
-const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null, commandCodeModel: null }
+const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null, agentModels: {} }
 
 function load(): NewThreadChoices {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    return saved && typeof saved === 'object' ? { ...EMPTY, ...saved } : EMPTY
+    if (!saved || typeof saved !== 'object') return EMPTY
+    const merged: NewThreadChoices = { ...EMPTY, ...(saved as NewThreadChoices) }
+    // The earlier single-agent field becomes Command Code's entry in the per-agent map.
+    const legacy = (saved as { commandCodeModel?: unknown }).commandCodeModel
+    if (typeof legacy === 'string' && !merged.agentModels?.['command-code']) {
+      merged.agentModels = { ...merged.agentModels, 'command-code': legacy }
+    }
+    return merged
   } catch {
     return EMPTY
   }
@@ -56,8 +63,8 @@ export interface NewThreadStart {
   agent: ChatAgentId
   /** Claude's options; an ACP agent brings its own once its session opens. */
   options: SessionOptions
-  /** Command Code's remembered draft model; null follows the Settings/Command Code default. */
-  commandCodeModel: string | null
+  /** Remembered draft models per agent (Command Code, Codex, OpenCode); absent follows the Settings/agent default. */
+  agentModels: Partial<Record<ChatAgentId, string>>
   /** The model and effort displayed for a draft using project defaults, including an explicit clear. */
   threadOptions?: ThreadModelOptions
 }
@@ -71,7 +78,7 @@ function resolve(choices: NewThreadChoices): NewThreadStart {
       model: choices.model,
       effort: choices.effort
     },
-    commandCodeModel: choices.commandCodeModel ?? null
+    agentModels: choices.agentModels ?? {}
   }
 }
 
@@ -90,9 +97,14 @@ export function setNewThreadAgent(agent: ChatAgentId): void {
   store.update((s) => ({ ...s, agent: { value: agent, over: defaultChatAgent() } }))
 }
 
-/** The New thread tab's Command Code model pick, kept apart from Claude's model above. */
-export function setNewThreadCommandCodeModel(model: string | null): void {
-  store.update((s) => ({ ...s, commandCodeModel: model }))
+/** The New thread tab's model pick for an agent with a draft model list, kept apart from Claude's. */
+export function setNewThreadAgentModel(agent: ChatAgentId, model: string | null): void {
+  store.update((s) => {
+    const agentModels = { ...s.agentModels }
+    if (model) agentModels[agent] = model
+    else delete agentModels[agent]
+    return { ...s, agentModels }
+  })
 }
 
 export function setNewThreadOptions(patch: Partial<SessionOptions>): void {
