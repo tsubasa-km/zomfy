@@ -4,7 +4,7 @@
 
 import { tuiAgentSpec } from './tui-agents'
 
-export const CHAT_AGENT_IDS = ['claude', 'codex', 'opencode', 'gemini', 'grok', 'copilot', 'qwen-code', 'goose', 'kimi', 'antigravity'] as const
+export const CHAT_AGENT_IDS = ['claude', 'codex', 'opencode', 'gemini', 'grok', 'copilot', 'qwen-code', 'goose', 'kimi', 'antigravity', 'command-code'] as const
 export type ChatAgentId = (typeof CHAT_AGENT_IDS)[number]
 
 export function isChatAgentId(value: unknown): value is ChatAgentId {

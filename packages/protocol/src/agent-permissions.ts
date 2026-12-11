@@ -44,10 +44,10 @@ export const CODEX_MODE_POLICIES: Record<string, { approvalPolicy: CodexApproval
 /** Session mode ids other ACP agents use for each Zomfy mode, first match wins. */
 export const ACP_PERMISSION_MODE_IDS: Record<ChatPermissionMode, readonly string[]> = {
   default: ['default', 'read-only', 'ask', 'manual'],
-  acceptEdits: ['acceptEdits', 'accept-edits', 'autoEdit', 'auto_edit', 'auto-edit', 'workspace-write'],
+  acceptEdits: ['acceptEdits', 'accept-edits', 'auto-accept', 'autoEdit', 'auto_edit', 'auto-edit', 'workspace-write'],
   plan: ['plan', 'read-only', 'architect'],
   auto: ['auto', 'agent', 'autoEdit', 'auto_edit'],
-  bypassPermissions: ['bypassPermissions', 'yolo', 'agent-full-access', 'full-access', 'danger-full-access']
+  bypassPermissions: ['bypassPermissions', 'yolo', 'bypass', 'agent-full-access', 'full-access', 'danger-full-access']
 }
 
 /** One option the agent's session is set to for a permission mode. */
