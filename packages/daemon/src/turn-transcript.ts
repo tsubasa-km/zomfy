@@ -1,5 +1,5 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import { CHAT_META, TURN_RECOVERY_META, splitNextSteps, type SplitReply, type TurnEndMeta } from "@zomfy/protocol";
+import { CHAT_META, TURN_RECOVERY_META, splitTurnReplies, type SplitReply, type TurnEndMeta } from "@zomfy/protocol";
 import { toolCallCommand, toolCallPaths } from "./conversation-messages.ts";
 import type { StepToolUse } from "./handlers/handler-context.ts";
 
@@ -47,20 +47,25 @@ export function stepToolUse(updates: acp.SessionUpdate[]): StepToolUse {
 
 const REPLY_BREAKS = new Set<acp.SessionUpdate["sessionUpdate"]>(["agent_thought_chunk", "tool_call", "user_message_chunk"]);
 
-/** The agent's own words in a stretch of transcript, as one text; each reply a paragraph of its own. */
-function agentText(updates: readonly acp.SessionUpdate[]): string {
-  let text = "";
-  let apart = false;
+/** The agent's own words in a stretch of transcript, reply by reply. */
+function agentReplies(updates: readonly acp.SessionUpdate[]): string[] {
+  const replies: string[] = [];
+  let apart = true;
   for (const update of updates) {
     if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") {
-      text += apart && text.trim() ? `\n\n${update.content.text}` : update.content.text;
+      if (apart) replies.push(update.content.text);
+      else replies[replies.length - 1] += update.content.text;
       apart = false;
     } else if (REPLY_BREAKS.has(update.sessionUpdate)) apart = true;
   }
-  return text;
+  return replies;
 }
 
-/** What the agent said in a turn, and the next steps it ended with (docs/specs/next-steps-card.md). */
+/**
+ * What the agent said in a turn, each reply a paragraph of its own, and the last next-steps block
+ * it wrote; every block that ends a reply is taken out (docs/specs/next-steps-card.md).
+ */
 export function turnReply(updates: readonly acp.SessionUpdate[]): SplitReply {
-  return splitNextSteps(agentText(updates));
+  const { texts, nextSteps } = splitTurnReplies(agentReplies(updates));
+  return { text: texts.filter((reply) => reply.trim()).join("\n\n"), nextSteps };
 }

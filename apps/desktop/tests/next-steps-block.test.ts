@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { hideNextSteps, NEXT_STEPS_HINT, nextStepsAsText, nextStepsLine, splitNextSteps } from '@zomfy/protocol'
+import { hideNextSteps, hideTurnNextSteps, NEXT_STEPS_HINT, nextStepsLine, splitNextSteps, splitTurnReplies, turnRepliesAsText } from '@zomfy/protocol'
 
 const F = '```'
 const block = (yaml: string): string => `${F}next-steps\n${yaml}\n${F}`
@@ -225,8 +225,54 @@ describe('as plain text', () => {
     expect(nextStepsLine(read('agent: Watch CI')!)).toBe('nothing for the person. the agent will next: Watch CI')
   })
 
-  test('nextStepsAsText keeps a reply without a block', () => {
-    expect(nextStepsAsText('A')).toBe('A')
-    expect(nextStepsAsText(`A\n\n${block('you: B')}`)).toBe('A\n\nNext steps: for the person: B')
+  test('turnRepliesAsText keeps a reply without a block, and tells the card after the last reply', () => {
+    expect(turnRepliesAsText(['A'])).toEqual(['A'])
+    expect(turnRepliesAsText([`A\n\n${block('you: B')}`])).toEqual(['A\n\nNext steps: for the person: B'])
+    expect(turnRepliesAsText([`A\n\n${block('you: B')}`, 'C'])).toEqual(['A', 'C\n\nNext steps: for the person: B'])
+    expect(turnRepliesAsText([block('you: B')])).toEqual(['Next steps: for the person: B'])
+    expect(turnRepliesAsText([])).toEqual([])
+  })
+})
+
+describe('a turn of several replies', () => {
+  const B = block('you: B')
+  const C = block('ask: Ship?\noptions: [Yes, No]')
+
+  test('a block ending an earlier reply is the card', () => {
+    expect(splitTurnReplies([`A\n\n${B}`, 'More.'])).toEqual({ texts: ['A', 'More.'], nextSteps: { you: [{ text: 'B' }], agent: [] } })
+  })
+
+  test('the latest block supersedes the earlier ones, which all leave their replies', () => {
+    expect(splitTurnReplies([`A\n${B}`, 'Then.', `D\n${C}`, 'E'])).toEqual({
+      texts: ['A', 'Then.', 'D', 'E'],
+      nextSteps: { you: [], agent: [], ask: { text: 'Ship?', options: ['Yes', 'No'] } }
+    })
+  })
+
+  test('a block mid-reply stays text and is no card', () => {
+    const mid = `${B}\n\nMore.`
+    expect(splitTurnReplies([mid, 'E'])).toEqual({ texts: [mid, 'E'], nextSteps: null })
+    expect(splitTurnReplies([`A\n${C}`, mid]).nextSteps?.ask?.text).toBe('Ship?')
+  })
+
+  test('a later block that cannot be read stays text and supersedes nothing', () => {
+    const broken = `X\n${block('what: ever')}`
+    expect(splitTurnReplies([`A\n${B}`, broken])).toEqual({ texts: ['A', broken], nextSteps: { you: [{ text: 'B' }], agent: [] } })
+  })
+
+  test('a later empty block says nothing comes next', () => {
+    expect(splitTurnReplies([`A\n${B}`, `D\n${F}next-steps\n${F}`])).toEqual({ texts: ['A', 'D'], nextSteps: null })
+  })
+
+  test('no replies, no card', () => {
+    expect(splitTurnReplies([])).toEqual({ texts: [], nextSteps: null })
+  })
+
+  test('a running turn hides every ending block, the last one as it streams', () => {
+    expect(hideTurnNextSteps([`A\n${B}`, 'Then.', `D\n${F}next-st`])).toEqual(['A', 'Then.', 'D'])
+    // A finished earlier reply keeps a block that cannot be read; the streaming last one cannot know yet.
+    const broken = `X\n${block('what: ever')}`
+    expect(hideTurnNextSteps([broken, broken])).toEqual([broken, 'X'])
+    expect(hideTurnNextSteps([])).toEqual([])
   })
 })

@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-11
+* **Update**: [The Next steps card](specs/next-steps-card.md), done on `fix/next-steps-last-block-of-turn`: checked on screen in a preview (a block ending an earlier reply became the card under the turn's last reply with its question's buttons glowing; a later block superseded it while a block mid-reply stayed a code block; a running turn hid the earlier block with no card).
 * **Update**: [The Next steps card](specs/next-steps-card.md), in progress on `fix/next-steps-last-block-of-turn`: the last block written in a turn is its card (the person decided on 2026-12-11), not only one ending the turn's last reply; every block ending a reply of the turn leaves its text, one helper over a turn's replies is used everywhere, and a running turn hides an earlier reply's block until the turn ends.
 
 ## 2026-12-10
