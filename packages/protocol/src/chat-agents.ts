@@ -88,6 +88,12 @@ export interface ChatAgentInfo {
   appServerCommand?: string | null
   /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
+  /** Command Code only: this host's stored default model; null follows Command Code's own default. */
+  defaultModel?: string | null
+  /** Command Code only: the models this host's Command Code lists, for the default-model picker. */
+  models?: ChatAgentModelChoice[]
+  /** Command Code only: Command Code's effective default model on this host (its config, else the catalog default). */
+  catalogDefaultModel?: string | null
 }
 
 export interface ChatAgentLaunchPatch {
@@ -99,6 +105,15 @@ export interface ChatAgentLaunchPatch {
   codexConnection?: CodexConnection
   /** Claude only: turn Claude in Chrome on or off for this host's Claude chats. */
   claudeChrome?: boolean
+  /** Command Code only: the model new threads start on; null follows Command Code's own default. */
+  defaultModel?: string | null
+}
+
+/** One model an agent's own list offers (Command Code's `--list-models` rows). */
+export interface ChatAgentModelChoice {
+  id: string
+  name: string
+  description: string | null
 }
 
 export interface ChatAgentUpdate {
