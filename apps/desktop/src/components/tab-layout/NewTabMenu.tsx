@@ -1,38 +1,26 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Bot, ChevronRight, FilePlus, FolderOpen, Globe, MessageSquarePlus, PanelsTopLeft, Pin, PinOff, Plus, RefreshCw, Search, Server, SquareTerminal } from 'lucide-react'
-import { LOCAL_HOST, allWorkspaces, openEditorTab, openUntitledEditor, useStore } from '@/session-store'
-import { toast } from 'sonner'
-import { DEFAULT_SHELL_PIN, defaultTerminalWorkspace, shellPin } from '@/lib/new-tab-pins'
-import { useAllHostSettings } from '@/stores/host-settings-store'
-import { sortedHosts } from '@/components/settings/HostsPane'
-import { openSshConnectionsDialog } from '@/lib/ssh-connections'
-import { loadDetectedAgents } from '@/lib/detected-agents'
+import { Bot, ChevronRight, FilePlus, PanelsTopLeft, Plus, SquareTerminal } from 'lucide-react'
+import { openUntitledEditor } from '@/app/editor-tabs'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
-import { cascadeKey, cascadeNodes, defaultShellFirst, pushRecent, searchRows, type CascadeLevel, type PickNode, type PickRow, type PickScope } from '@/lib/new-tab-pick'
+import { cascadeKey, cascadeNodes, pushRecent, searchRows, type CascadeLevel, type PickRow, type PickScope } from '@/lib/new-tab-pick'
+import { resolvePins } from '@/lib/new-tab-pins'
 import { cn } from '@/lib/utils'
 import { createExternalStore } from '@/stores/external-store'
-import { looksLikeSearchQuery, normalizeAddress } from '@/stores/browser-tab-store'
-import { groupOfTab, layoutFor, useTabLayout } from '@/stores/tab-layout-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { FileIcon } from '@/components/FileIcon'
-import { requestAgentLaunchDialog } from '@/components/terminal/AgentLaunchDialog'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { HostIcon, ShellIcon } from '@/components/terminal/ShellIcon'
-import { TabKindIcon } from './TabKindIcon'
 import { focusGroup } from './tab-group-commands'
-import { matchFiles, workspaceFiles } from './workspace-file-index'
-import { activateTab, newTerminalTab, openBrowserTab, tabTitle, useWorkspaceTabs } from './workspace-tab-model'
-import { requestNewTerminal } from './NewTabDialogs'
+import type { PaneValue } from './PaneContext'
+import { Marked } from './MarkedText'
+import { PinButton } from './NewTabPinButton'
+import { leaf, useTerminalBranch, type Node } from './new-tab-terminal'
+import { useQueryRows, type Row } from './new-tab-query-rows'
 import {
   toggleNewTabPin,
   useBrowserItems,
   useChatItems,
-  useCommandItems,
   useNewThreadItem,
   useNewTabPins,
   usePanelItems,
-  useSshItems,
-  useTuiAgentItems,
   useWorkflowItems,
   type NewTabItem
 } from './new-tab-items'
@@ -68,89 +56,7 @@ const recentItems = createExternalStore<string[]>(readRecent(), (list) => {
 })
 
 // ── Items ────────────────────────────────────────────────────────────────
-
-/** A node of the tree: an item to run, or a branch with an icon of its own. */
-type Node = PickNode<NewTabItem> & { icon?: React.ReactNode }
-
-const leaf = (item: NewTabItem, id = item.id, label = item.label): Node => ({ id, label, entry: item })
-
-const failedTerminal = (error: unknown) =>
-  toast.error(t("Couldn't open a terminal"), { description: error instanceof Error ? error.message : String(error) })
-
-/**
- * The Terminal branch (docs/specs/panes-as-workspaces.md): each connected host's shells, the default
- * first (a branch per host when there are several, the pane's host first), then the quick commands,
- * the SSH logins, `SSH connections…` and `Other folder…`. A shell opens in the pane's workspace when
- * it is on that host, else in the host's default folder. `defaultShell` is the pane's host's default.
- */
-function useTerminalBranch(workspaceId: string | null): { branch: Node[]; defaultShell: Node | null } {
-  const hosts = useStore((s) => s.hosts)
-  const workspaces = useStore((s) => allWorkspaces(s))
-  const paneHost = workspaces.find((w) => w.id === workspaceId)?.hostId ?? null
-  const connected = useMemo(() => {
-    const list = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
-    return paneHost ? [...list.filter((h) => h.id === paneHost), ...list.filter((h) => h.id !== paneHost)] : list
-  }, [hosts, paneHost])
-  const settings = useAllHostSettings(connected.map((h) => h.id))
-  const commands = useCommandItems(workspaceId)
-  const ssh = useSshItems(workspaceId)
-  return useMemo(() => {
-    const several = connected.length > 1
-    let defaultShell: Node | null = null
-    const hostNodes: Node[] = []
-    for (const host of connected) {
-      const folder = host.id === paneHost && workspaceId ? workspaceId : defaultTerminalWorkspace(workspaces, host.id, workspaceId)
-      if (!folder || host.shells.length === 0) continue
-      const theDefault: boolean = !defaultShell && (host.id === paneHost || !paneHost)
-      const shells: Node[] = defaultShellFirst(host.shells, settings[host.id]?.defaultShellId).map((shell, at): Node => {
-        // The pane's host's default shell is the default terminal; every other row pins its own host and shell.
-        const pin: string = theDefault && at === 0 ? DEFAULT_SHELL_PIN : shellPin(host.id, shell.id)
-        return leaf(
-          {
-            pin,
-            id: pin,
-            scope: 'terminal',
-            keywords: `terminal shell ${shell.label} ${host.label}`,
-            icon: <ShellIcon shellId={shell.id} label={shell.label} />,
-            label: several ? `${shell.label} · ${host.label}` : shell.label,
-            run: () => void newTerminalTab(folder, shell.id).catch(failedTerminal)
-          },
-          pin,
-          shell.label
-        )
-      })
-      if (theDefault) defaultShell = shells[0]!
-      if (several) hostNodes.push({ id: `host:${host.id}`, label: host.label, icon: <HostIcon hostId={host.id} platform={host.harness?.host.platform} />, children: shells })
-      else hostNodes.push(...shells)
-    }
-    const rest: Node[] = [...commands, ...ssh].map((item) => leaf(item))
-    if (workspaceId) {
-      rest.push(
-        leaf({
-          pin: 'ssh-connections',
-          id: 'ssh-connections',
-          scope: 'terminal',
-          keywords: 'ssh connections remote',
-          icon: <Server className="size-4" />,
-          label: t('SSH connections…'),
-          run: () => openSshConnectionsDialog(workspaceId)
-        })
-      )
-    }
-    rest.push(
-      leaf({
-        pin: 'terminal-dialog',
-        id: 'terminal-dialog',
-        scope: 'terminal',
-        keywords: 'new terminal other folder host shell dialog',
-        icon: <FolderOpen className="size-4" />,
-        label: t('Other folder…'),
-        run: () => requestNewTerminal(workspaceId)
-      })
-    )
-    return { branch: [...hostNodes, ...rest], defaultShell }
-  }, [connected, settings, workspaces, paneHost, workspaceId, commands, ssh])
-}
+/** A node of the tree and the Terminal branch: new-tab-terminal.tsx. */
 
 /** Every leaf under `nodes`, at any depth. */
 function leavesOf(nodes: readonly Node[]): NewTabItem[] {
@@ -158,19 +64,18 @@ function leavesOf(nodes: readonly Node[]): NewTabItem[] {
 }
 
 /** The pinned leaves, in pin order: each pin's item, or null while its target is not there. */
-export function usePinnedLeaves(workspaceId: string | null): { pin: string; item: NewTabItem | null }[] {
+export function usePinnedLeaves(folderId: string | null): { pin: string; item: NewTabItem | null }[] {
   const pins = useNewTabPins()
-  const branches = useBranches(workspaceId, false)
+  const branches = useBranches(folderId, false)
   return useMemo(() => {
-    const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
-    return pins.map((pin) => ({ pin, item: byPin.get(pin) ?? null }))
+    return resolvePins(pins, leavesOf(branches))
   }, [pins, branches])
 }
 
 /** The tree the pane's "+" offers: New thread, the pins, then Terminal, Agent and Panel. */
-function useTree(workspaceId: string | null, pins: string[]): Node[] {
-  const newThread = useNewThreadItem(workspaceId)
-  const branches = useBranches(workspaceId, true)
+function useTree(folderId: string | null, pins: string[]): Node[] {
+  const newThread = useNewThreadItem(folderId)
+  const branches = useBranches(folderId, true)
   return useMemo(() => {
     const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
     const pinned = pins.flatMap((pin) => {
@@ -182,16 +87,14 @@ function useTree(workspaceId: string | null, pins: string[]): Node[] {
 }
 
 /** Terminal, Agent and Panel, each with what it holds; a branch with nothing is left out. */
-function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Node[] {
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? LOCAL_HOST)
-  const chats = useChatItems(workspaceId)
-  const { branch: terminalChildren } = useTerminalBranch(workspaceId)
-  const { items: tuiAgents } = useTuiAgentItems(workspaceId)
-  const workflows = useWorkflowItems(workspaceId, refreshWorkflows)
-  const browser = useBrowserItems(workspaceId)
-  const panels = usePanelItems(workspaceId)
+function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[] {
+  const chats = useChatItems(folderId)
+  const { branch: terminalChildren } = useTerminalBranch(folderId)
+  const workflows = useWorkflowItems(folderId, refreshWorkflows)
+  const browser = useBrowserItems(folderId)
+  const panels = usePanelItems(folderId)
   return useMemo(() => {
-    // One branch per agent: its chat, its CLI in a terminal, the CLI with a first prompt.
+    // One branch per agent: its chat.
     const providers = new Map<string, { label: string; children: Node[] }>()
     const under = (provider: { id: string; label: string }) => {
       const found = providers.get(provider.id) ?? { label: provider.label, children: [] }
@@ -199,27 +102,6 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
       return found.children
     }
     for (const item of chats) if (item.provider) under(item.provider).push(leaf(item, item.id, item.treeLabel ?? item.label))
-    for (const item of tuiAgents) {
-      if (!item.provider || !workspaceId) continue
-      const children = under(item.provider)
-      children.push(leaf(item, item.id, item.treeLabel ?? item.label))
-      const agent = item.provider.id
-      children.push(
-        leaf(
-          {
-            pin: `prompt:${agent}`,
-            id: `prompt:${agent}`,
-            scope: 'agent',
-            keywords: `${agent} launch agent with prompt`,
-            icon: <MessageSquarePlus className="size-4" />,
-            label: t('Launch {agent} with a prompt…', { agent: item.provider.label }),
-            run: () => requestAgentLaunchDialog(workspaceId, agent as Parameters<typeof requestAgentLaunchDialog>[1])
-          },
-          `prompt:${agent}`,
-          t('With a prompt…')
-        )
-      )
-    }
     const agentChildren: Node[] = [...providers].map(([id, provider]) => ({
       id: `provider:${id}`,
       label: provider.label,
@@ -227,26 +109,13 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
       children: provider.children
     }))
     agentChildren.push(...workflows.map((item) => leaf(item)))
-    if (workspaceId) {
-      agentChildren.push(
-        leaf({
-          pin: 'refresh-agents',
-          id: 'refresh-agents',
-          scope: 'agent',
-          keywords: 'refresh agents detect',
-          icon: <RefreshCw className="size-4" />,
-          label: t('Refresh Agents'),
-          run: () => void loadDetectedAgents(hostId, true)
-        })
-      )
-    }
     const panelChildren: Node[] = [...browser, ...panels].map((item) => leaf(item))
     const branch = (scope: PickScope, children: Node[]): Node[] => {
       const Icon = SCOPE_ICON[scope]
       return children.length > 0 ? [{ id: `scope:${scope}`, label: scopeName(scope), icon: <Icon className="size-4" />, children }] : []
     }
     // Last, so what was above keeps its place (docs/specs/new-untitled-file.md).
-    const file: Node[] = workspaceId
+    const file: Node[] = folderId
       ? [
           leaf({
             pin: 'new-file',
@@ -255,154 +124,17 @@ function useBranches(workspaceId: string | null, refreshWorkflows: boolean): Nod
             keywords: 'new file untitled text editor',
             icon: <FilePlus className="size-4" />,
             label: t('File'),
-            run: () => void openUntitledEditor(workspaceId)
+            run: () => void openUntitledEditor(folderId)
           })
         ]
       : []
     return [...branch('terminal', terminalChildren), ...branch('agent', agentChildren), ...branch('panel', panelChildren), ...file]
-  }, [workspaceId, hostId, chats, terminalChildren, tuiAgents, workflows, browser, panels])
+  }, [folderId, chats, terminalChildren, workflows, browser, panels])
 }
 
 const NO_EXTRA: { before: Row[]; after: Row[] } = { before: [], after: [] }
 
-/** What the field's text itself can open (an open tab, a file, an address), as rows of their own. */
-interface Row {
-  item: NewTabItem
-  /** Matched characters of the label, drawn in full contrast. */
-  marks?: number[]
-  /** Remembered among the recent ones when run. */
-  remembered: boolean
-}
-
-/** With a query: matching open tabs (all only), files and the text as an address (Panel and all). */
-function useQueryRows(layoutKey: string, workspaceId: string | null, query: string): { before: Row[]; after: Row[] } {
-  const tabs = useWorkspaceTabs(layoutKey)
-  const meta = useTabLayout((s) => s.meta)
-  const [files, setFiles] = useState<string[]>([])
-  useEffect(() => {
-    if (!workspaceId) return setFiles([])
-    let live = true
-    void workspaceFiles(workspaceId).then((list) => live && setFiles(list))
-    return () => {
-      live = false
-    }
-  }, [workspaceId])
-  return useMemo(() => {
-    const q = query.trim()
-    if (!q) return { before: [], after: [] }
-    const lower = q.toLowerCase()
-    const before: Row[] = []
-    {
-      for (const tab of tabs) {
-        const title = tabTitle(tab, meta[tab.id])
-        if (!title.toLowerCase().includes(lower) || before.length >= 3) continue
-        before.push({
-          remembered: false,
-          item: {
-            pin: null,
-            id: `tab:${tab.id}`,
-            scope: 'panel',
-            icon: <TabKindIcon tab={tab} className="shrink-0" />,
-            label: title,
-            detail: t('Switch to tab'),
-            run: () => {
-              const group = groupOfTab(layoutFor(layoutKey), tab.id)
-              if (group) activateTab(layoutKey, group.id, tab.id)
-            }
-          }
-        })
-      }
-    }
-    const after: Row[] = []
-    if (workspaceId) {
-      for (const path of matchFiles(files, q, 5)) {
-        after.push({
-          remembered: false,
-          item: {
-            pin: null,
-            id: `file:${path}`,
-            scope: 'panel',
-            icon: <FileIcon name={path} className="size-3.5" />,
-            label: path,
-            detail: t('Open file'),
-            run: () => openEditorTab({ workspaceId, kind: 'file', path, staged: false })
-          }
-        })
-      }
-      const search = looksLikeSearchQuery(q)
-      const url = normalizeAddress(q)
-      after.push({
-        remembered: false,
-        item: {
-          pin: null,
-          id: `url:${url}`,
-          scope: 'panel',
-          icon: search ? <Search className="size-3.5 shrink-0" /> : <Globe className="size-3.5 shrink-0" />,
-          label: search ? q : url,
-          detail: search ? t('Search Google') : t('Open URL'),
-          run: () => openBrowserTab(workspaceId, url)
-        }
-      })
-    }
-    return { before, after }
-  }, [query, tabs, meta, files, workspaceId, layoutKey])
-}
-
 // ── Rows ─────────────────────────────────────────────────────────────────
-
-/** A pin button that does not run the row it sits in. */
-function PinButton({ id, pinned, label, shown }: { id: string; pinned: boolean; label: string; shown: boolean }) {
-  const name = pinned ? t('Unpin {label}', { label }) : t('Pin {label} to the tab bar', { label })
-  return (
-    <button
-      type="button"
-      tabIndex={-1}
-      aria-label={name}
-      title={name}
-      data-new-tab-pin={id}
-      data-pinned={pinned ? 'true' : 'false'}
-      className={cn(
-        'group/pin ml-auto flex size-5 shrink-0 items-center justify-center rounded-sm hover:bg-background/60 hover:text-foreground',
-        pinned ? 'text-foreground' : 'text-muted-foreground',
-        // Shown on the highlighted row; a pinned row keeps its pin in view.
-        !pinned && !shown && 'opacity-0 group-hover/new-tab:opacity-100'
-      )}
-      onPointerDown={(e) => e.preventDefault()}
-      onClick={(e) => {
-        e.stopPropagation()
-        toggleNewTabPin(id)
-      }}
-    >
-      {/* Pinned shows a filled pin; hovering it shows what pressing does. */}
-      {pinned ? (
-        <>
-          <Pin className="size-3.5 group-hover/pin:hidden" fill="currentColor" />
-          <PinOff className="hidden size-3.5 group-hover/pin:block" />
-        </>
-      ) : (
-        <Pin className="size-3.5" />
-      )}
-    </button>
-  )
-}
-
-function Marked({ text, marks }: { text: string; marks?: number[] }) {
-  if (!marks || marks.length === 0) return <>{text}</>
-  const set = new Set(marks)
-  return (
-    <>
-      {Array.from(text).map((char, i) =>
-        set.has(i) ? (
-          <span key={i} className="font-semibold text-foreground">
-            {char}
-          </span>
-        ) : (
-          char
-        )
-      )}
-    </>
-  )
-}
 
 /** A row of a menu: a branch (its submenu opens to the side), a leaf, or (with a query) a match with its path. */
 function MenuRow({
@@ -452,7 +184,7 @@ function MenuRow({
       data-new-tab-branch={branch ? node.id : undefined}
       data-highlighted={highlighted || undefined}
       // Why an entry is off is its tooltip, never a line on the row.
-      title={disabled && item?.detail ? item.detail : undefined}
+      title={disabled && item?.detail ? item.detail : item?.hint}
       className={cn(
         'group/new-tab flex h-7 cursor-default items-center gap-2 rounded-[7px] px-2 text-xs outline-none select-none [&_svg]:shrink-0',
         (highlighted || open) && 'bg-black/8 text-accent-foreground dark:bg-white/14',
@@ -466,6 +198,7 @@ function MenuRow({
         {path && path.length > 0 ? <span className="text-muted-foreground">{path.join(' › ')} › </span> : null}
         {marks ? <Marked text={item?.label ?? node.label} marks={marks} /> : node.label}
       </span>
+      {item?.mark}
       {item?.shortcut && !highlighted ? <span className="shrink-0 text-[11px] text-muted-foreground group-hover/new-tab:hidden">{item.shortcut}</span> : null}
       {item && item.pin !== null && !item.disabled ? <PinButton id={item.pin} pinned={pinned} label={item.short ?? item.label} shown={highlighted} /> : null}
       {branch ? <ChevronRight className="ml-auto size-3 text-muted-foreground" /> : null}
@@ -534,14 +267,14 @@ function Submenu({
 
 function QuickPick({
   layoutKey,
-  workspaceId,
+  folderId: folderId,
   onClose,
   nodes,
   path = [],
   placeholder: fieldPlaceholder
 }: {
   layoutKey: string
-  workspaceId: string | null
+  folderId: string | null
   onClose: () => void
   /** A subtree to show instead of the whole tree (the Terminal pin's menu), and the path above it. */
   nodes?: Node[]
@@ -557,9 +290,9 @@ function QuickPick({
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pins = useNewTabPins()
   const recent = recentItems.use((list) => list)
-  const fullTree = useTree(workspaceId, pins)
+  const fullTree = useTree(folderId, pins)
   const tree = nodes ?? fullTree
-  const typed = useQueryRows(layoutKey, workspaceId, query)
+  const typed = useQueryRows(layoutKey, folderId, query)
   const extra = nodes ? NO_EXTRA : typed
   const searching = query.trim() !== ''
 
@@ -599,11 +332,7 @@ function QuickPick({
 
   const runItem = (item: NewTabItem | undefined, remembered = true) => {
     if (!item || item.disabled) return
-    if (remembered && !item.lead && item.id !== 'refresh-agents') recentItems.update((list) => pushRecent(list, item.id))
-    if (item.id === 'refresh-agents') {
-      item.run()
-      return
-    }
+    if (remembered && !item.lead) recentItems.update((list) => pushRecent(list, item.id))
     onClose()
     item.run()
   }
@@ -747,7 +476,8 @@ function QuickPick({
   )
 }
 
-export function NewTabMenu({ layoutKey, workspaceId, groupId }: { layoutKey: string; workspaceId: string | null; groupId: string }) {
+export function NewTabMenu({ pane }: { pane: PaneValue }) {
+  const { layoutKey, toolsFolder, groupId } = pane
   const [open, setOpen] = useState(false)
   return (
     <Popover
@@ -777,7 +507,7 @@ export function NewTabMenu({ layoutKey, workspaceId, groupId }: { layoutKey: str
         onOpenAutoFocus={(e) => e.preventDefault()}
         onEscapeKeyDown={keepOpenForSubmenu}
       >
-        <QuickPick layoutKey={layoutKey} workspaceId={workspaceId} onClose={() => setOpen(false)} />
+        <QuickPick layoutKey={layoutKey} folderId={toolsFolder} onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

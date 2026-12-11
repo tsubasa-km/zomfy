@@ -27,14 +27,14 @@ export interface Bot {
   model: string | null
   /** `default` (ask for approval) for new bots. */
   permissionMode: ChatPermissionMode
-  homeWorkspaceId: string
+  homeFolderId: string
   owner: Partial<Record<BotSource, string>>
   askers: Partial<Record<BotSource, BotAsker[]>>
   paused: boolean
   createdAt: number
   /**
    * The deployment's default bot: it takes a source message that names no bot by handle. At most
-   * one bot is the default; absent from older daemons.
+   * one bot is the default; absent on the others.
    */
   isDefault?: boolean
   /**
@@ -47,7 +47,7 @@ export interface Bot {
 export type BotInput = Pick<Bot, 'name' | 'handle' | 'agent'> &
   Partial<Pick<Bot, 'avatar' | 'purpose' | 'model' | 'permissionMode' | 'owner' | 'askers' | 'isDefault' | 'manager'>> & {
     /** An existing workspace as the home; omitted: a new folder `~/zomfy/bots/<handle>`. */
-    homeWorkspaceId?: string
+    homeFolderId?: string
     /** An existing folder or repository on this host as the home, when it is not a workspace yet. */
     homePath?: string
   }
@@ -73,7 +73,7 @@ export interface ConnectorStatus {
   error: string | null
   /**
    * The relay's features served now (`phone`, `discord`, … `webhooks`), from its `/health`
-   * (docs/specs/relay-settings.md). Absent on older daemons and relays.
+   * (docs/specs/relay-settings.md). Absent until the relay's health was read.
    */
   features?: string[]
   /** For a wanted source, the names of the secrets the relay still lacks; names only. */
@@ -160,7 +160,7 @@ export interface BotNotifications {
 export interface BotRequests {
   [BOT_METHODS.botsList]: { params: Record<string, never>; result: { bots: Bot[] } }
   [BOT_METHODS.botCreate]: { params: { input: BotInput }; result: Bot }
-  [BOT_METHODS.botUpdate]: { params: { id: string; patch: Partial<Omit<BotInput, 'homeWorkspaceId'>> }; result: Bot }
+  [BOT_METHODS.botUpdate]: { params: { id: string; patch: Partial<Omit<BotInput, 'homeFolderId'>> }; result: Bot }
   /** Removes the record; the home folder and its chats stay unless `deleteHome` (a folder Zomfy made only). */
   [BOT_METHODS.botDelete]: { params: { id: string; deleteHome?: boolean }; result: Record<string, never> }
   [BOT_METHODS.botPause]: { params: { id: string; paused: boolean }; result: Bot }

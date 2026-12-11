@@ -4,7 +4,7 @@
 export interface TodoLink {
   /** Host of the linked session or workspace ('local', 'wsl:<distro>', 'ssh:<target>'). */
   hostId: string
-  workspaceId?: string
+  folderId?: string
   sessionId?: string
 }
 

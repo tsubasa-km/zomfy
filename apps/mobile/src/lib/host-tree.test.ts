@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { HarnessState, SessionInfo, Workspace } from '@zomfy/protocol'
+import type { HarnessState, SessionInfo, Folder } from '@zomfy/protocol'
 import { hostTree, needsYouCount } from './host-tree'
 
-const ws = (id: string, projectId: string | null, isPrimary = false): Workspace => ({
+const ws = (id: string, projectId: string | null, isPrimary = false): Folder => ({
   id,
   projectId,
   name: id,
@@ -11,9 +11,12 @@ const ws = (id: string, projectId: string | null, isPrimary = false): Workspace 
   isPrimary,
   createdAt: 0
 })
-const chat = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
+const chat = (id: string, folderId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
-  workspaceId,
+  projectId: null,
+  agent: 'claude',
+  options: { model: null, permissionMode: 'default', effort: null },
+  folderId,
   cwd: '/',
   title: id,
   status: 'idle',
@@ -25,8 +28,8 @@ const chat = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {})
 const state: HarnessState = {
   host: { id: 'local', label: 'Desk', platform: 'win32' },
   projects: [{ id: 'p1', name: 'zomfy', path: '/zomfy', kind: 'git' }],
-  workspaces: [ws('main', 'p1', true), ws('wt-empty', 'p1'), ws('wt', 'p1'), ws('float', null)],
-  floatingWorkspaceId: 'float'
+  folders: [ws('main', 'p1', true), ws('wt-empty', 'p1'), ws('wt', 'p1'), ws('float', null)],
+  floatingFolderId: 'float', projectGroups: []
 }
 
 describe('host tree', () => {
@@ -40,11 +43,11 @@ describe('host tree', () => {
       chat('quick', 'float')
     ])
     expect(tree.map((n) => n.project?.id ?? null)).toEqual(['p1', null])
-    expect(tree[0]!.workspaces.map((w) => [w.workspace.id, w.chats.map((c) => c.id)])).toEqual([
+    expect(tree[0]!.folders.map((w) => [w.folder.id, w.chats.map((c) => c.id)])).toEqual([
       ['main', ['new', 'old']],
       ['wt', ['wt-chat']]
     ])
-    expect(tree[1]!.workspaces[0]!.chats.map((c) => c.id)).toEqual(['quick'])
+    expect(tree[1]!.folders[0]!.chats.map((c) => c.id)).toEqual(['quick'])
   })
 
   test('counts asks plus waiting chats without an ask', () => {

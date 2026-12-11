@@ -1,6 +1,6 @@
 import type { ChatPermissionMode } from '@zomfy/protocol'
 import { createExternalStore } from './external-store'
-import { migratePins } from '../lib/new-tab-pins'
+import { dropTerminalAgentPins, migratePins } from '../lib/new-tab-pins'
 
 // UI preferences for this window, persisted in localStorage. Defaults follow Orca's
 // (shared/default-global-settings.ts). Settings a daemon acts on live in host-settings-store.
@@ -20,7 +20,7 @@ export type ChatThinkingDisplay = 'collapsed' | 'short-reply' | 'expanded'
 export type ChatWaitingGlow = 'rainbow' | 'pulse' | 'outline' | 'off'
 
 /** Orca's floatingTerminalTriggerLocation: where the floating workspace toggle lives. */
-export type FloatingWorkspaceTriggerLocation = 'floating-button' | 'status-bar'
+export type FloatingPaneTriggerLocation = 'floating-button' | 'status-bar'
 export type DrawerOpenAction = 'hover' | 'click'
 
 export interface AppSettings {
@@ -71,8 +71,8 @@ export interface AppSettings {
   /** The onboarding checklist row was hidden from the sidebar. */
   setupGuideSidebarDismissed: boolean
   /** Orca's floatingTerminalEnabled. */
-  floatingWorkspaceEnabled: boolean
-  floatingWorkspaceTriggerLocation: FloatingWorkspaceTriggerLocation
+  floatingPaneEnabled: boolean
+  floatingPaneTriggerLocation: FloatingPaneTriggerLocation
   drawerOpenAction: DrawerOpenAction
   /** Agent new chats start with (Orca's defaultTuiAgent); 'claude' unless onboarding or settings pick another. */
   defaultChatAgent: string
@@ -112,13 +112,17 @@ export interface AppSettings {
   newTabPins: string[]
   /** Hours a seen thread stays Your turn after its last activity before it goes Quiet; 0 never (docs/specs/turn-taking-states.md). */
   chatQuietAfterHours: number
+  /** The GitHub login the issue composer last created issues as; empty: gh's active one (docs/specs/feedback-to-issues.md). */
+  issueAccount: string
   /** The host and agent the host × agent settings pages show; empty falls back (docs/specs/settings-host-agent-scope.md). */
   settingsHost: string
   settingsAgent: string
+  /** The feedback tool in the installed app (docs/specs/feedback-to-issues.md); the dev server always has it. */
+  developerTools: boolean
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 3
+export const SETTINGS_REVISION = 5
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -156,10 +160,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   showAgentDashboardButton: true,
   showWorkflowsButton: true,
   setupGuideSidebarDismissed: false,
-  floatingWorkspaceEnabled: true,
+  floatingPaneEnabled: true,
   // In the status bar, at the window's edge: a button floating over the page covered composers'
   // send buttons and panel rows wherever it was left.
-  floatingWorkspaceTriggerLocation: 'status-bar',
+  floatingPaneTriggerLocation: 'status-bar',
   drawerOpenAction: 'hover',
   defaultChatAgent: 'claude',
   defaultPermissionMode: 'auto',
@@ -181,8 +185,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   chatWaitingGlow: 'rainbow',
   newTabPins: ['shell:default'],
   chatQuietAfterHours: 24,
+  issueAccount: '',
   settingsHost: '',
-  settingsAgent: ''
+  settingsAgent: '',
+  developerTools: false
 }
 
 export type SettingKey = keyof AppSettings
@@ -207,7 +213,9 @@ export function isAllowedSettingValue(key: string, value: unknown): boolean {
  * Every key is saved, so a new default reaches a saved window only through a move here. Revision 1:
  * thinking starts expanded, where "expand when the reply is short" was the default before. Revision 2:
  * the Terminal pin became the default terminal. Revision 3: the "After sending" choice left for Shift
- * on the send button (docs/specs/send-and-new-thread.md).
+ * on the send button (docs/specs/send-and-new-thread.md). Revision 4: the floating panel's two settings
+ * renamed for the pane it is. Revision 5: the pins of the removed terminal agent leaves dropped
+ * (docs/specs/agents-only-as-chats.md).
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
@@ -220,6 +228,17 @@ export function migrateSettings(saved: Record<string, unknown>): Record<string, 
   }
   // Revision 3: sending with Shift opens New thread; there is no standing choice to keep.
   if (revision < 3) delete moved.chatAfterSend
+  // Revision 4: the floating panel's settings are named for the pane it is (plan leaf V1).
+  if (revision < 4) {
+    for (const [from, to] of [['floatingWorkspaceEnabled', 'floatingPaneEnabled'], ['floatingWorkspaceTriggerLocation', 'floatingPaneTriggerLocation']] as const) {
+      if (from in moved) moved[to] ??= moved[from]
+      delete moved[from]
+    }
+  }
+  // Revision 5: no agent starts in a terminal any more; its leaves' pins point at nothing.
+  if (revision < 5 && Array.isArray(moved.newTabPins)) {
+    moved.newTabPins = dropTerminalAgentPins(moved.newTabPins.filter((p): p is string => typeof p === 'string'))
+  }
   return moved
 }
 

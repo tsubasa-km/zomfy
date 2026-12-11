@@ -6,17 +6,19 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { allProjects, allWorkspaces, useStore, type HostId } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
+import { layoutKeyOf } from '@/lib/layout-key'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
-import { tabScope, WINDOW_TABS } from '@/stores/tab-layout-store'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { sortedHosts } from '@/components/settings/HostsPane'
-import { projectLabel, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, folderLabel } from '@/components/sidebar/folder-visibility'
 import { WorkflowRunDialog } from '@/components/workflows/WorkflowRunDialog'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
-import { defaultTerminalWorkspace } from '@/lib/new-tab-pins'
-import { newTerminalTab } from './workspace-tab-model'
+import { defaultTerminalFolder } from '@/lib/new-tab-pins'
+import { newTerminalTab } from './tab-model'
 import { t } from '@/i18n/i18n'
 
 // Dialogs the "+" menu and its pins open (docs/specs/new-tab-menu-and-pins.md). The menu unmounts
@@ -31,8 +33,8 @@ interface WorkflowRunRequest {
 }
 
 type Request =
-  | { kind: 'terminal'; workspaceId: string }
-  | ({ kind: 'workflow'; workspaceId: string } & WorkflowRunRequest)
+  | { kind: 'terminal'; folderId: string }
+  | ({ kind: 'workflow'; folderId: string } & WorkflowRunRequest)
 
 const requests = createExternalStore<Request | null>(null)
 
@@ -40,26 +42,26 @@ const requests = createExternalStore<Request | null>(null)
  * The New terminal dialog, starting from `workspaceId`'s host and folder; with none (a pane in no
  * project), from the first connected host's first project, shown by the window's tabs.
  */
-export function requestNewTerminal(workspaceId: string | null): void {
-  requests.set({ kind: 'terminal', workspaceId: workspaceId ?? WINDOW_TABS })
+export function requestNewTerminal(folderId: string | null): void {
+  requests.set({ kind: 'terminal', folderId: folderId ?? WINDOW_TABS })
 }
 
-export function requestWorkflowRun(run: WorkflowRunRequest & { workspaceId: string }): void {
+export function requestWorkflowRun(run: WorkflowRunRequest & { folderId: string }): void {
   requests.set({ kind: 'workflow', ...run })
 }
 
 const close = () => requests.set(null)
 
 /** Mounted once per tab scope (TerminalWorkspaceDialogs). */
-export function NewTabDialogs({ workspaceId }: { workspaceId: string }) {
+export function NewTabDialogs({ folderId: folderId }: { folderId: string }) {
   const request = requests.use((r) => r)
   if (!request) return null
   if (request.kind === 'workflow') {
-    if (tabScope(request.workspaceId) !== tabScope(workspaceId)) return null
+    if (layoutKeyOf(request.folderId) !== layoutKeyOf(folderId)) return null
     return <WorkflowRun request={request} />
   }
-  if (tabScope(request.workspaceId) !== tabScope(workspaceId)) return null
-  return <NewTerminalDialog key={request.workspaceId} from={request.workspaceId} />
+  if (layoutKeyOf(request.folderId) !== layoutKeyOf(folderId)) return null
+  return <NewTerminalDialog key={request.folderId} from={request.folderId} />
 }
 
 function WorkflowRun({ request }: { request: WorkflowRunRequest }) {
@@ -84,32 +86,32 @@ const DEFAULT_SHELL = 'default'
 /** Where a new terminal opens: host, folder and shell, defaulting to the tab it was asked from. */
 function NewTerminalDialog({ from }: { from: string }) {
   const hosts = useStore((s) => s.hosts)
-  const workspaces = useStore((s) => allWorkspaces(s))
+  const everyFolder = useStore((s) => allFolders(s))
   const connected = useMemo(() => sortedHosts(hosts).filter((h) => h.connection.kind === 'connected'), [hosts])
-  const fromHost = workspaces.find((w) => w.id === from)?.hostId ?? connected[0]?.id ?? null
+  const fromHost = everyFolder.find((w) => w.id === from)?.hostId ?? connected[0]?.id ?? null
   const [hostId, setHostId] = useState<HostId | null>(fromHost)
-  const [folder, setFolder] = useState<string | null>(() => (fromHost ? defaultTerminalWorkspace(workspaces, fromHost, from) : null))
+  const [folder, setFolder] = useState<string | null>(() => (fromHost ? defaultTerminalFolder(everyFolder, fromHost, from) : null))
   const [shell, setShell] = useState(DEFAULT_SHELL)
   const [busy, setBusy] = useState(false)
   const shells = (hostId ? hosts[hostId]?.shells : undefined) ?? []
 
   const folders = useMemo(() => {
     const projects = allProjects(hosts)
-    return workspaces
+    return everyFolder
       .filter((w) => w.hostId === hostId)
       .map((w) => {
         const project = projects.find((p) => p.hostId === w.hostId && p.id === w.projectId)
-        const label = project ? `${projectLabel(project)} · ${w.branch ?? workspaceLabel(w)}` : workspaceLabel(w)
+        const label = project ? `${projectLabel(project)} · ${w.branch ?? folderLabel(w)}` : folderLabel(w)
         return { id: w.id, label, primary: w.isPrimary }
       })
       .sort((a, b) => a.label.localeCompare(b.label))
-  }, [workspaces, hosts, hostId])
+  }, [everyFolder, hosts, hostId])
 
   // A folder of another host does not open here: picking a host picks its default folder.
   useEffect(() => {
     if (folder && folders.some((f) => f.id === folder)) return
-    setFolder(hostId ? defaultTerminalWorkspace(workspaces, hostId, from) : null)
-  }, [folder, folders, hostId, workspaces, from])
+    setFolder(hostId ? defaultTerminalFolder(everyFolder, hostId, from) : null)
+  }, [folder, folders, hostId, everyFolder, from])
 
   const open = async () => {
     if (!folder || busy) return

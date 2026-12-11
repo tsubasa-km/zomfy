@@ -2,15 +2,15 @@ import { readFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import {
   CHAT_AGENT_IDS,
+  chatAgentHomepage,
   chatAgentLabel,
   isGuardedChatAgent,
-  tuiAgentSpec,
   type ChatAgentId,
   type ChatAgentInfo,
   type CodexConnection
 } from '@zomfy/protocol'
 import { chatAgentLaunch, type ChatAgentLaunch } from './chat-agent-launch-settings.ts'
-import { hostPath } from './tui-agent-detection.ts'
+import { hostPath } from './user-environment.ts'
 import { resolveClaudeExecutable } from './claude-executable.ts'
 import { log } from './log.ts'
 import { agentUpdate, checkAgentUpdates, type NpmPackage } from './chat-agent-updates.ts'
@@ -161,12 +161,15 @@ async function resolveInstalledChatAgent(agent: ChatAgentId, launch: ChatAgentLa
   const PATH = await hostPath()
   const env = { ...spec.env, ...launch.env }
   if (agent === 'codex' && launch.codexConnection === 'app-server') {
-    const base = await codexCommand(env.PATH ?? PATH)
-    if (!base) return { status: 'missing', detail: '`codex` is not on this host’s PATH' }
+    const base = await codexCommand(launch, env.PATH ?? PATH)
+    if (!base) {
+      const program = launch.appServerCommand ? splitCommand(launch.appServerCommand)[0] : 'codex'
+      return { status: 'missing', detail: `\`${program}\` is not on this host’s PATH` }
+    }
     if (!/^\s+app-server\b/m.test(await helpText(base, ['--help']))) {
       return { status: 'unsupported', detail: 'This Codex release does not advertise app-server in `codex --help`' }
     }
-    return { status: 'ready', argv: [...base, 'app-server'], env, display: 'codex app-server' }
+    return { status: 'ready', argv: [...base, 'app-server'], env, display: `${launch.appServerCommand ?? 'codex'} app-server` }
   }
   if (launch.command) {
     const [program = '', ...args] = splitCommand(launch.command)
@@ -218,9 +221,9 @@ export async function listChatAgents(refresh: boolean): Promise<ChatAgentInfo[]>
         envNames: Object.keys(launch.env).sort(),
         installUrl: installUrl(id, resolved.status),
         update: launch.codexConnection === 'app-server'
-          ? (update?.packageName === '@openai/codex' ? update : null)
+          ? (update?.packageName === '@openai/codex' && !launch.appServerCommand ? update : null)
           : launch.command ? null : update,
-        ...(id === 'codex' ? { codexConnection: launch.codexConnection ?? 'acp' } : {}),
+        ...(id === 'codex' ? { codexConnection: launch.codexConnection ?? 'acp', appServerCommand: launch.appServerCommand ?? null } : {}),
         ...(id === 'claude' ? { claudeChrome: launch.claudeChrome === true } : {}),
         ...(isGuardedChatAgent(id) ? { consent: !!launch.consent } : {})
       }
@@ -244,7 +247,7 @@ export async function checkUpdates(network: boolean): Promise<boolean> {
 /** Where to install the agent, or the adapter it lacks: the vendor's own page. */
 function installUrl(agent: ChatAgentId, status: ChatAgentInfo['status']): string | null {
   if (status === 'needs-adapter') return SPECS.find((s) => s.agent === agent)?.adapter?.url ?? null
-  return tuiAgentSpec(agent)?.homepageUrl ?? null
+  return chatAgentHomepage(agent)
 }
 
 function helpText(base: string[], args: string[]): Promise<string> {
@@ -273,12 +276,14 @@ function helpText(base: string[], args: string[]): Promise<string> {
 }
 
 /**
- * npm's Windows `.cmd` shims run their target through cmd.exe, which a kill leaves running; start
- * the target itself (Orca's process-host resolves the same shims).
+ * The `codex` program Direct connections start: the Direct command from Settings, else `codex` on
+ * PATH. npm's Windows `.cmd` shims run their target through cmd.exe, which a kill leaves running;
+ * start the target itself (Orca's process-host resolves the same shims).
  */
-export async function codexCommand(path: string | undefined): Promise<string[] | null> {
-  const found = Bun.which('codex', { PATH: path })
-  return found ? resolveShim(found) : null
+export async function codexCommand(launch: Pick<ChatAgentLaunch, 'appServerCommand'>, path: string | undefined): Promise<string[] | null> {
+  const [program = 'codex', ...args] = launch.appServerCommand ? splitCommand(launch.appServerCommand) : []
+  const found = Bun.which(program, { PATH: path })
+  return found ? [...(await resolveShim(found)), ...args] : null
 }
 
 async function resolveShim(path: string): Promise<string[]> {

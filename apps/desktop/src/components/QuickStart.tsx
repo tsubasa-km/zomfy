@@ -2,27 +2,25 @@ import { useMemo, useState } from 'react'
 import { ChevronDown, Folder, GitBranchPlus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
-import { createSession, harnessRequest } from '@/daemon-connection'
+import { harnessRequest } from '@/daemon-connection'
+import { createSession, type ChatImage } from '@/features/threads'
 import {
   allProjects,
-  allWorkspaces,
-  closeStartTab,
+  allFolders,
   getState,
-  setStartWorkspace,
-  START_TAB,
-  useStore,
-  type ChatImage,
-  type HostId
+  useStore
 } from '@/session-store'
-import { groupOfTab, layoutFor, placeTab, WINDOW_TABS } from '@/stores/tab-layout-store'
-import { setStartProject, useSidebarStore } from '@/stores/sidebar-store'
+import type { HostId } from '@/daemon/hosts'
+import { groupOfTab, layoutFor, placeTab } from '@/features/layout'
+import { removeStartTab, setStartTab, useStartTab } from '@/stores/start-tab-store'
+import { THIS_WINDOW } from '@/lib/layout-key'
 import { patchChatSession } from '@/stores/chat-store'
-import { NEW_THREAD_DRAFT, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, type NewThreadStart } from '@/stores/new-thread-store'
 import { setSessionOptions, submitPrompt } from '@/chat-actions'
 import { announceSent } from '@/lib/chat-after-send'
-import { suggestWorkspaceName } from '@/lib/workspace-name-suggestion'
+import { suggestFolderName } from '@/lib/folder-name-suggestion'
 import { useSetting } from '@/stores/settings-store'
-import { projectLabel, sortProjects, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel, sortProjects, folderLabel } from '@/components/sidebar/folder-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { defaultHostId } from '@/lib/default-host'
 import { NewThreadComposer } from '@/components/native-chat/NewThreadComposer'
@@ -75,7 +73,8 @@ async function setUpOn(project: ListedProject, hostId: HostId, onAdded: (key: st
   })
 }
 
-export function QuickStart() {
+/** A pane's New thread tab (`tabId`), where its thread starts kept with it (stores/start-tab-store). */
+export function QuickStart({ tabId }: { tabId: string }) {
   const hosts = useStore((s) => s.hosts)
   const connected = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
   const catalog = useProjectCatalog()
@@ -91,27 +90,32 @@ export function QuickStart() {
 
   // Where the chat starts: a workspace the person came from that has nothing open, else the project picked here, else a scratch folder.
   const projects = connected.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
-  const picked = useSidebarStore((s) => s.startProject)
-  const project = projects.find((p) => projectKey(p) === picked) ?? null
-  const workspaceId = useStore((s) => s.startTab.workspaceId)
-  const workspace = useStore((s) => (workspaceId ? (allWorkspaces(s).find((w) => w.id === workspaceId) ?? null) : null))
-  const workspaceProject = workspace ? allProjects(hosts).find((p) => p.hostId === workspace.hostId && p.id === workspace.projectId) : undefined
+  const startTab = useStartTab(tabId)
+  const project = projects.find((p) => p.hostId === startTab?.project?.hostId && p.id === startTab.project.projectId) ?? null
+  const folderId = startTab?.folderId ?? null
+  const setStartFolder = (id: string | null) => setStartTab(tabId, { folderId: id })
+  const setStartProject = (key: string | null) => {
+    const location = key ? projects.find((p) => projectKey(p) === key) : undefined
+    setStartTab(tabId, { project: location ? { hostId: location.hostId, projectId: location.id } : null })
+  }
+  const folder = useStore((s) => (folderId ? (allFolders(s).find((w) => w.id === folderId) ?? null) : null))
+  const folderProject = folder ? allProjects(hosts).find((p) => p.hostId === folder.hostId && p.id === folder.projectId) : undefined
   // The chip offers the project's other workspaces, so a chat can start beside the one it came from.
-  const everyWorkspace = useStore((s) => allWorkspaces(s))
+  const everyFolder = useStore((s) => allFolders(s))
   const siblings = useMemo(
-    () => (workspace?.projectId ? everyWorkspace.filter((w) => w.hostId === workspace.hostId && w.projectId === workspace.projectId) : []),
-    [everyWorkspace, workspace]
+    () => (folder?.projectId ? everyFolder.filter((w) => w.hostId === folder.hostId && w.projectId === folder.projectId) : []),
+    [everyFolder, folder]
   )
   // Leaving the workspace keeps its project picked, so "somewhere else" starts from the same project.
   const startElsewhere = () => {
-    setStartProject(workspaceProject ? projectKey(workspaceProject) : null)
-    setStartWorkspace(null)
+    setStartProject(folderProject ? projectKey(folderProject) : null)
+    setStartFolder(null)
   }
   // The project picked (or the workspace's), as one entry whatever hosts it is on, for the host chip.
   const listed = useMemo(() => listedProjects(connected, catalog), [connected, catalog])
-  const shownProject = workspace ? workspaceProject : project
+  const shownProject = folder ? folderProject : project
   const entry = shownProject ? (listed.find((e) => e.locations.some((l) => l.hostId === shownProject.hostId && l.id === shownProject.id)) ?? null) : null
-  const shownHost = workspace?.hostId ?? project?.hostId ?? target
+  const shownHost = folder?.hostId ?? project?.hostId ?? target
   const pickProject = (key: string | null) => {
     const location = key ? projects.find((p) => projectKey(p) === key) : undefined
     if (location) setHostId(location.hostId)
@@ -120,9 +124,9 @@ export function QuickStart() {
   // A host the project is not on sets it up there first; the host chip follows the pick once done.
   const pickThreadHost = (id: HostId) => {
     const pick = pickHost(entry?.locations ?? null, id)
-    if (workspace) {
-      setStartWorkspace(null)
-      setStartProject(workspaceProject ? projectKey(workspaceProject) : null)
+    if (folder) {
+      setStartFolder(null)
+      setStartProject(folderProject ? projectKey(folderProject) : null)
     }
     if (pick.kind === 'host') setHostId(id)
     else if (pick.kind === 'ready') pickProject(projectKey(pick.location))
@@ -130,34 +134,34 @@ export function QuickStart() {
   }
   // A git project's thread gets a worktree of its own; until it exists, the main checkout stands in for its files and commands.
   const projectFolder = useStore((s) =>
-    project ? (allWorkspaces(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)?.id ?? null) : null
+    project ? (allFolders(s).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)?.id ?? null) : null
   )
 
   async function start(text: string, images: ChatImage[], choice: NewThreadStart, again: boolean) {
     if (busy) return false
     setBusy(true)
     // The words leave the box at once; a start that fails gives them back.
-    patchChatSession(NEW_THREAD_DRAFT, { draft: '', draftImages: [] })
+    patchChatSession(newThreadDraftId(tabId), { draft: '', draftImages: [] })
     // The thread takes this tab's place, unless sent with Shift: New thread stays for the next one.
     const stay = again
-    const slot = groupOfTab(layoutFor(WINDOW_TABS), START_TAB)
-    const index = slot?.tabOrder.indexOf(START_TAB) ?? -1
+    const slot = groupOfTab(layoutFor(THIS_WINDOW), tabId)
+    const index = slot?.tabOrder.indexOf(tabId) ?? -1
     try {
       let place: { id: string; hostId: HostId }
-      if (workspace) place = workspace
+      if (folder) place = folder
       else if (project?.kind === 'git') {
         const created = await harnessRequest(
-          HARNESS_METHODS.workspaceCreate,
-          { projectId: project.id, name: suggestWorkspaceName(), runSetup: true },
+          HARNESS_METHODS.folderCreate,
+          { projectId: project.id, name: suggestFolderName(), runSetup: true },
           project.hostId
         )
         place = { id: created.id, hostId: project.hostId }
       } else if (project) {
-        const primary = allWorkspaces(getState()).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)
+        const primary = allFolders(getState()).find((w) => w.hostId === project.hostId && w.projectId === project.id && w.isPrimary)
         if (!primary) throw new Error(t('The project has no folder to start a thread in.'))
         place = primary
       } else {
-        const scratch = await harnessRequest(HARNESS_METHODS.workspaceCreateScratch, {}, target)
+        const scratch = await harnessRequest(HARNESS_METHODS.folderCreateScratch, {}, target)
         place = { id: scratch.id, hostId: target }
       }
       const { agent, options, threadOptions } = choice
@@ -167,15 +171,15 @@ export function QuickStart() {
         await setSessionOptions(sessionId, { model: options.model, effort: options.effort })
       }
       submitPrompt(sessionId, text, images)
-      if (workspaceId) setStartWorkspace(null)
+      if (folderId) setStartFolder(null)
       if (stay) announceSent(sessionId)
       else {
-        if (slot && index !== -1) placeTab(WINDOW_TABS, sessionId, slot.id, index)
-        closeStartTab()
+        if (slot && index !== -1) placeTab(THIS_WINDOW, sessionId, slot.id, index)
+        removeStartTab(tabId)
       }
       return true
     } catch (error) {
-      patchChatSession(NEW_THREAD_DRAFT, (c) => ({
+      patchChatSession(newThreadDraftId(tabId), (c) => ({
         draft: c.draft.trim() ? `${text}\n\n${c.draft}` : text,
         draftImages: [...images, ...c.draftImages]
       }))
@@ -191,8 +195,9 @@ export function QuickStart() {
       <h1 className="text-center text-lg font-medium text-foreground">{t('What should we work on?')}</h1>
       <div className="flex flex-col gap-1.5 select-none">
         <NewThreadComposer
-          hostId={workspace?.hostId ?? project?.hostId ?? target}
-          workspaceId={workspace?.id ?? projectFolder}
+          tabId={tabId}
+          hostId={folder?.hostId ?? project?.hostId ?? target}
+          folderId={folder?.id ?? projectFolder}
           projectId={shownProject?.id ?? null}
           threadDefaults={shownProject?.threadDefaults}
           busy={busy}
@@ -200,7 +205,7 @@ export function QuickStart() {
         />
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-1" data-quick-start-strip>
           <div className="flex min-w-0 items-center gap-1">
-            {workspace ? (
+            {folder ? (
               // The person came from this workspace; the chip gives the choice back.
               <span
                 className="inline-flex h-7 min-w-0 items-center gap-1 rounded-md bg-accent/60 pr-0.5 pl-2 text-xs text-foreground"
@@ -217,32 +222,32 @@ export function QuickStart() {
                     >
                       <Folder className="size-3.5 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 truncate">
-                        {workspaceProject ? projectLabel(workspaceProject) : workspaceLabel(workspace)}
-                        {workspaceProject && workspace.branch ? ` · ${workspace.branch}` : ''}
+                        {folderProject ? projectLabel(folderProject) : folderLabel(folder)}
+                        {folderProject && folder.branch ? ` · ${folder.branch}` : ''}
                       </span>
                       <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="max-w-80">
                     {siblings.map((w) => (
-                      <DropdownMenuItem key={w.id} data-quick-start-sibling={w.id} onSelect={() => setStartWorkspace(w.id)}>
+                      <DropdownMenuItem key={w.id} data-quick-start-sibling={w.id} onSelect={() => setStartFolder(w.id)}>
                         <Folder className="size-4" />
-                        <span className="min-w-0 flex-1 truncate">{w.branch ?? workspaceLabel(w)}</span>
-                        {w.id === workspace.id ? <span className="text-xs text-muted-foreground">{t('Current')}</span> : null}
+                        <span className="min-w-0 flex-1 truncate">{w.branch ?? folderLabel(w)}</span>
+                        {w.id === folder.id ? <span className="text-xs text-muted-foreground">{t('Current')}</span> : null}
                       </DropdownMenuItem>
                     ))}
-                    {workspaceProject?.kind === 'git' && (
+                    {folderProject?.kind === 'git' && (
                       <DropdownMenuItem data-quick-start-new-worktree onSelect={startElsewhere}>
                         <GitBranchPlus className="size-4" />
                         {t('New worktree')}
                       </DropdownMenuItem>
                     )}
-                    {siblings.length > 0 || workspaceProject?.kind === 'git' ? <DropdownMenuSeparator /> : null}
+                    {siblings.length > 0 || folderProject?.kind === 'git' ? <DropdownMenuSeparator /> : null}
                     <DropdownMenuItem
                       data-quick-start-elsewhere
                       onSelect={() => {
                         setStartProject(null)
-                        setStartWorkspace(null)
+                        setStartFolder(null)
                       }}
                     >
                       <X className="size-4" />

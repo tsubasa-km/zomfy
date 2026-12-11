@@ -1,18 +1,18 @@
 ---
 type: Spec
 title: The Next steps card
-description: The card a turn ends with, from wrap_up or the reply's recap, holds only what comes next - the person's own next actions, numbered and strong, the agent's question as buttons, and the agent's own next steps small and faint behind its icon, with no headings.
+description: The card a turn ends with, written by the agent as a next-steps YAML block at the end of its reply, holds only what comes next - the person's own next actions, numbered and strong, the agent's question as buttons, and the agent's own next steps small and faint behind its icon, with no headings.
 status: stable
 x-zomfy-implementation: done
 tags: [chat, desktop, mobile, next-steps, inbox, todos]
-generated: { by: "claude-code/opus-5.5", at: "2026-11-26T00:00:00Z" }
+generated: { by: "claude-code/opus-5.5", at: "2026-12-07T00:00:00Z" }
 ---
 
 # What it is
 
-A turn's Next steps card (`NativeChatNextStepsCard.tsx`) comes from the agent's `wrap_up` call or,
-for a reply made without it, from the recap the reply ends with ("### ネクストステップ"; parsed in
-`next-steps.ts`).
+A turn's Next steps card (`NativeChatNextStepsCard.tsx`) comes from one place: a fenced
+`next-steps` block the agent writes as the last thing in its reply. It needs no tool and no order of
+calls, so it works the same for Claude, Codex and ACP agents.
 
 The person looks at it to learn what **they** should do next. So it holds only what comes next:
 
@@ -26,49 +26,99 @@ The person looks at it to learn what **they** should do next. So it holds only w
 The card has no headings ([ui-principles.md](ui-principles.md)): whose step it is shows by weight
 and by the agent's icon.
 
-What was done and what was checked is not on the card: it belongs in the reply body.
+What was done and what was checked is not on the card: it belongs in the reply, before the block.
 
-# The tool
+# The block
 
-`wrap_up`'s input (`packages/protocol/src/manager.ts`; normalized by `normalizeWrapUp` in
-`packages/protocol/src/wrap-up.ts`):
+````markdown
+The export works again; the tests pass.
 
-| Field | | |
-|---|---|---|
-| `personActions` | required, may be empty | What the person should do next, each `{ text, command? }`: an instruction to them, most important first, at most five. Empty when nothing needs them. |
-| `agentSteps` | optional | What the agent will do next, short, at most three. |
-| `question` | optional | `{ text, options }` with two to four answers, only when the person's first action is a decision. |
+```next-steps
+you:
+  - Try the export in Settings → Data
+  - text: Install the fix
+    run: winget upgrade Zomfy
+agent:
+  - Watch the CI run
+ask: Ship it on Friday?
+options: [Ship it, Wait]
+```
+````
 
-An action whose step is "run this" carries the command: `command: { shell, code }`, `shell` one of
-`powershell`, `pwsh`, `bash`, `sh`, `zsh`, `cmd` (PowerShell when left out: the person's machine is
-Windows), `code` the command's text, one or more lines. The text still says what it is for ("Open the
-report"); the command is not repeated in it. The schema asks for objects so every agent (Claude,
-Codex, Gemini) produces the same shape without a union type; a plain string action, as older agents
-and transcripts send, is still read as `{ text }`.
+Every key is optional:
 
-The hint every chat gets (`WRAP_UP_HINT`) and the tool's description ask for exactly this, and say
-the card is not a recap. The hint stays a few sentences: it is in every turn's context.
+| Key | |
+|---|---|
+| `you` | What the person should do next, most important first, about five at most. Each is a string, or `{ text, run, shell }` when the step is to run a command: `run` is the command (several lines with `\|`), `shell` one of `powershell`, `pwsh`, `bash`, `sh`, `zsh`, `cmd` (PowerShell when left out: the person's machine is Windows). `text` says what it is for; the command is not repeated in it. Without `text`, the command's first line names it. |
+| `agent` | What the agent will do next: short strings, about three at most. |
+| `ask` | One question, only when the person's first action is a decision. |
+| `options` | Its answers as buttons, two to four. |
 
-Older agents and transcripts still send `summary` and `steps` (`{ owner, text }`); they are still
-accepted. Their `person` steps become the person's actions, `agent` steps the agent's, and a step
-owned by someone named ("田中さん") is one of the person's actions with that name as a chip (the
-person is the one to chase it). An old card's summary sits at the card's foot in small faint text,
-below a rule, with no label, so nothing an old card said is lost.
+## Which block is the card
 
-## When the agent calls wrap_up
+The last block written in the turn is the turn's card (decided 2026-12-11). An agent cannot know,
+when it writes the block, that the turn will go on: a background task's result, a subagent or a
+late check can make it reply again after it, and its question would then be lost as a raw code
+block.
 
-- `wrap_up` comes first, the answer last. The hint, the tool's description and its result all say
-  the same order: once the work is done, call `wrap_up` as the last tool call; then write the
-  complete answer as the turn's final reply text, which is what the person reads.
-- Why this order: an agent's work runs as thinking, tool, thinking, tool. Asked to answer and then
-  call a tool, models drafted the answer in the thinking before that last call and, told not to
-  repeat it afterwards, sent only a one-line reply. Thinking reaches Zomfy only as a short summary,
-  so the answer was lost, not just folded. Text after the last tool call is reliably the reply.
-- The card is placed when the turn ends: right under the turn's last reply, so an answer written
-  after `wrap_up` still has the card below it. `wrap_up` is not a tool row, so a recap the answer
-  ends with is read in the turn's final run of replies (no other tool call after it) whichever side
-  of `wrap_up` it is on. An answer written before `wrap_up`, as older chats did, still shows the
-  same way.
+- A reply of the turn is a stretch of the agent's text between two prompts, thoughts or tool calls.
+  A block **ends a reply** when nothing but blank lines follows it in that reply.
+- Among the turn's replies, the latest one that ends with a block that can be read gives the card.
+  The card shows under the turn's last reply, as before, whichever reply its block came from.
+- Every block that ends a reply of the turn and can be read is taken out of that reply's text; the
+  earlier ones are superseded by the latest. A reply that was only its block leaves no text.
+- An empty block that ends the latest such reply counts as written: it says nothing comes next, so
+  the turn has no card. One that cannot be read stays in its reply as a code block ("Nothing is
+  lost", below) and supersedes nothing.
+- A block that is not at the end of its reply, or is inside another fence, is ordinary text.
+- The fence is Markdown's: three or more backticks or tildes, tagged `next-steps`. A fence never
+  closed counts as closed at its reply's end once something has come after that reply, or the turn
+  has ended.
+
+One helper over a turn's replies, `splitTurnReplies` in `packages/protocol/src/next-steps.ts`, gives
+each reply's text and the turn's card; every place below that shows or reads a turn uses it
+(`hideTurnNextSteps` while the turn runs, `turnRepliesAsText` for agents), so none decides this on
+its own.
+
+## Reading it
+
+One reader, in `packages/protocol/src/next-steps.ts` and `next-steps-yaml.ts`, is used by the
+daemon, the desktop and the phone. It reads the small part of YAML this block needs, and is lenient
+where the meaning is clear: one string for a list, text with a colon, a `#`, or Markdown in it
+unquoted, full-width colons, `、` between options, tabs, `\r\n`, a command written under an unmarked
+action, unescaped Windows paths in double quotes.
+
+It is not a YAML library on purpose. A strict one rejects just what has to be accepted here (an
+unquoted colon, `- **bold**`, a tab), and cuts `Merge PR #12` at the `#` as a comment.
+
+- **Nothing is lost.** A block that cannot be read (an unknown key, prose in it, `options` without
+  `ask`, an `ask` without options or with more than four, a command without `|` that runs over
+  several lines) stays in the reply as the code block it is. An empty block is dropped.
+- **Untrusted input.** Anchors, aliases and tags are only text; keys are matched against the known
+  ones and never become object properties; a block over 16,000 characters is not read.
+
+## While it streams
+
+The block is hidden from the first characters of its fence, so it never flashes as code. Text that
+comes after the block in the same reply makes it ordinary text, shown again.
+
+A block that ends an earlier reply of a running turn (the agent went on with a tool call, a thought
+or more text) is hidden too, as it would be once the turn ends, and the card shows once the turn
+ends, as for a block in the last reply. Not shown early, because:
+
+- The card is what comes after the turn: while the agent works, the person's move is not due yet,
+  and the composer's glow, which points at the open question, is only for the person's turn.
+- A later block may supersede it, so a card shown early could change or go under the person's eyes.
+- The card sits under the turn's last reply, which moves while the turn runs.
+
+A turn kept open for a long time (the agent waiting on a background task) therefore shows its
+question only when it ends; the person can still read the reply and Stop the turn.
+
+## What agents are told
+
+`NEXT_STEPS_HINT` shows the block by example and says: only after a turn with work, last, after the
+answer in full, and not repeated in prose. It is in every turn's context, so it stays short. Chats get
+it; workflow steps and split helpers do not, as their turns end with whoever started them.
 
 # Behaviour
 
@@ -85,7 +135,7 @@ below a rule, with no label, so nothing an old card said is lost.
   Run starts a terminal under the block in the chat's workspace, on the chat's host, which "Open as
   tab" turns into an ordinary tab. A command in an unknown shell is still shown and copyable.
 - With nothing for the person and no question: the card steps back to a faint box holding only the
-  agent's steps. With nothing at all (no actions, question, steps or old summary) no card is
+  agent's steps. With nothing at all (no actions, question or steps) no card is
   drawn.
 
 ## The question
@@ -104,32 +154,59 @@ below a rule, with no label, so nothing an old card said is lost.
   ahead with that step, and exists only when the person has no actions and no question: that is
   when the person's next move is to let the agent go on.
 
-## A recap read from the reply
+# Where else a reply's text goes
 
-- A reply that ends with "### ネクストステップ" (or "Next steps") and no `wrap_up` shows everything
-  before that heading as the reply, done and checked sections included, and the steps as the card.
-  The copy button on the reply copies the whole original text.
+Nothing else shows the block.
+
+- **Stripped**: copying the reply, the chat's find, the dashboard's and the Inbox's excerpt, a side
+  chat's "Send last answer to main thread", a thread mention's excerpt, the thread's title summary, a
+  bot's posts, a workflow step's or split helper's result.
+- **Read as one plain line** ("Next steps: …", `nextStepsLine`), for agents that need to know what was
+  asked: the report to the chat that launched a helper (`child-reports.ts`), `wait_for_session` and
+  `read_session`, an agent handoff, a side chat's context, an attached thread.
+- **Kept as written**: the transcript itself, so forks, rewinds and imports draw the card again, and
+  the tail of its own reply an interrupted agent is shown to go on from.
+
+Notifications show no reply text.
+
+What each takes from the turn, by the rule in "Which block is the card":
+
+- **A whole turn, read by an agent or a bot**: every ending block taken out of its reply, and the
+  turn's card told once, as a line after the turn's last reply (`turnRepliesAsText`): a turn's
+  reply for a split helper, a workflow step from another agent, a bot and the report to a helper's
+  launcher (`turn-transcript.ts`), a side chat's context and an agent handoff
+  (`conversation-messages.ts`), an attached thread and `read_session` (`reply-text.ts`), and
+  `wait_for_session`'s last reply (`manager-tool-runner.ts`), whose card may come from an earlier
+  reply of that turn.
+- **A Claude workflow step's result**: Claude's result text is its last reply only; its ending block
+  is taken out as before (`harness-agent.ts`). A block in an earlier reply is not in it.
+- **One reply's excerpt**: the dashboard, the Inbox and a side chat's "Send last answer to main
+  thread" show the last reply without its ending block, as before; a block from an earlier reply is
+  not in that reply, so there is nothing more to take out.
 
 # On the phone
 
-The phone app (`apps/mobile`) shows a `wrap_up` call as a small Next steps block instead of a tool
-line, without headings: the person's actions first, numbered and strong, then the question, then
-the agent's steps small and muted behind an arrow. An action's command shows under it as a code
-block with a copy button; the phone does not run it. A call with nothing in it draws nothing. Notifications and the Inbox do not show `wrap_up` content.
+The phone app (`apps/mobile`) shows the block as a small Next steps block under the reply, without
+headings: the person's actions first, numbered and strong, then the question, then the agent's steps
+small and muted behind an arrow. An action's command shows under it as a code block with a copy
+button; the phone does not run it. Which block is the card, and what a running turn hides, follow
+the same rule as on the desktop, through the same helper.
 
-A chat that launched helpers is told, when one stops, what its wrap_up asks of the person and what
-it will do next (`child-reports.ts`), the old summary for older calls.
+# Saved chats
+
+Older chats ended a turn with a `wrap_up` tool call or a "### ネクストステップ" list. Those now show as
+an ordinary tool row and as text; nothing reads them.
 
 # Acceptance
 
-- A new-style card with actions and a question, one with only the agent's steps, and an old-style
-  card (summary + owner steps) render as above, in light and dark, with no headings.
-- `normalizeWrapUp` accepts both shapes; tests cover the mapping.
-- An action with a PowerShell command shows the command with Run and copy; Run starts a terminal
-  under it in the chat's workspace that runs the command. Plain string actions still render as
-  before; `normalizeWrapUp` tests cover string actions, object actions, and commands with and
-  without a shell.
-- `WRAP_UP_HINT`, the tool's description and its result ask for `wrap_up` first and the full
-  answer after it as the final reply. `apps/desktop` tests cover a turn answered after `wrap_up`:
-  the card sits under that answer, and a recap it ends with becomes the card; an answer before
-  `wrap_up` still places the card under it.
+- Tests cover the reader: the forms above, sloppy ones, broken ones (kept as text) and hostile ones.
+- Tests cover the turn helper: the latest ending block gives the card and every ending block leaves
+  its reply, an unreadable one stays and supersedes nothing, a later empty block clears the card, a
+  block mid-reply stays text, the running form, and the agent-facing text.
+- Tests cover the transcript, on the desktop and the phone: the card under the turn's last reply, a
+  block in an earlier reply becoming the card, a later block superseding it, a block in the middle,
+  streaming (hidden from the fence's first characters), a running turn hiding an earlier reply's
+  block with no card yet, a reply that is only the block.
+- A card with actions, a command and a question, and one with only the agent's steps, render as
+  above, in light and dark, with no headings. Copying the reply gives it without the block.
+- The daemon's readers in "Where else a reply's text goes" give no block.

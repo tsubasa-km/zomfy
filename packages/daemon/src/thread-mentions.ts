@@ -1,4 +1,5 @@
 import type * as acp from "@agentclientprotocol/sdk";
+import { turnReply } from "./turn-transcript.ts";
 
 // `@project:<name>` and `@thread:<title>#<id>` in a prompt are chips the person dropped from the
 // sidebar (docs/specs/thread-and-project-mentions.md); `@workflow:` and `@run:` come from the `@`
@@ -29,7 +30,7 @@ export interface MentionLookup {
   /** A workflow run on this host: its state, the step it is on and what it waits for; null when unknown here. */
   run?(runId: string): Promise<{ status: string; step: string | null; waitingFor: string | null } | null>;
   /** A worktree on this host: its folder and branch; null when it is not here. */
-  worktree?(workspaceId: string): { name: string; path: string; branch: string | null } | null;
+  worktree?(folderId: string): { name: string; path: string; branch: string | null } | null;
   /** The worktree of the chat's project that has the branch checked out, if any. */
   branchWorktree?(branch: string): { name: string; path: string } | null;
 }
@@ -171,12 +172,8 @@ export async function expandThreadMentionsInPrompt(prompt: acp.ContentBlock[], l
   return changed ? out : prompt;
 }
 
-/** The agent's last reply in a transcript: its message text after the last prompt. */
+/** The agent's last reply in a transcript: its message text after the last prompt, without its next steps. */
 export function lastReply(updates: readonly acp.SessionUpdate[]): string | null {
-  let reply = "";
-  for (const update of updates) {
-    if (update.sessionUpdate === "user_message_chunk") reply = "";
-    else if (update.sessionUpdate === "agent_message_chunk" && update.content.type === "text") reply += update.content.text;
-  }
-  return reply.trim() ? reply : null;
+  const { text } = turnReply(updates.slice(updates.findLastIndex((u) => u.sessionUpdate === "user_message_chunk") + 1));
+  return text.trim() ? text : null;
 }

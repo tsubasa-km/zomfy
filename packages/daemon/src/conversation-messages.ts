@@ -1,4 +1,5 @@
 import type * as acp from '@agentclientprotocol/sdk'
+import { turnRepliesAsText } from '@zomfy/protocol'
 
 // The conversation in a stretch of the daemon's transcript, as whole messages: what a side chat is
 // seeded with and what an agent taking over a chat is handed (agent-handoff.ts).
@@ -38,6 +39,8 @@ export function toolCallPaths(update: ToolCall): string[] {
  */
 export function conversationMessages(updates: readonly acp.SessionUpdate[]): ConversationMessage[] {
   const messages: ConversationMessage[] = []
+  /** Each agent message's replies, in order: its text is made from them once the whole turn is in. */
+  const replies = new Map<ConversationMessage, string[]>()
   let promptId: string | null | undefined
   // Agent text after a tool call or a thought starts a new paragraph of the same message.
   let midText = false
@@ -60,7 +63,10 @@ export function conversationMessages(updates: readonly acp.SessionUpdate[]): Con
     } else if (update.sessionUpdate === 'agent_message_chunk') {
       if (update.content.type !== 'text') continue
       const message = assistant()
-      message.text += !midText && message.text.trim() ? `\n\n${update.content.text}` : update.content.text
+      const said = replies.get(message) ?? []
+      if (midText && said.length > 0) said[said.length - 1] += update.content.text
+      else said.push(update.content.text)
+      replies.set(message, said)
       midText = true
     } else if (update.sessionUpdate === 'agent_thought_chunk') {
       midText = false
@@ -74,5 +80,7 @@ export function conversationMessages(updates: readonly acp.SessionUpdate[]): Con
       for (const path of paths) if (!message.edits.includes(path)) message.edits.push(path)
     }
   }
+  // What a turn left to do is told in words: the blocks are the card's source, not part of the talk.
+  for (const [message, said] of replies) message.text = turnRepliesAsText(said).filter((reply) => reply.trim()).join('\n\n')
   return messages.filter((m) => m.text.trim() || m.commands.length > 0 || m.edits.length > 0)
 }

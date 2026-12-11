@@ -1,121 +1,83 @@
-import { useEffect, useMemo } from 'react'
-import { allWorkspaces, inWindowTabs, startTabSetOf, useStore } from '@/session-store'
-import { tabScope, useTabLayout, WINDOW_TABS } from '@/stores/tab-layout-store'
-import { createExternalStore } from '@/stores/external-store'
-import { useSidebarStore } from '@/stores/sidebar-store'
-import { contextOfSet, NO_PROJECT_SET, paneTabSet, resolvePaneContext, workspaceSet } from '@/lib/pane-context'
-import { tabWorkspaceId, type WorkspaceTab } from './workspace-tab-model'
+import { useMemo } from 'react'
+import { allFolders, useStore } from '@/session-store'
+import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
+import { useTabLayout } from '@/features/layout'
+import { WINDOW_TABS } from '@/lib/window-role'
+import { leafGroupIds } from '@/features/layout'
+import { useProjectCatalog } from '@/stores/project-catalog-store'
+import type { ProjectRef } from '@/features/projects'
+import { toolsFolderFrom } from '@/app/pane-projects'
+import type { Tab } from './tab-model'
 
-// The set a split pane shows and the workspace it works in (docs/specs/panes-as-workspaces.md): the
-// set of the tab it has in front (a project's workspace, or no project), else the last one it had.
-
-/** The last set of each pane of the window while it is open, by layout scope and group id. */
-const lastSet = new Map<string, string>()
+// What a split pane opens and what its tools act on (docs/specs/project-panes.md): the project stored
+// with the pane, and the tools' folder worked out from the pane's own tabs. Nothing here follows the tab in
+// front for the pane's project or for the tabs it shows (rule R12).
 
 /**
- * The set each workspace of the window belongs to, by workspace id: its own for a project's, the
- * no-project set for a quick thread's. Read from a string, so a fresh list of the same ones
- * re-renders nothing.
+ * What a pane's tools act on, as one value (docs/refactor/plan/project-panes.md, leaf P3): the layout and
+ * group it is, its project and the folder its tools use.
  */
-function useWorkspaceSets(): Map<string, string> {
-  const known = useStore((s) =>
-    allWorkspaces(s)
-      .flatMap((w) => {
-        const set = workspaceSet(w, inWindowTabs(w.id, s))
-        return set ? [`${w.id}=${set}`] : []
-      })
-      .join(' ')
-  )
-  return useMemo(() => new Map(known.split(' ').filter(Boolean).map((pair) => pair.split('=') as [string, string])), [known])
-}
-
-/** The set a tab belongs to: a browser tab none, the New thread tab where it starts, the rest their workspace's. */
-function tabSet(tab: WorkspaceTab, startSet: string | null, sets: Map<string, string>): string | null {
-  if (tab.kind === 'browser') return null
-  if (tab.kind === 'start') return startSet
-  const workspace = tabWorkspaceId(tab)
-  return workspace ? (sets.get(workspace) ?? null) : null
+export interface PaneValue {
+  /** The tab layout's workspace argument (WINDOW_TABS for the main window). */
+  layoutKey: string
+  groupId: string
+  /**
+   * The project the pane opens; null for No project; undefined while a pane of the window has none yet
+   * (a v1 layout before the hosts listed their tabs, a split just made: WorkspaceTabs gives it one).
+   */
+  project?: ProjectRef | null
+  /** The folder (workspace id) the pane's `+`, pins, commands and sidebar act on; null for none. */
+  toolsFolder: string | null
 }
 
 /**
- * The pane's context, null for none. `layoutKey` is the tab layout's workspace argument:
- * WINDOW_TABS (or any workspace of the window) for the main window, whose panes each work it out;
- * a pop-out's or the floating panel's workspace, which is every one of its panes' context.
+ * The pane's value; it shows all its tabs. A pane of the main window or a pane window opens the project
+ * stored with it; a pop-out window's (the old way) or the floating panel's pane opens that window's folder's
+ * project, its tools on that folder (one folder each until plan leaves W5 and W6).
  */
-export function usePaneContext(layoutKey: string, groupId: string, tabs: WorkspaceTab[], activeId: string | null): string | null {
-  return usePaneSet(layoutKey, groupId, tabs, activeId).context
-}
-
-/**
- * The pane's set (a workspace id, NO_PROJECT_SET or null), its context (the set's workspace) and the
- * tabs it shows: its set's and those of no set (docs/specs/panes-as-workspaces.md). The front tab is
- * always among them.
- */
-export function usePaneSet(
-  layoutKey: string,
-  groupId: string,
-  tabs: WorkspaceTab[],
-  activeId: string | null
-): { set: string | null; context: string | null; shown: WorkspaceTab[] } {
-  const scope = tabScope(layoutKey)
+export function usePane(layoutKey: string, groupId: string, tabs: Tab[], activeId: string | null): { pane: PaneValue; shown: Tab[] } {
+  const scope = layoutKeyOf(layoutKey)
+  const inWindow = holdsProjectPanes(scope)
+  const stored = useTabLayout((s) => (inWindow ? s.layouts[scope]?.groups[groupId]?.project : undefined))
   const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)
-  const startProject = useSidebarStore((s) => s.startProject)
-  const startSet = useStore((s) => startTabSetOf(s, startProject))
-  const sets = useWorkspaceSets()
-  const key = `${scope}:${groupId}`
-  const carries = useMemo(() => {
-    const known = new Set(sets.values())
-    return (id: string) => id === NO_PROJECT_SET || known.has(id)
-  }, [sets])
-  const set = useMemo(() => {
-    if (scope !== WINDOW_TABS) return layoutKey
-    const byId = new Map(tabs.map((tab) => [tab.id, tab]))
-    const active = activeId ? byId.get(activeId) : undefined
-    // Most recently shown first, then the tabs never shown, in strip order.
-    const order = [...new Set([...(recent ?? []).slice().reverse(), ...tabs.map((tab) => tab.id)])]
-    const others = order.flatMap((id) => (id === activeId || !byId.has(id) ? [] : [tabSet(byId.get(id)!, startSet, sets)]))
-    return resolvePaneContext({ front: active ? tabSet(active, startSet, sets) : null, last: lastSet.get(key), others }, carries)
-  }, [scope, layoutKey, tabs, activeId, recent, startSet, sets, carries, key])
-  useEffect(() => {
-    if (scope === WINDOW_TABS && set) lastSet.set(key, set)
-  }, [scope, key, set])
-  const shown = useMemo(
-    () => (scope === WINDOW_TABS ? paneTabSet(tabs, (tab) => tabSet(tab, startSet, sets), set, carries) : tabs),
-    [scope, tabs, startSet, sets, set, carries]
+  const catalog = useProjectCatalog()
+  const ownHost = useStore((s) => (inWindow ? null : (allFolders(s).find((w) => w.id === layoutKey)?.hostId ?? null)))
+  const ownProject = useStore((s) => (inWindow ? null : (allFolders(s).find((w) => w.id === layoutKey)?.projectId ?? null)))
+  const project: ProjectRef | null | undefined = inWindow ? stored : ownHost && ownProject ? { hostId: ownHost, projectId: ownProject } : null
+  const toolsFolder = useStore((s) => {
+    if (!inWindow) return layoutKey
+    if (stored === undefined) return null
+    const threads = new Map(tabs.flatMap((tab) => (tab.kind === 'chat' ? [[tab.id, tab.session] as const] : [])))
+    return toolsFolderFrom(stored, [activeId, ...(recent ?? []).slice().reverse()], (id) => threads.get(id), catalog, allFolders(s))
+  })
+  const projectKey = project === undefined ? undefined : JSON.stringify(project)
+  const pane = useMemo<PaneValue>(
+    () => ({ layoutKey, groupId, project: projectKey === undefined ? undefined : (JSON.parse(projectKey) as ProjectRef | null), toolsFolder }),
+    [layoutKey, groupId, projectKey, toolsFolder]
   )
-  const context = scope === WINDOW_TABS ? contextOfSet(set) : set
-  return useMemo(() => ({ set, context, shown }), [set, context, shown])
+  return { pane, shown: tabs }
 }
 
-/** The set each pane of the window shows (a workspace id or NO_PROJECT_SET), by group id, for the sidebar's open-project marks. */
-const paneWorkspaces = createExternalStore<Record<string, string>>({})
-
-/** A pane of the window says which set it shows; it forgets it when it goes. */
-export function usePublishPaneWorkspace(layoutKey: string, groupId: string, set: string | null): void {
-  const inWindow = tabScope(layoutKey) === WINDOW_TABS
-  useEffect(() => {
-    if (!inWindow) return
-    paneWorkspaces.update((all) => {
-      if ((all[groupId] ?? null) === set) return all
-      const { [groupId]: _gone, ...rest } = all
-      return set ? { ...rest, [groupId]: set } : rest
-    })
-  }, [inWindow, groupId, set])
-  useEffect(
-    () => () => {
-      if (inWindow) paneWorkspaces.update(({ [groupId]: _gone, ...rest }) => rest)
-    },
-    [inWindow, groupId]
-  )
-}
+/** A project's key for the sidebar's marks: `host:project`, or 'none' for No project. */
+const projectKeyOf = (project: ProjectRef | null) => (project ? `${project.hostId}:${project.projectId}` : 'none')
 
 /**
- * The sets the window's panes show (docs/specs/threads-under-projects.md): workspace ids and
- * NO_PROJECT_SET, as a string so a fresh map of the same ones redraws nothing, and the focused pane's.
+ * The projects the window's panes open (docs/specs/threads-under-projects.md: the sidebar marks their
+ * cards), as keys, and the focused pane's; read from the panes' stored projects.
  */
-export function useOpenPaneWorkspaces(): { open: Set<string>; focused: string | null } {
-  const focusedGroup = useTabLayout((s) => s.layouts[WINDOW_TABS]?.focusedGroupId ?? null)
-  const key = paneWorkspaces.use((all) => Object.values(all).sort().join(' '))
-  const focused = paneWorkspaces.use((all) => (focusedGroup ? (all[focusedGroup] ?? null) : null))
-  return useMemo(() => ({ open: new Set(key.split(' ').filter(Boolean)), focused }), [key, focused])
+export function useOpenPaneProjects(): { open: Set<string>; focused: string | null } {
+  const key = useTabLayout((s) => {
+    const layout = s.layouts[WINDOW_TABS]
+    if (!layout) return ''
+    const open = leafGroupIds(layout.root).flatMap((id) => {
+      const project = layout.groups[id]?.project
+      return project === undefined ? [] : [projectKeyOf(project)]
+    })
+    const focused = layout.groups[layout.focusedGroupId]?.project
+    return `${focused === undefined ? '' : projectKeyOf(focused)}\n${[...new Set(open)].sort().join(' ')}`
+  })
+  return useMemo(() => {
+    const [focused = '', open = ''] = key.split('\n')
+    return { open: new Set(open.split(' ').filter(Boolean)), focused: focused || null }
+  }, [key])
 }

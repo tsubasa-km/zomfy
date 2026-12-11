@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AlarmClock } from 'lucide-react'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { nextWakeUpAt } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 import { backgroundSummary, backgroundTasksLabel, wakeTime } from '@/lib/turn-phase'
@@ -10,7 +10,7 @@ import { AgentStateDot } from '@/components/AgentStateDot'
  * The thread's state while its turn has ended and background work goes on: the Activity mark, what
  * runs, and an alarm clock with the time it wakes. No words: the mark is the state.
  */
-export function BackgroundWorkStatus({ session }: { session: Session }) {
+export function BackgroundWorkStatus({ session }: { session: ThreadRecord }) {
   const tasks = backgroundTasksLabel(session)
   const at = nextWakeUpAt(session)
   return (

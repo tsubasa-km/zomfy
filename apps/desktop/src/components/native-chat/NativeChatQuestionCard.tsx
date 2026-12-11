@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Check, MessageCircleQuestion } from 'lucide-react'
 import { QUESTION_OPTION_IDS } from '@zomfy/protocol'
-import { answerPermission } from '@/daemon-connection'
-import type { ThreadItem } from '@/session-store'
+import { answerPermission, type ThreadItem } from '@/features/threads'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
-import { answersOf, EMPTY_PICK, togglePick, type AgentQuestion, type QuestionPick } from './agent-questions'
+import { answerOf, answersOf, EMPTY_PICK, togglePick, type AgentQuestion, type QuestionPick } from './agent-questions'
+import { DockedCard, FoldedLine } from './DockedCard'
 import { useWaitingGlow } from './composer-waiting-glow'
 
 type Permission = Extract<ThreadItem, { kind: 'permission' }>
@@ -121,61 +121,67 @@ export function NativeChatQuestionCard({
   const [picks, setPicks] = useState<QuestionPick[]>(() => questions.map(() => EMPTY_PICK))
   const glowing = useWaitingGlow(glow)
   const answers = answersOf(questions, picks)
+  // Folded, the question still to answer: the first with no answer, else the last.
+  const answered = questions.filter((q, i) => answerOf(q, picks[i] ?? EMPTY_PICK)).length
+  const next = questions.find((q, i) => !answerOf(q, picks[i] ?? EMPTY_PICK)) ?? questions[questions.length - 1]!
   return (
-    <div className="min-h-0 shrink overflow-hidden bg-chat-canvas">
-      <div className="mx-auto flex h-full max-h-full min-h-0 w-full max-w-(--chat-content-max-width) px-3 pt-2 pb-1 sm:px-4">
-        <div
-          role="group"
-          aria-label={t('Questions from the agent')}
-          data-question-card
-          data-waiting-glow={glowing}
-          style={{ '--composer-glow-surface': 'var(--card)' } as React.CSSProperties}
-          className="flex min-h-0 w-full flex-1 flex-col gap-3 overflow-hidden rounded-lg border border-input bg-card px-4 py-3 shadow-xs"
-        >
-          <div className="flex shrink-0 items-center gap-2">
-            <MessageCircleQuestion className="size-4 shrink-0 text-agent-question-text" />
-            <div className="min-w-0 flex-1">
-              {from ? (
-                <p className="truncate text-xs text-muted-foreground" data-approval-from>
-                  {t('From "{helper}", working for this thread', { helper: from })}
-                </p>
-              ) : null}
-              <p className="text-sm font-semibold text-foreground">
-                {questions.length === 1 ? t('The agent has a question') : t('The agent has {n} questions', { n: questions.length })}
+    <DockedCard
+      label={t('Questions from the agent')}
+      kind="question"
+      glowing={glowing}
+      folded={
+        <FoldedLine
+          icon={<MessageCircleQuestion className="size-4 shrink-0" />}
+          tag={next.header}
+          text={next.question}
+          count={questions.length > 1 ? `${answered}/${questions.length}` : undefined}
+        />
+      }
+      header={
+        <div className="flex shrink-0 items-center gap-2">
+          <MessageCircleQuestion className="size-4 shrink-0 text-agent-question-text" />
+          <div className="min-w-0 flex-1">
+            {from ? (
+              <p className="truncate text-xs text-muted-foreground" data-approval-from>
+                {t('From "{helper}", working for this thread', { helper: from })}
               </p>
-            </div>
-          </div>
-          <div className="scrollbar-sleek flex min-h-0 flex-col gap-4 overflow-y-auto">
-            {questions.map((question, i) => (
-              <QuestionBlock
-                key={question.question}
-                question={question}
-                pick={picks[i] ?? EMPTY_PICK}
-                onPick={(pick) => setPicks((all) => all.map((p, j) => (j === i ? pick : p)))}
-              />
-            ))}
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <button
-              type="button"
-              data-approval-option={QUESTION_OPTION_IDS.answer}
-              disabled={!answers}
-              onClick={() => answers && answerPermission(permission.requestId, QUESTION_OPTION_IDS.answer, answers)}
-              className="rounded-md bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-            >
-              {t('Send answers')}
-            </button>
-            <button
-              type="button"
-              data-approval-option={QUESTION_OPTION_IDS.skip}
-              onClick={() => answerPermission(permission.requestId, QUESTION_OPTION_IDS.skip)}
-              className="rounded-md border border-border bg-background px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              {t('Skip')}
-            </button>
+            ) : null}
+            <p className="text-sm font-semibold text-foreground">
+              {questions.length === 1 ? t('The agent has a question') : t('The agent has {n} questions', { n: questions.length })}
+            </p>
           </div>
         </div>
+      }
+    >
+      <div className="scrollbar-sleek flex min-h-0 flex-col gap-4 overflow-y-auto">
+        {questions.map((question, i) => (
+          <QuestionBlock
+            key={question.question}
+            question={question}
+            pick={picks[i] ?? EMPTY_PICK}
+            onPick={(pick) => setPicks((all) => all.map((p, j) => (j === i ? pick : p)))}
+          />
+        ))}
       </div>
-    </div>
+      <div className="flex shrink-0 flex-wrap gap-2">
+        <button
+          type="button"
+          data-approval-option={QUESTION_OPTION_IDS.answer}
+          disabled={!answers}
+          onClick={() => answers && answerPermission(permission.requestId, QUESTION_OPTION_IDS.answer, answers)}
+          className="rounded-md bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+        >
+          {t('Send answers')}
+        </button>
+        <button
+          type="button"
+          data-approval-option={QUESTION_OPTION_IDS.skip}
+          onClick={() => answerPermission(permission.requestId, QUESTION_OPTION_IDS.skip)}
+          className="rounded-md border border-border bg-background px-4 py-1.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          {t('Skip')}
+        </button>
+      </div>
+    </DockedCard>
   )
 }

@@ -1,5 +1,3 @@
-import type { TuiAgentId } from './tui-agents'
-
 /** The command grammar a terminal's shell reads, for quoting typed or dropped text. */
 export type TerminalShellKind = 'posix' | 'powershell' | 'cmd'
 
@@ -12,13 +10,12 @@ export interface InlineTerminalAnchor {
 
 export interface TerminalInfo {
   id: string
-  workspaceId: string
+  folderId: string
   /** The title to show: the user's own title, else the latest OSC title, else the shell's label. */
   title: string
   /** Shell program the terminal was started with. */
   shell: string
-  /** Optional so older daemons stay readable. */
-  shellId?: string
+  shellId: string
   shellKind?: TerminalShellKind
   /** Follows OSC 7 when the shell reports directory changes. */
   cwd: string
@@ -27,8 +24,6 @@ export interface TerminalInfo {
   startedAt?: number
   /** null while the shell runs. */
   exitCode: number | null
-  /** Agent CLI the tab was launched with. */
-  agent?: TuiAgentId | null
   /** Title set with "Set Title…"; wins over OSC titles. */
   customTitle?: string | null
   /** Set while the terminal shows under a chat code block; null or absent for a tab. */
@@ -63,12 +58,6 @@ export interface TerminalOutput {
   data: string
 }
 
-export interface DetectedAgents {
-  agents: TuiAgentId[]
-  /** The daemon host's platform; the probe ran there, not on the client. */
-  platform: string
-}
-
 export type QuickCommandScope = { type: 'global' } | { type: 'project'; projectId: string }
 
 interface QuickCommandBase {
@@ -79,19 +68,62 @@ interface QuickCommandBase {
 
 export type QuickCommand =
   | (QuickCommandBase & { action: 'terminal-command'; command: string; appendEnter: boolean })
-  | (QuickCommandBase & { action: 'agent-prompt'; agent: TuiAgentId; prompt: string })
+  /**
+   * Starts a chat thread with `agent` and sends `prompt` (docs/specs/agents-only-as-chats.md). `agent` is
+   * kept as saved: only one of CHAT_AGENT_IDS runs; the window greys any other.
+   */
+  | (QuickCommandBase & { action: 'agent-prompt'; agent: string; prompt: string })
+
+type WithoutScope<T> = T extends unknown ? Omit<T, 'scope'> : never
+
+/**
+ * A command of a repository's `.zomfy/quick-commands.yaml` (docs/specs/repo-zomfy-folder.md). It has no
+ * scope: it belongs to the folder it was read from. `file` is the file's absolute path on the host.
+ */
+export type RepoQuickCommand = WithoutScope<QuickCommand> & { source: 'repo'; file: string }
+
+/** A listed command: the person's own (`quick-commands.json`) or the tools' folder's repository's. */
+export type ListedQuickCommand = (QuickCommand & { source: 'own' }) | RepoQuickCommand
+
+export interface QuickCommandList {
+  /** The person's own commands, then the repository's in the file's order. */
+  commands: ListedQuickCommand[]
+  /** The repository's file exists but cannot be read: its path and the parser's message. */
+  repoError?: { file: string; message: string }
+  /**
+   * The tools' folder is inside a git repository, so its `.zomfy/quick-commands.yaml` can be saved to
+   * (docs/specs/quick-command-destinations.md); absent when no folder was asked for.
+   */
+  inRepository?: boolean
+}
+
+type WithoutScopeAndId<T> = T extends unknown ? Omit<T, 'scope' | 'id'> & { id?: string } : never
+
+/**
+ * A repository's quick command as the dialog saves it (docs/specs/quick-command-destinations.md).
+ * Without `id` it is a new one, and the daemon picks an id no other entry of the file has.
+ */
+export type RepoQuickCommandEntry = WithoutScopeAndId<QuickCommand>
+
+/** Saves to the person's own list (`quick-commands.json`) or to the tools' folder's `.zomfy/quick-commands.yaml`. */
+export type QuickCommandSaveParams =
+  | { place: 'own'; command: QuickCommand }
+  | { place: 'repo'; folderId: string; command: RepoQuickCommandEntry }
+
+export type QuickCommandRemoveParams = { place: 'own'; id: string } | { place: 'repo'; folderId: string; id: string }
 
 export interface CreateTerminalParams {
-  workspaceId: string
+  folderId: string
   shellId?: string
   cols: number
   rows: number
-  /** Launches this agent CLI in the new shell. */
-  agent?: TuiAgentId
-  /** Initial prompt for `agent`. */
-  prompt?: string
   /** Typed verbatim into the shell once it is ready; end it with a carriage return to run it (quick commands). */
   command?: string
+  /**
+   * Lines run once the shell is ready, as if pasted and Enter pressed (a chat code block's Run): one
+   * bracketed paste when the shell turned bracketed paste on, else each line typed with its Enter.
+   */
+  pastedLines?: string[]
   /** Starts the terminal under a chat code block rather than as a tab. */
   inline?: InlineTerminalAnchor
 }
@@ -109,7 +141,6 @@ export const TERMINAL_METHODS = {
   terminalSetInline: '_harness/terminals/setInline',
   terminalResolvePaths: '_harness/terminals/resolvePaths',
   terminalAgentControl: '_harness/terminals/agentControl',
-  agentsDetect: '_harness/terminals/agents',
   quickCommandsList: '_harness/quickCommands/list',
   quickCommandSave: '_harness/quickCommands/save',
   quickCommandRemove: '_harness/quickCommands/remove'
@@ -146,9 +177,13 @@ export interface TerminalRequests {
   }
   /** `hold` stops agents typing into the terminal; `release` lets them again. */
   [TERMINAL_METHODS.terminalAgentControl]: { params: { terminalId: string; action: 'hold' | 'release' }; result: TerminalInfo }
-  [TERMINAL_METHODS.agentsDetect]: { params: { refresh?: boolean }; result: DetectedAgents }
-  [TERMINAL_METHODS.quickCommandsList]: { params: Record<string, never>; result: QuickCommand[] }
-  /** Adds the command, or replaces the one with the same id. */
-  [TERMINAL_METHODS.quickCommandSave]: { params: { command: QuickCommand }; result: QuickCommand[] }
-  [TERMINAL_METHODS.quickCommandRemove]: { params: { id: string }; result: QuickCommand[] }
+  /** The person's own commands with those of `folderId`'s `.zomfy/quick-commands.yaml`; null lists only the own. */
+  [TERMINAL_METHODS.quickCommandsList]: { params: { folderId: string | null }; result: QuickCommandList }
+  /**
+   * Adds the command, or replaces the one with the same id. The result lists the person's own commands,
+   * with the folder's repository's when the place is the repository. A repository's file that cannot be
+   * read is never written: the request fails.
+   */
+  [TERMINAL_METHODS.quickCommandSave]: { params: QuickCommandSaveParams; result: QuickCommandList }
+  [TERMINAL_METHODS.quickCommandRemove]: { params: QuickCommandRemoveParams; result: QuickCommandList }
 }

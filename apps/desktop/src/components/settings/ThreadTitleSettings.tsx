@@ -30,7 +30,7 @@ export function ThreadTitleRow({ host }: { host: HostEntry }) {
       />
     )
   }
-  // An older daemon's "on" names no summarizer: show the one the daemon picks (Claude when found).
+  // A setting saved before a summarizer could be named names none: show the one the daemon picks (Claude when found).
   const value: Choice = settings.summarizeThreadTitles !== true
     ? 'off'
     : settings.threadTitleSummarizer ?? (claudeFound ? 'claude' : 'codex')

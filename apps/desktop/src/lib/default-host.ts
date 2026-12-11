@@ -1,4 +1,5 @@
-import { getState, LOCAL_HOST, type HostId } from '@/session-store'
+import { getState } from '@/session-store'
+import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
 import { getSetting } from '@/stores/settings-store'
 import { sortedHosts } from '@/components/settings/HostsPane'
 

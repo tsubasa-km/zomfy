@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useThreads } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { botAction } from '@/stores/bots-store'
-import { botChats } from '@/lib/bot-state'
+import { botChats } from '@/lib/bot-threads'
 import { BOT_TRIGGER_KINDS, BOT_TRIGGER_SOURCES, mintedHook, type BotAutomationDraft, type BotTriggerSource } from '@/lib/bot-automation'
 import { CopyField } from '@/components/bots/CopyField'
 import { Button } from '@/components/ui/button'
@@ -40,8 +41,7 @@ export function BotAutomationFields({
   isNew: boolean
   onChange: (change: Partial<BotAutomationDraft>) => void
 }) {
-  const sessions = useThreads((threads) => threads)
-  const chats = useMemo(() => botChats(sessions, draft.botId), [sessions, draft.botId])
+  const chats = useThreads((threads) => botChats(threads, draft.botId), shallowEqual)
   // 'thread' is the chat's own thread in a source, so it needs a chat to continue.
   const offerThread = draft.runsIn === 'chat' || draft.resultsTo === 'thread'
   return (

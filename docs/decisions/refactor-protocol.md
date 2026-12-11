@@ -31,3 +31,13 @@ Accepted 2026-12-03: A now; B context by context when a store's split shows it i
 
 - Consumer contract tests between the daemon and each client.
 - Rule R2 (protocol imports nothing).
+
+# Amended
+
+Amended 2026-12-06 by the person's decision: a protocol change is made **in one step** across the
+protocol, the daemon, the desktop, the relay (and its contract) and the phone app. There is no
+expand/contract period, no field kept optional only for older peers, and no code that handles a peer
+of another version: the desktop installs its own daemon build on every host it connects to, and every
+release updates the relay and the phone app together with the app ([releasing](../specs/release.md)).
+Real optional fields (a value that may be absent in the same version) stay optional. Stored data is
+not a peer: a changed stored shape is migrated once at load.

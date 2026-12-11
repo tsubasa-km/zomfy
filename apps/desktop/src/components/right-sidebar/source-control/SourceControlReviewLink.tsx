@@ -1,5 +1,5 @@
-import { setRightSidebar } from '@/session-store'
-import { useReviewPolling, useWorkspaceReview } from '@/stores/hosting-store'
+import { setRightSidebar } from '@/app/right-sidebar'
+import { useReviewPolling, useFolderReview } from '@/stores/hosting-store'
 import { Button } from '@/components/ui/button'
 import { HostedReviewIcon, reviewShortLabel } from '../checks/review-presentation'
 import { t } from '@/i18n/i18n'
@@ -7,9 +7,9 @@ import { t } from '@/i18n/i18n'
 // Orca's header-toolbar HostedReviewToolbarLink / CreatePrHeaderButton: the branch's PR/MR (or a
 // Create button) in the source-control toolbar, both leading to the Checks tab.
 
-export function SourceControlReviewLink({ workspaceId, branch }: { workspaceId: string; branch: string | null }) {
-  useReviewPolling(workspaceId, branch !== null)
-  const { review, availability, fetchedAt } = useWorkspaceReview(workspaceId)
+export function SourceControlReviewLink({ folderId: folderId, branch }: { folderId: string; branch: string | null }) {
+  useReviewPolling(folderId, branch !== null)
+  const { review, availability, fetchedAt } = useFolderReview(folderId)
   const openChecks = () => setRightSidebar({ open: true, tab: 'checks' })
   if (review) {
     return (

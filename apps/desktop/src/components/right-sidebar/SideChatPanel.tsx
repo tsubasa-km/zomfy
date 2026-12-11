@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { CornerDownLeft, MessagesSquare, Plus, Undo2 } from 'lucide-react'
-import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, type ChatAgentId } from '@zomfy/protocol'
-import { ensureSessionLoaded } from '@/daemon-connection'
-import { useStore, type ChatImage } from '@/session-store'
-import { getThreads, useThreads } from '@/features/threads'
+import { SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES, splitNextSteps, type ChatAgentId } from '@zomfy/protocol'
+import { useStore } from '@/session-store'
+import { getThreads, placeOfThread, useThreads, useTranscriptWith, ensureSessionLoaded, type ChatImage } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
 import { mainChatOf, sendToMainChat, sideChatOf, startSideChat } from '@/side-chat-actions'
 import { submitPrompt } from '@/chat-actions'
 import { patchChatSession } from '@/stores/chat-store'
@@ -16,13 +16,14 @@ import { t } from '@/i18n/i18n'
 // Orca has no side chat; this follows Claude Code's /btw: a short-lived chat in the same workspace
 // that sees the main chat's latest messages and leaves that conversation alone.
 
-export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
-  const sessions = useThreads((threads) => threads)
-  const activeTabs = useStore((s) => s.activeSessionByWorkspace)
-  const side = sideChatOf(sessions, workspaceId)
-  const main = mainChatOf(sessions, activeTabs, workspaceId)
-  // The chat this side chat was opened beside, while it is still open.
-  const anchor = (side?.sideOf && sessions.find((s) => s.id === side.sideOf)) || main
+export function SideChatPanel({ folderId: folderId }: { folderId: string }) {
+  const activeTabs = useStore((s) => s.frontTabByKey)
+  const { side, main, anchor } = useThreads((threads) => {
+    const side = sideChatOf(threads, folderId)
+    const main = mainChatOf(threads, activeTabs, folderId)
+    // The chat this side chat was opened beside, while it is still open.
+    return { side, main, anchor: (side?.sideOf && threads.find((s) => s.id === side.sideOf)) || main }
+  }, shallowEqual)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // "New side chat" shows an empty box; the old side chat closes once the new one starts.
@@ -39,9 +40,9 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
     setError(null)
     try {
       await startSideChat(main, agent, SIDE_CHAT_DEFAULT_CONTEXT_MESSAGES)
-      const started = sideChatOf(getThreads(), workspaceId)
+      const started = sideChatOf(getThreads(), folderId)
       if (!started) throw new Error(t('The side chat did not start.'))
-      patchChatSession(sideChatDraftId(workspaceId), { draft: '', draftImages: [] })
+      patchChatSession(sideChatDraftId(folderId), { draft: '', draftImages: [] })
       submitPrompt(started.id, text, images)
       setFresh(false)
     } catch (e) {
@@ -52,19 +53,19 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
   }
 
   const composing = Boolean(main) && (!side || fresh)
-  const lastAnswer = side?.items.findLast((i) => i.kind === 'agent')
+  const lastAnswer = useTranscriptWith(side?.id ?? '', (items) => items.findLast((i) => i.kind === 'agent'))
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-side-chat-panel>
       <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-2">
         <span className="min-w-0 truncate text-xs text-muted-foreground" title={anchor?.title}>
-          {anchor ? t('Beside “{title}”', { title: anchor.title }) : t('No thread in this workspace')}
+          {anchor ? t('Beside “{title}”', { title: anchor.title }) : t('No thread in this folder')}
         </span>
         <div className="ml-auto flex shrink-0 items-center">
           {side && !composing && anchor && lastAnswer?.kind === 'agent' ? (
             <IconAction
               label={t('Send last answer to main thread')}
               data="send-last"
-              onClick={() => sendToMainChat(anchor, lastAnswer.text)}
+              onClick={() => sendToMainChat(anchor, splitNextSteps(lastAnswer.text).text)}
             >
               <CornerDownLeft className="size-3.5" />
             </IconAction>
@@ -87,12 +88,12 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-6 text-center" data-side-chat-empty>
             <MessagesSquare className="size-5 text-muted-foreground/70" />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {t('Ask a quick question about this workspace. The main thread keeps working and its conversation is not touched.')}
+              {t('Ask a quick question about this folder. The main thread keeps working and its conversation is not touched.')}
             </p>
           </div>
           <SideChatComposer
-            hostId={main.hostId}
-            workspaceId={workspaceId}
+            hostId={placeOfThread(main).hostId}
+            folderId={folderId}
             busy={starting}
             onStart={(text, images, agent) => void start(text, images, agent)}
           />
@@ -105,7 +106,7 @@ export function SideChatPanel({ workspaceId }: { workspaceId: string }) {
         />
       ) : (
         <p className="px-3 py-6 text-center text-xs text-muted-foreground">
-          {t('Start a thread in this workspace first; a side chat asks about it without interrupting.')}
+          {t('Start a thread in this folder first; a side chat asks about it without interrupting.')}
         </p>
       )}
     </div>

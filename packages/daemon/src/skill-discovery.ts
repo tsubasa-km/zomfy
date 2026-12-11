@@ -26,21 +26,21 @@ const PLUGIN_SKILL_FILE_MAX_DEPTH = 10
 type ScanRoot = Omit<SkillDiscoverySource, 'exists'>
 
 /** Orca's SKILL_INSTALL_PROVIDERS entries that keep their own skill folders. */
-const PROVIDERS: { id: string; name: string; global: string[] | null; workspace: string[] | null; homeEnv?: string }[] = [
-  { id: 'claude', name: 'Claude Code', global: ['.claude', 'skills'], workspace: ['.claude', 'skills'], homeEnv: 'CLAUDE_CONFIG_DIR' },
-  { id: 'cursor', name: 'Cursor', global: ['.cursor', 'skills'], workspace: null },
-  { id: 'gemini', name: 'Gemini CLI', global: ['.gemini', 'skills'], workspace: null },
-  { id: 'droid', name: 'Droid', global: ['.factory', 'skills'], workspace: ['.factory', 'skills'] },
-  { id: 'continue', name: 'Continue', global: ['.continue', 'skills'], workspace: ['.continue', 'skills'] },
-  { id: 'trae', name: 'Trae', global: ['.trae-cn', 'skills'], workspace: ['.trae', 'skills'] },
-  { id: 'grok', name: 'Grok', global: ['.grok', 'skills'], workspace: ['.grok', 'skills'], homeEnv: 'GROK_HOME' },
-  { id: 'aug', name: 'Augment', global: ['.augment', 'skills'], workspace: ['.augment', 'skills'] },
-  { id: 'zcode', name: 'ZCode', global: ['.zcode', 'skills'], workspace: null },
-  { id: 'codebuddy', name: 'CodeBuddy', global: ['.codebuddy', 'skills'], workspace: ['.codebuddy', 'skills'] },
-  { id: 'qoder', name: 'Qoder', global: ['.qoder', 'skills'], workspace: ['.qoder', 'skills'] },
-  { id: 'kiro', name: 'Kiro', global: ['.kiro', 'skills'], workspace: ['.kiro', 'skills'], homeEnv: 'KIRO_HOME' },
-  { id: 'antigravity', name: 'Antigravity', global: ['.gemini', 'config', 'skills'], workspace: null },
-  { id: 'command-code', name: 'Command Code', global: ['.commandcode', 'skills'], workspace: ['.commandcode', 'skills'] }
+const PROVIDERS: { id: string; name: string; global: string[] | null; project: string[] | null; homeEnv?: string }[] = [
+  { id: 'claude', name: 'Claude Code', global: ['.claude', 'skills'], project: ['.claude', 'skills'], homeEnv: 'CLAUDE_CONFIG_DIR' },
+  { id: 'cursor', name: 'Cursor', global: ['.cursor', 'skills'], project: null },
+  { id: 'gemini', name: 'Gemini CLI', global: ['.gemini', 'skills'], project: null },
+  { id: 'droid', name: 'Droid', global: ['.factory', 'skills'], project: ['.factory', 'skills'] },
+  { id: 'continue', name: 'Continue', global: ['.continue', 'skills'], project: ['.continue', 'skills'] },
+  { id: 'trae', name: 'Trae', global: ['.trae-cn', 'skills'], project: ['.trae', 'skills'] },
+  { id: 'grok', name: 'Grok', global: ['.grok', 'skills'], project: ['.grok', 'skills'], homeEnv: 'GROK_HOME' },
+  { id: 'aug', name: 'Augment', global: ['.augment', 'skills'], project: ['.augment', 'skills'] },
+  { id: 'zcode', name: 'ZCode', global: ['.zcode', 'skills'], project: null },
+  { id: 'codebuddy', name: 'CodeBuddy', global: ['.codebuddy', 'skills'], project: ['.codebuddy', 'skills'] },
+  { id: 'qoder', name: 'Qoder', global: ['.qoder', 'skills'], project: ['.qoder', 'skills'] },
+  { id: 'kiro', name: 'Kiro', global: ['.kiro', 'skills'], project: ['.kiro', 'skills'], homeEnv: 'KIRO_HOME' },
+  { id: 'antigravity', name: 'Antigravity', global: ['.gemini', 'config', 'skills'], project: null },
+  { id: 'command-code', name: 'Command Code', global: ['.commandcode', 'skills'], project: ['.commandcode', 'skills'] }
 ]
 
 function stablePathId(path: string): string {
@@ -81,8 +81,8 @@ function projectRoots(projectPath: string, projectName: string): ScanRoot[] {
   const key = stablePathId(projectPath)
   return [
     root(`repo-agents-${key}`, `${label} .agents`, join(projectPath, '.agents', 'skills'), 'repo', ['agent-skills'], null),
-    ...PROVIDERS.filter((p) => p.workspace).map((p) =>
-      root(`repo-${p.id}-${key}`, `${label} ${p.workspace![0]}`, join(projectPath, ...p.workspace!), 'repo', providersFor(p.id), p.id)
+    ...PROVIDERS.filter((p) => p.project).map((p) =>
+      root(`repo-${p.id}-${key}`, `${label} ${p.project![0]}`, join(projectPath, ...p.project!), 'repo', providersFor(p.id), p.id)
     ),
     root(`repo-opencode-${key}`, `${label} .opencode`, join(projectPath, '.opencode', 'skills'), 'repo', ['agent-skills'], 'opencode')
   ]

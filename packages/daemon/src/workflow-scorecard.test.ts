@@ -17,7 +17,7 @@ function run(steps: WorkflowRunStep[]): WorkflowRun {
     task: 't',
     status: 'done',
     currentNodeId: null,
-    workspaceId: 'ws',
+    folderId: 'ws',
     rounds: {},
     sessionsByNode: {},
     steps,

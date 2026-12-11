@@ -1,5 +1,5 @@
 import type { ImportSourceId } from '@/lib/import-sources'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 
 // The Import dialog (docs/specs/import-dialog.md), openable from anywhere (the sidebar's add menu,
@@ -11,7 +11,7 @@ export interface ImportRequest {
   /** The host to import on; the active workspace's when absent. */
   hostId?: HostId
   /** The workspace whose folder a thread list starts on; the active one when absent. */
-  workspaceId?: string
+  folderId?: string
   /** Reopening with the same options still resets the dialog. */
   nonce: number
 }
@@ -21,7 +21,7 @@ let nonce = 0
 
 export const useImportRequest = () => requests.use((r) => r)
 
-export function openImport(opts: { source?: ImportSourceId; hostId?: HostId; workspaceId?: string } = {}): void {
+export function openImport(opts: { source?: ImportSourceId; hostId?: HostId; folderId?: string } = {}): void {
   requests.set({ ...opts, nonce: ++nonce })
 }
 

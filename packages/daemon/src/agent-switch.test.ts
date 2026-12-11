@@ -22,7 +22,7 @@ function chat(fields: Partial<SessionRecord> = {}, transcript: acp.SessionUpdate
   const handlers = new Map<string, (params: unknown) => Promise<unknown>>()
   const session = {
     id: 's1',
-    workspaceId: 'w1',
+    folderId: 'w1',
     cwd: '/work/project',
     title: 'Fix the login bug',
     status: 'idle',
@@ -30,6 +30,8 @@ function chat(fields: Partial<SessionRecord> = {}, transcript: acp.SessionUpdate
     turnStartedAt: null,
     claudeSessionId: null,
     options: { ...DEFAULT_SESSION_OPTIONS },
+    agent: 'claude',
+    projectId: null,
     ...fields
   } as SessionRecord
   const seen = { released: 0, started: [] as (ChatAgentId | undefined)[], autoResumeOff: 0 }
@@ -50,7 +52,7 @@ function chat(fields: Partial<SessionRecord> = {}, transcript: acp.SessionUpdate
     },
     autoResume: { disable: () => seen.autoResumeOff++ },
     emit: async (_id: string, update: acp.SessionUpdate) => void transcript.push(update),
-    workspaceRoot: () => session.cwd,
+    folderRoot: () => session.cwd,
     moveSession: async () => {
       throw new Error('not here')
     }
@@ -114,7 +116,7 @@ test('refused while a turn runs or the agent waits for an answer', async () => {
   pending.pendingTurns.set('s1', new AbortController())
   await expect(pending.setAgent('codex')).rejects.toThrow('Stop the agent')
   for (const c of [running, asking, pending]) {
-    expect(c.session.agent).toBeUndefined()
+    expect(c.session.agent).toBe('claude')
     expect(c.transcript).toHaveLength(1)
   }
 })
@@ -123,7 +125,7 @@ test('refused for an unknown agent, one this host cannot run, the Manager chat a
   await expect(chat().setAgent('nope')).rejects.toThrow('Unknown agent nope')
   const missing = chat()
   await expect(missing.setAgent('goose')).rejects.toThrow('Goose cannot run on this host')
-  expect(missing.session.agent).toBeUndefined()
+  expect(missing.session.agent).toBe('claude')
   await expect(chat({ role: 'manager' }).setAgent('codex')).rejects.toThrow('Claude only')
   await expect(chat({ agent: 'codex', localOnly: true }).setAgent('claude')).rejects.toThrow('local-only data')
 })
@@ -138,7 +140,7 @@ test('back on Claude: its conversation resumes, it is told only what it missed, 
     agent('Codex did the second part.')
   ])
   await c.setAgent('claude', { permissionMode: 'bypassPermissions' })
-  expect(c.session.agent).toBeUndefined()
+  expect(c.session.agent).toBe('claude')
   expect(c.session.agentState).toBeUndefined()
   expect(c.session.options).toEqual(options)
   expect(c.session.claudeSessionId).toBe('claude-1')

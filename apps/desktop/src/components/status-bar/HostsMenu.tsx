@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { LoaderCircle, RotateCw, Server, Settings2, TriangleAlert, Unplug } from 'lucide-react'
+import { ExternalLink, LoaderCircle, RotateCw, Server, Settings2, TriangleAlert, Unplug } from 'lucide-react'
+import { useChatAgents } from '@/lib/chat-agents'
+import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { connectHost, disconnectHost } from '@/daemon-connection'
-import { LOCAL_HOST, useStore, type HostEntry } from '@/session-store'
+import { useStore, type HostEntry } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { openSettings } from '@/stores/app-overlay-store'
 import { claudeCliWarning, updateClaudeCliOn, useClaudeCliStatus, useClaudeCliUpdating } from '@/stores/claude-cli-store'
 import { hostConnectionLabel, hostDotClass, sortedHosts } from '@/components/settings/HostsPane'
@@ -39,6 +42,9 @@ function HostItem({ host, onConnectSsh }: { host: HostEntry; onConnectSsh: () =>
   const cli = useClaudeCliStatus(host.id)
   const updating = useClaudeCliUpdating(host.id)
   const kind = host.connection.kind
+  // Every agent with a newer release, not only Claude (docs/specs/per-agent-settings.md).
+  const updates = useChatAgents(host.id).agents.filter((agent) => agent.update && agent.installUrl)
+  const outdated = !!cli?.outdated || updates.length > 0
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -50,7 +56,7 @@ function HostItem({ host, onConnectSsh }: { host: HostEntry; onConnectSsh: () =>
         >
           <span className={cn('inline-block size-2 rounded-full', hostDotClass(host), kind === 'connecting' && 'animate-pulse')} />
           <span className="max-w-40 truncate">{host.label}</span>
-          {cli?.outdated && <TriangleAlert className="size-3 text-amber-500" aria-label={t('Claude Code is out of date')} data-claude-cli-outdated />}
+          {outdated && <TriangleAlert className="size-3 text-amber-500" aria-label={t('An agent is out of date')} data-agent-outdated />}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-72">
@@ -60,11 +66,24 @@ function HostItem({ host, onConnectSsh }: { host: HostEntry; onConnectSsh: () =>
           {host.notice && <div className="text-[11px] font-normal break-words text-muted-foreground">{host.notice}</div>}
         </DropdownMenuLabel>
         {cli?.outdated && (
-          <DropdownMenuItem disabled={updating} onSelect={() => void updateClaudeCliOn(host.id)} title={claudeCliWarning(cli)}>
-            {updating ? <LoaderCircle className="size-3.5 animate-spin" /> : <TriangleAlert className="size-3.5 text-amber-500" />}
+          <DropdownMenuItem disabled={updating} onSelect={() => void updateClaudeCliOn(host.id)} title={claudeCliWarning(cli)} data-agent-outdated-item="claude">
+            {updating ? <LoaderCircle className="size-3.5 animate-spin" /> : <TuiAgentIcon agent="claude" size={14} />}
             {updating ? t('Updating Claude Code…') : t('Update Claude Code ({version} → {expected}+)', { version: cli.version, expected: cli.expected })}
+            <span className="ml-auto size-2 rounded-full bg-amber-500" aria-hidden />
           </DropdownMenuItem>
         )}
+        {updates.map((agent) => (
+          <DropdownMenuItem
+            key={agent.id}
+            onSelect={() => window.open(agent.installUrl ?? undefined, '_blank', 'noopener')}
+            title={agent.update?.packageName}
+            data-agent-outdated-item={agent.id}
+          >
+            <TuiAgentIcon agent={agent.id} size={14} />
+            {t('How to update {agent} ({installed} → {latest})', { agent: agent.label, installed: agent.update?.installed, latest: agent.update?.latest })}
+            <ExternalLink className="ml-auto size-3 text-muted-foreground" />
+          </DropdownMenuItem>
+        ))}
         {kind === 'offline' && (
           <DropdownMenuItem onSelect={() => void connectHost(host.id)}>
             <RotateCw className="size-3.5" />

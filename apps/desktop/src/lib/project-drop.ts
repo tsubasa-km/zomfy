@@ -1,4 +1,4 @@
-import type { Session } from '@/session-store'
+import { projectOfThread, type ThreadRecord } from '@/features/threads'
 import { activityOf } from '@/lib/chat-list'
 
 // docs/specs/project-drag-to-panes.md: a project card dropped on a pane shows the project's tab set
@@ -15,16 +15,16 @@ export interface ProjectOnHost {
  * side chat, not under another chat), on any of the hosts it is set up on; null when it has none.
  */
 export function latestProjectThread(
-  sessions: readonly Session[],
-  workspaces: readonly { id: string; hostId: string; projectId: string | null }[],
+  sessions: readonly ThreadRecord[],
   members: readonly ProjectOnHost[]
-): Session | null {
-  const inProject = new Set(
-    workspaces.filter((w) => members.some((m) => m.hostId === w.hostId && m.projectId === w.projectId)).map((w) => `${w.hostId}:${w.id}`)
-  )
-  let latest: Session | null = null
+): ThreadRecord | null {
+  const inProject = (s: ThreadRecord) => {
+    const project = projectOfThread(s)
+    return project !== null && members.some((m) => m.hostId === project.hostId && m.projectId === project.projectId)
+  }
+  let latest: ThreadRecord | null = null
   for (const s of sessions) {
-    if (s.archived || s.sideOf || s.parentId || !inProject.has(`${s.hostId}:${s.workspaceId}`)) continue
+    if (s.archived || s.sideOf || s.parentId || !inProject(s)) continue
     if (!latest || activityOf(s) > activityOf(latest)) latest = s
   }
   return latest

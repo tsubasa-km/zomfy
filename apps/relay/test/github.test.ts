@@ -51,6 +51,23 @@ const ghCalls = (method: string, pattern: RegExp) => apiCalls((c) => c.host === 
 let p: Paired
 afterEach(cleanHub)
 
+describe('answering GitHub in time', () => {
+  it('answers after at most 5 s of work, while the work still waits on GitHub', async () => {
+    // GitHub wants an answer within 10 s, so the hook waits on its work for at most 5 s (`within` in
+    // hub.ts). Here the work posts a note to a non-asker, and GitHub takes 20 s to take the comment.
+    p = await pairWith([reviewer])
+    await fakeApi('config', { hold: ['POST /repos/acme/app/issues/7/comments'], holdMs: 20_000 })
+    expect((await hook('issue_comment', issueComment(`@${SLUG} do something`, 'stranger'))).status).toBe(202)
+    // Answered while the comment was still on its way, not once it was taken.
+    const { held } = (await fakeApi('state')) as { held: { path: string; answered: boolean }[] }
+    expect(held).toEqual([{ path: '/repos/acme/app/issues/7/comments', query: '', answered: false }])
+    // Let the comment through and the work finish, so the next test starts from a quiet Hub.
+    await fakeApi('config', { release: true })
+    await until(async () => ((await fakeApi('state')) as { held: { answered: boolean }[] }).held.every((h) => h.answered))
+    await until(() => ghCalls('POST', /\/issues\/7\/comments$/))
+  })
+})
+
 describe('signatures', () => {
   it('accepts a good signature, refuses a bad one, answers ping, and ignores a repeated delivery id', async () => {
     expect((await hook('ping', { zen: 'hi' })).status).toBe(200)
@@ -58,9 +75,7 @@ describe('signatures', () => {
     p = await pairWith([reviewer])
     const id = deliveryId()
     const payload = issueComment(`@${SLUG} fix it`)
-    const started = Date.now()
     expect((await hook('issue_comment', payload, { id })).status).toBe(202)
-    expect(Date.now() - started).toBeLessThan(10_000)
     expect((await hook('issue_comment', payload, { id })).status).toBe(202)
     await p.next('start')
     await p.link.settle(300)

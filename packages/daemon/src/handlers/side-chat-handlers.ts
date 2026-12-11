@@ -33,14 +33,14 @@ export function registerSideChatHandlers({ handle, sessions, acpAgents }: Handle
     const recent = count > 0 ? spokenMessages(await sessions.transcript(main.id)).slice(-count) : [];
 
     const record = sessions.create({
-      workspaceId: main.workspaceId,
+      folderId: main.folderId,
       cwd: main.cwd,
       title: "Side chat",
       sideOf: main.id,
       seedContext: seedText(main.title, recent),
       // A quick aside, so Claude answers on low effort unless the user picks otherwise.
       options: { ...DEFAULT_SESSION_OPTIONS, effort: agent === "claude" ? "low" : null },
-      ...(agent !== "claude" ? { agent } : {}),
+      agent,
     });
     const notice: acp.SessionUpdate = {
       sessionUpdate: "notice",

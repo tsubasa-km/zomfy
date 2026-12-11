@@ -3,7 +3,7 @@ import { connectAllHosts } from '@/daemon-connection'
 import { useStore } from '@/session-store'
 import { useAppOverlays } from '@/stores/app-overlay-store'
 import { Sidebar } from '@/components/Sidebar'
-import { FloatingWorkspace } from '@/components/FloatingWorkspace'
+import { FloatingPane } from '@/components/FloatingPane'
 import { OWN_TITLE_BAR, TitleBar } from '@/components/TitleBar'
 import { ChatLightbox } from '@/components/native-chat/ChatLightbox'
 import { PointerDragLayer } from '@/components/PointerDragLayer'
@@ -28,12 +28,16 @@ import { TourGate, installTourCommands } from '@/components/tour/GuidedTour'
 import { QuickOpen } from '@/components/QuickOpen'
 import { CommandPalette } from '@/components/CommandPalette'
 import { StatusBar } from '@/components/status-bar/StatusBar'
-import { WorkspaceBoard } from '@/components/sidebar/WorkspaceBoard'
+import { FolderBoard } from '@/components/sidebar/FolderBoard'
 import { TasksPage } from '@/components/tasks/TasksPage'
-import { WorkspaceMain } from '@/components/WorkspaceColumns'
+import { MainArea } from '@/components/MainArea'
 import { WorkflowsPage } from '@/components/workflows/WorkflowsPage'
 import { useWorkflowsPage } from '@/stores/workflows-store'
-import { installWorkspaceWindows } from '@/lib/workspace-window'
+import { installPaneWindows } from '@/lib/windows'
+import { watchWindowFocus } from '@/stores/pane-windows-store'
+import { moveOldStartTab } from '@/app/start-tabs'
+import { listenForWindowDrops } from '@/components/tab-layout/window-drop'
+import { WINDOW_TABS } from '@/lib/window-role'
 import { useTasks } from '@/stores/tasks-store'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { installAgentNotifications } from '@/agent-notifications'
@@ -52,6 +56,8 @@ import { installWorkflowsCommands } from '@/lib/workflows-entry'
 import { installProjectGridPreview, ProjectGridPreview, useProjectGridPreview } from '@/components/layout-preview/ProjectGridPreview'
 import { installUiZoom } from '@/lib/ui-zoom'
 import '@/assets/main.css'
+import { useFrontTab } from '@/lib/front-tab'
+import { startComputerUse } from '@/features/computer-use'
 
 installTheme()
 installUiZoom()
@@ -68,6 +74,7 @@ installAppUpdates()
 installTerminalCommands()
 installWorkflowsCommands()
 installProjectGridPreview()
+startComputerUse()
 
 /**
  * A chat brought to the front (from the palette, a notification, a link) leaves the pages beside
@@ -75,7 +82,8 @@ installProjectGridPreview()
  * would render again with it.
  */
 function LeavePagesForFrontChat({ open }: { open: boolean }) {
-  const front = useStore((s) => (s.activeWorkspaceId ? `${s.activeWorkspaceId}:${s.activeSessionByWorkspace[s.activeWorkspaceId] ?? ''}` : ''))
+  const { folderId, tabId } = useFrontTab()
+  const front = folderId ? `${folderId}:${tabId ?? ''}` : ''
   const frontBefore = useRef(front)
   useEffect(() => {
     if (frontBefore.current === front) return
@@ -111,14 +119,21 @@ export default function App() {
   useEffect(() => {
     // index.html shows a themed boot screen until the shell mounts.
     document.getElementById('boot')?.remove()
+    // Once: the one New thread tab older versions kept becomes a pane's (app/start-tabs).
+    moveOldStartTab()
     connectAllHosts()
     const stopPicks = listenForDashboardPicks()
     const stopKeys = installKeybindingDispatcher()
-    const stopWindows = installWorkspaceWindows()
+    const stopWindows = installPaneWindows()
+    // Which window the person uses, so a new tab no window holds goes there (docs/specs/open-in-new-window.md).
+    const stopFocus = watchWindowFocus(WINDOW_TABS)
+    const stopDrops = listenForWindowDrops()
     return () => {
       stopPicks()
       stopKeys()
       stopWindows()
+      stopFocus()
+      stopDrops()
     }
   }, [])
 
@@ -143,11 +158,11 @@ export default function App() {
               ) : dashboardOpen ? (
                 <AgentDashboard />
               ) : boardOpen ? (
-                <WorkspaceBoard />
+                <FolderBoard />
               ) : tasksOpen ? (
                 <TasksPage />
               ) : (
-                <WorkspaceMain />
+                <MainArea />
               )}
             </main>
             {/* The views stay mounted underneath to keep their state. */}
@@ -181,7 +196,7 @@ export default function App() {
         </div>
         <StatusBar />
       </div>
-      <FloatingWorkspace />
+      <FloatingPane />
       <Toaster />
       <ChatLightbox />
       <WorkflowStartConfirmDialog />

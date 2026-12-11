@@ -31,7 +31,7 @@ export interface AutomationDraft {
   permissionMode: ChatPermissionMode
   triggerKind: DraftTriggerKind
   schedule: AutomationScheduleFields
-  workspaceId: string
+  folderId: string
   projectId: string
   reuseSession: boolean
   enabled: boolean
@@ -42,20 +42,20 @@ export interface AutomationDraft {
 
 /** The bot an automation is made for, and whether it is a schedule or a trigger. */
 export interface BotPreset {
-  bot: Pick<Bot, 'id' | 'agent' | 'homeWorkspaceId' | 'permissionMode'>
+  bot: Pick<Bot, 'id' | 'agent' | 'homeFolderId' | 'permissionMode'>
   mode: 'schedule' | 'trigger'
 }
 
 export function initialAutomationDraft(
   existing: (Automation & { hostId: string }) | null,
-  defaultWorkspace: { id: string; hostId: string } | null,
+  defaultFolder: { id: string; hostId: string } | null,
   localHost: string,
   preset: BotPreset | null = null
 ): AutomationDraft {
   const trigger = existing?.trigger
   const bot = preset ? initialBotDraft(preset.bot, preset.mode, existing) : null
   return {
-    hostId: existing?.hostId ?? (preset ? localHost : (defaultWorkspace?.hostId ?? localHost)),
+    hostId: existing?.hostId ?? (preset ? localHost : (defaultFolder?.hostId ?? localHost)),
     name: existing?.name ?? '',
     prompt: existing?.prompt ?? '',
     agent: existing?.agent ?? preset?.bot.agent ?? 'claude',
@@ -68,10 +68,10 @@ export function initialAutomationDraft(
       minute: 0,
       dayOfWeek: 1
     },
-    workspaceId: preset
-      ? preset.bot.homeWorkspaceId
-      : ((trigger?.kind === 'agent-finished' ? trigger.workspaceId : existing?.workspaceId) ??
-        (existing ? ANY : (defaultWorkspace?.id ?? ''))),
+    folderId: preset
+      ? preset.bot.homeFolderId
+      : ((trigger?.kind === 'agent-finished' ? trigger.folderId : existing?.folderId) ??
+        (existing ? ANY : (defaultFolder?.id ?? ''))),
     projectId: (trigger?.kind === 'workspace-created' ? trigger.projectId : null) ?? ANY,
     reuseSession: existing?.reuseSession ?? false,
     enabled: existing?.enabled ?? true,
@@ -81,7 +81,7 @@ export function initialAutomationDraft(
 }
 
 export function automationInputOf(d: AutomationDraft): AutomationInput {
-  const workspaceId = d.workspaceId && d.workspaceId !== ANY ? d.workspaceId : null
+  const folderId = d.folderId && d.folderId !== ANY ? d.folderId : null
   const grace = Number(d.graceMinutes)
   const schedule = d.bot ? d.bot.mode === 'schedule' : d.triggerKind === 'schedule'
   const trigger: AutomationTrigger = schedule
@@ -90,7 +90,7 @@ export function automationInputOf(d: AutomationDraft): AutomationInput {
       ? sourceTriggerOf(d.bot)
       : d.triggerKind === 'workspace-created'
         ? { kind: 'workspace-created', projectId: d.projectId === ANY ? null : d.projectId }
-        : { kind: 'agent-finished', workspaceId }
+        : { kind: 'agent-finished', folderId }
   return {
     name: d.name,
     prompt: d.prompt,
@@ -99,7 +99,7 @@ export function automationInputOf(d: AutomationDraft): AutomationInput {
     permissionMode: d.permissionMode,
     trigger,
     // A bot's runs are always in its home.
-    workspaceId: d.bot || schedule ? workspaceId : null,
+    folderId: d.bot || schedule ? folderId : null,
     reuseSession: d.reuseSession,
     enabled: d.enabled,
     ...(Number.isFinite(grace) && grace > 0 ? { missedRunGraceMinutes: grace } : {}),

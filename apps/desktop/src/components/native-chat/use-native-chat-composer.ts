@@ -7,7 +7,8 @@ import { imageTypeOf, readDroppedImage } from '@/lib/chat-file-drop'
 import { hostDropPath } from '@/lib/terminal-file-drop'
 import { registerComposerDropTarget } from '@/lib/native-file-drop'
 import { sendChordOf } from '@/lib/chat-send-chord'
-import type { ChatImage, HostId } from '@/session-store'
+import type { ChatImage } from '@/features/threads'
+import type { HostId } from '@/daemon/hosts'
 import { patchChatSession, useChatSession, useChatStore } from '@/stores/chat-store'
 import { useSetting } from '@/stores/settings-store'
 import { mentionTextOf } from './mention-insert'
@@ -55,7 +56,7 @@ export interface ComposerSource {
   /** The `/` menu's commands; null leaves the menu out. */
   commands: { items: ChatCommand[]; status: 'loading' | 'ready' | 'error' } | null
   /** The workspace whose files the `@` menu lists; null leaves the menu out. */
-  filesWorkspaceId: string | null
+  filesFolderId: string | null
   /** The chat's folder below that workspace's root, when it runs in a subfolder: picked files are written from there. */
   filesFolder?: string | null
   /** The chat whose connected MCP servers the `@` menu lists too; null lists none. */
@@ -77,7 +78,7 @@ export function useNativeChatComposer({
   hostId,
   editorRef,
   commands,
-  filesWorkspaceId,
+  filesFolderId: filesFolderId,
   filesFolder = null,
   connectorsSessionId = null,
   workflowHome = null,
@@ -86,7 +87,7 @@ export function useNativeChatComposer({
   onSubmit
 }: ComposerSource) {
   const { draft, draftImages } = useChatSession(draftId)
-  const files = useChatStore((s) => (filesWorkspaceId ? s.mentionFiles[filesWorkspaceId] : undefined))
+  const files = useChatStore((s) => (filesFolderId ? s.mentionFiles[filesFolderId] : undefined))
   const listboxId = useId()
   const fileInput = useRef<HTMLInputElement>(null)
   const [caret, setCaret] = useState(0)
@@ -96,13 +97,13 @@ export function useNativeChatComposer({
   const recalled = useRef<RecalledPrompt | null>(null)
 
   const found = composerAutocompleteQuery(draft, caret)
-  const query = found && (found.mode === 'slash' ? commands !== null : filesWorkspaceId !== null) ? found : null
+  const query = found && (found.mode === 'slash' ? commands !== null : filesFolderId !== null) ? found : null
   useEffect(() => {
-    if (query?.mode === 'file' && !files && filesWorkspaceId) void loadMentionFiles(filesWorkspaceId)
-  }, [query?.mode, files, filesWorkspaceId])
+    if (query?.mode === 'file' && !files && filesFolderId) void loadMentionFiles(filesFolderId)
+  }, [query?.mode, files, filesFolderId])
   const connectors = useComposerConnectors(connectorsSessionId, hostId, query?.mode === 'ability')
   const servers = useMemo(() => offeredConnectors(connectors.servers), [connectors.servers])
-  const zomfy = useZomfyMentions({ active: query?.mode === 'zomfy', sessionId: draftId, hostId, workspaceId: filesWorkspaceId, workflowHome })
+  const zomfy = useZomfyMentions({ active: query?.mode === 'zomfy', sessionId: draftId, hostId, folderId: filesFolderId, workflowHome })
   const skillItems = useMemo(() => commands?.items.filter((c) => commandKindOf(c) === 'skill') ?? [], [commands?.items])
 
   const autocomplete = useMemo((): ComposerAutocomplete | null => {

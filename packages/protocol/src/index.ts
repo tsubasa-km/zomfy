@@ -11,6 +11,7 @@ import { HOSTING_METHODS, type HostingRequests } from './hosting'
 import { LSP_METHODS, type LspRequests } from './lsp'
 import { PLUGIN_METHODS, type PluginRequests } from './plugins'
 import { PORT_METHODS, type PortRequests } from './ports'
+import { PROJECT_ICON_METHODS, type ProjectIconRequests } from './project-icons'
 import { PROJECT_CATALOG_METHODS, type ProjectCatalogRequests } from './project-catalog'
 import { WORKFLOW_METHODS, type WorkflowRequests } from './workflows'
 import { WORKFLOW_AGENT_METHODS, type WorkflowAgentRequests } from './workflow-access'
@@ -27,11 +28,14 @@ import { TERMINAL_METHODS, type TerminalRequests } from './terminals'
 import { TODO_METHODS, type TodoRequests } from './todos'
 import { TURN_RECOVERY_METHODS, type TurnRecoveryRequests } from './turn-recovery'
 import { VOICE_METHODS, type VoiceRequests } from './voice'
-import { WORKSPACE_METHODS, type WorkspaceRequests } from './workspaces'
+import { FOLDER_METHODS, type FolderRequests } from './folders'
 import { CHAT_STATUS_METHODS, type ChatStatusRequests } from './chat-status'
 import { BOT_METHODS, type BotRequests } from './bots'
 import { REMOTE_DEVICE_METHODS, type RemoteDeviceRequests } from './remote-devices'
 import { SECRET_METHODS, type SecretRequests } from './secrets'
+import { FEEDBACK_METHODS, type FeedbackRequests } from './feedback'
+import { GITHUB_ISSUE_METHODS, type GithubIssueRequests } from './github-issues'
+import { COMPUTER_USE_METHODS, type ComputerUseRequests } from './computer-use'
 
 export * from './automation-schedules'
 export * from './automations'
@@ -42,9 +46,11 @@ export * from './git'
 export * from './hosting'
 export * from './lsp'
 export * from './manager'
+export * from './manager-tools'
 export * from './plugins'
 export * from './ports'
 export * from './project-catalog'
+export * from './project-icons'
 export * from './quick-open'
 export * from './sessions'
 export * from './session-notes'
@@ -54,17 +60,16 @@ export * from './skills'
 export * from './ssh-connections'
 export * from './terminals'
 export * from './todos'
-export * from './tui-agents'
 export * from './turn-recovery'
 export * from './voice'
-export * from './workspaces'
+export * from './folders'
 export * from './workflows'
 export * from './workflow-access'
 export * from './workflow-scorecard'
 export * from './workflow-experiments'
 export * from './workflow-suggestions'
 export * from './chat-status'
-export * from './wrap-up'
+export * from './next-steps'
 export * from './bots'
 export * from './permission-asks'
 export * from './remote-devices'
@@ -72,9 +77,12 @@ export * from './phone-e2ee'
 export * from './turn-taking'
 export * from './secrets'
 export * from './agent-permissions'
+export * from './feedback'
+export * from './github-issues'
+export * from './computer-use'
 
 export const HARNESS_METHODS = {
-  ...WORKSPACE_METHODS,
+  ...FOLDER_METHODS,
   ...SESSION_METHODS,
   ...SESSION_NOTE_METHODS,
   ...TERMINAL_METHODS,
@@ -94,6 +102,7 @@ export const HARNESS_METHODS = {
   ...VOICE_METHODS,
   ...TURN_RECOVERY_METHODS,
   ...PROJECT_CATALOG_METHODS,
+  ...PROJECT_ICON_METHODS,
   ...WORKFLOW_METHODS,
   ...WORKFLOW_AGENT_METHODS,
   ...WORKFLOW_EXPERIMENT_METHODS,
@@ -103,7 +112,10 @@ export const HARNESS_METHODS = {
   ...CHAT_STATUS_METHODS,
   ...BOT_METHODS,
   ...REMOTE_DEVICE_METHODS,
-  ...SECRET_METHODS
+  ...SECRET_METHODS,
+  ...FEEDBACK_METHODS,
+  ...GITHUB_ISSUE_METHODS,
+  ...COMPUTER_USE_METHODS
 } as const
 
 export const HARNESS_NOTIFICATIONS = {
@@ -114,7 +126,7 @@ export const HARNESS_NOTIFICATIONS = {
 } as const
 
 export interface HarnessRequests
-  extends WorkspaceRequests,
+  extends FolderRequests,
     SessionRequests,
     SessionNoteRequests,
     TerminalRequests,
@@ -134,6 +146,7 @@ export interface HarnessRequests
     VoiceRequests,
     TurnRecoveryRequests,
     ProjectCatalogRequests,
+    ProjectIconRequests,
     WorkflowRequests,
     WorkflowAgentRequests,
     WorkflowExperimentRequests,
@@ -143,7 +156,10 @@ export interface HarnessRequests
     ChatStatusRequests,
     BotRequests,
     RemoteDeviceRequests,
-    SecretRequests {}
+    SecretRequests,
+    FeedbackRequests,
+    GithubIssueRequests,
+    ComputerUseRequests {}
 
 export type HarnessMethod = keyof HarnessRequests
 export * from './chat-mentions'

@@ -1,4 +1,5 @@
-import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Palette, Server, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Monitor, Palette, Server, Settings2, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
 // Orca's settings sidebar groups and sections (hooks/settings-navigation-*-sections.ts), trimmed
@@ -8,6 +9,8 @@ export interface SettingsSearchEntry {
   title: string
   description?: string
   keywords?: readonly string[]
+  /** One agent's own setting: a search that finds it shows that agent's section. */
+  agent?: ChatAgentId
 }
 
 export interface SettingsNavSection {
@@ -29,19 +32,38 @@ export const SETTINGS_NAV_GROUPS = [
 
 export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
+    id: 'agent-defaults',
+    title: t('Agent defaults'),
+    description: t('Settings for every agent: the default agent, default permissions and thread titles.'),
+    icon: Settings2,
+    group: 'capabilities',
+    entries: [
+      { title: t('Default agent'), keywords: ['agent', 'new thread', 'worktree'] },
+      { title: t('Default permissions'), keywords: ['permission', 'auto', 'approval', 'mode'] },
+      { title: t('Summarize thread titles'), keywords: ['title', 'summary', 'thread', 'haiku', 'codex', 'claude'] }
+    ]
+  },
+  {
     id: 'agents',
     title: t('Agents'),
-    description: t('Manage AI agents, set a default, and customize commands.'),
+    description: t('Each agent on each host: its version, command, environment and own settings.'),
     icon: Bot,
     group: 'capabilities',
     entries: [
-      { title: t('Default agent'), keywords: ['claude', 'agent'] },
-      { title: t('Claude Code command'), description: t('CLI each host runs for agent turns.'), keywords: ['claude', 'path', 'executable', 'cli'] },
-      {
-        title: t('Chat agents'),
-        keywords: ['codex', 'antigravity', 'gemini', 'opencode', 'copilot', 'command-code', 'cmdc', 'acp', 'install', 'environment', 'account', 'CODEX_HOME']
-      }
+      { title: t('Command'), keywords: ['path', 'executable', 'cli', 'acp', 'claude', 'codex'] },
+      { title: t('Environment'), keywords: ['environment', 'variable', 'account', 'profile', 'CODEX_HOME', 'CLAUDE_CONFIG_DIR'] },
+      { title: t('Claude in Chrome'), keywords: ['Chrome', 'browser', 'extension', '--chrome'], agent: 'claude' },
+      { title: t('Codex connection'), keywords: ['Codex', 'ACP', 'App Server', 'Direct', 'connection'], agent: 'codex' },
+      ...CHAT_AGENT_IDS.map((id) => ({ title: chatAgentLabel(id), keywords: [id, 'version', 'update', 'install'], agent: id }))
     ]
+  },
+  {
+    id: 'computer-use',
+    title: t('Computer use'),
+    description: t('Agents act in a desktop window through Cua Driver, on hosts that allow it.'),
+    icon: Monitor,
+    group: 'capabilities',
+    entries: [{ title: t('Computer use'), keywords: ['computer use', 'Cua Driver', 'window', 'desktop', 'mouse', 'keyboard', 'install'] }]
   },
   {
     id: 'secrets',
@@ -79,13 +101,14 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
     id: 'general',
     title: t('General'),
-    description: t('Workspace defaults, app setup, and maintenance.'),
+    description: t('Folder defaults, app setup, and maintenance.'),
     icon: SlidersHorizontal,
     group: 'setup',
     entries: [
       { title: t('Status bar'), keywords: ['footer', 'status bar'] },
       { title: t('Minimize to Tray on Close'), keywords: ['tray', 'minimize', 'close', 'background'] },
       { title: t('Language'), keywords: ['language', 'japanese', 'english', 'locale', '言語', '日本語'] },
+      { title: t('Developer tools'), keywords: ['developer', 'feedback', 'issue', 'bug', 'report', 'github', '開発者', 'フィードバック'] },
       { title: t('Run setup again'), keywords: ['onboarding', 'welcome', 'first run', 'setup'] },
       { title: t('Take the tour'), keywords: ['tour', 'tutorial', 'guide', 'help', 'walkthrough'] },
       { title: t('Reset all settings'), keywords: ['defaults', 'restore'] }
@@ -107,7 +130,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
     id: 'appearance',
     title: t('Appearance'),
-    description: t('Theme, zoom, sidebar rows, floating workspace, and terminal appearance.'),
+    description: t('Theme, zoom, sidebar rows, floating panel, and terminal appearance.'),
     icon: Palette,
     group: 'interface',
     entries: [
@@ -120,7 +143,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
       { title: t('Show Skills Button'), keywords: ['skills', 'sidebar', 'button'] },
       { title: t('Show Agent Dashboard Button'), keywords: ['dashboard', 'agents', 'sidebar'] },
       { title: t('Show Onboarding Checklist'), keywords: ['onboarding', 'setup', 'checklist', 'sidebar'] },
-      { title: t('Enable Floating Workspace'), keywords: ['floating', 'workspace', 'terminal', 'quick panel'] },
+      { title: t('Enable Floating Panel'), keywords: ['floating', 'workspace', 'terminal', 'quick panel'] },
       { title: t('Toggle Button Location'), keywords: ['floating', 'status bar', 'button'] },
       { title: t('Colors in Dark Mode'), keywords: ['terminal', 'theme', 'color', 'colour', 'palette', 'dark', 'scheme'] },
       { title: t('Colors in Light Mode'), keywords: ['terminal', 'theme', 'color', 'colour', 'palette', 'light', 'scheme'] },
@@ -234,6 +257,13 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
     ]
   }
 ]
+
+/** The agent whose own setting a search finds first; null when it finds none, or no search runs. */
+export function searchedAgent(query: string): ChatAgentId | null {
+  if (!query.trim()) return null
+  const agents = SETTINGS_SECTIONS.find((s) => s.id === 'agents')?.entries ?? []
+  return agents.find((entry) => entry.agent && matchesSettingsSearch(query, entry))?.agent ?? null
+}
 
 function normalize(text: string): string {
   return text.toLowerCase().trim()

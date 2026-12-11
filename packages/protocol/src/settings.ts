@@ -1,4 +1,4 @@
-import type { WorktreeCleanupPolicy } from './workspaces'
+import type { WorktreeCleanupPolicy } from './folders'
 
 /**
  * Settings the daemon must know, kept per host under the harness home. UI preferences live in
@@ -7,9 +7,7 @@ import type { WorktreeCleanupPolicy } from './workspaces'
 export interface HostSettings {
   /** Shell new terminal tabs start with on this host; null uses the first detected shell. */
   defaultShellId: string | null
-  /** Claude Code CLI the agent runs; null finds `claude` on PATH. */
-  claudeExecutablePath: string | null
-  /** Automatic worktree cleanup; absent is DEFAULT_WORKTREE_CLEANUP_POLICY. Newer daemons only. */
+  /** Automatic worktree cleanup; absent is DEFAULT_WORKTREE_CLEANUP_POLICY. */
   worktreeCleanup?: WorktreeCleanupPolicy
   /** Whether a thread the person starts gets one summary title, for every agent. Absent is off. */
   summarizeThreadTitles?: boolean
@@ -21,8 +19,7 @@ export interface HostSettings {
 export type ThreadTitleSummarizer = 'claude' | 'codex'
 
 export const DEFAULT_HOST_SETTINGS: HostSettings = {
-  defaultShellId: null,
-  claudeExecutablePath: null
+  defaultShellId: null
 }
 
 /** The Claude Code CLI a host runs turns with, against the version the daemon's Agent SDK targets. */

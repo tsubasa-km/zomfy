@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { CalendarClock, MessageSquare, Pencil, Play, Plus, Trash2 } from 'lucide-react'
-import {
-  HARNESS_METHODS,
-  chatAgentLabel,
-  automationScheduleFields,
-  type AutomationRunStatus,
-  type AutomationTrigger,
-  type AutomationSourceTrigger
-} from '@zomfy/protocol'
+import { HARNESS_METHODS, chatAgentLabel, type AutomationRunStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allProjects, allWorkspaces, getState, selectSession, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
 import { useThreads } from '@/features/threads'
 import {
   allAutomations,
@@ -22,6 +16,7 @@ import {
   type HostedAutomationRun
 } from '@/stores/automation-store'
 import { AutomationEditorDialog } from './AutomationEditorDialog'
+import { triggerLabel } from './trigger-labels'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { Button } from '@/components/ui/button'
 import { PageCloseButton } from '@/components/PageCloseButton'
@@ -29,8 +24,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
+import { placeForNew, usePlaceForNew } from '@/lib/front-tab'
 
 // Orca's Automations page (AutomationsPage.tsx, AutomationsListPanel, AutomationsDetailPane,
 // AutomationRunHistory): the list on the left, the selected automation and its runs on the right.
@@ -41,47 +37,7 @@ const STATUS_LABEL: Record<AutomationRunStatus, string> = {
   failed: t('Failed'),
   dispatch_failed: t('Could not start'),
   skipped_missed: t('Skipped (missed)'),
-  skipped_unavailable: t('Skipped (workspace gone)')
-}
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
-
-/** The protocol's describeAutomationSchedule, in the window's language. */
-function describeSchedule(rrule: string): string {
-  const fields = automationScheduleFields(rrule)
-  if (!fields) return t('Custom schedule')
-  const minute = String(fields.minute).padStart(2, '0')
-  const time = `${String(fields.hour).padStart(2, '0')}:${minute}`
-  if (fields.preset === 'hourly') return t('Hourly at :{minute}', { minute })
-  if (fields.preset === 'daily') return t('Daily at {time}', { time })
-  if (fields.preset === 'weekdays') return t('Weekdays at {time}', { time })
-  return t('{day}s at {time}', { day: t(DAY_NAMES[fields.dayOfWeek] ?? 'Monday'), time })
-}
-
-export function triggerLabel(trigger: AutomationTrigger, names: Map<string, string>): string {
-  if (trigger.kind === 'schedule') return describeSchedule(trigger.rrule)
-  if (trigger.kind === 'workspace-created') {
-    return t('When a workspace is created in {project}', {
-      project: trigger.projectId ? (names.get(trigger.projectId) ?? t('a removed project')) : t('any project')
-    })
-  }
-  if (trigger.kind !== 'agent-finished') return sourceTriggerLabel(trigger)
-  return t('When an agent finishes in {workspace}', {
-    workspace: trigger.workspaceId ? (names.get(trigger.workspaceId) ?? t('a removed workspace')) : t('any workspace')
-  })
-}
-
-const SOURCE_TRIGGER_LABEL: Record<AutomationSourceTrigger['kind'], string> = {
-  'discord-message': t('Discord'),
-  'slack-message': t('Slack'),
-  'github-event': t('GitHub'),
-  'linear-event': t('Linear'),
-  webhook: t('Webhook')
-}
-
-function sourceTriggerLabel(trigger: AutomationSourceTrigger): string {
-  const kinds = trigger.kinds.length ? trigger.kinds.join(', ') : t('any event')
-  return t('On {source}: {kinds}', { source: SOURCE_TRIGGER_LABEL[trigger.kind], kinds })
+  skipped_unavailable: t('Skipped (folder gone)')
 }
 
 function formatTime(ms: number | null): string {
@@ -93,7 +49,7 @@ function useNames(): Map<string, string> {
   const hosts = useStore((s) => s.hosts)
   useProjectCatalog()
   return new Map([
-    ...allWorkspaces({ hosts }).map((w): [string, string] => [w.id, w.displayName || w.name]),
+    ...allFolders({ hosts }).map((w): [string, string] => [w.id, w.displayName || w.name]),
     ...allProjects(hosts).map((p): [string, string] => [p.id, projectLabel(p)])
   ])
 }
@@ -107,10 +63,10 @@ export function AutomationsPage() {
   const [editor, setEditor] = useState<{ open: boolean; existing: HostedAutomation | null }>({ open: false, existing: null })
   const names = useNames()
 
-  const defaultWorkspace = () => {
-    const id = getState().activeWorkspaceId
-    const workspace = id ? allWorkspaces().find((w) => w.id === id) : null
-    return workspace ? { id: workspace.id, hostId: workspace.hostId } : null
+  const defaultFolder = () => {
+    const id = placeForNew()
+    const folder = id ? allFolders().find((w) => w.id === id) : null
+    return folder ? { id: folder.id, hostId: folder.hostId } : null
   }
 
   return (
@@ -174,7 +130,7 @@ export function AutomationsPage() {
       <AutomationEditorDialog
         open={editor.open}
         existing={editor.existing}
-        defaultWorkspace={editor.open && !editor.existing ? defaultWorkspace() : null}
+        defaultFolder={editor.open && !editor.existing ? defaultFolder() : null}
         onOpenChange={(open) => setEditor((e) => ({ ...e, open }))}
       />
     </div>
@@ -238,11 +194,11 @@ function AutomationDetail({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const needsWorkspace = automation.trigger.kind !== 'schedule' && !automation.workspaceId
-  const activeWorkspace = useStore((s) => s.activeWorkspaceId)
-  const runTarget = needsWorkspace
-    ? (allWorkspaces().find((w) => w.id === activeWorkspace && w.hostId === automation.hostId)?.id ?? null)
-    : automation.workspaceId
+  const needsFolder = automation.trigger.kind !== 'schedule' && !automation.folderId
+  const placeForNew = usePlaceForNew()
+  const runTarget = needsFolder
+    ? (allFolders().find((w) => w.id === placeForNew && w.hostId === automation.hostId)?.id ?? null)
+    : automation.folderId
 
   async function act(work: () => Promise<unknown>) {
     setError(null)
@@ -260,7 +216,7 @@ function AutomationDetail({
           <h2 className="truncate text-lg font-semibold">{automation.name}</h2>
           <p className="text-xs text-muted-foreground">
             {triggerLabel(automation.trigger, names)}
-            {automation.workspaceId ? ` · ${names.get(automation.workspaceId) ?? t('removed workspace')}` : ''} ·{' '}
+            {automation.folderId ? ` · ${names.get(automation.folderId) ?? t('removed folder')}` : ''} ·{' '}
             {chatAgentLabel(automation.agent)}
             {automation.effort ? ` (${automation.effort})` : ''}
           </p>
@@ -269,13 +225,13 @@ function AutomationDetail({
           size="sm"
           variant="outline"
           disabled={!runTarget}
-          title={runTarget ? undefined : t('Select a workspace on this host to run it in')}
+          title={runTarget ? undefined : t('Select a folder on this host to run it in')}
           data-automation-run-now
           onClick={() =>
             void act(() =>
               harnessRequest(
                 HARNESS_METHODS.automationRunNow,
-                { id: automation.id, ...(runTarget ? { workspaceId: runTarget } : {}) },
+                { id: automation.id, ...(runTarget ? { folderId: runTarget } : {}) },
                 automation.hostId
               )
             )
@@ -315,13 +271,13 @@ function AutomationDetail({
                   <th className="px-3 py-2 font-medium">{t('Status')}</th>
                   <th className="px-3 py-2 font-medium">{t('Trigger')}</th>
                   <th className="px-3 py-2 font-medium">{t('Started')}</th>
-                  <th className="px-3 py-2 font-medium">{t('Workspace')}</th>
+                  <th className="px-3 py-2 font-medium">{t('Folder')}</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
               <tbody>
                 {runs.map((run) => (
-                  <RunRow key={run.id} run={run} workspace={run.workspaceId ? (names.get(run.workspaceId) ?? '—') : '—'} />
+                  <RunRow key={run.id} run={run} folder={run.folderId ? (names.get(run.folderId) ?? '—') : '—'} />
                 ))}
               </tbody>
             </table>
@@ -356,7 +312,7 @@ function AutomationDetail({
   )
 }
 
-function RunRow({ run, workspace }: { run: HostedAutomationRun; workspace: string }) {
+function RunRow({ run, folder: folder }: { run: HostedAutomationRun; folder: string }) {
   const sessionOpen = useThreads((threads) => (run.sessionId ? threads.some((x) => x.id === run.sessionId) : false))
   return (
     <tr className="border-t border-border" data-automation-run={run.id}>
@@ -378,7 +334,7 @@ function RunRow({ run, workspace }: { run: HostedAutomationRun; workspace: strin
       </td>
       <td className="px-3 py-2 capitalize">{t(run.trigger)}</td>
       <td className="px-3 py-2 tabular-nums">{formatTime(run.startedAt ?? run.scheduledFor)}</td>
-      <td className="max-w-[160px] truncate px-3 py-2">{workspace}</td>
+      <td className="max-w-[160px] truncate px-3 py-2">{folder}</td>
       <td className="px-3 py-2 text-right">
         {run.sessionId && sessionOpen ? (
           <Button

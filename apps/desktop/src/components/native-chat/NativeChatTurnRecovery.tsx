@@ -70,7 +70,7 @@ const RESUMED_LABELS: Record<TurnResumeKind, string> = {
   retry: t('Retried'),
   resume: t('Resumed after the usage limit'),
   auto: t('Resumed automatically after the usage limit reset'),
-  moved: t('Continued in the new workspace')
+  moved: t('Continued in the new worktree')
 }
 
 /** A recovery prompt is not something the user typed, so it reads as a divider, not a bubble. */
@@ -113,15 +113,18 @@ function formatClock(at: number, now: number): string {
 }
 
 /**
- * Above the composer while the chat is stopped by a Claude usage limit. The automatic resume is
+ * Above the composer while the chat is stopped by its agent's usage limit. The automatic resume is
  * scheduled and run by the daemon, so it happens with this window closed; this only shows it.
  */
 export function NativeChatUsageLimitBanner({
+  agentName,
   resetsAt,
   autoResume,
   onResume,
   onAutoResumeChange
 }: {
+  /** The chat's agent, whose account hit the limit. */
+  agentName: string
   /** From the failed turn; null when the limit gave no reset time. */
   resetsAt: number | null
   autoResume: AutoResumeState | null
@@ -140,7 +143,7 @@ export function NativeChatUsageLimitBanner({
       ? resetsAt > now
         ? t('Resets at {clock} (in {time})', { clock: formatClock(resetsAt, now), time: formatCountdown(resetsAt - now) })
         : t('The limit should have reset by now')
-      : t('Claude did not say when the limit resets')
+      : t('{agent} did not say when the limit resets', { agent: agentName })
   return (
     <div className="shrink-0 bg-chat-canvas" data-native-chat-usage-limit>
       <div className="mx-auto w-full max-w-(--chat-content-max-width) px-3 pt-2 pb-1 sm:px-4">
@@ -152,7 +155,7 @@ export function NativeChatUsageLimitBanner({
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground">{t('Claude usage limit reached')}</p>
+              <p className="text-sm font-semibold text-foreground">{t('{agent} usage limit reached', { agent: agentName })}</p>
               <p className="text-xs text-muted-foreground tabular-nums" data-native-chat-usage-limit-status>
                 {status}
               </p>

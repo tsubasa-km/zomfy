@@ -85,7 +85,7 @@ const ja: Record<string, string> = {
   'chats:read': 'チャットの閲覧',
   'chats:operate': 'チャットの操作',
   'terminals:operate': 'ターミナルの操作',
-  'workspaces:operate': 'ワークスペースの操作',
+  'folders:operate': 'フォルダーの操作',
   'bots:read': 'ボットの閲覧',
   'Untitled chat': '無題のチャット',
   'Waiting for the host': 'ホストを待っています',
@@ -120,7 +120,7 @@ const ja: Record<string, string> = {
   'Your turn': 'あなたの番です',
   'Background work running': 'バックグラウンドで作業中',
   'Wakes {time}': '{time} に再開',
-  // ui/TranscriptItemView.tsx: a wrap_up call (docs/specs/next-steps-card.md)
+  // ui/TranscriptItemView.tsx: a turn's next steps (docs/specs/next-steps-card.md)
   'Next steps': 'ネクストステップ',
   'Copy command': 'コマンドをコピー',
   Copy: 'コピー',

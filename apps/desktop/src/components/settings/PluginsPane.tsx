@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { AlertTriangle, Check, FolderOpen, Loader2, RefreshCw } from 'lucide-react'
 import type { PluginCapabilityKind, PluginListEntry } from '@zomfy/protocol'
-import { LOCAL_HOST } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { loadPlugins, pluginCommandUnavailableReason, setPluginEnabled, usePlugins } from '@/plugins/plugin-registry'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -18,12 +18,12 @@ import { t } from '@/i18n/i18n'
 
 /** Orca's PLUGIN_CAPABILITY_DESCRIPTIONS, with what the harness actually grants. */
 const CAPABILITY_COPY: Record<PluginCapabilityKind, { text: string; available: boolean }> = {
-  'workspace:read': { text: t('Read the name, branch, and terminal list of your focused workspace'), available: true },
+  'workspace:read': { text: t('Read the name, branch, and terminal list of your focused folder'), available: true },
   'terminal:send': { text: t('Type text into a terminal you can see'), available: false },
   'notifications:show': { text: t('Show desktop notifications labeled with the plugin name'), available: true },
   storage: { text: t("Store data in the plugin's own storage folder"), available: false },
   secrets: { text: t("Store and read secrets in the plugin's own encrypted vault"), available: false },
-  'events:subscribe': { text: t('Get notified when workspaces are created or removed and when agent status changes'), available: false },
+  'events:subscribe': { text: t('Get notified when worktrees are created or removed and when agent status changes'), available: false },
   'settings:own': { text: t("Read and change the plugin's own settings"), available: false }
 }
 
@@ -50,7 +50,7 @@ function PluginAvatar({ name }: { name: string }) {
 
 function openFolder(path: string): void {
   if (!isTauri()) return
-  void invoke('open_workspace_in', { target: 'explorer', host: LOCAL_HOST, path }).catch((e: unknown) => window.alert(String(e)))
+  void invoke('open_folder_in', { target: 'explorer', host: LOCAL_HOST, path }).catch((e: unknown) => window.alert(String(e)))
 }
 
 function PluginRow({ plugin, onReview }: { plugin: PluginListEntry; onReview: (plugin: PluginListEntry) => void }) {

@@ -364,11 +364,11 @@ function registerGlobals(): void {
       if (source.getModel()?.uri.toString() === uri) return false
       const file = parseLspDocumentUri(uri)
       if (!file) {
-        if (isExternalUri(uri)) toast.info(t('That is outside the workspace'), { description: t('{path} cannot be opened in a tab. Peek shows it in place.', { path: externalPath(uri) }) })
+        if (isExternalUri(uri)) toast.info(t('That is outside the folder'), { description: t('{path} cannot be opened in a tab. Peek shows it in place.', { path: externalPath(uri) }) })
         return false
       }
       const line = !selectionOrPosition ? undefined : 'lineNumber' in selectionOrPosition ? selectionOrPosition.lineNumber : selectionOrPosition.startLineNumber
-      openEditorTab({ workspaceId: file.workspaceId, kind: 'file', path: file.path, staged: false, ...(line ? { line } : {}) })
+      openEditorTab({ folderId: file.folderId, kind: 'file', path: file.path, staged: false, ...(line ? { line } : {}) })
       return true
     }
   })

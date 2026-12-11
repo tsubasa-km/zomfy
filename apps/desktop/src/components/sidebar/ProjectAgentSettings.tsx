@@ -1,13 +1,96 @@
 import { useState } from 'react'
-import type { ProjectThreadAgent, ProjectThreadDefaults } from '@zomfy/protocol'
+import { Monitor } from 'lucide-react'
+import type { ComputerUseProjectMode, ProjectPatch, ProjectThreadAgent, ProjectThreadDefaults } from '@zomfy/protocol'
 import { AGENT_DEFAULTS, ThreadDefaultsFields, saveAgentDefaults, useProjectThreadCatalog } from '@/features/project-thread-defaults'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { hostLabel, useStore, type HostedProject } from '@/session-store'
 import { t } from '@/i18n/i18n'
 
 export type ClaudeChromeSetting = 'host' | 'on' | 'off'
+
+/** What agents may do in the project, as Project Settings holds it until Save. */
+export interface ProjectAgentForm {
+  agentWorkflows: boolean
+  agentSplitWork: boolean
+  claudeChrome: ClaudeChromeSetting
+  /** docs/specs/computer-use.md: off, each chat turns it on, or every chat has it. */
+  computerUse: ComputerUseProjectMode
+  computerUseAgentPick: boolean
+}
+
+export function projectAgentForm(project: HostedProject | null): ProjectAgentForm {
+  return {
+    agentWorkflows: project?.agentWorkflows !== false,
+    agentSplitWork: project?.agentSplitWork !== false,
+    claudeChrome: project?.claudeChrome === undefined ? 'host' : project.claudeChrome ? 'on' : 'off',
+    computerUse: project?.computerUse ?? 'off',
+    computerUseAgentPick: project?.computerUseAgentPick === true
+  }
+}
+
+/** The project patch of the agent settings; splitting work is a git project's only. */
+export function projectAgentPatch(form: ProjectAgentForm, isGit: boolean): ProjectPatch {
+  return {
+    agentWorkflows: form.agentWorkflows,
+    claudeChrome: form.claudeChrome === 'host' ? null : form.claudeChrome === 'on',
+    computerUse: form.computerUse === 'off' ? null : form.computerUse,
+    computerUseAgentPick: form.computerUse !== 'off' && form.computerUseAgentPick ? true : null,
+    ...(isGit ? { agentSplitWork: form.agentSplitWork } : {})
+  }
+}
+
+/** What agents may do on their own, Claude in Chrome, and computer use, in Project Settings' grid. */
+export function ProjectAgentFields({ value, onChange, isGit, labelClassName }: {
+  value: ProjectAgentForm
+  onChange: (value: ProjectAgentForm) => void
+  isGit: boolean
+  labelClassName: string
+}) {
+  const set = (patch: Partial<ProjectAgentForm>) => onChange({ ...value, ...patch })
+  return (
+    <>
+      <div className="space-y-2" data-project-agent-settings>
+        <p className={labelClassName}>{t('What agents may do on their own')}</p>
+        <SettingSwitch id="project-agent-workflows" label={t('Agents can start workflows')} checked={value.agentWorkflows} onChange={(agentWorkflows) => set({ agentWorkflows })} />
+        {isGit && (
+          <SettingSwitch id="project-agent-split-work" label={t('Agents can split work into parallel worktrees')} checked={value.agentSplitWork} onChange={(agentSplitWork) => set({ agentSplitWork })} />
+        )}
+      </div>
+      <ProjectClaudeChromeField value={value.claudeChrome} onChange={(claudeChrome) => set({ claudeChrome })} />
+      <div className="space-y-2" data-project-computer-use={value.computerUse}>
+        <Label className={labelClassName}>
+          <Monitor className="size-3.5" aria-hidden="true" />
+          {t('Computer use')}
+        </Label>
+        <ToggleGroup type="single" size="xs" variant="segmented" value={value.computerUse} aria-label={t('Computer use')}
+          onValueChange={(next) => {
+            if (next === 'off' || next === 'ask' || next === 'on') set({ computerUse: next })
+          }}>
+          <ToggleGroupItem value="off">{t('Off')}</ToggleGroupItem>
+          <ToggleGroupItem value="ask">{t('Each chat')}</ToggleGroupItem>
+          <ToggleGroupItem value="on">{t('Every chat')}</ToggleGroupItem>
+        </ToggleGroup>
+        {value.computerUse !== 'off' && (
+          <SettingSwitch id="project-computer-use-agent-pick" label={t('Agents can pick the window')} checked={value.computerUseAgentPick} onChange={(computerUseAgentPick) => set({ computerUseAgentPick })} />
+        )}
+      </div>
+    </>
+  )
+}
+
+function SettingSwitch({ id, label, checked, onChange }: { id: string; label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <Label htmlFor={id} className="min-w-0 text-sm font-normal">
+        {label}
+      </Label>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} data-setting={id} />
+    </div>
+  )
+}
 
 export function ProjectClaudeChromeField({ value, onChange }: { value: ClaudeChromeSetting; onChange: (value: ClaudeChromeSetting) => void }) {
   return (

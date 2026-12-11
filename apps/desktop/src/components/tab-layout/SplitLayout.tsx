@@ -1,5 +1,8 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { setSplitRatio, type LayoutNode } from '@/stores/tab-layout-store'
+import { equalizeRow, setSplitRatio } from '@/features/layout'
+import { type LayoutNode } from '@/features/layout'
+import { hintRects, useDropHint } from './drop-hint'
 import { ratioAt, rectStyle, splitRects, toPx, withRatio, type SeamSlot } from './split-rects'
 
 // Orca's TabGroupSplitNodeTree, drawn flat: every pane is a sibling in one container, placed where
@@ -10,9 +13,11 @@ import { ratioAt, rectStyle, splitRects, toPx, withRatio, type SeamSlot } from '
 function Seam({
   seam,
   onDrag,
-  onDone
+  onDone,
+  onEqualize
 }: {
   seam: SeamSlot
+  onEqualize: (seam: SeamSlot) => void
   onDrag: (seam: SeamSlot, event: PointerEvent, area: DOMRect) => void
   onDone: (seam: SeamSlot) => void
 }) {
@@ -58,16 +63,17 @@ function Seam({
       className={`tab-group-split-resize-handle absolute z-10 ${isHorizontal ? 'is-vertical' : 'is-horizontal'}${dragging ? ' is-dragging' : ''}`}
       style={rectStyle(seam.rect)}
       onPointerDown={onPointerDown}
+      onDoubleClick={() => onEqualize(seam)}
     />
   )
 }
 
 export function SplitLayout({
-  workspaceId,
+  layoutKey,
   node,
   renderLeaf
 }: {
-  workspaceId: string
+  layoutKey: string
   node: LayoutNode
   renderLeaf: (groupId: string) => React.ReactNode
 }) {
@@ -97,7 +103,7 @@ export function SplitLayout({
       const size = across ? area.width : area.height
       const start = toPx(across ? seam.area.left : seam.area.top, size) + (across ? area.left : area.top)
       const span = toPx(across ? seam.area.width : seam.area.height, size)
-      const ratio = ratioAt(across ? event.clientX : event.clientY, start, span)
+      const ratio = ratioAt(across ? event.clientX : event.clientY, start, span, seam)
       const root = withRatio(dragged.current?.root ?? node, seam.path, ratio)
       dragged.current = { root, path: seam.path, ratio }
       place(root)
@@ -108,10 +114,13 @@ export function SplitLayout({
     (seam: SeamSlot) => {
       const done = dragged.current
       dragged.current = null
-      if (done && done.path === seam.path) setSplitRatio(workspaceId, seam.path, done.ratio)
+      if (done && done.path === seam.path) setSplitRatio(layoutKeyOf(layoutKey), seam.path, done.ratio)
     },
-    [workspaceId]
+    [layoutKey]
   )
+
+  const onEqualize = useCallback((seam: SeamSlot) => equalizeRow(layoutKeyOf(layoutKey), seam.path), [layoutKey])
+  const hint = useDropHint(layoutKeyOf(layoutKey))
 
   return (
     <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
@@ -121,8 +130,18 @@ export function SplitLayout({
         </div>
       ))}
       {seams.map((seam) => (
-        <Seam key={`seam:${seam.path}`} seam={seam} onDrag={onDrag} onDone={onDone} />
+        <Seam key={`seam:${seam.path}`} seam={seam} onDrag={onDrag} onDone={onDone} onEqualize={onEqualize} />
       ))}
+      {hint &&
+        hintRects(node, hint).map((share) => (
+          <div
+            key={`hint:${share.id}`}
+            aria-hidden
+            data-tab-drop-zone={share.taken ? (hint.target.kind === 'split' ? hint.target.side : 'center') : 'share'}
+            className={share.taken ? 'tab-drop-overlay' : 'tab-drop-overlay tab-drop-overlay--share'}
+            style={share.style}
+          />
+        ))}
     </div>
   )
 }

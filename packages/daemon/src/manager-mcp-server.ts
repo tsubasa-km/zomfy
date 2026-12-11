@@ -212,7 +212,7 @@ function toolText(text: string, isError = false): object {
 }
 
 /** How to start this daemon again: a compiled binary is its own entry; under bun, pass the script. */
-function daemonEntryArgs(): string[] {
+export function daemonEntryArgs(): string[] {
   const exe = process.execPath.replace(/\\/g, "/").split("/").pop()?.toLowerCase() ?? "";
   return exe === "bun" || exe === "bun.exe" ? [Bun.main] : [];
 }

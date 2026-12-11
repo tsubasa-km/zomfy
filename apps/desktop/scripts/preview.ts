@@ -16,6 +16,7 @@
 // Drive it with `HARNESS_CDP_PORT=<cdp port> bun scripts/cdp.ts ...`. WSL hosts and Tauri-only
 // actions (native dialogs, "Open in") are unavailable in a preview.
 import { spawn, spawnSync } from "node:child_process";
+import { stopSlotBrowser } from "./preview-browser";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -52,11 +53,17 @@ function killTree(pid: number): void {
   }
 }
 
-/** Ends a slot's processes, including the runner that started them (this script, left waiting). */
+/**
+ * Ends a slot's processes, including the runner that started them (this script, left waiting), and its
+ * browser, found by the slot's own profile folder: on Windows Edge restarts itself at launch, so the
+ * browser that stays is not in any recorded process tree (scripts/preview-browser.ts).
+ */
 async function stop(): Promise<void> {
-  if (!existsSync(pidsPath)) return;
-  for (const pid of JSON.parse(await readFile(pidsPath, "utf8")) as number[]) if (pid !== process.pid) killTree(pid);
-  await writeFile(pidsPath, "[]");
+  if (existsSync(pidsPath)) {
+    for (const pid of JSON.parse(await readFile(pidsPath, "utf8")) as number[]) if (pid !== process.pid) killTree(pid);
+    await writeFile(pidsPath, "[]");
+  }
+  stopSlotBrowser(join(home, "browser"));
 }
 
 if (command === "stop") {
@@ -81,6 +88,10 @@ const env = {
   // Bot homes (the master bot's included) stay in the preview's state, not the person's ~/zomfy/bots.
   ZOMFY_BOTS_DIR: join(home, "bots"),
   ZOMFY_ALLOWED_ORIGINS: `http://localhost:${ports.vite}`,
+  // The feedback tool's Send: the dev server tells the window which chat asked, and the preview's
+  // daemon delivers it to the person's daemon (docs/specs/dev-feedback-overlay.md).
+  ZOMFY_FEEDBACK_REPORT_TO: reportTo,
+  ZOMFY_FEEDBACK_DAEMON: realDaemon,
 };
 const pids: number[] = [];
 const remember = async (pid: number | undefined) => {
@@ -114,8 +125,6 @@ const viteEnv = {
   ...env,
   HARNESS_VITE_PORT: String(ports.vite),
   VITE_HARNESS_DAEMON: connection,
-  ZOMFY_FEEDBACK_REPORT_TO: reportTo,
-  ZOMFY_FEEDBACK_DAEMON: realDaemon,
   ...(profile ? { ZOMFY_PROFILE_BUILD: "1", VITE_ZOMFY_PERF: "1" } : {}),
 };
 const dist = join(home, "dist");

@@ -19,7 +19,7 @@ afterEach(() => {
   refreshLspServerProbes()
 }, 30_000)
 
-function workspace(): string {
+function folder(): string {
   const dir = mkdtempSync(join(tmpdir(), 'lsp-catalog-'))
   dirs.push(dir)
   return dir
@@ -63,7 +63,7 @@ describe('language server catalog', () => {
   })
 
   test('the project root is the workspace when it is a project, else the nearest marked folder above the file', () => {
-    const root = workspace()
+    const root = folder()
     mkdirSync(join(root, 'backend', 'src', 'deep'), { recursive: true })
     writeFileSync(join(root, 'backend', 'Cargo.toml'), '')
     expect(lspProjectRoot(spec('rust'), root, 'backend/src/deep/main.rs')).toBe(join(root, 'backend'))
@@ -73,18 +73,18 @@ describe('language server catalog', () => {
   })
 
   test('ESLint only counts in a folder that configures it', () => {
-    const root = workspace()
+    const root = folder()
     expect(lspRequirementMet(spec('eslint'), root)).toBe(false)
     writeFileSync(join(root, 'package.json'), JSON.stringify({ eslintConfig: {} }))
     expect(lspRequirementMet(spec('eslint'), root)).toBe(true)
-    const flat = workspace()
+    const flat = folder()
     writeFileSync(join(flat, 'eslint.config.mjs'), '')
     expect(lspRequirementMet(spec('eslint'), flat)).toBe(true)
     expect(lspRequirementMet(spec('rust'), root)).toBe(true)
   })
 
   test('a server in the workspace’s own tool folder is found, with its arguments', async () => {
-    const root = workspace()
+    const root = folder()
     tool(root, 'my-ls', 'my-ls 1.0')
     const custom: LspServerSpec = { id: 'x', name: 'X', role: 'primary', languages: ['x'], candidates: [{ command: NOWHERE, args: [] }, { command: 'my-ls', args: ['--stdio'] }], rootMarkers: [], install: 'install x' }
     const resolved = await resolveLspServer({ spec: custom, override: {} }, root)
@@ -95,7 +95,7 @@ describe('language server catalog', () => {
   })
 
   test('in a monorepo the tool beside the file’s own package is found', async () => {
-    const root = workspace()
+    const root = folder()
     mkdirSync(join(root, 'packages', 'app', 'src'), { recursive: true })
     tool(join(root, 'packages', 'app'), 'pkg-ls', 'pkg-ls 1.0')
     const custom: LspServerSpec = { id: 'x', name: 'X', role: 'primary', languages: ['x'], candidates: [{ command: 'pkg-ls', args: [], where: 'workspace' }], rootMarkers: [], install: 'install x' }
@@ -104,7 +104,7 @@ describe('language server catalog', () => {
   })
 
   test('a command that is found but will not run counts as missing, with what it said', async () => {
-    const root = workspace()
+    const root = folder()
     // What rustup's `rust-analyzer` does until the component is added.
     tool(root, 'broken-ls', 'error: Unknown binary', 1)
     const broken: LspServerSpec = { id: 'x', name: 'X', role: 'primary', languages: ['x'], candidates: [{ command: 'broken-ls', args: [], probe: { args: ['--version'] } }], rootMarkers: [], install: 'install x' }
@@ -115,11 +115,11 @@ describe('language server catalog', () => {
   test('a workspace’s tsc is taken as the server only from TypeScript 7 on', async () => {
     const candidates = spec('typescript').candidates.filter((c) => c.command === 'tsc' && c.where === 'workspace')
     const only: LspServerSpec = { ...spec('typescript'), candidates }
-    const old = workspace()
+    const old = folder()
     tool(old, 'tsc', 'Version 5.9.2')
     expect((await resolveLspServer({ spec: only, override: {} }, old)).status).toBe('missing')
     refreshLspServerProbes()
-    const native = workspace()
+    const native = folder()
     tool(native, 'tsc', 'Version 7.0.2')
     const resolved = await resolveLspServer({ spec: only, override: {} }, native)
     expect(resolved.status).toBe('ready')
@@ -127,7 +127,7 @@ describe('language server catalog', () => {
   })
 
   test('the person’s own command wins, and a missing one says so', async () => {
-    const root = workspace()
+    const root = folder()
     tool(root, 'my-ls', 'my-ls 1.0')
     const resolved = await resolveLspServer({ spec: spec('rust'), override: { command: 'my-ls --flag "two words"' } }, root)
     expect(resolved.status).toBe('ready')

@@ -75,9 +75,10 @@ rebuild never restarts a daemon. Each daemon writes its URL and a random token t
 Builds before the rename to Zomfy used the legacy name acp-harness for all of this. On each host
 the first start under the new name stops a daemon still running under the legacy name and moves its
 `~/.acp-harness` home to `~/.zomfy`, leaving a link at the legacy path; a home that cannot be renamed
-is copied and marked with `MOVED-TO-ZOMFY.txt`. `ZOMFY_HOME` and `ZOMFY_ALLOWED_ORIGINS` fall back to
-their legacy `ACP_HARNESS_*` names, and window storage keys move from the legacy `acp-harness.` prefix
-to `zomfy.` on first load. New worktrees go under `~/zomfy/workspaces`; existing ones stay where their
+is copied and marked with `MOVED-TO-ZOMFY.txt`. Environment variables are read by their `ZOMFY_*` names
+only and hooks from `zomfy.yaml` (or Orca's `orca.yaml`) only; the legacy `ACP_HARNESS_*` names and
+`acp-harness.yaml` are no longer read, nor are the window's storage keys under the legacy
+`acp-harness.` prefix. New worktrees go under `~/zomfy/workspaces`; existing ones stay where their
 records point (including the legacy `~/acp-harness/workspaces`). `scripts/rename-to-zomfy.ts` is the
 codemod that did the rename, safe to re-run after merging a branch that still uses the legacy name.
 

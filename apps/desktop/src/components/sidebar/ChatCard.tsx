@@ -1,16 +1,17 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Archive, ArchiveRestore, FolderGit2, GitBranch, MessageSquare, MessagesSquare, Monitor, Pin, PinOff, SquareTerminal } from 'lucide-react'
-import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type WorkspaceSummary } from '@zomfy/protocol'
-import type { Session } from '@/session-store'
+import { chatAgentLabel, CHAT_AGENT_OPTION_IDS, type FolderSummary } from '@zomfy/protocol'
+import { projectOfThread, type ThreadRecord } from '@/features/threads'
+import { ProjectBadge, projectColor } from '@/components/sidebar/project-mark'
 import { AgentStateDot } from '@/components/AgentStateDot'
+import { ComputerUseMark } from '@/features/computer-use'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { HostIcon } from '@/components/terminal/ShellIcon'
-import { ReviewBadge } from '@/components/sidebar/WorkspaceCardBadges'
+import { ReviewBadge } from '@/components/sidebar/FolderCardBadges'
 import { sessionAgent } from '@/lib/chat-agents'
 import { activityOf, compactAge, elapsed, useCoarseNow } from '@/lib/chat-list'
 import { backgroundSummary, backgroundWakeLabel, phaseOf, turnPhaseDot, turnPhaseLabel, type TurnPhase } from '@/lib/turn-phase'
-import { setChatArchived } from '@/chat-rename-archive'
-import { setChatPinned } from '@/stores/sidebar-store'
+import { setChatArchived, setChatPinned } from '@/chat-rename-archive'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -27,7 +28,7 @@ export interface ChatCardInfo {
   quick: boolean
   /** Under its project's folder the row leaves the project line out. */
   foldered: boolean
-  workspaceId: string
+  folderId: string
   /** The checked-out branch; null for a folder that is not a git checkout. */
   branch?: string | null
   /** A worktree made for the chat, as opposed to the project's own checkout. */
@@ -39,19 +40,19 @@ export interface ChatCardInfo {
   hostMark?: { id: string; name: string; platform?: string }
   pinned: boolean
   unread: boolean
-  summary?: WorkspaceSummary
+  summary?: FolderSummary
   /** Terminals running in the chat's workspace. */
   terminals: number
 }
 
 /** The model the chat's next turn runs on, when it says. */
-function modelOf(session: Session): string | null {
+function modelOf(session: ThreadRecord): string | null {
   const option = session.agentState?.options.find((o) => o.id === CHAT_AGENT_OPTION_IDS.model || o.category === 'model')
   if (option) return option.choices.find((c) => c.value === option.currentValue)?.name ?? option.currentValue
-  return session.options?.model ?? null
+  return session.options.model ?? null
 }
 
-function DiffStats({ summary }: { summary: WorkspaceSummary | undefined }) {
+function DiffStats({ summary }: { summary: FolderSummary | undefined }) {
   if (!summary || summary.additions + summary.deletions === 0) return null
   return (
     <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[10px] leading-none tabular-nums" data-chat-diff>
@@ -61,44 +62,17 @@ function DiffStats({ summary }: { summary: WorkspaceSummary | undefined }) {
   )
 }
 
-// Literal class names, so Tailwind keeps them.
-const BADGE_COLORS = [
-  'bg-orange-500/15 text-orange-700 dark:text-orange-300',
-  'bg-violet-500/15 text-violet-700 dark:text-violet-300',
-  'bg-sky-500/15 text-sky-700 dark:text-sky-300',
-  'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  'bg-amber-500/15 text-amber-700 dark:text-amber-300',
-  'bg-teal-500/15 text-teal-700 dark:text-teal-300',
-  'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300'
-]
-
-/** Two letters for a project: its first two words' initials, else its first two letters. */
-export function projectInitials(name: string): string {
-  const words = name.split(/[\s\-_./]+/).filter(Boolean)
-  const letters = words.length >= 2 ? [Array.from(words[0]!)[0], Array.from(words[1]!)[0]] : Array.from(words[0] ?? '').slice(0, 2)
-  return letters.join('').toUpperCase()
-}
-
-/** The same project gets the same colour on every row. */
-export function projectColor(name: string): string {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + char.codePointAt(0)!) | 0
-  return BADGE_COLORS[Math.abs(hash) % BADGE_COLORS.length]!
-}
-
-/** The project's badge: its initials on its colour, or grey on a settled row. */
-function ProjectBadge({ card, muted }: { card: ChatCardInfo; muted: boolean }) {
+/** The project's mark, quieter on a settled row; a quick thread's is a message. */
+function RowProjectMark({ session, card, muted }: { session: ThreadRecord; card: ChatCardInfo; muted: boolean }) {
   return (
-    <span
-      aria-hidden
-      data-chat-project-badge
-      className={cn(
-        'flex h-4 w-[18px] shrink-0 items-center justify-center rounded-[4px] text-[8.5px] leading-none font-bold tracking-tight',
-        muted ? 'bg-muted text-muted-foreground/80' : projectColor(card.project)
+    <span data-chat-project-badge className="flex shrink-0">
+      {card.quick ? (
+        <span aria-hidden className={cn('flex h-4 w-[18px] items-center justify-center rounded-[4px]', muted ? 'bg-muted text-muted-foreground/80' : projectColor(card.project))}>
+          <MessageSquare className="size-2.5" />
+        </span>
+      ) : (
+        <ProjectBadge name={card.project} project={projectOfThread(session)} muted={muted} />
       )}
-    >
-      {card.quick ? <MessageSquare className="size-2.5" /> : projectInitials(card.project)}
     </span>
   )
 }
@@ -120,7 +94,7 @@ function useSecondsNow(running: boolean): number {
  * it: how long a turn has run, when background work wakes. A quiet chat shows how long ago it last
  * did something. The state's name is the mark's tooltip, never a word on the row.
  */
-function ChatStatus({ session, phase }: { session: Session; phase: TurnPhase }) {
+function ChatStatus({ session, phase }: { session: ThreadRecord; phase: TurnPhase }) {
   const coarse = useCoarseNow()
   const running = phase === 'working' && session.status === 'working'
   const now = useSecondsNow(running)
@@ -175,7 +149,7 @@ export function ChatCardBody({
   busy,
   compact
 }: {
-  session: Session
+  session: ThreadRecord
   card: ChatCardInfo
   /** Whose turn the chat is, with the chats folded under it. */
   phase: TurnPhase
@@ -199,7 +173,7 @@ export function ChatCardBody({
             <RowAction
               action={card.pinned ? 'unpin' : 'pin'}
               label={card.pinned ? t('Unpin') : t('Pin to the top')}
-              onClick={() => setChatPinned(session.id, !card.pinned)}
+              onClick={() => void setChatPinned(session.id, !card.pinned)}
             >
               {card.pinned ? <PinOff className="size-3" /> : <Pin className="size-3" />}
             </RowAction>
@@ -220,9 +194,10 @@ export function ChatCardBody({
     // One line; under its project's folder the badge has nothing to add.
     return (
       <div className="flex h-5 min-w-0 flex-1 items-center gap-2">
-        {!card.foldered && <ProjectBadge card={card} muted={compact} />}
+        {!card.foldered && <RowProjectMark session={session} card={card} muted={compact} />}
         {title}
         {pin}
+        <ComputerUseMark sessionId={session.id} />
         {trailing}
         {card.hostMark && (
           <span className="flex shrink-0 text-muted-foreground/70" title={card.hostMark.name} data-chat-host={card.hostMark.id}>
@@ -236,7 +211,7 @@ export function ChatCardBody({
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
       <div className="flex h-4 min-w-0 items-center gap-2 text-[11px] leading-none text-muted-foreground">
-        <ProjectBadge card={card} muted={false} />
+        <RowProjectMark session={session} card={card} muted={false} />
         <span className="min-w-0 truncate" data-chat-project>
           {card.project}
           {card.host && ` · ${card.host}`}
@@ -246,6 +221,7 @@ export function ChatCardBody({
       <div className="flex h-5 min-w-0 items-center gap-1.5">
         {title}
         {pin}
+        <ComputerUseMark sessionId={session.id} />
         {trailing}
         {/* Which agent runs the chat is a quiet fact, not a signal: grey until the row is pointed at,
             so the agent's brand colour never competes with the state colours beside it. */}
@@ -267,7 +243,7 @@ function DetailLine({ icon, children, title }: { icon: ReactNode; children: Reac
 }
 
 /** The card beside a hovered row: the whole title, then where the chat works and what runs it. */
-export function ChatHoverDetails({ session, card, childCount }: { session: Session; card: ChatCardInfo; childCount: number }) {
+export function ChatHoverDetails({ session, card, childCount }: { session: ThreadRecord; card: ChatCardInfo; childCount: number }) {
   const now = useCoarseNow()
   const model = modelOf(session)
   const agent = sessionAgent(session)
@@ -299,7 +275,7 @@ export function ChatHoverDetails({ session, card, childCount }: { session: Sessi
         )}
         {card.branch && (
           <div className="flex items-center gap-2 pl-[22px] empty:hidden" data-chat-hover-review>
-            <ReviewBadge workspaceId={card.workspaceId} showNumber />
+            <ReviewBadge folderId={card.folderId} showNumber />
           </div>
         )}
         <DetailLine icon={<TuiAgentIcon agent={agent} size={13} />}>

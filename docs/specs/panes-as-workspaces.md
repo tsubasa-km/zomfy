@@ -2,11 +2,14 @@
 type: Spec
 title: A split pane shows one workspace's tabs at a time, and its "+" is a quick pick
 description: Each split pane of the window's tabs works in the workspace of the tab it has in front and shows only that workspace's tabs, or the set of no project when a thread of no project is in front (browser tabs show in every set), keeping every other set to bring back; its "+", pins and right sidebar act on it, and the "+" opens a filterable quick pick shaped as a tree of Terminal, Agent and Panel.
-status: stable
+status: deprecated
+superseded_by: /specs/project-panes.md
 x-zomfy-implementation: done
 tags: [desktop, tabs, panes, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-11-27T12:00:00Z" }
 ---
+
+> Replaced by [project panes](project-panes.md) (plan leaves P6c to P9, 2026-12-06), after the [projects open as panes](../decisions/projects-open-as-panes.md) decision: a pane keeps a stored project and shows all its tabs, and the sets below are gone. The `+` quick pick's tree, search, keyboard and pin ids described here still hold.
 
 # Problem
 
@@ -144,7 +147,7 @@ none open closes the quick pick. A click or `Enter` on a leaf runs it.
 | Branch | Inside |
 | --- | --- |
 | **Terminal** | One branch per connected host (none when there is only one host: its shells sit right under Terminal), holding that host's shells, its **default shell first** (the host's `defaultShellId`, else the first detected); then the quick commands (project's, then global), each saved SSH login, `SSH connections…`, and last `Other folder…` (the New terminal dialog, to pick another host, folder or shell). A WSL distro is a host of its own. |
-| **Agent** | One branch per agent the host has (Claude, Codex, OpenCode, GitHub Copilot…), its icon and name; inside, what that agent can start: `New thread` (a chat with it), `In a terminal` (its CLI, when found on the host), `With a prompt…` (the launch dialog, the agent picked). After the agents: the project's workflows (`Run {name}…`) and `Refresh Agents`. |
+| **Agent** | One branch per agent the host has (Claude, Codex, OpenCode, GitHub Copilot…), its icon and name; inside, `New thread` (a chat with it). After the agents: the project's workflows (`Run {name}…`). (`In a terminal`, `With a prompt…` and `Refresh Agents` were removed on 2026-12-10: [agents only as chats](agents-only-as-chats.md).) |
 | **Panel** | `New Browser Tab`, then the workspace panels as tabs |
 
 A shell opens a terminal tab on its host in the pane's workspace folder when the pane's workspace
@@ -158,7 +161,7 @@ monitor for this computer, a penguin mark for a WSL or Linux host, a server for 
 a server, each agent and its entries the agent's own icon as elsewhere in the app. The marks are
 small inline drawings, not a new dependency.
 
-An entry that cannot run now (a chat agent whose CLI has no ACP mode, an agent not installed) stays
+An entry that cannot run now (a chat agent whose CLI has no ACP mode or is not installed) stays
 in its place, greyed and inert; why is its tooltip, never a sentence on the row. An agent with
 nothing runnable is greyed as a whole.
 
@@ -187,9 +190,8 @@ Google`).
 ## Pins: any leaf
 
 **Every leaf of the menus can be pinned**, at any depth: a shell (`Terminal › PowerShell 7`,
-`Terminal › <host> › Git Bash`), an agent's entries (`Agent › Codex › New thread`, `Agent › Claude ›
-In a terminal`, `Agent › Codex › With a prompt…`), a panel, the browser, a quick command, an SSH
-login, `SSH connections…`, `Other folder…`, `Refresh Agents`, a workflow. A branch (Terminal,
+`Terminal › <host> › Git Bash`), an agent's entries (`Agent › Codex › New thread`), a panel, the browser, a quick command, an SSH
+login, `SSH connections…`, `Other folder…`, a workflow. A branch (Terminal,
 Agent, Panel, a host, an agent) cannot, and neither can `New thread` (the strip's `+` is one press
 away). The highlighted or hovered leaf shows the pin button at its right; a pinned one a filled pin
 that unpins on press. This supersedes the list of unpinnable items in
@@ -204,8 +206,8 @@ that unpins on press. This supersedes the list of unpinnable items in
 - **Ids that last**: a pin is a stable id kept in `newTabPins`, made of what the leaf is, not where
   it sits in the menu: `shell:default` (the pane's host's default shell), `shell:<host id>:<shell id>`
   (that shell on that host; the host id is URI-encoded, as a WSL host's has a colon), `chat:<agent>`,
-  `agent:<agent>`, `prompt:<agent>`, `command:<id>`, `workflow:<id>`, `ssh:<id>`, `ssh-connections`,
-  `terminal-dialog`, `refresh-agents`, `browser`, and the panels' own ids.
+  `command:<id>`, `workflow:<id>`, `ssh:<id>`, `ssh-connections`, `terminal-dialog`, `browser`, and
+  the panels' own ids.
 - **A pin whose target is not there now** (its host not connected, the shell gone, an agent the
   host cannot run, a quick command or workflow of another project) stays pinned and shows as a
   greyed, inert button with its kind's icon; its tooltip names it and says it is not available now.

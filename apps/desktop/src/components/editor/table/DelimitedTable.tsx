@@ -249,12 +249,12 @@ export function DelimitedTable(props: TextPreviewProps): React.JSX.Element {
     return () => created.dispose()
   }, [])
   if (!source) return <div className="dt-grid h-full" />
-  return <Table key={`${props.workspaceId}\n${props.path}`} source={source} {...props} />
+  return <Table key={`${props.folderId}\n${props.path}`} source={source} {...props} />
 }
 
-function Table({ source, content, workspaceId, path, revealLine }: TextPreviewProps & { source: TableSource }): React.JSX.Element {
+function Table({ source, content, folderId: folderId, path, revealLine }: TextPreviewProps & { source: TableSource }): React.JSX.Element {
   useSyncExternalStore(source.subscribe, source.getVersion)
-  const setup = useMemo(() => setupFor(`${workspaceId}\n${path}`), [workspaceId, path])
+  const setup = useMemo(() => setupFor(`${folderId}\n${path}`), [folderId, path])
   const fallback = delimiterForPath(path) ?? ','
   const [delimiter, setDelimiter] = useState(setup.delimiter)
   const [header, setHeader] = useState(setup.header)
@@ -320,8 +320,8 @@ function Table({ source, content, workspaceId, path, revealLine }: TextPreviewPr
   // The source colours and checks the file with the delimiter the table reads it with.
   const readDelimiter = status?.delimiter
   useEffect(() => {
-    if (readDelimiter) showSourceDelimiter(workspaceId, path, readDelimiter)
-  }, [workspaceId, path, readDelimiter])
+    if (readDelimiter) showSourceDelimiter(folderId, path, readDelimiter)
+  }, [folderId, path, readDelimiter])
 
   const flash = useCallback((message: string) => {
     setNote(message)

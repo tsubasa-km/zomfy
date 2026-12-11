@@ -1,12 +1,15 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import {
-  forkSession,
-  getSessionInfo,
-  getSessionMessages,
-  listSessions,
-  type SessionMessage,
-} from "@anthropic-ai/claude-agent-sdk";
+import { forkSession, getSessionInfo, listSessions } from "@anthropic-ai/claude-agent-sdk";
 import { CHAT_META } from "@zomfy/protocol";
+import {
+  forkedIds,
+  isCompactBoundary,
+  isMessage,
+  messageBefore,
+  readSessionFile,
+  type SessionLine,
+  wholeConversation,
+} from "./claude-session-file.ts";
 import { toolKind, toolResultContent, toolTitle } from "./claude-turn.ts";
 
 export interface ClaudeConversation {
@@ -83,29 +86,50 @@ export async function forkConversation(
   return sessionId;
 }
 
+/** A fork of a conversation, and the uuids its messages took in place of the ones they were copied from. */
+export interface ForkedConversation {
+  claudeSessionId: string;
+  ids: Map<string, string>;
+}
+
 /**
  * The conversation before one prompt: a fork that stops just ahead of it, or null when the prompt
- * opened the conversation. `ordinal` finds prompts sent before their uuid was recorded.
+ * opened the conversation. The prompt is looked for in the whole conversation, before its
+ * compactions too; `ordinal` finds a prompt whose uuid Claude does not have (a thread rewound
+ * before rewinds carried the fork's uuids over).
  */
 export async function conversationBefore(
   claudeSessionId: string,
   cwd: string,
   messageId: string,
   ordinal: number,
-): Promise<string | null> {
-  const messages = await getSessionMessages(claudeSessionId, { dir: cwd });
-  let index = messages.findIndex((m) => m.uuid === messageId);
-  if (index === -1) index = promptIndexes(messages)[ordinal] ?? -1;
-  if (index === -1) throw new Error("This message is no longer in Claude's transcript");
-  const previous = messages[index - 1];
-  return previous ? forkConversation(claudeSessionId, cwd, previous.uuid) : null;
+): Promise<ForkedConversation | null> {
+  const lines = await readSessionFile(claudeSessionId, cwd);
+  const conversation = wholeConversation(lines);
+  const prompt = conversation.find((line) => line.uuid === messageId) ?? conversation.filter(isPersonPrompt)[ordinal];
+  if (!prompt) throw new Error("This message is no longer in Claude's transcript");
+  const previous = messageBefore(lines, prompt);
+  if (!previous?.uuid) return null;
+  const fork = await forkConversation(claudeSessionId, cwd, previous.uuid);
+  return { claudeSessionId: fork, ids: forkedIds(await readSessionFile(fork, cwd)) };
 }
 
-/** A conversation on disk as the ACP updates a live turn would have sent; without `cwd` it is looked for in every folder's record. */
+/** A conversation on disk, whole, as the ACP updates a live turn would have sent; without `cwd` it is looked for in every folder's record. */
 export async function conversationUpdates(claudeSessionId: string, cwd?: string): Promise<acp.SessionUpdate[]> {
-  const messages = await getSessionMessages(claudeSessionId, cwd ? { dir: cwd } : {});
   const updates: acp.SessionUpdate[] = [];
-  for (const message of messages) {
+  for (const message of wholeConversation(await readSessionFile(claudeSessionId, cwd))) {
+    if (!message.uuid) continue;
+    // In place of the summary Claude was handed, the marker the live chat shows.
+    if (isCompactBoundary(message)) {
+      updates.push({
+        sessionUpdate: "compaction_update",
+        compactionId: message.uuid,
+        status: "completed",
+        _meta: { trigger: message.compactMetadata?.trigger, preTokens: message.compactMetadata?.preTokens },
+      });
+      continue;
+    }
+    if (message.isCompactSummary) continue;
     const content = messageContent(message);
     if (message.type === "user") {
       if (typeof content === "string") {
@@ -131,7 +155,6 @@ export async function conversationUpdates(claudeSessionId: string, cwd?: string)
       }
     } else if (message.type === "assistant" && typeof content !== "string") {
       for (const block of content) {
-        if (message.parent_tool_use_id && block.type !== "tool_use") continue;
         if (block.type === "text" && typeof block.text === "string") {
           updates.push({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: block.text } });
         } else if (block.type === "thinking" && typeof block.thinking === "string") {
@@ -144,10 +167,7 @@ export async function conversationUpdates(claudeSessionId: string, cwd?: string)
             kind: toolKind(block.name),
             status: "in_progress",
             rawInput: block.input,
-            _meta: {
-              [CHAT_META.toolName]: block.name,
-              ...(message.parent_tool_use_id ? { [CHAT_META.parentToolCallId]: message.parent_tool_use_id } : {}),
-            },
+            _meta: { [CHAT_META.toolName]: block.name },
           });
         }
       }
@@ -158,25 +178,22 @@ export async function conversationUpdates(claudeSessionId: string, cwd?: string)
 
 type ContentPart = Record<string, unknown> & { type?: unknown };
 
-function messageContent(message: SessionMessage): string | ContentPart[] {
-  const body = isRecord(message.message) ? message.message.content : undefined;
+function messageContent(line: SessionLine): string | ContentPart[] {
+  const body = isRecord(line.message) ? line.message.content : undefined;
   if (typeof body === "string") return body;
   return Array.isArray(body) ? body.filter(isRecord) : [];
 }
 
-/** Indexes of the person's own prompts, in order. */
-function promptIndexes(messages: SessionMessage[]): number[] {
-  const indexes: number[] = [];
-  messages.forEach((message, index) => {
-    if (message.type !== "user" || message.parent_tool_use_id) return;
-    const content = messageContent(message);
-    const isPrompt =
-      typeof content === "string"
-        ? isPromptText(content)
-        : content.some((b) => (b.type === "text" && typeof b.text === "string" && isPromptText(b.text)) || b.type === "image");
-    if (isPrompt) indexes.push(index);
-  });
-  return indexes;
+/**
+ * A prompt the person sent, as Zomfy showed it: not the summary a compaction handed Claude, a line
+ * Claude Code marks as meta, or the marker it records when a turn is interrupted.
+ */
+function isPersonPrompt(line: SessionLine): boolean {
+  if (line.type !== "user" || !isMessage(line) || line.isMeta || line.isCompactSummary) return false;
+  const content = messageContent(line);
+  const texts = typeof content === "string" ? [content] : content.flatMap((b) => (b.type === "text" && typeof b.text === "string" ? [b.text] : []));
+  if (texts.some((text) => text.trimStart().startsWith("[Request interrupted by user"))) return false;
+  return texts.some(isPromptText) || (typeof content !== "string" && content.some((b) => b.type === "image"));
 }
 
 // Command echoes and caveats the CLI records as user turns are not the person's words; nor is the

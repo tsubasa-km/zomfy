@@ -19,12 +19,12 @@ import {
 
 function thread(agent: ChatAgentId = 'codex', title = 'First message') {
   const record: SessionRecord = {
-    id: 'thread', workspaceId: 'workspace', cwd: '/work', title,
+    id: 'thread', folderId: 'workspace', projectId: null, cwd: '/work', title,
     status: 'idle', createdAt: 0, turnStartedAt: null, claudeSessionId: null,
     options: { model: null, permissionMode: 'default', effort: null },
     agent, autoTitle: title, autoTitleSource: 'prompt'
   }
-  const sessions = new SessionRegistry()
+  const sessions = new SessionRegistry({ projectIdOf: () => null })
   const listeners = new Set<Parameters<SessionRegistry['onChange']>[0]>()
   sessions.get = (id) => id === record.id ? record : undefined
   sessions.update = (id, patch) => {

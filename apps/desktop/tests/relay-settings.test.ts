@@ -13,11 +13,9 @@ describe('relay features', () => {
     expect(relayFeatureState('phone', null)).toEqual({ kind: 'unknown' })
   })
 
-  test('an older relay without features served the phone, webhooks and its sources', () => {
-    const health = { sources: ['discord'] }
-    expect(relayFeatureState('phone', health)).toEqual({ kind: 'on' })
-    expect(relayFeatureState('discord', health)).toEqual({ kind: 'on' })
-    expect(relayFeatureState('linear', health)).toEqual({ kind: 'off' })
+  test('a health with no features read yet says nothing of them', () => {
+    expect(relayFeatureState('phone', { sources: ['discord'] })).toEqual({ kind: 'unknown' })
+    expect(relayFeatureState('phone', null)).toEqual({ kind: 'unknown' })
   })
 
   test('FEATURES lists known features in the relay’s order', () => {

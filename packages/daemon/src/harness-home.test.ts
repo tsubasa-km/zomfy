@@ -98,9 +98,8 @@ describe('resolveHarnessHome', () => {
     expect(existsSync(home)).toBe(false)
   })
 
-  test('the legacy ACP_HARNESS_HOME is still honoured', () => {
-    expect(resolveHarnessHome({ ACP_HARNESS_HOME: '/old' }, user)).toBe('/old') // legacy
-    expect(resolveHarnessHome({ ZOMFY_HOME: '/new', ACP_HARNESS_HOME: '/old' }, user)).toBe('/new') // legacy
+  test('the name from before the rename, ACP_HARNESS_HOME, is not read', () => {
+    expect(resolveHarnessHome({ ACP_HARNESS_HOME: '/old', NODE_ENV: 'test' }, user)).not.toBe('/old')
   })
 
   test('migrates on start and returns the new home', () => {
@@ -121,9 +120,9 @@ describe('resolveHarnessHome', () => {
   })
 })
 
-test('envVar prefers ZOMFY_ and falls back to the legacy name', () => {
+test('envVar reads ZOMFY_ only: the ACP_HARNESS_ spelling from before the rename is not read', () => {
   expect(envVar('ALLOWED_ORIGINS', { ZOMFY_ALLOWED_ORIGINS: 'a' })).toBe('a')
-  expect(envVar('ALLOWED_ORIGINS', { ACP_HARNESS_ALLOWED_ORIGINS: 'b' })).toBe('b') // legacy
-  expect(envVar('ALLOWED_ORIGINS', { ZOMFY_ALLOWED_ORIGINS: 'a', ACP_HARNESS_ALLOWED_ORIGINS: 'b' })).toBe('a') // legacy
+  expect(envVar('ALLOWED_ORIGINS', { ACP_HARNESS_ALLOWED_ORIGINS: 'b' })).toBeUndefined()
+  expect(envVar('ALLOWED_ORIGINS', { ZOMFY_ALLOWED_ORIGINS: '' })).toBeUndefined()
   expect(envVar('ALLOWED_ORIGINS', {})).toBeUndefined()
 })

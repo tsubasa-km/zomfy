@@ -131,7 +131,7 @@ export function toolAutomationInput(
     effort: null,
     permissionMode: bot.permissionMode,
     trigger,
-    workspaceId: null,
+    folderId: null,
     reuseSession: false,
     enabled: true,
     bot: { botId: bot.id, runsIn, ...(runsIn === 'chat' ? { chat: caller.sessionId } : {}), resultsTo }

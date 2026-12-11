@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { FileDown, Pencil, Plus, Server, SquareTerminal, Trash2 } from 'lucide-react'
 import { SSH_CONNECTION_TAGS, sshConnectionHostError, type SshConnection, type SshConnectionInput, type SshConnectionTag } from '@zomfy/protocol'
-import { LOCAL_HOST } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import {
   closeSshConnectionsDialog,
   deleteSshConnection,
@@ -11,7 +11,7 @@ import {
   sshDestination,
   useSshConnections,
   useSshConnectionsDialog,
-  workspaceHost
+  folderHost
 } from '@/lib/ssh-connections'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -36,8 +36,8 @@ const EMPTY: SshConnectionInput = { name: '', host: '', port: null, user: null, 
 const NO_TAG = 'none'
 
 export function SshConnectionsDialog() {
-  const { open, workspaceId } = useSshConnectionsDialog()
-  const hostId = workspaceHost(workspaceId)
+  const { open, folderId: folderId } = useSshConnectionsDialog()
+  const hostId = folderHost(folderId)
   const connections = useSshConnections(hostId)
   const [editing, setEditing] = useState<{ id?: string; draft: SshConnectionInput } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -94,10 +94,10 @@ export function SshConnectionsDialog() {
                         <ConnectionRow
                           key={connection.id}
                           connection={connection}
-                          canOpen={!!workspaceId}
+                          canOpen={!!folderId}
                           onOpen={() => {
-                            if (!workspaceId) return
-                            void openSshConnection(workspaceId, connection.id).then(closeSshConnectionsDialog, fail)
+                            if (!folderId) return
+                            void openSshConnection(folderId, connection.id).then(closeSshConnectionsDialog, fail)
                           }}
                           onEdit={() => setEditing({ id: connection.id, draft: { ...connection } })}
                           onDelete={() => void deleteSshConnection(hostId, connection.id).catch(fail)}
@@ -107,7 +107,7 @@ export function SshConnectionsDialog() {
                   </section>
                 ))
               )}
-              {!workspaceId && (connections?.length ?? 0) > 0 ? (
+              {!folderId && (connections?.length ?? 0) > 0 ? (
                 <p className="text-xs text-muted-foreground">{t('Open a project first: a connection opens as a tab of the project in front.')}</p>
               ) : null}
             </div>

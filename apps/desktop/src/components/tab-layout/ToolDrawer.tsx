@@ -6,18 +6,20 @@ import { BrowserTabView } from './BrowserTabView'
 import {
   newTerminalTab,
   openPanelTab,
-  useWorkspaceTabs,
-  type WorkspaceTab
-} from './workspace-tab-model'
+  useTabs,
+  type Tab
+} from './tab-model'
 import { movePanelToDrawer, moveToTabStrip, newDrawerBrowser, placeInDrawer } from './drawer-tab-moves'
 import { TabItem } from './TabItem'
 import { rowInsertion, setInsertionMark, tabDrag, visibleTabs, type DraggedTab } from './tab-drag'
 import { getPanelTabs } from '@/stores/panel-tab-store'
-import { WorkspacePanelView, useWorkspacePanels } from './workspace-panels'
+import { ProjectPanelView, useProjectPanels } from './project-panels'
 import { SurfaceList, type Surface } from './SurfaceList'
-import { allWorkspaces, useStore } from '@/session-store'
-import { setDrawerDepth, setDrawerDock, useDrawerDepth, useDrawerDock } from '@/stores/drawer-dock-store'
-import { drawerAlongEdge, drawerDragTarget, drawerMinDepth, drawerResizeDepth, isDrawerSide, type DrawerDock, type DrawerEdge, type DrawerPoint } from './drawer-docking'
+import { allFolders, useStore } from '@/session-store'
+import { setDrawerDepth, useDrawerDepth, useDrawerDock } from '@/stores/drawer-dock-store'
+import { drawerMinDepth, drawerResizeDepth, isDrawerSide, type DrawerEdge } from './drawer-docking'
+import { useDrawerDockDrag } from './use-drawer-dock-drag'
+import { handleKeepsPointer, leftHandleSpot } from './drawer-handle'
 import { DrawerMemory, modeChangeUnpins } from './drawer-memory'
 import './tool-drawer.css'
 import { getSetting, useSetting } from '@/stores/settings-store'
@@ -49,22 +51,6 @@ function firstFocusable(drawer: HTMLElement): HTMLElement | null {
 const OPPOSITE_EDGE: Record<DrawerEdge, DrawerEdge> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
 const HANDLE_FILL = 'fill-[color-mix(in_srgb,var(--foreground)_9%,var(--background))]'
 
-interface DockDrag {
-  handle: HTMLButtonElement
-  pointerId: number
-  start: DrawerPoint
-  edge: DrawerEdge
-  offset: number
-  detached: boolean
-  moved: boolean
-}
-
-interface DockPreview {
-  dock: DrawerDock | null
-  x: number
-  y: number
-}
-
 const remembered = new DrawerMemory()
 
 /** The keys of the drawer's list of surfaces, by panel id: T3 Code's where it has the same surface. */
@@ -84,19 +70,19 @@ const GIT_PANELS = new Set(['panel:source-control', 'panel:checks'])
  * handles drag to slide the drawer along its edge or dock it on another. The drawer remembers its pin and choice for `tabId`. The focused pane also answers requests from elsewhere.
  */
 export function ToolDrawer({
-  workspaceId,
+  folderId: folderId,
   tabId,
   exclude,
   focused = false
 }: {
-  workspaceId: string
+  folderId: string
   tabId?: string
   exclude?: string | null
   focused?: boolean
 }) {
   // Its own terminals and browsers: opened here, or moved here from the tab strip. The strip's stay there.
-  const tabs = useWorkspaceTabs(workspaceId, 'drawer')
-  const tools = tabs.flatMap((t): Extract<WorkspaceTab, { kind: 'terminal' | 'browser' }>[] =>
+  const tabs = useTabs(folderId, 'drawer')
+  const tools = tabs.flatMap((t): Extract<Tab, { kind: 'terminal' | 'browser' }>[] =>
     (t.kind === 'terminal' || t.kind === 'browser') && t.id !== exclude ? [t] : []
   )
   const openAction = useSetting('drawerOpenAction')
@@ -115,11 +101,11 @@ export function ToolDrawer({
   const dock = useDrawerDock()
   const side = isDrawerSide(dock.edge)
   const depth = useDrawerDepth(dock.edge)
-  const drag = useRef<DockDrag | null>(null)
-  const ignorePointerClick = useRef(false)
-  const [preview, setPreview] = useState<DockPreview | null>(null)
   const resizing = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const { drag, ignorePointerClick, preview, dragEvents } = useDrawerDockDrag(rootRef, dock.edge, () => resizing.current, () => clearTimeout(timer.current))
+  // After the handle opened the drawer, its spot keeps the pointer until the pointer leaves it (drawer-handle.ts).
+  const [handleKeeps, setHandleKeeps] = useState(false)
   // Entering click mode unpins the active drawer only; other tabs keep their pins for hover mode.
   const lastAction = useRef(openAction)
   useEffect(() => {
@@ -138,6 +124,9 @@ export function ToolDrawer({
   }, [toolIds])
 
   const shown = open || pinned
+  useEffect(() => {
+    if (!shown) setHandleKeeps(false)
+  }, [shown])
   const handleRef = useRef<HTMLButtonElement | null>(null)
   // Opened from the keyboard, the drawer takes the focus its now hidden handle had.
   const focusOnOpen = useRef(false)
@@ -158,11 +147,11 @@ export function ToolDrawer({
   }, [shown])
 
   // Enabled plugins' panels follow the built-in ones.
-  const panels = useWorkspacePanels()
+  const panels = useProjectPanels()
   const panel = panels.find((p) => p.id === activeId)
   const activeTool = panel ? undefined : (tools.find((t) => t.id === activeId) ?? tools[0])
   const activePanel = panel?.id
-  const git = useStore((s) => Boolean(allWorkspaces(s).find((w) => w.id === workspaceId)?.branch))
+  const git = useStore((s) => Boolean(allFolders(s).find((w) => w.id === folderId)?.branch))
   // Nothing open here yet: the drawer offers its surfaces instead of guessing one.
   const surfaces: Surface[] = [
     {
@@ -170,9 +159,9 @@ export function ToolDrawer({
       key: 'T',
       label: t('Terminal'),
       icon: <SquareTerminal className="size-4" />,
-      open: () => void newTerminalTab(workspaceId, undefined, { select: false, drawer: true })
+      open: () => void newTerminalTab(folderId, undefined, { select: false, drawer: true })
     },
-    { id: 'browser', key: 'B', label: t('Browser'), icon: <Globe className="size-4" />, open: () => newDrawerBrowser(workspaceId) },
+    { id: 'browser', key: 'B', label: t('Browser'), icon: <Globe className="size-4" />, open: () => newDrawerBrowser(folderId) },
     ...panels.map(({ id, label, icon: Icon }) => ({
       id,
       key: PANEL_KEYS[id],
@@ -183,7 +172,7 @@ export function ToolDrawer({
     }))
   ]
   // The drawer's tabs in the order shown, read by the tabs when clicked or right-clicked.
-  const groupTabs = useRef<WorkspaceTab[]>(tools)
+  const groupTabs = useRef<Tab[]>(tools)
   groupTabs.current = tools
   // An agent typing into one of them shows on the closed handle too (docs/specs/drawer-tabs.md).
   const agentTyping = tools.some((t) => t.kind === 'terminal' && t.terminal.agentControl?.state === 'driving')
@@ -193,80 +182,10 @@ export function ToolDrawer({
   const later = (next: boolean, ms: number) => {
     clearTimeout(timer.current)
     if (getSetting('drawerOpenAction') === 'click' || drag.current || resizing.current) return
-    timer.current = setTimeout(() => setOpen(next), ms)
-  }
-
-  const startDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!event.isPrimary || event.button !== 0 || resizing.current || drag.current) return
-    const handle = event.currentTarget
-    const rect = handle.getBoundingClientRect()
-    const center = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }
-    const start = { clientX: event.clientX, clientY: event.clientY }
-    ignorePointerClick.current = false
-    clearTimeout(timer.current)
-    handle.setPointerCapture(event.pointerId)
-    drag.current = {
-      handle,
-      pointerId: event.pointerId,
-      start,
-      edge: dock.edge,
-      offset: drawerAlongEdge(dock.edge, start) - drawerAlongEdge(dock.edge, center),
-      detached: false,
-      moved: false
-    }
-  }
-
-  const updateDrag = (event: React.PointerEvent<HTMLButtonElement>): DockPreview | null => {
-    const active = drag.current
-    const bounds = rootRef.current?.getBoundingClientRect()
-    if (!active || active.pointerId !== event.pointerId || !bounds) return null
-    const { clientX, clientY } = event
-    if (!active.moved && Math.hypot(clientX - active.start.clientX, clientY - active.start.clientY) < 5) return null
-    active.moved = true
-    const target = drawerDragTarget(bounds, active.edge, active.start, event, active.offset, active.detached)
-    active.detached = target.detached
-    return { dock: target.dock, x: clientX - bounds.left, y: clientY - bounds.top }
-  }
-
-  const finishDrag = (target: DrawerDock | null = null) => {
-    const active = drag.current
-    if (!active) return
-    drag.current = null
-    ignorePointerClick.current = active.moved
-    if (active.handle.hasPointerCapture(active.pointerId)) active.handle.releasePointerCapture(active.pointerId)
-    setPreview(null)
-    if (target) setDrawerDock(target)
-  }
-
-  useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || !drag.current) return
-      event.preventDefault()
-      event.stopPropagation()
-      finishDrag()
-    }
-    window.addEventListener('keydown', onEscape, true)
-    return () => window.removeEventListener('keydown', onEscape, true)
-  }, [])
-
-  const dragEvents = {
-    onPointerDown: startDrag,
-    onPointerMove: (event: React.PointerEvent<HTMLButtonElement>) => {
-      const next = updateDrag(event)
-      if (next) setPreview(next)
-    },
-    onPointerUp: (event: React.PointerEvent<HTMLButtonElement>) => {
-      const active = drag.current
-      if (!active || active.pointerId !== event.pointerId) return
-      const next = updateDrag(event)
-      finishDrag(next?.dock)
-    },
-    onPointerCancel: (event: React.PointerEvent<HTMLButtonElement>) => {
-      if (drag.current?.pointerId === event.pointerId) finishDrag()
-    },
-    onLostPointerCapture: (event: React.PointerEvent<HTMLButtonElement>) => {
-      if (drag.current?.pointerId === event.pointerId) finishDrag()
-    }
+    timer.current = setTimeout(() => {
+      setOpen(next)
+      if (next) setHandleKeeps(handleKeepsPointer('handle-hover'))
+    }, ms)
   }
 
   const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -311,7 +230,7 @@ export function ToolDrawer({
   const request = useDrawerRequest((r) => r)
   const showing = activePanel ?? activeTool?.id ?? null
   useEffect(() => {
-    if (!request || !focused || request.workspaceId !== workspaceId) return
+    if (!request || !focused || request.folderId !== folderId) return
     takeDrawerRequest(request)
     clearTimeout(timer.current)
     const hide = request.action === 'hide' || (request.action === 'toggle' && shown && (!request.panel || request.panel === showing))
@@ -324,7 +243,7 @@ export function ToolDrawer({
     if (!openOnClick) setPinned(true)
     setOpen(true)
     // Only a new request acts; what the drawer shows when it arrives is read, not watched.
-  }, [request, focused, workspaceId])
+  }, [request, focused, folderId])
 
   // Tabs dragged here (from the strip, or along the drawer's own row) land in the drawer; a closed
   // drawer opens under a drag that rests on its handle, and closes again when the drag moves on.
@@ -333,7 +252,7 @@ export function ToolDrawer({
   const sprung = useRef(false)
   useEffect(() => () => clearTimeout(springTimer.current), [])
   const takes = (drag: DraggedTab) =>
-    drag.workspaceId === workspaceId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
+    drag.layoutKey === folderId && (drag.kind === 'terminal' || drag.kind === 'browser' || (drag.kind === 'panel' && !drag.fromDrawer))
   /** Where on the drawer's tab row a drop goes; undefined off the row, null over the dragged tab itself. */
   const rowSlot = (drag: DraggedTab, point: { x: number; y: number }) => {
     const row = drawerRef.current?.querySelector('[data-drawer-tab-row]')
@@ -348,10 +267,10 @@ export function ToolDrawer({
     clearTimeout(timer.current)
     if (drag.kind === 'panel') {
       const tab = getPanelTabs().find((p) => p.id === drag.tabId)
-      if (tab) movePanelToDrawer(workspaceId, { kind: 'panel', id: tab.id, createdAt: tab.createdAt, panel: tab })
+      if (tab) movePanelToDrawer(folderId, { kind: 'panel', id: tab.id, createdAt: tab.createdAt, panel: tab })
       return
     }
-    placeInDrawer(workspaceId, groupTabs.current.map((t) => t.id), drag.tabId, index)
+    placeInDrawer(folderId, groupTabs.current.map((t) => t.id), drag.tabId, index)
     setActiveId(drag.tabId)
     setOpen(true)
   }
@@ -421,7 +340,7 @@ export function ToolDrawer({
     <div ref={rootRef} style={positionStyle} className="tool-drawer pointer-events-none absolute inset-0 z-10 [container-type:size] [--tab-bottom-inset:0px] [--tab-left-inset:0px] [--tab-right-inset:0px] [--tab-top-inset:0px]">
       <button
         type="button"
-        className={cn('tool-drawer__tab group text-muted-foreground hover:text-foreground', shown ? 'invisible' : 'pointer-events-auto', 'cursor-grab', preview && 'opacity-0')}
+        className={cn('tool-drawer__tab group text-muted-foreground hover:text-foreground', !shown ? 'pointer-events-auto' : handleKeeps ? 'pointer-events-auto z-[1] opacity-0' : 'invisible', 'cursor-grab', preview && 'opacity-0')}
         data-drawer-handle
         data-edge={dock.edge}
         ref={handleRefs}
@@ -431,11 +350,18 @@ export function ToolDrawer({
         {...dragEvents}
         onPointerEnter={openOnClick ? undefined : () => later(true, OPEN_DELAY_MS)}
         onPointerLeave={() => {
-          if (!drag.current && !shown) clearTimeout(timer.current)
+          if (drag.current) return
+          if (!shown) return clearTimeout(timer.current)
+          if (!handleKeeps) return
+          // Out of the spot and not into the drawer: a hover-shown drawer closes as on leaving it.
+          const left = leftHandleSpot({ openOnClick, pinned })
+          setHandleKeeps(left.keepsPointer)
+          if (left.closeLater) later(false, CLOSE_DELAY_MS)
         }}
         onClick={(event) => {
           if (event.detail && ignorePointerClick.current) return
           focusOnOpen.current = event.detail === 0
+          setHandleKeeps(handleKeepsPointer(event.detail === 0 ? 'keyboard' : 'handle-click'))
           setOpen(true)
         }}
       >
@@ -468,8 +394,8 @@ export function ToolDrawer({
                 {tools.map((tool) => (
                   <TabItem
                     key={tool.id}
-                    workspaceId={workspaceId}
-                    groupId={`drawer:${workspaceId}`}
+                    layoutKey={folderId}
+                    groupId={`drawer:${folderId}`}
                     tab={tool}
                     groupTabs={groupTabs}
                     active={tool.id === activeTool?.id}
@@ -498,11 +424,11 @@ export function ToolDrawer({
                 </DropdownMenuTrigger>
                 {/* Opened here, they belong to the drawer, not the tab strip, and come to its front. */}
                 <DropdownMenuContent align="start">
-                  <DropdownMenuItem onSelect={() => void newTerminalTab(workspaceId, undefined, { select: false, drawer: true })}>
+                  <DropdownMenuItem onSelect={() => void newTerminalTab(folderId, undefined, { select: false, drawer: true })}>
                     <SquareTerminal className="size-3.5" />
                     {t('Terminal')}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => newDrawerBrowser(workspaceId)}>
+                  <DropdownMenuItem onSelect={() => newDrawerBrowser(folderId)}>
                     <Globe className="size-3.5" />
                     {t('Browser')}
                   </DropdownMenuItem>
@@ -535,8 +461,8 @@ export function ToolDrawer({
                   aria-label={t('Open as tab')}
                   data-drawer-open-tab
                   onClick={() => {
-                    if (activePanel) openPanelTab(workspaceId, activePanel)
-                    else if (activeTool) moveToTabStrip(workspaceId, activeTool.id)
+                    if (activePanel) openPanelTab(folderId, activePanel)
+                    else if (activeTool) moveToTabStrip(folderId, activeTool.id)
                     if (!openOnClick) setPinned(false)
                     setOpen(false)
                   }}
@@ -555,7 +481,7 @@ export function ToolDrawer({
             ))}
             {activePanel && (
               <div className="absolute inset-0 flex flex-col overflow-hidden bg-sidebar text-sidebar-foreground">
-                <WorkspacePanelView key={activePanel} id={activePanel} workspaceId={workspaceId} />
+                <ProjectPanelView key={activePanel} id={activePanel} folderId={folderId} />
               </div>
             )}
             {!activePanel && !activeTool && shown && (

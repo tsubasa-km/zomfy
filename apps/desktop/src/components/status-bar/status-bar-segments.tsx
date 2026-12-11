@@ -2,23 +2,23 @@ import type { ReactNode } from 'react'
 import { CircleX, GitBranch, PanelsTopLeft, Settings, TriangleAlert, ZoomIn } from 'lucide-react'
 import {
   allProjects,
-  findWorkspace,
-  floatingWorkspaceId,
+  findFolder,
+  floatingFolderId,
   getState,
   setDashboardOpen,
   setFloating,
-  setRightSidebar,
   useStore
 } from '@/session-store'
-import { useThreads, useThreadsWith } from '@/features/threads'
+import { setRightSidebar } from '@/app/right-sidebar'
+import { isThreadInFolder, useThreads, useThreadsWith } from '@/features/threads'
 import { openSettings } from '@/stores/app-overlay-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
-import { countProblems, useWorkspaceProblems } from '@/lib/lsp/problems-store'
+import { countProblems, useFolderProblems } from '@/lib/lsp/problems-store'
 import { setSetting, useSetting } from '@/stores/settings-store'
-import { FloatingWorkspaceTriggerMenu } from '@/components/floating-workspace/FloatingWorkspaceTriggerMenu'
-import { useFloatingWorkspaceTrigger } from '@/components/floating-workspace/use-floating-workspace-trigger'
+import { FloatingPaneTriggerMenu } from '@/components/floating-pane/FloatingPaneTriggerMenu'
+import { useFloatingPaneTrigger } from '@/components/floating-pane/use-floating-pane-trigger'
 import { useShortcutLabel } from '@/keybindings/keybinding-registry'
-import { jumpToAgentNeedingYou } from '@/lib/workspace-navigation'
+import { jumpToAgentNeedingYou } from '@/lib/folder-navigation'
 import { zoomPercent } from '@/lib/ui-zoom'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/AgentWorkingSpinner'
@@ -29,8 +29,9 @@ import { registerStatusBarItem } from './status-bar-registry'
 import { EditorStatusSlot } from '@/components/editor/EditorStatus'
 import { OWN_TITLE_BAR } from '@/components/TitleBar'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
+import { useFrontTab } from '@/lib/front-tab'
 
 // Built-in segments, styled like Orca's (SshStatusSegment, the floating-terminal toggle):
 // compact text-xs buttons with a hover wash, each with a tooltip.
@@ -68,21 +69,22 @@ export function Segment({
 }
 
 function BranchSegment() {
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : s.activeWorkspaceId))
+  const front = useFrontTab().folderId
+  const folderId = useStore((s) => (s.dashboardOpen ? null : front))
   useStore((s) => s.hosts)
   // Re-renders when a project is renamed: its name is in the catalog.
   useProjectCatalog()
-  const workspace = workspaceId ? findWorkspace(workspaceId) : null
+  const folder = folderId ? findFolder(folderId) : null
   const label = useShortcutLabel('sidebar.sourceControl.toggle')
-  if (!workspace) return null
-  const branch = workspace.branch ?? (workspace.projectId ? t('detached') : t('folder'))
+  if (!folder) return null
+  const branch = folder.branch ?? (folder.projectId ? t('detached') : t('folder'))
   // The window has no header naming the workspace in front, so this segment does: its project, then its branch.
-  const project = allProjects().find((p) => p.hostId === workspace.hostId && p.id === workspace.projectId)
-  const text = project ? `${projectLabel(project)} · ${branch}` : workspace.scratch ? t('Quick thread') : branch
+  const project = allProjects().find((p) => p.hostId === folder.hostId && p.id === folder.projectId)
+  const text = project ? `${projectLabel(project)} · ${branch}` : folder.scratch ? t('Quick thread') : branch
   return (
     <Segment
       label={t('Branch {name}', { name: branch })}
-      tooltip={`${workspace.displayName ?? workspace.name} · ${t('Source Control')}${label ? ` (${label})` : ''}`}
+      tooltip={`${folder.displayName ?? folder.name} · ${t('Source Control')}${label ? ` (${label})` : ''}`}
       onClick={() => setRightSidebar({ open: true, tab: 'source-control' })}
     >
       <GitBranch className="size-3" />
@@ -130,15 +132,16 @@ function AgentsSegment() {
 
 /** Errors and warnings in the front workspace's open files; opens the Problems panel. */
 function ProblemsSegment() {
-  const workspaceId = useStore((s) => (s.dashboardOpen ? null : s.activeWorkspaceId))
-  const hasFiles = useStore((s) => s.editorTabs.some((tab) => tab.kind === 'file' && tab.workspaceId === workspaceId))
-  const { errors, warnings } = countProblems(useWorkspaceProblems(workspaceId))
-  if (!workspaceId || !hasFiles) return null
+  const front = useFrontTab().folderId
+  const folderId = useStore((s) => (s.dashboardOpen ? null : front))
+  const hasFiles = useStore((s) => s.editorTabs.some((tab) => tab.kind === 'file' && tab.folderId === folderId))
+  const { errors, warnings } = countProblems(useFolderProblems(folderId))
+  if (!folderId || !hasFiles) return null
   return (
     <Segment
       label={t('Problems')}
       tooltip={t('{errors} errors, {warnings} warnings in the open files', { errors, warnings })}
-      onClick={() => requestDrawer(workspaceId, 'panel:problems', 'show')}
+      onClick={() => requestDrawer(folderId, 'panel:problems', 'show')}
     >
       <span data-status-problems className="inline-flex items-center gap-2">
         <span className={cn('inline-flex items-center gap-1', errors > 0 && 'text-destructive')}>
@@ -166,23 +169,23 @@ function ZoomSegment() {
   )
 }
 
-function FloatingWorkspaceSegment() {
-  const floatingId = useStore((s) => floatingWorkspaceId(s))
+function FloatingPaneSegment() {
+  const floatingId = useStore((s) => floatingFolderId(s))
   const open = useStore((s) => s.floating.open)
-  const waiting = useThreads((threads) => threads.some((x) => x.workspaceId === floatingId && x.status === 'needs-you'))
-  const unread = useThreadsWith((threads, s) => threads.some((x) => x.workspaceId === floatingId && s.unread[x.id] === true))
+  const waiting = useThreads((threads) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && x.status === 'needs-you'))
+  const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && s.unread[x.id] === true))
   const label = useShortcutLabel('floatingWorkspace.toggle')
-  const { statusBar } = useFloatingWorkspaceTrigger()
+  const { statusBar } = useFloatingPaneTrigger()
   // Orca shows this only when the toggle lives in the status bar; otherwise it is the floating button.
   if (!floatingId || !statusBar) return null
   const attention = !open && (waiting || unread)
   return (
-    <FloatingWorkspaceTriggerMenu currentLocation="status-bar" className="inline-flex">
+    <FloatingPaneTriggerMenu currentLocation="status-bar" className="inline-flex">
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label={attention ? t('Floating workspace, new activity') : t('Floating workspace')}
+            aria-label={attention ? t('Floating panel, new activity') : t('Floating panel')}
             aria-pressed={open}
             onClick={() => setFloating({ open: !open })}
             // In the accent colour, a size up from its neighbours: tucked into the status bar it must still
@@ -199,11 +202,11 @@ function FloatingWorkspaceSegment() {
           </button>
         </TooltipTrigger>
         <TooltipContent side="top" sideOffset={6}>
-          {t('Floating workspace')}
+          {t('Floating panel')}
           {label ? ` (${label})` : ''}
         </TooltipContent>
       </Tooltip>
-    </FloatingWorkspaceTriggerMenu>
+    </FloatingPaneTriggerMenu>
   )
 }
 
@@ -222,6 +225,6 @@ registerStatusBarItem({ id: 'agents', label: t('Agent activity'), side: 'left', 
 registerStatusBarItem({ id: 'problems', label: t('Problems'), side: 'left', order: 30, render: () => <ProblemsSegment /> })
 registerStatusBarItem({ id: 'editor', label: t('Editor file details'), side: 'right', order: 70, render: () => <EditorStatusSlot /> })
 registerStatusBarItem({ id: 'zoom', label: t('UI zoom'), side: 'right', order: 80, render: () => <ZoomSegment /> })
-registerStatusBarItem({ id: 'floating-workspace', label: t('Floating workspace'), side: 'right', order: 90, render: () => <FloatingWorkspaceSegment /> })
+registerStatusBarItem({ id: 'floating-workspace', label: t('Floating panel'), side: 'right', order: 90, render: () => <FloatingPaneSegment /> })
 // Where the window draws its own title bar, Settings sits there instead.
 if (!OWN_TITLE_BAR) registerStatusBarItem({ id: 'settings', label: t('Settings'), side: 'right', order: 100, pinned: true, render: () => <SettingsSegment /> })

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, setDefaultTimeout } from
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
 import { finishWorktree, type FinishDeps } from "./worktree-finish.ts";
 
@@ -14,12 +14,12 @@ let main: string;
 let tree: string;
 
 const project = (finishWith?: Project["finishWith"]): Project => ({ id: "p", name: "repo", path: main, kind: "git", ...(finishWith ? { finishWith } : {}) });
-const primary = (): Workspace => ({ id: "main", projectId: "p", name: "repo", path: main, branch: "main", isPrimary: true, createdAt: 0 });
-const worktree = (): Workspace => ({ id: "wt", projectId: "p", name: "wt", path: tree, branch: "me/wt", isPrimary: false, createdAt: 0 });
+const primary = (): Folder => ({ id: "main", projectId: "p", name: "repo", path: main, branch: "main", isPrimary: true, createdAt: 0 });
+const worktree = (): Folder => ({ id: "wt", projectId: "p", name: "wt", path: tree, branch: "me/wt", isPrimary: false, createdAt: 0 });
 
 function deps(finishWith?: Project["finishWith"]): FinishDeps {
   return {
-    requireWorkspace: (id) => ({ workspace: id === "wt" ? worktree() : primary(), project: project(finishWith) }),
+    requireFolder: (id) => ({ folder: id === "wt" ? worktree() : primary(), project: project(finishWith) }),
     primaryOf: () => primary(),
     hosting: () => Promise.reject(new Error("no remote in tests")),
   };

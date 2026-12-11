@@ -1,7 +1,6 @@
 import type * as acp from '@agentclientprotocol/sdk'
 import type { PromptOrigin, SessionInfo, TurnEndMeta, TurnResumeKind } from '@zomfy/protocol'
-import type { HostId } from '@/features/projects'
-
+import type { HostId } from '@/daemon/hosts'
 export type ChatImage = { mimeType: string; data: string }
 
 export type ThreadItem =
@@ -32,9 +31,11 @@ export type ThreadItem =
       title: string
       /** The tool call's input (an ExitPlanMode plan, a command). */
       input?: unknown
-      /** The tool asking, as the agent names it (absent from older daemons and other agents). */
+      /** The tool asking, as the agent names it (absent from agents that do not say). */
       toolName?: string
       options: acp.PermissionOption[]
+      /** The asker leads with the refusal (PERMISSION_ASK_META.rejectFirst): its reject option comes first. */
+      rejectFirst?: boolean
       /** The picked option's id, EXPIRED_APPROVAL, or null while it waits. */
       chosen: string | null
       /** The person's answers, when the ask was an agent's questions (AskUserQuestion). */
@@ -42,7 +43,7 @@ export type ThreadItem =
     }
 
 /** A thread as its daemon reports it, tagged with the host that runs it. */
-export interface ThreadRecord extends Omit<SessionInfo, 'workspaceId'> {
+export interface ThreadRecord extends Omit<SessionInfo, 'folderId'> {
   hostId: HostId
-  workspaceId: string
+  folderId: string
 }

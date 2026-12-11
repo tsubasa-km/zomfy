@@ -141,10 +141,10 @@ describe('redaction', () => {
   test("terminal_read gives the agent the secret's name, not its value", async () => {
     secretRedactor.set([{ name: 'TOKEN', value: KEY }])
     try {
-      const info: TerminalInfo = { id: 't1', workspaceId: 'w1', title: 'pwsh', shell: 'pwsh', cwd: '/', createdAt: 0, exitCode: null }
+      const info: TerminalInfo = { id: 't1', folderId: 'w1', title: 'pwsh', shell: 'pwsh', shellId: 'pwsh', cwd: '/', createdAt: 0, exitCode: null }
       const screens = new TerminalScreens({ replay: () => `PS> echo $env:TOKEN\r\n${KEY}\r\nPS> `, size: () => ({ cols: 80, rows: 10 }) })
       const terminals = { list: () => [info], get: () => info, agentWrite: () => undefined, onPersonInput: () => () => true }
-      const tools = createTerminalTools({ terminals, screens, chat: () => ({ workspaceId: 'w1', title: 'Chat' }) })
+      const tools = createTerminalTools({ terminals, screens, chat: () => ({ folderId: 'w1', title: 'Chat' }) })
       const { result } = await tools.read('chat', { terminalId: 't1' })
       expect(result).not.toContain(KEY)
       expect(result).toContain('[secret TOKEN]')

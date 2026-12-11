@@ -55,7 +55,7 @@ interface SignIn {
   startedAt: number
 }
 
-export function ConnectorsSection({ sessionId }: { sessionId: string }) {
+export function ConnectorsSection({ sessionId, hostId }: { sessionId: string; hostId: string }) {
   // The panel is keyed by the chat, so this runs once per chat brought to the front.
   const [servers, setServers] = useState<ChatMcpServer[] | null>(() => shownConnectors(knownChatConnectors(sessionId)))
   const [error, setError] = useState<string | null>(null)
@@ -69,7 +69,7 @@ export function ConnectorsSection({ sessionId }: { sessionId: string }) {
   const read = useCallback(async () => {
     setLoading(true)
     try {
-      const result = await harnessRequest(HARNESS_METHODS.chatMcpStatus, { sessionId })
+      const result = await harnessRequest(HARNESS_METHODS.chatMcpStatus, { sessionId }, hostId)
       if (current.current !== sessionId) return
       setServers(result.servers)
       noteChatConnectors(sessionId, result.servers)
@@ -80,7 +80,7 @@ export function ConnectorsSection({ sessionId }: { sessionId: string }) {
     } finally {
       if (current.current === sessionId) setLoading(false)
     }
-  }, [sessionId])
+  }, [sessionId, hostId])
 
   // Read once the chat has stayed in front a moment, unless what is known is recent and settled.
   useEffect(() => {
@@ -116,14 +116,14 @@ export function ConnectorsSection({ sessionId }: { sessionId: string }) {
 
   const reconnect = (server: string) =>
     act(server, async () => {
-      const result = await harnessRequest(HARNESS_METHODS.chatMcpReconnect, { sessionId, server })
+      const result = await harnessRequest(HARNESS_METHODS.chatMcpReconnect, { sessionId, server }, hostId)
       setServers(result.servers)
       noteChatConnectors(sessionId, result.servers)
     })
 
   const startSignIn = (server: string) =>
     act(server, async () => {
-      const start = await harnessRequest(HARNESS_METHODS.chatMcpAuthenticate, { sessionId, server })
+      const start = await harnessRequest(HARNESS_METHODS.chatMcpAuthenticate, { sessionId, server }, hostId)
       if (start.authUrl) openExternalUrl(start.authUrl)
       setSignIn({ server, callbackExpected: start.callbackExpected, startedAt: Date.now() })
       watchUntil.current = Date.now() + SIGN_IN_WATCH_MS
@@ -132,7 +132,7 @@ export function ConnectorsSection({ sessionId }: { sessionId: string }) {
 
   const submitCallback = (server: string, callbackUrl: string) =>
     act(server, async () => {
-      const result = await harnessRequest(HARNESS_METHODS.chatMcpCallback, { sessionId, server, callbackUrl })
+      const result = await harnessRequest(HARNESS_METHODS.chatMcpCallback, { sessionId, server, callbackUrl }, hostId)
       setServers(result.servers)
       noteChatConnectors(sessionId, result.servers)
     })

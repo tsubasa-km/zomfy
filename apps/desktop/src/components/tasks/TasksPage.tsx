@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleDot, List, LoaderCircle, RefreshCw, Search, X } from 'lucide-react'
 import type { HostedWorkItem, HostingProviderId, WorkItemKind, WorkItemPreset } from '@zomfy/protocol'
-import { allProjects, allWorkspaces, getState, useStore, type HostedProject } from '@/session-store'
-import { openNewWorkspace, rememberProjectProvider, setTasks, useTasks } from '@/stores/tasks-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { allProjects, allFolders, useStore, type HostedProject } from '@/session-store'
+import { openNewFolder, rememberProjectProvider, setTasks, useTasks } from '@/stores/tasks-store'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { Button } from '@/components/ui/button'
 import { PageCloseButton } from '@/components/PageCloseButton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -22,6 +22,7 @@ import { cn } from '@/lib/utils'
 import { LANGUAGE, t } from '@/i18n/i18n'
 import { useWorkItems } from './use-work-items'
 import { WorkItemDetail } from './WorkItemDetail'
+import { placeForNew } from '@/lib/front-tab'
 
 // Orca's Tasks page (task-page/*) for the GitHub and GitLab sources: a project's issues or
 // PRs/MRs under Orca's presets, a detail page, and "Start" into a new workspace.
@@ -57,7 +58,7 @@ export function presetsFor(provider: HostingProviderId, kind: WorkItemKind): { i
 const GRID = 'grid grid-cols-[64px_minmax(0,1fr)_150px_84px_72px] gap-3'
 
 function defaultProject(projects: HostedProject[]): HostedProject | null {
-  const active = allWorkspaces().find((w) => w.id === getState().activeWorkspaceId)
+  const active = allFolders().find((w) => w.id === placeForNew())
   return projects.find((p) => p.id === active?.projectId) ?? projects[0] ?? null
 }
 
@@ -100,7 +101,7 @@ export function TasksPage() {
     if (availability && !presets.some((p) => p.id === tasks.preset)) setTasks({ preset: 'open' })
   }, [availability, presets, tasks.preset])
 
-  const start = (item: HostedWorkItem) => project && openNewWorkspace({ project, workItem: item })
+  const start = (item: HostedWorkItem) => project && openNewFolder({ project, workItem: item })
   const reviewWord = provider === 'gitlab' ? t('Merge requests') : t('Pull requests')
 
   return (
@@ -337,7 +338,7 @@ function WorkItemRow({ item, onOpen, onStart }: { item: HostedWorkItem; onOpen: 
             e.stopPropagation()
             onStart()
           }}
-          title={item.kind === 'issue' ? t('Start workspace from issue') : t('Start workspace from {kind}', { kind: item.provider === 'gitlab' ? 'MR' : 'PR' })}
+          title={item.kind === 'issue' ? t('Start worktree from issue') : t('Start worktree from {kind}', { kind: item.provider === 'gitlab' ? 'MR' : 'PR' })}
           data-work-item-start
         >
           {t('Start')}

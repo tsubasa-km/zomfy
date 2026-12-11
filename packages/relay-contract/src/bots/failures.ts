@@ -1,5 +1,5 @@
 // Typed failure categories, so each source can phrase them. An unknown or malformed category reads
-// as `agent_error`, so a newer daemon never breaks an older Worker.
+// as `agent_error`.
 
 import { z } from 'zod'
 

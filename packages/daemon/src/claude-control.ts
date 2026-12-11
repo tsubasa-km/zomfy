@@ -1,7 +1,7 @@
 import { query, type McpServerStatus, type Query, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { McpServerLaunches } from "./claude-launch-types.ts";
 import type { ChatMcpAuthStart, ChatMcpServer } from "@zomfy/protocol";
-import { CLAUDE_CHROME_ARGS, resolveClaudeExecutable } from "./claude-executable.ts";
+import { CLAUDE_CHROME_ARGS, requireClaudeExecutable } from "./claude-executable.ts";
 import { log } from "./log.ts";
 import { spawnEnvironment } from "./user-environment.ts";
 
@@ -177,7 +177,7 @@ export class ClaudeControl {
       prompt: idle(),
       options: {
         cwd: launch.cwd,
-        pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+        pathToClaudeCodeExecutable: await requireClaudeExecutable(),
         settingSources: ["user", "project", "local"],
         abortController: abort,
         stderr: (line) => log(`[claude control] ${line}`),
@@ -230,7 +230,7 @@ export function chatMcpServer(status: McpServerStatus, harnessServer: string): C
 export async function startMcpSignIn(stream: Query, server: string): Promise<ChatMcpAuthStart> {
   const controls = stream as unknown as McpAuthControls;
   if (typeof controls.mcpAuthenticate !== "function") {
-    throw new Error("This Claude Code cannot sign in to MCP servers from here. Run /mcp in a Claude terminal instead.");
+    throw new Error("This Claude Code cannot sign in to MCP servers from here. Instead, run `claude` in a terminal and type /mcp there.");
   }
   const answer = await controls.mcpAuthenticate(server);
   return { authUrl: answer?.authUrl ?? null, callbackExpected: answer?.callbackExpected === true };

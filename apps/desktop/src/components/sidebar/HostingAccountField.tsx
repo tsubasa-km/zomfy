@@ -3,7 +3,7 @@ import { AlertTriangle, ExternalLink, Loader2, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS, type HostingAccount, type HostingAccountRef, type HostingRemoteInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import {
   ACTIVE_ACCOUNT,
   ADD_ACCOUNT,
@@ -46,7 +46,7 @@ export function HostingAccountField({
   remote,
   value,
   onChange,
-  workspaceId,
+  folderId: folderId,
   onLoginOpened,
   readOnlyWhenSingle = false,
   disabled = false
@@ -58,14 +58,14 @@ export function HostingAccountField({
   value: HostingAccountRef | null
   onChange: (account: HostingAccountRef | null) => void
   /** Where a sign-in terminal opens; the host's floating workspace when absent. */
-  workspaceId?: string
+  folderId?: string
   /** A sign-in terminal opened: the dialog around the field closes so it can be seen. */
   onLoginOpened?: () => void
   /** With one account for the remote, say who it acts as instead of asking (the Add dialog). */
   readOnlyWhenSingle?: boolean
   disabled?: boolean
 }) {
-  const { accounts, unsupported, cli, reload } = useHostAccounts(hostId, remote !== null)
+  const { accounts, cli, reload } = useHostAccounts(hostId, remote !== null)
   const [adding, setAdding] = useState(false)
 
   if (!remote) {
@@ -78,7 +78,6 @@ export function HostingAccountField({
       </Select>
     )
   }
-  if (unsupported) return <p className={hint}>{t("This host's Zomfy is too old to pick an account; update it to choose one.")}</p>
 
   const forRemote = accountsForRemote(accounts ?? [], remote)
   const active = activeLogin(forRemote)
@@ -89,7 +88,7 @@ export function HostingAccountField({
     <AddAccount
       hostId={hostId}
       remote={remote}
-      workspaceId={workspaceId}
+      folderId={folderId}
       glabSignedIn={forRemote.some((a) => a.source === 'glab')}
       onCancel={() => setAdding(false)}
       onLoginOpened={() => {
@@ -183,7 +182,7 @@ export function HostingAccountField({
 function AddAccount({
   hostId,
   remote,
-  workspaceId,
+  folderId: folderId,
   glabSignedIn,
   onCancel,
   onLoginOpened,
@@ -191,7 +190,7 @@ function AddAccount({
 }: {
   hostId: HostId
   remote: HostingRemoteInfo
-  workspaceId?: string
+  folderId?: string
   glabSignedIn: boolean
   onCancel: () => void
   onLoginOpened: () => void
@@ -204,7 +203,7 @@ function AddAccount({
   async function signIn() {
     setBusy(true)
     try {
-      await openAccountLogin(hostId, remote.provider, remote.host, workspaceId)
+      await openAccountLogin(hostId, remote.provider, remote.host, folderId)
       toast.info(t('Finish signing in in the terminal'))
       onLoginOpened()
     } catch (e) {

@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
-import { Bot, CircleCheckBig, Flag, HardDrive, Lock, Play, Puzzle, ShieldCheck, SquareTerminal, RefreshCw, UserRound, Users, type LucideIcon } from 'lucide-react'
+import { Bot, CircleCheckBig, Flag, HardDrive, Lock, Play, Puzzle, Reply, ShieldCheck, SquareTerminal, RefreshCw, UserRound, Users, type LucideIcon } from 'lucide-react'
 import { chatAgentLabel, type WorkflowNode, type WorkflowNodeKind } from '@zomfy/protocol'
 import { cn } from '@/lib/utils'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
@@ -58,11 +58,14 @@ export const STEP_ACCENTS: Record<WorkflowNodeKind, string> = {
 
 const JOIN_LABELS = { all: t('all'), majority: t('majority'), any: t('any one'), first: t('first done') } as const
 
-/** The agent a step's sessions run on (steps run in the starting chat are Claude); null for steps that are not sessions. */
+/**
+ * The agent a step's sessions run on; `lead` for steps run in the thread that started the run, whose
+ * agent is that thread's; null for steps that are not sessions.
+ */
 function stepAgent(node: WorkflowNode): string | null {
   const c = node.config
   if (node.kind !== 'agent' && node.kind !== 'review' && !(node.kind === 'custom' && c.runner !== 'command')) return null
-  return c.runBy === 'lead' ? 'claude' : (c.agent ?? 'claude')
+  return c.runBy === 'lead' ? 'lead' : (c.agent ?? 'claude')
 }
 
 function detail(node: WorkflowNode): string {
@@ -71,7 +74,7 @@ function detail(node: WorkflowNode): string {
     case 'agent':
       return c.runBy === 'lead'
         ? t('Your thread')
-        : [c.role, c.workspace === 'run-worktree' ? t('own worktree') : t('main workspace')].filter(Boolean).join(' · ')
+        : [c.role, c.folder === 'run-worktree' ? t('own worktree') : t('main folder')].filter(Boolean).join(' · ')
     case 'review':
       return `${c.runBy === 'lead' ? t('Your thread') : (c.role ?? t('Reviewer'))}${c.maxRounds ? ` · ${t('up to {n} rounds', { n: c.maxRounds })}` : ''}`
     case 'check':
@@ -178,10 +181,10 @@ function StepNode({ data, selected, type }: NodeProps<WorkflowCanvasNode>) {
           {agent && (
             <span
               className="flex shrink-0 items-center"
-              title={node.config.runBy === 'lead' ? t('Runs in the thread that started the run (Claude)') : t('Runs on {agent}', { agent: chatAgentLabel(agent) })}
+              title={agent === 'lead' ? t('Runs in the thread that started the run') : t('Runs on {agent}', { agent: chatAgentLabel(agent) })}
               data-workflow-node-agent={agent}
             >
-              <TuiAgentIcon agent={agent} size={14} />
+              {agent === 'lead' ? <Reply className="size-3.5 text-muted-foreground" /> : <TuiAgentIcon agent={agent} size={14} />}
             </span>
           )}
         </div>

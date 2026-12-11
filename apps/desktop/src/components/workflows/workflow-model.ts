@@ -76,7 +76,7 @@ const DEFAULT_LABELS: Record<WorkflowNodeKind, string> = {
 function defaultConfig(kind: WorkflowNodeKind): WorkflowNode['config'] {
   switch (kind) {
     case 'agent':
-      return { role: 'Developer', session: 'keep', workspace: 'run-worktree' }
+      return { role: 'Developer', session: 'keep', folder: 'run-worktree' }
     case 'review':
       return { role: 'Reviewer' }
     case 'check':

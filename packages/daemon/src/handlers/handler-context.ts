@@ -5,6 +5,8 @@ import type {
   ManagerToolName,
   MoveSessionParams,
   MoveSessionResult,
+  TodoLink,
+  TurnEndMeta,
   TurnResumeKind,
   WorkflowRun,
   WorkflowStepContext,
@@ -14,12 +16,12 @@ import type { PromptOrigin } from "@zomfy/protocol";
 import type { TurnAutoResume } from "../turn-auto-resume.ts";
 import type { StepOptions } from "../claude-turn.ts";
 import type { AcpAgentSessions } from "../acp-agent-sessions.ts";
-import type { SessionRegistry } from "../session-registry.ts";
+import type { SessionRecord, SessionRegistry } from "../session-registry.ts";
 import type { TerminalManager } from "../terminal-manager.ts";
-import type { WorkspaceManager } from "../workspace-manager.ts";
+import type { ProjectRegistry } from "../project-registry";
 import type { ManagerRoute } from "../manager-mcp-server.ts";
-import type { CliConversations } from "../cli-conversations.ts";
 import type { AskEveryClient } from "../ask-every-client.ts";
+import type { ThreadNote } from "../child-reports.ts";
 import type { AutomationService } from "../automation-service.ts";
 
 /** Files a step turn read and edited, and the commands it ran. */
@@ -41,7 +43,7 @@ export type Handle = <M extends HarnessMethod>(
 /** What every area's `_harness/*` handlers get; each area registers from its own file. */
 export interface HandlerContext {
   handle: Handle;
-  workspaces: WorkspaceManager;
+  folders: ProjectRegistry;
   sessions: SessionRegistry;
   terminals: TerminalManager;
   /** Running agent turns by session id. */
@@ -65,19 +67,25 @@ export interface HandlerContext {
     managerBotChat?: (sessionId: string) => boolean;
     /** A workflow run on this host, for a chat's `@run:` mention (docs/specs/workflows-in-chat.md). */
     workflowRun?: (runId: string) => Promise<WorkflowRun | null>;
+    /** Every workflow run kept on this host. */
+    workflowRuns?: () => Promise<WorkflowRun[]>;
+    /** Puts something in the person's Inbox. */
+    addTodo?: (text: string, link: TodoLink) => Promise<void>;
   };
   /** Hears each update `emit` records, before it is sent; returns how to stop. */
   onSessionUpdate(listener: (sessionId: string, update: acp.SessionUpdate) => void): () => void;
   /** Runs one turn no client asked for (automations); permission asks go to an open window. */
   runTurn(sessionId: string, text: string): Promise<acp.StopReason>;
   /** The workspace's directory on this host; throws for unknown ids. */
-  workspaceRoot(workspaceId: string): string;
+  folderRoot(folderId: string): string;
   /** Sessions whose permission asks are answered "allow" without a window (a comparison's runs). */
   autoApprove: Set<string>;
-  /** Chats whose conversation a `claude` terminal runs ("Continue in Terminal"); their turns wait for it to exit. */
-  cli: CliConversations;
   /** Why parts split off (split_work) keep the chat's folder busy, or null. */
   splitBusy(sessionId: string): string | null;
+  /** Starts a turn in a thread with news it must act on, once it is idle; `missed` when none can be started there. */
+  tellThread(sessionId: string, note: ThreadNote): void;
+  /** Whether the thread that launched this one has still to be told how its work went. */
+  reportPending(session: SessionRecord): boolean;
   /** One workflow step's turn: the step's tools for this turn only, and its final text and structured result. */
   runStepTurn(
     sessionId: string,
@@ -92,6 +100,8 @@ export interface HandlerContext {
     usage?: WorkflowStepUsage;
     context?: WorkflowStepContext;
     tools: StepToolUse;
+    /** The agent ended the turn short, on a usage limit or an error, and said why. */
+    ended?: { end: TurnEndMeta; why: string };
   }>;
   /** Moves a chat to another workspace, or when its running turn ends. */
   moveSession(params: MoveSessionParams): Promise<MoveSessionResult>;

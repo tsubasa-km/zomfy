@@ -4,8 +4,10 @@ import { FileIcon, FolderIcon } from '@/components/FileIcon'
 import { Ellipsis, FilePlus, FolderPlus, ListCollapse, Loader2, RefreshCw, X } from 'lucide-react'
 import { HARNESS_METHODS, type FileEntry, type GitChange } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, closeEditorTab, getState, moveEditorTabs, openEditorTab, previewEditorFile, setRightSidebar, useStore } from '@/session-store'
-import { keepTab } from '@/stores/tab-layout-store'
+import { allFolders, closeEditorTab, getState, moveEditorTabs, openEditorTab, useStore } from '@/session-store'
+import { setRightSidebar } from '@/app/right-sidebar'
+import { previewEditorFile } from '@/app/editor-tabs'
+import { keepTab } from '@/features/layout'
 import { GIT_STATUS_COLOR, GIT_STATUS_LETTER, useGitStatus } from '@/hooks/use-git-status'
 import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -21,8 +23,9 @@ import { DragChip } from '@/components/PointerDragLayer'
 import { filePathDrag } from '@/lib/file-path-drag'
 import { registerExplorerDropTarget } from '@/lib/native-file-drop'
 import { cn } from '@/lib/utils'
-import { OpenTerminalItem, openWorkspaceIn } from '@/components/sidebar/WorkspaceMenu'
+import { OpenTerminalItem, openFolderIn } from '@/components/sidebar/FolderMenu'
 import { FileExplorerRow, type FileExplorerRowActions } from './FileExplorerRow'
+import { ToolbarButton } from './file-explorer-toolbar-button'
 import { InlineInputRow, type InlineInput } from './file-explorer-inline-input'
 import { PermanentDeleteDialog } from './file-explorer-delete-dialog'
 import { OverwriteDropDialog, type DropConflict } from './file-explorer-overwrite-dialog'
@@ -30,13 +33,13 @@ import { canOpenFileExternally, openFileWithDefaultApp } from '@/lib/open-file-e
 import { absolutePath, ancestorsOf, baseName, copyText, isWithin, joinPath, parentDir, revealInFileManager } from './explorer-paths'
 import { useExplorerKeys } from './use-explorer-keys'
 import { requestFindInFolder } from './search-requests'
+import { copyErrorMessage, message, type CopyError } from './explorer-errors'
 import { t } from '@/i18n/i18n'
 
 // Orca's FileExplorer (toolbar, rows, inline input, keys, drag-drop move, auto-reveal), rendered
 // as one flat list of visible rows so keyboard navigation walks the same order the eye does.
 
 type DirState = FileEntry[] | 'loading' | { error: string }
-type CopyError = { key: string; name?: string; reason?: string }
 type CopyResult = { copied: number; errors: CopyError[] }
 type CopyStart = { status: 'complete'; result: CopyResult } | { status: 'conflict'; id: number; names: string[] }
 type Row =
@@ -47,7 +50,7 @@ type Row =
 const DRAG_EXPAND_MS = 600
 const isMac = navigator.userAgent.includes('Mac')
 
-export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; rootName: string }) {
+export function FileExplorer({ folderId: folderId, rootName }: { folderId: string; rootName: string }) {
   const [children, setChildren] = useState<Record<string, DirState>>({})
   const [expanded, setExpanded] = useState<Set<string>>(new Set(['']))
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -60,26 +63,26 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   const [copying, setCopying] = useState(false)
   const [copyConflict, setCopyConflict] = useState<DropConflict | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-  const { status, refresh: refreshGit } = useGitStatus(workspaceId)
+  const { status, refresh: refreshGit } = useGitStatus(folderId)
   const explorerRef = useRef<HTMLDivElement>(null)
   const copyJob = useRef<{ cancel?: () => void } | null>(null)
   const treeRef = useRef<HTMLDivElement>(null)
   const revealRef = useRef<string | null>(null)
   const dragExpand = useRef<{ dir: string; timer: ReturnType<typeof setTimeout> } | null>(null)
-  const workspacePath = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.path ?? '')
-  const hostId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.hostId ?? null)
-  const acceptsExternalFiles = Boolean(workspacePath && (hostId === 'local' || hostId?.startsWith('wsl:')))
+  const folderPath = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.path ?? '')
+  const hostId = useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? null)
+  const acceptsExternalFiles = Boolean(folderPath && (hostId === 'local' || hostId?.startsWith('wsl:')))
   const activeFile = useStore((s) => {
-    const tab = s.editorTabs.find((t) => t.id === s.activeSessionByWorkspace[workspaceId])
-    return tab?.workspaceId === workspaceId && tab.kind === 'file' ? tab.path : null
+    const tab = s.editorTabs.find((t) => t.id === s.frontTabByKey[folderId])
+    return tab?.folderId === folderId && tab.kind === 'file' ? tab.path : null
   })
 
   const load = useCallback(
     (dir: string) =>
-      harnessRequest(HARNESS_METHODS.fsList, { workspaceId, dir })
+      harnessRequest(HARNESS_METHODS.fsList, { folderId, dir })
         .then((list) => setChildren((c) => ({ ...c, [dir]: list })))
         .catch((e: unknown) => setChildren((c) => ({ ...c, [dir]: { error: message(e) } }))),
-    [workspaceId]
+    [folderId]
   )
 
   /** Reloads every open folder; listings are small and this keeps moves and renames simple. */
@@ -194,13 +197,13 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
 
   function activate(entry: FileEntry) {
     if (entry.kind === 'dir') toggle(entry.path)
-    else previewEditorFile(workspaceId, entry.path)
+    else previewEditorFile(folderId, entry.path)
   }
 
   /** A double click keeps the file's tab, which a single click opened as a preview. */
   function onRowDoubleClick(entry: FileEntry) {
     if (entry.kind === 'dir') return
-    const tab = getState().editorTabs.find((t) => t.workspaceId === workspaceId && t.kind === 'file' && t.path === entry.path && !t.staged)
+    const tab = getState().editorTabs.find((t) => t.folderId === folderId && t.kind === 'file' && t.path === entry.path && !t.staged)
     if (tab) keepTab(tab.id)
   }
 
@@ -234,18 +237,18 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       if (name === input.name) return
       const to = joinPath(parentDir(input.path), name)
       await run(async () => {
-        await harnessRequest(HARNESS_METHODS.fsRename, { workspaceId, from: input.path, to })
+        await harnessRequest(HARNESS_METHODS.fsRename, { folderId, from: input.path, to })
         await afterMove([[input.path, to]])
       })
       return
     }
     const path = joinPath(input.parentDir, name)
     await run(async () => {
-      await harnessRequest(HARNESS_METHODS.fsCreate, { workspaceId, path, kind: input.type === 'folder' ? 'dir' : 'file' })
+      await harnessRequest(HARNESS_METHODS.fsCreate, { folderId, path, kind: input.type === 'folder' ? 'dir' : 'file' })
       await reloadOpen()
       select(path)
       revealRef.current = path
-      if (input.type === 'file') openEditorTab({ workspaceId, kind: 'file', path, staged: false })
+      if (input.type === 'file') openEditorTab({ folderId: folderId, kind: 'file', path, staged: false })
     })
   }
 
@@ -258,7 +261,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
     const open = new Set([...expanded].map(remap))
     for (const [from, to] of moves) {
       if (parentDir(to)) open.add(parentDir(to))
-      moveEditorTabs(workspaceId, from, to)
+      moveEditorTabs(folderId, from, to)
     }
     setExpanded(open)
     setChildren((c) => Object.fromEntries(Object.entries(c).filter(([dir]) => !moves.some(([from]) => isWithin(dir, from)))))
@@ -270,14 +273,14 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
 
   async function remove(paths: string[], permanent: boolean) {
     await run(async () => {
-      const result = await harnessRequest(HARNESS_METHODS.fsDelete, { workspaceId, paths, permanent })
+      const result = await harnessRequest(HARNESS_METHODS.fsDelete, { folderId, paths, permanent })
       if (result.status === 'trash-unavailable') {
         setPendingDelete({ paths, reason: result.reason })
         return
       }
       // Clean editor tabs of deleted files close; unsaved ones stay so no edit is lost.
       for (const tab of getState().editorTabs) {
-        if (tab.workspaceId === workspaceId && tab.kind === 'file' && !tab.dirty && paths.some((p) => isWithin(tab.path, p))) {
+        if (tab.folderId === folderId && tab.kind === 'file' && !tab.dirty && paths.some((p) => isWithin(tab.path, p))) {
           closeEditorTab(tab.id)
         }
       }
@@ -287,7 +290,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   }
 
   function copyPaths(paths: string[], kind: 'absolute' | 'relative') {
-    copyText(paths.map((p) => (kind === 'absolute' ? absolutePath(workspacePath, p) : p)).join('\n'))
+    copyText(paths.map((p) => (kind === 'absolute' ? absolutePath(folderPath, p) : p)).join('\n'))
   }
 
   function startRename(entry: FileEntry) {
@@ -300,16 +303,16 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       onStartRename: startRename,
       onDuplicate: (e) =>
         void run(async () => {
-          const copy = await harnessRequest(HARNESS_METHODS.fsDuplicate, { workspaceId, path: e.path })
+          const copy = await harnessRequest(HARNESS_METHODS.fsDuplicate, { folderId, path: e.path })
           await reloadOpen()
           select(copy.path)
           revealRef.current = copy.path
         }),
       onCopyPaths: (kind) => copyPaths(selectionFor(entry), kind),
-      onReveal: (e) => hostId && revealInFileManager(hostId, workspacePath, e.path, e.kind === 'dir'),
-      onOpenDefault: canOpenFileExternally(workspaceId) ? (e) => openFileWithDefaultApp(workspaceId, e.path) : null,
+      onReveal: (e) => hostId && revealInFileManager(hostId, folderPath, e.path, e.kind === 'dir'),
+      onOpenDefault: canOpenFileExternally(folderId) ? (e) => openFileWithDefaultApp(folderId, e.path) : null,
       onFindInFolder: (e) => {
-        requestFindInFolder(workspaceId, `${e.path}/**`)
+        requestFindInFolder(folderId, `${e.path}/**`)
         setRightSidebar({ open: true, tab: 'search' })
       },
       onDelete: () => void remove(selectionFor(entry), false)
@@ -359,7 +362,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       try {
         const started = await invoke<CopyStart>('copy_dropped_files', {
           host: hostId,
-          root: workspacePath,
+          root: folderPath,
           dir,
           paths
         })
@@ -421,7 +424,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       try {
         for (const from of paths) {
           const to = joinPath(dir, baseName(from))
-          await harnessRequest(HARNESS_METHODS.fsRename, { workspaceId, from, to })
+          await harnessRequest(HARNESS_METHODS.fsRename, { folderId, from, to })
           moves.push([from, to])
         }
       } finally {
@@ -431,7 +434,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
   }
 
   const treeDropRef = filePathDrag.useDropTarget({
-    accepts: (drag) => drag.workspaceId === workspaceId,
+    accepts: (drag) => drag.folderId === folderId,
     over: (_drag, { hit }) => {
       const { dir, hoverDir } = dropDirAt(hit)
       setDropDir(dir)
@@ -461,7 +464,7 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       payload: () => {
         if (!selected.has(entry.path)) select(entry.path)
         const dirs = new Set(entries.filter((e) => e.kind === 'dir').map((e) => e.path))
-        return { workspaceId, paths, files: paths.filter((p) => !dirs.has(p)) }
+        return { folderId: folderId, paths, files: paths.filter((p) => !dirs.has(p)) }
       },
       preview: (
         <DragChip
@@ -540,9 +543,9 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
             {hostId && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => openWorkspaceIn('vscode', hostId, workspacePath)}>{t('Open in VS Code')}</DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => openWorkspaceIn('explorer', hostId, workspacePath)}>{t('Open in File Manager')}</DropdownMenuItem>
-                <OpenTerminalItem hostId={hostId} path={workspacePath} label={t('Open in Terminal')} icon={false} />
+                <DropdownMenuItem onSelect={() => openFolderIn('vscode', hostId, folderPath)}>{t('Open in VS Code')}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => openFolderIn('explorer', hostId, folderPath)}>{t('Open in File Manager')}</DropdownMenuItem>
+                <OpenTerminalItem hostId={hostId} path={folderPath} label={t('Open in Terminal')} icon={false} />
               </>
             )}
           </DropdownMenuContent>
@@ -639,50 +642,4 @@ export function FileExplorer({ workspaceId, rootName }: { workspaceId: string; r
       />
     </div>
   )
-}
-
-function ToolbarButton({
-  label,
-  disabled,
-  onClick,
-  children
-}: {
-  label: string
-  disabled?: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          className="text-muted-foreground hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-          aria-label={label}
-          aria-disabled={disabled}
-          // Native disabled buttons suppress Radix tooltips in Chromium.
-          onClick={(event) => (disabled ? event.preventDefault() : onClick())}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom" sideOffset={4}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
-function message(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
-
-function copyErrorMessage(e: unknown): string {
-  if (e && typeof e === 'object' && 'key' in e && typeof e.key === 'string') {
-    const { key, name, reason } = e as CopyError
-    return t(key, { name, reason: reason === undefined ? undefined : t(reason) })
-  }
-  return t('Could not copy dropped files: {reason}', { reason: t(message(e)) })
 }

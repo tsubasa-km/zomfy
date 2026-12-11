@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { mkdtemp, rm } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Workflow, WorkflowRun } from '@zomfy/protocol'
@@ -27,12 +27,12 @@ function engine(workflow: Workflow) {
     save: async (run: WorkflowRun) => void runs.set(run.id, structuredClone(run))
   }
   const deps = {
-    workspaces: {
+    folders: {
       snapshot: async () => ({
         projects: [{ id: 'p', name: 'p', path: dir, kind: 'folder' }],
-        workspaces: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
+        folders: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
       }),
-      workspacePath: () => dir
+      folderPath: () => dir
     },
     sessions: { get: () => undefined },
     pendingTurns: new Map(),
@@ -57,10 +57,21 @@ function engine(workflow: Workflow) {
   }
 }
 
+/** Whether a process of that id still runs (signal 0 only asks). */
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
+
 test('Stop kills a running check command and closes its step', async () => {
+  const started = join(dir, 'started')
   const marker = join(dir, 'marker')
-  // Writes the marker after 3s, unless it is killed first.
-  const script = `await Bun.sleep(3000); await Bun.write(${JSON.stringify(marker)}, "x")`
+  // Says it has started (with its process id), then writes the marker after 10 s unless it is killed first.
+  const script = `require("fs").writeFileSync(${JSON.stringify(started)}, String(process.pid)); await Bun.sleep(10000); await Bun.write(${JSON.stringify(marker)}, "x")`
   const command = `"${process.execPath}" -e ${process.platform === 'win32' ? `"${script.replace(/"/g, '\\"')}"` : `'${script}'`}`
   const workflow: Workflow = {
     id: 'w',
@@ -80,7 +91,9 @@ test('Stop kills a running check command and closes its step', async () => {
   }
   const { engine: wf, runs } = engine(workflow)
   const run = await wf.start('p', 'w', 'stop it')
-  await Bun.sleep(700)
+  // However long the command takes to start; the test's timeout bounds the wait.
+  while (!existsSync(started) || readFileSync(started, 'utf8') === '') await Bun.sleep(20)
+  const pid = Number(readFileSync(started, 'utf8'))
   expect(runs.get(run.id)?.steps.at(-1)?.endedAt).toBeNull()
 
   const stopped = await wf.stop(run.id)
@@ -88,7 +101,8 @@ test('Stop kills a running check command and closes its step', async () => {
   expect(stopped.steps.every((s) => s.endedAt !== null)).toBe(true)
   expect(stopped.steps.at(-1)?.error).toBe('Stopped')
 
-  await Bun.sleep(3500)
+  // The command's process itself is gone: killed, not left to finish its work.
+  while (alive(pid)) await Bun.sleep(20)
   expect(existsSync(marker)).toBe(false)
   expect(runs.get(run.id)?.status).toBe('stopped')
 }, 15_000)

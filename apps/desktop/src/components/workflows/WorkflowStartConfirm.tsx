@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { HARNESS_METHODS, unboundedLoops, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, type HostId } from '@/session-store'
+import { allFolders } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -58,9 +59,9 @@ export async function confirmWorkflowStart(
 }
 
 async function uncommittedIn(hostId: HostId, projectId: string): Promise<{ branch: string | null; paths: string[] }> {
-  const main = allWorkspaces().find((w) => w.hostId === hostId && w.projectId === projectId && w.isPrimary)
+  const main = allFolders().find((w) => w.hostId === hostId && w.projectId === projectId && w.isPrimary)
   if (!main) return { branch: null, paths: [] }
-  const status = await harnessRequest(HARNESS_METHODS.gitStatus, { workspaceId: main.id }, hostId).catch(() => null)
+  const status = await harnessRequest(HARNESS_METHODS.gitStatus, { folderId: main.id }, hostId).catch(() => null)
   if (!status?.isRepo) return { branch: null, paths: [] }
   return { branch: status.branch, paths: [...new Set([...status.staged, ...status.unstaged].map((c) => c.path))] }
 }

@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -17,8 +18,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
-import { allWorkspaces, useStore, type HostId, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allFolders, useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
+import { placeOfThread, useThreads, type ThreadRecord } from '@/features/threads'
+import { shallowEqual } from '@/stores/external-store'
+import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
 /** Chats and terminals offered, newest first; the rest stay reachable by dragging their tabs in. */
@@ -39,7 +43,7 @@ export function NativeChatAttachMenu({
   connectors = null,
   onPickConnector
 }: {
-  session: Session | null
+  session: ThreadRecord | null
   onPickImages: () => void
   /** Absent where no workspace's files can be listed. */
   onMentionFile?: () => void
@@ -79,8 +83,7 @@ export function NativeChatAttachMenu({
         {onMentionFile ? (
           <DropdownMenuItem onSelect={onMentionFile} data-attach-file>
             <AtSign />
-            <Sigil mark="@" />
-            {t('File')}
+            <SigilLabel mark="@">{t('File')}</SigilLabel>
           </DropdownMenuItem>
         ) : null}
         {onPickSkill && skills.length > 0 ? (
@@ -99,12 +102,19 @@ export function NativeChatAttachMenu({
   )
 }
 
-/** The sigil that picks the same thing from the keyboard, before the item's label (docs/specs/mention-sigils.md). */
-function Sigil({ mark }: { mark: '@' | '$' | '#' }) {
+/**
+ * An item's label, then the sigil that picks the same from the keyboard at the row's right end, where a menu
+ * shows a shortcut (docs/specs/mention-sigils.md). The label takes the free space, so the sigil sits before a
+ * submenu's chevron; a row without one keeps the chevron's room, and the sigils stay in one column.
+ */
+function SigilLabel({ mark, children, submenu = false }: { mark: '@' | '$' | '#'; children: React.ReactNode; submenu?: boolean }) {
   return (
-    <span aria-hidden className="-mr-1.5 w-2.5 shrink-0 font-mono text-xs text-muted-foreground" data-attach-sigil={mark}>
-      {mark}
-    </span>
+    <>
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <DropdownMenuShortcut aria-hidden className={cn('w-2.5 text-center font-mono', !submenu && 'mr-6')} data-attach-sigil={mark}>
+        {mark}
+      </DropdownMenuShortcut>
+    </>
   )
 }
 
@@ -114,8 +124,9 @@ function SkillItems({ skills, onPick }: { skills: ChatCommand[]; onPick: (name: 
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-attach-skills>
         <Sparkles />
-        <Sigil mark="$" />
-        {t('Skill')}
+        <SigilLabel mark="$" submenu>
+          {t('Skill')}
+        </SigilLabel>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 w-80 overflow-y-auto">
         <SkillList skills={skills} onPick={onPick} />
@@ -187,8 +198,9 @@ function ConnectorItems({
     <DropdownMenuSub>
       <DropdownMenuSubTrigger data-attach-connectors>
         <Plug />
-        <Sigil mark="$" />
-        {t('Connector')}
+        <SigilLabel mark="$" submenu>
+          {t('Connector')}
+        </SigilLabel>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="max-h-80 w-72 overflow-y-auto">
         {servers.length === 0 ? <DropdownMenuItem disabled>{t('Loading connectors…')}</DropdownMenuItem> : null}
@@ -204,22 +216,23 @@ function ConnectorItems({
 }
 
 /** Other chats and terminals, each attached as a snapshot. */
-function SnapshotItems({ session }: { session: Session }) {
-  const sessions = useThreads((threads) => threads)
+function SnapshotItems({ session }: { session: ThreadRecord }) {
+  const others = useThreads((threads) => threads.filter((s) => s.id !== session.id && !s.sideOf), shallowEqual)
   const terminals = useStore((s) => s.terminals)
   const hosts = useStore((s) => s.hosts)
-  const workspaceName = useMemo(() => {
-    const names = new Map(allWorkspaces({ hosts }).map((w) => [w.id, w.displayName || w.name]))
+  const folderName = useMemo(() => {
+    const names = new Map(allFolders({ hosts }).map((w) => [w.id, w.displayName || w.name]))
     return (id: string) => names.get(id) ?? ''
   }, [hosts])
   // This workspace's first, then the newest.
-  const order = <T extends { workspaceId: string; createdAt: number }>(list: T[]) =>
+  const here = placeOfThread(session).folderId
+  const order = <T extends { createdAt: number }>(list: T[], folderOf: (item: T) => string) =>
     list
-      .toSorted((a, b) => Number(b.workspaceId === session.workspaceId) - Number(a.workspaceId === session.workspaceId) || b.createdAt - a.createdAt)
+      .toSorted((a, b) => Number(folderOf(b) === here) - Number(folderOf(a) === here) || b.createdAt - a.createdAt)
       .slice(0, MENU_LIMIT)
-  const chats = order(sessions.filter((s) => s.id !== session.id && !s.sideOf))
+  const chats = order(others, (chat) => placeOfThread(chat).folderId)
   // Run terminals under code blocks count too; often they are the only ones open.
-  const shells = order(terminals)
+  const shells = order(terminals, (terminal) => terminal.folderId)
   const attach = (run: () => Promise<void>) => void run().catch(() => undefined)
 
   return (
@@ -227,15 +240,16 @@ function SnapshotItems({ session }: { session: Session }) {
       <DropdownMenuSub>
         <DropdownMenuSubTrigger>
           <MessageSquare />
-          <Sigil mark="#" />
-          {t('Thread')}
+          <SigilLabel mark="#" submenu>
+            {t('Thread')}
+          </SigilLabel>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className="max-h-80 w-72 overflow-y-auto">
           {chats.length === 0 ? <DropdownMenuItem disabled>{t('No other threads')}</DropdownMenuItem> : null}
           {chats.map((chat) => (
             <DropdownMenuItem key={chat.id} data-attach-chat={chat.id} onSelect={() => mentionThread(session, chat.id)}>
               <span className="min-w-0 flex-1 truncate">{chat.title}</span>
-              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{workspaceName(chat.workspaceId)}</span>
+              <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">{folderName(placeOfThread(chat).folderId)}</span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuSubContent>
@@ -255,7 +269,7 @@ function SnapshotItems({ session }: { session: Session }) {
             >
               <span className="min-w-0 flex-1 truncate">{terminal.customTitle || terminal.title}</span>
               <span className="max-w-24 shrink-0 truncate text-xs text-muted-foreground">
-                {terminal.inline ? t('Run in thread') : workspaceName(terminal.workspaceId)}
+                {terminal.inline ? t('Run in thread') : folderName(terminal.folderId)}
               </span>
             </DropdownMenuItem>
           ))}

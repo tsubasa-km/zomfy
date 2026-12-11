@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
 import { isChatAgentId, isGuardedChatAgent, type Bot, type ChatAgentId, type ChatPermissionMode } from '@zomfy/protocol'
-import { LOCAL_HOST } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { useChatAgents } from '@/lib/chat-agents'
 import { createBot, updateBot } from '@/stores/bots-store'
 import { MODES as PERMISSION_MODES, permissionModeLabel } from '@/components/native-chat/NativeChatPermissionModePicker'
@@ -260,7 +260,7 @@ function BotEditorForm({ existing, onDone }: { existing: Bot | null; onDone: (bo
           <span className="grid gap-0.5">
             {t('Manager across projects')}
             <span className="text-[11px] text-muted-foreground">
-              {t('Sees and drives the chats, workspaces and worktrees of every project, as the Manager chat does.')}
+              {t('Sees and drives the chats, folders and worktrees of every project, as the Manager chat does.')}
             </span>
           </span>
           <Switch checked={draft.manager} data-bot-field="manager" onCheckedChange={(manager) => patch({ manager })} />

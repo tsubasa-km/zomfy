@@ -1,0 +1,57 @@
+import { allProjects, allFolders, useStore } from '@/session-store'
+import { projectOfThread } from '@/features/threads'
+import { sameProject, type ProjectRef } from '@/features/projects'
+import { useProjectCatalog } from '@/stores/project-catalog-store'
+import { ProjectBadge } from '@/components/sidebar/project-mark'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
+import { tabFolderId, type Tab } from './tab-model'
+import { t } from '@/i18n/i18n'
+
+// A tab of another project than its pane's shows that project's mark before its own icon
+// (docs/specs/project-panes.md, "Tabs of other projects"): the icon or coloured initials the sidebar gives
+// the project, or No project's dashed square. Tabs of the pane's project and browser tabs show none.
+
+/** The tab's project as a key the store can compare: 'none' for No project, null for a tab of none. */
+function useTabProjectKey(tab: Tab): string | null {
+  return useStore((s) => {
+    if (tab.kind === 'browser') return null
+    // A New thread tab is a tab of the project its thread starts in (docs/specs/project-panes.md).
+    if (tab.kind === 'start' && !tab.start.folderId) return tab.start.project ? `${tab.start.project.hostId}
+${tab.start.project.projectId}` : 'none'
+    if (tab.kind === 'start') {
+      const folder = allFolders(s).find((w) => w.id === tab.start.folderId)
+      return folder ? (folder.projectId ? `${folder.hostId}
+${folder.projectId}` : 'none') : null
+    }
+    if (tab.kind === 'chat') {
+      const project = projectOfThread(tab.session)
+      return project ? `${project.hostId}\n${project.projectId}` : 'none'
+    }
+    const folder = allFolders(s).find((w) => w.id === tabFolderId(tab))
+    if (!folder) return null
+    return folder.projectId ? `${folder.hostId}\n${folder.projectId}` : 'none'
+  })
+}
+
+export function TabProjectMark({ tab, paneProject }: { tab: Tab; paneProject: ProjectRef | null | undefined }) {
+  const key = useTabProjectKey(tab)
+  const catalog = useProjectCatalog()
+  const name = useStore((s) => {
+    if (!key || key === 'none') return null
+    const [hostId, projectId] = key.split('\n')
+    const project = allProjects(s.hosts).find((p) => p.hostId === hostId && p.id === projectId)
+    return project ? projectLabel(project) : null
+  })
+  if (key === null || paneProject === undefined) return null
+  const project: ProjectRef | null = key === 'none' ? null : { hostId: key.split('\n')[0]!, projectId: key.split('\n')[1]! }
+  if (sameProject(project, paneProject, catalog)) return null
+  return (
+    <span data-tab-project-mark={key === 'none' ? 'none' : key.replace('\n', ':')} title={name ?? t('No project')} className="flex shrink-0">
+      {key === 'none' ? (
+        <span aria-hidden className="h-4 w-[18px] rounded-[4px] border border-dashed border-muted-foreground/60" />
+      ) : (
+        <ProjectBadge name={name ?? '?'} project={project} />
+      )}
+    </span>
+  )
+}

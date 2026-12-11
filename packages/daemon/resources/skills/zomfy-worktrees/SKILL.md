@@ -1,6 +1,6 @@
 ---
 name: zomfy-worktrees
-description: How to work in git worktrees in a project Zomfy manages, through Zomfy's harness tools (create_workspace, create_session, split_work, send_prompt, wait_for_session, claim_worktree, finish_worktree). Use it before creating, switching to, merging or deleting a worktree or branch for parallel work, when asked to hand work to another agent, or when a request has parts that could run side by side. Do not use raw `git worktree add` or another tool's worktree commands in a Zomfy project.
+description: How to work in git worktrees in a project Zomfy manages, through Zomfy's harness tools (create_worktree, create_session, split_work, send_prompt, wait_for_session, claim_worktree, finish_worktree). Use it before creating, switching to, merging or deleting a worktree or branch for parallel work, when asked to hand work to another agent, or when a request has parts that could run side by side. Do not use raw `git worktree add` or another tool's worktree commands in a Zomfy project.
 ---
 
 # Worktrees in a Zomfy project
@@ -19,8 +19,9 @@ Zomfy manages:
 
 | You want to | Use |
 | --- | --- |
-| See the projects, worktrees and chats | `list_workspaces`, `list_sessions` |
-| Start another agent on work that needs its own branch | `create_workspace` (a new worktree with an agent in it) |
+| See the projects, worktrees and chats | `list_projects`, `list_sessions` |
+| Make a folder that already exists on a host a project | `add_project` (it creates nothing on disk) |
+| Start another agent on work that needs its own branch | `create_worktree` (a new worktree with an agent in it) |
 | Start another agent in an existing worktree | `create_session` |
 | Run two or more independent parts of your task at once | `split_work` (one worktree and helper per part, merged back into yours) |
 | Talk to another chat | `send_prompt`, then end your turn: Zomfy starts your next turn with its report when it stops; `read_session` to see what it did |
@@ -31,7 +32,7 @@ Zomfy manages:
 Prefer an existing worktree and chat over a new one. Give a new agent a prompt that stands on its
 own: the goal, the files, what is already decided, and how to check the result.
 
-When a chat you prompted (`send_prompt`, or `create_session` / `create_workspace` with a prompt)
+When a chat you prompted (`send_prompt`, or `create_session` / `create_worktree` with a prompt)
 stops, whether finished, needing the person or failed, Zomfy tells you: it starts your next turn with
 a note listing each chat, its status and its last reply, gathered into one note when several stop
 together. So hand the work out and end your turn; do not poll. A chat that needs the person shows its

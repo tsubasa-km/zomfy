@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { PageCloseButton } from '@/components/PageCloseButton'
-import { allWorkspaces, selectSession, setDashboardOpen, useStore, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allFolders, setDashboardOpen, useStore } from '@/session-store'
+import { selectSession } from '@/app/thread-navigation'
+import { placeOfThread, useThreads, useTranscript, type ThreadRecord } from '@/features/threads'
+import { hideNextSteps } from '@zomfy/protocol'
 import { phaseOf, type TurnPhase } from '@/lib/turn-phase'
 import { AgentStateDot, type AgentDotState } from '@/components/AgentStateDot'
 import { AgentQuestionIcon } from '@/components/AgentQuestionIcon'
@@ -34,7 +36,7 @@ const BUCKET_MARK: Record<Bucket, ChatSectionId> = { attention: 'needs-answer', 
 
 const BUCKET_OF: Record<TurnPhase, Bucket> = { 'needs-answer': 'attention', working: 'working', background: 'working', 'your-turn': 'done', quiet: 'idle' }
 
-function bucketOf(session: Session): Bucket {
+function bucketOf(session: ThreadRecord): Bucket {
   return BUCKET_OF[phaseOf(session)]
 }
 
@@ -42,7 +44,7 @@ export function AgentDashboard() {
   const sessions = useThreads((threads) => threads)
   const hosts = useStore((s) => s.hosts)
   const [showIdle, setShowIdle] = useState(false)
-  const workspaces = allWorkspaces({ hosts })
+  const folders = allFolders({ hosts })
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -104,8 +106,8 @@ export function AgentDashboard() {
                       key={session.id}
                       session={session}
                       bucket={bucket}
-                      workspace={workspaces.find((w) => w.id === session.workspaceId)?.name ?? ''}
-                      host={hosts[session.hostId]?.label ?? session.hostId}
+                      folder={folders.find((w) => w.id === placeOfThread(session).folderId)?.name ?? ''}
+                      host={hosts[placeOfThread(session).hostId]?.label ?? placeOfThread(session).hostId}
                     />
                   ))}
                 </div>
@@ -123,16 +125,17 @@ const DOT: Record<Bucket, AgentDotState> = { attention: 'waiting', working: 'wor
 function AgentCard({
   session,
   bucket,
-  workspace,
+  folder: folder,
   host
 }: {
-  session: Session
+  session: ThreadRecord
   bucket: Bucket
-  workspace: string
+  folder: string
   host: string
 }) {
-  const lastAgent = session.items.findLast((i) => i.kind === 'agent')
-  const pendingAsk = session.items.findLast((i) => i.kind === 'permission' && !i.chosen)
+  const items = useTranscript(session.id)
+  const lastAgent = items.findLast((i) => i.kind === 'agent')
+  const pendingAsk = items.findLast((i) => i.kind === 'permission' && !i.chosen)
   return (
     <div
       data-dashboard-card={session.id}
@@ -156,10 +159,10 @@ function AgentCard({
         </div>
         <div className="line-clamp-1 text-[11px] leading-snug text-muted-foreground">
           <span className="font-medium text-foreground/45">{host} · </span>
-          {workspace}
+          {folder}
         </div>
         {lastAgent?.kind === 'agent' && (
-          <div className="line-clamp-2 w-full text-xs leading-snug text-foreground/90">{markdownExcerpt(lastAgent.text)}</div>
+          <div className="line-clamp-2 w-full text-xs leading-snug text-foreground/90">{markdownExcerpt(hideNextSteps(lastAgent.text))}</div>
         )}
         {pendingAsk?.kind === 'permission' && (
           <div className="flex w-full items-start gap-1 rounded-md bg-agent-question/15 px-1.5 py-1 text-[11px] text-agent-question-text ring-1 ring-agent-question/25 ring-inset">

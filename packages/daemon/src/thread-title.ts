@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chatAgentLaunch } from './chat-agent-launch-settings.ts'
 import { codexCommand } from './chat-agent-launch-specs.ts'
-import { resolveClaudeExecutable } from './claude-executable.ts'
+import { requireClaudeExecutable, resolveClaudeExecutable } from './claude-executable.ts'
 import { readClaudeThreadTitle } from './claude-history.ts'
 import { loadHostSettings } from './host-settings.ts'
 import { log } from './log.ts'
@@ -65,7 +65,7 @@ export function adoptAgentTitle(sessions: SessionRegistry, sessionId: string, ra
 /** The Claude thread while its title is still the first prompt's. */
 function claudePromptTitled(sessions: SessionRegistry, sessionId: string) {
   const session = sessions.get(sessionId)
-  return session && (session.agent ?? 'claude') === 'claude' && isAutoTitled(session) && !isUntitledChat(session.title)
+  return session && session.agent === 'claude' && isAutoTitled(session) && !isUntitledChat(session.title)
     && (session.autoTitleSource ?? 'prompt') === 'prompt'
     ? session
     : undefined
@@ -210,7 +210,7 @@ const claudeSummarizer: TitleSummarizer = {
         prompt,
         options: {
           cwd: tmpdir(),
-          pathToClaudeCodeExecutable: await resolveClaudeExecutable(),
+          pathToClaudeCodeExecutable: await requireClaudeExecutable(),
           model: 'haiku',
           tools: [],
           maxTurns: 1,
@@ -272,7 +272,7 @@ async function codexSetup(): Promise<{ command: string[]; env: NodeJS.ProcessEnv
   // A custom ACP command can use a different Codex installation or account.
   if (launch.codexConnection === 'acp' && launch.command) return null
   const env: NodeJS.ProcessEnv = { ...(await spawnEnvironment()), ...launch.env }
-  const command = await codexCommand(env.PATH)
+  const command = await codexCommand(launch, env.PATH)
   if (!command) return null
   const user = await readCodexConfig(join(env.CODEX_HOME || join(homedir(), '.codex'), 'config.toml'))
   // `--ignore-user-config` would send the text to OpenAI instead of the configured provider.

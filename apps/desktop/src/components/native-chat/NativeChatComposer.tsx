@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { canLeaveForNewThread, leaveChatForNewChat } from '@/lib/chat-after-send'
-import type { Session } from '@/session-store'
 import { useChatSession } from '@/stores/chat-store'
 import { useComposerCatalog } from './use-composer-catalog'
 import {
@@ -38,24 +37,21 @@ import { NativeChatWorkflowPicker, type WorkflowHome } from './NativeChatWorkflo
 import { toast } from 'sonner'
 import { HARNESS_METHODS, agentPermissionModes, permissionOptionIds } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { projectOfSession } from '@/lib/session-project'
-import { mainLocationOf } from '@/stores/project-catalog-store'
+import { workflowHomeOfThread } from '@/lib/workflow-home'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { confirmWorkflowStart } from '@/components/workflows/WorkflowStartConfirm'
-import { allWorkspaces, getState, hostLabel, LOCAL_HOST, useStore } from '@/session-store'
-import { getTranscript } from '@/features/threads'
-import { chatFolderBelow } from '@/lib/link-targets'
+import { getState, hostLabel, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { getTranscript, placeOfThread, useThreadFolderBelow, type ThreadRecord } from '@/features/threads'
 import { useLasting } from '@/hooks/use-lasting'
-import { getBots, startBotChat } from '@/stores/bots-store'
-import { parseBotMention } from '@/lib/bot-mention'
+import { askMentionedBot } from './ask-mentioned-bot'
 import { t } from '@/i18n/i18n'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
 
 // An open chat's composer: what the chat adds to the shared input (use-native-chat-composer) and
 // box (NativeChatComposerBox). The "New thread" tab's is NewThreadComposer.
 
 type ComposerProps = {
-  session: Session
+  session: ThreadRecord
   editorRef: React.RefObject<MarkdownEditorHandle | null>
   /** It is simply the person's turn: the box glows until they start typing (composer-waiting-glow.md). */
   glow?: boolean
@@ -68,7 +64,7 @@ type ComposerProps = {
 /** How long a host may take to (re)connect before the composer says it is waiting for it. */
 const OFFLINE_NOTICE_DELAY_MS = 1500
 
-const COMPOSER_SESSION_FIELDS = ['id', 'workspaceId', 'hostId', 'status', 'agent', 'agentState', 'options', 'promptSuggestion', 'sideOf', 'role', 'localOnly'] as const
+const COMPOSER_SESSION_FIELDS = ['id', 'folderId', 'hostId', 'status', 'agent', 'agentState', 'options', 'promptSuggestion', 'sideOf', 'role', 'localOnly'] as const
 
 export const NativeChatComposer = memo(
   Composer,
@@ -77,13 +73,14 @@ export const NativeChatComposer = memo(
 )
 
 function Composer({ session, editorRef, glow = false }: ComposerProps) {
+  const place = placeOfThread(session)
   const { usage, queue } = useChatSession(session.id)
   const { catalog, fallbackModels } = useComposerCatalog(session)
   const working = isWorking(session)
   // Stop was pressed and the agent is still winding down: the button says so instead of seeming dead.
   const stopping = useStopping(session.id)
   // Sending or stopping needs the host; while it reconnects the person can still write.
-  const offline = useStore((s) => s.hosts[session.hostId]?.connection.kind !== 'connected')
+  const offline = useStore((s) => s.hosts[place.hostId]?.connection.kind !== 'connected')
   // Connecting at startup takes a moment; saying so only when it lasts keeps the composer from
   // growing a line and shrinking again as the window opens.
   const offlineNotice = useLasting(offline, OFFLINE_NOTICE_DELAY_MS)
@@ -93,33 +90,27 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const composerBox = useRef<HTMLDivElement>(null)
   const [workflow, setWorkflow] = useState<{ id: string; name: string } | null>(null)
   // Workflows are saved with the project's main member, which may be on another host.
-  const chatProject = projectOfSession(session)
-  const mainMember = chatProject ? mainLocationOf({ hostId: chatProject.hostId, projectId: chatProject.id }) : null
-  const workflowHome: WorkflowHome = {
-    hostId: mainMember?.hostId ?? session.hostId,
-    projectId: mainMember?.projectId ?? chatProject?.id ?? null,
-    projectName: chatProject ? projectLabel(chatProject) : ''
-  }
+  const workflowHome: WorkflowHome = workflowHomeOfThread(session)
   // Memos belong to main chats; a side chat's notes would be the main chat's.
   const memos = useSetting('chatMemosEnabled') && !session.sideOf
   const memoOpen = useChatMemo(session.id)?.open === true
   useEffect(() => {
-    if (memos) loadChatMemo(session.id)
+    if (memos) loadChatMemo(session.id, place.hostId)
   }, [memos, session.id])
 
   useEffect(() => {
-    if (!external) void loadCatalog(session.workspaceId)
-  }, [session.workspaceId, external])
+    if (!external) void loadCatalog(place.folderId)
+  }, [place.folderId, external])
 
-  const folder = useStore((s) => chatFolderBelow(session.cwd, allWorkspaces(s).find((w) => w.id === session.workspaceId)?.path))
+  const folder = useThreadFolderBelow(session)
   const composer = useNativeChatComposer({
     draftId: session.id,
-    hostId: session.hostId,
+    hostId: place.hostId,
     editorRef,
     commands: external
       ? { items: agentState?.commands ?? [], status: agentState?.phase === 'starting' ? 'loading' : 'ready' }
       : { items: catalog?.value?.commands ?? [], status: catalog?.status ?? 'loading' },
-    filesWorkspaceId: session.workspaceId,
+    filesFolderId: place.folderId,
     filesFolder: folder,
     // The daemon lists a chat's MCP servers for Claude chats; other agents' get none.
     connectorsSessionId: external ? null : session.id,
@@ -142,14 +133,8 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     if (offline || (!draft.trim() && draftImages.length === 0)) return
     // `@handle …` at the start asks that bot in a new bot chat, linked back to this one.
-    const mention = workflow ? null : parseBotMention(draft, getBots().bots ?? [])
-    if (mention) {
-      const asked = draft
-      composer.clear()
-      void startBotChat(mention.bot.id, mention.text || undefined, session.hostId === LOCAL_HOST ? session.id : undefined).catch((error: unknown) => {
-        appendToDraft(session.id, asked)
-        toast.error(t('{name} could not take it', { name: mention.bot.name }), { description: error instanceof Error ? error.message : String(error) })
-      })
+    const fromSessionId = place.hostId === LOCAL_HOST ? session.id : undefined
+    if (!workflow && askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(session.id, asked), fromSessionId })) {
       return
     }
     if (workflow && workflowHome.projectId) {
@@ -165,7 +150,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
           if (!start) return
           const run = await harnessRequest(
             HARNESS_METHODS.workflowRunStart,
-            { projectId, workflowId, task, ...(session.hostId === hostId ? { originSessionId: session.id } : {}) },
+            { projectId, workflowId, task, ...(place.hostId === hostId ? { originSessionId: session.id } : {}) },
             hostId
           )
           upsertWorkflowRun(hostId, run)
@@ -179,7 +164,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
     }
     submitPrompt(session.id, draft.trim(), draftImages)
     composer.clear()
-    if (newThread && canLeaveForNewThread(session.workspaceId, Boolean(session.sideOf))) leaveChatForNewChat(session.id)
+    if (newThread && canLeaveForNewThread(place.folderId, Boolean(session.sideOf))) leaveChatForNewChat(session.id)
   }
 
   // Tabs and explorer files dragged onto the composer become mentions (lib/chat-composer-drop.ts).
@@ -194,12 +179,12 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
           ? attachChat(session, tabId)
           : kind === 'terminal'
             ? attachTerminal(session, tabId)
-            : Promise.resolve(editorTabPath(tabId, session.workspaceId)).then((path) => path && mentionFile(session, path))
+            : Promise.resolve(editorTabPath(tabId, place.folderId)).then((path) => path && mentionFile(session, path))
       void run.catch(() => undefined)
     }
     const onFileDrop = (event: Event) => {
       if (!(event instanceof CustomEvent) || typeof event.detail?.path !== 'string') return
-      if (event.detail.workspaceId === session.workspaceId) mentionFile(session, event.detail.path)
+      if (event.detail.folderId === place.folderId) mentionFile(session, event.detail.path)
     }
     // A project card or a thread row from the left sidebar (docs/specs/thread-and-project-mentions.md).
     const onSidebarDrop = (event: Event) => {
@@ -230,16 +215,12 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   // The Manager and Lead chats are Claude with the harness's own instructions, and a workflow step's
   // local-only data stays with the agent it was given to: their agent does not change.
   const agentChangeable = !session.role && !session.localOnly
-  const agentLocked = working
-    ? t('Stop the agent to change it')
-    : offline
-      ? t('Reconnecting to {host}…', { host: hostLabel(session.hostId) })
-      : null
-  const claudeLabels = !external && options ? sessionOptionLabels(options, models, session.defaultEffort) : null
-  const reconnecting = t('Reconnecting to {host}…', { host: hostLabel(session.hostId) })
+  const reconnecting = t('Reconnecting to {host}…', { host: hostLabel(place.hostId) })
+  const agentLocked = working ? t('Stop the agent to change it') : offline ? reconnecting : null
+  const claudeLabels = !external ? sessionOptionLabels(options, models, session.defaultEffort) : null
   const key = SEND_LABEL[sendKey]
   // Shift turns the send (or queue) into "send, then New thread" where the thread can be left.
-  const leavable = !workflow && canLeaveForNewThread(session.workspaceId, Boolean(session.sideOf))
+  const leavable = !workflow && canLeaveForNewThread(place.folderId, Boolean(session.sideOf))
   const sendNewThread = leavable ? { label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) } : undefined
 
   return (
@@ -270,7 +251,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
             waiting={glow && !draft.trim() && draftImages.length === 0}
             placeholder={
               offlineNotice
-                ? t('Reconnecting to {host}… sending waits until it is back', { host: hostLabel(session.hostId) })
+                ? t('Reconnecting to {host}… sending waits until it is back', { host: hostLabel(place.hostId) })
                 : workflow
                   ? t('The task for "{name}"', { name: workflow.name })
                   : working
@@ -282,7 +263,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
             notice={
               offlineNotice ? (
                 <p className="mb-1.5 px-1 text-xs text-muted-foreground" data-composer-offline>
-                  {t('Reconnecting to {host}… You can keep writing; sending waits until it is back.', { host: hostLabel(session.hostId) })}
+                  {t('Reconnecting to {host}… You can keep writing; sending waits until it is back.', { host: hostLabel(place.hostId) })}
                 </p>
               ) : null
             }
@@ -294,7 +275,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                   onMentionFile={composer.startFileMention}
                   skills={composer.skills}
                   onPickSkill={composer.insertSkill}
-                  connectors={external ? null : { sessionId: session.id, hostId: session.hostId }}
+                  connectors={external ? null : { sessionId: session.id, hostId: place.hostId }}
                   onPickConnector={composer.insertConnector}
                 />
                 <NativeChatWorkflowPicker home={workflowHome} picked={workflow} onPick={setWorkflow} />
@@ -305,7 +286,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
               <>
                 {external ? (
                   <NativeChatAgentPicker
-                    hostId={session.hostId}
+                    hostId={place.hostId}
                     current={sessionAgent(session)}
                     model={slots.model ? choiceName(slots.model) : null}
                     detail={slots.model ? (slots.effort ? choiceName(slots.effort) : null) : agentState?.phase === 'starting' ? t('Starting…') : null}
@@ -332,9 +313,9 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                       )
                     }
                   </NativeChatAgentPicker>
-                ) : options || agentChangeable ? (
+                ) : (
                   <NativeChatAgentPicker
-                    hostId={session.hostId}
+                    hostId={place.hostId}
                     current="claude"
                     model={claudeLabels?.model ?? null}
                     detail={claudeLabels?.effort}
@@ -345,26 +326,21 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     switching
                     onSelect={agentChangeable ? (agent) => void setSessionAgent(session.id, agent) : undefined}
                   >
-                    {(close) =>
-                      options ? (
-                        <NativeChatSessionOptionChoices
-                          options={options}
-                          models={models}
-                          loading={catalog?.status === 'loading'}
-                          defaultEffort={session.defaultEffort}
-                          onChange={(patch) => void setSessionOptions(session.id, patch)}
-                          onDone={close}
-                        />
-                      ) : (
-                        // A daemon that predates composer options: the agent can change, its model cannot.
-                        <p className="px-3 py-2.5 text-xs text-muted-foreground">{t('This agent offers no model to pick here.')}</p>
-                      )
-                    }
+                    {(close) => (
+                      <NativeChatSessionOptionChoices
+                        options={options}
+                        models={models}
+                        loading={catalog?.status === 'loading'}
+                        defaultEffort={session.defaultEffort}
+                        onChange={(patch) => void setSessionOptions(session.id, patch)}
+                        onDone={close}
+                      />
+                    )}
                   </NativeChatAgentPicker>
-                ) : null}
+                )}
                 {external ? (
                   <>
-                    {options && permissionModes.length > 0 ? (
+                    {permissionModes.length > 0 ? (
                       <NativeChatPermissionModePicker
                         current={options.permissionMode}
                         autoAvailable
@@ -388,7 +364,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     onSelect={(permissionMode) => void setSessionOptions(session.id, { permissionMode })}
                   />
                 ) : null}
-                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: session.hostId, sessionId: session.id, workspaceId: session.workspaceId }} session={session} /> : null}
+                {usage ? <NativeChatContextUsageRing usage={usage} chat={{ hostId: place.hostId, sessionId: session.id, folderId: place.folderId }} session={session} /> : null}
                 <NativeChatDictationButton
                   onTranscript={(text) => {
                     // Appends to the draft as it is when the transcript lands, not when recording began.
@@ -444,7 +420,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
 const AGENT_SWITCH_NOTE = t("The thread stays. The new agent gets a selection of this conversation as text, not the previous agent's context.")
 
 /** The workspace file an editor tab shows, when it belongs to `workspaceId`. */
-function editorTabPath(tabId: string, workspaceId: string): string | null {
+function editorTabPath(tabId: string, folderId: string): string | null {
   const tab = getState().editorTabs.find((t) => t.id === tabId)
-  return tab && tab.workspaceId === workspaceId ? tab.path : null
+  return tab && tab.folderId === folderId ? tab.path : null
 }

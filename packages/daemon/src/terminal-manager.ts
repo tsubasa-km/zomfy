@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
-import { tuiAgentSpec, type CreateTerminalParams, type ShellOption, type TerminalInfo, type TerminalShellKind } from '@zomfy/protocol'
+import { type CreateTerminalParams, type ShellOption, type TerminalInfo, type TerminalShellKind } from '@zomfy/protocol'
 import { log } from './log.ts'
 import { forgetInlineTerminal, loadInlineTerminals, saveInlineTerminal, type SavedInlineTerminal } from './inline-terminal-store.ts'
 import { OscScanner } from './terminal-osc.ts'
+import { bracketedPasteOn, pastedLinesInput } from './terminal-paste.ts'
 import { ReplayBuffer } from './terminal-replay.ts'
-import { buildAgentLaunchPlan } from './tui-agent-launch.ts'
 import { spawnEnvironment } from './user-environment.ts'
 
 /** Enough scrollback for a reloaded window to repaint a busy screen. */
@@ -18,6 +18,8 @@ const TITLE_NOTIFY_MS = 150
 const INLINE_SAVE_MS = 1000
 /** An agent that typed nothing for this long no longer shows as driving the terminal. */
 const AGENT_DRIVING_MS = 2 * 60_000
+/** How long a code block's lines wait for a POSIX shell's prompt to turn bracketed paste on. */
+const POSIX_PROMPT_WAIT_MS = 3_000
 
 /**
  * What the terminal sends back on its own (cursor and device reports, focus changes, colour
@@ -45,7 +47,6 @@ interface LiveTerminal {
   flushTimer: ReturnType<typeof setTimeout> | null
   osc: OscScanner
   oscTitle: string | null
-  oscTitleIsProgram: boolean
   /** Reads so far and when the last one arrived, for the startup typing below. */
   reads: number
   lastReadAt: number
@@ -113,7 +114,7 @@ export class TerminalManager {
     const now = Date.now()
     const info: TerminalInfo = {
       id: crypto.randomUUID(),
-      workspaceId: params.workspaceId,
+      folderId: params.folderId,
       title: spec.label,
       shell: spec.argv[0]!,
       shellId: spec.id,
@@ -122,23 +123,20 @@ export class TerminalManager {
       createdAt: now,
       startedAt: now,
       exitCode: null,
-      agent: params.agent ?? null,
       customTitle: null,
       inline: params.inline ?? null,
       ...(params.connection ? { connection: params.connection } : {})
     }
-    // Built before spawning so a bad agent id fails the request instead of leaving a stray shell.
-    const plan = params.agent ? buildAgentLaunchPlan(params.agent, params.prompt, spec.kind) : null
     const live = await this.spawn(info, spec, params.cols, params.rows)
-    log(`terminal ${info.id} (${spec.label}${params.agent ? `, ${params.agent}` : ''}) in ${params.cwd}`)
+    log(`terminal ${info.id} (${spec.label}) in ${params.cwd}`)
     this.changed()
     this.saveInlineSoon(info.id)
-    const typed = plan ? `${plan.command}\r` : params.command
-    if (typed) void this.typeStartup(live, typed, plan?.followupPrompt ?? null)
+    if (params.command) void this.typeStartup(live, params.command)
+    else if (params.pastedLines?.length) void this.pasteStartup(live, params.pastedLines)
     return live.info
   }
 
-  /** Starts the shell again in the same tab; an agent tab relaunches its agent without the old prompt. */
+  /** Starts the shell again in the same tab. */
   async restart(terminalId: string): Promise<TerminalInfo> {
     const ended = this.ended.get(terminalId)
     if (ended) {
@@ -157,7 +155,6 @@ export class TerminalManager {
     const info: TerminalInfo = { ...live.info, exitCode: null, startedAt: Date.now() }
     const next = await this.spawn(info, live.spec, cols, rows)
     this.changed()
-    if (info.agent) void this.typeStartup(next, `${buildAgentLaunchPlan(info.agent, undefined, live.spec.kind).command}\r`, null)
     return next.info
   }
 
@@ -269,14 +266,14 @@ export class TerminalManager {
   }
 
   /** Terminals of a workspace that no longer exists. */
-  closeWorkspace(workspaceId: string): void {
-    for (const t of this.list()) if (t.workspaceId === workspaceId) this.close(t.id)
+  closeFolder(folderId: string): void {
+    for (const t of this.list()) if (t.folderId === folderId) this.close(t.id)
   }
 
   /** Running shells' pids and their workspaces, for attributing listening ports. */
   shellPids(): Map<number, string> {
     const pids = new Map<number, string>()
-    for (const t of this.terminals.values()) if (t.info.exitCode === null) pids.set(t.proc.pid, t.info.workspaceId)
+    for (const t of this.terminals.values()) if (t.info.exitCode === null) pids.set(t.proc.pid, t.info.folderId)
     return pids
   }
 
@@ -306,7 +303,6 @@ export class TerminalManager {
       flushTimer: null,
       osc: new OscScanner(),
       oscTitle: null,
-      oscTitleIsProgram: false,
       reads: 0,
       lastReadAt: 0,
       cols,
@@ -332,24 +328,30 @@ export class TerminalManager {
     live.pty.close()
   }
 
-  /**
-   * Types a launch line once the shell has drawn its prompt, as Orca queues an agent's startup
-   * command into the shell it spawned; a prompt the CLI cannot take as an argument is pasted
-   * after the agent's own screen settles.
-   */
-  private async typeStartup(live: LiveTerminal, typed: string, followupPrompt: string | null): Promise<void> {
+  /** Types a quick command's line once the shell has drawn its prompt. */
+  private async typeStartup(live: LiveTerminal, typed: string): Promise<void> {
     await this.waitForQuiet(live, 0, 300, 5_000)
     if (!this.isCurrent(live)) return
-    const before = live.reads
     live.pty.write(typed)
-    if (!followupPrompt) return
-    await this.waitForQuiet(live, before + 1, 1_500, 20_000)
+  }
+
+  /**
+   * A code block's lines once the shell has drawn its prompt, as a terminal pastes them: whether
+   * the shell turned bracketed paste on is only known from that prompt's output.
+   */
+  private async pasteStartup(live: LiveTerminal, lines: readonly string[]): Promise<void> {
+    const bracketed = () => bracketedPasteOn(live.replay.text() + live.pending)
+    await this.waitForQuiet(live, 0, 300, 5_000)
+    // A POSIX shell turns bracketed paste on as it draws its prompt, which can come well after its
+    // first output goes quiet (Git Bash's login scripts); PowerShell and cmd.exe never turn it on.
+    if (live.spec.kind === 'posix') await this.waitUntil(live, bracketed, POSIX_PROMPT_WAIT_MS)
     if (!this.isCurrent(live)) return
-    const screen = live.replay.text() + live.pending
-    const bracketed = screen.lastIndexOf('\x1b[?2004h') > screen.lastIndexOf('\x1b[?2004l')
-    live.pty.write(bracketed ? `\x1b[200~${followupPrompt}\x1b[201~` : followupPrompt.replace(/\r?\n/g, ' '))
-    await Bun.sleep(300)
-    if (this.isCurrent(live)) live.pty.write('\r')
+    live.pty.write(pastedLinesInput(lines, bracketed()))
+  }
+
+  private async waitUntil(live: LiveTerminal, done: () => boolean, maxMs: number): Promise<void> {
+    const deadline = Date.now() + maxMs
+    while (Date.now() < deadline && this.isCurrent(live) && !done()) await Bun.sleep(50)
   }
 
   /** Resolves once more than `afterReads` reads arrived and output then stayed quiet for `quietMs`. */
@@ -372,10 +374,7 @@ export class TerminalManager {
     live.lastReadAt = Date.now()
     const facts = live.osc.scan(data)
     if (facts.title !== undefined || facts.cwd !== undefined) {
-      if (facts.title !== undefined) {
-        live.oscTitle = displayTitle(facts.title)
-        live.oscTitleIsProgram = isProgramPath(facts.title)
-      }
+      if (facts.title !== undefined) live.oscTitle = displayTitle(facts.title)
       if (facts.cwd !== undefined) live.info = { ...live.info, cwd: facts.cwd }
       if (this.refreshTitle(live) || facts.cwd !== undefined) this.titleChanged()
     }
@@ -385,11 +384,8 @@ export class TerminalManager {
 
   /** Recomputes the shown title; true when it changed. */
   private refreshTitle(live: LiveTerminal): boolean {
-    // An agent tab keeps the agent's name over ConPTY's program-path title.
-    const agent = live.info.agent ? (tuiAgentSpec(live.info.agent)?.label ?? null) : null
-    const osc = agent && live.oscTitleIsProgram ? null : live.oscTitle
     // A saved SSH login keeps the connection's name: the server's own titles (user@host:~) vary by shell.
-    const title = live.info.customTitle || live.info.connection?.name || osc || agent || live.spec.label
+    const title = live.info.customTitle || live.info.connection?.name || live.oscTitle || live.spec.label
     if (title === live.info.title) return false
     live.info = { ...live.info, title }
     return true

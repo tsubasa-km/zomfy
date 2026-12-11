@@ -1,14 +1,18 @@
+import { layoutKeyOf } from "@/lib/layout-key";
 import { memo, useEffect, useRef, useState } from 'react'
 import { Bot, Pin, X } from 'lucide-react'
 import { AgentStateDot } from '@/components/AgentStateDot'
+import { ComputerUseMark } from '@/features/computer-use'
 import { phaseOf, turnPhaseDot, turnPhaseLabel } from '@/lib/turn-phase'
 import { Input } from '@/components/ui/input'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
 import { cn } from '@/lib/utils'
-import { keepTab, setTabMeta, tabScope, useTabLayout } from '@/stores/tab-layout-store'
+import { keepTab, setTabMeta, useTabLayout } from '@/features/layout'
 import { gestureOf, keepTextUnselected, tabSelection } from '@/stores/list-selection'
 import { TabContextMenu } from './TabContextMenu'
 import { TabKindIcon } from './TabKindIcon'
+import { TabProjectMark } from './tab-project-mark'
+import type { ProjectRef } from '@/features/projects'
 import { DragChip } from '@/components/PointerDragLayer'
 import { TAB_DRAG_ACTIVATION_DISTANCE_PX, tabDrag, useInsertionMark } from './tab-drag'
 import { RENAME_TAB_EVENT } from './use-tab-keyboard'
@@ -16,14 +20,14 @@ import { renameChat } from '@/chat-rename-archive'
 import {
   activateTab,
   canRenameTab,
-  closeWorkspaceTabs,
+  closeTabs,
   defaultTabTitle,
-  tabWorkspaceId,
-  useWorkspacePlace,
-  workspaceOfTab,
-  type WorkspaceTab
-} from './workspace-tab-model'
-import { openTabInNewWindow } from '@/lib/workspace-window'
+  tabFolderId,
+  useFolderPlace,
+  folderOfTab,
+  type Tab
+} from './tab-model'
+import { openTabInNewWindow } from '@/lib/windows'
 import { SshTagBadge } from '@/components/ssh/SshTagBadge'
 import { t } from '@/i18n/i18n'
 
@@ -35,7 +39,7 @@ const DROP_AFTER = "after:absolute after:inset-y-0 after:right-0 after:z-10 afte
 
 /** Memoised: the strip's tabs keep their objects while unchanged (keepUnchangedTabs). */
 export const TabItem = memo(function TabItem({
-  workspaceId: paneWorkspaceId,
+  layoutKey: layoutKey,
   groupId,
   tab,
   groupTabs,
@@ -44,13 +48,14 @@ export const TabItem = memo(function TabItem({
   hasSplit,
   groupFocused = true,
   inDrawer = false,
-  onActivate
+  onActivate,
+  paneProject
 }: {
-  workspaceId: string
+  layoutKey: string
   groupId: string
-  tab: WorkspaceTab
+  tab: Tab
   /** The group's tabs in strip order, as of the strip's last render. */
-  groupTabs: { readonly current: WorkspaceTab[] }
+  groupTabs: { readonly current: Tab[] }
   active: boolean
   /** The group's open tab, which joins the first Ctrl-click's selection. */
   groupActiveId: string | null
@@ -61,13 +66,15 @@ export const TabItem = memo(function TabItem({
   inDrawer?: boolean
   /** Shows the tab where it is, in place of activating it in its group. */
   onActivate?: () => void
+  /** Its pane's project: a tab of another one shows that project's mark (docs/specs/project-panes.md). */
+  paneProject?: ProjectRef | null
 }) {
   // A tab acts in its own workspace, which among the window's tabs is not always its pane's.
-  const workspaceId = tabWorkspaceId(tab) ?? paneWorkspaceId
+  const folderId = tabFolderId(tab) ?? layoutKey
   // Every tab names its project (and worktree branch) on a second line, whatever else is open.
-  const place = useWorkspacePlace(tabWorkspaceId(tab))
+  const place = useFolderPlace(tabFolderId(tab))
   const meta = useTabLayout((s) => s.meta[tab.id])
-  const preview = useTabLayout((s) => s.preview[tabScope(workspaceId)] === tab.id)
+  const preview = useTabLayout((s) => s.preview[layoutKeyOf(folderId)] === tab.id)
   const title = meta?.customTitle ?? defaultTabTitle(tab)
   const pinned = meta?.pinned === true
   const [menu, setMenu] = useState<{ x: number; y: number; open: boolean } | null>(null)
@@ -88,17 +95,16 @@ export const TabItem = memo(function TabItem({
     return () => window.removeEventListener(RENAME_TAB_EVENT, onRename)
   }, [tab, title])
 
-  const close = () => !pinned && closeWorkspaceTabs(workspaceId, [tab])
+  const close = () => !pinned && closeTabs(folderId, [tab])
   const commitRename = () => {
     if (renaming === null) return
     const next = renaming.trim()
     setRenaming(null)
     const keepHere = () => setTabMeta(tab.id, { customTitle: next && next !== defaultTabTitle(tab) ? next : undefined })
     if (tab.kind !== 'chat' || !next) return keepHere()
-    // A chat's name lives on its daemon; an older one cannot take it, so this window keeps it instead.
+    // A chat's name lives on its daemon.
     void renameChat(tab.session.id, next).then((result) => {
       if (result === 'ok') setTabMeta(tab.id, { customTitle: undefined })
-      else if (result === 'unsupported') keepHere()
     })
   }
   // Whose turn the chat is (docs/specs/turn-taking-states.md); a quiet one shows its kind's icon.
@@ -125,14 +131,14 @@ ${place}` : title}
         onPointerDown={(e) => {
           if (renaming !== null) return
           tabDrag.begin(e, {
-            payload: () => ({ workspaceId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
+            payload: () => ({ layoutKey: folderId, tabId: tab.id, groupId, kind: tab.kind, ...(inDrawer ? { fromDrawer: true } : {}) }),
             preview: <DragChip fill icon={dot ? <AgentStateDot state={dot} size="sm" /> : <TabKindIcon tab={tab} />} label={title} />,
             previewMatchesSource: true,
             activationDistance: TAB_DRAG_ACTIVATION_DISTANCE_PX,
             // Orca turns autoscroll off for tab drags: scrolling the strip under the cursor loops.
             autoScroll: false,
             // Released outside the window: the tab's workspace opens in a window of its own there.
-            onDropOutside: (drag, screen) => openTabInNewWindow(drag, screen, workspaceOfTab)
+            onDropOutside: (drag, screen) => openTabInNewWindow(drag, screen, folderOfTab)
           })
         }}
         onClick={(e) => {
@@ -143,7 +149,7 @@ ${place}` : title}
           }
           tabSelection.reset(groupId, tab.id)
           if (onActivate) onActivate()
-          else activateTab(workspaceId, groupId, tab.id)
+          else activateTab(folderId, groupId, tab.id)
         }}
         onDoubleClick={() => {
           // A preview tab's double click keeps it, as an editor's does; any other one renames.
@@ -174,6 +180,7 @@ ${place}` : title}
         )}
       >
         <span className="flex size-4 shrink-0 items-center justify-center">
+          {!inDrawer && <TabProjectMark tab={tab} paneProject={paneProject} />}
           {dot ? <AgentStateDot state={dot} size="sm" title={dotLabel} /> : <TabKindIcon tab={tab} />}
         </span>
         {renaming !== null ? (
@@ -217,6 +224,7 @@ ${place}` : title}
         {tab.kind === 'terminal' && tab.terminal.agentControl?.state === 'driving' && renaming === null && (
           <Bot className="size-3 shrink-0 text-highlight" aria-label={t('An agent is typing here')} data-tab-agent-driving />
         )}
+        {tab.kind === 'chat' && renaming === null && <ComputerUseMark sessionId={tab.session.id} />}
         {meta?.color && renaming === null && (
           <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: meta.color }} />
         )}
@@ -274,7 +282,7 @@ ${place}` : title}
       </div>
       {menu && (
         <TabContextMenu
-          workspaceId={workspaceId}
+          layoutKey={folderId}
           groupId={groupId}
           tab={tab}
           groupTabs={groupTabs.current}
@@ -285,7 +293,7 @@ ${place}` : title}
           onOpenChange={(open) => setMenu((m) => m && { ...m, open })}
           onRename={() => {
             if (onActivate) onActivate()
-            else activateTab(workspaceId, groupId, tab.id)
+            else activateTab(folderId, groupId, tab.id)
             setRenaming(title)
           }}
         />

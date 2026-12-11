@@ -28,7 +28,7 @@ import { WorkflowToolsEditor } from './WorkflowToolsEditor'
 import { WorkflowStepAgentField } from './WorkflowStepAgentField'
 import { WorkflowStepProfileField } from './WorkflowStepProfileField'
 import { WorkflowDataLinkPanel, WorkflowDataPanel } from './WorkflowDataInspector'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // The side panel: the selected step's or edge's settings, else the workflow's own name and its issues.
@@ -353,11 +353,11 @@ export function WorkflowInspector({
             <Field label={t('Runs in')}>
               <Choice
                 label={t('Runs in')}
-                value={c.workspace ?? 'run-worktree'}
-                onChange={(workspace) => set({ workspace })}
+                value={c.folder ?? 'run-worktree'}
+                onChange={(folder) => set({ folder })}
                 options={[
                   { value: 'run-worktree', label: t('A worktree made for the run') },
-                  { value: 'main', label: t("The project's main workspace") }
+                  { value: 'main', label: t("The project's main folder") }
                 ]}
               />
             </Field>
@@ -403,13 +403,13 @@ export function WorkflowInspector({
           </>
         )}
         {node.kind === 'custom' && c.runner === 'command' && (
-          <Field label={t('Command')} hint="Runs in the run's workspace; {{key}} fills in a field.">
+          <Field label={t('Command')} hint="Runs in the run's folder; {{key}} fills in a field.">
             <Input value={c.command ?? ''} onChange={(e) => set({ command: e.target.value })} className="h-8 font-mono text-xs" />
           </Field>
         )}
         {node.kind === 'custom' && <CustomStepEditor config={c} onChange={set} />}
         {node.kind === 'check' && (
-          <Field label={t('Command')} hint={t("Runs in the run's workspace; exit code 0 passes.")}>
+          <Field label={t('Command')} hint={t("Runs in the run's folder; exit code 0 passes.")}>
             <Input
               value={c.command ?? ''}
               placeholder="bun test"

@@ -11,6 +11,8 @@ import {
   HARNESS_NOTIFICATIONS,
   NEW_CHAT_TITLE,
   PERMISSION_ASK_META,
+  MANAGER_METHODS,
+  TURN_RECOVERY_META,
   PERMISSION_ASK_NOTIFICATIONS,
   PROJECT_CATALOG_NOTIFICATIONS,
   PROMPT_NOT_SENT_REPLY_META,
@@ -46,15 +48,25 @@ at(0)
 const daemon = startFakeDaemon()
 process.env.VITE_HARNESS_DAEMON = daemon.info
 
+// As main.tsx does before any host connects.
+;(await import('../../src/app/thread-events')).startThreadEvents()
+;(await import('../../src/app/host-events')).startHostEvents()
+;(await import('../../src/manager/manager-calls')).startManagerCalls()
+;(await import('../../src/app/chat-usage-events')).startChatUsageEvents()
 const dc = await import('../../src/daemon-connection')
+const actions = await import('../../src/app/thread-actions')
 const ss = await import('../../src/session-store')
+const front = await import('../../src/lib/front-tab')
+const { getStartTabs } = await import('../../src/stores/start-tab-store')
+const nav = await import('../../src/app/thread-navigation')
 // Threads and transcripts are read through the threads feature's API, so these snapshots stay the
 // same while the state moves out of session-store (docs/refactor/plan/threads-store.md, L3b).
-const { getThreads, getTranscript, isTranscriptLoaded } = await import('../../src/features/threads')
+const { answerPermission, ensureSessionLoaded, getThreads, getTranscript, isTranscriptLoaded, subscribeThreads, folderStatus } = await import('../../src/features/threads')
 const { getChatState } = await import('../../src/stores/chat-store')
+const { runManagerTool } = await import('../../src/manager/manager-tool-runner')
 const { getWorkflowRuns } = await import('../../src/stores/workflow-runs-store')
 const { resumeWorkflowRun } = await import('../../src/lib/run-interruptions')
-const { getTabLayoutState } = await import('../../src/stores/tab-layout-store')
+const { getTabLayoutState } = await import('../../src/features/layout')
 const { getInbox } = await import('../../src/stores/inbox-store')
 const { getProjectCatalog } = await import('../../src/stores/project-catalog-store')
 const { getHostSettings } = await import('../../src/stores/host-settings-store')
@@ -73,7 +85,7 @@ const { resumeTurn } = await import('../../src/chat-actions')
 
 // ── The daemon's world ───────────────────────────────────────────────────
 
-const workspace = (id: string, projectId: string | null, name: string, extra: Record<string, unknown> = {}) => ({
+const folder = (id: string, projectId: string | null, name: string, extra: Record<string, unknown> = {}) => ({
   id,
   projectId,
   name,
@@ -84,31 +96,33 @@ const workspace = (id: string, projectId: string | null, name: string, extra: Re
   ...extra
 })
 
-const harness = (workspaces = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
+const harness = (folders = ['w1', 'w2', 'w3', 'wf']): HarnessState =>
   ({
     host: { id: 'local', label: 'This computer', platform: 'win32' },
     projects: [
       { id: 'p1', name: 'app', path: 'C:/src/app', kind: 'git' },
       { id: 'p2', name: 'docs', path: 'C:/src/docs', kind: 'git' }
     ],
-    workspaces: [
-      workspace('w1', 'p1', 'app'),
-      workspace('w2', 'p1', 'app-feature', { isPrimary: false }),
-      workspace('w3', 'p2', 'docs'),
-      workspace('wf', null, 'quick', { scratch: true })
-    ].filter((w) => workspaces.includes(w.id)),
-    floatingWorkspaceId: 'wf'
+    folders: [
+      folder('w1', 'p1', 'app'),
+      folder('w2', 'p1', 'app-feature', { isPrimary: false }),
+      folder('w3', 'p2', 'docs'),
+      folder('wf', null, 'quick', { scratch: true })
+    ].filter((w) => folders.includes(w.id)),
+    floatingFolderId: 'wf'
   }) as HarnessState
 
-const sessionInfo = (id: string, workspaceId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
+const sessionInfo = (id: string, folderId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
   id,
-  workspaceId,
-  cwd: `C:/src/${workspaceId}`,
+  folderId: folderId,
+  cwd: `C:/src/${folderId}`,
   title: `Thread ${id}`,
   status: 'idle',
   createdAt: T0 - 10_000 + Number(id.slice(1)) * 100,
   turnStartedAt: null,
   lastActivityAt: T0 - 5_000 + Number(id.slice(1)) * 100,
+  // Its last turn ended then and handed it to the person, as the daemon states.
+  yourTurnSince: T0 - 5_000 + Number(id.slice(1)) * 100,
   agent: 'claude',
   ...extra
 })
@@ -126,12 +140,12 @@ put(
 )
 const broadcastSessions = () => daemon.notify(HARNESS_NOTIFICATIONS.sessionsChanged, [...list.values()])
 
-const terminal = (id: string, workspaceId: string, title: string): TerminalInfo => ({
+const terminal = (id: string, folderId: string, title: string): TerminalInfo => ({
   id,
-  workspaceId,
+  folderId: folderId,
   title,
   shell: 'pwsh',
-  cwd: `C:/src/${workspaceId}`,
+  cwd: `C:/src/${folderId}`,
   createdAt: T0 - 1_000 + Number(id.slice(1)),
   exitCode: null
 })
@@ -145,7 +159,7 @@ const run = (status: WorkflowRun['status'], steps: number, extra: Partial<Workfl
     task: 'Review the login form',
     status,
     currentNodeId: steps === 2 ? 'n2' : 'n1',
-    workspaceId: 'w2',
+    folderId: 'w2',
     rounds: {},
     sessionsByNode: { n1: ['s4'] },
     steps: [
@@ -183,18 +197,18 @@ function storeState() {
   const s = ss.getState()
   return {
     hosts: Object.fromEntries(
-      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessWorkspaces: h.harness?.workspaces.map((w) => w.id) ?? null }])
+      Object.entries(s.hosts).map(([id, h]) => [id, { label: h.label, connection: h.connection, shells: h.shells, notice: h.notice, harnessFolders: h.harness?.folders.map((w) => w.id) ?? null }])
     ),
     sessions: threadsWithTranscripts(),
     terminals: s.terminals,
-    activeWorkspaceId: s.activeWorkspaceId,
-    activeSessionByWorkspace: s.activeSessionByWorkspace,
+    frontTab: front.frontTab(),
+    frontTabByKey: s.frontTabByKey,
     unread: s.unread,
     rememberedHosts: s.rememberedHosts,
     dashboardOpen: s.dashboardOpen,
     editorTabs: s.editorTabs,
     floating: s.floating,
-    startTab: s.startTab
+    startTabs: getStartTabs()
   }
 }
 
@@ -220,24 +234,24 @@ function selectors() {
   const phase = (x: (typeof threads)[number]) => phaseOf(x, now, 6)
   const tree = chatTree(threads, phase)
   const node = (n: (typeof tree)[number]) => ({ id: n.chat.id, status: n.status, phase: n.phase, children: n.children.map((c) => c.id) })
-  const workspaces = ss.allWorkspaces().map((w) => w.id)
+  const folders = ss.allFolders().map((w) => w.id)
   const layout = getTabLayoutState()
   return {
     sections: chatSections(tree, getSidebarState().pinned ?? []).map((sec) => ({ id: sec.id, nodes: sec.nodes.map(node) })),
     mostPressing: mostPressing(tree)?.chat.id ?? null,
     phases: Object.fromEntries(threads.map((x) => [x.id, { phase: phase(x), needsPerson: threadNeedsPerson(phase(x), getTranscript(x.id).some((i) => i.kind === 'permission' && i.chosen === null)) }])),
     unread: Object.keys(s.unread).sort(),
-    workspaceStatus: Object.fromEntries(workspaces.map((w) => [w, ss.workspaceStatus(threads.filter((x) => x.workspaceId === w))])),
+    folderStatus: Object.fromEntries(folders.map((w) => [w, folderStatus(threads.filter((x) => x.folderId === w))])),
     frontTab: {
-      bySessionStore: s.activeSessionByWorkspace,
+      bySessionStore: s.frontTabByKey,
       byTabLayout: Object.fromEntries(
         Object.entries(layout.layouts).map(([scope, l]) => [scope, { focusedGroupId: l.focusedGroupId, active: Object.fromEntries(Object.entries(l.groups).map(([g, group]) => [g, group.activeTabId])) }])
       )
     },
-    sidebarWorkspaceId: ss.sidebarWorkspaceId(),
-    floatingWorkspaceId: ss.floatingWorkspaceId(),
+    placeForNew: front.placeForNew(),
+    floatingFolderId: ss.floatingFolderId(),
     projects: ss.allProjects().map((p) => `${p.hostId}:${p.id}`),
-    workspaces,
+    folders,
     pages: {
       dashboard: s.dashboardOpen,
       board: getSidebarState().boardOpen,
@@ -281,12 +295,12 @@ describe('desktop store replay', () => {
   })
 
   test('02 the person opens threads; the session list changes status, moves a thread and adds one', async () => {
-    ss.selectSession('s1')
-    ss.selectSession('s3')
+    nav.selectSession('s1')
+    nav.selectSession('s3')
     at(1_000)
     change('s2', { status: 'idle', turnStartedAt: null, yourTurnSince: now, lastActivityAt: now })
     change('s1', { status: 'needs-you' })
-    change('s3', { workspaceId: 'w1', cwd: 'C:/src/w1' })
+    change('s3', { folderId: 'w1', cwd: 'C:/src/w1' })
     put(sessionInfo('s6', 'w3', { status: 'error', title: 'Broken build' }))
     broadcastSessions()
     await settle()
@@ -309,7 +323,7 @@ describe('desktop store replay', () => {
         }
       }
     })
-    await dc.ensureSessionLoaded('s1')
+    await ensureSessionLoaded('s1')
     await settle()
     pin('03 replay')
   })
@@ -345,7 +359,7 @@ describe('desktop store replay', () => {
     let reply!: (v: unknown) => void
     daemon.on('session/prompt', () => new Promise((resolve) => (reply = resolve)))
     at(3_000)
-    const sent = dc.sendPrompt('s1', 'hello', [{ mimeType: 'image/png', data: 'CCCC' }])
+    const sent = actions.sendPrompt('s1', 'hello', [{ mimeType: 'image/png', data: 'CCCC' }])
     await daemon.next('session/prompt')
     await settle()
     pin('05a sent, before the daemon reports')
@@ -373,7 +387,7 @@ describe('desktop store replay', () => {
     let fast!: (v: unknown) => void
     daemon.on('session/prompt', () => new Promise((resolve) => (fast = resolve)))
     at(7_000)
-    const quick = dc.sendPrompt('s1', 'quick one')
+    const quick = actions.sendPrompt('s1', 'quick one')
     await daemon.next('session/prompt')
     change('s1', { yourTurnSince: now + 100, lastActivityAt: now + 100 })
     broadcastSessions()
@@ -388,7 +402,7 @@ describe('desktop store replay', () => {
   test('06 a send the daemon does not take puts the thread back', async () => {
     daemon.on('session/prompt', () => ({ stopReason: 'end_turn', _meta: PROMPT_NOT_SENT_REPLY_META }))
     at(7_000)
-    expect(await dc.sendPrompt('s3', 'not now')).toBe(false)
+    expect(await actions.sendPrompt('s3', 'not now')).toBe(false)
     await settle()
     pin('06 not sent')
   })
@@ -397,10 +411,10 @@ describe('desktop store replay', () => {
     daemon.on('session/prompt', () => {
       throw new Error('Agent crashed')
     })
-    daemon.on('session/load', () => ({}))
-    await dc.ensureSessionLoaded('s3')
+    daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
+    await ensureSessionLoaded('s3')
     at(8_000)
-    expect(await dc.sendPrompt('s3', 'try again')).toBe(true)
+    expect(await actions.sendPrompt('s3', 'try again')).toBe(true)
     await settle()
     pin('07 send failed')
   })
@@ -411,8 +425,8 @@ describe('desktop store replay', () => {
     await resumeTurn('s6', 'continue')
     await settle()
     pin('08a resume taken')
-    daemon.on('session/load', () => ({}))
-    await dc.ensureSessionLoaded('s6')
+    daemon.on('session/load', () => ({ _meta: { [SESSION_REPLAY_META.updates]: [], [SESSION_REPLAY_META.replayedThrough]: 0 } }))
+    await ensureSessionLoaded('s6')
     daemon.on(HARNESS_METHODS.sessionResumeTurn, () => {
       throw new Error('Nothing to resume')
     })
@@ -436,7 +450,7 @@ describe('desktop store replay', () => {
     await settle()
     pin('09a asked')
     const card = getTranscript('s1').findLast((i) => i.kind === 'permission')!
-    expect(dc.answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
+    expect(answerPermission((card as { requestId: string }).requestId, 'allow')).toBe(true)
     const firstReply = await first
     await settle()
     pin('09b answered here')
@@ -509,7 +523,7 @@ describe('desktop store replay', () => {
   })
 
   test('13 the daemon deletes a worktree: its threads and the view on it go', async () => {
-    ss.selectSession('s4')
+    nav.selectSession('s4')
     await settle()
     pin('13a a thread of the worktree in front')
     daemon.notify(HARNESS_NOTIFICATIONS.stateChanged, harness(['w1', 'w3', 'wf']))
@@ -532,6 +546,16 @@ describe('desktop store replay', () => {
     pin('14b closePages keeps the board')
   })
 
+  test("14m a manager agent's call runs in this window and its reply goes back", async () => {
+    const call = { callerSessionId: 's1', tool: 'list_hosts' as const, args: {} }
+    expect(await daemon.request(MANAGER_METHODS.managerCall, call)).toEqual(await runManagerTool(call))
+    const bad = { callerSessionId: 's1', tool: 'read_session' as const, args: {} }
+    const reply = (await daemon.request(MANAGER_METHODS.managerCall, bad)) as { isError?: boolean }
+    expect(reply).toEqual(await runManagerTool(bad))
+    expect(reply.isError).toBe(true)
+    daemon.takeRequests()
+  })
+
   test('15 the link drops: the host goes offline and open approvals expire', async () => {
     const ask = daemon.request('session/request_permission', {
       sessionId: 's1',
@@ -543,5 +567,50 @@ describe('desktop store replay', () => {
     await ss.whenState((s) => s.hosts.local?.connection.kind === 'offline', 5_000)
     await ask
     pin('15 offline')
+  })
+
+  // Not pinned: what a long transcript load costs and that it lands as the live path would build it
+  // (docs/specs/light-long-threads.md).
+  test('16 a transcript load is one write, however long, and builds what applying it update by update builds', async () => {
+    const { publish } = await import('../../src/daemon/events')
+    const { longThreadUpdates } = await import('../../scripts/seed-long-thread')
+    const { applyChatUpdate, loadTranscript } = await import('../../src/features/threads')
+    const open = { sessionUpdate: 'tool_call', toolCallId: 'still-open', status: 'in_progress', title: 'bun test', kind: 'execute' }
+    const updates = [
+      ...longThreadUpdates('t', 50),
+      open,
+      { sessionUpdate: 'agent_message_chunk', content: { type: 'image', mimeType: 'image/png', data: 'AA' } },
+      { sessionUpdate: 'notice', title: 'Stopped', _meta: { [TURN_RECOVERY_META.turnEnd]: { reason: 'interrupted' } } },
+      { sessionUpdate: 'compaction_update', compactionId: 'c1', status: 'running' },
+      { sessionUpdate: 'compaction_update', compactionId: 'c1', status: 'done' },
+      { sessionUpdate: 'plan', entries: [{ content: 'ship it', status: 'pending', priority: 'medium' }] },
+      { sessionUpdate: 'tool_call_update', toolCallId: 'never-started', status: 'completed' },
+      { sessionUpdate: 'user_message_chunk', messageId: 'm-last', content: { type: 'image', mimeType: 'image/png', data: 'BB' } },
+      { sessionUpdate: 'user_message_chunk', messageId: 'm-last', content: { type: 'text', text: 'and this' } }
+    ]
+    const notes = (sessionId: string) => updates.map((update) => ({ sessionId, update: update as never }))
+    loadTranscript('s1', () => [])
+    loadTranscript('s3', () => [])
+    // The live path, one update at a time, for comparison.
+    for (const note of notes('s3')) applyChatUpdate(note)
+    let heard = 0
+    let searches = 0
+    const findIndex = Array.prototype.findIndex
+    Array.prototype.findIndex = function (this: unknown[], ...args: Parameters<typeof findIndex>) {
+      if (this.length > 100) searches++
+      return findIndex.apply(this, args)
+    }
+    const stop = subscribeThreads(() => heard++)
+    try {
+      publish('session/replayed', { sessionId: 's1', notifications: notes('s1') })
+    } finally {
+      stop()
+      Array.prototype.findIndex = findIndex
+    }
+    expect(updates.length).toBeGreaterThan(300)
+    expect(heard).toBe(1)
+    // No search of the whole transcript per update: the load stays linear in its length.
+    expect(searches).toBe(0)
+    expect(getTranscript('s1')).toEqual(getTranscript('s3'))
   })
 })

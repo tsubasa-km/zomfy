@@ -1,7 +1,8 @@
 import { createContext } from 'react'
 import type { TurnPhase } from '@zomfy/protocol'
 import { threadNeedsPerson } from '@/lib/turn-phase'
-import type { NextStepsRow, TranscriptRowModel } from './native-chat-transcript-model'
+import type { NextStepsRow } from './native-chat-next-steps-rows'
+import type { TranscriptRowModel } from './native-chat-transcript-model'
 
 // docs/specs/composer-waiting-glow.md: the one place in a thread that glows, where the person acts
 // next — a waiting question or approval card, the Next steps question, or the composer.
@@ -13,7 +14,7 @@ export function openNextStepsQuestion(rows: readonly TranscriptRowModel[]): Next
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!
     if (row.kind === 'user') return null
-    if (row.kind === 'next-steps') return row.card.question && row.followUp === undefined ? row : null
+    if (row.kind === 'next-steps') return row.card.ask && row.followUp === undefined ? row : null
   }
   return null
 }

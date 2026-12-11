@@ -1,7 +1,7 @@
 import { LogIn, RefreshCw } from 'lucide-react'
 import { signInToClaude } from '@/chat-actions'
-import type { ProviderUsageLimits, UsageLimitWindow } from '@zomfy/protocol'
-import type { HostId } from '@/session-store'
+import { chatAgentLabel, type ProviderUsageLimits, type UsageLimitWindow } from '@zomfy/protocol'
+import type { HostId } from '@/daemon/hosts'
 import { refreshUsageLimits, useUsageLimits } from '@/stores/usage-limits-store'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -10,8 +10,6 @@ import { formatReset } from './usage-windows'
 import { t } from '@/i18n/i18n'
 
 // How much of the host's accounts' usage limits is spent, and when each window resets.
-
-const PROVIDER_NAMES: Record<ProviderUsageLimits['provider'], string> = { claude: 'Claude', codex: 'Codex' }
 
 export function windowLabel(window: UsageLimitWindow): string {
   if (window.id === 'session') return t('5-hour session')
@@ -42,7 +40,7 @@ export function ProviderLimits({
   return (
     <div className="space-y-1.5" data-usage-provider={provider.provider}>
       <div className="flex items-baseline gap-2">
-        <span className="font-medium">{PROVIDER_NAMES[provider.provider]}</span>
+        <span className="font-medium">{chatAgentLabel(provider.provider)}</span>
         {provider.plan && <span className="text-[11px] text-muted-foreground">{planName(provider.plan)}</span>}
       </div>
       {provider.status === 'unavailable' && (

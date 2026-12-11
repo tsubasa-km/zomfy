@@ -39,6 +39,9 @@ merges cheap:
 - Add dependencies only when the task asks for them, in a commit of their own, so `bun.lock` changes
   in one place only.
 - Commit on your own branch; do not merge, rebase or switch branches unless asked.
+- While you work, run `bun run test:fast` in `packages/daemon`: it leaves out the files listed in
+  `packages/daemon/slow-tests.txt` (real git and processes, minutes). A file goes into that list
+  only with its reason on its line.
 - Before you say the work is done, run what CI runs: `bun run typecheck`, then `bun test` in
   `packages/daemon`, `apps/desktop` and `packages/relay-contract`, and `bun run test` in `apps/relay`
   when you touched the relay. Run them in the foreground: in a Zomfy chat a background command does

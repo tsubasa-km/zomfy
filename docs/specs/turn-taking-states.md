@@ -115,14 +115,14 @@ or 72 hours, or Never (0). It is read by the desktop only; the phone uses the de
 "Your turn" reads あなたの番です in Japanese, in tooltips and accessible names.
 
 The words "Done" and "Settled" are no longer used for chat threads. "Done" remains only where it
-means a finished task (the task list, the workspace board, the dashboard's TUI agents).
+means a finished task (the task list, the workspace board).
 
 # Out of scope
 
 - Notifications, the Inbox and the tray (another change covers helper threads there).
 - A control to stop one background task or cancel one wake-up.
 - The manager tools' `wait_for_session` reading these states.
-- Recording `wrap_up`'s question in the daemon (the glow spec reads it from the transcript).
+- Recording the Next steps question in the daemon (the glow spec reads it from the transcript).
 
 # Acceptance
 

@@ -48,7 +48,7 @@ export function skillAgentLabel(agentId: string): string {
 
 // 'repo' roots also come from folder projects, so Orca calls them "Workspace".
 export function sourceKindLabel(kind: SkillSourceKind): string {
-  return { home: t('Home'), repo: t('Workspace'), bundled: t('Bundled'), plugin: t('Plugin') }[kind]
+  return { home: t('Home'), repo: t('Folder'), bundled: t('Bundled'), plugin: t('Plugin') }[kind]
 }
 
 export const PROVIDER_LABELS = { codex: 'Codex', claude: 'Claude', 'agent-skills': 'Agent Skills' } as const

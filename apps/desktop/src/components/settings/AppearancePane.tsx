@@ -4,7 +4,7 @@ import {
   setSetting,
   useSetting,
   type DrawerOpenAction,
-  type FloatingWorkspaceTriggerLocation,
+  type FloatingPaneTriggerLocation,
   type TerminalCursorStyle,
   type ThemePreference
 } from '@/stores/settings-store'
@@ -58,7 +58,7 @@ function SidebarSection() {
   const checklist = useSetting('setupGuideSidebarDismissed')
   return (
     <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
-      <SettingsSubsectionHeader title={t('Sidebar')} description={t('Rows above the workspace list. Right-click a row to hide it.')} />
+      <SettingsSubsectionHeader title={t('Sidebar')} description={t('Rows above the sidebar list. Right-click a row to hide it.')} />
       <div className="divide-y divide-border/40">
         <SettingsSwitchRow
           label={t('Show New Thread Button')}
@@ -106,29 +106,29 @@ function SidebarSection() {
 }
 
 /** Orca's FloatingWorkspacePane: the feature switch and where its toggle lives. */
-function FloatingWorkspaceSection() {
-  const enabled = useSetting('floatingWorkspaceEnabled')
-  const location = useSetting('floatingWorkspaceTriggerLocation')
+function FloatingPaneSection() {
+  const enabled = useSetting('floatingPaneEnabled')
+  const location = useSetting('floatingPaneTriggerLocation')
   return (
     <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
-      <SettingsSubsectionHeader title={t('Floating Workspace')} />
+      <SettingsSubsectionHeader title={t('Floating Panel')} />
       <div className="divide-y divide-border/40">
         <SettingsSwitchRow
-          label={t('Enable Floating Workspace')}
-          description={t('Shows the floating workspace button and panel.')}
+          label={t('Enable Floating Panel')}
+          description={t('Shows the floating panel and its button.')}
           keywords={['floating', 'workspace', 'terminal', 'quick panel']}
           checked={enabled}
-          onChange={(v) => setSetting('floatingWorkspaceEnabled', v)}
+          onChange={(v) => setSetting('floatingPaneEnabled', v)}
         />
         <SettingsRow
           label={t('Toggle Button Location')}
           description={t('The keyboard shortcut works regardless of where the toggle is shown.')}
           keywords={['floating', 'status bar', 'button']}
           control={
-            <SettingsSegmentedControl<FloatingWorkspaceTriggerLocation>
+            <SettingsSegmentedControl<FloatingPaneTriggerLocation>
               ariaLabel={t('Toggle Button Location')}
               value={location === 'status-bar' ? 'status-bar' : 'floating-button'}
-              onChange={(value) => setSetting('floatingWorkspaceTriggerLocation', value)}
+              onChange={(value) => setSetting('floatingPaneTriggerLocation', value)}
               options={[
                 { value: 'floating-button', label: t('Floating Button') },
                 { value: 'status-bar', label: t('Status Bar') }
@@ -207,7 +207,7 @@ export function AppearancePane() {
 
       <SidebarSection />
 
-      <FloatingWorkspaceSection />
+      <FloatingPaneSection />
 
       <div className="space-y-2 not-has-[[data-setting-row]]:hidden">
         <SettingsSubsectionHeader title={t('Terminal')} description={t('Colors and typography for terminal tabs on every host.')} />

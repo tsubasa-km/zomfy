@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Codex and ACP agents follow the thread's permission mode, instructions, moves and titles
-description: Zomfy's permission modes, its own instructions, chat moves and thread titles reach Codex (ACP and Direct) and other ACP agents as they reach Claude.
+description: Zomfy's permission modes, its own instructions, chat moves and thread titles reach Codex (ACP and Direct) and other ACP agents as they reach Claude, and notifications name the thread's own agent.
 status: stable
 x-zomfy-implementation: done
 tags: [chat, codex, acp, daemon, desktop, permissions]
@@ -120,10 +120,17 @@ the agent's own title, then the first prompt.
   Zomfy gave it (the first prompt's or the agent's; not a summary). A thread the person renamed keeps
   its name.
 
+## Notifications
+
+The desktop notifications for a thread (it needs the person, it finished, it stopped with an error)
+name the thread's own agent by its catalog label (`chatAgentLabel`): "Codex needs you · web",
+"Gemini finished · api", "Claude stopped with an error · web". Before, every one of them said
+Claude whatever agent the thread ran (issue #19).
+
 # Not in scope
 
-Usage-limit and sign-in detection for Codex, workflow data guards for external agents, child
-threads' `wrap_up` reports from external agents, Direct's context ring and `/` menu, connectors
+Usage-limit and sign-in detection for Codex, workflow data guards for external agents,
+Direct's context ring and `/` menu, connectors
 for external agents.
 
 # Acceptance
@@ -142,6 +149,8 @@ for external agents.
   same conversation.
 - A Codex chat takes the first-prompt title, then the agent's own title; a renamed chat keeps its
   name.
+- A Codex thread that stops to ask raises "Codex needs you · <folder>"; no notification of a thread
+  that is not Claude's names Claude (desktop unit test on the title).
 - Integration tests drive harness-agent's `prompt()` with fake ACP and App Server agents for each of
   the above.
 

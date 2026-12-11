@@ -3,7 +3,7 @@ import { Workflow as WorkflowIcon } from 'lucide-react'
 import type { WorkflowRunStatus } from '@zomfy/protocol'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { linkScope } from '@/lib/link-targets'
-import { openWorkflowMention, workflowHomeOfWorkspace, type WorkflowHomeOf } from '@/lib/workflow-home'
+import { openWorkflowMention, workflowHomeOfFolder, type WorkflowHomeOf } from '@/lib/workflow-home'
 import { MENTION_TITLE, type ChatMention } from '@/lib/chat-mentions'
 import { loadWorkflowRuns, useWorkflowRun } from '@/stores/workflow-runs-store'
 import { cn } from '@/lib/utils'
@@ -44,7 +44,7 @@ export function RunStateDot({ status, className }: { status: WorkflowRunStatus |
 function useHomeAround(ref: React.RefObject<HTMLElement | null>, given: WorkflowHomeOf | null): WorkflowHomeOf | null {
   const [home, setHome] = useState<WorkflowHomeOf | null>(given)
   useEffect(() => {
-    if (!given) setHome(workflowHomeOfWorkspace(linkScope(ref.current).workspaceId))
+    if (!given) setHome(workflowHomeOfFolder(linkScope(ref.current).folderId))
   }, [ref, given])
   return given ?? home
 }
@@ -109,7 +109,7 @@ export function WorkflowMentionChip({ mention }: { mention: ChatMention }) {
       className="chat-mention-chip"
       data-mention-kind="workflow"
       title={t('{kind}: click to open', { kind: MENTION_TITLE.workflow })}
-      onClick={() => openWorkflowMention(mention, linkScope(ref.current).workspaceId)}
+      onClick={() => openWorkflowMention(mention, linkScope(ref.current).folderId)}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()

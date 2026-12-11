@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RefreshCw, Server } from 'lucide-react'
 import { HARNESS_METHODS, type ListeningPort, type PortScanResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { allWorkspaces, useStore } from '@/session-store'
+import { allFolders, useStore } from '@/session-store'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
@@ -14,22 +14,22 @@ import { t } from '@/i18n/i18n'
 
 const POLL_MS = 10_000
 
-export function PortsPanel({ workspaceId }: { workspaceId: string }) {
+export function PortsPanel({ folderId: folderId }: { folderId: string }) {
   const [scan, setScan] = useState<PortScanResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ other: true, external: true })
   const inFlight = useRef(false)
   // Joined to a string so the selector returns a stable value.
-  const names = useStore((s) => JSON.stringify(allWorkspaces(s).map((w) => [w.id, w.displayName || w.name])))
-  const workspaceNames = useMemo(() => new Map<string, string>(JSON.parse(names)), [names])
+  const names = useStore((s) => JSON.stringify(allFolders(s).map((w) => [w.id, w.displayName || w.name])))
+  const folderNames = useMemo(() => new Map<string, string>(JSON.parse(names)), [names])
 
   const refresh = useCallback(async () => {
     if (inFlight.current) return
     inFlight.current = true
     setRefreshing(true)
     try {
-      setScan(await harnessRequest(HARNESS_METHODS.portsList, { workspaceId }))
+      setScan(await harnessRequest(HARNESS_METHODS.portsList, { folderId }))
       setError(null)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -37,7 +37,7 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
       inFlight.current = false
       setRefreshing(false)
     }
-  }, [workspaceId])
+  }, [folderId])
 
   useEffect(() => {
     setScan(null)
@@ -54,7 +54,7 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
   async function stop(port: ListeningPort) {
     if (port.pid === null) return
     try {
-      await harnessRequest(HARNESS_METHODS.portsKill, { workspaceId, pid: port.pid, port: port.port })
+      await harnessRequest(HARNESS_METHODS.portsKill, { folderId, pid: port.pid, port: port.port })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -62,11 +62,11 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
   }
 
   const ports = scan?.ports ?? []
-  const active = ports.filter((p) => p.workspaceId === workspaceId)
-  const other = ports.filter((p) => p.workspaceId !== null && p.workspaceId !== workspaceId)
-  const external = ports.filter((p) => p.workspaceId === null)
+  const active = ports.filter((p) => p.folderId === folderId)
+  const other = ports.filter((p) => p.folderId !== null && p.folderId !== folderId)
+  const external = ports.filter((p) => p.folderId === null)
   const ownerName = (port: ListeningPort) =>
-    port.workspaceId ? (workspaceNames.get(port.workspaceId) ?? t('Workspace')) : t('Unassigned')
+    port.folderId ? (folderNames.get(port.folderId) ?? t('Folder')) : t('Unassigned')
   const sectionProps = (id: string) => ({
     collapsed: collapsed[id] ?? false,
     onToggle: () => setCollapsed((c) => ({ ...c, [id]: !c[id] })),
@@ -106,12 +106,12 @@ export function PortsPanel({ workspaceId }: { workspaceId: string }) {
         <>
           <PortSection
             id="active"
-            title={t('Active Workspace')}
+            title={t('Active Folder')}
             ports={active}
             emptyText={scan ? t('No ports detected') : t('Scanning...')}
             {...sectionProps('active')}
           />
-          <PortSection id="other" title={t('Other Workspaces')} ports={other} {...sectionProps('other')} />
+          <PortSection id="other" title={t('Other Folders')} ports={other} {...sectionProps('other')} />
           <PortSection id="external" title={t('External')} ports={external} {...sectionProps('external')} />
         </>
       )}

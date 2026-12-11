@@ -11,8 +11,10 @@ import { matchTerminalShortcut } from '@/lib/terminal-shortcuts'
 import { dropPathsText, pathsFromDataTransfer } from '@/lib/terminal-file-drop'
 import { registerTerminalDropTarget } from '@/lib/native-file-drop'
 import { filePathDrag } from '@/lib/file-path-drag'
-import { commandsForProject, newQuickCommand, runQuickCommandInTerminal, useQuickCommands } from '@/lib/quick-commands'
-import { LOCAL_HOST, allProjects, allWorkspaces, getState, useStore } from '@/session-store'
+import { commandsForProject, newQuickCommand, useQuickCommandBlock, useQuickCommands } from '@/lib/quick-commands'
+import { runQuickCommandInTerminal } from '@/app/quick-command-run'
+import { allProjects, allFolders, getState, useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSettings, useSetting, useSettings, type AppSettings } from '@/stores/settings-store'
 import { t } from '@/i18n/i18n'
 import { TerminalContextMenu } from '@/components/terminal/TerminalContextMenu'
@@ -81,9 +83,10 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
   const openMenuAtCursorRef = useRef(() => {})
 
   const hostId = useStore((s) => s.terminals.find((t) => t.id === terminal.id)?.hostId ?? LOCAL_HOST)
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === terminal.workspaceId)?.projectId ?? null)
+  const projectId = useStore((s) => allFolders(s).find((w) => w.id === terminal.folderId)?.projectId ?? null)
   const projectLabel = useStore((s) => allProjects(s.hosts).find((p) => p.id === projectId)?.name ?? null)
   const quickCommands = commandsForProject(useQuickCommands(hostId), projectId)
+  const blockedQuickCommand = useQuickCommandBlock(hostId)
   const shellKind = terminal.shellKind ?? 'posix'
 
   const send = (data: string) => {
@@ -107,7 +110,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
     // A terminal shown before keeps its xterm while hidden, so this is a reattach, not a replay.
     const live = showTerminal({
       terminalId: terminal.id,
-      workspaceId: terminal.workspaceId,
+      folderId: terminal.folderId,
       startedAt: terminal.startedAt,
       host: element,
       xtermOptions: { ...terminalOptions(getSettings()), theme: currentTerminalTheme() }
@@ -168,7 +171,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
       hideTerminal(live)
     }
     // A restart bumps startedAt: the old screen goes and the new shell's output replays.
-  }, [terminal.id, terminal.workspaceId, terminal.startedAt])
+  }, [terminal.id, terminal.folderId, terminal.startedAt])
 
   // The terminal theme follows the app's light/dark mode and the theme picked for each.
   useEffect(() => {
@@ -285,7 +288,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
         <TerminalProcessExitOverlay
           exitCode={terminal.exitCode}
           onRestart={restart}
-          onClose={() => closeTerminalPane(terminal.workspaceId, terminal.id)}
+          onClose={() => closeTerminalPane(terminal.folderId, terminal.id)}
         />
       )}
       <TerminalContextMenu
@@ -302,11 +305,11 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
         onPaste={paste}
         onSelectAll={() => xtermRef.current?.selectAll()}
         onFind={() => setSearchOpen(true)}
-        onSplit={embedded ? undefined : (direction) => void splitTerminalPane(terminal.workspaceId, terminal.id, direction)}
+        onSplit={embedded ? undefined : (direction) => void splitTerminalPane(terminal.folderId, terminal.id, direction)}
         onSetTitle={() => setSettingTitle(true)}
         onClearTitle={terminal.customTitle ? () => rename(null) : null}
         onCopyTerminalId={() => void navigator.clipboard.writeText(terminal.id)}
-        onClose={() => closeTerminalPane(terminal.workspaceId, terminal.id)}
+        onClose={() => closeTerminalPane(terminal.folderId, terminal.id)}
         onClearScreen={() => {
           xtermRef.current?.clear()
           focus()
@@ -316,14 +319,14 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
           focus()
         }}
         onRestart={restart}
-        quickCommands={{ ...quickCommands, projectLabel }}
+        quickCommands={{ ...quickCommands, projectLabel, blocked: blockedQuickCommand }}
         onQuickCommand={(command) => {
-          runQuickCommandInTerminal(terminal.id, terminal.workspaceId, command)
+          runQuickCommandInTerminal(terminal.id, terminal.folderId, command)
           focus()
         }}
         onAddQuickCommand={() =>
           requestQuickCommandEditor({
-            workspaceId: terminal.workspaceId,
+            folderId: terminal.folderId,
             hostId,
             mode: 'add',
             command: newQuickCommand(projectId ? { type: 'project', projectId } : { type: 'global' })

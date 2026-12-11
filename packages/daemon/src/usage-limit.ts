@@ -2,6 +2,8 @@
 // The Agent SDK reports it three ways: a `rate_limit_event` whose status is `rejected` (with
 // `resetsAt` in epoch seconds), an assistant message with `error: "rate_limit"`, and the result's
 // text, which the CLI words as "Claude AI usage limit reached|<epoch>" or "… limit reached ∙ resets 3pm".
+// Codex and other ACP agents say it in their error text: "You've hit your usage limit. … try again at
+// 3:45 PM" (or "in 2 hours 5 minutes"), or App Server's `usageLimitExceeded` error code.
 
 export interface UsageLimitSignals {
   /** The failed result's or thrown error's text. */
@@ -12,7 +14,7 @@ export interface UsageLimitSignals {
   rejected?: { resetsAt?: number } | null
 }
 
-const LIMIT_TEXT_RE = /usage limit|rate[ _-]?limit|hit your (?:usage )?limit|limit reached|limit will reset|out of (?:extra )?usage/i
+const LIMIT_TEXT_RE = /usage[ _-]?limit|rate[ _-]?limit|hit your (?:usage )?limit|limit reached|limit will reset|out of (?:extra )?usage|too many requests|quota exceeded/i
 
 /** The limit's reset (epoch ms, or null when unknown), or undefined when this is not a usage limit. */
 export function detectUsageLimit(signals: UsageLimitSignals, now = Date.now()): { resetsAt: number | null } | undefined {
@@ -31,15 +33,24 @@ function epochMs(value: number): number {
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
+const UNIT_MS: Record<string, number> = { d: 86_400_000, h: 3_600_000, m: 60_000, s: 1000 }
+
 /**
- * "…|1717171717", "resets 3pm", "resets 3:30 pm (Asia/Tokyo)", "reset at 15:00", "resets Oct 9, 3pm".
+ * "…|1717171717", "resets 3pm", "resets 3:30 pm (Asia/Tokyo)", "reset at 15:00", "resets Oct 9, 3pm",
+ * and Codex's "try again at 3:45 PM", "try again at Oct 9th, 2026 4:32 PM", "try again in 2 days 3 hours 5 minutes".
  * Clock times are the CLI's local time, which is this host's: the CLI runs here.
  */
 export function parseResetTime(text: string, now = Date.now()): number | null {
   const epoch = /\|\s*(\d{10,13})\b/.exec(text)
   if (epoch) return epochMs(Number(epoch[1]))
+  const after = /(?:try again|resets?)\s+in\s+((?:\d+\s*(?:days?|hours?|hrs?|minutes?|mins?|seconds?|secs?)[\s,]*(?:and\s+)?)+)/i.exec(text)
+  if (after) {
+    let ms = 0
+    for (const part of after[1]!.matchAll(/(\d+)\s*([dhms])/gi)) ms += Number(part[1]) * (UNIT_MS[part[2]!.toLowerCase()] ?? 0)
+    if (ms > 0) return now + ms
+  }
   const match =
-    /resets?\s+(?:at\s+)?(?:([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?/i.exec(text)
+    /(?:resets?|try again)\s+(?:at\s+)?(?:([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(?:\d{4},?\s+)?(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?/i.exec(text)
   if (!match) return null
   const [, monthName, day, hourText, minuteText, meridiem] = match
   let hour = Number(hourText)

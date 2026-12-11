@@ -11,7 +11,7 @@ export const PREVIEW_MODES: readonly PreviewMode[] = ['source', 'split', 'previe
 export interface TextPreviewProps {
   /** The editor's current text, unsaved edits included. */
   content: string
-  workspaceId: string
+  folderId: string
   path: string
   /** Puts the source's cursor on a line (1-based) and scrolls it into view; a no-op while only the preview shows. */
   revealLine: (line: number, column?: number) => void

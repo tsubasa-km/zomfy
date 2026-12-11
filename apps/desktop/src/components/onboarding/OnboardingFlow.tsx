@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ChevronLeft, CornerDownLeft } from 'lucide-react'
-import { LOCAL_HOST, useStore } from '@/session-store'
+import { useStore } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { setOnboardingOpen, useAppOverlays } from '@/stores/app-overlay-store'
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
@@ -28,7 +29,7 @@ const STEP_COPY: Record<StepId, { title: string; subtitle: string; tooltip: stri
   theme: { title: t('Make it feel like home'), subtitle: t('Pick the look you want to stare at for hours.'), tooltip: t('Appearance') },
   wsl: { title: t('Connect WSL'), subtitle: t('Work inside a Linux distro with its own daemon, tools and agents.'), tooltip: 'WSL' },
   notifications: { title: t('Set up notifications'), subtitle: t('Zomfy will notify you when agents are done or need help.'), tooltip: t('Notifications') },
-  project: { title: t('Add your first project'), subtitle: t('Agents work in projects: a repository or folder, with a workspace per task.'), tooltip: t('Project') }
+  project: { title: t('Add your first project'), subtitle: t('Agents work in projects: a repository or folder, with a worktree per task.'), tooltip: t('Project') }
 }
 
 const IS_WINDOWS = navigator.userAgent.includes('Windows')

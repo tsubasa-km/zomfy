@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { PanelLeft, RefreshCw, Settings, type LucideIcon } from 'lucide-react'
+import { MessageSquarePlus, PanelLeft, RefreshCw, Settings, type LucideIcon } from 'lucide-react'
 import { restartToUpdate, useAppUpdate } from '@/lib/app-update'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
@@ -10,13 +10,19 @@ import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { toggleFeedbackMode, useFeedbackMode, useFeedbackToolOn } from '@/features/feedback'
 
 /**
  * On Windows the main window drops the OS title bar (title_bar.rs) so the update button can sit beside
- * ＿ □ ✕, as in Orca. A browser preview (apps/desktop/VERIFYING.md) draws the same bar, its window
- * controls inert, so it looks like the app.
+ * ＿ □ ✕, as in Orca; so does every pane window (a pop-out, features/layout/windows.ts:
+ * docs/specs/open-in-new-window.md), which draws the same bar without the main window's own buttons. A
+ * browser preview (apps/desktop/VERIFYING.md) draws the same bar, its window controls inert, so it looks
+ * like the app.
  */
-export const OWN_TITLE_BAR = WINDOW_ROLE === 'main' && (!isTauri() || navigator.userAgent.includes('Windows'))
+export const OWN_TITLE_BAR = (WINDOW_ROLE === 'main' || WINDOW_ROLE === 'pane') && (!isTauri() || navigator.userAgent.includes('Windows'))
+
+/** The left sidebar, the settings and app updates are the main window's. */
+const MAIN = WINDOW_ROLE === 'main'
 
 /** The Tauri window the controls act on; none in a browser preview, where they do nothing. */
 const appWindow = isTauri() ? getCurrentWindow() : null
@@ -62,6 +68,14 @@ function BarButton({ icon: Icon, label, command, pressed, onClick }: { icon: Luc
   )
 }
 
+/** Toggles the feedback tool's mode; there only while the tool is on (docs/specs/feedback-to-issues.md). */
+function FeedbackButton() {
+  const on = useFeedbackToolOn()
+  const active = useFeedbackMode()
+  if (!on) return null
+  return <BarButton icon={MessageSquarePlus} label={`${t('Feedback mode')} (Ctrl+Shift+.)`} command="feedback.toggle" pressed={active} onClick={toggleFeedbackMode} />
+}
+
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false)
   useEffect(() => {
@@ -80,18 +94,23 @@ export function TitleBar() {
       <span data-tauri-drag-region className="pr-1.5 pl-3 text-xs text-muted-foreground">
         Zomfy
       </span>
-      <BarButton
-        icon={PanelLeft}
-        label={t('Toggle sidebar')}
-        command="sidebar.left.toggle"
-        pressed={sidebarVisible}
-        onClick={() => setSetting('sidebarVisible', !getSetting('sidebarVisible'))}
-      />
+      {MAIN && (
+        <BarButton
+          icon={PanelLeft}
+          label={t('Toggle sidebar')}
+          command="sidebar.left.toggle"
+          pressed={sidebarVisible}
+          onClick={() => setSetting('sidebarVisible', !getSetting('sidebarVisible'))}
+        />
+      )}
       <div data-tauri-drag-region className="flex-1 self-stretch" />
-      <UpdateButton />
-      <div className="mr-1.5 flex items-center gap-0.5">
-        <BarButton icon={Settings} label={t('Settings')} command="app.settings" onClick={() => openSettings()} />
-      </div>
+      {MAIN && <UpdateButton />}
+      {MAIN && (
+        <div className="mr-1.5 flex items-center gap-0.5">
+          <FeedbackButton />
+          <BarButton icon={Settings} label={t('Settings')} command="app.settings" onClick={() => openSettings()} />
+        </div>
+      )}
       <div className="flex h-full">
         <button type="button" aria-label={t('Minimize')} className={cn(CONTROL, 'hover:bg-foreground/10')} onClick={() => void win?.minimize()}>
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>

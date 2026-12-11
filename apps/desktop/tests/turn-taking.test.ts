@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { foldedTurnPhase, turnPhase, DEFAULT_QUIET_AFTER_MS } from '@zomfy/protocol'
-import type { Session } from '../src/session-store.ts'
+import type { ThreadRecord } from '@/features/threads'
 import { chatSections, chatTree } from '../src/lib/chat-list.ts'
 import { openNextStepsQuestion, waitingGlowTarget } from '../src/components/native-chat/waiting-glow-target.ts'
 import type { NextStepsRow, TranscriptRowModel } from '../src/components/native-chat/native-chat-transcript-model.ts'
@@ -11,7 +11,7 @@ const NOW = 1_000_000_000_000
 const HOUR = 60 * 60_000
 
 let clock = 0
-const chat = (id: string, extra: Partial<Session> = {}): Session =>
+const chat = (id: string, extra: Partial<ThreadRecord> = {}): ThreadRecord =>
   ({
     id,
     title: id,
@@ -19,11 +19,11 @@ const chat = (id: string, extra: Partial<Session> = {}): Session =>
     createdAt: ++clock,
     turnStartedAt: null,
     hostId: 'local',
-    workspaceId: 'w',
+    folderId: 'w',
     items: [],
     loaded: true,
     ...extra
-  }) as Session
+  }) as ThreadRecord
 
 describe('turnPhase', () => {
   test('a question, an approval or a failure needs an answer; a turn is working', () => {
@@ -55,10 +55,9 @@ describe('turnPhase', () => {
     expect(turnPhase(chat('a', { ...handed, seenAt: NOW }), NOW, null)).toBe('your-turn')
   })
 
-  test('a thread that never ran a turn is quiet; an older daemon’s idle thread goes by its last turn', () => {
+  test('a thread with no turn handed to the person (none ended yet, or one running) is quiet', () => {
     expect(turnPhase(chat('a', { yourTurnSince: null }), NOW)).toBe('quiet')
-    expect(turnPhase(chat('a', { lastActivityAt: NOW - HOUR }), NOW)).toBe('your-turn')
-    expect(turnPhase(chat('a', { lastActivityAt: NOW - 2 * DEFAULT_QUIET_AFTER_MS }), NOW)).toBe('quiet')
+    expect(turnPhase(chat('a', { lastActivityAt: NOW - HOUR }), NOW)).toBe('quiet')
     expect(turnPhase(chat('a', {}), NOW)).toBe('quiet')
   })
 
@@ -96,7 +95,7 @@ describe('the sidebar groups', () => {
 describe('where the glow goes', () => {
   const nextSteps = (question: boolean, followUp?: string): NextStepsRow => ({
     kind: 'next-steps',
-    card: { summary: 'Done', steps: [{ owner: 'you', text: 'Check it' }], ...(question ? { question: { text: 'Ship it?', options: ['Yes', 'No'] } } : {}) },
+    card: { you: [{ text: 'Check it' }], agent: [], ...(question ? { ask: { text: 'Ship it?', options: ['Yes', 'No'] } } : {}) },
     ...(followUp !== undefined ? { followUp } : {})
   })
   const user: TranscriptRowModel = { kind: 'user', item: { kind: 'user', text: 'go' } as never }

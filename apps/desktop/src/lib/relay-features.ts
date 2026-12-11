@@ -104,14 +104,12 @@ export type RelayHealth = Pick<ConnectorStatus, 'sources' | 'features' | 'missin
 
 export type RelayFeatureState = { kind: 'on' } | { kind: 'needs'; secrets: string[] } | { kind: 'off' } | { kind: 'unknown' }
 
-/** Whether the relay serves a feature; an older relay without `features` always served the phone and webhooks. */
+/** Whether the relay serves a feature, as its health says; unknown until that was read. */
 export function relayFeatureState(feature: RelayFeature, health: RelayHealth | null): RelayFeatureState {
-  if (!health) return { kind: 'unknown' }
+  if (!health?.features) return { kind: 'unknown' }
   const missing = health.missing?.[feature]
   if (missing && missing.length > 0) return { kind: 'needs', secrets: missing }
-  if (health.features) return health.features.includes(feature) ? { kind: 'on' } : { kind: 'off' }
-  if (feature === 'phone' || feature === 'webhooks') return { kind: 'on' }
-  return health.sources.includes(feature) ? { kind: 'on' } : { kind: 'off' }
+  return health.features.includes(feature) ? { kind: 'on' } : { kind: 'off' }
 }
 
 /** The known features among `list`, in the relay's order. */

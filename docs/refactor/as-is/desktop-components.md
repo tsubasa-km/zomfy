@@ -153,7 +153,7 @@ Reading the diagram:
 
 First matching rule wins; paths are relative to `apps/desktop/src`. 41 files (2,948 lines) match no
 feature rule and stay in "unassigned shared helpers": for example `lib/link-routing.ts`,
-`lib/link-targets.ts`, `lib/legacy-storage.ts`, `components/AgentStateDot.tsx`,
+`lib/link-targets.ts`, `components/AgentStateDot.tsx`,
 `components/workspace-dialogs.tsx`, `shared/bounded-map.ts`, `hooks/use-git-status.ts`.
 
 | Area | Rule (path prefix or pattern) |

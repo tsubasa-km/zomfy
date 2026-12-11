@@ -3,7 +3,8 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import { BookOpen, ChevronDown, RefreshCw, Search } from 'lucide-react'
 import { HARNESS_METHODS, type DiscoveredSkill, type SkillDiscoveryResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { LOCAL_HOST, allWorkspaces, useStore, type HostId } from '@/session-store'
+import { useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { setSkillsPageOpen } from '@/stores/app-overlay-store'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from '@/lib/utils'
 import { SkillRow, skillRowActions } from './SkillRow'
 import { SkillDetailDialog } from './SkillDetailDialog'
+import { SkillsListSkeleton } from './SkillsListSkeleton'
 import {
   NO_SKILL_FILTERS,
   SKILL_SOURCE_KINDS,
@@ -30,6 +32,7 @@ import {
   type SkillsFilterState
 } from './skills-filter'
 import { t } from '@/i18n/i18n'
+import { useDefaultSkillsHost } from './default-skills-host'
 
 // Orca's Skills page (components/skills/SkillsPage.tsx and its header, filter toolbar and states).
 // The scan runs on one daemon host at a time — the active workspace's by default — so WSL and SSH
@@ -40,18 +43,11 @@ const COLUMN = 'w-full px-5 md:px-8'
 
 type ScanState = { hostId: HostId; result: SkillDiscoveryResult | null; error: string | null }
 
-function useDefaultSkillsHost(): HostId {
-  return useStore((s) => {
-    const active = allWorkspaces(s).find((w) => w.id === s.activeWorkspaceId)?.hostId
-    return active && s.hosts[active]?.connection.kind === 'connected' ? active : LOCAL_HOST
-  })
-}
-
 function revealSkill(hostId: HostId, skill: DiscoveredSkill): void {
   if (!isTauri()) return
   // An SSH host's folders can't open in the file manager; VS Code Remote can.
   const target = hostId.startsWith('ssh:') ? 'vscode' : 'explorer'
-  void invoke('open_workspace_in', { target, host: hostId, path: skill.directoryPath }).catch((e: unknown) => window.alert(String(e)))
+  void invoke('open_folder_in', { target, host: hostId, path: skill.directoryPath }).catch((e: unknown) => window.alert(String(e)))
 }
 
 export function SkillsPage() {
@@ -312,26 +308,6 @@ export function SkillsPage() {
         }}
       />
     </main>
-  )
-}
-
-const SKELETON_ROWS = [0, 1, 2, 3, 4, 5, 6, 7]
-
-function SkillsListSkeleton() {
-  return (
-    <div>
-      <p className="px-2 py-2 text-xs text-muted-foreground" role="status" aria-live="polite">
-        {t('Scanning skills')}
-      </p>
-      {SKELETON_ROWS.map((row) => (
-        <div key={row} className="flex items-start gap-3 border-b border-border/50 px-2 py-2.5">
-          <div className="min-w-0 flex-1 space-y-2">
-            <div className="h-3.5 w-48 animate-pulse rounded bg-muted/70" />
-            <div className="h-3 w-full max-w-lg animate-pulse rounded bg-muted/50" />
-          </div>
-        </div>
-      ))}
-    </div>
   )
 }
 

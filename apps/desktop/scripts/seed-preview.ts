@@ -15,6 +15,8 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
+import { folderState } from "../../../packages/daemon/src/folder-record-migration.ts";
+import { gitRepo } from "./seed-git-repo.ts";
 
 const [slotArg, ...flags] = process.argv.slice(2);
 const slot = Number(slotArg);
@@ -146,27 +148,14 @@ function isAlive(pid: number): boolean {
   }
 }
 
-async function gitRepo(path: string, name: string): Promise<void> {
-  await mkdir(join(path, "src"), { recursive: true });
-  // A long file for file tabs, in a repository seeded before it existed too.
-  await writeFile(join(path, "src", "routes.ts"), Array.from({ length: 1500 }, (_, i) => `export const route${i} = { path: "/${name}/${i}", load: () => import("./pages/page${i % 40}") }\n`).join(""));
-  if (existsSync(join(path, ".git"))) return;
-  await writeFile(join(path, "README.md"), `# ${name}\n\nA seeded project for trying Zomfy in a preview.\n`);
-  await writeFile(join(path, "src", "index.ts"), `export const name = ${JSON.stringify(name)}\n`);
-  const git = (...args: string[]) => spawnSync("git", ["-c", "user.name=zomfy", "-c", "user.email=zomfy@localhost", ...args], { cwd: path, stdio: "ignore", windowsHide: true });
-  git("init", "-q", "-b", "main");
-  git("add", "-A");
-  git("commit", "-qm", "Initial commit");
-}
-
 async function seed(): Promise<void> {
   await mkdir(join(home, "sessions"), { recursive: true });
   const statePath = join(home, "state.json");
-  const state = existsSync(statePath)
-    ? (JSON.parse(await readFile(statePath, "utf8")) as { projects: any[]; workspaces: any[]; [key: string]: unknown })
-    : { projects: [], workspaces: [], projectGroups: [] };
+  // A home seeded before the folder record was renamed is carried over first, as the daemon would.
+  const stored = existsSync(statePath) ? (JSON.parse(await readFile(statePath, "utf8")) as Record<string, unknown>) : null;
+  const state = (stored ? (folderState(stored) ?? stored) : { projects: [], folders: [], projectGroups: [] }) as { projects: any[]; folders: any[]; [key: string]: unknown };
   state.projects = state.projects.filter((p) => !String(p.id).startsWith("seed-"));
-  state.workspaces = state.workspaces.filter((w) => !String(w.id).startsWith("seed-"));
+  state.folders = state.folders.filter((w) => !String(w.id).startsWith("seed-"));
 
   const indexPath = join(home, "sessions", "index.json");
   const records = existsSync(indexPath) ? (JSON.parse(await readFile(indexPath, "utf8")) as any[]) : [];
@@ -181,12 +170,12 @@ async function seed(): Promise<void> {
     const projectId = `seed-project-${project.key}`;
     const workspaceId = `seed-workspace-${project.key}`;
     state.projects.push({ id: projectId, name: project.name, path, kind: "git", sortOrder: order++ });
-    state.workspaces.push({ id: workspaceId, projectId, name: project.name, path, branch: "main", isPrimary: true, createdAt: now - 300 * HOUR });
+    state.folders.push({ id: workspaceId, projectId, name: project.name, path, branch: "main", isPrimary: true, createdAt: now - 300 * HOUR });
     project.threads.forEach((thread, i) => sessions.push(record(idOf(project.key, i), workspaceId, path, thread)));
   }
   const quickPath = join(home, "scratch", "seed-quick");
   await mkdir(quickPath, { recursive: true });
-  state.workspaces.push({ id: "seed-workspace-quick", projectId: null, name: "Quick chat", path: quickPath, branch: null, isPrimary: true, createdAt: now - 100 * HOUR, scratch: true });
+  state.folders.push({ id: "seed-workspace-quick", projectId: null, name: "Quick chat", path: quickPath, branch: null, isPrimary: true, createdAt: now - 100 * HOUR, scratch: true });
   QUICK.forEach((thread, i) => sessions.push(record(idOf("quick", i), "seed-workspace-quick", quickPath, thread)));
 
   for (const [i, s] of sessions.entries()) {
@@ -312,20 +301,21 @@ async function live(): Promise<void> {
     });
   }
   // Applied again whenever the host reports its threads, until it reports one working for real.
-  // After a hot reload of session-store the app runs the newest copy (`?t=…`); patching the first
-  // copy would leave the window showing two states for one thread.
+  // Goes through the threads feature's API (features/threads/index.ts), as the app does. After a hot
+  // reload the app runs the newest copy of a module (`?t=…`); patching an older copy would leave the
+  // window showing two states for one thread, so the URL is the one the app loaded last.
   const script = `(async () => {
-    const copies = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => new URL(n).pathname === '/src/session-store.ts')
-    const m = await import(copies.at(-1) ?? '/src/session-store.ts')
+    const copies = performance.getEntriesByType('resource').map((e) => e.name).filter((n) => new URL(n).pathname === '/src/features/threads/index.ts')
+    const m = await import(copies.at(-1) ?? '/src/features/threads/index.ts')
     const patches = ${JSON.stringify(patches)}
     const released = new Set()
     const apply = () => {
-      const s = m.getState()
-      const seeded = s.sessions.find((x) => patches[x.id])
+      const threads = m.getThreads()
+      const seeded = threads.find((x) => patches[x.id])
       if (!seeded) return 'no seeded threads'
       const host = seeded.hostId
       let changed = false
-      const list = s.sessions.filter((x) => x.hostId === host).map(({ items, loaded, hostId, ...info }) => {
+      const list = threads.filter((x) => x.hostId === host).map(({ hostId, ...info }) => {
         const patch = patches[info.id]
         if (!patch || released.has(info.id)) return info
         if (info.status === 'working' && info.turnStartedAt !== patch.turnStartedAt) { released.add(info.id); return info }
@@ -333,11 +323,11 @@ async function live(): Promise<void> {
         changed = true
         return { ...info, ...patch }
       })
-      if (changed) m.mergeSessions(host, list)
+      if (changed) m.applyThreadList(host, list)
       return 'ok'
     }
     window.__seedLive?.()
-    window.__seedLive = m.subscribeStore(() => queueMicrotask(apply))
+    window.__seedLive = m.subscribeThreads(() => queueMicrotask(apply))
     return apply()
   })()`;
   const result = spawnSync("bun", ["scripts/cdp.ts", "eval", script], {

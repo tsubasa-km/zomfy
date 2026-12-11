@@ -26,7 +26,7 @@ export interface TerminalToolDeps {
   terminals: Pick<TerminalManager, 'list' | 'get' | 'agentWrite' | 'onPersonInput'>
   screens: Pick<TerminalScreens, 'read' | 'lastOutputAt'>
   /** The calling chat's workspace and title; null for an unknown chat. */
-  chat: (sessionId: string) => { workspaceId: string; title: string } | null
+  chat: (sessionId: string) => { folderId: string; title: string } | null
 }
 
 const ok = (result: string): ManagerCallResult => ({ result })
@@ -35,7 +35,7 @@ const fail = (result: string): ManagerCallResult => ({ result, isError: true })
 function describe(info: TerminalInfo): string {
   const what = info.connection
     ? `SSH login "${info.connection.name}"${info.connection.tag ? `, ${info.connection.tag} server` : ''}`
-    : `local ${info.agent ? `${info.agent} agent` : 'shell'}`
+    : 'local shell'
   const state = info.exitCode !== null ? `exited (${info.exitCode})` : 'running'
   const control =
     info.agentControl?.state === 'held'
@@ -54,12 +54,12 @@ function caution(info: TerminalInfo): string {
 
 export function createTerminalTools(deps: TerminalToolDeps) {
   /** The terminal, if it is one of the caller's workspace's tabs. */
-  const terminalFor = (caller: string, args: Record<string, unknown>): { info: TerminalInfo; chat: { workspaceId: string; title: string } } | string => {
+  const terminalFor = (caller: string, args: Record<string, unknown>): { info: TerminalInfo; chat: { folderId: string; title: string } } | string => {
     const chat = deps.chat(caller)
     if (!chat) return 'Unknown chat.'
     const id = typeof args.terminalId === 'string' ? args.terminalId : ''
     const info = deps.terminals.list().find((t) => t.id === id)
-    if (!info || info.workspaceId !== chat.workspaceId || info.inline) return `No terminal ${id || '(none given)'} in your workspace; terminal_list shows them.`
+    if (!info || info.folderId !== chat.folderId || info.inline) return `No terminal ${id || '(none given)'} in your workspace; terminal_list shows them.`
     return { info, chat }
   }
 
@@ -81,7 +81,7 @@ export function createTerminalTools(deps: TerminalToolDeps) {
     list(caller: string): ManagerCallResult {
       const chat = deps.chat(caller)
       if (!chat) return fail('Unknown chat.')
-      const mine = deps.terminals.list().filter((t) => t.workspaceId === chat.workspaceId && !t.inline)
+      const mine = deps.terminals.list().filter((t) => t.folderId === chat.folderId && !t.inline)
       if (mine.length === 0) return ok('No terminal tabs are open in your workspace. Ask the person to open one (a shell, or a saved SSH login from the + menu).')
       return ok(mine.map(describe).join('\n'))
     },

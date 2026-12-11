@@ -74,13 +74,15 @@ minute of blocked window.
 - A seam being dragged writes the panes' positions directly; the store hears the ratio once, on
   release.
 
-## Long chats mount from their end
+## Long chats render only what is near the view
 
-A chat that mounts (opened, moved to another pane, a kept chat dropped and shown again) renders
-its last three blocks of 25 rows first, where it opens; the older blocks are added above them one
-at a time while the window is idle (`requestIdleCallback`), until the whole transcript is there.
-Scrolled up meanwhile, the view holds still as blocks arrive above it (scroll anchoring). Find and
-the message rail reach the older rows once they have arrived, a few seconds for a 400-turn chat.
+A transcript renders its rows in blocks of 25, and only the blocks within a screen of the view, with
+those a selection spans and the one holding find's active match; the rest stand in as empty boxes of
+their last measured height, so the scrollbar and positions are as they would be with every row there
+([light-long-threads](light-long-threads.md), option B). A chat mounts with its last two blocks, where
+it opens, and renders older blocks as the person scrolls up to them; changing the rendered blocks keeps
+the block at the view's top where it was on screen. Find counts its matches in the rows and brings the
+active one into view; the message rail jumps to a prompt that is not rendered by rendering it there.
 
 ## Measuring
 
@@ -103,3 +105,4 @@ made the browser restyle during one action.
   does no style recalc frame by frame.
 - `tests/split-rects.test.ts` covers where panes and seams go.
 - `tests/switching-and-scroll.test.ts` covers which chats are kept and when a transcript follows.
+- `tests/transcript-window.test.ts` covers which blocks a transcript renders and what find counts.

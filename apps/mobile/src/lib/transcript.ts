@@ -3,7 +3,7 @@
 // updates folded in), the latest plan, and notices. Usage, modes and commands are ignored.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { CHAT_META, normalizeWrapUp, type WrapUpCard } from '@zomfy/protocol'
+import { CHAT_META, hideTurnNextSteps, splitTurnReplies, type NextSteps } from '@zomfy/protocol'
 
 export type PlanEntry = { content: string; status: string; priority?: string }
 
@@ -146,9 +146,38 @@ export function toolSummary(item: Extract<TranscriptItem, { kind: 'tool' }>): st
   return (command && !title.includes(command) ? `${title}: ${command}` : title).split('\n')[0]!
 }
 
-/** A wrap_up call's card (docs/specs/next-steps-card.md), shown instead of a tool line; else null. */
-export function wrapUpCardOf(item: Extract<TranscriptItem, { kind: 'tool' }>): WrapUpCard | null {
-  const name = item.toolName ?? item.title
-  if (!/(^|[_.:/])wrap_up$/.test(name) || item.status === 'failed') return null
-  return normalizeWrapUp(item.input)
+/** What the Chat screen lists: the items, and the Next steps card under a turn's last reply. */
+export type ShownItem = TranscriptItem | { kind: 'next-steps'; id: string; steps: NextSteps }
+
+/**
+ * The items with the last next-steps block written in each turn shown as its card, under the
+ * turn's last reply, and every block that ends a reply taken out of it
+ * (docs/specs/next-steps-card.md); the running turn hides its blocks until it ends.
+ */
+export function shownItems(items: readonly TranscriptItem[], running: boolean): ShownItem[] {
+  const shown: ShownItem[] = []
+  let start = 0
+  for (let index = 0; index <= items.length; index++) {
+    const item = items[index]
+    if (item && item.kind !== 'user') continue
+    shown.push(...shownTurn(items.slice(start, index), running && !item))
+    if (item) shown.push(item)
+    start = index + 1
+  }
+  return shown
+}
+
+/** One turn's items, the prompt that starts it left out. */
+function shownTurn(turn: readonly TranscriptItem[], running: boolean): ShownItem[] {
+  const replies = turn.filter((item) => item.kind === 'agent')
+  const said = replies.map((item) => item.text)
+  const { texts, nextSteps } = running ? { texts: hideTurnNextSteps(said), nextSteps: null } : splitTurnReplies(said)
+  const last = replies.at(-1)
+  let reply = 0
+  return turn.flatMap((item): ShownItem[] => {
+    if (item.kind !== 'agent') return [item]
+    const text = texts[reply++]!
+    const kept: ShownItem[] = text.trim() ? [text === item.text ? item : { ...item, text }] : []
+    return item === last && nextSteps ? [...kept, { kind: 'next-steps', id: `next-steps:${item.id}`, steps: nextSteps }] : kept
+  })
 }

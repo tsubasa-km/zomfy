@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { TUI_AGENTS, isGuardedChatAgent, supportsAgentPromptQuickCommand, type QuickCommand, type TuiAgentId } from '@zomfy/protocol'
+import { CHAT_AGENT_IDS, chatAgentLabel, isGuardedChatAgent, type ChatAgentId } from '@zomfy/protocol'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -8,25 +8,39 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import { saveQuickCommand } from '@/lib/quick-commands'
+import { QuickCommandPlaces, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
+import {
+  REPO_QUICK_COMMANDS_PATH,
+  defaultPlace,
+  placeOf,
+  repositoryPlaceState,
+  saveQuickCommandAt,
+  useFolderQuickCommands,
+  type QuickCommandPlace,
+  type RunnableQuickCommand
+} from '@/lib/quick-commands'
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
 import { cn } from '@/lib/utils'
-import { allWorkspaces, useStore, type HostId } from '@/session-store'
-import { t, tc } from '@/i18n/i18n'
+import { allFolders, useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
+import { t } from '@/i18n/i18n'
 
 // Ported from Orca's TerminalQuickCommandDialog and its field components.
 
 const TOGGLE_ITEM_CLASS =
   'data-[state=on]:border-foreground/20 data-[state=on]:bg-foreground/10 data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:hover:bg-foreground/15 data-[state=on]:hover:text-foreground'
 
-// Typing a saved prompt into Antigravity is driving it from another app (GUARDED_CHAT_AGENTS).
-const PROMPT_AGENTS = TUI_AGENTS.filter((agent) => supportsAgentPromptQuickCommand(agent.id) && !isGuardedChatAgent(agent.id))
+// An agent command starts a chat thread (docs/specs/agents-only-as-chats.md). Sending a saved prompt to
+// Antigravity is driving it from another app (GUARDED_CHAT_AGENTS).
+const PROMPT_AGENTS: readonly ChatAgentId[] = CHAT_AGENT_IDS.filter((id) => !isGuardedChatAgent(id))
+const isPromptAgent = (id: string): id is ChatAgentId => PROMPT_AGENTS.some((agent) => agent === id)
 
 interface EditorRequest {
-  workspaceId: string
+  folderId: string
   hostId: HostId
   mode: 'add' | 'edit'
-  command: QuickCommand
+  /** A new one starts in `defaultPlace`; a saved one, the person's or the repository's, in its own place. */
+  command: RunnableQuickCommand
 }
 
 // The menus that open the editor unmount on select, so the request goes through a tiny store.
@@ -40,27 +54,35 @@ export function requestQuickCommandEditor(next: EditorRequest | null): void {
 
 interface Draft {
   label: string
-  action: QuickCommand['action']
+  action: RunnableQuickCommand['action']
   command: string
   appendEnter: boolean
-  agent: TuiAgentId
+  agent: ChatAgentId
   prompt: string
-  scope: QuickCommand['scope']
+  place: QuickCommandPlace
 }
 
-function toDraft(command: QuickCommand): Draft {
+function toDraft(request: EditorRequest, projectId: string | null): Draft {
+  const { command } = request
   return {
     label: command.label,
     action: command.action,
     command: command.action === 'terminal-command' ? command.command : '',
     appendEnter: command.action === 'terminal-command' ? command.appendEnter : true,
-    agent: command.action === 'agent-prompt' ? command.agent : (PROMPT_AGENTS[0]?.id ?? 'claude'),
+    agent: command.action === 'agent-prompt' && isPromptAgent(command.agent) ? command.agent : 'claude',
     prompt: command.action === 'agent-prompt' ? command.prompt : '',
-    scope: command.scope
+    place: request.mode === 'add' ? defaultPlace(projectId) : placeOf(command)
   }
 }
 
-export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
+/** The tools' folder's `.zomfy/quick-commands.yaml` on its host, written with the folder path's own separator. */
+function repoFile(folderPath: string | undefined): string | null {
+  if (!folderPath) return null
+  const separator = folderPath.includes('\\') ? '\\' : '/'
+  return `${folderPath.replace(/[\\/]+$/, '')}${separator}${REPO_QUICK_COMMANDS_PATH.replace(/\//g, separator)}`
+}
+
+export function QuickCommandDialog({ folderId: folderId }: { folderId: string }) {
   const current = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -68,31 +90,43 @@ export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
     },
     () => request
   )
-  const open = current?.workspaceId === workspaceId ? current : null
-  const projectId = useStore((s) => allWorkspaces(s).find((w) => w.id === workspaceId)?.projectId ?? null)
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const open = current?.folderId === folderId ? current : null
+  // Only an open dialog watches the folder's repository commands.
+  return open ? <QuickCommandEditor key={`${open.mode}:${open.command.id}`} open={open} /> : null
+}
+
+function QuickCommandEditor({ open }: { open: EditorRequest }) {
+  const { folderId, hostId } = open
+  const folder = useStore((s) => allFolders(s).find((w) => w.id === folderId))
+  const projectId = folder?.projectId ?? null
+  // The same list the menu shows: whether the folder is a repository comes with its repository's commands.
+  const { repo } = useFolderQuickCommands(hostId, projectId ? folderId : null)
+  const [draft, setDraft] = useState<Draft>(() => toDraft(open, projectId))
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    setDraft(open ? toDraft(open.command) : null)
-  }, [open])
+  useEffect(() => setError(null), [draft])
 
-  if (!open || !draft) return null
+  const repository = repositoryPlaceState(projectId, repo)
   const isAgent = draft.action === 'agent-prompt'
   const body = isAgent ? draft.prompt : draft.command
-  const canSave = !saving && draft.label.trim().length > 0 && body.trim().length > 0
-  const update = (change: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...change } : d))
+  const placeReady = draft.place !== 'repository' || repository === 'ready'
+  const canSave = !saving && placeReady && draft.label.trim().length > 0 && body.trim().length > 0
+  const update = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }))
+  const file = repo.error?.file ?? ('file' in open.command ? open.command.file : repoFile(folder?.path))
 
   const save = async () => {
     if (!canSave) return
-    const base = { id: open.command.id, label: draft.label.trim(), scope: draft.scope }
-    const next: QuickCommand = isAgent
-      ? { ...base, action: 'agent-prompt', agent: draft.agent, prompt: draft.prompt.trimEnd() }
-      : { ...base, action: 'terminal-command', command: draft.command.trimEnd(), appendEnter: draft.appendEnter }
+    const label = draft.label.trim()
+    const content = isAgent
+      ? { label, action: 'agent-prompt' as const, agent: draft.agent, prompt: draft.prompt.trimEnd() }
+      : { label, action: 'terminal-command' as const, command: draft.command.trimEnd(), appendEnter: draft.appendEnter }
     setSaving(true)
     try {
-      await saveQuickCommand(open.hostId, next)
+      await saveQuickCommandAt({ hostId, folderId, projectId }, draft.place, content, open.mode === 'edit' ? open.command : null)
       requestQuickCommandEditor(null)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure))
     } finally {
       setSaving(false)
     }
@@ -154,15 +188,15 @@ export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
           {isAgent && (
             <div className="space-y-2">
               <Label>{t('Agent')}</Label>
-              <Select value={draft.agent} onValueChange={(value) => update({ agent: value as TuiAgentId })}>
+              <Select value={draft.agent} onValueChange={(value) => isPromptAgent(value) && update({ agent: value })}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder={t('Choose agent')} />
                 </SelectTrigger>
                 <SelectContent position="popper" align="start" className="max-h-[min(20rem,var(--radix-select-content-available-height))]">
                   {PROMPT_AGENTS.map((agent) => (
-                    <SelectItem key={agent.id} value={agent.id}>
-                      <TuiAgentIcon agent={agent.id} size={16} />
-                      {agent.label}
+                    <SelectItem key={agent} value={agent}>
+                      <TuiAgentIcon agent={agent} size={16} />
+                      {chatAgentLabel(agent)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -181,7 +215,7 @@ export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
               value={body}
               aria-label={isAgent ? t('Prompt') : t('Command')}
               onChange={(e) => update(isAgent ? { prompt: e.target.value } : { command: e.target.value })}
-              placeholder={isAgent ? t('Ask the agent to investigate this workspace') : 'npm run dev'}
+              placeholder={isAgent ? t('Ask the agent to investigate this folder') : 'npm run dev'}
               spellCheck={isAgent}
               rows={10}
               className={cn(
@@ -207,24 +241,24 @@ export function QuickCommandDialog({ workspaceId }: { workspaceId: string }) {
           </div>
 
           <div className="space-y-2">
-            <Label>{t('Scope')}</Label>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={draft.scope.type}
-              onValueChange={(value) => {
-                if (value === 'global') update({ scope: { type: 'global' } })
-                if (value === 'project' && projectId) update({ scope: { type: 'project', projectId } })
+            <Label>{t('Place')}</Label>
+            <QuickCommandPlaces
+              value={draft.place}
+              onChange={(place) => update({ place })}
+              projectId={projectId}
+              repository={repository}
+              file={file}
+              fileError={repo.error?.message ?? null}
+              onOpenFile={() => {
+                requestQuickCommandEditor(null)
+                openRepoCommandsFile(folderId)
               }}
-              className="justify-start"
-            >
-              <ToggleGroupItem value="global" className={TOGGLE_ITEM_CLASS}>
-                {tc('Global', 'scope')}
-              </ToggleGroupItem>
-              <ToggleGroupItem value="project" disabled={!projectId} className={TOGGLE_ITEM_CLASS}>
-                {t('Project')}
-              </ToggleGroupItem>
-            </ToggleGroup>
+            />
+            {error && (
+              <p role="alert" className="text-[11px] text-destructive">
+                {error}
+              </p>
+            )}
           </div>
         </fieldset>
 

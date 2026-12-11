@@ -1,18 +1,35 @@
 // Agents a chat tab can run. Claude uses the Agent SDK. The daemon spawns the other agents on
-// their host and talks to them over ACP or, for Codex, App Server. Ids are the
-// terminal catalog's (tui-agents.ts), so icons, labels and detection are shared.
-
-import { tuiAgentSpec } from './tui-agents'
+// their host and talks to them over ACP or, for Codex, App Server.
 
 export const CHAT_AGENT_IDS = ['claude', 'codex', 'opencode', 'gemini', 'grok', 'copilot', 'qwen-code', 'goose', 'kimi', 'antigravity', 'command-code'] as const
 export type ChatAgentId = (typeof CHAT_AGENT_IDS)[number]
+
+/** Each chat agent's name and its vendor's page (where to install it). */
+const CHAT_AGENT_CATALOG: Record<ChatAgentId, { label: string; homepageUrl: string }> = {
+  claude: { label: 'Claude', homepageUrl: 'https://code.claude.com/docs' },
+  codex: { label: 'Codex', homepageUrl: 'https://github.com/openai/codex' },
+  opencode: { label: 'OpenCode', homepageUrl: 'https://opencode.ai/docs/cli/' },
+  gemini: { label: 'Gemini', homepageUrl: 'https://github.com/google-gemini/gemini-cli' },
+  grok: { label: 'Grok', homepageUrl: 'https://x.ai/cli' },
+  copilot: { label: 'GitHub Copilot', homepageUrl: 'https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli' },
+  'qwen-code': { label: 'Qwen Code', homepageUrl: 'https://github.com/QwenLM/qwen-code' },
+  goose: { label: 'Goose', homepageUrl: 'https://block.github.io/goose/' },
+  kimi: { label: 'Kimi', homepageUrl: 'https://github.com/MoonshotAI/kimi-cli' },
+  antigravity: { label: 'Antigravity', homepageUrl: 'https://antigravity.google/docs/cli/overview' },
+  'command-code': { label: 'Command Code', homepageUrl: 'https://commandcode.ai/docs' }
+}
 
 export function isChatAgentId(value: unknown): value is ChatAgentId {
   return typeof value === 'string' && CHAT_AGENT_IDS.some((id) => id === value)
 }
 
+/** The agent's name; an id that is not a chat agent's is shown as it is. */
 export function chatAgentLabel(id: string): string {
-  return tuiAgentSpec(id)?.label ?? id
+  return isChatAgentId(id) ? CHAT_AGENT_CATALOG[id].label : id
+}
+
+export function chatAgentHomepage(id: ChatAgentId): string {
+  return CHAT_AGENT_CATALOG[id].homepageUrl
 }
 
 /**
@@ -32,7 +49,7 @@ export const NEW_CHAT_TITLE = 'New thread'
 /** The same, from daemons that still called a thread a chat. */
 export const LEGACY_NEW_CHAT_TITLE = 'New chat'
 
-/** Whether a chat still has the name it was created with; older daemons named a new chat after its agent. */
+/** Whether a chat still has the name it was created with (saved chats may still carry their agent's name). */
 export function isUntitledChat(title: string): boolean {
   return title === NEW_CHAT_TITLE || title === LEGACY_NEW_CHAT_TITLE || CHAT_AGENT_IDS.some((id) => chatAgentLabel(id) === title)
 }
@@ -52,7 +69,10 @@ export interface ChatAgentInfo {
   detail: string | null
   /** The agent's account folder variable (CODEX_HOME…), suggested in settings; null when it has none. */
   accountVariable: string | null
-  /** Custom launch command for this host; null runs the catalog's. */
+  /**
+   * Custom launch command for this host; null runs the catalog's. Claude: the `claude` CLI the Agent
+   * SDK runs. Codex: its ACP server's command line (see appServerCommand for Direct).
+   */
   command: string | null
   /** Environment variable names set for this agent on this host; values never leave the host. */
   envNames: string[]
@@ -64,12 +84,16 @@ export interface ChatAgentInfo {
   consent?: boolean
   /** Present when this daemon supports selecting how Codex connects. */
   codexConnection?: CodexConnection
-  /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). Absent on older daemons. */
+  /** Codex only: the `codex` program Direct (App Server) connections start; null finds it on PATH. */
+  appServerCommand?: string | null
+  /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
 }
 
 export interface ChatAgentLaunchPatch {
   command?: string | null
+  /** Codex only: the `codex` program for Direct connections; null finds it on PATH. */
+  appServerCommand?: string | null
   env?: { name: string; value: string | null }
   consent?: boolean
   codexConnection?: CodexConnection

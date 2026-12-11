@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { foldedTurnPhase, type TurnPhase } from '@zomfy/protocol'
-import type { Session } from '@/session-store'
+import type { ThreadRecord } from '@/features/threads'
 import { phaseOf, threadNeedsPerson } from '@/lib/turn-phase'
 import { cacheWarm } from '@/lib/glow-expiry'
 import { t } from '@/i18n/i18n'
@@ -12,37 +12,38 @@ import { t } from '@/i18n/i18n'
 export type ChatSectionId = 'pinned' | 'needs-answer' | 'your-turn' | 'working' | 'quiet' | 'archived'
 
 export interface ChatNode {
-  chat: Session
-  children: Session[]
+  chat: ThreadRecord
+  children: ThreadRecord[]
   /** The most pressing status of the chat and the chats under it. */
-  status: Session['status']
+  status: ThreadRecord['status']
   /** Whose turn the chat is, lifted by a child that needs an answer, works or has background work. */
   phase: TurnPhase
 }
 
-const RANK: Record<Session['status'], number> = { 'needs-you': 0, error: 1, working: 2, idle: 3 }
+const RANK: Record<ThreadRecord['status'], number> = { 'needs-you': 0, error: 1, working: 2, idle: 3 }
 
-function parentOf(session: Session): string | undefined {
+function parentOf(session: ThreadRecord): string | undefined {
   return session.parentId ?? session.sideOf
 }
 
 /** When the chat's latest turn started or ended; a chat that never ran one counts from when it was made. */
-export function activityOf(session: Session): number {
+export function activityOf(session: ThreadRecord): number {
   return session.turnStartedAt ?? session.lastActivityAt ?? session.createdAt
 }
 
 /**
  * Top-level chats, each with the chats under it; a chat whose parent is not listed stands on its
- * own, as does a live chat whose parent was archived, so it is not shelved with it.
+ * own, as does one archived without its parent, or left out when its parent was archived: an
+ * archived chat is on the Archived shelf only.
  */
-export function chatTree(sessions: Session[], phase: (s: Session) => TurnPhase = (s) => phaseOf(s)): ChatNode[] {
+export function chatTree(sessions: ThreadRecord[], phase: (s: ThreadRecord) => TurnPhase = (s) => phaseOf(s)): ChatNode[] {
   const byId = new Map(sessions.map((s) => [s.id, s]))
-  const above = (s: Session): Session | undefined => {
+  const above = (s: ThreadRecord): ThreadRecord | undefined => {
     const up = byId.get(parentOf(s) ?? '')
-    return up && (!up.archived || s.archived) ? up : undefined
+    return up && Boolean(up.archived) === Boolean(s.archived) ? up : undefined
   }
   // The listed chat at the top of a chat's parents; a chat deeper than one level joins that one too.
-  const rootOf = (s: Session): Session => {
+  const rootOf = (s: ThreadRecord): ThreadRecord => {
     const seen = new Set([s.id])
     let at = s
     for (let up = above(at); up && !seen.has(up.id); up = above(at)) {
@@ -57,7 +58,7 @@ export function chatTree(sessions: Session[], phase: (s: Session) => TurnPhase =
     .map((chat) => {
       // Children read in the order they were started: a workflow's steps, then its helpers.
       const children = sessions.filter((s) => s !== chat && roots.get(s.id) === chat).sort((a, b) => a.createdAt - b.createdAt)
-      const status = [chat, ...children].reduce<Session['status']>((top, s) => (RANK[s.status] < RANK[top] ? s.status : top), 'idle')
+      const status = [chat, ...children].reduce<ThreadRecord['status']>((top, s) => (RANK[s.status] < RANK[top] ? s.status : top), 'idle')
       return { chat, children, status, phase: foldedTurnPhase(phase(chat), children.map(phase)) }
     })
 }
@@ -66,7 +67,7 @@ export function chatTree(sessions: Session[], phase: (s: Session) => TurnPhase =
  * The tree a search leaves: a chat that matches, or that has a chat under it that does. The chats
  * under it that match are `hits`, drawn under it, quieter than the chats the search found at the top.
  */
-export function searchTree(nodes: ChatNode[], matches: (s: Session) => boolean): (ChatNode & { hits: Session[] })[] {
+export function searchTree(nodes: ChatNode[], matches: (s: ThreadRecord) => boolean): (ChatNode & { hits: ThreadRecord[] })[] {
   return nodes.flatMap((node) => {
     const hits = node.children.filter(matches)
     return matches(node.chat) || hits.length > 0 ? [{ ...node, hits }] : []
@@ -92,6 +93,14 @@ export function chatSections(nodes: ChatNode[], pinned: string[]): { id: ChatSec
     { id: 'quiet' as const, nodes: recent(rest.filter((n) => n.phase === 'quiet')) },
     { id: 'archived' as const, nodes: recent(nodes.filter((n) => n.chat.archived)) }
   ].filter((section) => section.nodes.length > 0)
+}
+
+/** The pinned chats' ids, in the order they were pinned. */
+export function pinnedThreads(sessions: readonly ThreadRecord[]): string[] {
+  return sessions
+    .filter((s) => s.pinnedAt)
+    .sort((a, b) => a.pinnedAt! - b.pinnedAt!)
+    .map((s) => s.id)
 }
 
 /** The most recently active first (when a turn last started or ended). */
@@ -127,7 +136,7 @@ export function mostPressing(nodes: readonly ChatNode[]): ChatNode | null {
  * would, by threadNeedsPerson. `ownPhase` is the thread's own phase, not lifted by the threads under
  * it; `status` is lifted, as a helper's ask shows in its parent's thread.
  */
-export function rowGlows(ownPhase: TurnPhase, status: Session['status'], warm = true): boolean {
+export function rowGlows(ownPhase: TurnPhase, status: ThreadRecord['status'], warm = true): boolean {
   return threadNeedsPerson(ownPhase, status === 'needs-you', warm)
 }
 
@@ -135,7 +144,7 @@ export function rowGlows(ownPhase: TurnPhase, status: Session['status'], warm = 
  * Whether the cache behind a row's glow is warm (docs/specs/composer-waiting-glow.md): the asking
  * chats' when an ask waits in the row (its own or a helper's under it), else the chat's own.
  */
-export function rowGlowWarm(chat: Session, children: readonly Session[], now: number): boolean {
+export function rowGlowWarm(chat: ThreadRecord, children: readonly ThreadRecord[], now: number): boolean {
   const asking = [chat, ...children].filter((s) => s.status === 'needs-you')
   return asking.length > 0 ? asking.some((s) => cacheWarm(s, now)) : cacheWarm(chat, now)
 }
@@ -149,7 +158,7 @@ export function rowGlowWarm(chat: Session, children: readonly Session[], now: nu
 export function projectGroups(
   nodes: readonly ChatNode[],
   pinned: readonly string[],
-  keyOf: (chat: Session) => string | null,
+  keyOf: (chat: ThreadRecord) => string | null,
   order: readonly string[]
 ): { projects: { key: string; nodes: ChatNode[] }[]; loose: ChatNode[] } {
   const pinOrder = new Map(pinned.map((id, i) => [id, i]))

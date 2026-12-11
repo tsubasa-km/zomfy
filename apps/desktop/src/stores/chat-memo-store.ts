@@ -6,7 +6,7 @@ import { createExternalStore } from './external-store'
 // window keeps the loaded text, autosaves it after a pause, and remembers which memos are open.
 
 export interface ChatMemo {
-  /** 'unavailable' when the host predates memos or cannot read it; the button then hides. */
+  /** 'unavailable' when the host cannot read it; the button then hides. */
   status: 'loading' | 'ready' | 'unavailable'
   text: string
   /** Edits not yet written to the host. */
@@ -14,6 +14,8 @@ export interface ChatMemo {
   saving: boolean
   error: string | null
   open: boolean
+  /** The host that stores the memo: the session's, named when the memo is loaded. */
+  hostId?: string
 }
 
 const SAVE_DELAY_MS = 600
@@ -32,10 +34,10 @@ export function useChatMemo(sessionId: string): ChatMemo | undefined {
   return store.use((all) => all[sessionId])
 }
 
-export function loadChatMemo(sessionId: string): void {
+export function loadChatMemo(sessionId: string, hostId: string): void {
   if (store.get()[sessionId]) return
-  patch(sessionId, { status: 'loading' })
-  harnessRequest(HARNESS_METHODS.sessionNoteRead, { sessionId }).then(
+  patch(sessionId, { status: 'loading', hostId })
+  harnessRequest(HARNESS_METHODS.sessionNoteRead, { sessionId }, hostId).then(
     ({ text }) => {
       // Typing may have started while the read was in flight; keep the newer text.
       if (!store.get()[sessionId]?.dirty) patch(sessionId, { status: 'ready', text })
@@ -66,7 +68,7 @@ export function flushChatMemo(sessionId: string): Promise<void> {
     const text = memo.text
     patch(sessionId, { saving: true, dirty: false })
     try {
-      await harnessRequest(HARNESS_METHODS.sessionNoteWrite, { sessionId, text })
+      await harnessRequest(HARNESS_METHODS.sessionNoteWrite, { sessionId, text }, memo.hostId)
       patch(sessionId, { saving: false, error: null })
     } catch (error) {
       // Left dirty, so the next edit or close retries it.

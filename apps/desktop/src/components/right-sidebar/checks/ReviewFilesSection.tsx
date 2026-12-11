@@ -23,9 +23,9 @@ interface Loaded {
   head: string
 }
 
-export function openReviewFileDiff(workspaceId: string, review: HostedReview, revisions: { base: string; head: string }, path: string, line?: number): void {
+export function openReviewFileDiff(folderId: string, review: HostedReview, revisions: { base: string; head: string }, path: string, line?: number): void {
   openEditorTab({
-    workspaceId,
+    folderId: folderId,
     kind: 'diff',
     path,
     staged: false,
@@ -35,27 +35,27 @@ export function openReviewFileDiff(workspaceId: string, review: HostedReview, re
 }
 
 /** Loads a review's changed files with the revisions to diff them (fetching the head when missing). */
-export function useReviewFiles(workspaceId: string, review: HostedReview, enabled: boolean) {
+export function useReviewFiles(folderId: string, review: HostedReview, enabled: boolean) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
     setError(null)
-    void harnessRequest(HARNESS_METHODS.hostingReviewFiles, { workspaceId, number: review.number }).then(
+    void harnessRequest(HARNESS_METHODS.hostingReviewFiles, { folderId, number: review.number }).then(
       (r) => !cancelled && setLoaded(r),
       (e) => !cancelled && setError(e instanceof Error ? e.message : String(e))
     )
     return () => {
       cancelled = true
     }
-  }, [workspaceId, review.number, review.headSha, enabled])
+  }, [folderId, review.number, review.headSha, enabled])
   return { loaded, error }
 }
 
-export function ReviewFilesSection({ workspaceId, review }: { workspaceId: string; review: HostedReview }) {
+export function ReviewFilesSection({ folderId: folderId, review }: { folderId: string; review: HostedReview }) {
   const [expanded, setExpanded] = useState(false)
-  const { loaded, error } = useReviewFiles(workspaceId, review, expanded)
+  const { loaded, error } = useReviewFiles(folderId, review, expanded)
   return (
     <div className="border-b border-border" data-review-files>
       <button
@@ -84,7 +84,7 @@ export function ReviewFilesSection({ workspaceId, review }: { workspaceId: strin
                   type="button"
                   className="flex w-full min-w-0 items-center gap-1.5 px-3 py-0.5 pl-6 text-left text-[12px] hover:bg-accent/40"
                   title={file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}
-                  onClick={() => openReviewFileDiff(workspaceId, review, loaded, file.path)}
+                  onClick={() => openReviewFileDiff(folderId, review, loaded, file.path)}
                   data-review-file={file.path}
                 >
                   <span className="truncate text-foreground">{file.path.slice(slash + 1)}</span>

@@ -1,32 +1,31 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
-import type { Workspace } from '@zomfy/protocol'
-import { floatingWorkspaceId, openStartTab, useStore, type HostedProject, type HostId, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
-import { setStartProject, toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
-import { AgentStateDot } from '@/components/AgentStateDot'
+import { floatingFolderId, useStore, type HostedProject, type HostedFolder } from '@/session-store'
+import { placeOfThread, projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
+import { listedProject } from '@/features/projects'
+import { openStartTab } from '@/app/start-tabs'
+import { toggleProjectCollapsed, toggleSectionCollapsed, useSidebarStore } from '@/stores/sidebar-store'
+import { ProjectBadge, ProjectMark } from '@/components/sidebar/project-mark'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { useSetting } from '@/stores/settings-store'
 import { SessionRow } from '@/components/sidebar/SessionRow'
 import { TurnGroupMark } from '@/components/TurnGroupMark'
-import { projectColor, projectInitials, type ChatCardInfo } from '@/components/sidebar/ChatCard'
+import { type ChatCardInfo } from '@/components/sidebar/ChatCard'
 import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
-import { useOpenPaneWorkspaces } from '@/components/tab-layout/PaneContext'
-import { NO_PROJECT_SET } from '@/lib/pane-context'
+import { useOpenPaneProjects } from '@/components/tab-layout/PaneContext'
 import '@/components/native-chat/composer-waiting-glow.css'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
 import { ProjectActionsMenuItems } from '@/components/sidebar/ProjectActionsMenu'
 import { idleWorktrees } from '@/lib/idle-worktrees'
 import { projectEntries, shortHostNames, type ProjectEntry } from '@/components/sidebar/project-entries'
-import { mergeOrder, projectLabel, sortProjects, workspaceLabel } from '@/components/sidebar/workspace-visibility'
+import { mergeOrder, projectLabel, sortProjects, folderLabel } from '@/components/sidebar/folder-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { foldedTurnPhase } from '@zomfy/protocol'
-import { cardsByActivity, chatSectionLabel, chatSections, chatTree, mostPressing, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId } from '@/lib/chat-list'
-import { phaseOf, turnPhaseDot, turnPhaseLabel, useQuietAfterHours } from '@/lib/turn-phase'
-import { projectKey } from '@/components/projects/ProjectPicker'
+import { cardsByActivity, chatSectionLabel, chatSections, chatTree, projectGroups, rowGlows, rowGlowWarm, searchTree, useCoarseNow, type ChatNode, type ChatSectionId, pinnedThreads } from '@/lib/chat-list'
+import { phaseOf, useQuietAfterHours } from '@/lib/turn-phase'
 import { defaultHostId } from '@/lib/default-host'
 import { cn } from '@/lib/utils'
 import { beginSidebarDrag, type DragItem } from '@/components/sidebar/sidebar-drag'
@@ -37,8 +36,6 @@ import { t } from '@/i18n/i18n'
 // recent; nothing is grouped or ordered by whose turn it is. Each row keeps its turn mark, and a
 // chat that needs the person glows under its composer's rule, as does a folded card holding one
 // (docs/specs/threads-under-projects.md). Archived chats sit on their shelf below.
-
-type HostedWorkspace = Workspace & { hostId: HostId }
 
 const NO_PROJECT = 'none'
 
@@ -105,11 +102,11 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const hosts = useStore((s) => s.hosts)
   const allSessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
-  const floating = useStore((s) => floatingWorkspaceId(s))
+  const floating = useStore((s) => floatingFolderId(s))
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
-  const terminalWorkspaces = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.workspaceId])).join(' '))
+  const terminalFolders = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.folderId])).join(' '))
   const query = useSidebarStore((s) => s.filters.query)
-  const pinned = useSidebarStore((s) => s.pinnedChats)
+  const pinned = pinnedThreads(allSessions)
   const collapsedSections = useSidebarStore((s) => s.collapsedSections)
   const collapsedProjects = useSidebarStore((s) => s.collapsedProjects)
   const expanded = useSidebarStore((s) => s.expandedChats)
@@ -121,49 +118,50 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A seen thread goes Quiet with time, not only with a change: the list looks again twice a minute.
   const now = useCoarseNow()
   const quietAfter = useQuietAfterHours()
-  const phase = (s: Session) => phaseOf(s, now, quietAfter)
+  const phase = (s: ThreadRecord) => phaseOf(s, now, quietAfter)
   // A row's glow stops when its agent's prompt cache goes cold (docs/specs/composer-waiting-glow.md).
   const glowNow = useNowAtExpiry(allSessions.map((s) => s.cacheWarmUntil))
 
   const ordered = sortedHosts(hosts)
   const names = shortHostNames(ordered)
-  const workspaces: HostedWorkspace[] = ordered.flatMap((h) => h.harness?.workspaces.map((w) => ({ ...w, hostId: h.id })) ?? [])
-  const workspaceById = new Map(workspaces.map((w) => [w.id, w]))
+  const folders: HostedFolder[] = ordered.flatMap((h) => h.harness?.folders.map((w) => ({ ...w, hostId: h.id })) ?? [])
+  const folderById = new Map(folders.map((w) => [w.id, w]))
   const projects: HostedProject[] = ordered.flatMap((h) => sortProjects(h.harness?.projects ?? []).map((p) => ({ ...p, hostId: h.id })))
-  const projectOf = (w: HostedWorkspace | undefined) => (w ? projects.find((p) => p.hostId === w.hostId && p.id === w.projectId) : undefined)
+  const projectOf = (chat: ThreadRecord) => listedProject(projectOfThread(chat), projects)
 
   const terminalCount = new Map<string, number>()
-  for (const workspaceId of terminalWorkspaces ? terminalWorkspaces.split(' ') : []) {
-    terminalCount.set(workspaceId, (terminalCount.get(workspaceId) ?? 0) + 1)
+  for (const folderId of terminalFolders ? terminalFolders.split(' ') : []) {
+    terminalCount.set(folderId, (terminalCount.get(folderId) ?? 0) + 1)
   }
 
   // A row names its host with a mark only in a card whose project (or threads) span hosts
   // (docs/specs/threads-under-projects.md, "Hosts are the threads', not the cards'").
-  const cardOf = (session: Session, hostMark = false): ChatCardInfo => {
-    const w = workspaceById.get(session.workspaceId)
-    const project = projectOf(w)
+  const cardOf = (session: ThreadRecord, hostMark = false): ChatCardInfo => {
+    const place = placeOfThread(session)
+    const w = folderById.get(place.folderId)
+    const project = projectOf(session)
     return {
-      project: project ? projectLabel(project) : w?.scratch ? t('Quick thread') : w ? workspaceLabel(w) : '',
+      project: project ? projectLabel(project) : w?.scratch ? t('Quick thread') : w ? folderLabel(w) : '',
       quick: !project && Boolean(w?.scratch),
       // Inside its project's card a row need not repeat the project.
       foldered: !session.archived,
-      workspaceId: session.workspaceId,
+      folderId: place.folderId,
       branch: w?.branch,
       worktree: Boolean(w && project && !w.isPrimary),
       path: w?.path,
-      terminals: terminalCount.get(session.workspaceId) ?? 0,
-      host: session.hostId !== defaultHost ? (names[session.hostId] ?? session.hostId) : undefined,
+      terminals: terminalCount.get(place.folderId) ?? 0,
+      host: place.hostId !== defaultHost ? (names[place.hostId] ?? place.hostId) : undefined,
       hostMark: hostMark
-        ? { id: session.hostId, name: names[session.hostId] ?? session.hostId, platform: hosts[session.hostId]?.harness?.host.platform }
+        ? { id: place.hostId, name: names[place.hostId] ?? place.hostId, platform: hosts[place.hostId]?.harness?.host.platform }
         : undefined,
       pinned: pinned.includes(session.id),
       unread: Boolean(unread[session.id]),
-      summary: summaries[session.workspaceId]
+      summary: summaries[place.folderId]
     }
   }
 
   // The floating panel's chats are that panel's, and a chat whose workspace this window has not heard of has no row to draw.
-  const known = allSessions.filter((s) => s.workspaceId !== floating && workspaceById.has(s.workspaceId))
+  const known = allSessions.filter((s) => placeOfThread(s).folderId !== floating && folderById.has(placeOfThread(s).folderId))
   // A workflow run's step chats stay folded under the chat the run was started from. One with no
   // such chat to sit under is left out (the Workflows page has it), unless it waits for the person.
   const parents = new Set(known.map((s) => s.id))
@@ -175,7 +173,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
       (s.origin !== 'bot' || s.status === 'needs-you')
   )
   const needle = query.trim().toLowerCase()
-  const matches = (s: Session) => {
+  const matches = (s: ThreadRecord) => {
     if (!needle) return true
     const card = cardOf(s)
     return [s.title, card.project, card.branch ?? ''].some((text) => text.toLowerCase().includes(needle))
@@ -183,14 +181,14 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A search lists the chats it found at the top; one it found under another shows beneath that one, quieter.
   const tree = chatTree(listed, phase)
   const nodeGlows = (n: ChatNode) => rowGlows(phase(n.chat), n.status, rowGlowWarm(n.chat, n.children, glowNow))
-  const nodes: (ChatNode & { hits?: Session[] })[] = needle ? searchTree(tree, matches) : tree
+  const nodes: (ChatNode & { hits?: ThreadRecord[] })[] = needle ? searchTree(tree, matches) : tree
 
-  const row = (node: ChatNode & { hits?: Session[] }, hostMark = false) => {
+  const row = (node: ChatNode & { hits?: ThreadRecord[] }, hostMark = false) => {
     const { chat, children } = node
     const open = expanded.includes(chat.id)
     const under = open ? children : (node.hits ?? [])
-    const w = workspaceById.get(chat.workspaceId)
-    const dragOf = (s: Session) => (w ? { kind: 'workspace' as const, id: w.id, hostId: w.hostId, projectId: w.projectId, sessionId: s.id } : undefined)
+    const w = folderById.get(placeOfThread(chat).folderId)
+    const dragOf = (s: ThreadRecord) => (w ? { kind: 'workspace' as const, id: w.id, hostId: w.hostId, projectId: w.projectId, sessionId: s.id } : undefined)
     // What the chats under it are doing that lifts the row: a child's own Your turn or Quiet does not.
     const childPhase = foldedTurnPhase('quiet', children.map(phase))
     return (
@@ -251,8 +249,8 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     nodes,
     pinned,
     (chat) => {
-      const w = workspaceById.get(chat.workspaceId)
-      return w?.projectId ? (entryOfProject.get(`${w.hostId}:${w.projectId}`) ?? null) : null
+      const ref = projectOfThread(chat)
+      return ref ? (entryOfProject.get(`${ref.hostId}:${ref.projectId}`) ?? null) : null
     },
     entries.map(entryKey)
   )
@@ -260,20 +258,16 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const loose = grouped.loose
   const looseCollapsed = collapsedProjects.includes(NO_PROJECT) && !needle
   // Which cards a pane shows (docs/specs/threads-under-projects.md): the focused pane's most.
-  const panes = useOpenPaneWorkspaces()
-  const entryOfWorkspace = (id: string | null) => {
-    if (id === NO_PROJECT_SET) return NO_PROJECT
-    const w = id ? workspaceById.get(id) : undefined
-    return w?.projectId ? (entryOfProject.get(`${w.hostId}:${w.projectId}`) ?? null) : null
-  }
-  const openEntries = new Set([...panes.open].map(entryOfWorkspace).filter((k): k is string => k !== null))
-  const focusedEntry = entryOfWorkspace(panes.focused)
+  const panes = useOpenPaneProjects()
+  const entryOfPaneProject = (key: string | null) => (key === null ? null : key === 'none' ? NO_PROJECT : (entryOfProject.get(key as `${string}:${string}`) ?? null))
+  const openEntries = new Set([...panes.open].map(entryOfPaneProject).filter((k): k is string => k !== null))
+  const focusedEntry = entryOfPaneProject(panes.focused)
   // Cards stack newest activity first, the no-project card among them (docs/specs/threads-under-projects.md).
   const cards = cardsByActivity<{ entry: ProjectEntry | null; nodes: ChatNode[] }>([
     ...entries.map((entry) => ({ entry, nodes: inProject.get(entryKey(entry)) ?? [] })),
     ...(loose.length > 0 ? [{ entry: null, nodes: loose }] : [])
   ])
-  const looseHosts = new Set(loose.flatMap((n) => [n.chat, ...n.children]).map((s) => s.hostId)).size > 1
+  const looseHosts = new Set(loose.flatMap((n) => [n.chat, ...n.children]).map((s) => placeOfThread(s).hostId)).size > 1
   const looseCard = (
     <ProjectCard
       key={NO_PROJECT}
@@ -291,7 +285,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
 
   return (
     <div data-chat-list="project" className="flex min-h-0 flex-1 flex-col">
-      {/* Only the cards scroll; the Archived shelf stays at the sidebar's foot (docs/specs/threads-under-projects.md). */}
+      {/* Only the cards scroll; the Archived shelf stays at the sidebar's foot, set apart by a hairline and a recessed surface (docs/specs/threads-under-projects.md). */}
       <div className="worktree-sidebar-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-1 pb-3" data-chat-list-scroll>
         {cards.map(({ entry }) => {
           if (!entry) return looseCard
@@ -309,7 +303,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
               id={project.id}
               label={label}
               title={project.path}
-              badge={<ProjectBadge name={label} />}
+              badge={<ProjectBadge name={label} project={{ hostId: project.hostId, projectId: project.id }} />}
               drag={{ kind: 'project', id: project.id, hostId: project.hostId, projectId: project.id, copies: copies.map((c) => ({ hostId: c.hostId, projectId: c.id })) }}
               nodes={list}
               shown={entryKey({ primary: project, copies }) === focusedEntry ? 'focused' : openEntries.has(entryKey({ primary: project, copies })) ? 'open' : null}
@@ -326,8 +320,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                         data-project-new-chat
                         onClick={() => {
                           // The New thread screen, the project picked: the host is chosen there (docs/specs/projects-across-hosts.md).
-                          setStartProject(projectKey(project))
-                          openStartTab(null)
+                          openStartTab({ project: { hostId: project.hostId, projectId: project.id } })
                         }}
                       >
                         <Plus className="size-3.5" />
@@ -347,7 +340,7 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
                         actions={actions}
                         copies={copies}
                         badgeFor={(hostId) => names[hostId] ?? hostId}
-                        idleWorktrees={idleWorktrees(workspaces, members, allSessions)}
+                        idleWorktrees={idleWorktrees(folders, members, allSessions)}
                       />
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -365,38 +358,11 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
         {nodes.length === 0 && projects.length === 0 && empty}
       </div>
       {archivedSection && (
-        <div data-chat-list-bottom className="worktree-sidebar-scrollbar max-h-[40%] shrink-0 overflow-y-auto px-1 pb-2">
+        <div data-chat-list-bottom className="worktree-sidebar-scrollbar max-h-[40%] shrink-0 overflow-y-auto border-t border-worktree-sidebar-border bg-worktree-sidebar-accent/40 px-1 pb-2">
           {section('archived', archivedSection.nodes)}
         </div>
       )}
     </div>
-  )
-}
-
-/** The project's colour, with its initials, as the rows of that project used to carry it. */
-function ProjectBadge({ name }: { name: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn('flex h-4 w-[18px] shrink-0 items-center justify-center rounded-[4px] text-[8.5px] leading-none font-bold tracking-tight', projectColor(name))}
-    >
-      {projectInitials(name)}
-    </span>
-  )
-}
-
-/**
- * Where a card's badge sits: a folded card shows there the mark of its most pressing chat
- * (docs/specs/threads-under-projects.md), the badge otherwise.
- */
-function ProjectMark({ nodes, children }: { nodes: ChatNode[]; children: ReactNode }) {
-  const top = mostPressing(nodes)
-  const dot = top ? turnPhaseDot(top.phase, top.status) : null
-  if (!top || !dot) return <>{children}</>
-  return (
-    <span className="flex h-4 w-[18px] shrink-0 items-center justify-center" data-project-phase={top.phase}>
-      <AgentStateDot state={dot} size="md" title={turnPhaseLabel(top.phase, top.status)} />
-    </span>
   )
 }
 

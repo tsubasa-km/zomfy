@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { claudeTurn, interleavedTools } from './fixtures/session-updates'
-import { applyUpdate, toolSummary, transcriptFrom, wrapUpCardOf, type TranscriptItem } from './transcript'
+import { applyUpdate, toolSummary, transcriptFrom, shownItems, type TranscriptItem } from './transcript'
 
 describe('transcript reducer', () => {
   test('a recorded Claude turn becomes merged messages, one tool item, the latest plan and a notice', () => {
@@ -74,29 +74,42 @@ describe('transcript reducer', () => {
   })
 })
 
-describe('wrapUpCardOf', () => {
-  const tool = (patch: Partial<Extract<TranscriptItem, { kind: 'tool' }>>): Extract<TranscriptItem, { kind: 'tool' }> => ({
-    kind: 'tool',
-    id: 'tool:w',
-    toolCallId: 'w',
-    title: 'wrap_up',
-    toolKind: 'other',
-    status: 'completed',
-    toolName: 'mcp__harness__wrap_up',
-    input: { personActions: ['Update the app'], agentSteps: ['Run the preview'] },
-    output: '',
-    ...patch
+describe('shownItems', () => {
+  const user = (id: string): TranscriptItem => ({ kind: 'user', id, text: 'go' })
+  const agent = (id: string, text: string): TranscriptItem => ({ kind: 'agent', id, text })
+  const tool: TranscriptItem = { kind: 'tool', id: 't', toolCallId: 't', title: 'Read', toolKind: 'read', status: 'completed', input: null, output: '' }
+  const BLOCK = '```next-steps\nyou: Update the app\n```'
+
+  test("a block ending a turn's last reply is its card", () => {
+    const shown = shownItems([user('u1'), agent('a1', `Done.\n\n${BLOCK}`), user('u2'), agent('a2', BLOCK)], false)
+    expect(shown.map((item) => item.id)).toEqual(['u1', 'a1', 'next-steps:a1', 'u2', 'next-steps:a2'])
+    expect(shown[1]).toMatchObject({ text: 'Done.' })
+    expect(shown[2]).toMatchObject({ steps: { you: [{ text: 'Update the app' }] } })
   })
 
-  test("a wrap_up call reads as its card, the person's actions first", () => {
-    expect(wrapUpCardOf(tool({}))?.steps).toEqual([
-      { owner: 'person', text: 'Update the app' },
-      { owner: 'agent', text: 'Run the preview' }
+  test('a block ending an earlier reply of the turn is its card, under the last reply', () => {
+    const items = [user('u1'), agent('a1', `A\n${BLOCK}`), tool, agent('a2', 'More.')]
+    expect(shownItems(items, false).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([
+      ['u1', 'go'], ['a1', 'A'], ['t', ''], ['a2', 'More.'], ['next-steps:a2', '']
     ])
   })
 
-  test('other tools and a failed wrap_up stay tool lines', () => {
-    expect(wrapUpCardOf(tool({ toolName: 'Bash', title: 'Bash' }))).toBeNull()
-    expect(wrapUpCardOf(tool({ status: 'failed' }))).toBeNull()
+  test('a later block supersedes it; a block mid-reply stays text', () => {
+    const later = '```next-steps\nagent: Watch CI\n```'
+    const mid = `${BLOCK}\n\nMore.`
+    const shown = shownItems([user('u1'), agent('a1', BLOCK), tool, agent('a2', `B\n${later}`), agent('a3', mid)], false)
+    expect(shown.map((item) => item.id)).toEqual(['u1', 't', 'a2', 'a3', 'next-steps:a3'])
+    expect(shown[3]).toMatchObject({ text: mid })
+    expect(shown[4]).toMatchObject({ steps: { you: [], agent: ['Watch CI'] } })
+  })
+
+  test("the running turn hides an earlier reply's block with no card yet", () => {
+    const items = [user('u1'), agent('a1', `A\n${BLOCK}`), tool, agent('a2', 'B')]
+    expect(shownItems(items, true).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([['u1', 'go'], ['a1', 'A'], ['t', ''], ['a2', 'B']])
+  })
+
+  test('the running turn hides it; earlier turns show theirs', () => {
+    const items = [user('u1'), agent('a1', `A\n${BLOCK}`), user('u2'), agent('a2', 'B\n```next-st')]
+    expect(shownItems(items, true).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([['u1', 'go'], ['a1', 'A'], ['next-steps:a1', ''], ['u2', 'go'], ['a2', 'B']])
   })
 })

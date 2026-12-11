@@ -1,17 +1,14 @@
 // Japanese for the chat area, keyed by the English text as the code writes it.
 export const CHAT: Record<string, string> = {
   // agent-notifications.ts
-  workspace: 'フォルダー',
-  'Claude needs you · {workspace}': 'Claude が対応を待っています · {workspace}',
   'Question from {from}': '{from} からの質問',
   'Instructions for "{step}" from the workflow "{workflow}"': 'ワークフロー「{workflow}」のステップ「{step}」への指示',
-  'Claude stopped with an error · {workspace}': 'Claude がエラーで停止しました · {workspace}',
-  'Claude finished · {workspace}': 'Claude が完了しました · {workspace}',
-  'Usage limit reset: resumed · {workspace}': '使用量の上限がリセットされ、再開しました · {workspace}',
+  'Usage limit reset: resumed · {folder}': '使用量の上限がリセットされ、再開しました · {folder}',
 
   // chat-actions.ts
   "Couldn't change that option: {error}": 'このオプションを変更できませんでした: {error}',
   'Forking works in Claude threads only': 'フォークは Claude のスレッドでのみ使用できます',
+  'Forking is available for Claude and Codex threads': 'フォークは Claude と Codex のスレッドで使用できます',
   "Couldn't fork this chat: {error}": 'このチャットをフォークできませんでした: {error}',
   "Couldn't pick this chat back up": 'このチャットを再開できませんでした',
   "Couldn't change automatic resume": '自動再開の設定を変更できませんでした',
@@ -21,7 +18,6 @@ export const CHAT: Record<string, string> = {
   "Couldn't save the setting": '設定を保存できませんでした',
 
   // chat-rename-archive.ts
-  "This chat's host runs an older daemon; update Zomfy there first.": 'このチャットのホストでは古いデーモンが動いています。先にそのホストの Zomfy を更新してください。',
   "Couldn't rename the chat": 'チャットの名前を変更できませんでした',
   "Couldn't archive the chat": 'チャットをアーカイブできませんでした',
   "Couldn't unarchive the chat": 'チャットのアーカイブを解除できませんでした',
@@ -132,7 +128,6 @@ export const CHAT: Record<string, string> = {
   // components/native-chat/NativeChatAttachMenu.tsx
   Attach: '添付',
   'Image…': '画像…',
-  'File in this workspace…': 'このフォルダーのファイル…',
   Thread: 'スレッド',
   'No other threads': '他のスレッドはありません',
   Terminal: 'ターミナル',
@@ -163,7 +158,7 @@ export const CHAT: Record<string, string> = {
   'Show larger': '大きく表示',
   'Show smaller': '小さく表示',
   'Show this image': 'この画像を表示',
-  'Only images in the workspace, or on this computer, can be shown here.': 'ここで表示できるのは、フォルダー内か、この PC 上の画像だけです。',
+  'Only images in the folder, or on this computer, can be shown here.': 'ここで表示できるのは、フォルダー内か、この PC 上の画像だけです。',
   'Could not show {path}: {error}': '{path} を表示できませんでした: {error}',
   'Open this file': 'このファイルを開く',
   'Remove image': '画像を削除',
@@ -234,12 +229,7 @@ export const CHAT: Record<string, string> = {
   // components/native-chat/NativeChatForkMenuItem.tsx
   'Fork Thread': 'スレッドをフォーク',
   'Claude only': 'Claude のみ',
-
-  // components/native-chat/NativeChatTerminalMenuItem.tsx
-  'Continue in Terminal': 'ターミナルで続ける',
   'While it is idle': '待機中のみ',
-  'Run this conversation in the claude CLI, which is reported to use less of the usage limit. The thread picks it up again on its next message.':
-    'この会話を claude CLI で続けます。CLI のほうが使用量の上限を消費しにくいという報告があります。次にこのスレッドへ送ったときに、続きから再開します。',
 
   // components/native-chat/NativeChatInlineTerminal.tsx
   ' · ended when the app closed': ' · アプリの終了時に終了',
@@ -398,7 +388,7 @@ export const CHAT: Record<string, string> = {
   Retried: '再試行しました',
   'Resumed after the usage limit': '使用量の上限の後に再開しました',
   'Resumed automatically after the usage limit reset': '使用量の上限のリセット後に自動で再開しました',
-  'Continued in the new workspace': '新しいワークツリーで続行しました',
+  'Continued in the new worktree': '新しいワークツリーで続行しました',
   '{d}d {h}h': '{d}日 {h}時間',
   '{h}h {m}m': '{h}時間 {m}分',
   'Resuming automatically in {time}': '{time} 後に自動で再開します',
@@ -503,7 +493,6 @@ export const CHAT: Record<string, string> = {
   'Tab Color': 'タブの色',
 
   // components/tab-layout/TabGroupPane.tsx
-  'New split': '新しい分割',
 
   // components/tab-layout/TabItem.tsx
   'Rename tab {title}': 'タブ「{title}」の名前を変更',
@@ -520,8 +509,8 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/TabStrip.tsx
   'Scroll tabs left': 'タブを左へスクロール',
   'Scroll tabs right': 'タブを右へスクロール',
-  'Workspace Actions': 'ワークスペースの操作',
-  'Close workspace': 'ワークスペースを閉じる',
+  'Pane actions': 'ペインの操作',
+  'Close pane': 'ペインを閉じる',
 
   // components/tab-layout/ToolDrawer.tsx
   Explorer: 'エクスプローラー',
@@ -566,23 +555,11 @@ export const CHAT: Record<string, string> = {
   // components/tab-layout/workspace-tab-model.ts
   'Discard unsaved changes?\n\n{names}': '未保存の変更を破棄しますか？\n\n{names}',
 
-  // components/terminal/AgentLaunchDialog.tsx
-  'Launch Agent': 'エージェントを起動',
-  'Starts the agent in a new terminal tab with this as its first prompt.': '新しいターミナルタブでエージェントを起動し、これを最初のプロンプトとして渡します。',
+  // components/terminal/QuickCommandDialog.tsx (an agent quick command)
   'Choose agent': 'エージェントを選択',
   Prompt: 'プロンプト',
-  'Ask the agent to investigate this workspace': 'このフォルダーの調査をエージェントに依頼',
+  'Ask the agent to investigate this folder': 'このフォルダーの調査をエージェントに依頼',
   Cancel: 'キャンセル',
-  Launch: '起動',
-
-  // components/terminal/AgentLaunchMenuItems.tsx
-  Agents: 'エージェント',
-  'Looking for agents…': 'エージェントを探しています…',
-  'Can’t reach this workspace’s host to list its agents': 'このフォルダーのホストに接続できず、エージェントを一覧表示できません',
-  'No agents detected': 'エージェントが見つかりません',
-  'Launch {agent} in a new terminal': '新しいターミナルで {agent} を起動',
-  'Launch Agent with Prompt…': 'プロンプトを指定してエージェントを起動…',
-  'Refresh Agents': 'エージェントを再検出',
 
   // components/terminal/QuickCommandDialog.tsx
   'Edit Quick Command': 'クイックコマンドを編集',
@@ -598,28 +575,29 @@ export const CHAT: Record<string, string> = {
   'Toggle append Enter': 'Enter の付加を切り替え',
   'Append Enter — run immediately': 'Enter を付加 — すぐに実行',
   'Drag corner to resize': '角をドラッグしてサイズを変更',
-  Scope: '範囲',
-  Global: 'グローバル',
-  Project: 'プロジェクト',
   'Save ({shortcut})': '保存 ({shortcut})',
   Save: '保存',
 
   // components/terminal/QuickCommandsButton.tsx
   'Add quick command': 'クイックコマンドを追加',
   'Save a quick command for this project': 'このプロジェクト用のクイックコマンドを保存',
-  'Save a quick command for this workspace': 'このフォルダー用のクイックコマンドを保存',
+  'Save a quick command for this folder': 'このフォルダー用のクイックコマンドを保存',
   'Quick command actions': 'クイックコマンドの操作',
   'Edit {label}': '{label} を編集',
   'Remove {label}': '{label} を削除',
   'Run quick command: {label}': 'クイックコマンドを実行: {label}',
   'Run quick command': 'クイックコマンドを実行',
   Run: '実行',
-  'Start {agent}: {prompt}': '{agent} を起動: {prompt}',
+  'Start {agent}: {prompt}': '{agent} のスレッドを開始: {prompt}',
   'Run: {command}': '実行: {command}',
   'More quick commands': 'その他のクイックコマンド',
   'Search quick commands...': 'クイックコマンドを検索...',
-  'No commands match': '一致するコマンドはありません',
-  'No commands': 'コマンドはありません',
+  'No quick commands match': '一致するクイックコマンドはありません',
+
+  // lib/quick-commands.ts (an agent quick command that cannot run, docs/specs/agents-only-as-chats.md)
+  '{agent} is not one of Zomfy’s chat agents': '{agent} は Zomfy のチャットエージェントではありません',
+  '{agent} only takes messages you write yourself': '{agent} には自分で書いたメッセージしか送れません',
+  '{agent} cannot run on this host now': '{agent} は今このホストで実行できません',
 
   // components/terminal/SetTerminalTitleDialog.tsx
   'Set Terminal Title': 'ターミナルのタイトルを設定',
@@ -689,6 +667,9 @@ export const CHAT: Record<string, string> = {
 
   // components/native-chat/NativeChatQuestionCard.tsx
   'Questions from the agent': 'エージェントからの質問',
+  'Resize this card': 'カードの高さを変える',
+  'Fold this card': 'カードをたたむ',
+  'Unfold this card': 'カードを開く',
   'The agent has a question': 'エージェントから質問があります',
   'The agent has {n} questions': 'エージェントから {n} 件の質問があります',
   'Pick any that apply': '当てはまるものをすべて選択',
@@ -737,9 +718,6 @@ export const CHAT: Record<string, string> = {
   'The agent reviews approval requests itself and asks only for what looks unsafe': 'エージェントが承認リクエストを自分で審査し、危なそうなものだけ確認します',
 
   // components/tab-layout/NewTabMenu.tsx (the quick pick's tree, panes-as-workspaces.md)
-  'In a terminal': 'ターミナルで',
-  'With a prompt…': 'プロンプトを指定…',
-  'Launch {agent} with a prompt…': 'プロンプトを指定して {agent} を起動…',
   'Other folder…': '別のフォルダー…',
   'Filter shells…': 'シェルを絞り込む…',
 
@@ -769,5 +747,15 @@ export const CHAT: Record<string, string> = {
   'Could not check the starting model and effort. Try again or use the agent default.': '開始時のモデルと推論レベルを確認できませんでした。再試行するかエージェントの既定値を使ってください。',
   'Use agent defaults': 'エージェントの既定値を使う',
   'Reset to project defaults': 'プロジェクトの既定値に戻す',
-  'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…'
+  'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…',
+  "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません',
+
+  // components/terminal/QuickCommandPlaces.tsx
+  Everywhere: 'どこでも',
+  Me: '自分',
+
+  // agent-notifications.ts (named by the thread's agent)
+  '{agent} needs you · {folder}': '{agent} が対応を待っています · {folder}',
+  '{agent} stopped with an error · {folder}': '{agent} がエラーで停止しました · {folder}',
+  '{agent} finished · {folder}': '{agent} が完了しました · {folder}'
 }

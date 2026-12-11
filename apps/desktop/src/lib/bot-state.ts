@@ -1,13 +1,8 @@
 import { BOT_NOTIFICATIONS, type Bot, type BotAccessRequest, type BotChatFrom, type BotNotice, type ConnectorStatus } from '@zomfy/protocol'
-import type { Session } from '@/session-store'
-
 // The bots state as pure functions, for the bots store and its tests (docs/specs/bots/desktop.md).
 
-// This computer's host id (session-store's LOCAL_HOST): bots live on its daemon.
-const LOCAL_HOST = 'local'
-
 export interface BotsState {
-  /** null until the daemon has answered; an older daemon with no bots stays null. */
+  /** null until the daemon has answered. */
   bots: Bot[] | null
   connector: ConnectorStatus | null
   accessRequests: BotAccessRequest[]
@@ -41,30 +36,12 @@ export function reduceBotsNotification(state: BotsState, method: string, params:
   }
 }
 
-/** A bot's chats, newest first (bot chats on this computer only). */
-export function botChats(sessions: readonly Session[], botId: string): Session[] {
-  return sessions
-    .filter((s) => s.hostId === LOCAL_HOST && s.origin === 'bot' && s.botId === botId && !s.parentId && !s.archived)
-    .sort((a, b) => (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
-}
-
 export type BotBadge = 'Default' | 'Master'
 
 /** The badges beside a bot's name: Default for the default bot, Master for a manager bot (docs/specs/bots/master-bot.md). */
 export function botBadges(bot: Pick<Bot, 'isDefault' | 'manager'>): BotBadge[] {
   return [...(bot.isDefault ? (['Default'] as const) : []), ...(bot.manager ? (['Master'] as const) : [])]
 }
-
-export type BotActivity = 'paused' | 'waiting' | 'running' | 'idle'
-
-/** The dot beside a bot: waiting on the person beats running; a paused bot says so. */
-export function botActivity(bot: Bot, sessions: readonly Session[]): BotActivity {
-  const mine = sessions.filter((s) => s.hostId === LOCAL_HOST && s.origin === 'bot' && s.botId === bot.id)
-  if (mine.some((s) => s.status === 'needs-you')) return 'waiting'
-  if (mine.some((s) => s.status === 'working')) return 'running'
-  return bot.paused ? 'paused' : 'idle'
-}
-
 
 /**
  * The browser link to the thread a bot chat was asked from, when the source's id says where it is.

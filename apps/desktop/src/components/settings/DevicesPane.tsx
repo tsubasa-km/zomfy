@@ -23,7 +23,7 @@ const SCOPE_LABELS: Record<string, string> = {
   'chats:read': 'Read chats',
   'chats:operate': 'Prompt, stop and approve',
   'terminals:operate': 'Terminals',
-  'workspaces:operate': 'Workspaces',
+  'folders:operate': 'Folders',
   'bots:read': 'Bots'
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CaseSensitive, ChevronRight, ChevronsDownUp, ChevronsUpDown, Loader2, Regex, ReplaceAll, Search as SearchIcon, WholeWord, X } from 'lucide-react'
 import { HARNESS_METHODS, type SearchMatch, type SearchParams, type SearchResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { keepEditorTab, previewEditorTab } from '@/session-store'
+import { keepEditorTab, previewEditorTab } from '@/app/editor-tabs'
 import { ImeInput } from '@/lib/ime-text-field'
 import { Button } from '@/components/ui/button'
 import {
@@ -70,10 +70,10 @@ function replaceQuestion(count: number | undefined, files: number | undefined, r
     : t('Replace {count} occurrences across {files} files with "{replacement}"?', values)
 }
 
-export function SearchPanel({ workspaceId }: { workspaceId: string }) {
+export function SearchPanel({ folderId: folderId }: { folderId: string }) {
   const [form, setForm] = useState<SearchForm>(() => {
-    const include = takeFindInFolder(workspaceId)
-    const saved = savedForms.get(workspaceId) ?? EMPTY
+    const include = takeFindInFolder(folderId)
+    const saved = savedForms.get(folderId) ?? EMPTY
     return include === null ? saved : { ...saved, include }
   })
   const [result, setResult] = useState<SearchResult | null>(null)
@@ -86,21 +86,21 @@ export function SearchPanel({ workspaceId }: { workspaceId: string }) {
   const queryRef = useRef<HTMLInputElement>(null)
 
   const update = (change: Partial<SearchForm>) => setForm((f) => ({ ...f, ...change }))
-  useEffect(() => void savedForms.set(workspaceId, form), [workspaceId, form])
+  useEffect(() => void savedForms.set(folderId, form), [folderId, form])
   useEffect(
     () =>
       onFindInFolder((request) => {
-        if (request.workspaceId !== workspaceId) return
-        takeFindInFolder(workspaceId)
+        if (request.folderId !== folderId) return
+        takeFindInFolder(folderId)
         update({ include: request.include })
         queryRef.current?.focus()
       }),
-    [workspaceId]
+    [folderId]
   )
 
   const params: SearchParams = useMemo(
     () => ({
-      workspaceId,
+      folderId: folderId,
       query: form.query,
       caseSensitive: form.caseSensitive,
       wholeWord: form.wholeWord,
@@ -108,7 +108,7 @@ export function SearchPanel({ workspaceId }: { workspaceId: string }) {
       include: form.include,
       exclude: form.exclude
     }),
-    [workspaceId, form.query, form.caseSensitive, form.wholeWord, form.regex, form.include, form.exclude]
+    [folderId, form.query, form.caseSensitive, form.wholeWord, form.regex, form.include, form.exclude]
   )
 
   useEffect(() => {
@@ -307,8 +307,8 @@ export function SearchPanel({ workspaceId }: { workspaceId: string }) {
                         match={match}
                         parts={parts}
                         replacement={form.showReplace ? replacementFor(parts.hit, form, form.replacement) : null}
-                        onOpen={() => previewEditorTab({ workspaceId, kind: 'file', path, staged: false, line: match.line })}
-                        onKeep={() => keepEditorTab({ workspaceId, kind: 'file', path, staged: false })}
+                        onOpen={() => previewEditorTab({ folderId: folderId, kind: 'file', path, staged: false, line: match.line })}
+                        onKeep={() => keepEditorTab({ folderId: folderId, kind: 'file', path, staged: false })}
                         onReplace={form.showReplace ? () => void replace({ paths: [path], line: match.line, count: hitCount(match, pattern) }) : undefined}
                       />
                     )

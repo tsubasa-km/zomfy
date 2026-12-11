@@ -9,8 +9,7 @@ import {
   thoughtHoldsAnswer,
   type TranscriptRowModel
 } from '../src/components/native-chat/native-chat-transcript-model.ts'
-import type { ThreadItem } from '../src/session-store.ts'
-
+import type { ThreadItem } from '@/features/threads'
 const CWD = '/repo'
 const LONG = 'x'.repeat(LONG_THOUGHT_CHARS)
 const FENCED = `Here is the fix:\n\n\`\`\`ts\nconst a = 1\n\`\`\`\n${'y'.repeat(FENCED_THOUGHT_CHARS)}`
@@ -70,14 +69,14 @@ describe('prominent thinking in the transcript', () => {
     expect(thoughts(buildTranscript(items, false, CWD).rows)).toEqual([false])
   })
 
-  test('not before a long reply, counting a recap read as the Next steps card', () => {
+  test('not before a long reply, not counting its Next steps block', () => {
     const long = turnOf({ kind: 'thought', text: LONG }, { kind: 'agent', text: 'r'.repeat(SHORT_REPLY_CHARS) })
     expect(thoughts(buildTranscript(long, false, CWD).rows)).toEqual([false])
-    const recap = `### Done\n- ${'changed things '.repeat(20)}\n\n### Next steps\n1. Review the change`
-    const card = turnOf({ kind: 'thought', text: LONG }, { kind: 'agent', text: recap })
+    const block = `\`\`\`next-steps\nyou:\n  - ${'change things '.repeat(30)}\n\`\`\``
+    const card = turnOf({ kind: 'thought', text: LONG }, { kind: 'agent', text: `ok\n\n${block}` })
     const rows = buildTranscript(card, false, CWD).rows
     expect(rows.some((row) => row.kind === 'next-steps')).toBe(true)
-    expect(thoughts(rows)).toEqual([false])
+    expect(thoughts(rows)).toEqual([true])
   })
 
   test('only the latest thinking of the turn', () => {

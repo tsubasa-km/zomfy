@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useDebounced } from './use-debounced-answer'
 import { NestedRepoChips } from '@/components/sidebar/ProjectRepos'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { open as openFolderPicker } from '@tauri-apps/plugin-dialog'
@@ -12,7 +13,8 @@ import {
   type ProjectCreationDefaults
 } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
-import { findWorkspace, getState, useStore, type HostId } from '@/session-store'
+import { findFolder, getState, useStore } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { defaultHostId } from '@/lib/default-host'
 import { closeAddProjectDialog, useAddProjectRequest } from '@/lib/project-dialogs'
 import { openImport } from '@/stores/import-store'
@@ -32,19 +34,19 @@ import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { placeForNew } from '@/lib/front-tab'
 
 // One "Add a project" dialog (docs/specs/add-project-dialog.md): the host as a row of pills shown
 // only with more than one host, three tabs for the way in, and the project's GitHub or GitLab
 // account (docs/specs/project-hosting-accounts.md) asked only when there is a choice.
 
-/** null: the host's daemon predates creation defaults (or the probe failed); fields start empty. */
+/** null: the probe failed; fields start empty. */
 type HostDefaults = ProjectCreationDefaults | null
 
 function initialHost(requested: HostId | undefined): HostId {
   if (requested) return requested
-  const { hosts, activeWorkspaceId } = getState()
-  const active = findWorkspace(activeWorkspaceId ?? '')?.hostId
-  return active && hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
+  const active = findFolder(placeForNew() ?? '')?.hostId
+  return active && getState().hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
 }
 
 /** The native picker reaches this computer and its WSL distros only; other hosts take a typed path. */
@@ -75,28 +77,6 @@ function folderNameText(problem: FolderNameProblem): string {
 
 function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
-}
-
-/** Runs `ask` 300 ms after `key` stops changing; `undefined` while waiting, null when it failed. */
-function useDebounced<T>(key: string | null, ask: () => Promise<T>): T | null | undefined {
-  const [result, setResult] = useState<{ key: string; value: T | null } | null>(null)
-  useEffect(() => {
-    if (key === null) return
-    let live = true
-    const timer = setTimeout(() => {
-      void ask().then(
-        (value) => live && setResult({ key, value }),
-        () => live && setResult({ key, value: null })
-      )
-    }, 300)
-    return () => {
-      live = false
-      clearTimeout(timer)
-    }
-    // `ask` is rebuilt every render; `key` says when it asks something new.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key])
-  return key !== null && result?.key === key ? result.value : undefined
 }
 
 export function AddRepoDialog() {

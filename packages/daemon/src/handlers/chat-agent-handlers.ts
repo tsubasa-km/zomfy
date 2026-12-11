@@ -12,16 +12,17 @@ export function registerChatAgentHandlers({ handle, broadcast }: HandlerContext)
   handle(HARNESS_METHODS.chatAgentsList, async (p) => listChatAgents(p.refresh === true));
   handle(HARNESS_METHODS.chatAgentSetLaunch, async (p) => {
     if (!isChatAgentId(p.agent)) throw new Error(`Unknown agent ${String(p.agent)}`);
-    // Claude's command is the existing Claude Code command setting.
     await updateChatAgentLaunch(p.agent, {
-      ...(p.agent === "claude" ? {} : { command: p.command }),
+      command: p.command,
       env: p.env,
       codexConnection: p.codexConnection,
+      ...(p.agent === "codex" && p.appServerCommand !== undefined ? { appServerCommand: p.appServerCommand } : {}),
       ...(p.agent === "claude" && p.claudeChrome !== undefined ? { claudeChrome: p.claudeChrome } : {}),
       ...(p.consent !== undefined && isGuardedChatAgent(p.agent) ? { consent: p.consent } : {}),
     });
     const agents = await listChatAgents(false);
-    if (p.codexConnection !== undefined || p.claudeChrome !== undefined) broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, agents);
+    // What another window shows of the agent changed; an environment value it never sees did not.
+    if ([p.command, p.appServerCommand, p.codexConnection, p.claudeChrome].some((v) => v !== undefined)) broadcast(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, agents);
     return agents;
   });
 }

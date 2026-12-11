@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { TerminalInfo } from '@zomfy/protocol'
 import { sameTerminal } from '../src/lib/same-terminal.ts'
 import { keepUnchangedTabs } from '../src/components/tab-layout/keep-unchanged-tabs.ts'
-import type { WorkspaceTab } from '../src/components/tab-layout/workspace-tab-model.ts'
+import type { Tab } from '../src/components/tab-layout/tab-model.ts'
 
 // A host resends its whole terminal list when one title changes, and the tab lists are rebuilt on
 // every store change: what did not change keeps its object, so memoised views leave it alone.
@@ -10,7 +10,7 @@ import type { WorkspaceTab } from '../src/components/tab-layout/workspace-tab-mo
 const info = (id: string, title = 'pwsh'): TerminalInfo =>
   ({
     id,
-    workspaceId: 'w',
+    folderId: 'w',
     title,
     shell: 'pwsh',
     shellId: 'pwsh',
@@ -39,7 +39,7 @@ describe('sameTerminal', () => {
 })
 
 describe('keepUnchangedTabs', () => {
-  const tab = (terminal: TerminalInfo): WorkspaceTab => ({ kind: 'terminal', id: terminal.id, createdAt: terminal.createdAt, terminal })
+  const tab = (terminal: TerminalInfo): Tab => ({ kind: 'terminal', id: terminal.id, createdAt: terminal.createdAt, terminal })
   const a = info('a')
   const b = info('b')
 

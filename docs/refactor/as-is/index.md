@@ -19,3 +19,4 @@ Phase 1 of the refactor: the code as it is on 2026-12-03 (commit `0424327`), mea
 * [Desktop components](desktop-components.md) - Mermaid component diagram of the desktop grouped by what the person does, with the dependencies between areas and into the shared modules
 * [Desktop client state](desktop-state.md) - every store and module-level state: writers, readers, daemon events, kind, persistence; multiple writers, duplicated facts, store-to-store imports, derived state
 * [daemon-connection and chat-actions](desktop-daemon-connection.md) - how the two modules sit between the protocol and the stores, their responsibilities and callers
+* [Panes and windows](panes-and-windows.md) - how a split area finds its workspace from its front tab (resolvePaneContext and the sets), how layouts are stored, how windows are made, and the 48 files that read the pane's or the window's workspace (development 7228b398)

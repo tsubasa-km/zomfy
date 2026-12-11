@@ -8,26 +8,26 @@ import { BundledSkills, SKILL_AGENTS } from "../bundled-skills.ts";
 import { HARNESS_HOME } from "../harness-home.ts";
 import { log } from "../log.ts";
 
-export function registerSkillHandlers({ handle, workspaces }: HandlerContext): void {
+export function registerSkillHandlers({ handle, folders: folders }: HandlerContext): void {
   // Zomfy's own skills: one shared copy per host, linked into the projects that turn them on.
   const bundled = new BundledSkills({ copyRoot: join(HARNESS_HOME, "skills"), backupRoot: join(HARNESS_HOME, "skill-backups") });
   const projectOf = async (projectId: string) => {
-    const state = await workspaces.snapshot();
+    const state = await folders.snapshot();
     const project = state.projects.find((p) => p.id === projectId);
     if (!project) throw new Error(`Unknown project ${projectId}`);
-    return { project, workspaces: state.workspaces.filter((w) => w.projectId === projectId) };
+    return { project, folders: state.folders.filter((w) => w.projectId === projectId) };
   };
   const describe = async (projectId: string) => {
-    const { project, workspaces: list } = await projectOf(projectId);
+    const { project, folders: list } = await projectOf(projectId);
     return bundled.describe(project, list);
   };
-  workspaces.onWorktreeCreated(async (workspace, project) => {
-    if (project.bundledSkills) await bundled.syncProject(project, [workspace]);
+  folders.onWorktreeCreated(async (folder, project) => {
+    if (project.bundledSkills) await bundled.syncProject(project, [folder]);
   });
   // On start: update unedited shared copies and put back links a checkout lost.
   void (async () => {
-    for (const project of (await workspaces.snapshot()).projects.filter((p) => p.bundledSkills)) {
-      const { workspaces: list } = await projectOf(project.id);
+    for (const project of (await folders.snapshot()).projects.filter((p) => p.bundledSkills)) {
+      const { folders: list } = await projectOf(project.id);
       await bundled.syncProject(project, list);
     }
   })().catch((error) => log(`syncing bundled skills failed: ${String(error)}`));
@@ -38,8 +38,8 @@ export function registerSkillHandlers({ handle, workspaces }: HandlerContext): v
     const { project } = await projectOf(p.projectId);
     const current = project.bundledSkills?.[p.name] ?? [];
     const agents = p.enabled ? [...current, p.agent] : current.filter((a) => a !== p.agent);
-    const updated = await workspaces.setBundledSkill(p.projectId, p.name, agents);
-    await bundled.syncProject(updated, (await projectOf(p.projectId)).workspaces);
+    const updated = await folders.setBundledSkill(p.projectId, p.name, agents);
+    await bundled.syncProject(updated, (await projectOf(p.projectId)).folders);
     return describe(p.projectId);
   });
   handle(HARNESS_METHODS.bundledReplace, async (p) => {
@@ -51,7 +51,7 @@ export function registerSkillHandlers({ handle, workspaces }: HandlerContext): v
   let known = new Map<string, DiscoveredSkill>();
   let sources = new Map<string, SkillDiscoverySource>();
   const scan = async () => {
-    const projects = (await workspaces.snapshot()).projects;
+    const projects = (await folders.snapshot()).projects;
     const result = await discoverSkills(projects);
     known = new Map(result.skills.map((s) => [s.skillFilePath, s]));
     sources = new Map(result.sources.map((s) => [s.id, s]));

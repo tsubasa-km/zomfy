@@ -1,15 +1,18 @@
-import { afterEach, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
+import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import type { SessionRecord } from "./session-registry.ts";
 import { SplitCoordinator, type SplitCoordinatorDeps } from "./split-coordinator.ts";
 import { SplitStore } from "./split-store.ts";
 
-// Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
-setDefaultTimeout(30_000);
+// Real git on Windows takes seconds: a test here takes 3-10 s alone and up to 28 s in a parallel run
+// on a busy machine (docs/research/test-suite-audit.md), as repo-layout's and worktree-cleanup's do.
+// bun 1.4 resets the preload's default for each file.
+setDefaultTimeout(60_000);
 
 // The coordinator against real git worktrees, with chats and turns faked: who may split, one split
 // per folder, holding the folder while merging, the report turn, stops, restarts and tidying up.
@@ -17,7 +20,7 @@ setDefaultTimeout(30_000);
 let root: string;
 let repo: string;
 let chatPath: string;
-let workspaces: Map<string, Workspace>;
+let folders: Map<string, Folder>;
 let records: Map<string, SessionRecord>;
 let pending: Map<string, AbortController>;
 let notices: string[];
@@ -42,7 +45,7 @@ class Tracked extends SplitCoordinator {
 
 const project = (): Project => ({ id: "p", name: "repo", path: repo, kind: "git" });
 
-function chat(fields: Partial<SessionRecord> & { id: string; workspaceId: string }): SessionRecord {
+function chat(fields: Partial<SessionRecord> & { id: string; folderId: string }): SessionRecord {
   const record = { title: "", status: "idle", createdAt: 0, turnStartedAt: null, claudeSessionId: null, cwd: "", options: { model: null, effort: null, permissionMode: "default" }, ...fields } as SessionRecord;
   records.set(record.id, record);
   return record;
@@ -59,37 +62,36 @@ function deps(extra: Partial<SplitCoordinatorDeps> = {}): SplitCoordinatorDeps {
     sessions: {
       get: (id) => records.get(id),
       all: () => [...records.values()],
-      create: (fields) => chat({ ...fields, id: `helper-${++n}`, workspaceId: fields.workspaceId! }),
+      create: (fields) => chat({ ...fields, id: `helper-${++n}`, folderId: fields.folderId! }),
       update: (id, patch) => void Object.assign(records.get(id)!, patch),
       transcript: async () => [],
-      removeWorkspace: async (workspaceId) => {
-        for (const [id, r] of records) if (r.workspaceId === workspaceId) records.delete(id);
+      removeFolder: async (folderId) => {
+        for (const [id, r] of records) if (r.folderId === folderId) records.delete(id);
       },
     },
-    workspaces: {
-      requireWorkspace: (id) => {
-        const workspace = workspaces.get(id);
-        if (!workspace) throw new Error(`Unknown workspace ${id}`);
-        return { workspace, project: project() };
+    folders: {
+      requireFolder: (id) => {
+        const folder = folders.get(id);
+        if (!folder) throw new Error(`Unknown workspace ${id}`);
+        return { folder, project: project() };
       },
       isScratch: () => false,
-      createWorkspace: async (p) => {
+      createFolder: async (p) => {
         const path = join(root, p.name);
         await git(repo, ["worktree", "add", "-b", `me/${p.name}`, path, p.baseRef!]);
-        const workspace: Workspace = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
-        workspaces.set(workspace.id, workspace);
-        return workspace;
+        const folder: Folder = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
+        folders.set(folder.id, folder);
+        return folder;
       },
-      removeWorkspace: async (p) => {
-        await git(repo, ["worktree", "remove", workspaces.get(p.workspaceId)!.path]);
-        workspaces.delete(p.workspaceId);
+      removeFolder: async (p) => {
+        await git(repo, ["worktree", "remove", folders.get(p.folderId)!.path]);
+        folders.delete(p.folderId);
       },
     },
     pendingTurns: pending,
     isStepTurn: () => false,
     leaving: (id) => leavingChats.has(id),
     autoApprove: new Set(),
-    cliHasConversation: () => false,
     notice: (_id, title) => void notices.push(title),
     confirm: async (_id, input) => {
       asked.push(input);
@@ -131,12 +133,24 @@ const parts = {
 };
 const file = (title: string) => (title === "Greeting" ? "hello.txt" : "bye.txt");
 
+/** Waits until `check` holds, however long real git takes; the test's own timeout bounds it. */
+async function until(check: () => boolean | Promise<boolean>): Promise<void> {
+  while (!(await check())) await Bun.sleep(10);
+}
+
 /** Waits until the report turn has started (or the time is up). */
 async function reported(): Promise<string> {
-  // Up to 20 s: real merges on a busy Windows machine can take more than the 4 s this once allowed.
-  for (let i = 0; i < 2000 && turns.length === 0; i++) await Bun.sleep(10);
+  // However long real merges take on a busy machine; the test's timeout bounds the wait.
+  await until(() => turns.length > 0);
   return turns[0]?.text ?? "";
 }
+
+// Every test starts from a copy of one repository (main, a.txt "one"), made once for the file.
+let template: Awaited<ReturnType<typeof makeTemplateRepo>>;
+beforeAll(async () => {
+  template = await makeTemplateRepo("a.txt", "one\n");
+}, 30_000);
+afterAll(() => template.remove(), 30_000);
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "split-coord-"));
@@ -144,7 +158,7 @@ beforeEach(async () => {
   chatPath = join(root, "chat");
   storePath = join(root, "splits.json");
   n = 0;
-  workspaces = new Map();
+  folders = new Map();
   records = new Map();
   pending = new Map();
   notices = [];
@@ -159,28 +173,28 @@ beforeEach(async () => {
     await commit(cwd, file(title), `${title}\n`);
     return `did ${title}`;
   };
-  await git(root, ["init", "-b", "main", repo]);
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) await git(repo, ["config", k!, v!]);
-  await commit(repo, "a.txt", "one\n");
+  await copyRepo(template.path, repo);
   await git(repo, ["worktree", "add", "-b", "me/chat", chatPath]);
-  workspaces.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
-  workspaces.set("chat", { id: "chat", projectId: "p", name: "chat", path: chatPath, branch: "me/chat", isPrimary: false, createdAt: 0 });
-  chat({ id: "c1", workspaceId: "chat", cwd: chatPath });
+  folders.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
+  folders.set("chat", { id: "chat", projectId: "p", name: "chat", path: chatPath, branch: "me/chat", isPrimary: false, createdAt: 0 });
+  chat({ id: "c1", folderId: "chat", cwd: chatPath });
 }, 30_000);
 
 afterEach(async () => {
-  // On Windows a folder git still works in cannot be removed: let every split finish first.
-  await Promise.all(made.map((m) => m.settled()));
+  // On Windows a folder git still works in cannot be removed: let every split finish first. The list
+  // is taken first, so a split one test left hanging cannot hold up every test after it.
+  const coordinators = made;
   made = [];
+  await Promise.all(coordinators.map((m) => m.settled()));
   await rm(root, { recursive: true, force: true });
 }, 30_000);
 
 describe("SplitCoordinator", () => {
   test("is offered to a chat in a worktree, not the main checkout, a side chat or a manager", () => {
     const splits = new Tracked(deps());
-    chat({ id: "primary", workspaceId: "main" });
-    chat({ id: "side", workspaceId: "chat", sideOf: "c1" });
-    chat({ id: "mgr", workspaceId: "chat", role: "manager" });
+    chat({ id: "primary", folderId: "main" });
+    chat({ id: "side", folderId: "chat", sideOf: "c1" });
+    chat({ id: "mgr", folderId: "chat", role: "manager" });
     expect(["c1", "primary", "side", "mgr"].map((id) => splits.offered(id))).toEqual([true, false, false, false]);
   });
 
@@ -194,7 +208,7 @@ describe("SplitCoordinator", () => {
     expect(await readFile(join(chatPath, "hello.txt"), "utf8")).toBe("Greeting\n");
     // Merged into the chat's branch, so deleted from there; nothing is left behind.
     expect((await git(repo, ["branch", "--list", "me/chat-*"])).trim()).toBe("");
-    expect([...workspaces.keys()].sort()).toEqual(["chat", "main"]);
+    expect([...folders.keys()].sort()).toEqual(["chat", "main"]);
     // Helpers are known as helpers, and may not split in turn.
     expect(splits.offered("helper-1")).toBe(false);
     expect(splits.isHelper("helper-1")).toBe(true);
@@ -213,7 +227,7 @@ describe("SplitCoordinator", () => {
     records.get("c1")!.options.permissionMode = "plan";
     expect((await splits.call("c1", parts)).result).toContain("plan mode");
     records.get("c1")!.options.permissionMode = "default";
-    chat({ id: "other", workspaceId: "chat" });
+    chat({ id: "other", folderId: "chat" });
     pending.set("other", new AbortController());
     expect((await splits.call("c1", parts)).result).toContain("Another chat is working in this folder");
   });
@@ -223,6 +237,8 @@ describe("SplitCoordinator", () => {
     // The turn that called split_work is still running.
     pending.set("c1", new AbortController());
     await splits.call("c1", parts);
+    // Both parts done, so only the running turn keeps the merge back; then forty polls' worth of time.
+    await until(async () => (await splits.manage("c1", { action: "status" })).result.split("waiting to be merged").length === 3);
     await Bun.sleep(400);
     expect(await git(chatPath, ["log", "--format=%s"])).not.toContain("split_work");
     expect(splits.busy("c1")).toContain("still running");
@@ -233,14 +249,17 @@ describe("SplitCoordinator", () => {
 
   test("a stop reaches a helper whose turn had not registered yet", async () => {
     let aborted = 0;
+    let register!: () => void;
+    const registering = new Promise<void>((resolve) => (register = resolve));
     const splits = new Tracked(
       deps({
-        // The helper exists, but its turn registers itself only a moment later.
+        // The helpers exist, but their turns register themselves only once the stop has been given.
         runHelperTurn: async (sessionId) => {
-          await Bun.sleep(150);
+          await registering;
           const abort = new AbortController();
           pending.set(sessionId, abort);
-          for (let i = 0; i < 300 && !abort.signal.aborted; i++) await Bun.sleep(10);
+          // Ten seconds is only a bound: a stop that never reaches the turn fails the count below.
+          await Promise.race([new Promise((resolve) => abort.signal.addEventListener("abort", resolve)), Bun.sleep(10_000)]);
           pending.delete(sessionId);
           if (abort.signal.aborted) aborted++;
           return { text: "", stopReason: abort.signal.aborted ? "cancelled" : "end_turn" };
@@ -248,9 +267,10 @@ describe("SplitCoordinator", () => {
       }),
     );
     await splits.call("c1", parts);
-    for (let i = 0; i < 200 && !(records.has("helper-2") && !pending.has("helper-2")); i++) await Bun.sleep(5);
-    expect(records.has("helper-2") && !pending.has("helper-2")).toBe(true);
+    await until(() => records.has("helper-1") && records.has("helper-2"));
+    expect(pending.has("helper-1") || pending.has("helper-2")).toBe(false);
     expect((await splits.manage("c1", { action: "stop" })).result).toContain("Stopping");
+    register();
     const report = await reported();
     expect(aborted).toBe(2);
     expect(report).toContain("0 merged");
@@ -276,7 +296,7 @@ describe("SplitCoordinator", () => {
 
   test("is not offered to agents that cannot say whether a part is done", () => {
     const splits = new Tracked(deps());
-    chat({ id: "codex", workspaceId: "chat", agent: "codex" });
+    chat({ id: "codex", folderId: "chat", agent: "codex" });
     expect(splits.offered("codex")).toBe(false);
   });
 
@@ -297,7 +317,7 @@ describe("SplitCoordinator", () => {
     await git(chatPath, ["add", "a.txt"]);
     await git(chatPath, ["commit", "--no-edit"]);
     expect((await splits.manage("c1", { action: "tidy" })).result).toContain("Removed me/chat-farewell");
-    expect(workspaces.has("chat-farewell")).toBe(false);
+    expect(folders.has("chat-farewell")).toBe(false);
   });
 
   test("after a restart, aborts a merge that was under way and tells the chat", async () => {
@@ -317,7 +337,7 @@ describe("SplitCoordinator", () => {
             titles: ["A", "B"],
             startedAt: 0,
             merging: true,
-            worktrees: [{ workspaceId: "other", name: "other", branch: "other", path: join(root, "other") }],
+            worktrees: [{ folderId: "other", name: "other", branch: "other", path: join(root, "other") }],
           },
         ],
         kept: [],
@@ -364,7 +384,7 @@ describe("SplitCoordinator, after the split", () => {
     await splits.call("c1", { parts: [{ title: "Greeting", task: "x", owns: ["a.txt"] }, { title: "Farewell", task: "y", owns: ["b.txt"] }] });
     await reported();
     // finish_worktree moved the chat to the main checkout, where split_work is not offered.
-    records.get("c1")!.workspaceId = "main";
+    records.get("c1")!.folderId = "main";
     expect(splits.offered("c1")).toBe(false);
     expect(splits.manageOffered("c1")).toBe(true);
     expect((await splits.manage("c1", { action: "tidy" })).result).toContain("not in your branch yet");
@@ -379,7 +399,7 @@ describe("SplitCoordinator, after the split", () => {
     };
     const splits = new Tracked(deps());
     await splits.call("c1", parts);
-    for (let i = 0; i < 200 && !records.has("helper-2"); i++) await Bun.sleep(5);
+    await until(() => records.has("helper-2"));
     records.delete("c1");
     splits.forget("c1");
     release();
@@ -442,8 +462,7 @@ describe("SplitCoordinator, what is merged and when", () => {
       }),
     );
     await splits.call("c1", parts);
-    for (let i = 0; i < 400 && !held; i++) await Bun.sleep(10);
-    expect(held).toBeDefined();
+    await until(() => held !== undefined);
     await held;
     // Released only once the report is saved and the split is over.
     expect(splits.turnNote("c1")).toBeNull();
@@ -481,7 +500,7 @@ describe("SplitCoordinator, the person's say", () => {
     expect(asked).toHaveLength(1);
     expect(asked[0]).toEqual(parts);
     expect(splits.running("c1")).toBe(false);
-    expect([...workspaces.keys()].sort()).toEqual(["chat", "main"]);
+    expect([...folders.keys()].sort()).toEqual(["chat", "main"]);
   });
 
   test("is not asked about a split that cannot run", async () => {
@@ -501,11 +520,15 @@ describe("SplitCoordinator, the person's say", () => {
     };
     const splits = new Tracked(deps());
     await splits.call("c1", parts);
-    for (let i = 0; i < 300 && !(await splits.manage("c1", { action: "status" })).result.includes("Greeting: finished"); i++) await Bun.sleep(10);
-    const status = (await splits.manage("c1", { action: "status" })).result;
-    expect(status).toContain("- Greeting: finished, waiting to be merged");
-    expect(status).toContain("- Farewell: working");
-    release();
+    try {
+      await until(async () => (await splits.manage("c1", { action: "status" })).result.includes("Greeting: finished"));
+      const status = (await splits.manage("c1", { action: "status" })).result;
+      expect(status).toContain("- Greeting: finished, waiting to be merged");
+      expect(status).toContain("- Farewell: working");
+    } finally {
+      // Even when a check fails: a helper left waiting would hold the folder past the test.
+      release();
+    }
     await reported();
   });
 });

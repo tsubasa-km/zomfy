@@ -76,6 +76,7 @@ export function runListEntry(run: WorkflowRun, callerSessionId: string, now = Da
       : null,
     endReason: run.endReason ?? null,
     interrupted: run.interrupted === true,
+    ...(run.retry?.at ? { triesAgainAt: run.retry.at } : {}),
     resumable: runResumable(run),
     startedFromThisChat: run.originSessionId === callerSessionId,
     createdAt: run.createdAt,
@@ -86,7 +87,7 @@ export function runListEntry(run: WorkflowRun, callerSessionId: string, now = Da
 /** get_workflow_run's answer. */
 export function runDetail(
   run: WorkflowRun,
-  { full = false, workspacePath = null, now = Date.now() }: { full?: boolean; workspacePath?: string | null; now?: number } = {}
+  { full = false, folderPath: folderPath = null, now = Date.now() }: { full?: boolean; folderPath?: string | null; now?: number } = {}
 ): Record<string, unknown> {
   const held = localOnlySteps(run.workflow)
   const current = run.workflow.nodes.find((n) => n.id === run.currentNodeId)
@@ -97,13 +98,14 @@ export function runDetail(
     workflowId: run.workflowId,
     status: run.status,
     task: run.task,
-    workspace: { workspaceId: run.workspaceId, path: workspacePath },
+    folder: { folderId: run.folderId, path: folderPath },
     currentStep: current?.label ?? null,
     currentStepStartedAt: currentStepOf(run, now)?.startedAt ?? null,
     waitingFor: run.waiting?.secret ? WITHHELD : (run.waiting?.question ?? null),
     waiting: run.waiting ? { reason: run.waiting.reason, question: run.waiting.secret ? WITHHELD : run.waiting.question } : null,
     endReason: run.endReason ?? null,
     interrupted: run.interrupted === true,
+    ...(run.retry?.at ? { triesAgainAt: run.retry.at } : {}),
     resumable: runResumable(run),
     createdAt: run.createdAt,
     endedAt: run.endedAt,

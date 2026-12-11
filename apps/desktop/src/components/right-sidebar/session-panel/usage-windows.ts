@@ -10,6 +10,12 @@ export function formatReset(at: number, now = Date.now()): string {
   return new Date(at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 }
 
+/** How near its limit one account is: its own fullest window, never another account's. */
+export function usageTone(provider: ProviderUsageLimits): 'limit' | 'near' | null {
+  const peak = Math.max(0, ...provider.windows.map((w) => w.usedPercent ?? 0))
+  return peak >= 95 ? 'limit' : peak >= 80 ? 'near' : null
+}
+
 /** The window nearest its limit, for a one-glance meter. */
 export function busiestWindow(providers: ProviderUsageLimits[]): { provider: ProviderUsageLimits; window: ProviderUsageLimits['windows'][number] } | null {
   let best: ReturnType<typeof busiestWindow> = null

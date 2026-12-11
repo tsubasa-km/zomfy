@@ -1,17 +1,15 @@
 import { useContext, useState } from 'react'
 import { toast } from 'sonner'
 import { Check, ListChecks, ListPlus, Play } from 'lucide-react'
-import { agentStepsOf, personActionsOf, type WrapUpStep } from '@zomfy/protocol'
+import type { NextStepsQuestion, PersonAction } from '@zomfy/protocol'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { cn } from '@/lib/utils'
 import { openInboxTodos, useInbox } from '@/stores/inbox-store'
 import { NativeChatMarkdown } from './NativeChatMarkdown'
-import { NativeChatCopyButton } from './NativeChatCopyButton'
-import { NATIVE_CHAT_QUOTE_SOURCE_PROPS } from './NativeChatSelectionQuote'
-import type { NextStepsRow } from './native-chat-transcript-model'
+import type { NextStepsRow } from './native-chat-next-steps-rows'
 import { useWaitingGlow } from './composer-waiting-glow'
 import { NextStepsGlowContext } from './waiting-glow-target'
-import { commandFence } from './next-steps'
+import { commandFence } from './command-fence'
 import { t } from '@/i18n/i18n'
 
 /** What the card does with a press; absent where the chat cannot take a prompt. */
@@ -26,8 +24,8 @@ export type NextStepsActions = {
 }
 
 /** The prompt "Ask to do this" sends; a step the agent offered, named so it knows which. */
-export function stepFollowUp(step: WrapUpStep): string {
-  return t('Please go ahead with this next step: {step}', { step: step.text })
+export function stepFollowUp(step: string): string {
+  return t('Please go ahead with this next step: {step}', { step })
 }
 
 const ICON_BUTTON =
@@ -37,9 +35,6 @@ const ICON_BUTTON =
 const REVEAL_ON_LINE =
   'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover/line:pointer-events-auto group-hover/line:opacity-100 group-has-[:focus-visible]/line:pointer-events-auto group-has-[:focus-visible]/line:opacity-100'
 
-const REVEAL =
-  'transition-opacity can-hover:pointer-events-none can-hover:opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 [.group:has(:focus-visible)_&]:pointer-events-auto [.group:has(:focus-visible)_&]:opacity-100'
-
 /**
  * A turn's Next steps (next-steps-card.md): the person's next actions are the card, numbered and
  * strong; the agent's question as buttons; the agent's own next steps quieter below, behind its
@@ -48,66 +43,45 @@ const REVEAL =
 export function NativeChatNextStepsCard({ row, rowKey, actions }: { row: NextStepsRow; rowKey: string; actions: NextStepsActions }) {
   // The thread's last card, its question unanswered, on the person's turn (composer-waiting-glow.md).
   const glow = useContext(NextStepsGlowContext) === row
-  const recap = row.recap
-  const yours = personActionsOf(row.card)
-  const agents = agentStepsOf(row.card)
-  const question = row.card.question
-  const forPerson = yours.length > 0 || Boolean(question)
-  const summary = row.card.summary
-  const empty = !forPerson && agents.length === 0 && !summary
+  const { you, agent, ask } = row.card
+  const forPerson = you.length > 0 || Boolean(ask)
   return (
-    <div className="flex min-w-0 flex-col gap-2" {...(recap ? { 'data-native-chat-message-text': recap.text } : {})}>
-      {recap?.parsed.body ? (
-        <div className="group relative max-w-full text-sm leading-relaxed text-chat-foreground select-text">
-          <div {...NATIVE_CHAT_QUOTE_SOURCE_PROPS}>
-            <NativeChatMarkdown rowKey={`${rowKey}:body`} content={recap.parsed.body} className="text-sm" mentions="agent" />
-          </div>
-          <div data-native-chat-find-skip className={cn('mt-1 flex w-fit items-center gap-1 select-none', REVEAL)}>
-            <NativeChatCopyButton text={recap.text} />
-          </div>
-        </div>
-      ) : null}
-      {empty ? null : (
-        <section
-          data-native-chat-next-steps
-          data-next-steps-for={forPerson ? 'person' : 'agent'}
-          aria-label={t('Next steps')}
-          className={cn(
-            'min-w-0 rounded-lg border px-3 text-sm text-chat-foreground',
-            // Only the agent goes on: the card steps back to a quiet line.
-            forPerson ? 'border-border bg-card/60 py-2.5' : 'border-border/50 bg-transparent py-1.5'
-          )}
-        >
-          {yours.length > 0 ? (
-            <ol className="flex flex-col gap-1">
-              {yours.map((step, index) => (
-                <PersonAction key={`${index}:${step.text}`} step={step} index={index} rowKey={rowKey} actions={actions} />
-              ))}
-            </ol>
-          ) : null}
-          {question ? <Question question={question} followUp={row.followUp} actions={actions} glow={glow} divided={yours.length > 0} /> : null}
-          {agents.length > 0 ? <AgentSteps steps={agents} row={row} rowKey={rowKey} actions={actions} ask={!forPerson} divided={forPerson} /> : null}
-          {summary ? <EarlierSummary summary={summary} divided={forPerson || agents.length > 0} /> : null}
-        </section>
+    <section
+      data-native-chat-next-steps
+      data-next-steps-for={forPerson ? 'person' : 'agent'}
+      aria-label={t('Next steps')}
+      className={cn(
+        'min-w-0 rounded-lg border px-3 text-sm text-chat-foreground',
+        // Only the agent goes on: the card steps back to a quiet line.
+        forPerson ? 'border-border bg-card/60 py-2.5' : 'border-border/50 bg-transparent py-1.5'
       )}
-    </div>
+    >
+      {you.length > 0 ? (
+        <ol className="flex flex-col gap-1">
+          {you.map((action, index) => (
+            <PersonActionLine key={`${index}:${action.text}`} action={action} index={index} rowKey={rowKey} actions={actions} />
+          ))}
+        </ol>
+      ) : null}
+      {ask ? <Question question={ask} followUp={row.followUp} actions={actions} glow={glow} divided={you.length > 0} /> : null}
+      {agent.length > 0 ? <AgentSteps steps={agent} row={row} rowKey={rowKey} actions={actions} ask={!forPerson} divided={forPerson} /> : null}
+    </section>
   )
 }
 
-function PersonAction({ step, index, rowKey, actions }: { step: WrapUpStep; index: number; rowKey: string; actions: NextStepsActions }) {
+function PersonActionLine({ action, index, rowKey, actions }: { action: PersonAction; index: number; rowKey: string; actions: NextStepsActions }) {
   const [adding, setAdding] = useState(false)
   // Done or not, a step already in the list was added: its mark stays, and opens the list.
-  const inTodos = useInbox((s) => s.todos.some((todo) => todo.text === step.text))
+  const inTodos = useInbox((s) => s.todos.some((todo) => todo.text === action.text))
   return (
-    <li className="group/line flex min-w-0 items-start gap-2" data-next-step-owner={step.owner}>
+    <li className="group/line flex min-w-0 items-start gap-2" data-next-step-owner="person">
       <span className="mt-px w-4 shrink-0 text-right text-sm font-semibold text-chat-foreground-faint tabular-nums">{index + 1}</span>
-      {step.owner !== 'person' ? <OwnerChip owner={step.owner} /> : null}
       <div className="min-w-0 flex-1 font-medium text-chat-foreground-strong select-text [&_p]:my-0">
-        <NativeChatMarkdown rowKey={`${rowKey}:step:${index}`} content={step.text} className="text-sm" mentions="agent" />
-        {step.command ? (
+        <NativeChatMarkdown rowKey={`${rowKey}:step:${index}`} content={action.text} className="text-sm" mentions="agent" />
+        {action.command ? (
           // The transcript's own code block: copy, wrap, and Run in the chat's workspace (with its terminal under it).
-          <div data-next-step-command={step.command.shell} className="font-normal [&_[data-native-chat-code-block]]:my-1.5">
-            <NativeChatMarkdown rowKey={`${rowKey}:step:${index}:command`} content={commandFence(step.command)} className="text-sm" />
+          <div data-next-step-command={action.command.shell} className="font-normal [&_[data-native-chat-code-block]]:my-1.5">
+            <NativeChatMarkdown rowKey={`${rowKey}:step:${index}:command`} content={commandFence(action.command)} className="text-sm" />
           </div>
         ) : null}
       </div>
@@ -124,7 +98,7 @@ function PersonAction({ step, index, rowKey, actions }: { step: WrapUpStep; inde
             const add = actions.onAddTodo
             if (!add) return
             setAdding(true)
-            add(step.text)
+            add(action.text)
               .then(() => toast.success(t('Added to Inbox'), { action: { label: t('Open Inbox'), onClick: openInboxTodos } }))
               .catch((error: unknown) =>
                 toast.error(t('Could not add it to your Inbox'), { description: error instanceof Error ? error.message : String(error) })
@@ -148,7 +122,7 @@ function AgentSteps({
   ask,
   divided
 }: {
-  steps: WrapUpStep[]
+  steps: string[]
   row: NextStepsRow
   rowKey: string
   actions: NextStepsActions
@@ -167,9 +141,9 @@ function AgentSteps({
       </span>
       <ul className="flex min-w-0 flex-1 flex-col gap-0.5">
         {steps.map((step, index) => (
-          <li key={`${index}:${step.text}`} className="group/line flex min-w-0 items-start gap-1.5" data-next-step-owner="agent">
+          <li key={`${index}:${step}`} className="group/line flex min-w-0 items-start gap-1.5" data-next-step-owner="agent">
             <div className="min-w-0 flex-1 leading-relaxed select-text [&_p]:my-0">
-              <NativeChatMarkdown rowKey={`${rowKey}:agent:${index}`} content={step.text} className="text-xs" mentions="agent" />
+              <NativeChatMarkdown rowKey={`${rowKey}:agent:${index}`} content={step} className="text-xs" mentions="agent" />
             </div>
             {ask ? <AskButton step={step} row={row} actions={actions} /> : null}
           </li>
@@ -179,7 +153,7 @@ function AgentSteps({
   )
 }
 
-function AskButton({ step, row, actions }: { step: WrapUpStep; row: NextStepsRow; actions: NextStepsActions }) {
+function AskButton({ step, row, actions }: { step: string; row: NextStepsRow; actions: NextStepsActions }) {
   const [sent, setSent] = useState(false)
   if (!actions.onFollowUp) return null
   const prompt = stepFollowUp(step)
@@ -202,30 +176,6 @@ function AskButton({ step, row, actions }: { step: WrapUpStep; row: NextStepsRow
   )
 }
 
-/** Someone the person must chase, named on an older card's step. */
-function OwnerChip({ owner }: { owner: string }) {
-  return (
-    <span
-      className="mt-0.5 max-w-28 shrink-0 truncate rounded-full bg-accent px-1.5 py-px text-[length:var(--text-2xs)] leading-4 font-medium text-accent-foreground"
-      title={owner}
-    >
-      {owner}
-    </span>
-  )
-}
-
-/** An older card's summary: kept at the foot in faint small text, so nothing it said is lost. */
-function EarlierSummary({ summary, divided }: { summary: string; divided: boolean }) {
-  return (
-    <p
-      data-next-steps-summary
-      className={cn('text-xs leading-relaxed break-words text-chat-foreground-faint select-text', divided && 'mt-2 border-t border-border/60 pt-1.5')}
-    >
-      {summary}
-    </p>
-  )
-}
-
 function Question({
   question,
   followUp,
@@ -233,7 +183,7 @@ function Question({
   glow,
   divided
 }: {
-  question: { text: string; options: string[] }
+  question: NextStepsQuestion
   followUp: string | undefined
   actions: NextStepsActions
   glow: boolean

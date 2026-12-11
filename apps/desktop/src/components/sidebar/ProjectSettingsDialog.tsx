@@ -2,47 +2,43 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { isTauri } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
-import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
+import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectIconChoice, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
-import { useStore, type HostedProject } from '@/session-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { getState, useStore, type HostedProject } from '@/session-store'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { catalogEntryOf, renameProject } from '@/stores/project-catalog-store'
 import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { BundledSkillsSettings } from '@/components/sidebar/BundledSkillsSettings'
+import { ProjectHookField } from '@/components/sidebar/ProjectHookField'
+import { ProjectIconField } from '@/components/sidebar/ProjectIconField'
 import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { ProjectReposField } from '@/components/sidebar/ProjectRepos'
-import { ProjectClaudeChromeField, ProjectThreadDefaultsEditor, type ClaudeChromeSetting } from '@/components/sidebar/ProjectAgentSettings'
+import { ProjectAgentFields, ProjectThreadDefaultsEditor, projectAgentForm, projectAgentPatch, type ProjectAgentForm } from '@/components/sidebar/ProjectAgentSettings'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 import { sameFormValue, useSaveState } from '@/lib/use-save-state'
 import { t } from '@/i18n/i18n'
 
 // Orca's repository settings pane: display name, default base branch, worktree location and the
-// setup/archive scripts that run alongside orca.yaml's. The folder can change too, for a project
+// setup/archive scripts that run alongside .zomfy/scripts.yaml's (else orca.yaml's). The folder can change too, for a project
 // moved or renamed on disk.
 
 const fieldLabel = 'text-xs font-medium text-muted-foreground'
-const textareaClass =
-  'min-h-16 w-full resize-y rounded-md border border-input bg-transparent px-2.5 py-1.5 font-mono text-xs shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring dark:bg-input/30'
-
 export function ProjectSettingsDialog({ project, onClose }: { project: HostedProject | null; onClose: () => void }) {
   const [folder, setFolder] = useState('')
   const [displayName, setDisplayName] = useState('')
+  const [icon, setIcon] = useState<ProjectIconChoice | null>(null)
   const [baseRef, setBaseRef] = useState('')
   const [worktreeRoot, setWorktreeRoot] = useState('')
   const [setup, setSetup] = useState('')
   const [archive, setArchive] = useState('')
   const [finishWith, setFinishWith] = useState<'merge' | 'pull-request'>('merge')
-  const [agentWorkflows, setAgentWorkflows] = useState(true)
-  const [agentSplitWork, setAgentSplitWork] = useState(true)
+  const [agent, setAgent] = useState<ProjectAgentForm>(() => projectAgentForm(null))
   const [mergeTarget, setMergeTarget] = useState('')
   const [cleanupMode, setCleanupMode] = useState<'host' | 'on' | 'off'>('host')
-  const [claudeChrome, setClaudeChrome] = useState<ClaudeChromeSetting>('host')
   const [threadDefaults, setThreadDefaults] = useState<ProjectThreadDefaults>({})
   const [branches, setBranches] = useState<BranchList | null>(null)
   const [hooks, setHooks] = useState<ProjectHookInfo | null>(null)
@@ -53,28 +49,27 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [foundRepos, setFoundRepos] = useState<string[]>([])
   /** undefined while asking the daemon; null without a GitHub or GitLab remote. */
   const [remote, setRemote] = useState<HostingRemoteInfo | null | undefined>(undefined)
-  const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.workspaces.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
+  const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.folders.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
   const [error, setError] = useState<string | null>(null)
 
   // What the project has saved, as the form holds it: Save is offered only when the form differs.
   const saved = formOf(project)
-  const form: ProjectForm = { folder, displayName, baseRef, worktreeRoot, setup, archive, finishWith, agentWorkflows, agentSplitWork, mergeTarget, cleanupMode, claudeChrome, threadDefaults, account, repos, startRepo }
+  const form: ProjectForm = { folder, displayName, icon, baseRef, worktreeRoot, setup, archive, finishWith, agent, mergeTarget, cleanupMode, threadDefaults, account, repos, startRepo }
   const { dirty, saving, save: submit } = useSaveState(saved, form, save)
 
   useEffect(() => {
     const saved = formOf(project)
     setFolder(saved.folder)
     setDisplayName(saved.displayName)
+    setIcon(saved.icon)
     setBaseRef(saved.baseRef)
     setWorktreeRoot(saved.worktreeRoot)
     setSetup(saved.setup)
     setArchive(saved.archive)
     setFinishWith(saved.finishWith)
-    setAgentWorkflows(saved.agentWorkflows)
-    setAgentSplitWork(saved.agentSplitWork)
+    setAgent(saved.agent)
     setMergeTarget(saved.mergeTarget)
     setCleanupMode(saved.cleanupMode)
-    setClaudeChrome(saved.claudeChrome)
     setThreadDefaults(saved.threadDefaults)
     setError(null)
     setBranches(null)
@@ -86,12 +81,12 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setRemote(undefined)
     if (project) {
       void harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: project.path }, project.hostId).then(
-        (inspection) => setFoundRepos(inspection.nestedRepos ?? []),
+        (inspection) => setFoundRepos(inspection.nestedRepos),
         () => undefined
       )
     }
     if (project?.kind === 'git') {
-      // docs/specs/project-hosting-accounts.md; an older daemon has no accounts, and the field stays away.
+      // docs/specs/project-hosting-accounts.md; a host that could not be asked shows no account field.
       void harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path: project.path }, project.hostId).then(setRemote, () => setRemote(undefined))
       void harnessRequest(HARNESS_METHODS.branchesList, { projectId: project.id }, project.hostId).then(setBranches, () => undefined)
       void harnessRequest(HARNESS_METHODS.projectHooks, { projectId: project.id }, project.hostId).then(setHooks, () => undefined)
@@ -129,6 +124,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
       const shared = entry.locations.length > 1 || entry.name !== undefined
       if (shared && displayName.trim() !== projectLabel(project)) await renameProject(location, displayName.trim())
       // An unchanged name follows the folder's new name.
+      const iconChanged = !sameFormValue(icon, saved.icon)
       const ownName = displayName.trim() === project.name
       await harnessRequest(
         HARNESS_METHODS.projectUpdate,
@@ -136,8 +132,8 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
           projectId: project.id,
           patch: {
             ...(shared ? {} : { displayName: ownName ? '' : displayName }),
-            agentWorkflows,
-            claudeChrome: claudeChrome === 'host' ? null : claudeChrome === 'on',
+            ...(iconChanged ? { icon } : {}),
+            ...projectAgentPatch(agent, project.kind === 'git'),
             ...(!sameFormValue(threadDefaults, saved.threadDefaults) ? { threadDefaults } : {}),
             ...(sameRepos(repos, saved.repos) && startRepo === saved.startRepo
               ? {}
@@ -148,7 +144,6 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                   worktreeRoot,
                   hooks: { setup, archive },
                   finishWith,
-                  agentSplitWork,
                   mergeTarget,
                   ...(remote !== undefined ? { hostingAccount: account } : {}),
                   // Only the switch this dialog shows is the project's own; the rest follow the host.
@@ -159,6 +154,11 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
         },
         project.hostId
       )
+      // The choice made last is the project's only one (docs/specs/project-icons.md).
+      if (iconChanged) {
+        const others = entry.locations.filter((l) => l.hostId !== project.hostId && getState().hosts[l.hostId]?.harness?.projects.some((p) => p.id === l.projectId && p.icon))
+        await Promise.all(others.map((l) => harnessRequest(HARNESS_METHODS.projectUpdate, { projectId: l.projectId, patch: { icon: null } }, l.hostId)))
+      }
       onClose()
       return true
     } catch (e) {
@@ -196,6 +196,12 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
               )}
             </div>
           </div>
+          {project && (
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label className={fieldLabel}>{t('Icon')}</Label>
+              <ProjectIconField key={`${project.hostId}/${project.id}`} project={project} name={displayName} value={icon} onChange={setIcon} />
+            </div>
+          )}
           {project && <ProjectThreadDefaultsEditor key={`${project.hostId}/${project.id}`} project={project}
             defaults={threadDefaults} onChange={setThreadDefaults} />}
           <div className="space-y-1.5 sm:col-span-2">
@@ -255,7 +261,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     remote={remote}
                     value={account}
                     onChange={setAccount}
-                    workspaceId={primaryId}
+                    folderId={primaryId}
                     onLoginOpened={onClose}
                   />
                 </div>
@@ -332,7 +338,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                     id="project-worktree-root"
                     value={worktreeRoot}
                     onChange={(e) => setWorktreeRoot(e.target.value)}
-                    placeholder={t('Default (the harness workspaces folder)')}
+                    placeholder={t('Default (the harness worktrees folder)')}
                     className="font-mono text-xs"
                   />
                   {isTauri() && (
@@ -342,7 +348,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                   )}
                 </div>
               </div>
-              <HookField
+              <ProjectHookField
                 id="project-setup"
                 label={t('Setup script')}
                 hint={t('Runs in a terminal after a worktree is created.')}
@@ -351,7 +357,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                 value={setup}
                 onChange={setSetup}
               />
-              <HookField
+              <ProjectHookField
                 id="project-archive"
                 label={t('Archive script')}
                 hint={t('Runs before a worktree is deleted.')}
@@ -362,24 +368,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
               />
             </>
           )}
-          <div className="space-y-2" data-project-agent-settings>
-            <p className={fieldLabel}>{t('What agents may do on their own')}</p>
-            <SettingSwitch
-              id="project-agent-workflows"
-              label={t('Agents can start workflows')}
-              checked={agentWorkflows}
-              onChange={setAgentWorkflows}
-            />
-            {isGit && (
-              <SettingSwitch
-                id="project-agent-split-work"
-                label={t('Agents can split work into parallel worktrees')}
-                checked={agentSplitWork}
-                onChange={setAgentSplitWork}
-              />
-            )}
-          </div>
-          <ProjectClaudeChromeField value={claudeChrome} onChange={setClaudeChrome} />
+          <ProjectAgentFields value={agent} onChange={setAgent} isGit={isGit} labelClassName={fieldLabel} />
           {isGit && project && (
             <div className="sm:col-span-2">
               <BundledSkillsSettings project={project} />
@@ -405,16 +394,15 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
 type ProjectForm = {
   folder: string
   displayName: string
+  icon: ProjectIconChoice | null
   baseRef: string
   worktreeRoot: string
   setup: string
   archive: string
   finishWith: 'merge' | 'pull-request'
-  agentWorkflows: boolean
-  agentSplitWork: boolean
+  agent: ProjectAgentForm
   mergeTarget: string
   cleanupMode: 'host' | 'on' | 'off'
-  claudeChrome: ClaudeChromeSetting
   threadDefaults: ProjectThreadDefaults
   account: HostingAccountRef | null
   repos: ProjectRepo[]
@@ -430,89 +418,18 @@ function formOf(project: HostedProject | null): ProjectForm {
   return {
     folder: project?.path ?? '',
     displayName: project ? projectLabel(project) : '',
+    icon: project?.icon ?? null,
     baseRef: project?.defaultBaseRef ?? '',
     worktreeRoot: project?.worktreeRoot ?? '',
     setup: project?.hooks?.setup ?? '',
     archive: project?.hooks?.archive ?? '',
     finishWith: project?.finishWith ?? 'merge',
-    agentWorkflows: project?.agentWorkflows !== false,
-    agentSplitWork: project?.agentSplitWork !== false,
+    agent: projectAgentForm(project),
     mergeTarget: project?.mergeTarget ?? '',
     cleanupMode: project?.cleanup?.deleteMerged === undefined ? 'host' : project.cleanup.deleteMerged ? 'on' : 'off',
-    claudeChrome: project?.claudeChrome === undefined ? 'host' : project.claudeChrome ? 'on' : 'off',
     threadDefaults: project?.threadDefaults ?? {},
     account: project?.hostingAccount ?? null,
     repos: project?.repos ?? [],
     startRepo: project?.startRepo ?? '.'
   }
-}
-
-function SettingSwitch({
-  id,
-  label,
-  hint,
-  checked,
-  onChange
-}: {
-  id: string
-  label: string
-  hint?: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="min-w-0 space-y-0.5">
-        <Label htmlFor={id} className="text-sm font-normal">
-          {label}
-        </Label>
-        {hint && <p className="text-[11px] text-muted-foreground">{hint}</p>}
-      </div>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} data-setting={id} />
-    </div>
-  )
-}
-
-function HookField({
-  id,
-  label,
-  hint,
-  file,
-  fileScript,
-  value,
-  onChange
-}: {
-  id: string
-  label: string
-  hint: string
-  file: string | null
-  fileScript?: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id} className={fieldLabel}>
-        {label}
-      </Label>
-      {fileScript && (
-        <div className="space-y-1">
-          <p className="text-[11px] text-muted-foreground">{t('From {file}, runs first:', { file })}</p>
-          <pre className="max-h-24 overflow-auto rounded-md border border-border/60 bg-muted/25 px-2 py-1.5 font-mono text-[11px] whitespace-pre-wrap">
-            {fileScript}
-          </pre>
-        </div>
-      )}
-      <textarea
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={fileScript ? t('Additional local commands') : t('One command per line, e.g. pnpm install')}
-        className={cn(textareaClass)}
-      />
-      <p className="text-[11px] text-muted-foreground">
-        {hint} {t('On Windows the script runs with cmd unless it starts with #!, which runs it in Git Bash.')}
-      </p>
-    </div>
-  )
 }

@@ -12,6 +12,14 @@ export function patchProjectAgentSettings(project: Project, patch: ProjectPatch)
     if (typeof patch.claudeChrome === 'boolean') project.claudeChrome = patch.claudeChrome
     else delete project.claudeChrome
   }
+  if ('computerUse' in patch) {
+    if (patch.computerUse === 'ask' || patch.computerUse === 'on') project.computerUse = patch.computerUse
+    else delete project.computerUse
+  }
+  if ('computerUseAgentPick' in patch) {
+    if (patch.computerUseAgentPick === true) project.computerUseAgentPick = true
+    else delete project.computerUseAgentPick
+  }
   if ('threadDefaults' in patch) {
     const defaults: ProjectThreadDefaults = {}
     for (const agent of ['claude', 'codex'] as const) {

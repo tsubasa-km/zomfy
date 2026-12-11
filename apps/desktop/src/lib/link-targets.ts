@@ -12,6 +12,15 @@ export type LinkTarget =
   /** javascript:, data:, unknown schemes: never followed. */
   | { kind: 'blocked' }
 
+/**
+ * Whether a clicked web link opens in an in-app browser tab: with the platform's modifier held
+ * (Ctrl, ⌘ on macOS), unless Shift is held too. A plain click and Shift+click open the OS's default
+ * browser; Shift is the way there that a terminal program's own mouse handling leaves alone.
+ */
+export function opensInAppBrowser(click: { modifier: boolean; shift: boolean }): boolean {
+  return click.modifier && !click.shift
+}
+
 const SCHEME_RE = /^([A-Za-z][A-Za-z0-9+.-]*):/
 const WINDOWS_DRIVE_RE = /^[A-Za-z]:[\\/]/
 
@@ -62,7 +71,7 @@ function safeDecode(text: string): string {
  * A path as the editor opens it: relative to the workspace root, or null when it lies outside.
  * Compared case-insensitively on Windows-style roots, whose file systems are.
  */
-export function workspaceRelativePath(path: string, root: string | null): string | null {
+export function folderRelativePath(path: string, root: string | null): string | null {
   const normalized = path.replaceAll('\\', '/').replace(/^\.\//, '')
   const isAbsolute = normalized.startsWith('/') || /^[A-Za-z]:\//.test(normalized)
   if (!isAbsolute) return normalized.startsWith('../') ? null : normalized || null
@@ -79,18 +88,18 @@ export function workspaceRelativePath(path: string, root: string | null): string
  * the deepest root wins, so a worktree nested in its project's folder takes its own files. A chat's
  * agent often names files of another checkout of the same project (the main one, a sibling worktree).
  */
-export function containingWorkspace(
+export function containingFolder(
   path: string,
-  workspaces: readonly { id: string; path: string }[]
-): { workspaceId: string; path: string } | null {
-  let best: { workspaceId: string; path: string; depth: number } | null = null
-  for (const workspace of workspaces) {
-    const relative = workspaceRelativePath(path, workspace.path)
+  folders: readonly { id: string; path: string }[]
+): { folderId: string; path: string } | null {
+  let best: { folderId: string; path: string; depth: number } | null = null
+  for (const folder of folders) {
+    const relative = folderRelativePath(path, folder.path)
     if (relative === null || !isAbsolutePath(path)) continue
-    const depth = workspace.path.replaceAll('\\', '/').replace(/\/+$/, '').length
-    if (!best || depth > best.depth) best = { workspaceId: workspace.id, path: relative, depth }
+    const depth = folder.path.replaceAll('\\', '/').replace(/\/+$/, '').length
+    if (!best || depth > best.depth) best = { folderId: folder.id, path: relative, depth }
   }
-  return best ? { workspaceId: best.workspaceId, path: best.path } : null
+  return best ? { folderId: best.folderId, path: best.path } : null
 }
 
 // Extensions a bare file name (no folder) must have to read as a file rather than code (`a.b`);
@@ -135,14 +144,14 @@ export function isImagePath(path: string): boolean {
 }
 
 /** Set on a container (a chat) whose links belong to that workspace rather than the active one. */
-export const LINK_WORKSPACE_ATTR = 'data-link-workspace-id'
+export const LINK_FOLDER_ID_ATTR = 'data-link-workspace-id'
 /** Set beside it when the chat runs in a folder below the workspace's root: its relative paths start there. */
 export const LINK_FOLDER_ATTR = 'data-link-folder'
 
 /** The workspace, and the chat's folder below its root, that the links inside `element` belong to. */
-export function linkScope(element: Element | null | undefined): { workspaceId: string | null; folder: string | null } {
-  const scope = element?.closest(`[${LINK_WORKSPACE_ATTR}]`)
-  return { workspaceId: scope?.getAttribute(LINK_WORKSPACE_ATTR) || null, folder: scope?.getAttribute(LINK_FOLDER_ATTR) || null }
+export function linkScope(element: Element | null | undefined): { folderId: string | null; folder: string | null } {
+  const scope = element?.closest(`[${LINK_FOLDER_ID_ATTR}]`)
+  return { folderId: scope?.getAttribute(LINK_FOLDER_ID_ATTR) || null, folder: scope?.getAttribute(LINK_FOLDER_ATTR) || null }
 }
 
 /**
@@ -151,7 +160,7 @@ export function linkScope(element: Element | null | undefined): { workspaceId: s
  */
 export function chatFolderBelow(cwd: string | null | undefined, root: string | null | undefined): string | null {
   if (!cwd || !root || !isAbsolutePath(cwd)) return null
-  return workspaceRelativePath(cwd, root)
+  return folderRelativePath(cwd, root)
 }
 
 /** A relative path the chat's agent wrote, made relative to the workspace root instead of the chat's folder. */

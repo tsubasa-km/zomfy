@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window and its pop-outs (agent dashboard, workspaces)",
-  "windows": ["main", "dashboard", "workspace-*"],
+  "description": "Capability for the main window and its pop-outs (agent dashboard, pane windows)",
+  "windows": ["main", "dashboard", "pane-*"],
   "permissions": [
     "core:default",
     "core:webview:allow-set-webview-zoom",
@@ -21,6 +21,12 @@
     "notification:default",
     "opener:default",
     "updater:default",
-    "process:allow-restart"
+    "process:allow-restart",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister",
+    "core:window:allow-set-ignore-cursor-events",
+    "core:window:allow-set-position",
+    "core:window:allow-set-size",
+    "core:window:allow-show"
   ]
 }

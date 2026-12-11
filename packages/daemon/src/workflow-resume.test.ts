@@ -8,8 +8,8 @@ import type { WorkflowRunStore } from './workflow-run-store.ts'
 import type { WorkflowStore } from './workflow-store.ts'
 import type { WorkflowAgentStore } from './workflow-agent-store.ts'
 
-// A run that fails partway is marked interrupted and can be resumed at that step; one the daemon
-// restarted under is too. Resuming runs the step again and the run goes on to its end.
+// A run that fails partway is marked interrupted and can be resumed at that step: the step runs again
+// and the run goes on to its end. (What goes on by itself is in workflow-retry.test.ts.)
 
 let dir: string
 beforeEach(async () => {
@@ -27,12 +27,12 @@ function engine(workflow: Workflow) {
     save: async (run: WorkflowRun) => void runs.set(run.id, structuredClone(run))
   }
   const deps = {
-    workspaces: {
+    folders: {
       snapshot: async () => ({
         projects: [{ id: 'p', name: 'p', path: dir, kind: 'folder' }],
-        workspaces: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
+        folders: [{ id: 'main', projectId: 'p', name: 'p', path: dir, branch: null, isPrimary: true, createdAt: 0 }]
       }),
-      workspacePath: () => dir
+      folderPath: () => dir
     },
     sessions: { get: () => undefined },
     pendingTurns: new Map(),
@@ -43,7 +43,9 @@ function engine(workflow: Workflow) {
     emit: async () => undefined,
     serveTool: () => undefined,
     autoApprove: new Set(),
-    acpAgents: {}
+    acpAgents: {},
+    services: {},
+    tellThread: () => undefined
   }
   return {
     runs,
@@ -97,45 +99,4 @@ test('a run that failed partway resumes at that step and finishes', async () => 
   expect(done.steps.filter((s) => s.nodeId === 'tests').map((s) => s.outcome)).toEqual(['fail', 'pass'])
   expect(await wf.interrupted()).toEqual([])
   await expect(wf.resume(run.id)).rejects.toThrow('stopped or failed partway')
-})
-
-test('a run the daemon restarted under is interrupted and resumable', async () => {
-  const workflow: Workflow = {
-    id: 'w',
-    projectId: 'p',
-    name: 'w',
-    nodes: [
-      { id: 'start', kind: 'start', label: 'Start', x: 0, y: 0, config: {} },
-      { id: 'dev', kind: 'agent', label: 'Developer', x: 100, y: 0, config: {} },
-      { id: 'done', kind: 'end', label: 'Done', x: 200, y: 0, config: {} }
-    ],
-    edges: [
-      { id: 'a', from: 'start', to: 'dev', outcome: 'next' },
-      { id: 'b', from: 'dev', to: 'done', outcome: 'next' }
-    ],
-    updatedAt: 0
-  }
-  const { engine: wf, runs } = engine(workflow)
-  const left: WorkflowRun = {
-    id: 'r',
-    workflowId: 'w',
-    projectId: 'p',
-    workflow,
-    task: 't',
-    status: 'running',
-    currentNodeId: 'dev',
-    workspaceId: 'main',
-    rounds: {},
-    sessionsByNode: {},
-    steps: [{ id: 's', nodeId: 'dev', label: 'Developer', startedAt: 1, endedAt: null, outcome: null, summary: '', sessionIds: [] }],
-    waiting: null,
-    createdAt: 1,
-    endedAt: null
-  }
-  runs.set('r', left)
-  await wf.recover()
-  const recovered = runs.get('r')!
-  expect(recovered.status).toBe('stopped')
-  expect(recovered.interrupted).toBe(true)
-  expect((await wf.interrupted()).map((r) => r.id)).toEqual(['r'])
 })

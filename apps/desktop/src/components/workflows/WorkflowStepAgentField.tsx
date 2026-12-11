@@ -1,6 +1,6 @@
 import { chatAgentLabel, isChatAgentId, isGuardedChatAgent, type ChatAgentId } from '@zomfy/protocol'
 import { useChatAgents } from '@/lib/chat-agents'
-import type { HostId } from '@/session-store'
+import type { HostId } from '@/daemon/hosts'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

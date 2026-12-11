@@ -24,8 +24,16 @@ export function migratePins(pins: readonly string[]): string[] {
   return [...new Set(pins.map((p) => (p === 'terminal' ? DEFAULT_SHELL_PIN : p)))]
 }
 
+/**
+ * The pins of leaves that started an agent in a terminal (an agent's CLI, the CLI with a prompt,
+ * Refresh Agents), dropped once when they went (docs/specs/agents-only-as-chats.md).
+ */
+export function dropTerminalAgentPins(pins: readonly string[]): string[] {
+  return pins.filter((p) => p !== 'refresh-agents' && !p.startsWith('agent:') && !p.startsWith('prompt:'))
+}
+
 /** Leaves that are actions of their branch, pinned by their own id. */
-const ACTION_PINS = new Set(['ssh-connections', 'terminal-dialog', 'refresh-agents'])
+const ACTION_PINS = new Set(['ssh-connections', 'terminal-dialog'])
 
 /** Pins `id` at the end, or unpins it when already pinned. */
 export function togglePin(pins: readonly string[], id: string): string[] {
@@ -36,7 +44,7 @@ export function unpin(pins: readonly string[], id: string): string[] {
   return pins.filter((p) => p !== id)
 }
 
-export type PinKind = 'shell' | 'browser' | 'chat' | 'agent' | 'prompt' | 'command' | 'workflow' | 'ssh' | 'action' | 'panel'
+export type PinKind = 'shell' | 'browser' | 'chat' | 'command' | 'repo-command' | 'workflow' | 'ssh' | 'action' | 'panel'
 
 /** What kind of item a pin id names, and the part after its prefix (the agent, command, … id). */
 export function parsePin(id: string): { kind: PinKind; key: string } {
@@ -49,9 +57,8 @@ export function parsePin(id: string): { kind: PinKind; key: string } {
   switch (prefix) {
     case 'shell':
     case 'chat':
-    case 'agent':
-    case 'prompt':
     case 'command':
+    case 'repo-command':
     case 'workflow':
     case 'ssh':
       return { kind: prefix, key }
@@ -61,7 +68,16 @@ export function parsePin(id: string): { kind: PinKind; key: string } {
   }
 }
 
-export interface TerminalPlaceWorkspace {
+/**
+ * Each pin with the leaf it runs in this pane, or null when its target is not there now (a quick
+ * command of another project, a repository command the tools' folder's file lacks): shown greyed.
+ */
+export function resolvePins<T extends { pin: string | null }>(pins: readonly string[], leaves: readonly T[]): { pin: string; item: T | null }[] {
+  const byPin = new Map(leaves.flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
+  return pins.map((pin) => ({ pin, item: byPin.get(pin) ?? null }))
+}
+
+export interface TerminalPlaceFolder {
   id: string
   hostId: string
   projectId: string | null
@@ -73,13 +89,13 @@ export interface TerminalPlaceWorkspace {
  * The folder a new terminal on `hostId` defaults to: the current workspace when it is on that host,
  * else the host's first project's main checkout, else any of its folders; null when it has none.
  */
-export function defaultTerminalWorkspace(
-  workspaces: readonly TerminalPlaceWorkspace[],
+export function defaultTerminalFolder(
+  folders: readonly TerminalPlaceFolder[],
   hostId: string,
-  currentWorkspaceId: string | null
+  currentFolderId: string | null
 ): string | null {
-  const onHost = workspaces.filter((w) => w.hostId === hostId)
-  const current = onHost.find((w) => w.id === currentWorkspaceId)
+  const onHost = folders.filter((w) => w.hostId === hostId)
+  const current = onHost.find((w) => w.id === currentFolderId)
   if (current) return current.id
   return (onHost.find((w) => w.isPrimary && w.projectId !== null) ?? onHost.find((w) => !w.scratch) ?? onHost[0])?.id ?? null
 }

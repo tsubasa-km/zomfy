@@ -3,7 +3,7 @@ import { t } from '@/i18n/i18n'
 
 const EXAMPLES = [
   t('What is every agent doing right now, on every host?'),
-  t('Start Claude in a new worktree of <project> to fix <bug>, then report back when it is done.'),
+  t('Start an agent in a new worktree of <project> to fix <bug>, then report back when it is done.'),
   t('Which sessions are waiting on me, and what do they need?')
 ]
 
@@ -18,7 +18,7 @@ export function ManagerEmptyState() {
         <p className="text-sm font-medium">{t('Manager')}</p>
         <p className="mt-1 max-w-md text-xs text-muted-foreground">
           {t(
-            'Sees and drives agent sessions across this computer, WSL and SSH hosts: lists them, reads their transcripts, starts agents in workspaces, sends prompts, waits for results, and forwards decisions to your inbox.'
+            'Sees and drives agent sessions across this computer, WSL and SSH hosts: lists them, reads their transcripts, starts agents in folders, sends prompts, waits for results, and forwards decisions to your inbox.'
           )}
         </p>
       </div>

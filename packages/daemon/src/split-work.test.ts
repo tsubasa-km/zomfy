@@ -1,25 +1,28 @@
-import { afterEach, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Project, Workspace } from "@zomfy/protocol";
+import type { Project, Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
+import { copyRepo, makeTemplateRepo } from "./git-repo.fixture.ts";
 import { Gate, helperPrompt, ownershipClashes, partNames, planSplit, readSplitRequest, splitWork, type HelperReport, type SplitDeps, type SplitPart } from "./split-work.ts";
 
-// Real git on Windows takes seconds; bun 1.4 resets the preload's default for each file.
-setDefaultTimeout(30_000);
+// Real git on Windows takes seconds: a test here takes 3-10 s alone and up to 28 s in a parallel run
+// on a busy machine (docs/research/test-suite-audit.md), as repo-layout's and worktree-cleanup's do.
+// bun 1.4 resets the preload's default for each file.
+setDefaultTimeout(60_000);
 
 let root: string;
 /** The repository's own checkout. */
 let repo: string;
 /** The chat's worktree, which splits branch from and merge into (a chat never splits in the main checkout). */
 let main: string;
-let created: Workspace[];
+let created: Folder[];
 let removed: string[];
 
 const project = (): Project => ({ id: "p", name: "repo", path: repo, kind: "git" });
-const primary = (): Workspace => ({ id: "main", projectId: "p", name: "repo", path: main, branch: "me/chat", isPrimary: false, createdAt: 0 });
+const primary = (): Folder => ({ id: "main", projectId: "p", name: "repo", path: main, branch: "me/chat", isPrimary: false, createdAt: 0 });
 
 async function commit(cwd: string, file: string, text: string, message = `edit ${file}`): Promise<void> {
   await writeFile(join(cwd, file), text);
@@ -30,24 +33,24 @@ async function commit(cwd: string, file: string, text: string, message = `edit $
 /** Helpers that each do what `work` says in their own worktree. */
 function deps(work: (part: SplitPart, cwd: string) => Promise<void | HelperReport>, extra: Partial<SplitDeps> = {}): SplitDeps {
   return {
-    requireWorkspace: (id) => ({ workspace: id === "main" ? primary() : created.find((w) => w.id === id)!, project: project() }),
+    requireFolder: (id) => ({ folder: id === "main" ? primary() : created.find((w) => w.id === id)!, project: project() }),
     createWorktree: async (_parent, _project, name, base) => {
       const path = join(root, name);
       await git(repo, ["worktree", "add", "-b", `me/${name}`, path, base]);
-      const workspace: Workspace = { id: name, projectId: "p", name, path, branch: `me/${name}`, isPrimary: false, createdAt: 0 };
-      created.push(workspace);
-      return workspace;
+      const folder: Folder = { id: name, projectId: "p", name, path, branch: `me/${name}`, isPrimary: false, createdAt: 0 };
+      created.push(folder);
+      return folder;
     },
     prepare: async () => null,
-    runHelper: async (workspace, part) => {
-      const report = await work(part, workspace.path);
+    runHelper: async (folder, part) => {
+      const report = await work(part, folder.path);
       return report ?? { text: `did ${part.title}`, finished: true };
     },
-    removeWorktree: async (workspace) => {
-      await git(repo, ["worktree", "remove", workspace.path]);
+    removeWorktree: async (folder) => {
+      await git(repo, ["worktree", "remove", folder.path]);
       // Merged into the chat's branch, not the checkout's: -d is checked from the chat's worktree.
-      await git(main, ["branch", "-d", workspace.branch!]);
-      removed.push(workspace.id);
+      await git(main, ["branch", "-d", folder.branch!]);
+      removed.push(folder.id);
     },
     stopped: () => false,
     ...extra,
@@ -62,15 +65,20 @@ const twoParts = {
   ],
 };
 
+// Every test starts from a copy of one repository (main, a.txt "one"), made once for the file.
+let template: Awaited<ReturnType<typeof makeTemplateRepo>>;
+beforeAll(async () => {
+  template = await makeTemplateRepo("a.txt", "one\n");
+}, 30_000);
+afterAll(() => template.remove(), 30_000);
+
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "split-"));
   repo = join(root, "repo");
   main = join(root, "chat");
   created = [];
   removed = [];
-  await git(root, ["init", "-b", "main", repo]);
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.com"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) await git(repo, ["config", k!, v!]);
-  await commit(repo, "a.txt", "one\n");
+  await copyRepo(template.path, repo);
   await git(repo, ["worktree", "add", "-b", "me/chat", main]);
 }, 30_000);
 
@@ -121,6 +129,30 @@ describe("splitWork", () => {
     expect(await readFile(join(main, "bye.txt"), "utf8")).toBe("Farewell\n");
     expect(removed).toEqual(["repo-greeting", "repo-farewell"]);
     expect((await git(main, ["log", "--format=%s", "-6"]))).toContain('Merge part "Greeting" (split_work)');
+  });
+
+  test("worktrees are made one at a time: two `git worktree add` at once in one repository read each other's half-made entry", async () => {
+    let making = 0;
+    let most = 0;
+    const base = deps(async (part, cwd) => commit(cwd, part.owns[0]!, `${part.title}
+`));
+    const report = await splitWork(
+      {
+        ...base,
+        createWorktree: async (...args) => {
+          most = Math.max(most, ++making);
+          try {
+            return await base.createWorktree(...args);
+          } finally {
+            making--;
+          }
+        },
+      },
+      "main",
+      twoParts,
+    );
+    expect(report).toContain("2 merged");
+    expect(most).toBe(1);
   });
 
   test("a part that conflicts is not merged, the folder stays clean, and its worktree is kept", async () => {
@@ -186,12 +218,16 @@ describe("splitWork", () => {
     expect(created).toEqual([]);
   });
 
+  // Which parts' helpers ran before the stop depends on timing (the worktrees are made one at a time):
+  // a worktree with a helper's work in it is kept, one the stop came before is removed empty.
   test("a stopped chat merges nothing and keeps what the helpers did", async () => {
     let stopped = false;
+    const worked: string[] = [];
     const report = await splitWork(
       deps(
         async (part, cwd) => {
           await commit(cwd, part.owns[0]!, "x\n");
+          worked.push(created.find((w) => w.path === cwd)!.id);
           stopped = true;
         },
         { stopped: () => stopped },
@@ -201,7 +237,33 @@ describe("splitWork", () => {
     );
     expect(report).toContain("0 merged");
     expect(existsSync(join(main, "hello.txt"))).toBe(false);
-    expect(removed).toEqual([]);
+    expect(worked.length).toBeGreaterThan(0);
+    expect(removed.filter((id) => worked.includes(id))).toEqual([]);
+  });
+
+  test("a part the stop comes before its helper starts leaves no worktree; the part that worked keeps its own", async () => {
+    let stopped = false;
+    const report = await splitWork(
+      deps(
+        async (part, cwd) => {
+          await commit(cwd, part.owns[0]!, "x\n");
+          stopped = true;
+        },
+        {
+          stopped: () => stopped,
+          // The second part's setup outlasts the first part's helper.
+          prepare: async (_project, folder) => {
+            if (folder.id !== created[0]!.id) while (!stopped) await new Promise((r) => setTimeout(r, 5));
+            return null;
+          },
+        },
+      ),
+      "main",
+      twoParts,
+    );
+    expect(report).toContain("0 merged");
+    expect(removed).toEqual([created[1]!.id]);
+    expect(existsSync(created[0]!.path)).toBe(true);
   });
 
   test("a helper that fails leaves the others to merge", async () => {
@@ -305,9 +367,9 @@ describe("splitWork, where parts start and when the folder is used", () => {
         ...base,
         beforeMerge: async () => void events.push("hold"),
         afterMerge: () => void events.push("release"),
-        removeWorktree: async (workspace, project) => {
-          events.push(`remove ${workspace.id}`);
-          await base.removeWorktree(workspace, project);
+        removeWorktree: async (folder, project) => {
+          events.push(`remove ${folder.id}`);
+          await base.removeWorktree(folder, project);
         },
       },
       "main",
@@ -506,8 +568,8 @@ describe("splitWork, history and tooling", () => {
     const report = await splitWork(
       deps(async (part, cwd) => writeFile(join(cwd, part.owns[0]!), "mine\n"), {
         // The setup script rewrites a tracked file (a lockfile, say).
-        prepare: async (_project, workspace) => {
-          await writeFile(join(workspace.path, "a.txt"), "rewritten by setup\n");
+        prepare: async (_project, folder) => {
+          await writeFile(join(folder.path, "a.txt"), "rewritten by setup\n");
           return null;
         },
       }),

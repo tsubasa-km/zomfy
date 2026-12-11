@@ -112,15 +112,9 @@ export class ChatSession {
       const through = meta[SESSION_REPLAY_META.replayedThrough]
       const buffered = this.buffer ?? []
       this.buffer = null
-      let items: TranscriptItem[]
-      if (Array.isArray(replay)) {
-        items = transcriptFrom(replay as SessionUpdate[])
-        const after = typeof through === 'number' ? buffered.filter((b) => b.seq === null || b.seq > through) : buffered
-        items = after.reduce((acc, b) => applyUpdate(acc, b.update), items)
-      } else {
-        // An older daemon replays as notifications, which arrived (in order) during the load.
-        items = transcriptFrom(buffered.map((b) => b.update))
-      }
+      if (!Array.isArray(replay) || typeof through !== 'number') throw new Error('The daemon sent no replay with its answer.')
+      const after = buffered.filter((b) => b.seq === null || b.seq > through)
+      const items = after.reduce((acc, b) => applyUpdate(acc, b.update), transcriptFrom(replay as SessionUpdate[]))
       this.patch({ items, loading: false, error: null })
     } catch (error) {
       if (run !== this.loadRun) return

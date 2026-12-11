@@ -63,7 +63,7 @@ interface Pending {
 
 export interface LspSessionOptions {
   clientId: string
-  workspaceId: string
+  folderId: string
   spec: LspServerSpec
   argv: string[]
   /** The folder the server is started in and told is its project. */
@@ -109,8 +109,8 @@ export class LspSession {
   get clientId(): string {
     return this.options.clientId
   }
-  get workspaceId(): string {
-    return this.options.workspaceId
+  get folderId(): string {
+    return this.options.folderId
   }
   get serverId(): string {
     return this.options.spec.id

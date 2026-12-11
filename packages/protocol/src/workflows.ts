@@ -68,8 +68,8 @@ export interface WorkflowNodeConfig {
   prompt?: string
   /** Agent steps: keep one session across loops (it remembers earlier rounds), or start fresh each time. */
   session?: 'keep' | 'fresh'
-  /** Where the step runs: the project's main workspace, or a new worktree made for the run. */
-  workspace?: 'main' | 'run-worktree'
+  /** Where the step runs: the project's main checkout, or a worktree made for the run (the default). */
+  folder?: 'main' | 'run-worktree'
   /**
    * Review steps: rounds of "changes", check steps: failures, before the loop is handed up to the
    * loop around it (or the person) to rethink. Absent: no limit.
@@ -347,6 +347,21 @@ export interface WorkflowRunStep {
   agentsUsed?: string[]
 }
 
+/** A step cut short for a passing reason or a usage limit, tried again by itself (docs/specs/workflows-recover.md). */
+export interface WorkflowRunRetry {
+  nodeId: string
+  /** What cut it short. */
+  why: string
+  /** It was the agent's usage limit. */
+  limit: boolean
+  /** Tries of this kind so far that were cut short too. */
+  attempt: number
+  /** When it goes on (epoch ms); null while the try runs. */
+  at: number | null
+  /** The chats it was cut short in, and goes on in. */
+  sessionIds: string[]
+}
+
 export interface WorkflowRun {
   id: string
   workflowId: string
@@ -357,8 +372,8 @@ export interface WorkflowRun {
   status: WorkflowRunStatus
   /** The step running or waiting now. */
   currentNodeId: string | null
-  /** Where agent steps run unless they ask for the main workspace. */
-  workspaceId: string
+  /** Where agent steps run unless they ask for the main checkout. */
+  folderId: string
   /** Rounds taken back along each step's limited outcomes ("changes", "fail"), by node id. */
   rounds: Record<string, number>
   /** Sessions a step keeps across rounds, by node id. */
@@ -403,6 +418,8 @@ export interface WorkflowRun {
   without?: WorkflowContextRemoval
   /** Taken along a "continue" arrow: the chat the next step goes on in. */
   handover?: { nodeId: string; sessionIds: string[] } | null
+  /** Set while the run (still `running`) waits to try a step again, and through that try. */
+  retry?: WorkflowRunRetry | null
   createdAt: number
   endedAt: number | null
 }
@@ -445,9 +462,9 @@ export interface WorkflowRequests {
   /** The person's answer to a waiting run; "stop" in a limit stop ends it instead. */
   [WORKFLOW_METHODS.workflowRunAnswer]: { params: { runId: string; text: string }; result: WorkflowRun }
   [WORKFLOW_METHODS.workflowRunStop]: { params: { runId: string }; result: WorkflowRun }
-  /** Picks a stopped or failed run up again at the step it ended on (runResumable); newer daemons only. */
+  /** Picks a stopped or failed run up again at the step it ended on (runResumable). */
   [WORKFLOW_METHODS.workflowRunResume]: { params: { runId: string }; result: WorkflowRun }
-  /** Every project's runs that were interrupted and can still be resumed, for a window to offer; newer daemons only. */
+  /** Every project's runs that were interrupted and can still be resumed, for a window to offer. */
   [WORKFLOW_METHODS.workflowRunsInterrupted]: { params: Record<string, never>; result: WorkflowRun[] }
   /** Merges a finished run's worktree branch into the project's main checkout (a merge commit). */
   [WORKFLOW_METHODS.workflowRunMerge]: { params: { runId: string }; result: WorkflowRun }

@@ -23,7 +23,7 @@ export async function forkCodexSession(
   // A send, move, removal or agent change while the provider was answering invalidates the snapshot.
   const stillCurrent = await sessions.snapshot(source.id, (_transcript, latest) =>
     latest === through && !busy() && sessions.get(source.id) === source && source.agent === 'codex' &&
-    source.cwd === original.cwd && source.workspaceId === original.workspaceId &&
+    source.cwd === original.cwd && source.folderId === original.folderId &&
     source.agentSessionIds?.codex === original.agentSessionIds?.codex)
   if (!stillCurrent) throw new Error('The source thread changed while forking. Try again.')
 
@@ -31,7 +31,7 @@ export async function forkCodexSession(
     ? fromMessageId ? null : original.handoffContext
     : importHandoff(copy.transcript, { agent: 'codex', cwd: original.cwd, origin: null })
   return publicInfo(await sessions.createWithTranscript({
-    workspaceId: original.workspaceId,
+    folderId: original.folderId,
     cwd: original.cwd,
     title: `${original.title} (fork)`,
     agent: 'codex',

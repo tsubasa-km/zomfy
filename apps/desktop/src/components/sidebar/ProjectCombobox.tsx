@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, ChevronsUpDown, FolderGit2, FolderPlus } from 'lucide-react'
 import { allProjects, useStore, type HostedProject } from '@/session-store'
-import { projectLabel } from '@/components/sidebar/workspace-visibility'
+import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'

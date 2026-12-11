@@ -1,6 +1,7 @@
 import { CornerDownLeft, FolderGit2, PanelBottomClose, PanelRightClose, Terminal } from 'lucide-react'
-import { allWorkspaces, floatingWorkspaceId, selectWorkspace, setDashboardOpen, useStore, workspaceStatus, type Session } from '@/session-store'
-import { useThreads } from '@/features/threads'
+import { allFolders, floatingFolderId, setDashboardOpen, useStore } from '@/session-store'
+import { selectFolder } from '@/app/thread-navigation'
+import { isThreadInFolder, useThreads, folderStatus, type ThreadRecord } from '@/features/threads'
 import { closeSettings, setCommandPalette, useAppOverlays } from '@/stores/app-overlay-store'
 import { keybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { effectiveBindings, hasCommandHandler, runCommand, useCommandRegistryVersion } from '@/keybindings/keybinding-registry'
@@ -11,58 +12,60 @@ import { AgentStateDot } from '@/components/AgentStateDot'
 import { canSplitActiveChat, splitActiveChat } from '@/components/tab-layout/pane-split-commands'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { t } from '@/i18n/i18n'
+import { useFrontTab } from '@/lib/front-tab'
 
 // Ctrl/Cmd+Shift+P and Ctrl/Cmd+J: Orca's Cmd+J palette (switch workspace, quick actions) merged
 // with a command list drawn from the keybinding registry, so every command shows its shortcut.
 
-const NO_SESSIONS: Session[] = []
+const NO_SESSIONS: ThreadRecord[] = []
 
 export function CommandPalette() {
   const open = useAppOverlays((s) => s.commandPalette)
-  const workspacesOnly = useAppOverlays((s) => s.commandPaletteMode === 'workspaces')
+  const foldersOnly = useAppOverlays((s) => s.commandPaletteMode === 'workspaces')
   useCommandRegistryVersion()
   const overrides = useSetting('keybindings')
   const hosts = useStore((s) => s.hosts)
   // Read only while the palette is open: closed, a chat streaming or another chat brought to the
   // front has nothing here to redraw.
   const sessions = useThreads((threads) => (open ? threads : NO_SESSIONS))
-  const activeWorkspaceId = useStore((s) => (open ? s.activeWorkspaceId : null))
-  const floating = useStore((s) => floatingWorkspaceId(s))
-  const workspaces = allWorkspaces({ hosts }).filter((w) => w.id !== floating)
+  const front = useFrontTab()
+  const frontFolder = open ? front.folderId : null
+  const floating = useStore((s) => floatingFolderId(s))
+  const folders = allFolders({ hosts }).filter((w) => w.id !== floating)
   const commands = keybindingDefinitions().filter((d) => !d.hideInPalette && hasCommandHandler(d.id))
   const hostCount = Object.keys(hosts).length
 
   const close = () => setCommandPalette(false)
   // Orca's Cmd+J quick actions (native-chat-split-quick-actions.ts), offered while the active chat can move.
-  const chatSplit = open && !workspacesOnly && canSplitActiveChat()
+  const chatSplit = open && !foldersOnly && canSplitActiveChat()
 
   return (
     <CommandDialog
       open={open}
       onOpenChange={setCommandPalette}
       title={t('Command Palette')}
-      description={t('Run a command or switch workspace')}
+      description={t('Run a command or switch folder')}
       onCloseAutoFocus={(e) => e.preventDefault()}
       commandProps={{ loop: true }}
     >
       <CommandInput
-        placeholder={workspacesOnly ? t('Search workspaces...') : t('Type a command or workspace name...')}
+        placeholder={foldersOnly ? t('Search folders...') : t('Type a command or folder name...')}
         className="!h-9 !py-2"
       />
       <CommandList className="max-h-[420px] p-2" data-command-palette-list>
-        <CommandEmpty>{workspacesOnly ? t('No matching workspaces.') : t('No matching commands or workspaces.')}</CommandEmpty>
-        {workspaces.length > 0 ? (
-          <CommandGroup heading={t('Workspaces')}>
-            {workspaces.map((workspace) => {
-              const name = workspace.displayName ?? workspace.name
-              const status = workspaceStatus(sessions.filter((s) => s.workspaceId === workspace.id))
-              const host = hosts[workspace.hostId]?.label
+        <CommandEmpty>{foldersOnly ? t('No matching folders.') : t('No matching commands or folders.')}</CommandEmpty>
+        {folders.length > 0 ? (
+          <CommandGroup heading={t('Folders')}>
+            {folders.map((folder) => {
+              const name = folder.displayName ?? folder.name
+              const status = folderStatus(sessions.filter((s) => isThreadInFolder(s, folder.id)))
+              const host = hosts[folder.hostId]?.label
               return (
                 <CommandItem
-                  key={workspace.id}
-                  value={`workspace ${workspace.id} ${name} ${workspace.branch ?? ''} ${host ?? ''}`}
+                  key={folder.id}
+                  value={`workspace ${folder.id} ${name} ${folder.branch ?? ''} ${host ?? ''}`}
                   onSelect={() => {
-                    selectWorkspace(workspace.id)
+                    selectFolder(folder.id)
                     setDashboardOpen(false)
                     closeSettings()
                     close()
@@ -71,13 +74,13 @@ export function CommandPalette() {
                 >
                   <FolderGit2 className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 truncate">{name}</span>
-                  {workspace.branch && workspace.branch !== name ? (
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">{workspace.branch}</span>
+                  {folder.branch && folder.branch !== name ? (
+                    <span className="min-w-0 truncate text-xs text-muted-foreground">{folder.branch}</span>
                   ) : null}
                   {hostCount > 1 && host ? <span className="shrink-0 text-[11px] text-muted-foreground">{host}</span> : null}
                   <span className="ml-auto flex shrink-0 items-center gap-2">
                     {status !== 'none' ? <AgentStateDot state={status === 'needs-you' ? 'permission' : status === 'working' ? 'working' : status === 'error' ? 'failed' : 'idle'} /> : null}
-                    {workspace.id === activeWorkspaceId ? <CornerDownLeft className="size-3 text-muted-foreground" /> : null}
+                    {folder.id === frontFolder ? <CornerDownLeft className="size-3 text-muted-foreground" /> : null}
                   </span>
                 </CommandItem>
               )
@@ -87,8 +90,8 @@ export function CommandPalette() {
         {chatSplit ? (
           <CommandGroup heading={t('Quick Actions')}>
             {([
-              { direction: 'right', title: 'Split Thread Right', description: 'Open the active thread in a new workspace to the right.', icon: PanelRightClose },
-              { direction: 'down', title: 'Split Thread Down', description: 'Open the active thread in a new workspace below.', icon: PanelBottomClose }
+              { direction: 'right', title: 'Split Thread Right', description: 'Open the active thread in a new pane to the right.', icon: PanelRightClose },
+              { direction: 'down', title: 'Split Thread Down', description: 'Open the active thread in a new pane below.', icon: PanelBottomClose }
             ] as const).map(({ direction, title, description, icon: Icon }) => (
               <CommandItem
                 key={direction}
@@ -107,7 +110,7 @@ export function CommandPalette() {
             ))}
           </CommandGroup>
         ) : null}
-        {workspacesOnly ? null : (
+        {foldersOnly ? null : (
           <CommandGroup heading={t('Commands')}>
             {commands.map((definition) => {
               const first = effectiveBindings(definition, overrides)[0]

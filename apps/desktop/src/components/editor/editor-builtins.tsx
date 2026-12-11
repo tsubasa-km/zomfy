@@ -26,7 +26,7 @@ registerTextPreview({
   id: 'markdown',
   match: (path) => getEditorFileKind(path) === 'markdown',
   defaultMode: 'preview',
-  Component: ({ content, workspaceId, path }) => <MarkdownPreview content={content} workspaceId={workspaceId} filePath={path} />
+  Component: ({ content, folderId: folderId, path }) => <MarkdownPreview content={content} folderId={folderId} filePath={path} />
 })
 
 registerTextPreview({

@@ -5,9 +5,19 @@
 //   in scripts/arch/baseline/approvals.json allows exactly that and names an accepted decision;
 // - the size-budget baseline may not gain a file or a line (a file over budget goes through
 //   scripts/arch/baseline/size-exceptions.json instead, see size-budget.ts).
+//
+// A file git sees as renamed between the base and the working tree (`git diff --find-renames`, git's
+// default similarity threshold) keeps its known entries under its new path: the base's paths are mapped
+// before comparing, so a move is not a raise. A copy, or a move rewritten past the threshold, is a new
+// file and its entries are new (accepted by the person 2026-12-06, docs/refactor/rules.md).
+//
+// A move already merged before the base (made on a parallel branch, say, while another branch wrote the
+// baseline entry under the old path) is followed too: a baseline path missing from the working tree is read
+// under the path git's history renamed it to, through every rename after it (accepted by the person
+// 2026-12-06). A path that went without a rename stays as it is, and drops out as fixed.
 
 import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, posix } from 'node:path'
 import { decisionProblem } from './decisions.ts'
 
 const ROOT = join(import.meta.dir, '..', '..')
@@ -92,29 +102,173 @@ export function sizeRaises(base: Record<string, number>, head: Record<string, nu
   return out
 }
 
-function git(args: string[]): string | null {
-  const proc = Bun.spawnSync(['git', ...args], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' })
+function git(args: string[], cwd = ROOT): string | null {
+  const proc = Bun.spawnSync(['git', ...args], { cwd, stdout: 'pipe', stderr: 'pipe' })
   return proc.exitCode === 0 ? proc.stdout.toString().trim() : null
 }
 
+/** What `git diff -z` separates its fields with. */
+const NUL = String.fromCharCode(0)
+
+/** Old path -> new path for every rename in `git diff --name-status -z` output (R lines only). */
+export function parseRenames(nameStatus: string): Map<string, string> {
+  const renames = new Map<string, string>()
+  const fields = nameStatus.split(NUL).filter((f) => f !== '')
+  for (let i = 0; i < fields.length; ) {
+    const status = fields[i]!
+    if (status.startsWith('R') || status.startsWith('C')) {
+      if (status.startsWith('R')) renames.set(fields[i + 1]!, fields[i + 2]!)
+      i += 3
+    } else {
+      i += 2
+    }
+  }
+  return renames
+}
+
+/** The renames from `base` to the working tree (tracked files: a move made with git mv or staged). */
+export function renamesSince(base: string, cwd = ROOT): Map<string, string> {
+  return parseRenames(git(['diff', '--find-renames', '--name-status', '-z', base], cwd) ?? '')
+}
+
+const DESKTOP_SRC = 'apps/desktop/src/'
+/** The desktop's `@/` specifier for a source file: its path under src without the extension. */
+const aliasOf = (path: string) => `@/${path.slice(DESKTOP_SRC.length).replace(/\.tsx?$/, '')}`
+
+/** A relative specifier from `importer` to `file`, without the extension, as a desktop import writes it. */
+function relativeSpecifier(importer: string, file: string): string {
+  const rel = posix.relative(posix.dirname(importer), file.replace(/\.tsx?$/, ''))
+  return rel.startsWith('.') ? rel : `./${rel}`
+}
+
 /**
- * The commit to compare with: ARCH_BASE when set, else the merge base of HEAD and development
- * (`github/development` or `origin/development`); on development itself, HEAD's first parent.
+ * An entry with its paths moved: entries are "path", "path: detail" or "from -> to", so a path is what
+ * starts the entry or follows "-> ", up to a colon or a space. A detail naming a moved desktop module by
+ * its `@/` specifier or by a path relative to the entry's file (R1-no-dynamic-import's `import(…)`) is moved
+ * with it: it is the same import.
+ */
+export function movedEntry(entry: string, renames: ReadonlyMap<string, string>): string {
+  const moved = entry.replace(/(^|-> )([^\s:]+)/g, (_m, before: string, path: string) => before + (renames.get(path) ?? path))
+  const importer = moved.split(':')[0]!
+  return moved.replace(/import\(([^)]+)\)/g, (whole, specifier: string) => {
+    for (const [from, to] of renames) {
+      if (!from.startsWith(DESKTOP_SRC) || !to.startsWith(DESKTOP_SRC)) continue
+      if (aliasOf(from) === specifier) return `import(${aliasOf(to)})`
+      if (specifier.startsWith('.') && relativeSpecifier(importer, from) === specifier) return `import(${relativeSpecifier(importer, to)})`
+    }
+    return whole
+  })
+}
+
+/** The paths an entry names: what starts it, and what follows "-> " (see movedEntry). */
+export function entryPaths(entry: string): string[] {
+  return [...entry.matchAll(/(?:^|-> )([^\s:]+)/g)].map((m) => m[1]!)
+}
+
+/**
+ * Old path -> the path it was renamed to, for every rename in HEAD's history (`git log -M`, newest first, so
+ * the latest rename of a path wins), whichever branch made it.
+ */
+export function historyRenames(cwd = ROOT): Map<string, string> {
+  const renames = new Map<string, string>()
+  const fields = (git(['log', '-M', '--diff-filter=R', '--name-status', '-z', '--format=', 'HEAD'], cwd) ?? '').split(NUL).filter((f) => f.trim() !== '')
+  for (let i = 0; i + 2 < fields.length; i += 3) {
+    const [status, from, to] = [fields[i]!.trim(), fields[i + 1]!, fields[i + 2]!]
+    if (status.startsWith('R') && !renames.has(from)) renames.set(from, to)
+  }
+  return renames
+}
+
+/** Where `path` is in the working tree: followed through `renames` while it is missing; unchanged when it never moved. */
+export function currentPath(path: string, renames: ReadonlyMap<string, string>, exists: (path: string) => boolean): string {
+  let at = path
+  const seen = new Set<string>()
+  while (!exists(at) && renames.has(at) && !seen.has(at)) {
+    seen.add(at)
+    at = renames.get(at)!
+  }
+  return exists(at) ? at : path
+}
+
+/** Each of `paths` missing from the working tree that history renamed, to the path it has now. */
+export function mergedRenames(paths: Iterable<string>, cwd = ROOT, exists = (p: string) => existsSync(join(cwd, p))): Map<string, string> {
+  const missing = [...new Set(paths)].filter((p) => !exists(p))
+  if (missing.length === 0) return new Map()
+  const history = historyRenames(cwd)
+  const out = new Map<string, string>()
+  for (const path of missing) {
+    const now = currentPath(path, history, exists)
+    if (now !== path) out.set(path, now)
+  }
+  return out
+}
+
+/** A rules baseline with its paths as the working tree has them: moved on this branch (`branch`), or before it. */
+export function followRulesToTree(baseline: RulesBaseline, branch: ReadonlyMap<string, string>, cwd = ROOT): RulesBaseline {
+  const moved = followRenames(baseline, branch)
+  return followRenames(moved, mergedRenames(Object.values(moved).flatMap((v) => v.entries.flatMap(entryPaths)), cwd))
+}
+
+/** The size baseline with its paths as the working tree has them, as followRulesToTree. */
+export function followSizesToTree(baseline: Record<string, number>, branch: ReadonlyMap<string, string>, cwd = ROOT): Record<string, number> {
+  const moved = followSizeRenames(baseline, branch)
+  return followSizeRenames(moved, mergedRenames(Object.keys(moved), cwd))
+}
+
+/** The renames on this branch: from the ratchet's base to the working tree (none without a base). */
+export function branchRenames(): Map<string, string> {
+  const base = ratchetBase()
+  return base ? renamesSince(base.ref) : new Map()
+}
+
+/** `base` with its entries' paths mapped through `renames`. */
+export function followRenames(base: RulesBaseline, renames: ReadonlyMap<string, string>): RulesBaseline {
+  if (renames.size === 0) return base
+  return Object.fromEntries(
+    Object.entries(base).map(([rule, v]) => [rule, { ...v, entries: v.entries.map((e) => movedEntry(e, renames)) }]),
+  )
+}
+
+/** The size baseline with moved files under their new paths. */
+export function followSizeRenames(base: Record<string, number>, renames: ReadonlyMap<string, string>): Record<string, number> {
+  if (renames.size === 0) return base
+  return Object.fromEntries(Object.entries(base).map(([file, lines]) => [renames.get(file) ?? file, lines]))
+}
+
+/**
+ * The branches a change lands on: development, and refactor/integration, where refactor leaves land
+ * until a goal is done (docs/refactor/index.md). Compared with the nearer one, a leaf can't raise a
+ * baseline that refactor/integration has already lowered.
+ */
+const TARGETS = ['development', 'refactor/integration']
+
+/**
+ * The commit to compare with: ARCH_BASE when set, else the newest merge base of HEAD with a target
+ * branch (`github/…` or `origin/…`); on a target branch itself, HEAD's first parent.
  */
 export function ratchetBase(): { ref: string; label: string } | null {
   const env = process.env.ARCH_BASE
   if (env) return { ref: env, label: env }
-  for (const dev of ['github/development', 'origin/development']) {
-    if (git(['rev-parse', '--verify', '--quiet', dev]) === null) continue
-    const base = git(['merge-base', 'HEAD', dev])
-    if (base === null) continue
-    if (base === git(['rev-parse', 'HEAD'])) {
-      const parent = git(['rev-parse', '--verify', '--quiet', 'HEAD^1'])
-      return parent ? { ref: parent, label: `HEAD^1 (HEAD is on ${dev})` } : null
+  const head = git(['rev-parse', 'HEAD'])
+  const bases: { ref: string; label: string }[] = []
+  for (const target of TARGETS) {
+    for (const remote of ['github', 'origin']) {
+      const branch = `${remote}/${target}`
+      if (git(['rev-parse', '--verify', '--quiet', branch]) === null) continue
+      const base = git(['merge-base', 'HEAD', branch])
+      if (base === null) continue
+      if (base === head) {
+        const parent = git(['rev-parse', '--verify', '--quiet', 'HEAD^1'])
+        if (parent) bases.push({ ref: parent, label: `HEAD^1 (HEAD is on ${branch})` })
+      } else {
+        bases.push({ ref: base, label: `merge base with ${branch}` })
+      }
+      break
     }
-    return { ref: base, label: `merge base with ${dev}` }
   }
-  return null
+  // The newest: the base every other base is an ancestor of.
+  const isAncestor = (a: string, b: string) => git(['merge-base', '--is-ancestor', a, b]) !== null
+  return bases.find((b) => bases.every((o) => o === b || isAncestor(o.ref, b.ref))) ?? bases[0] ?? null
 }
 
 export function fileAt(ref: string, path: string): string | null {
@@ -130,10 +284,14 @@ export function checkRatchet(headRules: RulesBaseline, headSizes: Record<string,
     console.warn(`warning: ${msg}; the ratchet was skipped.`)
     return { failures: [], label: 'skipped' }
   }
-  const baseRules = readRulesBaseline(fileAt(base.ref, RULES_BASELINE))
-  const baseSizes = JSON.parse(fileAt(base.ref, SIZE_BASELINE) ?? '{}') as Record<string, number>
+  const renames = renamesSince(base.ref)
+  const baseRules = followRulesToTree(readRulesBaseline(fileAt(base.ref, RULES_BASELINE)), renames)
+  const baseSizes = followSizesToTree(JSON.parse(fileAt(base.ref, SIZE_BASELINE) ?? '{}') as Record<string, number>, renames)
+  // The working tree's baselines may name a path moved before the base, too.
+  const head = followRulesToTree(headRules, new Map())
+  const heads = followSizesToTree(headSizes, new Map())
   return {
-    failures: [...unapprovedRaises(baseRules, headRules, readApprovals()), ...sizeRaises(baseSizes, headSizes)],
+    failures: [...unapprovedRaises(baseRules, head, readApprovals()), ...sizeRaises(baseSizes, heads)],
     label: base.label,
   }
 }

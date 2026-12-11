@@ -1,4 +1,5 @@
-import { appendFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { appendFile, copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type * as acp from '@agentclientprotocol/sdk'
 import {
@@ -15,6 +16,7 @@ import { log } from './log.ts'
 import { HARNESS_HOME } from './harness-home.ts'
 import { CHAT_ATTACHMENT_DIR } from './chat-attachment-files.ts'
 import { stoppedToolCallUpdates } from './stopped-tool-calls.ts'
+import { projectOfFolder, withFolderIds, withProjectIds, type FolderProjects } from './thread-project.ts'
 
 const SESSIONS_DIR = join(HARNESS_HOME, 'sessions')
 const INDEX_PATH = join(SESSIONS_DIR, 'index.json')
@@ -64,11 +66,19 @@ export interface SessionRecord extends SessionInfo {
    * on by default: a turn that hits a usage limit schedules one unless this is set.
    */
   autoResumeOff?: boolean
+  /** The person sent a message here themselves; absent on records older than this, read from the transcript once. */
+  personWrote?: boolean
+  /** The person unarchived it: Zomfy leaves it out (docs/specs/archive-finished-helpers.md). */
+  keptOpen?: boolean
+  /** Zomfy archived it, so a turn starting in it brings it back. */
+  autoArchived?: boolean
+  /** Its job is visibly over (it finished its worktree); the next turn starts another. */
+  jobDone?: boolean
 }
 
 /** Records saved before a chat could change agents kept one `agentSessionId`, its only agent's. */
 export function savedAgentSessionIds(
-  saved: Pick<SessionRecord, 'agent' | 'agentSessionIds'> & { agentSessionId?: string | null }
+  saved: Partial<Pick<SessionRecord, 'agent' | 'agentSessionIds'>> & { agentSessionId?: string | null }
 ): SessionRecord['agentSessionIds'] {
   if (saved.agentSessionIds) return saved.agentSessionIds
   return saved.agentSessionId && saved.agent && saved.agent !== 'claude' ? { [saved.agent]: saved.agentSessionId } : undefined
@@ -88,9 +98,23 @@ export class SessionRegistry {
   /** Updates recorded per session since this daemon started (SESSION_REPLAY_META.seq). */
   private readonly seqs = new Map<string, number>()
 
+  /** `folders`: which host project a folder belongs to, so every thread states its project. */
+  constructor(private readonly folders: FolderProjects) {}
+
   async load(): Promise<void> {
     try {
-      const saved: (SessionRecord & { agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      // Saved before C1, a record may state no project yet (withProjectIds gives it its folder's, once).
+      // A record saved before agent was always stored has none: it is Claude's, filled in below.
+      const raw: (Omit<SessionRecord, 'projectId' | 'agent' | 'folderId'> & { folderId?: string | null; projectId?: string | null; agent?: ChatAgentId; agentSessionId?: string | null })[] = JSON.parse(await readFile(INDEX_PATH, 'utf8'))
+      // Records from before the thread's folder was named folderId (R1b), renamed once, the old index kept.
+      const { records: stored, migrated: renamed } = withFolderIds(raw)
+      if (renamed > 0) await copyFile(INDEX_PATH, `${INDEX_PATH}.before-folder-rename`, constants.COPYFILE_EXCL).catch(() => undefined)
+      // Records from before threads stated their project get their folder's, saved once, the old index kept.
+      const { records: saved, migrated } = withProjectIds(stored, this.folders)
+      if (migrated > 0) {
+        await copyFile(INDEX_PATH, `${INDEX_PATH}.before-project-id`, constants.COPYFILE_EXCL).catch(() => undefined)
+        log(`sessions: ${migrated} saved thread(s) now state their project`)
+      }
       // A turn cannot outlive the daemon that ran it.
       for (const { agentSessionId, ...r } of saved) {
         if (r.status === 'working' || r.status === 'needs-you') {
@@ -109,6 +133,7 @@ export class SessionRegistry {
         const legacyMode = !r.modeForEveryAgent && !!r.agent && r.agent !== 'claude'
         this.records.set(r.id, {
           ...r,
+          agent: r.agent ?? 'claude',
           options: { ...DEFAULT_SESSION_OPTIONS, ...r.options, ...(legacyMode ? { permissionMode: 'auto' as const } : {}) },
           modeForEveryAgent: true,
           agentSessionIds: savedAgentSessionIds({ ...r, agentSessionId }),
@@ -118,6 +143,7 @@ export class SessionRegistry {
           ...(r.agentState?.phase === 'starting' ? { agentState: { ...r.agentState, phase: 'ready' as const } } : {})
         })
       }
+      if (migrated > 0 || renamed > 0) this.changed()
     } catch {
       // First run.
     }
@@ -141,7 +167,7 @@ export class SessionRegistry {
   }
 
   private prepare(
-    fields: Pick<SessionInfo, 'workspaceId' | 'cwd'> &
+    fields: Pick<SessionInfo, 'folderId' | 'cwd'> &
       Partial<
         Pick<
           SessionRecord,
@@ -177,7 +203,10 @@ export class SessionRegistry {
       claudeSessionId: null,
       options: { ...DEFAULT_SESSION_OPTIONS },
       modeForEveryAgent: true,
-      ...fields
+      personWrote: false,
+      ...fields,
+      agent: fields.agent ?? 'claude',
+      projectId: projectOfFolder(this.folders, fields.folderId)
     }
   }
 
@@ -201,12 +230,24 @@ export class SessionRegistry {
     return record
   }
 
+  /** The same change to several sessions, saved and told to every client once. */
+  updateAll(ids: readonly string[], patch: Partial<SessionRecord>): void {
+    if (ids.length === 0) return
+    for (const id of ids) {
+      const record = this.records.get(id)
+      if (record) Object.assign(record, patch)
+    }
+    this.changed()
+  }
+
   update(id: string, patch: Partial<SessionRecord>): void {
     const record = this.records.get(id)
     if (!record) return
     // A turn starting or ending is what "recently active" means to the chat list.
     const turnChanged = 'turnStartedAt' in patch && patch.turnStartedAt !== record.turnStartedAt
-    Object.assign(record, patch, turnChanged ? { lastActivityAt: Date.now() } : {})
+    // A thread moved to another folder belongs to that folder's project.
+    const moved = patch.folderId !== undefined ? { projectId: projectOfFolder(this.folders, patch.folderId) } : {}
+    Object.assign(record, patch, moved, turnChanged ? { lastActivityAt: Date.now() } : {})
     this.changed()
   }
 
@@ -249,9 +290,9 @@ export class SessionRegistry {
   }
 
   /** Removes every session of a workspace that no longer exists. */
-  async removeWorkspace(workspaceId: string): Promise<void> {
+  async removeFolder(folderId: string): Promise<void> {
     for (const record of [...this.records.values()]) {
-      if (record.workspaceId === workspaceId) await this.remove(record.id)
+      if (record.folderId === folderId) await this.remove(record.id)
     }
   }
 
@@ -357,6 +398,10 @@ export function publicInfo(record: SessionRecord): SessionInfo {
     modeForEveryAgent: _modeHidden,
     autoResumeOff: _autoResumeOffHidden,
     initialModelOptions: _initialModelOptionsHidden,
+    personWrote: _personWroteHidden,
+    keptOpen: _keptOpenHidden,
+    autoArchived: _autoArchivedHidden,
+    jobDone: _jobDoneHidden,
     ...info
   } = record
   return info

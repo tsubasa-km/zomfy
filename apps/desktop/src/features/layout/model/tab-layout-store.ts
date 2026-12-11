@@ -1,0 +1,504 @@
+import { useSyncExternalStore } from 'react'
+import type { ProjectRef } from '@/features/projects'
+import { readStored, removeStored, writeStored } from '@/shared/persistence'
+import { equalRowAt, insertBeside, leafGroupIds, removeLeaf, setRatioAt, type LayoutNode, type SplitMode, type SplitSide } from './layout-tree'
+import { collapseEmptyGroups, dropGroup, newGroup, newWindowLayout, touch, withoutTabs, withoutTabsIn } from './layout-groups'
+
+// Orca's tab-group model (shared/tab-types.ts, store/slices/tabs): a split tree whose leaves are tab
+// groups, each group its own tab order, active tab and MRU stack. The main window keeps one such
+// layout for the tabs of every workspace (as an editor keeps one set of tabs); the floating panel
+// and a workspace popped out into its own window each keep their own.
+
+
+export interface TabGroup {
+  id: string
+  tabOrder: string[]
+  activeTabId: string | null
+  /** Oldest → most recent; closing the active tab returns to the previous one. */
+  recentTabIds: string[]
+  /**
+   * The project the pane opens (docs/specs/project-panes.md), null for No project; missing until it is
+   * given one (a v1 layout, a pane made by a split), when it takes its front tab's (WorkspaceTabs).
+   */
+  project?: ProjectRef | null
+}
+
+export interface WindowLayout {
+  root: LayoutNode
+  groups: Record<string, TabGroup>
+  focusedGroupId: string
+}
+
+export interface TabMeta {
+  customTitle?: string
+  pinned?: boolean
+  color?: string | null
+  /** Shell a terminal tab was started with, so reopening starts the same one. */
+  shellId?: string
+  /** A terminal or browser kept in the pull-down drawer rather than the tab strip. */
+  drawer?: boolean
+  /** Its place among the drawer's tabs, lowest first; tabs without one follow in the order they were made. */
+  drawerRank?: number
+}
+
+export type ReopenSpec =
+  | { kind: 'terminal'; shellId?: string; customTitle?: string }
+  | { kind: 'editor'; editor: { kind: 'file' | 'diff'; path: string; staged: boolean } }
+  | { kind: 'browser'; url: string }
+  | { kind: 'chat'; sessionId: string }
+  | { kind: 'panel'; panel: string }
+
+export interface ClosedTab {
+  groupId: string
+  index: number
+  spec: ReopenSpec
+  /** The workspace the tab belonged to, where a reopened terminal, file or page starts again. */
+  folderId?: string
+}
+
+interface TabLayoutState {
+  layouts: Record<string, WindowLayout>
+  meta: Record<string, TabMeta>
+  /** Chats that have a tab. Every other chat is kept (sidebar, Ctrl+Shift+T) but shows none. */
+  open: Record<string, true>
+  /** Most recent first; in memory only, as in Orca. */
+  closed: Record<string, ClosedTab[]>
+  /**
+   * By layout, the chat tab the next chat picked in the sidebar takes the place of, as an editor's
+   * preview tab: looking through chats does not pile tabs up. In memory only.
+   */
+  preview: Record<string, string>
+}
+
+/** v2 adds each pane's project (its panes get one in app/pane-projects); a v1 layout moves to v2 once. */
+const STORAGE_KEY = 'zomfy.tab-layout.v2'
+const V1_KEY = 'zomfy.tab-layout.v1'
+const MAX_CLOSED = 20
+
+type Saved = Partial<Pick<TabLayoutState, 'layouts' | 'meta' | 'open'>>
+
+/** The v1 layout, saved under v2 and its key removed, the first time a window starts with no v2. */
+function movedFromV1(): Saved | null {
+  const v1 = readStored<Saved | null>(V1_KEY, null)
+  if (v1 === null) return null
+  const saved = { layouts: v1.layouts ?? {}, meta: v1.meta ?? {}, open: v1.open ?? {} }
+  writeStored(STORAGE_KEY, saved)
+  removeStored(V1_KEY)
+  return saved
+}
+
+function readSaved(): Pick<TabLayoutState, 'layouts' | 'meta' | 'open'> {
+  const raw = readStored<Saved | null>(STORAGE_KEY, null) ?? movedFromV1() ?? {}
+  return { layouts: raw.layouts ?? {}, meta: raw.meta ?? {}, open: raw.open ?? {} }
+}
+
+let state: TabLayoutState = { ...readSaved(), closed: {}, preview: {} }
+const listeners = new Set<() => void>()
+
+/**
+ * A popped-out workspace window edits layouts too; each window takes the other's saves as they land.
+ * Started with the window (main.tsx), not by importing this module.
+ */
+export function watchTabLayoutSaves(): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key !== STORAGE_KEY) return
+    state = { ...readSaved(), closed: state.closed, preview: state.preview }
+    for (const listener of listeners) listener()
+  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
+}
+
+function commit(next: TabLayoutState): void {
+  state = next
+  for (const listener of listeners) listener()
+  writeStored(STORAGE_KEY, { layouts: next.layouts, meta: next.meta, open: next.open })
+}
+
+export function useTabLayout<T>(select: (s: TabLayoutState) => T): T {
+  return useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => select(state)
+  )
+}
+
+export function getTabLayoutState(): TabLayoutState {
+  return state
+}
+
+// ── Pure layout operations ──────────────────────────────────────────────
+
+export function emptyLayout(): WindowLayout {
+  const group = newGroup()
+  return { root: { type: 'leaf', groupId: group.id }, groups: { [group.id]: group }, focusedGroupId: group.id }
+}
+
+export function groupOfTab(layout: WindowLayout, tabId: string): TabGroup | null {
+  return Object.values(layout.groups).find((g) => g.tabOrder.includes(tabId)) ?? null
+}
+
+/**
+ * Brings a layout in line with the tabs that exist: new tabs join the focused group, the tab the
+ * rest of the app last focused becomes active, and (once the host has listed everything) tabs that
+ * are gone are dropped.
+ */
+export function reconcileLayout(
+  layout: WindowLayout,
+  liveIds: string[],
+  focusTabId: string | undefined,
+  prune: boolean
+): WindowLayout {
+  let next = layout
+  // Repair a tree whose groups went missing (hand-edited or older storage).
+  const leaves = leafGroupIds(next.root)
+  if (leaves.some((id) => !next.groups[id]) || !next.groups[next.focusedGroupId]) {
+    const valid = leaves.filter((id) => next.groups[id])
+    if (valid.length === 0) next = emptyLayout()
+    else {
+      let root: LayoutNode | null = next.root
+      for (const id of leaves) if (!next.groups[id] && root) root = removeLeaf(root, id)
+      const groups = Object.fromEntries(valid.map((id) => [id, next.groups[id]!]))
+      next = { root: root ?? { type: 'leaf', groupId: valid[0]! }, groups, focusedGroupId: valid[0]! }
+    }
+  }
+
+  const live = new Set(liveIds)
+  if (prune) {
+    const dead = new Set(Object.values(next.groups).flatMap((g) => g.tabOrder.filter((id) => !live.has(id))))
+    if (dead.size > 0) {
+      const groups = Object.fromEntries(Object.entries(next.groups).map(([id, g]) => [id, withoutTabs(g, dead)]))
+      next = collapseEmptyGroups({ ...next, groups }, next)
+    }
+  }
+
+  const placed = new Set(Object.values(next.groups).flatMap((g) => g.tabOrder))
+  const added = liveIds.filter((id) => !placed.has(id))
+  if (added.length > 0) {
+    const focused = next.groups[next.focusedGroupId]!
+    // As in VS Code, a new tab opens just right of the active one, and never among the pinned.
+    const order = focused.tabOrder
+    const active = focused.activeTabId ? order.indexOf(focused.activeTabId) : -1
+    const at = active === -1 ? order.length : Math.max(active + 1, pinnedCount(order))
+    let group: TabGroup = { ...focused, tabOrder: [...order.slice(0, at), ...added, ...order.slice(at)] }
+    if (group.activeTabId === null) group = touch(group, added.at(-1)!)
+    next = { ...next, groups: { ...next.groups, [group.id]: group } }
+  }
+
+  if (focusTabId && live.has(focusTabId)) {
+    const owner = groupOfTab(next, focusTabId)
+    if (owner && (owner.activeTabId !== focusTabId || next.focusedGroupId !== owner.id)) {
+      next = { ...next, focusedGroupId: owner.id, groups: { ...next.groups, [owner.id]: touch(owner, focusTabId) } }
+    }
+  }
+  return next
+}
+
+// ── Store actions ───────────────────────────────────────────────────────
+
+// Every action takes a layout key: WINDOW_TABS, or the folder of a pop-out window or the floating panel.
+// Callers find it from a workspace id with session-store's layoutKeyOf, which knows the windows (plan leaf W3a).
+
+export function layoutFor(layoutKey: string): WindowLayout {
+  return state.layouts[layoutKey] ?? emptyLayout()
+}
+
+function setLayout(layoutKey: string, layout: WindowLayout): void {
+  const scope = layoutKey
+  if (state.layouts[scope] === layout) return
+  commit({ ...state, layouts: { ...state.layouts, [scope]: layout } })
+}
+
+/** Commits a reconciled layout only when it actually changed, so render-time reconciles stay quiet. */
+export function storeReconciledLayout(layoutKey: string, layout: WindowLayout): void {
+  const current = state.layouts[layoutKey]
+  if (current && JSON.stringify(current) === JSON.stringify(layout)) return
+  setLayout(layoutKey, layout)
+}
+
+export function activateInGroup(layoutKey: string, groupId: string, tabId: string): void {
+  const layout = layoutFor(layoutKey)
+  const group = layout.groups[groupId]
+  if (!group) return
+  setLayout(layoutKey, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: touch(group, tabId) } })
+}
+
+export function focusGroup(layoutKey: string, groupId: string): void {
+  const layout = layoutFor(layoutKey)
+  if (layout.focusedGroupId === groupId || !layout.groups[groupId]) return
+  setLayout(layoutKey, { ...layout, focusedGroupId: groupId })
+}
+
+/** Takes tabs out of the layout; returns the tab the focused group shows afterwards. */
+export function removeTabsFromLayout(layoutKey: string, ids: string[]): string | null {
+  const layout = layoutFor(layoutKey)
+  const gone = new Set(ids)
+  const groups = Object.fromEntries(Object.entries(layout.groups).map(([id, g]) => [id, withoutTabs(g, gone)]))
+  const next = collapseEmptyGroups({ ...layout, groups }, layout)
+  setLayout(layoutKey, next)
+  return next.groups[next.focusedGroupId]?.activeTabId ?? null
+}
+
+/** Moves a tab to a position in a group (reorder within a group, or move across groups). */
+export function moveTab(layoutKey: string, tabId: string, targetGroupId: string, index: number): void {
+  keepTab(tabId)
+  const layout = layoutFor(layoutKey)
+  const source = groupOfTab(layout, tabId)
+  const target = layout.groups[targetGroupId]
+  if (!source || !target) return
+  const groups = { ...layout.groups }
+  let insertAt = index
+  // Pinned tabs stay before the rest, wherever either is dropped.
+  const pinned = state.meta[tabId]?.pinned === true
+  const slot = (order: string[]) => {
+    const at = Math.max(0, Math.min(insertAt, order.length))
+    const edge = pinnedCount(order)
+    return pinned ? Math.min(at, edge) : Math.max(at, edge)
+  }
+  if (source.id === target.id) {
+    const from = source.tabOrder.indexOf(tabId)
+    if (from < index) insertAt -= 1
+    const order = source.tabOrder.filter((id) => id !== tabId)
+    order.splice(slot(order), 0, tabId)
+    groups[target.id] = touch({ ...source, tabOrder: order }, tabId)
+  } else {
+    groups[source.id] = withoutTabs(source, new Set([tabId]))
+    const order = [...target.tabOrder]
+    order.splice(slot(order), 0, tabId)
+    groups[target.id] = touch({ ...target, tabOrder: order }, tabId)
+  }
+  setLayout(layoutKey, collapseEmptyGroups({ ...layout, groups, focusedGroupId: target.id }, layout))
+}
+
+/** Orca's "Move Tab to Split": the tab opens a new group beside the target group (`mode`: docs/specs/splitting-panes.md). */
+export function splitWithTab(layoutKey: string, tabId: string, targetGroupId: string, side: SplitSide, mode: SplitMode): void {
+  keepTab(tabId)
+  const layout = layoutFor(layoutKey)
+  const source = groupOfTab(layout, tabId)
+  if (!source || !layout.groups[targetGroupId]) return
+  // Splitting a group's only tab beside itself would leave the original pane empty.
+  if (source.id === targetGroupId && source.tabOrder.length <= 1) return
+  const created = touch(newGroup([tabId]), tabId)
+  const groups = { ...layout.groups, [source.id]: withoutTabs(source, new Set([tabId])), [created.id]: created }
+  const root = insertBeside(layout.root, targetGroupId, created.id, side, mode)
+  setLayout(layoutKey, collapseEmptyGroups({ root, groups, focusedGroupId: created.id }, layout))
+}
+
+export function canSplitTab(layoutKey: string, tabId: string): boolean {
+  return (groupOfTab(layoutFor(layoutKey), tabId)?.tabOrder.length ?? 0) > 1
+}
+
+export function closeGroupLayout(layoutKey: string, groupId: string): void {
+  setLayout(layoutKey, dropGroup(layoutFor(layoutKey), groupId))
+}
+
+export function setSplitRatio(layoutKey: string, path: string, ratio: number): void {
+  const layout = layoutFor(layoutKey)
+  setLayout(layoutKey, { ...layout, root: setRatioAt(layout.root, path ? path.split('.') : [], ratio) })
+}
+
+/** The row (column) of the split at `path` made equal (docs/specs/splitting-panes.md). */
+export function equalizeRow(layoutKey: string, path: string): void {
+  const layout = layoutFor(layoutKey)
+  setLayout(layoutKey, { ...layout, root: equalRowAt(layout.root, path ? path.split('.') : []) })
+}
+
+export function setTabMeta(tabId: string, patch: Partial<TabMeta>): void {
+  if (patch.pinned) keepTab(tabId)
+  const current = state.meta[tabId] ?? {}
+  const merged: TabMeta = { ...current, ...patch }
+  for (const key of Object.keys(merged) as (keyof TabMeta)[]) {
+    if (merged[key] === undefined || merged[key] === null || merged[key] === '') delete merged[key]
+  }
+  const pinChanged = 'pinned' in patch && Boolean(current.pinned) !== Boolean(merged.pinned)
+  commit({ ...state, meta: { ...state.meta, [tabId]: merged } })
+  if (pinChanged) settlePinned(tabId)
+}
+
+/** How many tabs at the start of an order are pinned. */
+function pinnedCount(order: string[]): number {
+  const first = order.findIndex((id) => !state.meta[id]?.pinned)
+  return first === -1 ? order.length : first
+}
+
+/**
+ * Pinned tabs sit at the start of their group, as in VS Code: a tab pinned goes after the pinned
+ * ones, a tab unpinned right after them.
+ */
+function settlePinned(tabId: string): void {
+  const layouts = { ...state.layouts }
+  let changed = false
+  for (const [scope, layout] of Object.entries(state.layouts)) {
+    const group = groupOfTab(layout, tabId)
+    if (!group) continue
+    const rest = group.tabOrder.filter((id) => id !== tabId)
+    const tabOrder = [...rest]
+    tabOrder.splice(pinnedCount(rest), 0, tabId)
+    if (tabOrder.join('\n') === group.tabOrder.join('\n')) continue
+    layouts[scope] = { ...layout, groups: { ...layout.groups, [group.id]: { ...group, tabOrder } } }
+    changed = true
+  }
+  if (changed) commit({ ...state, layouts })
+}
+
+export function forgetTabMeta(ids: string[]): void {
+  if (!ids.some((id) => state.meta[id])) return
+  const meta = { ...state.meta }
+  for (const id of ids) delete meta[id]
+  commit({ ...state, meta })
+}
+
+/** Takes the chats' tabs away; the chats themselves stay. */
+export function hideChats(ids: string[]): void {
+  if (!ids.some((id) => state.open[id])) return
+  const open = { ...state.open }
+  for (const id of ids) delete open[id]
+  commit({ ...state, open })
+}
+
+/** Gives a chat a tab; a no-op for one that has it. */
+export function showChat(id: string): void {
+  if (state.open[id]) return
+  commit({ ...state, open: { ...state.open, [id]: true } })
+}
+
+/** The preview tab among the tabs `workspaceId`'s live in, if there is one. */
+export function previewTabOf(layoutKey: string): string | null {
+  return state.preview[layoutKey] ?? null
+}
+
+export function setPreviewTab(layoutKey: string, tabId: string | null): void {
+  const scope = layoutKey
+  if ((state.preview[scope] ?? null) === tabId) return
+  const { [scope]: _old, ...rest } = state.preview
+  commit({ ...state, preview: tabId ? { ...rest, [scope]: tabId } : rest })
+}
+
+/** The tab stays: the person worked in it (sent a message, moved it, pinned it, opened it by name). */
+export function keepTab(tabId: string): void {
+  const scope = Object.keys(state.preview).find((key) => state.preview[key] === tabId)
+  if (scope === undefined) return
+  const { [scope]: _kept, ...preview } = state.preview
+  commit({ ...state, preview })
+}
+
+export function pushClosedTab(layoutKey: string, entry: ClosedTab): void {
+  const scope = layoutKey
+  const list = [{ layoutKey, ...entry }, ...(state.closed[scope] ?? [])].slice(0, MAX_CLOSED)
+  commit({ ...state, closed: { ...state.closed, [scope]: list } })
+}
+
+export function popClosedTab(layoutKey: string): ClosedTab | null {
+  const scope = layoutKey
+  const [entry, ...rest] = state.closed[scope] ?? []
+  if (!entry) return null
+  commit({ ...state, closed: { ...state.closed, [scope]: rest } })
+  return entry
+}
+
+/** Puts a tab at a slot in a group, falling back to the focused group when that one is gone. */
+export function placeTab(layoutKey: string, tabId: string, preferredGroupId: string, index: number): void {
+  const layout = layoutFor(layoutKey)
+  const kept = Boolean(layout.groups[preferredGroupId])
+  const groupId = kept ? preferredGroupId : layout.focusedGroupId
+  // The old slot means nothing in another group; the tab goes last there.
+  if (!kept) index = Number.MAX_SAFE_INTEGER
+  if (groupOfTab(layout, tabId)) moveTab(layoutKey, tabId, groupId, index)
+  else {
+    const group = layout.groups[groupId]
+    if (!group) return
+    const order = [...group.tabOrder]
+    order.splice(Math.min(index, order.length), 0, tabId)
+    setLayout(layoutKey, {
+      ...layout,
+      focusedGroupId: groupId,
+      groups: { ...layout.groups, [groupId]: touch({ ...group, tabOrder: order }, tabId) }
+    })
+  }
+}
+
+/** A terminal tab whose leader pane closed takes the next pane's id, keeping its slot, focus and title. */
+export function renameTab(layoutKey: string, oldId: string, newId: string): void {
+  const scope = layoutKey
+  const layout = state.layouts[scope]
+  const swap = (id: string) => (id === oldId ? newId : id)
+  const layouts = layout
+    ? {
+        ...state.layouts,
+        [scope]: {
+          ...layout,
+          groups: Object.fromEntries(
+            Object.entries(layout.groups).map(([id, g]) => [
+              id,
+              {
+                ...g,
+                tabOrder: g.tabOrder.map(swap),
+                recentTabIds: g.recentTabIds.map(swap),
+                activeTabId: g.activeTabId === null ? null : swap(g.activeTabId)
+              }
+            ])
+          )
+        }
+      }
+    : state.layouts
+  const { [oldId]: moved, ...meta } = state.meta
+  commit({ ...state, layouts, meta: moved ? { ...meta, [newId]: moved } : meta })
+}
+
+// ── Pane windows (docs/specs/open-in-new-window.md; plan leaf W4) ─────────────
+
+/** The tabs a window's panes hold, pane by pane: what closing the window closes. */
+export function tabsOfLayout(layoutKey: string): string[] {
+  const layout = state.layouts[layoutKey]
+  return layout ? leafGroupIds(layout.root).flatMap((id) => layout.groups[id]?.tabOrder ?? []) : []
+}
+
+/** A closed window's layout goes away; its tabs were closed with it (docs/specs/open-in-new-window.md). */
+export function forgetLayout(layoutKey: string): void {
+  if (!state.layouts[layoutKey]) return
+  const { [layoutKey]: _closed, ...layouts } = state.layouts
+  commit({ ...state, layouts })
+}
+
+/**
+ * A tab another window holds comes into the layout `toKey` (docs/specs/open-in-new-window.md, "Moving between
+ * windows"): out of `fromKey`'s panes and into `groupId` at `index` (its focused pane when that is gone), in one
+ * save, so no window is left without it or both with it.
+ */
+export function takeTabFrom(fromKey: string, toKey: string, tabId: string, groupId: string, index: number): void {
+  const layouts = { ...state.layouts }
+  const from = layouts[fromKey]
+  if (from && fromKey !== toKey) layouts[fromKey] = withoutTabsIn(from, new Set([tabId]))
+  const into = withoutTabsIn(layouts[toKey] ?? emptyLayout(), new Set([tabId]))
+  const target = into.groups[groupId] ?? into.groups[into.focusedGroupId]!
+  const order = [...target.tabOrder]
+  order.splice(Math.max(0, Math.min(index, order.length)), 0, tabId)
+  layouts[toKey] = { ...into, focusedGroupId: target.id, groups: { ...into.groups, [target.id]: touch({ ...target, tabOrder: order }, tabId) } }
+  commit({ ...state, layouts })
+}
+
+/**
+ * A pane comes into the layout `toKey` beside `targetGroupId` on `side`, opening `project` with `tabIds`: a pane's
+ * header dropped from another window (`fromKey`, whose panes its tabs leave), or `Split right` from the header
+ * menu. The new pane is kept when it has no tab.
+ */
+export function insertPane(
+  toKey: string,
+  targetGroupId: string,
+  side: SplitSide,
+  mode: SplitMode,
+  pane: { project: ProjectRef | null; tabIds: readonly string[]; activeTabId: string | null },
+  fromKey?: string
+): void {
+  const ids = new Set(pane.tabIds)
+  const layouts = { ...state.layouts }
+  const from = fromKey === undefined ? undefined : layouts[fromKey]
+  if (from && fromKey !== toKey) layouts[fromKey!] = withoutTabsIn(from, ids)
+  const into = withoutTabsIn(layouts[toKey] ?? emptyLayout(), ids)
+  const created = Object.values(newWindowLayout(pane.project, pane.tabIds, pane.activeTabId).groups)[0]!
+  const target = into.groups[targetGroupId] ? targetGroupId : into.focusedGroupId
+  layouts[toKey] = { root: insertBeside(into.root, target, created.id, side, mode), groups: { ...into.groups, [created.id]: created }, focusedGroupId: created.id }
+  commit({ ...state, layouts })
+}
