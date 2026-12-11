@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type SessionOptions, type TurnResumeKind } from '@zomfy/protocol'
 import { isExternalAgentSession, sessionAgent } from '@/lib/chat-agents'
 import { keepTab } from '@/features/layout'
-import { continueChatInTerminal, harnessRequest, openClaudeSignIn } from '@/daemon-connection'
+import { harnessRequest, openClaudeSignIn } from '@/daemon-connection'
 import { sendPrompt } from '@/app/thread-actions'
 import {
   showNewChat,
@@ -265,27 +265,6 @@ export function forkUnavailableReason(s: Pick<ThreadRecord, 'agent' | 'status' |
   if (!isExternalAgentSession(s)) return null
   if (s.agent !== 'codex') return t('Forking is available for Claude and Codex threads')
   return isWorking(s) || s.turnStartedAt !== null ? t('While it is idle') : null
-}
-
-/** Why a thread cannot continue in the `claude` CLI right now, or null when it can. */
-export function continueInTerminalUnavailableReason(s: Pick<ThreadRecord, 'agent' | 'status'>): string | null {
-  if (isExternalAgentSession(s)) return t('Claude only')
-  if (isWorking(s)) return t('While it is idle')
-  return null
-}
-
-/**
- * Runs the thread's conversation in the `claude` CLI in a terminal tab. The CLI uses less of the usage
- * limit than the chat for the same work; the chat picks the conversation up again on its next prompt.
- */
-export async function continueInTerminal(sessionId: string): Promise<void> {
-  const source = session(sessionId)
-  if (!source || continueInTerminalUnavailableReason(source)) return
-  try {
-    await continueChatInTerminal(source.id, placeOfThread(source).hostId)
-  } catch (error) {
-    updateTranscript(sessionId, (items) => [...items, { kind: 'notice', text: error instanceof Error ? error.message : String(error), severity: 'error' }])
-  }
 }
 
 /** Opens Claude Code's login in a terminal tab on the chat's host; a failure is said in the chat. */

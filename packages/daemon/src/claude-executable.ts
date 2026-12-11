@@ -4,7 +4,7 @@ import type { ClaudeCliStatus, ClaudeCliUpdateResult } from "@zomfy/protocol";
 // The SDK's exports map hides its package.json; Bun inlines this at build time.
 import sdkPackage from "../node_modules/@anthropic-ai/claude-agent-sdk/package.json" with { type: "json" };
 import { chatAgentLaunch } from "./chat-agent-launch-settings.ts";
-import { hostPath } from "./tui-agent-detection.ts";
+import { hostPath } from "./user-environment.ts";
 
 /** How long a `claude` that was there a moment ago is waited for (it is being updated, say). */
 const COME_BACK_MS = 20_000;

@@ -59,6 +59,12 @@ The first two are today's `Global` and `Project`; only the third is new.
 - The change is an ordinary change of the working tree. Zomfy never commits it; the folder's git
   status shows it like any edited file, and the person or an agent commits it.
 
+## Agent quick commands
+
+A quick command of the agent kind starts a chat thread with its chat agent and sends its prompt,
+wherever it is saved; the dialog's agent list offers only chat agents, and a saved one whose agent
+is not a chat agent is greyed with the reason on hover ([agents only as chats](agents-only-as-chats.md)).
+
 ## Every list shows where a quick command lives
 
 The quick commands menu, the `+` quick pick and the dialog show each quick command's place with the

@@ -1,6 +1,7 @@
 import type { HostingAccountRef, HostingRemoteInfo } from './hosting'
 import type { ProjectIconChoice } from './project-icons'
 import type { ProjectThreadAgent, ProjectThreadCatalog, ProjectThreadDefaults } from './sessions'
+import type { ComputerUseProjectMode } from './computer-use'
 
 export type ProjectKind = 'git' | 'folder'
 
@@ -35,6 +36,11 @@ export interface Project {
   /** false keeps agents in this project from splitting work into parallel worktrees (split_work); unset allows it. */
   agentSplitWork?: boolean
   /**
+   * false starts this git project's new threads in its main checkout instead of a worktree of their
+   * own; unset gives each a worktree. split_work sets it on a folder it made a repository (docs/specs/split-work.md).
+   */
+  newThreadWorktrees?: boolean
+  /**
    * Branch a worktree's work is finished into, which "merged" is judged against; unset is the main
    * checkout's current branch, else `defaultBaseRef`.
    */
@@ -45,6 +51,10 @@ export interface Project {
   bundledSkills?: Record<string, string[]>
   /** Claude in Chrome for this project's Claude chats: true or false overrides the host's setting; unset follows it. */
   claudeChrome?: boolean
+  /** Computer use for this project's chats (docs/specs/computer-use.md); unset is off. */
+  computerUse?: ComputerUseProjectMode
+  /** Whether an agent may pick its chat's target window itself, with the person's approval each time; unset is no. */
+  computerUseAgentPick?: boolean
   /** The GitHub or GitLab account Zomfy, agents and git use for the project's remote; unset is the CLI's active one. */
   hostingAccount?: HostingAccountRef
   /** Starting model and effort for regular new threads on this project location. */
@@ -123,7 +133,7 @@ export interface ProjectGroup {
 
 /** null (or '') clears a field; JSON drops undefined, so it cannot. */
 export type ProjectPatch = {
-  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults' | 'icon']?: Project[K] | null
+  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults' | 'icon' | 'computerUse' | 'computerUseAgentPick' | 'newThreadWorktrees']?: Project[K] | null
 }
 
 export interface Folder {

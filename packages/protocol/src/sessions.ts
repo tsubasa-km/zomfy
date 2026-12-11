@@ -2,6 +2,7 @@ import type { ChatAgentId, ChatAgentSessionState } from './chat-agents'
 import type { SessionRole } from './manager'
 import type { AutoResumeState } from './turn-recovery'
 import type { TerminalInfo } from './terminals'
+import type { ChatComputerUse } from './computer-use'
 
 /** The execution host owns session status; clients only present it (Orca's agent-status rule). */
 export type SessionStatus = 'idle' | 'working' | 'needs-you' | 'error'
@@ -119,6 +120,8 @@ export interface SessionInfo {
    * waiting glow stops after it (docs/specs/composer-waiting-glow.md). Absent before the first turn ends.
    */
   cacheWarmUntil?: number | null
+  /** The chat's computer use: turned on here, and its target window (docs/specs/computer-use.md). */
+  computerUse?: ChatComputerUse
 }
 
 /** A chat's background work: its Claude process's live tasks and its pending scheduled wake-ups. */
@@ -284,9 +287,8 @@ export interface ContextUsageMeta {
 }
 
 /**
- * Set (true) in a prompt reply's `_meta` when no turn ran for the prompt (its conversation is open in
- * a Claude terminal, its chat is a split's helper at work, or it was stopped while it waited): the
- * message was not sent and goes back to its box.
+ * Set (true) in a prompt reply's `_meta` when no turn ran for the prompt (its chat is a split's helper
+ * at work, or it was stopped while it waited): the message was not sent and goes back to its box.
  */
 export const PROMPT_NOT_SENT_META = 'zomfy/notSent'
 /** The key daemons set before the rename; still read, and still sent for apps not yet updated. */
@@ -318,7 +320,6 @@ export const SESSION_METHODS = {
   sessionSetArchived: '_harness/sessions/setArchived',
   sessionSetPinned: '_harness/sessions/setPinned',
   sessionSetAgent: '_harness/sessions/setAgent',
-  sessionContinueInTerminal: '_harness/sessions/continueInTerminal',
   sessionClaudeSignIn: '_harness/sessions/claudeSignIn',
   sessionMarkSeen: '_harness/sessions/markSeen'
 } as const
@@ -394,12 +395,6 @@ export interface SessionRequests {
     result: SessionInfo
   }
   [SESSION_METHODS.sessionMove]: { params: MoveSessionParams; result: MoveSessionResult }
-  /**
-   * Opens a terminal in the chat's folder running the `claude` CLI on the chat's conversation
-   * (`claude --resume`). The CLI is reported to use less of the person's usage limit than the Agent
-   * SDK the chat runs on; the chat picks the conversation up again, terminal turns included, on its next prompt.
-   */
-  [SESSION_METHODS.sessionContinueInTerminal]: { params: { sessionId: string }; result: TerminalInfo }
   /**
    * Opens a terminal in the chat's folder running `claude auth login` with the env the chat's turns
    * get, so Claude Code signs in again on the account the chat uses (docs/specs/claude-sign-in.md).

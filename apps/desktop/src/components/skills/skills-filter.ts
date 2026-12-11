@@ -33,6 +33,7 @@ const AGENT_LABELS: Record<string, string> = {
   qoder: 'Qoder',
   kiro: 'Kiro',
   antigravity: 'Antigravity',
+  'command-code': 'Command Code',
   opencode: 'OpenCode',
   pi: 'Pi',
   omp: 'OMP',

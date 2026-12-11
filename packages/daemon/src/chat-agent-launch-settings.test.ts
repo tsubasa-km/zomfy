@@ -69,3 +69,35 @@ test("Codex keeps a Direct command apart from its ACP command, and only Codex ha
     await rm(home, { recursive: true, force: true })
   }
 }, 15_000)
+
+test("Command Code keeps a default model, and only Command Code has one", async () => {
+  const home = await mkdtemp(join(tmpdir(), 'command-code-launch-settings-'))
+  try {
+    const script = `
+      import { chatAgentLaunch, updateChatAgentLaunch } from './src/chat-agent-launch-settings.ts'
+      await updateChatAgentLaunch('command-code', { defaultModel: '  claude-sonnet-5-5 ' })
+      const set = await chatAgentLaunch('command-code')
+      const refused = await updateChatAgentLaunch('gemini', { defaultModel: 'x' }).then(() => false, () => true)
+      const refusedSpaces = await updateChatAgentLaunch('command-code', { defaultModel: 'a b' }).then(() => false, () => true)
+      await updateChatAgentLaunch('command-code', { defaultModel: null })
+      console.log(JSON.stringify({ set, refused, refusedSpaces, cleared: await chatAgentLaunch('command-code') }))
+    `
+    const child = Bun.spawn([process.execPath, '--eval', script], {
+      cwd: join(import.meta.dir, '..'),
+      env: { ...process.env, ZOMFY_HOME: home },
+      stdout: 'pipe',
+      stderr: 'inherit',
+      windowsHide: true
+    })
+    const [exit, output] = await Promise.all([child.exited, new Response(child.stdout).json()])
+    expect(exit).toBe(0)
+    expect(output).toEqual({
+      set: { command: null, env: {}, defaultModel: 'claude-sonnet-5-5' },
+      refused: true,
+      refusedSpaces: true,
+      cleared: { command: null, env: {} }
+    })
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+}, 15_000)

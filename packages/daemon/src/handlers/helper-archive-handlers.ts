@@ -11,7 +11,7 @@ export function registerHelperArchive(ctx: HandlerContext): void {
     sessions: ctx.sessions,
     runs: async () => (await ctx.services.workflowRuns?.()) ?? [],
     folderExists: (folderId) => !!ctx.folders.folderPath(folderId),
-    busy: (sessionId) => ctx.pendingTurns.has(sessionId) || ctx.cli.has(sessionId) || ctx.asks.waiting().some((ask) => ask.sessionId === sessionId),
+    busy: (sessionId) => ctx.pendingTurns.has(sessionId) || ctx.asks.waiting().some((ask) => ask.sessionId === sessionId),
     reportPending: (session) => ctx.reportPending(session),
     log,
   });

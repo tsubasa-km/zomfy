@@ -48,8 +48,8 @@ A comparison's runs end at a restart, as before: the comparison itself cannot pi
 - **To the chat that started it**: the daemon starts a turn there as soon as it is idle, with the run,
   the step, the reason and what it can do: look at the run, put the cause right and resume it, start
   another, or tell the person what only they can do. What a local-only step said is withheld.
-- **To the person's Inbox**, once, when no such chat can take a turn: it is gone, archived, open in a
-  Claude terminal, itself stopped by an error, or holds local-only data.
+- **To the person's Inbox**, once, when no such chat can take a turn: it is gone, archived, itself
+  stopped by an error, or holds local-only data.
 
 ## One nobody picked up is closed
 

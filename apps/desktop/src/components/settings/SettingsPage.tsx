@@ -7,6 +7,7 @@ import { SettingsSearchProvider, SettingsSection } from './SettingsSection'
 import { SettingsSidebar } from './SettingsSidebar'
 import { AgentDefaultsPane } from './AgentDefaultsPane'
 import { AgentsPane } from './AgentsPane'
+import { ComputerUsePane } from './ComputerUsePane'
 import { SecretsPane } from './SecretsPane'
 import { AppearancePane } from './AppearancePane'
 import { GeneralPane } from './GeneralPane'
@@ -32,6 +33,8 @@ function renderPane(id: string, query: string): ReactNode {
       return <AgentDefaultsPane />
     case 'agents':
       return <AgentsPane />
+    case 'computer-use':
+      return <ComputerUsePane />
     case 'secrets':
       return <SecretsPane />
     case 'general':

@@ -46,7 +46,8 @@ export interface TerminalMenuActions {
   onClearScreen: () => void
   onResetTerminal: () => void
   onRestart: () => void
-  quickCommands: { project: QuickCommand[]; global: QuickCommand[]; projectLabel: string | null }
+  /** `blocked`: why a quick command cannot run now, or null (docs/specs/agents-only-as-chats.md). */
+  quickCommands: { project: QuickCommand[]; global: QuickCommand[]; projectLabel: string | null; blocked: (command: QuickCommand) => string | null }
   onQuickCommand: (command: QuickCommand) => void
   onAddQuickCommand: () => void
 }
@@ -62,7 +63,7 @@ export function TerminalContextMenu({
   point: { x: number; y: number }
   onOpenChange: (open: boolean) => void
 }) {
-  const { project, global, projectLabel } = actions.quickCommands
+  const { project, global, projectLabel, blocked } = actions.quickCommands
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
       <DropdownMenuTrigger asChild>
@@ -115,7 +116,7 @@ export function TerminalContextMenu({
               <>
                 {projectLabel && project.length > 0 && <DropdownMenuLabel className="truncate">{projectLabel}</DropdownMenuLabel>}
                 {project.map((command) => (
-                  <QuickCommandRow key={command.id} command={command} onRun={actions.onQuickCommand} />
+                  <QuickCommandRow key={command.id} command={command} block={blocked(command)} onRun={actions.onQuickCommand} />
                 ))}
                 {project.length > 0 && global.length > 0 && (
                   <>
@@ -124,7 +125,7 @@ export function TerminalContextMenu({
                   </>
                 )}
                 {global.map((command) => (
-                  <QuickCommandRow key={command.id} command={command} onRun={actions.onQuickCommand} />
+                  <QuickCommandRow key={command.id} command={command} block={blocked(command)} onRun={actions.onQuickCommand} />
                 ))}
               </>
             )}
@@ -198,9 +199,9 @@ export function TerminalContextMenu({
   )
 }
 
-function QuickCommandRow({ command, onRun }: { command: QuickCommand; onRun: (command: QuickCommand) => void }) {
+function QuickCommandRow({ command, block, onRun }: { command: QuickCommand; block: string | null; onRun: (command: QuickCommand) => void }) {
   return (
-    <DropdownMenuItem onSelect={() => onRun(command)} data-quick-command={command.label}>
+    <DropdownMenuItem disabled={block !== null} title={block ?? undefined} onSelect={() => onRun(command)} data-quick-command={command.label}>
       <QuickCommandIcon command={command} size={14} />
       <span className="min-w-0 flex-1 truncate">{command.label}</span>
       {command.action === 'terminal-command' && !command.appendEnter && (

@@ -2,6 +2,7 @@ import { layoutKeyOf } from "@/lib/layout-key";
 import { memo, useEffect, useRef, useState } from 'react'
 import { Bot, Pin, X } from 'lucide-react'
 import { AgentStateDot } from '@/components/AgentStateDot'
+import { ComputerUseMark } from '@/features/computer-use'
 import { phaseOf, turnPhaseDot, turnPhaseLabel } from '@/lib/turn-phase'
 import { Input } from '@/components/ui/input'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
@@ -223,6 +224,7 @@ ${place}` : title}
         {tab.kind === 'terminal' && tab.terminal.agentControl?.state === 'driving' && renaming === null && (
           <Bot className="size-3 shrink-0 text-highlight" aria-label={t('An agent is typing here')} data-tab-agent-driving />
         )}
+        {tab.kind === 'chat' && renaming === null && <ComputerUseMark sessionId={tab.session.id} />}
         {meta?.color && renaming === null && (
           <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: meta.color }} />
         )}

@@ -36,7 +36,7 @@ a folder of that host, its tab came to the front, and the whole pane switched to
 | `New thread` | The pane's own New thread tab, starting in the pane's project at the tools' folder |
 | A shell (`Terminal › …`) | A terminal tab at once: on the tools' folder's host, in that folder; on another host the project is set up on, in its main checkout there. Those hosts are listed first, the tools' folder's host preselected (the default pin). A host the project is not on offers `Set up {project} on {host}…`; until then, its shells open in that host's default folder, as tabs of the pane's project |
 | `Other folder…` | The New terminal dialog: host, folder (the project's folders on that host first, then other projects'), shell; the tab opens in this pane, as a tab of the project whose folder was picked |
-| An agent's entry | Its thread or CLI in the pane's project at the tools' folder |
+| An agent's entry | Its thread in the pane's project at the tools' folder (no agent opens in a terminal: [agents only as chats](agents-only-as-chats.md)) |
 | A quick command, a workflow | The pane's project's |
 | A panel, the browser | A tab of this pane; a panel shows the pane's project |
 
@@ -47,7 +47,8 @@ a folder of that host, its tab came to the front, and the whole pane switched to
 
 - Any leaf can be pinned, at any depth, with the ids of
   [panes-as-workspaces](panes-as-workspaces.md#pins-any-leaf) (`shell:default`, `shell:<host>:<shell>`,
-  `chat:<agent>`, …): unchanged.
+  `chat:<agent>`, …), without the removed `agent:<agent>`, `prompt:<agent>` and `refresh-agents`, which
+  a settings revision drops once ([agents only as chats](agents-only-as-chats.md)).
 - **Pinned leaves are buttons in the pane's header row** after the project's name
   ([project panes](project-panes.md#the-header-row)), no longer after the `+` in the tab strip. Each
   shows the leaf's own icon (agent entries add a short label); its tooltip is the full name;

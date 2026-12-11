@@ -22,10 +22,17 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
+/** Where Claude keeps its conversations for the given environment (an account's CLAUDE_CONFIG_DIR…). */
+export function claudeProjectsDir(env: Record<string, string | undefined> = {}): string {
+  return join(env.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects");
+}
+
 /** The folder holding the conversation's file: its cwd's, else wherever it turns up. */
-async function sourceDir(projects: string, claudeSessionId: string, cwd: string): Promise<string | null> {
-  const expected = join(projects, cwd.replace(/[^a-zA-Z0-9]/g, "-"));
-  if (await exists(join(expected, `${claudeSessionId}.jsonl`))) return expected;
+export async function conversationFolder(projects: string, claudeSessionId: string, cwd?: string): Promise<string | null> {
+  if (cwd) {
+    const expected = join(projects, cwd.replace(/[^a-zA-Z0-9]/g, "-"));
+    if (await exists(join(expected, `${claudeSessionId}.jsonl`))) return expected;
+  }
   for (const name of await readdir(projects).catch(() => [])) {
     if (await exists(join(projects, name, `${claudeSessionId}.jsonl`))) return join(projects, name);
   }
@@ -39,9 +46,9 @@ export async function moveClaudeConversation(
   toCwd: string,
   env: Record<string, string | undefined>,
 ): Promise<void> {
-  const projects = join(env.CLAUDE_CONFIG_DIR || process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects");
+  const projects = claudeProjectsDir(env);
   const target = join(projects, projectName(toCwd));
-  const source = await sourceDir(projects, claudeSessionId, fromCwd);
+  const source = await conversationFolder(projects, claudeSessionId, fromCwd);
   if (!source || source === target) return;
   await mkdir(target, { recursive: true });
   await cp(join(source, `${claudeSessionId}.jsonl`), join(target, `${claudeSessionId}.jsonl`));

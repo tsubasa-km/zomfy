@@ -34,6 +34,8 @@ export type ThreadItem =
       /** The tool asking, as the agent names it (absent from agents that do not say). */
       toolName?: string
       options: acp.PermissionOption[]
+      /** The asker leads with the refusal (PERMISSION_ASK_META.rejectFirst): its reject option comes first. */
+      rejectFirst?: boolean
       /** The picked option's id, EXPIRED_APPROVAL, or null while it waits. */
       chosen: string | null
       /** The person's answers, when the ask was an agent's questions (AskUserQuestion). */

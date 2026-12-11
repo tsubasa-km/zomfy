@@ -6,7 +6,8 @@ import { ProjectRegistry } from "./project-registry";
 import { SessionRegistry } from "./session-registry.ts";
 import { folderProjects } from "./thread-project.ts";
 import { TerminalManager } from "./terminal-manager.ts";
-import { log } from "./log.ts";
+import { join } from "node:path";
+import { keepLogIn, log } from "./log.ts";
 import { runManagerMcpBridge } from "./manager-mcp-bridge.ts";
 import { pruneChatAttachments } from "./chat-attachment-files.ts";
 import { HARNESS_HOME, takeHomeMigrationLog } from "./harness-home.ts";
@@ -22,6 +23,9 @@ if (bridgeIndex !== -1) {
   await runManagerMcpBridge(process.argv[bridgeIndex + 1] ?? "");
   process.exit(0);
 }
+// The daemon windows reach keeps its log in a file; a --stdio daemon's client owns its stderr, and a
+// second writer would break the file's rotation (docs/specs/daemon-log-file.md).
+if (!process.argv.includes("--stdio")) keepLogIn(join(HARNESS_HOME, "logs"));
 for (const line of takeHomeMigrationLog()) log(line);
 // Before any store loads: stored paths under the legacy home move to the new one.
 await retireLegacyHomeAtStart(log).catch((error) => log(`retiring the legacy home failed: ${error}`));

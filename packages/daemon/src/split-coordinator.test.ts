@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, setDefaultTimeout } from "bun:test";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Project, Folder } from "@zomfy/protocol";
@@ -43,7 +44,9 @@ class Tracked extends SplitCoordinator {
   }
 }
 
-const project = (): Project => ({ id: "p", name: "repo", path: repo, kind: "git" });
+/** The one project every folder here belongs to; a test may make it a folder project. */
+let theProject: Project;
+const project = (): Project => theProject;
 
 function chat(fields: Partial<SessionRecord> & { id: string; folderId: string }): SessionRecord {
   const record = { title: "", status: "idle", createdAt: 0, turnStartedAt: null, claudeSessionId: null, cwd: "", options: { model: null, effort: null, permissionMode: "default" }, ...fields } as SessionRecord;
@@ -78,21 +81,26 @@ function deps(extra: Partial<SplitCoordinatorDeps> = {}): SplitCoordinatorDeps {
       isScratch: () => false,
       createFolder: async (p) => {
         const path = join(root, p.name);
-        await git(repo, ["worktree", "add", "-b", `me/${p.name}`, path, p.baseRef!]);
+        await git(theProject.path, ["worktree", "add", "-b", `me/${p.name}`, path, p.baseRef!]);
         const folder: Folder = { id: p.name, projectId: "p", name: p.name, path, branch: `me/${p.name}`, isPrimary: false, createdAt: 0 };
         folders.set(folder.id, folder);
         return folder;
       },
       removeFolder: async (p) => {
-        await git(repo, ["worktree", "remove", folders.get(p.folderId)!.path]);
+        await git(theProject.path, ["worktree", "remove", folders.get(p.folderId)!.path]);
         folders.delete(p.folderId);
+      },
+      // As the registry does: a git project now, its folders on the new branch.
+      becomeGit: async () => {
+        theProject = { ...theProject, kind: "git", newThreadWorktrees: false };
+        const branch = (await git(theProject.path, ["branch", "--show-current"])).trim();
+        for (const f of folders.values()) if (f.path === theProject.path) f.branch = branch;
       },
     },
     pendingTurns: pending,
     isStepTurn: () => false,
     leaving: (id) => leavingChats.has(id),
     autoApprove: new Set(),
-    cliHasConversation: () => false,
     notice: (_id, title) => void notices.push(title),
     confirm: async (_id, input) => {
       asked.push(input);
@@ -174,6 +182,7 @@ beforeEach(async () => {
     await commit(cwd, file(title), `${title}\n`);
     return `did ${title}`;
   };
+  theProject = { id: "p", name: "repo", path: repo, kind: "git" };
   await copyRepo(template.path, repo);
   await git(repo, ["worktree", "add", "-b", "me/chat", chatPath]);
   folders.set("main", { id: "main", projectId: "p", name: "repo", path: repo, branch: "main", isPrimary: true, createdAt: 0 });
@@ -191,12 +200,20 @@ afterEach(async () => {
 }, 30_000);
 
 describe("SplitCoordinator", () => {
-  test("is offered to a chat in a worktree, not the main checkout, a side chat or a manager", () => {
+  test("is offered to a chat in a worktree or the main checkout, not a side chat or a manager", () => {
     const splits = new Tracked(deps());
     chat({ id: "primary", folderId: "main" });
     chat({ id: "side", folderId: "chat", sideOf: "c1" });
     chat({ id: "mgr", folderId: "chat", role: "manager" });
-    expect(["c1", "primary", "side", "mgr"].map((id) => splits.offered(id))).toEqual([true, false, false, false]);
+    expect(["c1", "primary", "side", "mgr"].map((id) => splits.offered(id))).toEqual([true, true, false, false]);
+  });
+
+  test("is offered in a folder project, but not in a project with several repositories", () => {
+    theProject = { ...theProject, kind: "folder" };
+    const splits = new Tracked(deps());
+    expect(splits.offered("c1")).toBe(true);
+    theProject = { ...theProject, kind: "git", repos: [{ path: "other", kind: "git" }] };
+    expect(splits.offered("c1")).toBe(false);
   });
 
   test("returns at once, merges the parts, deletes their branches and reports in the chat's next turn", async () => {
@@ -384,9 +401,8 @@ describe("SplitCoordinator, after the split", () => {
     const splits = new Tracked(deps());
     await splits.call("c1", { parts: [{ title: "Greeting", task: "x", owns: ["a.txt"] }, { title: "Farewell", task: "y", owns: ["b.txt"] }] });
     await reported();
-    // finish_worktree moved the chat to the main checkout, where split_work is not offered.
+    // finish_worktree moved the chat to the main checkout.
     records.get("c1")!.folderId = "main";
-    expect(splits.offered("c1")).toBe(false);
     expect(splits.manageOffered("c1")).toBe(true);
     expect((await splits.manage("c1", { action: "tidy" })).result).toContain("not in your branch yet");
   });
@@ -499,7 +515,7 @@ describe("SplitCoordinator, the person's say", () => {
     expect(result.isError).toBe(true);
     expect(result.result).toContain("did not want this split");
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toEqual(parts);
+    expect(asked[0]).toEqual({ ...parts, zomfySplitFacts: { mergeInto: "me/chat" } });
     expect(splits.running("c1")).toBe(false);
     expect([...folders.keys()].sort()).toEqual(["chat", "main"]);
   });
@@ -556,5 +572,137 @@ describe("SplitCoordinator, a chat about to move", () => {
     );
     expect((await splits.call("c1", parts)).result).toContain("did not want this split");
     expect(splits.running("c1")).toBe(false);
+  });
+});
+
+describe("SplitCoordinator, from the main checkout", () => {
+  test("branches from the main checkout and merges back into its checked-out branch", async () => {
+    chat({ id: "c2", folderId: "main", cwd: repo });
+    const splits = new Tracked(deps());
+    expect((await splits.call("c2", parts)).isError).toBeUndefined();
+    // The card names the branch the parts merge into.
+    expect(asked[0]?.zomfySplitFacts).toEqual({ mergeInto: "main" });
+    expect(await reported()).toContain("2 merged");
+    expect(await readFile(join(repo, "hello.txt"), "utf8")).toBe("Greeting\n");
+    expect(await git(repo, ["log", "main", "--format=%s"])).toContain('Merge part "Farewell" (split_work)');
+    // The chat's worktree branch is untouched.
+    expect(await git(repo, ["log", "me/chat", "--format=%s"])).not.toContain("split_work");
+  });
+
+  test("refuses over uncommitted changes, telling the chat to commit only its own", async () => {
+    chat({ id: "c2", folderId: "main", cwd: repo });
+    await writeFile(join(repo, "a.txt"), "the person's edit\n");
+    const splits = new Tracked(deps());
+    const refused = await splits.call("c2", parts);
+    expect(refused.isError).toBe(true);
+    expect(refused.result).toContain("only changes you made yourself, and ask the person about any others");
+    expect(asked).toHaveLength(0);
+  });
+
+  test("merges nothing over the person's edits left after the commit turn, and says to ask them", async () => {
+    chat({ id: "c2", folderId: "main", cwd: repo });
+    // The person edits a tracked file in the main checkout while the parts run; the chat's commit turn leaves it.
+    helperWork = async (title, cwd) => {
+      await writeFile(join(repo, "a.txt"), "the person's edit\n");
+      await commit(cwd, file(title), `${title}\n`);
+      return "";
+    };
+    const splits = new Tracked(deps());
+    await splits.call("c2", parts);
+    await until(() => turns.some((t) => t.text.includes("Report:")));
+    const report = turns.find((t) => t.text.includes("Report:"))!.text;
+    expect(turns[0]!.text).toContain("Commit the changes you made, and only those");
+    expect(report).toContain("0 merged");
+    expect(report).toContain("ask the person when to merge");
+    expect(await readFile(join(repo, "a.txt"), "utf8")).toBe("the person's edit\n");
+  });
+});
+
+describe("SplitCoordinator, in a folder that is not a git repository", () => {
+  let plain: string;
+  const env = { global: process.env.GIT_CONFIG_GLOBAL, nosystem: process.env.GIT_CONFIG_NOSYSTEM };
+
+  beforeEach(async () => {
+    // Git here reads no one's own settings: an empty global config, no system one.
+    const globalConfig = join(root, "gitconfig");
+    await writeFile(globalConfig, "");
+    process.env.GIT_CONFIG_GLOBAL = globalConfig;
+    process.env.GIT_CONFIG_NOSYSTEM = "1";
+    plain = join(root, "plain");
+    await mkdir(join(plain, "node_modules", "dep"), { recursive: true });
+    await writeFile(join(plain, "a.txt"), "one\n");
+    await writeFile(join(plain, ".env"), "SECRET=1\n");
+    await writeFile(join(plain, "node_modules", "dep", "index.js"), "x\n");
+    theProject = { id: "p", name: "plain", path: plain, kind: "folder" };
+    folders.set("plain", { id: "plain", projectId: "p", name: "plain", path: plain, branch: null, isPrimary: true, createdAt: 0 });
+    chat({ id: "c3", folderId: "plain", cwd: plain });
+  });
+
+  afterEach(() => {
+    for (const [key, value] of [
+      ["GIT_CONFIG_GLOBAL", env.global],
+      ["GIT_CONFIG_NOSYSTEM", env.nosystem],
+    ] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+
+  test("makes it a git repository once the person approves, then splits and merges into it", async () => {
+    // Each part's helper sees the folder's .env, which git ignores.
+    const envSeen: boolean[] = [];
+    helperWork = async (title, cwd) => {
+      envSeen.push(existsSync(join(cwd, ".env")));
+      await commit(cwd, file(title), `${title}\n`);
+      return "";
+    };
+    const splits = new Tracked(deps());
+    expect((await splits.call("c3", parts)).isError).toBeUndefined();
+    expect(asked[0]?.zomfySplitFacts).toEqual({ mergeInto: "main", newRepository: { leftOut: [] } });
+    const report = await reported();
+    expect(report).toContain(`Zomfy made ${plain} a git repository on branch main`);
+    expect(report).toContain("2 merged");
+    expect(theProject.kind).toBe("git");
+    expect(theProject.newThreadWorktrees).toBe(false);
+    const tracked = await git(plain, ["ls-files"]);
+    expect(tracked.split("\n").sort()).toEqual([".gitignore", "a.txt", "bye.txt", "hello.txt"]);
+    expect(envSeen).toEqual([true, true]);
+  });
+
+  test("a declined card leaves the folder as it was", async () => {
+    agrees = false;
+    const splits = new Tracked(deps());
+    expect((await splits.call("c3", parts)).result).toContain("did not want this split");
+    expect(existsSync(join(plain, ".git"))).toBe(false);
+    expect(existsSync(join(plain, ".gitignore"))).toBe(false);
+    expect(theProject.kind).toBe("folder");
+  });
+
+  test("refuses a folder that holds a repository, without changing it", async () => {
+    await git(root, ["init", "-q", join(plain, "inner")]);
+    const splits = new Tracked(deps());
+    const refused = await splits.call("c3", parts);
+    expect(refused.isError).toBe(true);
+    expect(refused.result).toContain("holds git repositories of its own (inner)");
+    expect(asked).toHaveLength(0);
+    expect(existsSync(join(plain, ".git"))).toBe(false);
+  });
+
+  test("a restart during the setup is reported, and the next split finishes the setup", async () => {
+    // Cut short after git init: no first commit yet.
+    await git(plain, ["init", "-q", "-b", "main"]);
+    await writeFile(
+      storePath,
+      JSON.stringify({ running: [{ sessionId: "c3", parentPath: plain, titles: ["Greeting", "Farewell"], startedAt: 0, settingUp: true, worktrees: [] }], kept: [], helpers: [] }),
+    );
+    const splits = new Tracked(deps());
+    await splits.recover();
+    await until(() => turns.length > 0);
+    expect(turns[0]!.text).toContain("making your folder a git repository");
+    turns = [];
+    expect((await splits.call("c3", parts)).isError).toBeUndefined();
+    expect(await reported()).toContain("2 merged");
+    expect(theProject.kind).toBe("git");
+    expect((await git(plain, ["log", "--format=%s"])).split("\n")).toContain("First commit, made by Zomfy to split work");
   });
 });

@@ -1,7 +1,6 @@
 import {
   HARNESS_METHODS,
   isChatAgentId,
-  nextStepsAsText,
   QUESTION_OPTION_IDS,
   runResumable,
   type ManagedSessionStatus,
@@ -10,7 +9,7 @@ import {
   type TodoLink,
   type Workflow
 } from '@zomfy/protocol'
-import { replyForAgents } from '@/lib/reply-text'
+import { lastReplyForAgents, replyForAgents } from '@/lib/reply-text'
 import {
   harnessRequest
 } from '@/daemon-connection'
@@ -478,13 +477,13 @@ async function waitForSessions(sessionIds: string[], timeoutSeconds: number, cal
       if (status !== 'unverifiable') await ensureSessionLoaded(id).catch(() => undefined)
       const current = getThread(id) ?? session
       const items = getThread(id) ? getTranscript(id) : known
-      const lastReply = items.findLast((i) => i.kind === 'agent')
+      const lastReply = lastReplyForAgents(items)
       const approvals = pendingApprovalsOf(items)
       return {
         sessionId: id,
         title: current.title,
         status: status ?? 'working',
-        ...(lastReply?.kind === 'agent' ? { lastReply: current.localOnly ? WITHHELD : clip(nextStepsAsText(lastReply.text).trim(), 3000) } : {}),
+        ...(lastReply !== null ? { lastReply: current.localOnly ? WITHHELD : clip(lastReply.trim(), 3000) } : {}),
         ...(approvals.length > 0 ? { waitingOn: approvals.map((a) => ({ requestId: a.requestId, title: a.title })) } : {})
       }
     })

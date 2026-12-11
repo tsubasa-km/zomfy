@@ -14,13 +14,13 @@ export interface ChatAgentLaunch {
   /** Claude: the `claude` CLI the Agent SDK runs. ACP agents and Codex over ACP: the ACP server's command line. */
   command: string | null
   env: Record<string, string>
-  /** A guarded agent (GUARDED_CHAT_AGENTS) the person turned on for this host. */
-  consent?: boolean
   codexConnection?: CodexConnection
   /** Codex only: the `codex` program Direct (App Server) connections start; absent finds it on PATH. */
   appServerCommand?: string
   /** Claude only: this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
+  /** Command Code only: the model new Command Code threads start on. */
+  defaultModel?: string
 }
 
 type Store = Partial<Record<ChatAgentId, ChatAgentLaunch>>
@@ -43,10 +43,10 @@ export async function chatAgentLaunch(agent: ChatAgentId): Promise<ChatAgentLaun
   return {
     command: saved?.command ?? null,
     env: { ...saved?.env },
-    ...(saved?.consent ? { consent: true } : {}),
     ...(agent === 'codex' ? { codexConnection: saved?.codexConnection === 'app-server' ? 'app-server' : 'acp' } : {}),
     ...(agent === 'codex' && saved?.appServerCommand ? { appServerCommand: saved.appServerCommand } : {}),
-    ...(agent === 'claude' && saved?.claudeChrome === true ? { claudeChrome: true } : {})
+    ...(agent === 'claude' && saved?.claudeChrome === true ? { claudeChrome: true } : {}),
+    ...(agent === 'command-code' && saved?.defaultModel ? { defaultModel: saved.defaultModel } : {})
   }
 }
 
@@ -66,8 +66,6 @@ async function saveLaunch(agent: ChatAgentId, patch: ChatAgentLaunchPatch): Prom
     if (command) next.appServerCommand = command
     else delete next.appServerCommand
   }
-  if (patch.consent === true) next.consent = true
-  if (patch.consent === false) delete next.consent
   if (patch.codexConnection !== undefined) {
     if (agent !== 'codex' || (patch.codexConnection !== 'acp' && patch.codexConnection !== 'app-server')) {
       throw new Error('Invalid Codex connection setting')
@@ -78,6 +76,14 @@ async function saveLaunch(agent: ChatAgentId, patch: ChatAgentLaunchPatch): Prom
     if (agent !== 'claude' || typeof patch.claudeChrome !== 'boolean') throw new Error('Invalid Claude in Chrome setting')
     if (patch.claudeChrome) next.claudeChrome = true
     else delete next.claudeChrome
+  }
+  if (patch.defaultModel !== undefined) {
+    if (agent !== 'command-code') throw new Error('Only Command Code has a default model setting')
+    const model = patch.defaultModel?.trim()
+    if (model) {
+      if (/\s/.test(model) || model.length > 128) throw new Error(`'${model}' is not a model id`)
+      next.defaultModel = model
+    } else delete next.defaultModel
   }
   if (patch.env) {
     const name = patch.env.name.trim()

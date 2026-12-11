@@ -42,7 +42,8 @@ import { t } from '@/i18n/i18n'
 // The "New thread" tab, as in the Claude apps: type and go. With no project picked the chat starts in
 // its own scratch folder, and its agent moves it into a project when the work needs one
 // (move_chat). With a project picked it starts there: in a worktree of its own for a git project,
-// so chats working at once never edit the same checkout. The composer is an open chat's own
+// so chats working at once never edit the same checkout, unless the project keeps new threads in its
+// main checkout (newThreadWorktrees, docs/specs/split-work.md). The composer is an open chat's own
 // (NewThreadComposer); under it, as under T3 Code's new thread, sits where the thread starts.
 
 
@@ -149,7 +150,7 @@ export function QuickStart({ tabId }: { tabId: string }) {
     try {
       let place: { id: string; hostId: HostId }
       if (folder) place = folder
-      else if (project?.kind === 'git') {
+      else if (project?.kind === 'git' && project.newThreadWorktrees !== false) {
         const created = await harnessRequest(
           HARNESS_METHODS.folderCreate,
           { projectId: project.id, name: suggestFolderName(), runSetup: true },

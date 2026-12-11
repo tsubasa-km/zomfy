@@ -60,7 +60,7 @@ separator. `workspaceForFolder` compares the same way.
 ## Chats whose folder is a subfolder of their workspace
 
 A thread's folder (`cwd`) may lie below its workspace's root. Everything that runs the agent already
-uses the thread's folder: the agent process, Continue in terminal, sign-in terminals, tool paths
+uses the thread's folder: the agent process, sign-in terminals, tool paths
 shortened in the transcript. Besides that:
 
 - Relative paths the agent writes in the chat (links, path code, images) resolve against the
@@ -94,6 +94,9 @@ its own until its first message, which hands Claude the thread. Until then:
   its first message. It used to come out empty.
 - **Rewind** keeps what is left to hand over. It used to drop the handoff, so Claude would have
   started knowing nothing of the thread.
+
+Once Claude has a conversation of its own, rewind and fork find the prompt in it as
+[Rewinding a Claude thread across a compaction](claude-rewind-across-compaction.md) describes.
 
 ## Recent conversations (an empty thread)
 

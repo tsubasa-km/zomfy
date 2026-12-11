@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
-import { isTuiAgentId, type ProjectHooks, type RepoQuickCommand, type RepoQuickCommandEntry } from '@zomfy/protocol'
+import type { ProjectHooks, RepoQuickCommand, RepoQuickCommandEntry } from '@zomfy/protocol'
 import { Document, isMap, isScalar, isSeq, parseDocument, type YAMLMap, type YAMLSeq } from 'yaml'
 import { log } from './log.ts'
 
@@ -93,10 +93,12 @@ function parseEntry(entry: unknown, file: string): RepoQuickCommand | string {
     return { ...base, action: 'terminal-command', command, appendEnter: entry.enter !== false }
   }
   if (hasAgent) {
-    if (!isTuiAgentId(entry.agent)) return `"agent" is not an agent Zomfy knows (${String(entry.agent)})`
+    // Any agent is listed; the window runs only Zomfy's chat agents and greys the others (agents-only-as-chats.md).
+    const agent = text(entry.agent)
+    if (!agent) return 'it has no "agent"'
     const prompt = text(entry.prompt)
     if (!prompt) return 'it has no "prompt"'
-    return { ...base, action: 'agent-prompt', agent: entry.agent, prompt }
+    return { ...base, action: 'agent-prompt', agent, prompt }
   }
   return 'it has neither "run" nor "agent"'
 }

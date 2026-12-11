@@ -1,0 +1,47 @@
+<!doctype html>
+<!-- The glow around a window an agent operates (docs/specs/computer-use.md). A click-through window of
+     its own (features/computer-use/model/frame-window.ts); ?tone=acting pulses blue, ?tone=asking is the
+     question colour while a card waits. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Computer use</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: transparent;
+        overflow: hidden;
+      }
+      .frame {
+        position: fixed;
+        inset: 3px;
+        border-radius: 8px;
+        border: 2px solid var(--tone);
+        box-shadow: 0 0 6px 1px var(--tone), inset 0 0 6px 1px var(--tone);
+      }
+      .acting {
+        --tone: rgb(56 189 248 / 0.9);
+        animation: pulse 1.4s ease-in-out infinite;
+      }
+      .asking {
+        --tone: rgb(234 88 12 / 0.95);
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .acting {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame" id="frame"></div>
+    <script src="computer-frame.js"></script>
+  </body>
+</html>

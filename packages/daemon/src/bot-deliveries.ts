@@ -21,7 +21,6 @@ import {
   type ReplyOutcome
 } from '@zomfy/relay-contract'
 import type { DeliveryResult } from './connector-client'
-import { refuseUnattended } from './chat-agent-launch-specs.ts'
 import { BotPrompts } from './bot-prompts'
 import { conversationRef, takeReviewNotes, TurnActivity, type ReviewNote } from './bot-turn-extras'
 
@@ -374,11 +373,6 @@ export class BotDeliveries {
     if (bot.paused) return { outcome: 'refused' }
     // The Hub checks Who can ask before a delivery exists; a stale roster there never runs work here.
     if (delivery.asker.role === 'other') return { outcome: 'refused' }
-    try {
-      refuseUnattended(bot.agent, 'bots')
-    } catch (error) {
-      return { outcome: 'refused', failure: { category: 'agent_error', message: (error as Error).message.slice(0, 1000) } }
-    }
     const key = conversationKey(delivery.conversation)
     let link = this.links.get(key)
     if (link && !this.deps.chats.exists(link.sessionId)) {

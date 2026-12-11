@@ -3,7 +3,7 @@
 // transcripts through the threads' write API (features/threads, L18). It stays in app/: a thread list
 // also moves tabs and marks unread (app/thread-reactions), and an ended turn expires the link's asks.
 
-import { CHAT_META, HARNESS_NOTIFICATIONS, TURN_RECOVERY_NOTIFICATIONS } from '@zomfy/protocol'
+import { CHAT_META, HARNESS_NOTIFICATIONS, PERMISSION_ASK_META, TURN_RECOVERY_NOTIFICATIONS } from '@zomfy/protocol'
 import { on } from '@/daemon/events'
 import { batchUpdates, getState } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
@@ -38,6 +38,7 @@ export function startThreadEvents(): () => void {
             input: request.toolCall.rawInput ?? null,
             ...(typeof request.toolCall._meta?.[CHAT_META.toolName] === 'string' ? { toolName: request.toolCall._meta[CHAT_META.toolName] as string } : {}),
             options: request.options,
+            ...(request._meta?.[PERMISSION_ASK_META.rejectFirst] === true ? { rejectFirst: true } : {}),
             chosen: null
           }
         ])

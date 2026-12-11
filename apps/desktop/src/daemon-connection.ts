@@ -325,22 +325,6 @@ async function openConnection(hostId: HostId): Promise<void> {
       (ctx) => dispatchLspEvent(hostId, ctx.params),
     )
     .connect(stream);
-  opened.closed.finally(() => {
-    // A stale connection closing late must not tear down its replacement.
-    if (connections.get(hostId) !== opened) return;
-    connections.delete(hostId);
-    // Asks that came over this link died with it; the daemon asks again once a window is back.
-    dropRequestsOf(hostId);
-    upsertHost(hostId, {
-      connection: {
-        kind: "offline",
-        reason: t("Lost contact with the daemon; it may still be running there"),
-        daemon: hostId === LOCAL_HOST ? undefined : "unverifiable",
-      },
-    });
-    scheduleReconnect(hostId);
-  });
-
   try {
     await opened.agent.request(acp.methods.agent.initialize, {
       protocolVersion: acp.PROTOCOL_VERSION,
@@ -351,6 +335,22 @@ async function openConnection(hostId: HostId): Promise<void> {
       return;
     }
     connections.set(hostId, opened);
+    // Watched once stored, so a link that closed before then is cleaned up, not kept stored dead.
+    opened.closed.finally(() => {
+      // A stale connection closing late must not tear down its replacement.
+      if (connections.get(hostId) !== opened) return;
+      connections.delete(hostId);
+      // Asks that came over this link died with it; the daemon asks again once a window is back.
+      dropRequestsOf(hostId);
+      upsertHost(hostId, {
+        connection: {
+          kind: "offline",
+          reason: t("Lost contact with the daemon; it may still be running there"),
+          daemon: hostId === LOCAL_HOST ? undefined : "unverifiable",
+        },
+      });
+      scheduleReconnect(hostId);
+    });
     upsertHost(hostId, {
       notice: info.previousExited
         ? t("The daemon there had exited (its terminals and agent turns ended); a new one was started.")
@@ -508,7 +508,7 @@ function applyReplay(sessionId: string, buffered: acp.SessionNotification[], thr
 export async function createTerminal(
   folderId: string,
   shellId?: string,
-  launch?: Pick<CreateTerminalParams, "agent" | "prompt" | "command" | "pastedLines" | "inline">,
+  launch?: Pick<CreateTerminalParams, "command" | "pastedLines" | "inline">,
   /** `select: false` leaves focus where it is (a new split pane focuses itself instead). */
   options: { select?: boolean } = {},
 ): Promise<string> {
@@ -521,15 +521,6 @@ export async function createTerminal(
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);
   setTerminals(hostId, [...others, info]);
   if (options.select !== false) selectTerminal(info.id);
-  return info.id;
-}
-
-/** Opens a terminal running the `claude` CLI on a chat's conversation, as the active tab. */
-export async function continueChatInTerminal(sessionId: string, hostId: HostId): Promise<string> {
-  const info = await harnessRequest(HARNESS_METHODS.sessionContinueInTerminal, { sessionId }, hostId);
-  const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);
-  setTerminals(hostId, [...others, info]);
-  selectTerminal(info.id);
   return info.id;
 }
 

@@ -3,7 +3,8 @@ import { answerPermission, type ThreadItem } from '@/features/threads'
 import { cn } from '@/lib/utils'
 import { NativeChatMarkdown } from './NativeChatMarkdown'
 import { shortenPaths } from './native-chat-transcript-model'
-import { splitPartCount, splitPlanOf } from './split-plan'
+import { splitFactsOf, splitPartCount, splitPlanOf } from './split-plan'
+import { SplitFacts } from './SplitFacts'
 import { terminalSendDetails, terminalSendTitle } from './terminal-send-request'
 import { questionsToAnswer } from './agent-questions'
 import { NativeChatQuestionCard } from './NativeChatQuestionCard'
@@ -41,12 +42,12 @@ export function NativeChatApprovalCard({
   const questions = questionsToAnswer(permission)
   const glowing = useWaitingGlow(glow && questions.length === 0)
   if (questions.length > 0) return <NativeChatQuestionCard key={permission.requestId} permission={permission} questions={questions} from={from} glow={glow} />
-  // Allow first, as Orca puts the primary choice first.
-  const options = [...permission.options].sort(
-    (a, b) => Number(b.kind.startsWith('allow')) - Number(a.kind.startsWith('allow'))
-  )
+  // Allow first, as Orca puts the primary choice first; the refusal first when the asker leads with it.
+  const lead = permission.rejectFirst ? 'reject' : 'allow'
+  const options = [...permission.options].sort((a, b) => Number(b.kind.startsWith(lead)) - Number(a.kind.startsWith(lead)))
   const plan = planOf(permission.input)
   const parts = splitPartCount(permission)
+  const splitFacts = splitFactsOf(permission)
   const typing = terminalSendTitle(permission)
   const details = plan ?? splitPlanOf(permission) ?? terminalSendDetails(permission)
   const Icon = details && !typing ? NotebookPen : ShieldQuestion
@@ -79,6 +80,7 @@ export function NativeChatApprovalCard({
         </div>
       }
     >
+      {splitFacts ? <SplitFacts facts={splitFacts} /> : null}
       {details ? (
         <div className="scrollbar-sleek min-h-0 overflow-y-auto rounded-md border border-border px-3 py-2 text-sm">
           <NativeChatMarkdown rowKey={`plan:${permission.requestId}`} content={details} className="text-sm" />

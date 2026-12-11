@@ -1318,14 +1318,6 @@ export const PAGES: Record<string, string> = {
   'Rows are not checked here in files over {size}. The table view still counts uneven rows and open quotes.':
     '{size} を超えるファイルでは、ここでの行のチェックを行いません。テーブル表示では、フィールド数の合わない行と閉じていない引用符を引き続き数えます。',
   Off: 'オフ',
-  'Google forbids using {agent} from other apps on consumer plans, and suspends accounts that do.':
-    'Google は個人向けプランで {agent} を他のアプリから使うことを禁止しており、違反したアカウントを停止しています。',
-  'Zomfy starts it only in threads you start yourself, never from automations, workflows, side chats or by switching a thread’s agent. Even so, Google may treat any use from Zomfy as a breach. With a Google AI Studio or Gemini Enterprise API key, use Gemini CLI instead.':
-    'Zomfy では、あなたが自分で始めたスレッドでだけ起動し、自動化・ワークフロー・サイドチャット・スレッドのエージェント切り替えからは起動しません。それでも、Zomfy からの利用自体を Google が違反とみなす可能性があります。Google AI Studio か Gemini Enterprise の API キーがあれば、代わりに Gemini CLI を使ってください。',
-  'Read Google’s FAQ': 'Google の FAQ を読む',
-  'Turn off': 'オフにする',
-  'Turn on…': 'オンにする…',
-  'I accept the risk, turn it on': 'リスクを理解したうえでオンにする',
   'Add a project…': 'プロジェクトを追加…',
   'Clone a repository…': 'リポジトリをクローン…',
   'Create a new project…': '新しいプロジェクトを作成…',
@@ -1383,6 +1375,13 @@ export const PAGES: Record<string, string> = {
   // components/settings/SecretsPane.tsx (docs/specs/settings-host-agent-scope.md)
   '{agent} only': '{agent} のみ',
   'Every agent': 'すべてのエージェント',
+  // components/settings/ChatAgentLaunchSettings.tsx, Command Code only (docs/specs/command-code-agent.md)
+  'Sign in once in a terminal on this host — `cmdc login` on native Windows, `cmd login` elsewhere — or set COMMAND_CODE_API_KEY below. Until then its chats report not signed in.':
+    'このホストで一度ターミナルからサインインしてください（Windowsネイティブでは `cmdc login`、それ以外は `cmd login`）。または下に COMMAND_CODE_API_KEY を設定できます。サインインするまでチャットはサインインしていない旨を表示します。',
+  'Optional: `cmdc mods enable todos -g` (`cmd` outside Windows) turns on its todos mod, so its plan reaches Zomfy over ACP. Zomfy does not change this for you.':
+    '任意: `cmdc mods enable todos -g`（Windows以外は `cmd`）で todos mod を有効にすると、計画がACP経由でZomfyに届きます。Zomfyがこの設定を勝手に変更することはありません。',
+  'Default model': '既定のモデル',
+
   // components/workflows/RunRetryMark.tsx
   'Goes on at {time}': '{time} に再開',
   'Developer tools': '開発者ツール',

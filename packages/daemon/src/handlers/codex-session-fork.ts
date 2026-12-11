@@ -36,6 +36,7 @@ export async function forkCodexSession(
     title: `${original.title} (fork)`,
     agent: 'codex',
     options: { ...original.options },
+    ...(original.initialModelOptions ? { initialModelOptions: { ...original.initialModelOptions } } : {}),
     ...(original.agentState ? {
       agentState: { phase: 'ready', error: null, options: original.agentState.options, commands: [] }
     } : {}),

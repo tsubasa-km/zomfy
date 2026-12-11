@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { isTauri } from '@tauri-apps/api/core'
 import { open as pickDirectory } from '@tauri-apps/plugin-dialog'
-import { isChatAgentId, isGuardedChatAgent, type Bot, type ChatAgentId, type ChatPermissionMode } from '@zomfy/protocol'
+import { isChatAgentId, type Bot, type ChatAgentId, type ChatPermissionMode } from '@zomfy/protocol'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { useChatAgents } from '@/lib/chat-agents'
 import { createBot, updateBot } from '@/stores/bots-store'
@@ -96,8 +96,7 @@ function BotEditorForm({ existing, onDone }: { existing: Bot | null; onDone: (bo
   const [handleTouched, setHandleTouched] = useState(existing !== null)
   const [error, setError] = useState<string | null>(null)
   const { agents } = useChatAgents(LOCAL_HOST)
-  // Guarded agents never run unattended (GUARDED_CHAT_AGENTS), so bots cannot use them.
-  const readyAgents = agents.filter((a) => a.id !== 'claude' && a.status === 'ready' && !isGuardedChatAgent(a.id))
+  const readyAgents = agents.filter((a) => a.id !== 'claude' && a.status === 'ready')
   const patch = (change: Partial<Draft>) => setDraft((d) => ({ ...d, ...change }))
 
   async function browse() {

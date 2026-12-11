@@ -529,6 +529,8 @@ export const SHELL: Record<string, string> = {
   'What agents may do on their own': 'エージェントが自分の判断でできること',
   'Agents can start workflows': 'エージェントがワークフローを開始できる',
   'Agents can split work into parallel worktrees': 'エージェントが作業を並列のワークツリーに分割できる',
+  'New threads': '新しいスレッド',
+  'New threads get a worktree of their own': '新しいスレッドごとに専用のワークツリーを作る',
 
   // components/sidebar/ProjectSettingsDialog.tsx (Claude in Chrome)
   'Claude in Chrome': 'Claude in Chrome',
@@ -1535,4 +1537,24 @@ export const SHELL: Record<string, string> = {
   'Applies on {host}': '{host} に適用',
   'Split right': '右に分割',
   'Folders': 'フォルダー',
+  // features/computer-use (docs/specs/computer-use.md)
+  "Couldn't stop computer use": 'コンピューター操作を止められませんでした',
+  'Computer use': 'コンピューター操作',
+  'Computer use in this chat': 'このチャットでのコンピューター操作',
+  'No windows': 'ウィンドウがありません',
+  'Minimized': '最小化',
+  'Stop computer use': 'コンピューター操作を止める',
+  'Cua Driver is not installed on this host': 'このホストには Cua Driver がインストールされていません',
+  'Computer use waits for you': 'コンピューター操作が確認を待っています',
+  'Operating a window': 'ウィンドウを操作中',
+  'Stop all': 'すべて止める',
+  'Needs Windows': 'Windows が必要です',
+  'No desktop on this host': 'このホストにはデスクトップがありません',
+  'Cua Driver {version} on PATH is not used': 'PATH 上の Cua Driver {version} は使いません',
+  'Install Cua Driver {version}': 'Cua Driver {version} をインストール',
+  'Allow computer use on {host}': '{host} でのコンピューター操作を許可',
+  'Agents act in a desktop window through Cua Driver, on hosts that allow it.': '許可したホストで、エージェントが Cua Driver を通してデスクトップのウィンドウを操作します。',
+  'Each chat': 'チャットごと',
+  'Every chat': 'すべてのチャット',
+  'Agents can pick the window': 'エージェントがウィンドウを選べる',
 }

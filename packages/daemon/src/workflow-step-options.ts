@@ -1,5 +1,4 @@
 import { workflowPermissionMode, type ChatAgentId, type ChatPermissionMode, type WorkflowNode, type WorkflowOutcome, type WorkflowRun, type WorkflowToolPolicy } from "@zomfy/protocol";
-import { refuseUnattended } from "./chat-agent-launch-specs.ts";
 import type { StepOptions } from "./claude-turn.ts";
 import { verdictSchema } from "./workflow-verdict.ts";
 
@@ -11,10 +10,9 @@ export function stepAgent(node: WorkflowNode): ChatAgentId | undefined {
   return node.config.runBy !== "lead" && agent && agent !== "claude" ? agent : undefined;
 }
 
-/** A step's agent for a session about to start, refusing one only the person may start (refuseUnattended). */
+/** A step's agent for a session about to start. */
 export function startedStepAgent(node: WorkflowNode): { agent?: ChatAgentId } {
   const agent = stepAgent(node);
-  refuseUnattended(agent, "workflows");
   return agent ? { agent } : {};
 }
 

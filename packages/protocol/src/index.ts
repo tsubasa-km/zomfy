@@ -35,6 +35,7 @@ import { REMOTE_DEVICE_METHODS, type RemoteDeviceRequests } from './remote-devic
 import { SECRET_METHODS, type SecretRequests } from './secrets'
 import { FEEDBACK_METHODS, type FeedbackRequests } from './feedback'
 import { GITHUB_ISSUE_METHODS, type GithubIssueRequests } from './github-issues'
+import { COMPUTER_USE_METHODS, type ComputerUseRequests } from './computer-use'
 
 export * from './automation-schedules'
 export * from './automations'
@@ -59,7 +60,6 @@ export * from './skills'
 export * from './ssh-connections'
 export * from './terminals'
 export * from './todos'
-export * from './tui-agents'
 export * from './turn-recovery'
 export * from './voice'
 export * from './folders'
@@ -79,6 +79,7 @@ export * from './secrets'
 export * from './agent-permissions'
 export * from './feedback'
 export * from './github-issues'
+export * from './computer-use'
 
 export const HARNESS_METHODS = {
   ...FOLDER_METHODS,
@@ -113,7 +114,8 @@ export const HARNESS_METHODS = {
   ...REMOTE_DEVICE_METHODS,
   ...SECRET_METHODS,
   ...FEEDBACK_METHODS,
-  ...GITHUB_ISSUE_METHODS
+  ...GITHUB_ISSUE_METHODS,
+  ...COMPUTER_USE_METHODS
 } as const
 
 export const HARNESS_NOTIFICATIONS = {
@@ -156,7 +158,8 @@ export interface HarnessRequests
     RemoteDeviceRequests,
     SecretRequests,
     FeedbackRequests,
-    GithubIssueRequests {}
+    GithubIssueRequests,
+    ComputerUseRequests {}
 
 export type HarnessMethod = keyof HarnessRequests
 export * from './chat-mentions'

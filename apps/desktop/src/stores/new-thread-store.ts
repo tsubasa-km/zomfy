@@ -4,8 +4,9 @@ import { getSetting, useSetting } from './settings-store'
 import { createExternalStore } from './external-store'
 
 // What the "New thread" tab's composer was last set to: the agent, and for Claude the permission
-// mode, model and effort. The next new thread starts from them. Settings keep the defaults every
-// other way of starting a chat uses; a pick here stands until that default is changed there.
+// mode, model and effort (Command Code's model is remembered apart from Claude's, below). The
+// next new thread starts from them. Settings keep the defaults every other way of starting a
+// chat uses; a pick here stands until that default is changed there.
 
 /** A New thread tab's draft entry in the chat store (its text and images), beside the sessions' own. */
 export const newThreadDraftId = (tabId: string): string => `draft:${tabId}`
@@ -22,10 +23,12 @@ interface NewThreadChoices {
   /** Claude's model and effort; null leaves each to Claude's own settings. */
   model: string | null
   effort: ChatEffort | null
+  /** Command Code's model, remembered apart from Claude's; null follows the host default. */
+  commandCodeModel: string | null
 }
 
 const STORAGE_KEY = 'zomfy.new-thread.v1'
-const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null }
+const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null, commandCodeModel: null }
 
 function load(): NewThreadChoices {
   try {
@@ -53,6 +56,8 @@ export interface NewThreadStart {
   agent: ChatAgentId
   /** Claude's options; an ACP agent brings its own once its session opens. */
   options: SessionOptions
+  /** Command Code's remembered draft model; null follows the Settings/Command Code default. */
+  commandCodeModel: string | null
   /** The model and effort displayed for a draft using project defaults, including an explicit clear. */
   threadOptions?: ThreadModelOptions
 }
@@ -65,7 +70,8 @@ function resolve(choices: NewThreadChoices): NewThreadStart {
       permissionMode: picked(choices.permissionMode, getSetting('defaultPermissionMode')),
       model: choices.model,
       effort: choices.effort
-    }
+    },
+    commandCodeModel: choices.commandCodeModel ?? null
   }
 }
 
@@ -82,6 +88,11 @@ export function useNewThreadStart(): NewThreadStart {
 
 export function setNewThreadAgent(agent: ChatAgentId): void {
   store.update((s) => ({ ...s, agent: { value: agent, over: defaultChatAgent() } }))
+}
+
+/** The New thread tab's Command Code model pick, kept apart from Claude's model above. */
+export function setNewThreadCommandCodeModel(model: string | null): void {
+  store.update((s) => ({ ...s, commandCodeModel: model }))
 }
 
 export function setNewThreadOptions(patch: Partial<SessionOptions>): void {

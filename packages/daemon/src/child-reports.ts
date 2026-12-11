@@ -22,8 +22,6 @@ export interface ChildReportsDeps {
   };
   /** A turn runs in the chat now. */
   busy(sessionId: string): boolean;
-  /** No turn can start in the chat now (its conversation is open in a Claude terminal). */
-  blocked(sessionId: string): boolean;
   /** Starts a turn; resolves with its stop reason once it ends, or "not-sent" when none ran. */
   startTurn(sessionId: string, text: string, origin: PromptOrigin): Promise<string>;
   /** Titles of the chat's unanswered approvals and questions. */
@@ -286,7 +284,7 @@ export class ChildReports {
       for (const note of notes) note.missed();
     };
     const recent = (this.reportTurns.get(caller) ?? []).filter((at) => this.now() - at < TURN_LIMIT_WINDOW_MS);
-    if (lead.archived || this.deps.blocked(caller) || lead.status === "error" || recent.length >= TURN_LIMIT) {
+    if (lead.archived || lead.status === "error" || recent.length >= TURN_LIMIT) {
       if (recent.length >= TURN_LIMIT) this.deps.log(`${caller} had ${recent.length} report turns in ten minutes; the next report waits for its next turn`);
       return keep();
     }
