@@ -8,7 +8,7 @@ import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { newThreadDraftId, setNewThreadAgent, setNewThreadCommandCodeModel, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgent, setNewThreadAgentModel, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { DEFAULT_MODEL } from './session-option-labels'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
 import { Button } from '@/components/ui/button'
@@ -27,7 +27,8 @@ import { t } from '@/i18n/i18n'
 // before a session exists. It offers what can be known by then: the agent, and for Claude the
 // permission mode, model and effort, which the thread's first turn runs with. An ACP agent's own
 // modes and models come from its session, so they show once the thread is open — except Command
-// Code, whose host model list Settings already probed, so its draft offers them like Claude's.
+// Code, Codex, OpenCode and Antigravity, whose host model lists Settings already probed, so
+// their drafts offer models like Claude's does.
 // What is picked here is remembered for the next new thread (stores/new-thread-store.ts).
 
 const NO_PROMPTS: readonly string[] = []
@@ -87,23 +88,23 @@ export function NewThreadComposer({
   const options = { ...remembered.options, effort }
   const labels = sessionOptionLabels(options, models)
 
-  // Command Code's models are known before a session exists (Settings probed them from the
-  // host), so its draft picks models like Claude's do. The Default entry means the model a
-  // thread would start on anyway: the Settings default, else Command Code's own.
-  const commandCodeInfo = agent === 'command-code' ? agents.find((a) => a.id === 'command-code') : undefined
-  const commandCodeDefaultId = commandCodeInfo?.defaultModel ?? commandCodeInfo?.catalogDefaultModel ?? null
-  const commandCodeModels: ChatModel[] = commandCodeInfo?.models?.length
+  // Command Code, Codex and OpenCode models are known before a session exists (Settings probed
+  // them from the host), so their drafts pick models like Claude's does. The Default entry means
+  // the model a thread would start on anyway: the Settings default, else the agent's own.
+  const draftModelsEnabled = agent === 'command-code' || agent === 'codex' || agent === 'opencode' || agent === 'antigravity'
+  const draftInfo = draftModelsEnabled ? agents.find((a) => a.id === agent) : undefined
+  const draftDefaultId = draftInfo?.defaultModel ?? draftInfo?.catalogDefaultModel ?? null
+  const draftModels: ChatModel[] = draftInfo?.models?.length
     ? [
-        { value: DEFAULT_MODEL, displayName: t('Default'), description: commandCodeDefaultId ?? '', efforts: [] },
-        ...commandCodeInfo.models.map((m) => ({ value: m.id, displayName: m.name, description: m.description ?? '', efforts: [] }))
+        { value: DEFAULT_MODEL, displayName: t('Default'), description: draftDefaultId ?? '', efforts: [] },
+        ...draftInfo.models.map((m) => ({ value: m.id, displayName: m.name, description: m.description ?? '', efforts: [] }))
       ]
     : []
-  const commandCodeModel =
-    remembered.commandCodeModel && commandCodeInfo?.models?.some((m) => m.id === remembered.commandCodeModel)
-      ? remembered.commandCodeModel
-      : null
-  const commandCodeChoices = { ...options, model: commandCodeModel, effort: null }
-  const commandCodeLabels = sessionOptionLabels(commandCodeChoices, commandCodeModels)
+  const rememberedDraftModel = remembered.agentModels[agent]
+  const pickedDraftModel =
+    rememberedDraftModel && draftInfo?.models?.some((m) => m.id === rememberedDraftModel) ? rememberedDraftModel : null
+  const draftChoices = { ...options, model: pickedDraftModel, effort: null }
+  const draftLabels = sessionOptionLabels(draftChoices, draftModels)
 
   const composer = useNativeChatComposer({
     draftId: newThreadDraftId(tabId),
@@ -131,10 +132,10 @@ export function NewThreadComposer({
       {
         agent,
         options,
-        commandCodeModel,
+        agentModels: remembered.agentModels,
         threadOptions:
           projectStart.options ??
-          (agent === 'command-code' && commandCodeModel ? { model: commandCodeModel, effort: null } : undefined)
+          (draftModels.length && pickedDraftModel ? { model: pickedDraftModel, effort: null } : undefined)
       },
       again
     )
@@ -173,9 +174,9 @@ export function NewThreadComposer({
           <NativeChatAgentPicker
             hostId={hostId}
             current={agent}
-            model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : agent === 'command-code' ? commandCodeLabels.model : null}
+            model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : draftModels.length ? draftLabels.model : null}
             detail={projectStart.options ? projectStart.effortLabel : claude ? labels.effort : null}
-            spoken={projectStart.options ? t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel }) : claude ? labels.spoken : agent === 'command-code' ? commandCodeLabels.spoken : undefined}
+            spoken={projectStart.options ? t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel }) : claude ? labels.spoken : draftModels.length ? draftLabels.spoken : undefined}
             onSelect={setNewThreadAgent}
           >
             {(close) =>
@@ -188,12 +189,12 @@ export function NewThreadComposer({
                     </Button>
                   )}
                 </div>
-              ) : agent === 'command-code' && commandCodeModels.length ? (
+              ) : draftModels.length ? (
                 <NativeChatSessionOptionChoices
-                  options={commandCodeChoices}
-                  models={commandCodeModels}
+                  options={draftChoices}
+                  models={draftModels}
                   loading={false}
-                  onChange={(patch) => setNewThreadCommandCodeModel(patch.model ?? null)}
+                  onChange={(patch) => setNewThreadAgentModel(agent, patch.model ?? null)}
                   onDone={close}
                 />
               ) : !claude ? (

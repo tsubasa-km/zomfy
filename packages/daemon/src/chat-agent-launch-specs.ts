@@ -91,11 +91,10 @@ export function parseCommandCodeModelList(text: string): CommandCodeModelList {
 }
 
 /**
- * The list's id for a model spelled the ways Command Code accepts (`-m` matching is
- * case-insensitive and takes the name after the last `/`): an exact, case-insensitive or unique
- * short match, else null.
+ * The list's id for a model spelled loosely (case-insensitive, or the name after the last `/`):
+ * an exact, case-insensitive or unique short match, else null.
  */
-export function canonicalCommandCodeModelId(value: string, models: ChatAgentModelChoice[]): string | null {
+export function canonicalAgentModelId(value: string, models: ChatAgentModelChoice[]): string | null {
   const wanted = value.trim()
   if (!wanted) return null
   const exact = models.find((model) => model.id === wanted)
@@ -118,13 +117,13 @@ export function resolveCommandCodeDefaultModel(
   list: CommandCodeModelList
 ): string | null {
   if (configValue) {
-    const canonical = canonicalCommandCodeModelId(configValue, list.models)
+    const canonical = canonicalAgentModelId(configValue, list.models)
     if (canonical) return canonical
   }
   return list.catalogDefaultId
 }
 
-export interface CommandCodeModels {
+export interface AgentModelList {
   models: ChatAgentModelChoice[]
   /** Command Code's effective default on this host: its config's model, else the catalog default. */
   effectiveDefaultModel: string | null
@@ -135,8 +134,8 @@ export interface CommandCodeModels {
  * `config get model` through the resolved binary (the custom command's program included). Both
  * run signed out and create no session; the help-probe cache holds them between calls.
  */
-export async function commandCodeModels(launch: ChatAgentLaunch): Promise<CommandCodeModels> {
-  const empty: CommandCodeModels = { models: [], effectiveDefaultModel: null }
+export async function commandCodeModels(launch: ChatAgentLaunch): Promise<AgentModelList> {
+  const empty: AgentModelList = { models: [], effectiveDefaultModel: null }
   const spec = SPECS.find((candidate) => candidate.agent === 'command-code')
   if (!spec) return empty
   const PATH = await hostPath()
@@ -162,17 +161,17 @@ export async function commandCodeModels(launch: ChatAgentLaunch): Promise<Comman
 }
 
 /**
- * The initial model options a new Command Code thread starts with, from the host's stored default:
- * none when nothing is stored, when the stored id is not in the host's list, or when it is
- * Command Code's own effective default (the session starts there anyway, and its offered choices
- * need not include that id).
+ * The initial model options a new thread starts with for its wanted model (an explicit pick or
+ * the host's stored default): none when nothing is wanted, when the id is not in the host's
+ * list, or when it is the agent's own effective default (the session starts there anyway, and
+ * its offered choices need not include that id).
  */
-export function commandCodeThreadOptions(
+export function agentThreadOptions(
   storedDefault: string | undefined,
-  probe: CommandCodeModels
+  probe: AgentModelList
 ): ThreadModelOptions | undefined {
   if (!storedDefault) return undefined
-  const wanted = canonicalCommandCodeModelId(storedDefault, probe.models)
+  const wanted = canonicalAgentModelId(storedDefault, probe.models)
   return wanted && wanted !== probe.effectiveDefaultModel ? { model: wanted, effort: null } : undefined
 }
 

@@ -42,6 +42,7 @@
 * [Direct Codex connection](codex-app-server.md) - Choose how a host runs Codex chats, through ACP or directly through Codex App Server.
 * [Command Code as a chat agent](command-code-agent.md) - Command Code over its `cmd acp` server (the `cmdc` spelling on native Windows), with its login, modes and opt-in todos named in Settings
 * [Command Code's default model in Settings](command-code-default-model.md) - Settings picks the model new Command Code threads start on, per host, preselected with Command Code's own effective default; plan-locked models stay listed because no surface exposes entitlement
+* [Default models for Codex and OpenCode](agent-default-models.md) - the per-host default model setting and New thread model choice generalize from Command Code to Codex and OpenCode, from each agent's own probed session list (OpenCode's reflects its configured providers)
 * [Fork a Codex thread](codex-thread-fork.md) - Branch a Codex conversation at its latest exchange or a selected earlier exchange over ACP or Direct.
 * [Zomfy's own skills, and worktrees that do not fill the disk](worktree-skills-and-storage.md) - bundled skills turned on per project and agent, worktree sizes, merged judged against the main checkout's branch, cleanup by dialog or policy, freed build output, long-path deletes
 * [Thinking that holds the answer shows open](visible-thinking.md) - a short reply after long thinking shows that thinking expanded and marked; Settings picks collapsed, expand when the reply is short, or always expanded
