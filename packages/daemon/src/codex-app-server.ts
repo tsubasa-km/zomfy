@@ -3,6 +3,7 @@ import type * as acp from '@agentclientprotocol/sdk'
 import {
   CHAT_AGENT_OPTION_IDS,
   CODEX_COLLABORATION_OPTION,
+  CODEX_FAST_MODE_OPTION,
   CODEX_MODE_OPTION,
   CODEX_MODE_POLICIES,
   type ChatAgentOption,
@@ -60,8 +61,11 @@ export class CodexAppServer {
   private active: Turn | null = null
   private model = ''
   private effort = ''
+  /** Whether the thread runs at a Fast tier, as opened or as set here (docs/specs/codex-fast-mode.md). */
+  private fastEnabled = false
   private overrideModel = false
   private overrideEffort = false
+  private overrideFast = false
   private models: CodexFields[] = []
   /** codex-acp's mode Codex runs in, sent as App Server's approval and sandbox fields. */
   private mode = 'agent'
@@ -134,11 +138,16 @@ export class CodexAppServer {
     if (string(thread.name).trim()) this.onTitle(string(thread.name).trim())
     this.model = string(opened.model)
     this.effort = string(opened.reasoningEffort)
+    const openedTier = string(opened.serviceTier) || string(thread.serviceTier)
     const catalog = await this.rpc.request('model/list', { limit: 100 }).catch((error: unknown): CodexFields => {
       if (this.closed) throw error
       return {}
     })
     this.models = list(catalog.data).map(fields).filter((model) => !model.hidden && modelId(model))
+    // The tier the thread opened with (or its model's default) stands until the person chooses.
+    if (!this.overrideFast) {
+      this.fastEnabled = tierEnablesFast(openedTier) || tierEnablesFast(string(this.selectedModel()?.defaultServiceTier))
+    }
     return this.threadId
   }
 
@@ -159,6 +168,9 @@ export class CodexAppServer {
       modelOptions.unshift({ value: this.model, name: this.model, description: null })
     }
     const effortOptions = this.effortOptions()
+    // codex-acp's Fast-mode option, offered here only for a model with a Fast tier
+    // (docs/specs/codex-fast-mode.md); the tier sent is that tier's own id.
+    const fastTier = this.selectedModel() ? fastTierOf(this.selectedModel()!) : null
     return [
       ...(modelOptions.length ? [{
         id: CHAT_AGENT_OPTION_IDS.model,
@@ -173,6 +185,16 @@ export class CodexAppServer {
         category: 'thought_level',
         currentValue: this.effort || string(this.selectedModel()?.defaultReasoningEffort) || effortOptions[0]!.value,
         choices: effortOptions
+      }] : []),
+      ...(fastTier ? [{
+        id: CODEX_FAST_MODE_OPTION,
+        name: 'Fast mode',
+        category: 'speed',
+        currentValue: this.fastEnabled ? 'on' : 'off',
+        choices: [
+          { value: 'off', name: 'Off', description: 'Default speed, normal usage' },
+          { value: 'on', name: 'On', description: fastTier.description || null }
+        ]
       }] : []),
       { id: CODEX_MODE_OPTION, name: 'Mode', category: 'mode', currentValue: this.mode, choices: MODE_CHOICES },
       { id: CODEX_COLLABORATION_OPTION, name: 'Collaboration mode', category: 'collaboration_mode', currentValue: this.collaboration, choices: COLLABORATION_CHOICES }
@@ -194,6 +216,15 @@ export class CodexAppServer {
         this.effort = ''
         this.overrideEffort = false
       }
+      // A model without a Fast tier has no Fast to run at.
+      const selected = this.selectedModel()
+      if (selected && !fastTierOf(selected)) {
+        this.fastEnabled = false
+        this.overrideFast = false
+      }
+    } else if (id === CODEX_FAST_MODE_OPTION) {
+      this.fastEnabled = value === 'on'
+      this.overrideFast = true
     } else {
       this.effort = value
       this.overrideEffort = true
@@ -230,6 +261,8 @@ export class CodexAppServer {
         threadId: this.threadId, input,
         ...(this.overrideModel ? { model: this.model } : {}),
         ...(this.overrideEffort ? { effort: this.effort } : {}),
+        // A chosen Fast mode rides every turn: its tier id when on, an explicit null when off.
+        ...(this.overrideFast ? { serviceTier: this.fastEnabled ? fastTierOf(this.selectedModel() ?? {})?.id ?? null : null } : {}),
         // Every turn says the mode, so a change made between turns applies from this one.
         approvalPolicy: policy.approvalPolicy,
         approvalsReviewer: policy.approvalsReviewer,
@@ -354,6 +387,23 @@ function sandboxPolicy(mode: CodexSandboxMode): CodexFields {
 
 function modelId(model: CodexFields): string {
   return string(model.model) || string(model.id)
+}
+
+/** The model's Fast tier from its App Server service tiers, for sending as `serviceTier`. */
+function fastTierOf(model: CodexFields): { id: string; description: string } | null {
+  for (const entry of list(model.serviceTiers).map(fields)) {
+    const id = string(entry.id)
+    if (id && (id === 'fast' || id === 'priority' || string(entry.name).toLowerCase().includes('fast'))) {
+      return { id, description: string(entry.description) }
+    }
+  }
+  // Older catalogs listed Fast only as a speed tier.
+  return list(model.additionalSpeedTiers).includes('fast') ? { id: 'fast', description: '' } : null
+}
+
+/** Whether a service tier id runs Fast, as codex-acp reads it. */
+function tierEnablesFast(tier: string): boolean {
+  return tier === 'fast' || tier === 'priority'
 }
 
 function mcpConfig(servers: acp.McpServer[]): { config: CodexFields; skipped: string[] } {

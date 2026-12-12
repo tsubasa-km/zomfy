@@ -75,7 +75,9 @@ createInterface({ input: process.stdin }).on('line', (line) => {
       reply(id, { thread: { id: params.threadId, name: threadName } })
       break
     case 'model/list':
-      reply(id, { data: [{ model: 'test-model', displayName: 'Test model', defaultReasoningEffort: 'low', supportedReasoningEfforts: [
+      reply(id, { data: [{ model: 'test-model', displayName: 'Test model', defaultReasoningEffort: 'low', serviceTiers: [
+        { id: 'priority', name: 'Fast', description: '2x speed, increased usage' }
+      ], additionalSpeedTiers: ['fast'], supportedReasoningEfforts: [
         { reasoningEffort: 'low' }, { reasoningEffort: 'high' }
       ] }, { model: 'second-model', displayName: 'Second model', defaultReasoningEffort: 'medium', supportedReasoningEfforts: [
         { reasoningEffort: 'medium' }, { reasoningEffort: 'high' }

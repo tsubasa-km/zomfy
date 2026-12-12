@@ -67,7 +67,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const options = initial && agent === "claude"
       ? await claudeStartingOptions(cwd, project, initial, permissionMode)
       : { ...DEFAULT_SESSION_OPTIONS, permissionMode };
-    const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null) ? initial : undefined;
+    const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null || initial.fastMode) ? initial : undefined;
     const record = sessions.create({
       ...(connectors ? { connectors } : {}),
       folderId: p.folderId,

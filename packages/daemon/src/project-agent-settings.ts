@@ -3,7 +3,8 @@ import type { Project, ProjectPatch, ProjectThreadDefaults, ThreadModelOptions }
 export function threadModelOptions(value: ThreadModelOptions | null | undefined): ThreadModelOptions {
   return {
     model: typeof value?.model === 'string' ? value.model.trim() || null : null,
-    effort: typeof value?.effort === 'string' ? value.effort.trim() || null : null
+    effort: typeof value?.effort === 'string' ? value.effort.trim() || null : null,
+    fastMode: typeof value?.fastMode === 'string' ? value.fastMode.trim() || null : null
   }
 }
 
@@ -24,7 +25,7 @@ export function patchProjectAgentSettings(project: Project, patch: ProjectPatch)
     const defaults: ProjectThreadDefaults = {}
     for (const agent of ['claude', 'codex'] as const) {
       const options = threadModelOptions(patch.threadDefaults?.[agent])
-      if (options.model !== null || options.effort !== null) defaults[agent] = options
+      if (options.model !== null || options.effort !== null || options.fastMode !== null) defaults[agent] = options
     }
     if (defaults.claude || defaults.codex) project.threadDefaults = defaults
     else delete project.threadDefaults
