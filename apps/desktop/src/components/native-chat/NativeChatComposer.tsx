@@ -19,7 +19,7 @@ import { NativeChatPermissionModePicker } from './NativeChatPermissionModePicker
 import { NativeChatSessionOptionChoices, sessionOptionLabels } from './NativeChatSessionOptionPicker'
 import { NativeChatContextUsageRing } from './NativeChatContextUsageRing'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
-import { NativeChatAgentModePicker, NativeChatAgentModelChoices, agentOptionSlots, choiceName } from './NativeChatAgentOptionPickers'
+import { NativeChatAgentModePicker, NativeChatAgentModelChoices, agentPickerLabels, choiceName } from './NativeChatAgentOptionPickers'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
 import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL, SEND_NEW_THREAD_LABEL } from './NativeChatComposerBox'
 import { useNativeChatComposer } from './use-native-chat-composer'
@@ -207,7 +207,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
   const models = catalog?.value?.models?.length ? catalog.value.models : (fallbackModels ?? [])
   const currentModel = models.find((m) => m.value === (options?.model ?? 'default'))
   const canSend = draft.trim().length > 0 || draftImages.length > 0
-  const slots = agentOptionSlots(agentState?.options ?? [])
+  const { slots, detail: agentDetail, fastOn } = agentPickerLabels(agentState?.options ?? [], agentState?.phase === 'starting')
   // Zomfy's permission picker drives a Codex or ACP agent's own mode options (codex-and-acp-parity.md).
   const permissionModes = external ? agentPermissionModes(sessionAgent(session), agentState?.options ?? []) : []
   const heldOptions = external ? permissionOptionIds(sessionAgent(session), agentState?.options ?? []) : []
@@ -289,10 +289,10 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     hostId={place.hostId}
                     current={sessionAgent(session)}
                     model={slots.model ? choiceName(slots.model) : null}
-                    detail={slots.model ? (slots.effort ? choiceName(slots.effort) : null) : agentState?.phase === 'starting' ? t('Starting…') : null}
+                    detail={agentDetail}
                     spoken={
                       slots.model
-                        ? `${slots.model.name} ${choiceName(slots.model)}${slots.effort ? `, ${slots.effort.name} ${choiceName(slots.effort)}` : ''}`
+                        ? `${slots.model.name} ${choiceName(slots.model)}${slots.effort ? `, ${slots.effort.name} ${choiceName(slots.effort)}` : ''}${fastOn ? `, ${t('Fast mode on')}` : ''}`
                         : undefined
                     }
                     disabledReason={agentLocked}
@@ -303,7 +303,7 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                   >
                     {(close) =>
                       slots.model ? (
-                        <NativeChatAgentModelChoices model={slots.model} effort={slots.effort} onChange={changeAgentOption} onDone={close} />
+                        <NativeChatAgentModelChoices model={slots.model} effort={slots.effort} speed={slots.speed} onChange={changeAgentOption} onDone={close} />
                       ) : (
                         <p className="px-3 py-2.5 text-xs text-muted-foreground" data-agent-phase={agentState?.phase}>
                           {agentState?.phase === 'starting'

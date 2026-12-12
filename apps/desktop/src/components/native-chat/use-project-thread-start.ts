@@ -17,12 +17,12 @@ export function useProjectThreadStart(hostId: HostId, projectId: string | null, 
   const catalog = useProjectThreadCatalog(hostId, projectId, options ? supportedAgent : null, options?.model ?? null)
   const current = catalog.status === 'ready' ? catalog.value : null
   const invalid = options && current ? unavailableThreadOptions(options, current) : null
-  const needsCatalog = Boolean(options?.model || options?.effort)
+  const needsCatalog = Boolean(options?.model || options?.effort || options?.fastMode)
   const autoUnavailable = agent === 'claude' && current?.supportsAutoMode === false
   let issue: string | null = null
-  if (invalid?.model || invalid?.effort) issue = t('The starting model or effort is unavailable. Pick another or use the agent default.')
+  if (invalid?.model || invalid?.effort || invalid?.fastMode) issue = t('The starting model, effort or Fast mode is unavailable. Pick another or use the agent default.')
   else if (autoUnavailable && mode === 'auto') issue = t('This model does not support Auto permissions. Choose a different model or permission mode.')
-  else if (needsCatalog && catalog.status === 'error') issue = t('Could not check the starting model and effort. Try again or use the agent default.')
+  else if (needsCatalog && catalog.status === 'error') issue = t('Could not check the starting model, effort or Fast mode. Try again or use the agent default.')
   const effort = options?.effort ?? current?.defaultEffort
 
   return {
@@ -34,6 +34,7 @@ export function useProjectThreadStart(hostId: HostId, projectId: string | null, 
     checking: needsCatalog && catalog.status === 'loading',
     modelLabel: current?.model?.name ?? options?.model ?? t('Agent default'),
     effortLabel: effort ? effortName(effort, current?.efforts.find((entry) => entry.value === effort)?.name) : t('Default'),
+    fastOn: options?.fastMode === 'on',
     set: (value: ThreadModelOptions) => setPick({ scope, options: value }),
     useAgentDefaults: () => setPick({ scope, options: AGENT_DEFAULTS }),
     reset: () => setPick((current) => current === pick ? null : current)

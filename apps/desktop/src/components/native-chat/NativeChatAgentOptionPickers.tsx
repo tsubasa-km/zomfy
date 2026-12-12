@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
-import type { ChatAgentOption } from '@zomfy/protocol'
+import { CODEX_FAST_MODE_OPTION, type ChatAgentOption } from '@zomfy/protocol'
 import { Button } from '@/components/ui/button'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import {
@@ -78,21 +78,25 @@ export function NativeChatAgentModePicker({ option, onChange }: { option: ChatAg
   )
 }
 
-/** A searchable list of the agent's models, with its effort levels (when it has them) under it. */
+/** A searchable list of the agent's models, with its effort levels, Fast mode (when offered) under it. */
 export function NativeChatAgentModelChoices({
   model,
   effort,
+  speed,
   onChange,
   onDone
 }: {
   model: ChatAgentOption
   effort: ChatAgentOption | null
+  /** Codex's Fast-mode option (docs/specs/codex-fast-mode.md); null when the model has no Fast tier. */
+  speed: ChatAgentOption | null
   onChange: Change
   /** Closes the menu the list sits in. */
   onDone: () => void
 }) {
   const search = useRef<HTMLInputElement>(null)
   const effortLabelId = useId()
+  const speedLabelId = useId()
   return (
     <>
       <Command surface="inline" density="menu" label={t('Search models…')} filter={modelChoiceFilter} defaultValue={model.currentValue}>
@@ -163,6 +167,35 @@ export function NativeChatAgentModelChoices({
           </div>
         </div>
       ) : null}
+      {speed && speed.choices.length > 0 ? (
+        <div className="border-t border-border p-1">
+          <div className="flex min-h-7 flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-2">
+            <span id={speedLabelId} className="text-xs text-muted-foreground">
+              {speed.name}
+            </span>
+            <ToggleGroup
+              type="single"
+              variant="segmented"
+              size="xs"
+              spacing={0.5}
+              role="radiogroup"
+              aria-labelledby={speedLabelId}
+              value={speed.currentValue}
+              onValueChange={(value) => {
+                // Unlike effort, toggling Fast leaves the menu open to adjust the model too.
+                if (value && value !== speed.currentValue) onChange(speed.id, value)
+              }}
+              className="-ml-2 flex-wrap"
+            >
+              {speed.choices.map((choice) => (
+                <ToggleGroupItem key={choice.value} value={choice.value} title={choice.description ?? choice.name} data-speed={choice.value}>
+                  {choice.name}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }
@@ -172,11 +205,24 @@ export function agentOptionSlots(options: ChatAgentOption[]): {
   mode: ChatAgentOption | null
   model: ChatAgentOption | null
   effort: ChatAgentOption | null
+  /** Codex's Fast mode, pinned with model and effort when the model offers it (docs/specs/codex-fast-mode.md). */
+  speed: ChatAgentOption | null
   others: ChatAgentOption[]
 } {
   const mode = options.find((o) => o.category === 'mode') ?? null
   const model = options.find((o) => o.category === 'model') ?? null
   const effort = model ? (options.find((o) => o.category === 'thought_level') ?? null) : null
-  const others = options.filter((o) => o !== mode && o !== model && o !== effort && o.choices.length > 0)
-  return { mode, model, effort, others }
+  const speed = model ? (options.find((o) => o.category === 'speed' || o.id === CODEX_FAST_MODE_OPTION) ?? null) : null
+  const others = options.filter((o) => o !== mode && o !== model && o !== effort && o !== speed && o.choices.length > 0)
+  return { mode, model, effort, speed, others }
+}
+
+/** The agent pickers' slots with what the trigger names after the model: effort, and Fast while it is on (docs/specs/codex-fast-mode.md). */
+export function agentPickerLabels(options: ChatAgentOption[], starting: boolean): { slots: ReturnType<typeof agentOptionSlots>; detail: string | null; fastOn: boolean } {
+  const slots = agentOptionSlots(options)
+  const fastOn = slots.speed?.currentValue === 'on'
+  const detail = slots.model
+    ? [slots.effort ? choiceName(slots.effort) : null, fastOn ? t('Fast') : null].filter(Boolean).join(' · ') || null
+    : starting ? t('Starting…') : null
+  return { slots, detail, fastOn }
 }
