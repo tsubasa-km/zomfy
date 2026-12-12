@@ -25,10 +25,12 @@ interface NewThreadChoices {
   effort: ChatEffort | null
   /** Per-agent draft models (Command Code, Codex, OpenCode), remembered apart from Claude's. */
   agentModels: Partial<Record<ChatAgentId, string>>
+  /** Codex's Fast-mode chip (docs/specs/codex-fast-mode.md); off unless picked here. */
+  codexFastMode: boolean
 }
 
 const STORAGE_KEY = 'zomfy.new-thread.v1'
-const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null, agentModels: {} }
+const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null, agentModels: {}, codexFastMode: false }
 
 function load(): NewThreadChoices {
   try {
@@ -67,6 +69,8 @@ export interface NewThreadStart {
   agentModels: Partial<Record<ChatAgentId, string>>
   /** The model and effort displayed for a draft using project defaults, including an explicit clear. */
   threadOptions?: ThreadModelOptions
+  /** Codex's Fast chip; a project-defaults pick (threadOptions) stands over it. */
+  codexFast?: boolean
 }
 
 function resolve(choices: NewThreadChoices): NewThreadStart {
@@ -78,7 +82,8 @@ function resolve(choices: NewThreadChoices): NewThreadStart {
       model: choices.model,
       effort: choices.effort
     },
-    agentModels: choices.agentModels ?? {}
+    agentModels: choices.agentModels ?? {},
+    codexFast: choices.codexFastMode ?? false
   }
 }
 
@@ -91,6 +96,11 @@ export function useNewThreadStart(): NewThreadStart {
   useSetting('defaultChatAgent')
   useSetting('defaultPermissionMode')
   return resolve(store.use((s) => s))
+}
+
+/** The New thread tab's Codex Fast chip (docs/specs/codex-fast-mode.md). */
+export function setNewThreadCodexFast(on: boolean): void {
+  store.update((s) => ({ ...s, codexFastMode: on }))
 }
 
 export function setNewThreadAgent(agent: ChatAgentId): void {

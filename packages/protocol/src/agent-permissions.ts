@@ -12,6 +12,8 @@ export const PERMISSION_MODE_ORDER: readonly ChatPermissionMode[] = ['default', 
 /** codex-acp's option ids, which Direct offers too. */
 export const CODEX_MODE_OPTION = 'mode'
 export const CODEX_COLLABORATION_OPTION = 'collaboration_mode'
+/** codex-acp's Fast-mode option id (category `speed`, values `on`/`off`); Direct offers it too (docs/specs/codex-fast-mode.md). */
+export const CODEX_FAST_MODE_OPTION = 'fast-mode'
 
 export type CodexApprovalPolicy = 'on-request' | 'never'
 export type CodexApprovalsReviewer = 'user' | 'auto_review'

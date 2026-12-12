@@ -743,12 +743,15 @@ export const CHAT: Record<string, string> = {
   Minimal: '最小',
   'Could not load models for this agent.': 'このエージェントのモデル候補を取得できませんでした。',
   'This choice is unavailable. Pick another or use the agent default.': 'この値は利用できません。別の値かエージェントの既定値を選んでください。',
-  'The starting model or effort is unavailable. Pick another or use the agent default.': '開始時のモデルか推論レベルが利用できません。別の値かエージェントの既定値を選んでください。',
+  'The starting model, effort or Fast mode is unavailable. Pick another or use the agent default.': '開始時のモデルか推論レベルか高速モードが利用できません。別の値かエージェントの既定値を選んでください。',
   'This model does not support Auto permissions. Choose a different model or permission mode.': 'このモデルは自動承認に対応していません。モデルか権限モードを選び直してください。',
-  'Could not check the starting model and effort. Try again or use the agent default.': '開始時のモデルと推論レベルを確認できませんでした。再試行するかエージェントの既定値を使ってください。',
+  'Could not check the starting model, effort or Fast mode. Try again or use the agent default.': '開始時のモデルと推論レベルと高速モードを確認できませんでした。再試行するかエージェントの既定値を使ってください。',
   'Use agent defaults': 'エージェントの既定値を使う',
   'Reset to project defaults': 'プロジェクトの既定値に戻す',
-  'Checking the starting model and effort…': '開始時のモデルと推論レベルを確認中…',
+  'Checking the starting model, effort and Fast mode…': '開始時のモデルと推論レベルと高速モードを確認中…',
+  'Fast mode': '高速モード',
+  'Fast mode on': '高速モードがオン',
+  Fast: '高速',
   "The repository's commands file cannot be read": 'リポジトリのコマンドファイルを読めません',
 
   // components/terminal/QuickCommandPlaces.tsx

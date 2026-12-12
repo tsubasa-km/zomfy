@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { agentPermissionModes, chatAgentLabel, type ChatModel, type ProjectThreadDefaults } from '@zomfy/protocol'
-import { AlertCircle } from 'lucide-react'
+import { AlertCircle, Zap } from 'lucide-react'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
@@ -8,7 +8,7 @@ import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { newThreadDraftId, setNewThreadAgent, setNewThreadAgentModel, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgent, setNewThreadAgentModel, setNewThreadCodexFast, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { DEFAULT_MODEL } from './session-option-labels'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
 import { Button } from '@/components/ui/button'
@@ -29,7 +29,9 @@ import { t } from '@/i18n/i18n'
 // modes and models come from its session, so they show once the thread is open — except Command
 // Code, Codex, OpenCode and Antigravity, whose host model lists Settings already probed, so
 // their drafts offer models like Claude's does.
-// What is picked here is remembered for the next new thread (stores/new-thread-store.ts).
+// For Codex the Fast chip chooses the starting tier (docs/specs/codex-fast-mode.md); with project
+// defaults, their Fast mode field does instead. What is picked here is remembered for the next
+// new thread (stores/new-thread-store.ts).
 
 const NO_PROMPTS: readonly string[] = []
 
@@ -135,7 +137,11 @@ export function NewThreadComposer({
         agentModels: remembered.agentModels,
         threadOptions:
           projectStart.options ??
-          (draftModels.length && pickedDraftModel ? { model: pickedDraftModel, effort: null } : undefined)
+          (agent === 'codex' && remembered.codexFast
+            ? { model: pickedDraftModel, effort: null, fastMode: 'on' }
+            : draftModels.length && pickedDraftModel
+              ? { model: pickedDraftModel, effort: null }
+              : undefined)
       },
       again
     )
@@ -155,7 +161,7 @@ export function NewThreadComposer({
       notice={projectStart.issue ? (
         <div className="mb-2 flex flex-wrap items-center gap-2 px-1 text-xs text-destructive" role="status">
           <AlertCircle className="size-3.5 shrink-0" aria-hidden />{projectStart.issue}
-          {projectStart.options && (projectStart.options.model || projectStart.options.effort) ? (
+          {projectStart.options && (projectStart.options.model || projectStart.options.effort || projectStart.options.fastMode) ? (
             <Button type="button" size="xs" variant="outline" onClick={projectStart.useAgentDefaults}>{t('Use agent defaults')}</Button>
           ) : null}
         </div>
@@ -175,8 +181,8 @@ export function NewThreadComposer({
             hostId={hostId}
             current={agent}
             model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : draftModels.length ? draftLabels.model : null}
-            detail={projectStart.options ? projectStart.effortLabel : claude ? labels.effort : null}
-            spoken={projectStart.options ? t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel }) : claude ? labels.spoken : draftModels.length ? draftLabels.spoken : undefined}
+            detail={projectStart.options ? (projectStart.fastOn ? `${projectStart.effortLabel} · ${t('Fast')}` : projectStart.effortLabel) : claude ? labels.effort : null}
+            spoken={projectStart.options ? `${t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel })}${projectStart.fastOn ? `, ${t('Fast mode on')}` : ''}` : claude ? labels.spoken : draftModels.length ? draftLabels.spoken : undefined}
             onSelect={setNewThreadAgent}
           >
             {(close) =>
@@ -216,6 +222,20 @@ export function NewThreadComposer({
               )
             }
           </NativeChatAgentPicker>
+          {agent === 'codex' && !projectStart.options ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-pressed={remembered.codexFast === true}
+              aria-label={t('Fast mode')}
+              data-new-thread-fast
+              onClick={() => setNewThreadCodexFast(!(remembered.codexFast ?? false))}
+              className={remembered.codexFast ? 'bg-accent text-accent-foreground hover:bg-accent' : undefined}
+            >
+              <Zap className="size-3.5" aria-hidden />{t('Fast')}
+            </Button>
+          ) : null}
           {claude ? (
             <NativeChatPermissionModePicker
               current={options.permissionMode}
@@ -249,7 +269,7 @@ export function NewThreadComposer({
             kind="send"
             label={t('Start thread ({key})', { key: SEND_LABEL[sendKey] })}
             disabled={!canSend || (!canStart && !isBotMention(draft))}
-            hint={projectStart.checking ? t('Checking the starting model and effort…') : undefined}
+            hint={projectStart.checking ? t('Checking the starting model, effort and Fast mode…') : undefined}
             newThread={{ label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) }}
             onClick={submit}
           />

@@ -46,16 +46,21 @@ export function ThreadDefaultsFields({ catalog, options, onChange }: {
   onChange: (value: ThreadModelOptions) => void
 }) {
   const ready = catalog.status === 'ready' && catalog.value
-  const invalid = ready ? unavailableThreadOptions(options, ready) : { model: false, effort: false }
+  const invalid = ready ? unavailableThreadOptions(options, ready) : { model: false, effort: false, fastMode: false }
   const efforts = ready ? ready.efforts.map((entry) => ({ ...entry, name: effortName(entry.value, entry.name) })) : []
+  const fastModes = catalog.value?.fastModes ?? []
   return (
     <div className="space-y-2" data-thread-defaults-fields>
       <div className="grid grid-cols-2 gap-3">
         <OptionField label={t('Model')} value={options.model} choices={catalog.value?.models ?? []} invalid={invalid.model}
-          onChange={(model) => onChange({ model, effort: null })} />
+          onChange={(model) => onChange({ ...options, model, effort: null })} />
         <OptionField label={t('Effort')} value={options.effort} choices={efforts} invalid={invalid.effort}
           disabled={!options.effort && efforts.length === 0} onChange={(effort) => onChange({ ...options, effort })} />
       </div>
+      {fastModes.length > 0 ? (
+        <OptionField label={t('Fast mode')} value={options.fastMode ?? null} choices={fastModes} invalid={invalid.fastMode}
+          onChange={(fastMode) => onChange({ ...options, fastMode })} />
+      ) : null}
       {catalog.status === 'loading' ? (
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
           <Loader2 className="size-3 animate-spin" aria-hidden />{t('Loading models…')}
@@ -65,7 +70,7 @@ export function ThreadDefaultsFields({ catalog, options, onChange }: {
           {t('Could not load models for this agent.')}
           <Button type="button" size="xs" variant="outline" onClick={catalog.retry}>{t('Retry')}</Button>
         </div>
-      ) : invalid.model || invalid.effort ? (
+      ) : invalid.model || invalid.effort || invalid.fastMode ? (
         <div className="flex items-center gap-1.5 text-xs text-destructive" role="status">
           <AlertCircle className="size-3 shrink-0" aria-hidden />{t('This choice is unavailable. Pick another or use the agent default.')}
         </div>

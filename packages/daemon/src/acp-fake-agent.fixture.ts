@@ -19,7 +19,7 @@ const resumeTestThread = process.env.TEST_RESUME_CODEX_THREAD === '1'
 const codexModes = process.env.FAKE_ACP_CODEX_MODES === '1'
 const codexModels = process.env.FAKE_ACP_CODEX_MODELS === '1'
 /** Each conversation's folder and codex-acp options, as this process knows them. */
-const conversations = new Map<string, { cwd: string; mode: string; collaboration: string; model: string; effort: string }>()
+const conversations = new Map<string, { cwd: string; mode: string; collaboration: string; model: string; effort: string; fast: string }>()
 
 function configOptions(id: string): acp.SessionConfigOption[] {
   const state = conversations.get(id)!
@@ -41,13 +41,20 @@ function configOptions(id: string): acp.SessionConfigOption[] {
       id: 'reasoning_effort', name: 'Reasoning effort', category: 'thought_level', type: 'select', currentValue: state.effort,
       options: (state.model === 'test-model' ? ['low'] : ['medium', 'high']).map((value) => ({ value, name: value }))
     })
+    // Like codex-acp, only a model with a Fast speed tier reports the option.
+    if (state.model === 'test-model') {
+      options.push({
+        id: 'fast-mode', name: 'Fast mode', category: 'speed', type: 'select', currentValue: state.fast,
+        options: [{ value: 'off', name: 'Off' }, { value: 'on', name: 'On' }]
+      })
+    }
   }
   return options
 }
 
 function open(id: string, cwd: string): acp.NewSessionResponse {
   // Like codex-acp, a conversation opened in a new process starts in Auto review.
-  conversations.set(id, { cwd, mode: 'agent', collaboration: 'default', model: 'test-model', effort: 'low' })
+  conversations.set(id, { cwd, mode: 'agent', collaboration: 'default', model: 'test-model', effort: 'low', fast: 'off' })
   return { sessionId: id, ...(codexModes || codexModels ? { configOptions: configOptions(id) } : {}) }
 }
 const PAGE = 2
@@ -91,6 +98,10 @@ acp
       const allowed = state.model === 'test-model' ? ['low'] : ['medium', 'high']
       if (!allowed.includes(effort)) throw new Error('Effort is not supported by the current model')
       state.effort = effort
+    } else if (ctx.params.configId === 'fast-mode' && codexModels) {
+      const fast = String(ctx.params.value)
+      if (state.model !== 'test-model' || !['off', 'on'].includes(fast)) throw new Error('Fast mode is not supported by the current model')
+      state.fast = fast
     } else throw new Error(`Unknown option ${ctx.params.configId}`)
     return { configOptions: configOptions(ctx.params.sessionId) }
   })
@@ -139,6 +150,10 @@ acp
       const state = conversations.get(sessionId)
       if (codexModels && state && text === 'model settings') {
         await say(ctx, sessionId, `${state.model} · ${state.effort}`)
+        return { stopReason: 'end_turn' }
+      }
+      if (codexModels && state && text === 'fast settings') {
+        await say(ctx, sessionId, `fast=${state.fast}`)
         return { stopReason: 'end_turn' }
       }
       if (codexModes && state && text === 'state') {

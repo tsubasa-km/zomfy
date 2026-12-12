@@ -68,13 +68,13 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     const options = initial && agent === "claude"
       ? await claudeStartingOptions(cwd, project, initial, permissionMode)
       : { ...DEFAULT_SESSION_OPTIONS, permissionMode };
-    const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null) ? initial : undefined;
+    const codexOptions = agent === "codex" && initial && (initial.model !== null || initial.effort !== null || initial.fastMode) ? initial : undefined;
     // The starting model for agents with a host default (Settings) or a draft pick
     // (docs/specs/agent-default-models.md): the thread's own pick wins over the host default,
     // and either is skipped when it is the agent's own effective default. Codex project
-    // defaults above already carry an explicit pick, so this only fills what they leave unset.
+    // defaults or the Fast chip (codex-fast-mode.md) above may leave the model unset; this fills it.
     let agentDefaultOptions: ThreadModelOptions | undefined;
-    if (!codexOptions && (agent === "command-code" || agent === "codex" || agent === "opencode" || agent === "antigravity")) {
+    if ((!codexOptions || codexOptions.model === null) && (agent === "command-code" || agent === "codex" || agent === "opencode" || agent === "antigravity")) {
       const launch = await chatAgentLaunch(agent);
       const wanted = p.threadOptions?.model ?? launch.defaultModel;
       if (wanted) {
@@ -95,7 +95,11 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
       ...(p.role === "lead" ? { role: p.role, title: "Lead" } : {}),
       // Every agent is held to the mode the chat starts in (codex-and-acp-parity.md).
       options,
-      ...(codexOptions ? { initialModelOptions: codexOptions } : agentDefaultOptions ? { initialModelOptions: agentDefaultOptions } : {}),
+      ...(codexOptions
+        ? { initialModelOptions: agentDefaultOptions ? { ...codexOptions, model: agentDefaultOptions.model } : codexOptions }
+        : agentDefaultOptions
+          ? { initialModelOptions: agentDefaultOptions }
+          : {}),
     });
     // Started now, as Orca opens a chat's session on create, so its model and mode pickers fill in.
     const started = acpAgents.for(record)?.ensureStarted();
