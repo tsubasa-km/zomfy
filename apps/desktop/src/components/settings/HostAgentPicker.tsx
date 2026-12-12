@@ -1,4 +1,4 @@
-import { Ellipsis, ShieldAlert } from 'lucide-react'
+import { Ellipsis } from 'lucide-react'
 import type { ChatAgentId, ChatAgentInfo } from '@zomfy/protocol'
 import { useStore, type HostEntry } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
@@ -81,14 +81,13 @@ export function HostAgentPicker({ pick }: { pick: HostAgentPick }) {
               a.id === agent?.id
                 ? 'border-primary bg-primary/15 font-medium text-foreground'
                 : 'border-border/60 text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-              a.status !== 'ready' && a.status !== 'needs-consent' && 'opacity-50'
+              a.status !== 'ready' && 'opacity-50'
             )}
             data-settings-agent-option={a.id}
             data-agent-status={a.status}
           >
             <TuiAgentIcon agent={a.id} size={14} />
             {a.label}
-            {a.status === 'needs-consent' ? <ShieldAlert className="size-3.5 text-status-warning" aria-label={t('Off')} /> : null}
             {outdated(a) ? (
               <span
                 className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-amber-500 ring-2 ring-background"

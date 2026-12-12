@@ -24,9 +24,9 @@ test('a terminal command and a ready chat agent run', () => {
   expect(quickCommandBlock(agentCommand('claude'), [])).toBeNull()
 })
 
-test('an agent that is not a chat agent, or a guarded one, is blocked with a reason', () => {
+test('an agent that is not a chat agent is blocked with a reason; Antigravity ready runs', () => {
   expect(quickCommandBlock(agentCommand('aider'), [])).toContain('aider')
-  expect(quickCommandBlock(agentCommand('antigravity'), [info('antigravity', 'ready')])).not.toBeNull()
+  expect(quickCommandBlock(agentCommand('antigravity'), [info('antigravity', 'ready')])).toBeNull()
 })
 
 test('a chat agent the host cannot run now is blocked with the host’s reason', () => {

@@ -7,7 +7,6 @@ import type { BotTurnResult } from "../bot-deliveries.ts";
 import { toolAutomationInput } from "../bot-automations.ts";
 import { conversationRef, turnPrLinks } from "../bot-turn-extras.ts";
 import { git } from "../git-cli.ts";
-import { refuseUnattended } from "../chat-agent-launch-specs.ts";
 import { DEFAULT_SESSION_OPTIONS } from "../session-registry.ts";
 import { HARNESS_HOME } from "../harness-home.ts";
 import { log } from "../log.ts";
@@ -69,7 +68,6 @@ function botChats(ctx: HandlerContext): BotServiceChats {
   const { sessions, folders, pendingTurns, runTurn } = ctx;
   return {
     create(bot: Bot, init) {
-      refuseUnattended(bot.agent, "bots");
       const cwd = folders.folderPath(bot.homeFolderId);
       if (!cwd) throw new Error(`${bot.name}'s home workspace is gone`);
       return sessions.create({

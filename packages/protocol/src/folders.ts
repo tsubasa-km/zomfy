@@ -36,6 +36,11 @@ export interface Project {
   /** false keeps agents in this project from splitting work into parallel worktrees (split_work); unset allows it. */
   agentSplitWork?: boolean
   /**
+   * false starts this git project's new threads in its main checkout instead of a worktree of their
+   * own; unset gives each a worktree. split_work sets it on a folder it made a repository (docs/specs/split-work.md).
+   */
+  newThreadWorktrees?: boolean
+  /**
    * Branch a worktree's work is finished into, which "merged" is judged against; unset is the main
    * checkout's current branch, else `defaultBaseRef`.
    */
@@ -128,7 +133,7 @@ export interface ProjectGroup {
 
 /** null (or '') clears a field; JSON drops undefined, so it cannot. */
 export type ProjectPatch = {
-  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults' | 'icon' | 'computerUse' | 'computerUseAgentPick']?: Project[K] | null
+  [K in 'displayName' | 'defaultBaseRef' | 'worktreeRoot' | 'hooks' | 'groupId' | 'finishWith' | 'agentWorkflows' | 'agentSplitWork' | 'mergeTarget' | 'cleanup' | 'claudeChrome' | 'hostingAccount' | 'repos' | 'startRepo' | 'threadDefaults' | 'icon' | 'computerUse' | 'computerUseAgentPick' | 'newThreadWorktrees']?: Project[K] | null
 }
 
 export interface Folder {

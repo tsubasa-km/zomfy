@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { log } from './log.ts'
 
 export class GitError extends Error {
@@ -68,6 +70,23 @@ export async function currentBranch(path: string): Promise<string | null> {
 export async function localBranches(path: string): Promise<string[]> {
   const out = await git(path, ['for-each-ref', '--format=%(refname:short)', 'refs/heads'])
   return out ? out.split('\n') : []
+}
+
+/** `git worktree list --porcelain` (Git 2.7+); prunable entries whose folder is gone are skipped. */
+export async function listWorktrees(root: string): Promise<{ path: string; branch: string | null }[]> {
+  const out = await git(root, ['worktree', 'list', '--porcelain']).catch(() => '')
+  const worktrees: { path: string; branch: string | null }[] = []
+  for (const block of out.split(/\n\n+/)) {
+    const path = /^worktree (.+)$/m.exec(block)?.[1]
+    if (!path || /^bare$/m.test(block) || !existsSync(path)) continue
+    const branch = /^branch refs\/heads\/(.+)$/m.exec(block)?.[1] ?? null
+    worktrees.push({ path: resolve(path), branch })
+  }
+  return worktrees
+}
+
+export async function gitUserName(path: string): Promise<string | null> {
+  return git(path, ['config', 'user.name'], { quiet: true }).catch(() => null)
 }
 
 export async function branchExists(path: string, branch: string): Promise<boolean> {

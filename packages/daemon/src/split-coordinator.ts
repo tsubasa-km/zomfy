@@ -1,16 +1,15 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import { existsSync } from "node:fs";
-import { copyFile, mkdir } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import type { CreateFolderParams, Project, PromptOrigin, RemoveFolderParams, Folder } from "@zomfy/protocol";
+import { SPLIT_FACTS_KEY, type CreateFolderParams, type Project, type PromptOrigin, type RemoveFolderParams, type Folder } from "@zomfy/protocol";
 import { git } from "./git-cli.ts";
 import { log } from "./log.ts";
+import { copyIgnoredFiles } from "./part-worktree-files.ts";
+import { hasRepos } from "./repo-layout.ts";
 import type { SessionRecord, SessionRegistry } from "./session-registry.ts";
+import { prepareSplit, readyPlan, type PreparedSplit } from "./split-setup.ts";
 import { interruptedSplitNote, type SplitStore } from "./split-store.ts";
 import {
   Gate,
   HELPERS_AT_ONCE,
-  planSplit,
   reportIn,
   runSplit,
   runningSplitNote,
@@ -41,6 +40,8 @@ export interface SplitCoordinatorDeps {
     isScratch(id: string | null): boolean;
     createFolder(params: CreateFolderParams): Promise<Folder>;
     removeFolder(params: RemoveFolderParams): Promise<void>;
+    /** The project's folder has become a git repository (a split made it one): a git project from now on. */
+    becomeGit(projectId: string): Promise<unknown>;
   };
   /** Running turns by session id. */
   pendingTurns: Map<string, AbortController>;
@@ -156,8 +157,9 @@ export class SplitCoordinator {
   }
 
   /**
-   * split_work is for the person's own chat in a worktree of a git project: not a manager, a side
-   * chat, a workflow step or a helper, and not the main checkout, which is the person's own.
+   * split_work is for the person's own chat in any folder of a project, git or not, main checkout or
+   * worktree: not a manager, a side chat, a workflow step or a helper (docs/specs/split-work.md).
+   * A project with several repositories waits for multi-repo splitting.
    */
   offered(sessionId: string): boolean {
     const session = this.deps.sessions.get(sessionId);
@@ -166,8 +168,7 @@ export class SplitCoordinator {
     // Helpers say whether their part is done through Claude's structured result; other agents cannot.
     if (session.agent && session.agent !== "claude") return false;
     try {
-      const { folder, project } = this.deps.folders.requireFolder(session.folderId);
-      return project.kind === "git" && !folder.isPrimary;
+      return !hasRepos(this.deps.folders.requireFolder(session.folderId).project);
     } catch {
       return false;
     }
@@ -264,7 +265,7 @@ export class SplitCoordinator {
   /** The split_work tool. */
   async call(caller: string, args: Record<string, unknown>): Promise<ToolResult> {
     const session = this.deps.sessions.get(caller);
-    if (!session?.folderId || !this.offered(caller)) return fail("split_work works only in a chat in a worktree of a git project.");
+    if (!session?.folderId || !this.offered(caller)) return fail("split_work works only in the person's own chat in a project folder (a project with several repositories is not supported yet).");
     const folderId = session.folderId;
     const running = this.jobs.get(folderId);
     if (this.deps.leaving(caller)) {
@@ -280,41 +281,46 @@ export class SplitCoordinator {
     // Taken before anything is awaited, so two calls at once cannot both start.
     const job: Job = { caller, folderId, titles: [], abort: new AbortController(), helpers: new Map(), created: [], note: "", states: new Map(), ended: 0, done: Promise.resolve() };
     this.jobs.set(folderId, job);
-    let plan: SplitPlan;
+    let prepared: PreparedSplit;
     try {
-      plan = await planSplit({ requireFolder: (id) => this.deps.folders.requireFolder(id) }, folderId, args);
+      prepared = await prepareSplit((id) => this.deps.folders.requireFolder(id), folderId, args);
     } catch (error) {
       this.jobs.delete(folderId);
       return fail(error instanceof Error ? error.message : String(error));
     }
     // Asked here, once the plan is known to be workable, in every permission mode (the tool itself
-    // is not gated): this approval is what lets the helpers edit without asking.
-    const agreed = this.deps.autoApprove.has(caller) || (await this.askPerson(caller, args));
+    // is not gated): this approval is what lets the helpers edit without asking, and what makes a
+    // folder that is not a git repository yet one (the card says so, and where the parts merge).
+    const agreed = this.deps.autoApprove.has(caller) || (await this.askPerson(caller, { ...args, [SPLIT_FACTS_KEY]: prepared.facts }));
     if (!agreed) {
       this.jobs.delete(folderId);
       return fail("The person did not want this split. Do the work yourself, or ask them how they want it split.");
     }
-    job.titles = plan.request.parts.map((p) => p.title);
+    job.titles = prepared.request.parts.map((p) => p.title);
     for (const title of job.titles) job.states.set(title, "waiting to start");
     // Stopping the split stops its helpers' turns; their worktrees stay, with whatever they did.
     job.abort.signal.addEventListener("abort", () => {
       for (const id of job.helpers.values()) this.deps.pendingTurns.get(id)?.abort();
     });
-    await this.deps.store.start({ sessionId: caller, parentPath: plan.parent.path, titles: job.titles, startedAt: Date.now(), worktrees: [] });
+    const settingUp = prepared.plan ? {} : { settingUp: true };
+    await this.deps.store.start({ sessionId: caller, parentPath: prepared.parent.path, titles: job.titles, startedAt: Date.now(), worktrees: [], ...settingUp });
     this.deps.notice(caller, `Working on ${job.titles.length} parts at once: ${job.titles.join(", ")}`);
-    job.note = `[split_work] ${runningSplitNote(job.titles, plan.request.parts.flatMap((p) => p.owns))}`;
-    job.done = this.run(job, session, plan).catch((error) => log(`split_work for ${caller} failed: ${String(error)}`));
-    const left = plan.untracked.length > 0 ? ` Note: new files you have not committed are not in the parts' worktrees: ${plan.untracked.slice(0, 10).join(", ")}${plan.untracked.length > 10 ? ", ..." : ""}.` : "";
+    job.note = `[split_work] ${runningSplitNote(job.titles, prepared.request.parts.flatMap((p) => p.owns))}`;
+    job.done = this.run(job, session, prepared, args).catch((error) => log(`split_work for ${caller} failed: ${String(error)}`));
+    const untracked = prepared.plan?.untracked ?? [];
+    const left = untracked.length > 0 ? ` Note: new files you have not committed are not in the parts' worktrees: ${untracked.slice(0, 10).join(", ")}${untracked.length > 10 ? ", ..." : ""}.` : "";
     return {
       result: `Started ${job.titles.length} parts at once: ${job.titles.join(", ")}. End your turn now with one short line telling the person; when every part is done, Zomfy merges them into your branch and starts your next turn with the report.${left}`,
     };
   }
 
-  private async run(job: Job, session: SessionRecord, plan: SplitPlan): Promise<void> {
+  private async run(job: Job, session: SessionRecord, prepared: PreparedSplit, args: Record<string, unknown>): Promise<void> {
     let report: string;
     try {
       try {
-        report = await runSplit(this.splitDeps(job, session, plan), plan);
+        const { plan, note } = await readyPlan(prepared, this.deps.folders, args);
+        if (note) await this.deps.store.update(job.caller, (s) => delete s.settingUp);
+        report = [note, await runSplit(this.splitDeps(job, session, plan), plan)].filter(Boolean).join("\n\n");
       } catch (error) {
         const kept = job.created.map((w) => `${w.branch ?? w.name} (${w.path})`);
         report = `split_work failed: ${error instanceof Error ? error.message : String(error)}${kept.length > 0 ? `\nWorktrees it made: ${kept.join("; ")}.` : ""}`;
@@ -366,7 +372,7 @@ export class SplitCoordinator {
       createWorktree: async (parent, project, name, base) => {
         const folder = await this.deps.folders.createFolder({ projectId: project.id, name, baseRef: base, parentFolderId: parent.id });
         job.created.push(folder);
-        await copyLocalSettings(project.path, parent.path, folder.path);
+        await copyIgnoredFiles(project.path, parent.path, folder.path);
         await this.deps.store.update(job.caller, (s) => s.worktrees.push({ folderId: folder.id, name: folder.name, branch: folder.branch, path: folder.path }));
         return folder;
       },
@@ -575,27 +581,4 @@ async function trackedChanges(path: string): Promise<boolean> {
 const CONFIRM_TIMEOUT_MS = 30 * 60_000;
 
 const COMMIT_FIRST_PROMPT =
-  "[split_work] The parts you split off are done, but your folder has uncommitted changes, so they cannot be merged into it. Commit the changes you made, then end your turn; the merge follows. Never undo or discard changes you did not make yourself (the person may be editing): if there are any, ask the person what to do instead.";
-
-/**
- * The person's own permission rules for the chat's folder (`.claude/settings.local.json`, which git
- * ignores) go with each part, so a helper is not asked again for what they already allowed there.
- */
-async function copyLocalSettings(repo: string, from: string, to: string): Promise<void> {
-  const source = join(from, ".claude", "settings.local.json");
-  const target = join(to, ".claude", "settings.local.json");
-  if (!existsSync(source) || existsSync(target)) return;
-  // Only where git ignores it: a file git would see would make every part look unfinished.
-  const ignored = await git(repo, ["check-ignore", "-q", "--", ".claude/settings.local.json"], { quiet: true }).then(
-    () => true,
-    () => false,
-  );
-  if (!ignored) return;
-  try {
-    await mkdir(dirname(target), { recursive: true });
-    await copyFile(source, target);
-  } catch (error) {
-    log(`could not copy ${source}: ${String(error)}`);
-  }
-}
-
+  "[split_work] The parts you split off are done, but your folder has uncommitted changes, so they cannot be merged into it. Commit the changes you made, and only those, then end your turn; the merge follows. Never commit, undo or discard changes you did not make yourself (the person may be editing): leave them, and the report will say to ask the person when to merge.";

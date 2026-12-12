@@ -32,18 +32,6 @@ export function chatAgentHomepage(id: ChatAgentId): string {
   return CHAT_AGENT_CATALOG[id].homepageUrl
 }
 
-/**
- * Agents whose vendor forbids driving them from another app on consumer plans, and suspends accounts
- * that do (Antigravity's terms and FAQ). They run only after the person turns them on for the host,
- * and only in chats the person starts: never from automations, workflows, side chats or a switch of
- * a chat's agent, where another agent's conversation or a schedule would drive them.
- */
-export const GUARDED_CHAT_AGENTS: readonly ChatAgentId[] = ['antigravity']
-
-export function isGuardedChatAgent(id: string | null | undefined): boolean {
-  return !!id && GUARDED_CHAT_AGENTS.some((g) => g === id)
-}
-
 /** What a chat is called until its first message names it. Windows show it in their own language. */
 export const NEW_CHAT_TITLE = 'New thread'
 /** The same, from daemons that still called a thread a chat. */
@@ -55,9 +43,8 @@ export function isUntitledChat(title: string): boolean {
 }
 
 /** `ready`: the ACP server runs here. `missing`: not on this host's PATH. `needs-adapter`: the CLI
- *  is installed but its ACP server is a separate program. `unsupported`: this release has no ACP mode.
- *  `needs-consent`: a guarded agent (GUARDED_CHAT_AGENTS) the person has not turned on for this host. */
-export type ChatAgentStatus = 'ready' | 'missing' | 'needs-adapter' | 'unsupported' | 'needs-consent'
+ *  is installed but its ACP server is a separate program. `unsupported`: this release has no ACP mode. */
+export type ChatAgentStatus = 'ready' | 'missing' | 'needs-adapter' | 'unsupported'
 
 export type CodexConnection = 'acp' | 'app-server'
 
@@ -80,14 +67,18 @@ export interface ChatAgentInfo {
   installUrl?: string | null
   /** A newer release of one of the agent's npm packages, found by the daemon's periodic check. */
   update?: ChatAgentUpdate | null
-  /** For a guarded agent: whether the person turned it on for this host. Absent on the others. */
-  consent?: boolean
   /** Present when this daemon supports selecting how Codex connects. */
   codexConnection?: CodexConnection
   /** Codex only: the `codex` program Direct (App Server) connections start; null finds it on PATH. */
   appServerCommand?: string | null
   /** Claude only: whether this host's Claude chats start with Claude in Chrome (`--chrome`). */
   claudeChrome?: boolean
+  /** Command Code only: this host's stored default model; null follows Command Code's own default. */
+  defaultModel?: string | null
+  /** Command Code only: the models this host's Command Code lists, for the default-model picker. */
+  models?: ChatAgentModelChoice[]
+  /** Command Code only: Command Code's effective default model on this host (its config, else the catalog default). */
+  catalogDefaultModel?: string | null
 }
 
 export interface ChatAgentLaunchPatch {
@@ -95,10 +86,18 @@ export interface ChatAgentLaunchPatch {
   /** Codex only: the `codex` program for Direct connections; null finds it on PATH. */
   appServerCommand?: string | null
   env?: { name: string; value: string | null }
-  consent?: boolean
   codexConnection?: CodexConnection
   /** Claude only: turn Claude in Chrome on or off for this host's Claude chats. */
   claudeChrome?: boolean
+  /** Command Code only: the model new threads start on; null follows Command Code's own default. */
+  defaultModel?: string | null
+}
+
+/** One model an agent's own list offers (Command Code's `--list-models` rows). */
+export interface ChatAgentModelChoice {
+  id: string
+  name: string
+  description: string | null
 }
 
 export interface ChatAgentUpdate {
@@ -141,7 +140,7 @@ export const CHAT_AGENT_NOTIFICATIONS = {
 
 export interface ChatAgentRequests {
   [CHAT_AGENT_METHODS.chatAgentsList]: { params: { refresh?: boolean }; result: ChatAgentInfo[] }
-  /** `env.value: null` removes the variable; `command: null` restores the catalog command; `consent` turns a guarded agent on or off. */
+  /** `env.value: null` removes the variable; `command: null` restores the catalog command. */
   [CHAT_AGENT_METHODS.chatAgentSetLaunch]: {
     params: { agent: ChatAgentId } & ChatAgentLaunchPatch
     result: ChatAgentInfo[]

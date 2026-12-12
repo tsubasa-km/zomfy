@@ -298,7 +298,6 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     disabledReason={agentLocked}
                     note={AGENT_SWITCH_NOTE}
                     closeOnSelect
-                    switching
                     onSelect={agentChangeable ? (agent) => void setSessionAgent(session.id, agent) : undefined}
                   >
                     {(close) =>
@@ -323,7 +322,6 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
                     disabledReason={agentLocked}
                     note={AGENT_SWITCH_NOTE}
                     closeOnSelect
-                    switching
                     onSelect={agentChangeable ? (agent) => void setSessionAgent(session.id, agent) : undefined}
                   >
                     {(close) => (

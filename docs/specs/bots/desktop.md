@@ -48,7 +48,7 @@ The daemon side is built ([daemon](daemon.md#methods)); the app needs only these
 - **Create bot**: `_harness/bots/create {input}`; `input.homeWorkspaceId` or `input.homePath` picks
   an existing folder, neither makes `~/zomfy/bots/<handle>`. Then `update {id, patch}`, `pause {id,
   paused}`, `askers {id, source, askers}`, `delete {id, deleteHome?}`. Errors are readable messages
-  (a bad or used handle, a guarded agent).
+  (a bad or used handle).
 - **Open SOUL.md / MEMORY.md / home folder**: files in the workspace `bot.homeWorkspaceId`.
 - **New chat** and `@handle …`: `_harness/bots/chatCreate {id, text?, fromSessionId?}` →
   `{sessionId}`; without `text` the window sends the first prompt with `session/prompt` as in any
@@ -111,7 +111,7 @@ Phase B1 (`apps/desktop`: `stores/bots-store.ts`, `lib/bot-state.ts`, `lib/bot-m
   you, paused) and its five newest chats; clicking the bot opens its newest chat or a new one;
   **New chat** and a settings button per row. The Bots row counts bots waiting on the person.
 - **Create bot** / **Edit bot**: name, handle (from the name until edited), avatar (an emoji or an
-  image URL), purpose, agent (guarded agents left out), model, permission mode (Ask for approval by
+  image URL), purpose, agent, model, permission mode (Ask for approval by
   default), home (`~/zomfy/bots/<handle>` or an existing folder path, with Browse in the app), and
   Default bot.
 - A bot chat has a header: the bot, where it came from (a Zomfy chat with a link that brings it to

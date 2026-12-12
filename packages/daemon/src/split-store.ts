@@ -17,6 +17,8 @@ export interface RunningSplit {
   startedAt: number
   /** Set while parts are being merged into parentPath. */
   merging?: boolean
+  /** Set while parentPath is being made a git repository, before any part starts (docs/specs/split-work.md). */
+  settingUp?: boolean
   /** Worktrees made so far, which keep the parts' work. */
   worktrees: { folderId: string; name: string; branch: string | null; path: string; finished?: boolean }[]
 }
@@ -141,6 +143,9 @@ export function interruptedSplitNote(split: RunningSplit, abortedMerge: boolean)
   const where = (w: RunningSplit['worktrees'][number]) => `${w.name} (${w.branch ?? 'no branch'}, ${w.path})`
   const finished = split.worktrees.filter((w) => w.finished === true)
   const unfinished = split.worktrees.filter((w) => w.finished !== true)
+  if (split.settingUp) {
+    return `Your split_work (${split.titles.join(', ')}) was cut short when Zomfy restarted, while Zomfy was making your folder a git repository; no part had started. Call split_work again when the person wants the split: it picks up the setup where it stopped.`
+  }
   return [
     `Your split_work (${split.titles.join(', ')}) was cut short when Zomfy restarted, and its report will not come.`,
     abortedMerge

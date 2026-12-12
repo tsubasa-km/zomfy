@@ -4,10 +4,11 @@ import {
   CHAT_AGENT_IDS,
   chatAgentHomepage,
   chatAgentLabel,
-  isGuardedChatAgent,
   type ChatAgentId,
   type ChatAgentInfo,
-  type CodexConnection
+  type ChatAgentModelChoice,
+  type CodexConnection,
+  type ThreadModelOptions
 } from '@zomfy/protocol'
 import { chatAgentLaunch, type ChatAgentLaunch } from './chat-agent-launch-settings.ts'
 import { hostPath } from './user-environment.ts'
@@ -56,6 +57,123 @@ export const COMMAND_CODE_ACP_PROBE = /\bacp\b[^\n]*ACP agent\b/
  *  host: bare `cmd` is cmd.exe on native Windows, so there `cmdc` leads (commandcode.ai/docs/windows). */
 export function commandCodeBinaries(platform: string): readonly string[] {
   return platform === 'win32' ? ['cmdc', 'command-code', 'commandcode'] : ['cmd', 'command-code', 'commandcode']
+}
+
+export interface CommandCodeModelList {
+  models: ChatAgentModelChoice[]
+  catalogDefaultId: string | null
+}
+
+/**
+ * `cmd --list-models` rows: the id padded to a column, then its description, grouped under vendor
+ * headings (which never have the two-space column gap, so they do not match). `(default)` at the
+ * end of a description marks the catalog default.
+ */
+export function parseCommandCodeModelList(text: string): CommandCodeModelList {
+  const models: ChatAgentModelChoice[] = []
+  let catalogDefaultId: string | null = null
+  for (const line of text.split(/\r?\n/)) {
+    // The rows end at the footer (`Pass the full id…`, then `Docs:` and the headless-only
+    // decision models, which cannot drive a chat).
+    if (/^Docs:\s/.test(line) || /^Pass the full id/.test(line)) break
+    const match = /^(\S+)\s{2,}(.*\S)\s*$/.exec(line)
+    if (!match) continue
+    const id = match[1]
+    const rawDescription = match[2]
+    if (!id || !rawDescription || id.endsWith(':')) continue
+    if (!/^[A-Za-z0-9][\w.\-/:+]*$/.test(id)) continue
+    const isDefault = /\s\(default\)$/.test(rawDescription)
+    const description = rawDescription.replace(/\s*\(default\)$/, '').trim()
+    models.push({ id, name: id, description: description || null })
+    if (isDefault) catalogDefaultId = id
+  }
+  return { models, catalogDefaultId }
+}
+
+/**
+ * The list's id for a model spelled the ways Command Code accepts (`-m` matching is
+ * case-insensitive and takes the name after the last `/`): an exact, case-insensitive or unique
+ * short match, else null.
+ */
+export function canonicalCommandCodeModelId(value: string, models: ChatAgentModelChoice[]): string | null {
+  const wanted = value.trim()
+  if (!wanted) return null
+  const exact = models.find((model) => model.id === wanted)
+  if (exact) return exact.id
+  const lowered = wanted.toLowerCase()
+  const insensitive = models.filter((model) => model.id.toLowerCase() === lowered)
+  const insensitiveOnly = insensitive.length === 1 ? insensitive[0] : undefined
+  if (insensitiveOnly) return insensitiveOnly.id
+  const short = models.filter((model) => model.id.toLowerCase().endsWith(`/${lowered}`))
+  const shortOnly = short.length === 1 ? short[0] : undefined
+  return shortOnly?.id ?? null
+}
+
+/**
+ * Command Code's effective default model from its `config get model` answer (the configured
+ * model, or the catalog default when none is set), canonicalized against the list.
+ */
+export function resolveCommandCodeDefaultModel(
+  configValue: string | null,
+  list: CommandCodeModelList
+): string | null {
+  if (configValue) {
+    const canonical = canonicalCommandCodeModelId(configValue, list.models)
+    if (canonical) return canonical
+  }
+  return list.catalogDefaultId
+}
+
+export interface CommandCodeModels {
+  models: ChatAgentModelChoice[]
+  /** Command Code's effective default on this host: its config's model, else the catalog default. */
+  effectiveDefaultModel: string | null
+}
+
+/**
+ * The models this host's Command Code offers and its effective default, from `--list-models` and
+ * `config get model` through the resolved binary (the custom command's program included). Both
+ * run signed out and create no session; the help-probe cache holds them between calls.
+ */
+export async function commandCodeModels(launch: ChatAgentLaunch): Promise<CommandCodeModels> {
+  const empty: CommandCodeModels = { models: [], effectiveDefaultModel: null }
+  const spec = SPECS.find((candidate) => candidate.agent === 'command-code')
+  if (!spec) return empty
+  const PATH = await hostPath()
+  let base: string[] | null = null
+  if (launch.command) {
+    const [program = ''] = splitCommand(launch.command)
+    const found = program ? Bun.which(program, { PATH }) : null
+    if (found) base = await resolveShim(found)
+  } else {
+    for (const candidate of spec.commands?.() ?? [spec.command]) {
+      const found = Bun.which(candidate, { PATH })
+      if (found) {
+        base = await resolveShim(found)
+        break
+      }
+    }
+  }
+  if (!base) return empty
+  const list = parseCommandCodeModelList(await helpText(base, ['--list-models']))
+  if (!list.models.length) return empty
+  const configured = (await helpText(base, ['config', 'get', 'model'])).split(/\r?\n/)[0]?.trim() || null
+  return { models: list.models, effectiveDefaultModel: resolveCommandCodeDefaultModel(configured, list) }
+}
+
+/**
+ * The initial model options a new Command Code thread starts with, from the host's stored default:
+ * none when nothing is stored, when the stored id is not in the host's list, or when it is
+ * Command Code's own effective default (the session starts there anyway, and its offered choices
+ * need not include that id).
+ */
+export function commandCodeThreadOptions(
+  storedDefault: string | undefined,
+  probe: CommandCodeModels
+): ThreadModelOptions | undefined {
+  if (!storedDefault) return undefined
+  const wanted = canonicalCommandCodeModelId(storedDefault, probe.models)
+  return wanted && wanted !== probe.effectiveDefaultModel ? { model: wanted, effort: null } : undefined
 }
 
 const SPECS: AcpLaunchSpec[] = [
@@ -124,27 +242,12 @@ export async function codexConnection(): Promise<CodexConnection> {
   return (await chatAgentLaunch('codex')).codexConnection ?? 'acp'
 }
 
-/**
- * How this host starts the agent's ACP server right now (custom command, PATH, probes). A guarded
- * agent the person has not turned on is never started, however it is installed.
- */
+/** How this host starts the agent's ACP server right now (custom command, PATH, probes). */
 export async function resolveChatAgent(agent: ChatAgentId): Promise<ResolvedChatAgent> {
   const launch = await chatAgentLaunch(agent)
   const resolved = await resolveInstalledChatAgent(agent, launch)
   if (agent === 'codex') return { ...resolved, codexConnection: launch.codexConnection ?? 'acp' }
-  if (resolved.status !== 'ready' || !isGuardedChatAgent(agent) || launch.consent) return resolved
-  return { status: 'needs-consent', detail: guardedAgentNotice(agent) }
-}
-
-/** Why a guarded agent waits for the person, as settings and a refused start say it. */
-export function guardedAgentNotice(agent: ChatAgentId): string {
-  return `${chatAgentLabel(agent)}'s terms forbid using it from another app on consumer plans, and Google suspends accounts that do. Turn it on in Settings › Agents only if you accept that risk.`
-}
-
-/** Refuses a guarded agent where no person starts it: a schedule, a workflow, another agent's conversation. */
-export function refuseUnattended(agent: string | null | undefined, where: string): void {
-  if (!agent || !isGuardedChatAgent(agent)) return
-  throw new Error(`${chatAgentLabel(agent)} runs only in threads you start yourself, not in ${where}: its terms forbid driving it from another app, and accounts that do are suspended.`)
+  return resolved
 }
 
 async function resolveInstalledChatAgent(agent: ChatAgentId, launch: ChatAgentLaunch): Promise<ResolvedChatAgent> {
@@ -211,6 +314,8 @@ export async function listChatAgents(refresh: boolean): Promise<ChatAgentInfo[]>
     CHAT_AGENT_IDS.map(async (id): Promise<ChatAgentInfo> => {
       const [resolved, launch] = await Promise.all([resolveChatAgent(id), chatAgentLaunch(id)])
       const update = agentUpdate(id)
+      const commandCodeModelsInfo =
+        id === 'command-code' && resolved.status === 'ready' ? await commandCodeModels(launch) : null
       return {
         id,
         label: chatAgentLabel(id),
@@ -225,7 +330,13 @@ export async function listChatAgents(refresh: boolean): Promise<ChatAgentInfo[]>
           : launch.command ? null : update,
         ...(id === 'codex' ? { codexConnection: launch.codexConnection ?? 'acp', appServerCommand: launch.appServerCommand ?? null } : {}),
         ...(id === 'claude' ? { claudeChrome: launch.claudeChrome === true } : {}),
-        ...(isGuardedChatAgent(id) ? { consent: !!launch.consent } : {})
+        ...(id === 'command-code'
+          ? {
+              defaultModel: launch.defaultModel ?? null,
+              models: commandCodeModelsInfo?.models ?? [],
+              catalogDefaultModel: commandCodeModelsInfo?.effectiveDefaultModel ?? null
+            }
+          : {})
       }
     })
   )

@@ -1,6 +1,7 @@
 # Specs
 
 * [Documentation-driven development](documentation-driven-development.md) - how specs, decisions and research are written and kept true
+* [Split work from any of the person's own chats](split-work.md) - split_work runs a large task's parts at the same time, each by a helper in a worktree of its own, and merges them back in order; it is offered to every person's own Claude chat in a project folder, and a folder that is not a git repository becomes one when the person approves the split
 * [One right sidebar per project pane](pane-sidebars.md) - planned: each project pane of every window has its own right sidebar showing the pane's project at the tools' folder (the folder of the project's thread last in front); its buttons sit at the right end of the pane's header row
 * [Copy external files into the Explorer](explorer-file-drop.md) - Drop files from another app into the sidebar or tool drawer Explorer for a local or WSL workspace.
 * [UI principles - show, don't tell](ui-principles.md) - state and structure are shown with colour, shape, marks, glow and place, not explanatory words; words stay for content, field labels, errors and destructive warnings
@@ -40,6 +41,7 @@
 * [The Next steps card](next-steps-card.md) - the card a turn ends with, from the `next-steps` block that ends the reply, holds only what comes next: the person's next actions first, the question, the agent's steps quieter below
 * [Direct Codex connection](codex-app-server.md) - Choose how a host runs Codex chats, through ACP or directly through Codex App Server.
 * [Command Code as a chat agent](command-code-agent.md) - Command Code over its `cmd acp` server (the `cmdc` spelling on native Windows), with its login, modes and opt-in todos named in Settings
+* [Command Code's default model in Settings](command-code-default-model.md) - Settings picks the model new Command Code threads start on, per host, preselected with Command Code's own effective default; plan-locked models stay listed because no surface exposes entitlement
 * [Fork a Codex thread](codex-thread-fork.md) - Branch a Codex conversation at its latest exchange or a selected earlier exchange over ACP or Direct.
 * [Pick Codex's Fast mode in Zomfy](codex-fast-mode.md) - A Codex chat can run at the model's Fast service tier, chosen in the open thread's model menu and before a new thread's first message (Off by default), over ACP and Direct alike.
 * [Zomfy's own skills, and worktrees that do not fill the disk](worktree-skills-and-storage.md) - bundled skills turned on per project and agent, worktree sizes, merged judged against the main checkout's branch, cleanup by dialog or policy, freed build output, long-path deletes
@@ -72,6 +74,7 @@
 * [A workflow does not stay stopped on a failure](workflows-recover.md) - a step cut short for a passing reason or a usage limit runs again by itself, a run that really failed is handed to the chat that started it or the Inbox, and one nobody picked up in a day is closed
 * [Finished helper threads are archived](archive-finished-helpers.md) - a thread another thread or a workflow started is archived by the daemon once its work is over, so the sidebar holds the person's own threads and the helpers still at work
 * [Secrets agents get as environment variables, redacted everywhere Zomfy shows them](agent-secrets.md) - API keys in the OS credential store reach the chosen agents as environment variables (the agent can read them) and are redacted from transcripts, terminal reads and logs; the page is scoped to one host and agent
+* [The daemon keeps its log in a size-capped file](daemon-log-file.md) - every host's daemon appends its redacted log to ~/.zomfy/logs/daemon.log, rotated at 5 MB into one older file, never blocking on a full disk or locked file, with a line for each failed manager call
 * [New terminals and agents get the current user environment](live-environment.md) - the daemon re-reads the Windows registry or a login-shell snapshot for each new terminal and agent process, and Reload environment forces it
 * [Codex and ACP agents follow the thread's permission mode, instructions, moves and titles](codex-and-acp-parity.md) - Zomfy's permission modes, its own instructions, chat moves and thread titles reach Codex (ACP and Direct) and other ACP agents as they reach Claude
 * [Rewinding a Claude thread across a compaction](claude-rewind-across-compaction.md) - done: Rewind and Fork from here find the chosen prompt in Claude's whole session file, compactions included, and fork from just before it, so a point before a compaction gives back the conversation Claude had then; later rewinds keep finding their prompts by id

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { chatAgentLabel, isGuardedChatAgent, type ChatAgentId } from '@zomfy/protocol'
+import { chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
@@ -65,8 +65,7 @@ export function SideChatComposer({
             hostId={hostId}
             current={agent}
             model={null}
-            // A side chat is handed the main conversation, which a guarded agent never takes.
-            onSelect={(next) => !isGuardedChatAgent(next) && setAgent(next)}
+            onSelect={setAgent}
             closeOnSelect
           >
             {() => (

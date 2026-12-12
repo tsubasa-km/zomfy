@@ -120,6 +120,9 @@ export const CHAT: Record<string, string> = {
   'The parts run at once, each in a worktree of its own, and are merged into this branch when done. Their edits are not asked about one by one, and several agents at once use more of your usage limit.':
     '各作業はそれぞれ専用の worktree で同時に進み、終わったものからこのブランチにマージされます。各作業での編集は 1 件ずつ確認しません。また、複数のエージェントが同時に動くため、使用量の上限を多く消費します。',
   'Split this work into {count} parts?': 'この作業を {count} つに分けて進めますか？',
+  'This folder becomes a git repository': 'このフォルダーを git リポジトリにします',
+  'Left out of git: over 50 MB': '50 MB を超えるため git に入れないファイル',
+  'Merged into': 'マージ先',
   'Split it': '分けて進める',
   "Don't split": '分けずに進める',
   Files: 'ファイル',
@@ -656,8 +659,6 @@ export const CHAT: Record<string, string> = {
   'This computer': 'このコンピューター',
   'Worked for {seconds}s': '{seconds} 秒間作業しました',
   Tool: 'ツール',
-  'Off · turn it on in Settings › Agents': 'オフ · 設定 › エージェントでオンにできます',
-  'Only in a new thread': '新しいスレッドでのみ使えます',
   'a terminal': 'ターミナル',
   'Type into "{name}", a production server?': '本番サーバー「{name}」に入力しますか？',
   'Type into "{name}"?': '「{name}」に入力しますか？',

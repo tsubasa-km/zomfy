@@ -51,10 +51,9 @@ alone; it now shows only the chat agents' marks, and a letter for any other id.
   starts a new chat thread with that chat agent in the pane's tools' folder, as a tab of the pane,
   and sends the prompt as its first message. From a terminal's right-click menu it does the same.
 - Its agent is one of Zomfy's chat agents (the ids `CHAT_AGENT_IDS` lists). The dialog's agent list
-  offers only those, without the guarded ones (`GUARDED_CHAT_AGENTS`), which no saved prompt may
-  drive.
+  offers those.
 - A saved quick command, or a repository entry, whose agent is not one of those (a CLI only the
-  terminal knew, such as `aider`), or a guarded one, stays in its place in the quick commands menu,
+  terminal knew, such as `aider`) stays in its place in the quick commands menu,
   the `+` quick pick and the header pins, greyed, with the reason on hover, and cannot run. So does
   one whose chat agent this host cannot run now (not installed, not turned on), with the host's
   reason. Editing it in the dialog lets the person pick a chat agent.

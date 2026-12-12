@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react'
+import { ExternalLink, RefreshCw } from 'lucide-react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo, type ChatAgentLaunchPatch } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import type { HostEntry } from '@/session-store'
@@ -38,6 +38,7 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
   const [error, setError] = useState<string | null>(null)
   const [savingConnection, setSavingConnection] = useState(false)
   const [savingChrome, setSavingChrome] = useState(false)
+  const [savingModel, setSavingModel] = useState(false)
   const run = (patch: ChatAgentLaunchPatch) =>
     setLaunch(host, agent.id, patch).then(
       () => {
@@ -50,11 +51,14 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       }
     )
   const direct = agent.codexConnection === 'app-server'
+  // Command Code starts on its own effective default until the person stores a choice here.
+  const commandCodeDefaultValue =
+    agent.id === 'command-code' ? (agent.defaultModel ?? agent.catalogDefaultModel ?? agent.models?.[0]?.id ?? '') : ''
   return (
     <div className="space-y-1" data-chat-agent-settings={host.id} data-chat-agent={agent.id}>
       <SearchableSetting entry={{ title: agent.label, keywords: [agent.id, 'agent', 'install', 'version', 'update'] }}>
         <div className="flex items-center gap-2 py-1.5" data-chat-agent-status={agent.status}>
-          <span className={cn('inline-flex', agent.status !== 'ready' && agent.status !== 'needs-consent' && 'opacity-50')}>
+          <span className={cn('inline-flex', agent.status !== 'ready' && 'opacity-50')}>
             <TuiAgentIcon agent={agent.id} size={18} />
           </span>
           <span className="text-base font-medium">{agent.label}</span>
@@ -77,7 +81,7 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       {state.kind === 'failed' && state.agents.length === 0 ? (
         <p className="py-2 text-xs text-muted-foreground">{t('Can’t reach this host to list its agents: {reason}', { reason: state.reason })}</p>
       ) : null}
-      {agent.detail && agent.status !== 'ready' && agent.status !== 'needs-consent' ? (
+      {agent.detail && agent.status !== 'ready' ? (
         <p className="font-mono text-xs break-all text-status-warning">{agent.detail}</p>
       ) : null}
     <div className="divide-y divide-border/40 pb-3">
@@ -148,7 +152,31 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
           }}
         />
       ) : null}
-      {agent.consent !== undefined ? <ConsentSection agent={agent} onChange={async (consent) => void (await run({ consent }))} /> : null}
+      {agent.id === 'command-code' && agent.models?.length ? (
+        <SettingsRow
+          label={t('Default model')}
+          keywords={['model', 'default', agent.id]}
+          control={(
+            <Select
+              value={commandCodeDefaultValue}
+              disabled={savingModel}
+              onValueChange={(value) => {
+                setSavingModel(true)
+                void run({ defaultModel: value }).finally(() => setSavingModel(false))
+              }}
+            >
+              <SelectTrigger className="h-8 w-72" aria-label={t('Default model')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {agent.models.map((model) => (
+                  <SelectItem key={model.id} value={model.id}>{model.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+      ) : null}
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
     </div>
@@ -192,7 +220,7 @@ function InstallHint({ children }: { children: ReactNode }) {
 }
 
 function InstallLink({ agent }: { agent: ChatAgentInfo }) {
-  if (((agent.status === 'ready' || agent.status === 'needs-consent') && !agent.update) || !agent.installUrl) return null
+  if ((agent.status === 'ready' && !agent.update) || !agent.installUrl) return null
   const url = agent.installUrl
   const label =
     agent.status === 'needs-adapter'
@@ -205,60 +233,6 @@ function InstallLink({ agent }: { agent: ChatAgentInfo }) {
       <ExternalLink className="size-3" />
       {label}
     </Button>
-  )
-}
-
-const ANTIGRAVITY_FAQ_URL = 'https://antigravity.google/docs/faq'
-
-/**
- * A guarded agent (GUARDED_CHAT_AGENTS): off until the person turns it on, having read why. On, it
- * still runs only in threads they start; automations, workflows, side chats and agent switches refuse it.
- */
-function ConsentSection({ agent, onChange }: { agent: ChatAgentInfo; onChange: (consent: boolean) => Promise<void> }) {
-  const [asking, setAsking] = useState(false)
-  return (
-    <div className="space-y-2 rounded-md border border-status-warning/40 bg-status-warning/5 p-3 text-xs" data-chat-agent-consent={agent.consent ? 'on' : 'off'}>
-      <p className="flex items-start gap-2 font-medium">
-        <ShieldAlert className="mt-0.5 size-3.5 shrink-0 text-status-warning" />
-        {t('Google forbids using {agent} from other apps on consumer plans, and suspends accounts that do.', { agent: agent.label })}
-      </p>
-      <p className="text-muted-foreground">
-        {t(
-          'Zomfy starts it only in threads you start yourself, never from automations, workflows, side chats or by switching a thread’s agent. Even so, Google may treat any use from Zomfy as a breach. With a Google AI Studio or Gemini Enterprise API key, use Gemini CLI instead.'
-        )}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => window.open(ANTIGRAVITY_FAQ_URL, '_blank', 'noopener')}>
-          <ExternalLink className="size-3" />
-          {t('Read Google’s FAQ')}
-        </Button>
-        <span className="flex-1" />
-        {agent.consent ? (
-          <Button type="button" variant="outline" size="xs" onClick={() => void onChange(false)} data-chat-agent-consent-off>
-            {t('Turn off')}
-          </Button>
-        ) : asking ? (
-          <>
-            <Button type="button" variant="ghost" size="xs" onClick={() => setAsking(false)}>
-              {t('Cancel')}
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="xs"
-              onClick={() => void onChange(true).then(() => setAsking(false))}
-              data-chat-agent-consent-confirm
-            >
-              {t('I accept the risk, turn it on')}
-            </Button>
-          </>
-        ) : (
-          <Button type="button" variant="outline" size="xs" onClick={() => setAsking(true)} data-chat-agent-consent-on>
-            {t('Turn on…')}
-          </Button>
-        )}
-      </div>
-    </div>
   )
 }
 

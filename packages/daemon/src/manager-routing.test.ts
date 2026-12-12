@@ -13,7 +13,8 @@ const NOTE_TURN = "_test/noteTurn";
 
 function daemon({ reportCloses = true } = {}) {
   const connectionClients = new ConnectionClients();
-  const routing = new ManagerRouting();
+  const logged: string[] = [];
+  const routing = new ManagerRouting((line) => logged.push(line));
   const app = acp
     .agent({ name: "daemon" })
     .onConnect((connection) => {
@@ -33,7 +34,7 @@ function daemon({ reportCloses = true } = {}) {
       routing.noteTurn(ctx.params.sessionId, connectionClients.canonical(ctx.client));
       return {};
     });
-  return { server: new AcpServer({ agent: app }), routing };
+  return { server: new AcpServer({ agent: app }), routing, logged };
 }
 
 const opened: Array<() => void> = [];
@@ -42,7 +43,12 @@ afterEach(() => {
 });
 
 /** A window's WebSocket link to the server, in memory: what Bun's socket would carry, as text frames. */
-async function openWindow(server: AcpServer, name: string, carriesManagerCalls = true) {
+async function openWindow(
+  server: AcpServer,
+  name: string,
+  carriesManagerCalls = true,
+  answer: (params: ManagerCallParams) => ManagerCallResult = () => ({ result: name }),
+) {
   const listeners = new Map<string, Set<(event: unknown) => void>>();
   const emit = (type: string, event: unknown) => {
     for (const listener of listeners.get(type) ?? []) listener(event);
@@ -79,7 +85,7 @@ async function openWindow(server: AcpServer, name: string, carriesManagerCalls =
     .client({ name })
     .onRequest(MANAGER_METHODS.managerCall, (raw: unknown) => raw as ManagerCallParams, (ctx): ManagerCallResult => {
       calls.push(ctx.params);
-      return { result: name };
+      return answer(ctx.params);
     })
     .connect(stream);
   await connection.agent.request(acp.methods.agent.initialize, {
@@ -159,4 +165,38 @@ test("with every window closed the call says so instead of failing on a closed l
   const done = await routing.route("chat", "list_sessions", {});
   expect(done.isError).toBe(true);
   expect(String(done.result)).toContain("No Zomfy window is open");
+});
+
+// docs/specs/daemon-log-file.md: one line per failed call, naming the tool, the chat, the window and the error.
+
+test("a call that fails on its window leaves one line naming the tool, the chat, the window and the error", async () => {
+  const { server, routing, logged } = daemon();
+  await openWindow(server, "main", true, () => {
+    throw new Error("the window fell over");
+  });
+  const popOut = await openWindow(server, "pop-out");
+  await popOut.startTurn("chat");
+  await routing.route("chat", "list_sessions", {});
+  expect(logged).toEqual([]);
+
+  await popOut.close();
+  await expect(routing.route("chat", "add_project", {})).rejects.toThrow();
+  expect(logged).toHaveLength(1);
+  expect(logged[0]).toMatch(
+    /^manager call add_project from chat on window 1 \(connected \d{4}-\d\d-\d\dT[\d:.]+Z\), the newest failed: .*the window fell over/,
+  );
+});
+
+test("a tool's error answer and a call with no window open are logged too", async () => {
+  const { server, routing, logged } = daemon();
+  const main = await openWindow(server, "main", true, () => ({ result: `Unknown session ${"x".repeat(400)}`, isError: true }));
+  await main.startTurn("chat");
+  await routing.route("chat", "send_prompt", {});
+  await main.close();
+  await routing.route("chat", "list_projects", {});
+
+  expect(logged).toHaveLength(2);
+  expect(logged[0]).toMatch(/^manager call send_prompt from chat on window 1 \(connected .*\), started the caller's turn answered with an error: Unknown session x+…$/);
+  expect(logged[0]!.length).toBeLessThan(450);
+  expect(logged[1]).toBe("manager call list_projects from chat failed: no window is open");
 });

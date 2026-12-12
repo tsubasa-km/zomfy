@@ -285,9 +285,8 @@ describe('bot records and homes', () => {
     expect(s.chats.chats.get(sessionId)?.seed).toContain('.zomfy-bot/AGENTS.md')
   })
 
-  test('refuses a guarded agent, a bad handle and a handle in use', async () => {
+  test('refuses a bad handle and a handle in use', async () => {
     const s = makeService()
-    await expect(s.service.create({ ...reviewer, agent: 'antigravity' })).rejects.toThrow(/not in bots/)
     await expect(s.service.create({ ...reviewer, handle: 'Bad Handle!' })).rejects.toThrow(/handle/)
     await s.service.create(reviewer)
     await expect(s.service.create({ ...reviewer, name: 'Other' })).rejects.toThrow(/already @reviewer/)

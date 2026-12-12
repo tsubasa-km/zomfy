@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { agentPermissionModes, chatAgentLabel, type ProjectThreadDefaults } from '@zomfy/protocol'
+import { agentPermissionModes, chatAgentLabel, type ChatModel, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { AlertCircle, Zap } from 'lucide-react'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
@@ -8,7 +8,8 @@ import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostId } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { newThreadDraftId, setNewThreadAgent, setNewThreadCodexFast, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgent, setNewThreadCodexFast, setNewThreadCommandCodeModel, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { DEFAULT_MODEL } from './session-option-labels'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
 import { Button } from '@/components/ui/button'
 import { NativeChatAgentPicker } from './NativeChatAgentPicker'
@@ -25,10 +26,11 @@ import { t } from '@/i18n/i18n'
 // The "New thread" tab's composer: the same box and input as an open chat's (NativeChatComposer),
 // before a session exists. It offers what can be known by then: the agent, and for Claude the
 // permission mode, model and effort, which the thread's first turn runs with. An ACP agent's own
-// modes and models come from its session, so they show once the thread is open. For Codex the
-// Fast chip chooses the starting tier (docs/specs/codex-fast-mode.md); with project defaults,
-// their Fast mode field does instead. What is picked here is remembered for the next new thread
-// (stores/new-thread-store.ts).
+// modes and models come from its session, so they show once the thread is open — except Command
+// Code, whose host model list Settings already probed, so its draft offers them like Claude's.
+// For Codex the Fast chip chooses the starting tier (docs/specs/codex-fast-mode.md); with project
+// defaults, their Fast mode field does instead. What is picked here is remembered for the next
+// new thread (stores/new-thread-store.ts).
 
 const NO_PROMPTS: readonly string[] = []
 
@@ -87,6 +89,24 @@ export function NewThreadComposer({
   const options = { ...remembered.options, effort }
   const labels = sessionOptionLabels(options, models)
 
+  // Command Code's models are known before a session exists (Settings probed them from the
+  // host), so its draft picks models like Claude's do. The Default entry means the model a
+  // thread would start on anyway: the Settings default, else Command Code's own.
+  const commandCodeInfo = agent === 'command-code' ? agents.find((a) => a.id === 'command-code') : undefined
+  const commandCodeDefaultId = commandCodeInfo?.defaultModel ?? commandCodeInfo?.catalogDefaultModel ?? null
+  const commandCodeModels: ChatModel[] = commandCodeInfo?.models?.length
+    ? [
+        { value: DEFAULT_MODEL, displayName: t('Default'), description: commandCodeDefaultId ?? '', efforts: [] },
+        ...commandCodeInfo.models.map((m) => ({ value: m.id, displayName: m.name, description: m.description ?? '', efforts: [] }))
+      ]
+    : []
+  const commandCodeModel =
+    remembered.commandCodeModel && commandCodeInfo?.models?.some((m) => m.id === remembered.commandCodeModel)
+      ? remembered.commandCodeModel
+      : null
+  const commandCodeChoices = { ...options, model: commandCodeModel, effort: null }
+  const commandCodeLabels = sessionOptionLabels(commandCodeChoices, commandCodeModels)
+
   const composer = useNativeChatComposer({
     draftId: newThreadDraftId(tabId),
     hostId,
@@ -107,11 +127,23 @@ export function NewThreadComposer({
     // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
     if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(newThreadDraftId(tabId), asked) })) return
     if (!canStart) return
-    const started = await onStart(draft.trim(), draftImages, {
-      agent,
-      options,
-      threadOptions: projectStart.options ?? (agent === 'codex' && remembered.codexFast ? { model: null, effort: null, fastMode: 'on' } : undefined)
-    }, again)
+    const started = await onStart(
+      draft.trim(),
+      draftImages,
+      {
+        agent,
+        options,
+        commandCodeModel,
+        threadOptions:
+          projectStart.options ??
+          (agent === 'codex' && remembered.codexFast
+            ? { model: null, effort: null, fastMode: 'on' }
+            : agent === 'command-code' && commandCodeModel
+              ? { model: commandCodeModel, effort: null }
+              : undefined)
+      },
+      again
+    )
     if (started) projectStart.reset()
   }
 
@@ -147,9 +179,9 @@ export function NewThreadComposer({
           <NativeChatAgentPicker
             hostId={hostId}
             current={agent}
-            model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : null}
+            model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : agent === 'command-code' ? commandCodeLabels.model : null}
             detail={projectStart.options ? (projectStart.fastOn ? `${projectStart.effortLabel} · ${t('Fast')}` : projectStart.effortLabel) : claude ? labels.effort : null}
-            spoken={projectStart.options ? `${t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel })}${projectStart.fastOn ? `, ${t('Fast mode on')}` : ''}` : claude ? labels.spoken : undefined}
+            spoken={projectStart.options ? `${t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel })}${projectStart.fastOn ? `, ${t('Fast mode on')}` : ''}` : claude ? labels.spoken : agent === 'command-code' ? commandCodeLabels.spoken : undefined}
             onSelect={setNewThreadAgent}
           >
             {(close) =>
@@ -162,6 +194,14 @@ export function NewThreadComposer({
                     </Button>
                   )}
                 </div>
+              ) : agent === 'command-code' && commandCodeModels.length ? (
+                <NativeChatSessionOptionChoices
+                  options={commandCodeChoices}
+                  models={commandCodeModels}
+                  loading={false}
+                  onChange={(patch) => setNewThreadCommandCodeModel(patch.model ?? null)}
+                  onDone={close}
+                />
               ) : !claude ? (
                 <p className="px-3 py-2.5 text-xs leading-snug text-muted-foreground" data-new-thread-agent-note>
                   {t("{agent}'s own models and modes can be picked once the thread has started.", { agent: chatAgentLabel(agent) })}
