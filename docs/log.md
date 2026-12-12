@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-12
+* **Creation**: [Pick Codex's Fast mode in Zomfy](specs/codex-fast-mode.md), done: a Codex chat picks Fast (Off/On) in the model menu over ACP and Direct — Direct reports codex-acp's `fast-mode` option from the model's service tiers and sends that tier's id on turn/start — and before a new thread's first message (Off by default, remembered like the other New thread picks), with project defaults carrying it as `fastMode`. Checked in a preview over both connections (the menu's Fast mode row, the trigger naming Fast while on, the New thread chip starting threads at Fast), with the daemon scenario and desktop tests green.
+
 ## 2026-12-11
 * **Creation**: [Command Code as a chat agent](specs/command-code-agent.md), done: Command Code (`command-code`) runs in chat threads over `cmd acp` — `cmdc` on native Windows, `cmd` in WSL/Linux, the full name as fallback — with its modes mapped (`default`, `accept-edits`/`auto-accept`, `plan`, `yolo`/`bypass`; no `auto`), its skills discovered under `.commandcode/skills`, and Settings naming its one-time sign-in and its opt-in todos mod.
 * **Update**: [The Next steps card](specs/next-steps-card.md), done on `fix/next-steps-last-block-of-turn`: checked on screen in a preview (a block ending an earlier reply became the card under the turn's last reply with its question's buttons glowing; a later block superseded it while a block mid-reply stayed a code block; a running turn hid the earlier block with no card).

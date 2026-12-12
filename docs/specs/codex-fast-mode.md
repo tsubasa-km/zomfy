@@ -2,8 +2,8 @@
 type: Spec
 title: Pick Codex's Fast mode in Zomfy
 description: A Codex chat can run at the model's Fast service tier, chosen in the open thread's model menu and before a new thread's first message (Off by default), over ACP and Direct alike.
-status: draft
-x-zomfy-implementation: planned
+status: stable
+x-zomfy-implementation: done
 tags: [chat, codex, daemon, desktop, composer]
 sources:
   - id: request
@@ -15,7 +15,7 @@ sources:
   - id: app-server
     resource: "`codex app-server generate-ts --experimental` from codex-cli 0.175.0 (Model.serviceTiers/defaultServiceTier, ThreadStartParams/TurnStartParams/ThreadResumeParams.serviceTier)"
     title: Codex App Server service tiers
-generated: { by: "opencode/muse-ember-1.1", at: "2026-12-12T09:59:00Z" }
+generated: { by: "opencode/muse-ember-1.1", at: "2026-12-12T10:24:44Z" }
 ---
 
 # Problem
