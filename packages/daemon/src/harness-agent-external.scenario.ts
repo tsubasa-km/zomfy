@@ -255,7 +255,7 @@ test('a new Claude turn launches with the project defaults and validates the per
 
 test('project defaults apply to the first Codex turn through ACP and Direct', async () => {
   const project = folders.requireFolder(first).project
-  const defaults = { codex: { model: 'second-model', effort: 'high' }, claude: { model: null, effort: 'medium' } }
+  const defaults = { codex: { model: 'second-model', effort: 'high', fastMode: 'off' }, claude: { model: null, effort: 'medium', fastMode: null } }
   await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: defaults } })
   const saved = new ProjectRegistry(join(home, 'state.json'))
   await saved.load()
@@ -267,6 +267,9 @@ test('project defaults apply to the first Codex turn through ACP and Direct', as
       projectId: project.id, agent: 'codex', model: 'second-model'
     })
     expect(catalog.efforts.map(({ value }) => value)).toEqual(['medium', 'high'])
+    // second-model offers no Fast tier on either connection.
+    expect(catalog.fastModes ?? []).toEqual([])
+    expect(catalog.defaultFastMode ?? null).toBeNull()
     const { id } = await request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: first, agent: 'codex' })
     const blankFork = await fork(id)
     for (const sessionId of [id, blankFork.id]) {
@@ -285,6 +288,7 @@ test('project defaults apply to the first Codex turn through ACP and Direct', as
       const { turn } = JSON.parse((await say(explicit.id, 'params')).said)
       expect(turn.model).toBeUndefined()
       expect(turn.effort).toBeUndefined()
+      expect(turn.serviceTier).toBeUndefined()
     }
   }
 
@@ -295,6 +299,37 @@ test('project defaults apply to the first Codex turn through ACP and Direct', as
   expect(sessions.all()).toHaveLength(count)
   await request(HARNESS_METHODS.projectUpdate, { projectId: project.id, patch: { threadDefaults: null } })
   expect(folders.requireFolder(first).project.threadDefaults).toBeUndefined()
+}, 30_000)
+
+test('Codex Fast mode applies at the start over ACP and Direct, and follows a change', async () => {
+  const project = folders.requireFolder(first).project
+  for (const path of ['acp', 'app-server'] as const) {
+    connection = path
+    const catalog = await request<ProjectThreadCatalog>(HARNESS_METHODS.projectThreadCatalog, {
+      projectId: project.id, agent: 'codex', model: 'test-model'
+    })
+    expect(catalog.fastModes?.map(({ value }) => value)).toEqual(['off', 'on'])
+    expect(catalog.defaultFastMode).toBe('off')
+
+    const start = (threadOptions: object) =>
+      request<SessionInfo>(HARNESS_METHODS.sessionCreate, { folderId: first, agent: 'codex', threadOptions })
+    // On is refused for a model without a Fast tier, as a wrong effort is.
+    await expect(start({ model: 'second-model', effort: null, fastMode: 'on' })).rejects.toThrow(/does not offer fast mode/)
+
+    const { id } = await start({ model: 'test-model', effort: null, fastMode: 'on' })
+    if (connection === 'acp') {
+      expect((await say(id, 'fast settings')).said).toBe('fast=on')
+    } else {
+      expect(JSON.parse((await say(id, 'params')).said).turn.serviceTier).toBe('priority')
+    }
+    // Off in the open thread rides the next turn.
+    await request(HARNESS_METHODS.sessionSetAgentOption, { sessionId: id, optionId: 'fast-mode', value: 'off' })
+    if (connection === 'acp') {
+      expect((await say(id, 'fast settings')).said).toBe('fast=off')
+    } else {
+      expect(JSON.parse((await say(id, 'params')).said).turn.serviceTier).toBeNull()
+    }
+  }
 }, 30_000)
 
 test('Codex over ACP starts in the chat’s mode and follows a change to plan', async () => {

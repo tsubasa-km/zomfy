@@ -51,9 +51,9 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
       }
     )
   const direct = agent.codexConnection === 'app-server'
-  // Command Code starts on its own effective default until the person stores a choice here.
-  const commandCodeDefaultValue =
-    agent.id === 'command-code' ? (agent.defaultModel ?? agent.catalogDefaultModel ?? agent.models?.[0]?.id ?? '') : ''
+  // Agents with a default-model setting start on their own effective default until the person
+  // stores a choice here.
+  const defaultModelValue = agent.defaultModel ?? agent.catalogDefaultModel ?? agent.models?.[0]?.id ?? ''
   return (
     <div className="space-y-1" data-chat-agent-settings={host.id} data-chat-agent={agent.id}>
       <SearchableSetting entry={{ title: agent.label, keywords: [agent.id, 'agent', 'install', 'version', 'update'] }}>
@@ -152,13 +152,13 @@ export function ChatAgentLaunchSettings({ host, agent }: { host: HostEntry; agen
           }}
         />
       ) : null}
-      {agent.id === 'command-code' && agent.models?.length ? (
+      {agent.models?.length ? (
         <SettingsRow
           label={t('Default model')}
           keywords={['model', 'default', agent.id]}
           control={(
             <Select
-              value={commandCodeDefaultValue}
+              value={defaultModelValue}
               disabled={savingModel}
               onValueChange={(value) => {
                 setSavingModel(true)

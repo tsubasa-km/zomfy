@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test'
 import {
   COMMAND_CODE_ACP_PROBE,
-  canonicalCommandCodeModelId,
+  canonicalAgentModelId,
   commandCodeBinaries,
-  commandCodeThreadOptions,
+  agentThreadOptions,
   parseCommandCodeModelList,
   resolveCommandCodeDefaultModel
 } from './chat-agent-launch-specs.ts'
@@ -77,15 +77,15 @@ test('the model list parses rows, skips headings, and finds the catalog default'
 
 test('model ids canonicalize the ways Command Code accepts them', () => {
   const { models } = parseCommandCodeModelList(LIST_MODELS_SAMPLE)
-  expect(canonicalCommandCodeModelId('claude-opus-5-5', models)).toBe('claude-opus-5-5')
-  expect(canonicalCommandCodeModelId('ZAI-ORG/GLM-5.4', models)).toBe('zai-org/GLM-5.4')
-  expect(canonicalCommandCodeModelId('glm-5.4', models)).toBe('zai-org/GLM-5.4')
-  expect(canonicalCommandCodeModelId('nope/model-1', models)).toBeNull()
+  expect(canonicalAgentModelId('claude-opus-5-5', models)).toBe('claude-opus-5-5')
+  expect(canonicalAgentModelId('ZAI-ORG/GLM-5.4', models)).toBe('zai-org/GLM-5.4')
+  expect(canonicalAgentModelId('glm-5.4', models)).toBe('zai-org/GLM-5.4')
+  expect(canonicalAgentModelId('nope/model-1', models)).toBeNull()
   const ambiguous = [
     { id: 'one/model-x', name: 'one/model-x', description: null },
     { id: 'two/model-x', name: 'two/model-x', description: null }
   ]
-  expect(canonicalCommandCodeModelId('model-x', ambiguous)).toBeNull()
+  expect(canonicalAgentModelId('model-x', ambiguous)).toBeNull()
 })
 
 test("the effective default is the config's model canonicalized, else the catalog default", () => {
@@ -101,8 +101,8 @@ test('a stored default becomes thread options only when it differs from the effe
     models: parseCommandCodeModelList(LIST_MODELS_SAMPLE).models,
     effectiveDefaultModel: 'meta/muse-ember-1.1:free'
   }
-  expect(commandCodeThreadOptions(undefined, probe)).toBeUndefined()
-  expect(commandCodeThreadOptions('META/MUSE-EMBER-1.1:FREE', probe)).toBeUndefined()
-  expect(commandCodeThreadOptions('claude-opus-5-5', probe)).toEqual({ model: 'claude-opus-5-5', effort: null })
-  expect(commandCodeThreadOptions('gone/model-9', probe)).toBeUndefined()
+  expect(agentThreadOptions(undefined, probe)).toBeUndefined()
+  expect(agentThreadOptions('META/MUSE-EMBER-1.1:FREE', probe)).toBeUndefined()
+  expect(agentThreadOptions('claude-opus-5-5', probe)).toEqual({ model: 'claude-opus-5-5', effort: null })
+  expect(agentThreadOptions('gone/model-9', probe)).toBeUndefined()
 })

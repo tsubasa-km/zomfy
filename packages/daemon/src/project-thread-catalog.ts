@@ -7,7 +7,7 @@ import {
   type ProjectThreadCatalog
 } from '@zomfy/protocol'
 import { AcpAgentSession, emptyAgentState } from './acp-agent-session.ts'
-import { agentEffortOption, agentModelOption } from './agent-session-model-options.ts'
+import { agentEffortOption, agentFastModeOption, agentModelOption } from './agent-session-model-options.ts'
 import { chatAgentLaunch } from './chat-agent-launch-settings.ts'
 import { claudeProjectModels } from './claude-catalog.ts'
 import { hostingAccounts } from './hosting-account-service.ts'
@@ -54,11 +54,14 @@ async function codexCatalog(cwd: string, model: string | null, env: Record<strin
     const selected = models.choices.find((entry) => entry.value === (model ?? models.currentValue)) ?? null
     if (selected && model !== null) await probe.useModel(model)
     const effort = selected ? agentEffortOption(state.options) : undefined
+    const fastMode = selected ? agentFastModeOption(state.options) : undefined
     return {
       models: models.choices.map(({ value, name }) => ({ value, name })),
       model: selected && { value: selected.value, name: selected.name },
       efforts: effort?.choices.map(({ value, name }) => ({ value, name })) ?? [],
-      defaultEffort: effort?.currentValue ?? null
+      defaultEffort: effort?.currentValue ?? null,
+      fastModes: fastMode?.choices.map(({ value, name }) => ({ value, name })) ?? [],
+      defaultFastMode: fastMode?.currentValue ?? null
     }
   } finally {
     probe.dispose()
