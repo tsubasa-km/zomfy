@@ -24,6 +24,11 @@ export type ProjectThreadAgent = 'claude' | 'codex'
 export interface ThreadModelOptions {
   model: string | null
   effort: string | null
+  /**
+   * The agent's Fast-mode choice id (`on`/`off` for Codex, docs/specs/codex-fast-mode.md);
+   * null or absent follows the agent's default. Absent in options saved before the field existed.
+   */
+  fastMode?: string | null
 }
 
 export type ProjectThreadDefaults = Partial<Record<ProjectThreadAgent, ThreadModelOptions>>
@@ -34,6 +39,10 @@ export interface ProjectThreadCatalog {
   model: { value: string; name: string } | null
   efforts: { value: string; name: string }[]
   defaultEffort: string | null
+  /** The requested model's Fast-mode choices (Codex only; absent or empty when it has none). */
+  fastModes?: { value: string; name: string }[]
+  /** The Fast-mode choice the agent starts from for that model; null when it offers none. */
+  defaultFastMode?: string | null
   supportsAutoMode?: boolean
 }
 
