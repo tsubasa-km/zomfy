@@ -208,7 +208,10 @@ const ja: Record<string, string> = {
   'The limit should have reset by now': '上限はすでにリセットされているはずです',
   '{agent} did not say when the limit resets': '{agent} から上限のリセット時刻が示されませんでした',
   'Resume automatically when the limit resets': '上限がリセットされたら自動で再開',
-  'Resumes at {time}': '{time} に再開'
+  'Resumes at {time}': '{time} に再開',
+  Inbox: '受信箱',
+  'Add to Inbox': '受信箱のやることに追加',
+  'In Inbox': '受信箱に追加済み'
 }
 
 const TABLES: Record<Language, Record<string, string>> = { en: {}, ja }
