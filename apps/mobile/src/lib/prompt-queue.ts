@@ -79,6 +79,15 @@ export class PromptQueue {
     await this.save()
   }
 
+  /** Takes a chat's queued prompts out, in order (to give them back to its composer). */
+  async take(hostId: string, sessionId: string): Promise<QueuedPrompt[]> {
+    const taken = this.list(hostId, sessionId)
+    if (taken.length === 0) return []
+    this.state.update((s) => ({ ...s, queue: s.queue.filter((p) => !taken.includes(p)) }))
+    await this.save()
+    return taken
+  }
+
   /** Forgets everything queued for a host (it was unpaired). */
   async dropHost(hostId: string): Promise<void> {
     this.state.update((s) => ({
@@ -109,13 +118,14 @@ export class PromptQueue {
    * agent run twice is worse than a prompt to write again). A prompt that surely did not go is put
    * back first in line and the run stops until the next reconnect. One run per host at a time.
    */
-  async flush(hostId: string, send: SendPrompt): Promise<number> {
+  async flush(hostId: string, send: SendPrompt, ready: (prompt: QueuedPrompt) => boolean = () => true): Promise<number> {
     if (this.flushing.has(hostId)) return 0
     this.flushing.add(hostId)
     let sent = 0
     try {
       for (;;) {
-        const next = this.list(hostId)[0]
+        // A chat whose turn is still on keeps its follow-ups; the others' go in order.
+        const next = this.list(hostId).find(ready)
         if (!next) return sent
         await this.remove(next.id)
         let outcome: 'sent' | 'retry'

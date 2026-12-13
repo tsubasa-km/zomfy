@@ -3,7 +3,7 @@
 // through the hooks in hooks.ts.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_METHODS, PHONE_PUSH_METHODS, promptNotSent, type ProjectIconImage, type PushKind } from '@zomfy/protocol'
+import { HARNESS_METHODS, PHONE_PUSH_METHODS, promptNotSent, type ProjectIconImage, type PushKind, type SessionInfo, type SessionStatus } from '@zomfy/protocol'
 import Constants from 'expo-constants'
 import { getRandomBytes } from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
@@ -18,6 +18,9 @@ import { Observable } from '../lib/observable'
 import { ProjectIconCache } from '../lib/project-icons'
 import { PromptQueue, type QueuedPrompt, type QueueStorage } from '../lib/prompt-queue'
 import { DEFAULT_PUSH_KINDS, parsePushKinds, registration } from '../lib/push'
+import { afterReport, afterSettled, followUpsAfter, givenBack, isBusy, shownStatus, STOP_RETRY_MS, type TurnLocal } from '../lib/turn-control'
+
+const turnKey = (hostId: string, sessionId: string): string => `${hostId}/${sessionId}`
 
 const PUSH_KINDS_KEY = 'zomfy.push-kinds'
 
@@ -79,6 +82,15 @@ class AppModel {
   readonly queue = new PromptQueue(queueStorage)
   /** The start of the last queued prompt the host refused to send, for the chat to say so. */
   readonly notSent = new Observable<string | null>(null)
+  /** Each chat's turn as only this phone knows it yet (turn-control.ts), by `hostId/sessionId`. */
+  readonly turns = new Observable<ReadonlyMap<string, TurnLocal>>(new Map())
+  /** Follow-ups a stopped or failed turn gave back to a chat's composer, for its screen to show. */
+  readonly givenBackTexts = new Observable<{ hostId: string; sessionId: string; texts: string[]; seq: number } | null>(null)
+  private givenBackSeq = 0
+  /** Chats whose turn was stopped from this phone and has not ended yet. */
+  private readonly stopped = new Set<string>()
+  /** The status each chat last showed, to tell when its turn ended. */
+  private readonly lastShown = new Map<string, SessionStatus>()
   /** Projects' icons, as data: URLs, for their marks. */
   readonly projectIcons = new ProjectIconCache(async (hostId, projectId) => {
     const connection = this.connection(hostId)
@@ -207,23 +219,79 @@ class AppModel {
     this.connections.set(map)
   }
 
-  /** Sends a prompt now, or queues it while the host is unreachable. */
+  /** A chat's status as shown: working while a prompt this phone sent is on its way (turn-control.ts). */
+  shownStatus(hostId: string, sessionId: string): SessionStatus | undefined {
+    const reported = this.connection(hostId)?.state.get().sessions.find((s) => s.id === sessionId)?.status
+    return shownStatus(reported, this.turns.get().get(turnKey(hostId, sessionId)))
+  }
+
+  /**
+   * Sends a prompt now, or queues it: while the host is unreachable, and while the chat's turn is on
+   * (a follow-up goes when the turn ends, as the desktop queues it; sent at once it would replace the turn).
+   */
   async sendOrQueue(hostId: string, sessionId: string, text: string): Promise<'sent' | 'queued'> {
     const connection = this.connection(hostId)
-    if (!connection || connection.state.get().status !== 'connected') {
-      await this.queue.add(hostId, sessionId, text)
-      return 'queued'
-    }
     await this.queue.add(hostId, sessionId, text)
+    if (!connection || connection.state.get().status !== 'connected' || isBusy(this.shownStatus(hostId, sessionId))) return 'queued'
     void this.flush(hostId)
     return 'sent'
+  }
+
+  /** Stops a chat's turn: "Stopping…" until it ends, Stop again after 12 s; its follow-ups go back to the composer. */
+  stop(hostId: string, sessionId: string): void {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    connection.notify('session/cancel', { sessionId })
+    const key = turnKey(hostId, sessionId)
+    this.stopped.add(key)
+    this.patchTurn(key, (local) => ({ ...local, stoppingUntil: Date.now() + STOP_RETRY_MS }))
+    // Past the wait the button offers Stop again: the state changes then, not only when the host speaks.
+    setTimeout(() => this.turns.update((map) => new Map(map)), STOP_RETRY_MS + 50)
+    void this.giveBack(hostId, sessionId)
+  }
+
+  private patchTurn(key: string, change: (local: TurnLocal | undefined) => TurnLocal | undefined): void {
+    this.turns.update((map) => {
+      const next = new Map(map)
+      const local = change(map.get(key))
+      if (local) next.set(key, local)
+      else next.delete(key)
+      return next
+    })
+  }
+
+  /** A chat's queued follow-ups back into its composer, ahead of what is written there. */
+  private async giveBack(hostId: string, sessionId: string): Promise<void> {
+    const taken = await this.queue.take(hostId, sessionId)
+    if (taken.length === 0) return
+    const texts = taken.map((p) => p.text)
+    await this.queue.setDraft(hostId, sessionId, givenBack(texts, this.queue.draft(hostId, sessionId)))
+    this.givenBackSeq++
+    this.givenBackTexts.set({ hostId, sessionId, texts, seq: this.givenBackSeq })
+  }
+
+  /** Each host report: what the phone knew ends, and a turn that ended sends or gives back its follow-ups. */
+  private heard(hostId: string, sessions: readonly SessionInfo[]): void {
+    for (const session of sessions) {
+      const key = turnKey(hostId, session.id)
+      const before = this.lastShown.get(key)
+      this.patchTurn(key, (local) => afterReport(local, session.status))
+      const now = shownStatus(session.status, this.turns.get().get(key))
+      this.lastShown.set(key, now ?? session.status)
+      const outcome = followUpsAfter(before, now ?? session.status, this.stopped.has(key))
+      if (!isBusy(now)) this.stopped.delete(key)
+      if (outcome === 'send') void this.flush(hostId)
+      else if (outcome === 'give-back') void this.giveBack(hostId, session.id)
+    }
   }
 
   private async flush(hostId: string): Promise<void> {
     const connection = this.connection(hostId)
     if (!connection) return
-    await this.queue.flush(hostId, async (prompt: QueuedPrompt) => {
+    const send = async (prompt: QueuedPrompt): Promise<'sent' | 'retry'> => {
       if (connection.state.get().status !== 'connected') return 'retry'
+      const key = turnKey(hostId, prompt.sessionId)
+      this.patchTurn(key, (local) => ({ ...local, pendingSince: Date.now() }))
       try {
         const result = await connection.request<acp.PromptResponse>('session/prompt', {
           sessionId: prompt.sessionId,
@@ -235,8 +303,13 @@ class AppModel {
       } catch (error) {
         // Not connected when it was asked: it never left the phone. Lost mid-turn: it may have run.
         return error instanceof Error && error.message === NOT_CONNECTED ? 'retry' : 'sent'
+      } finally {
+        // The request settled: the host's reports are the truth again.
+        this.patchTurn(key, afterSettled)
       }
-    })
+    }
+    // A chat whose turn is on keeps its follow-ups until the turn ends.
+    await this.queue.flush(hostId, send, (prompt) => !isBusy(this.shownStatus(hostId, prompt.sessionId)))
   }
 
   private open(host: PairedHost): HostConnection {
@@ -250,10 +323,15 @@ class AppModel {
     this.watching.get(host.hostId)?.()
     // Each connect sends what was queued while away, in order.
     let generation = -1
+    let sessions: readonly SessionInfo[] | null = null
     this.watching.set(
       host.hostId,
       connection.state.subscribe(() => {
         const state = connection.state.get()
+        if (state.sessions !== sessions) {
+          sessions = state.sessions
+          this.heard(host.hostId, state.sessions)
+        }
         if (state.status !== 'connected' || state.generation === generation) return
         generation = state.generation
         void this.flush(host.hostId)
