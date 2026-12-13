@@ -82,15 +82,29 @@ function Card({
   const name = card.project ? projectLabel(card.project) : t('No project')
   return (
     <View style={[shared.card, local.card, focused && local.focused]} onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} testID={focused ? 'card-focused' : undefined}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded }} testID={`card-${card.key}`} onPress={onFold} style={[shared.row, local.header]}>
-        <ProjectMark hostId={card.hostId} project={card.project} size={22} />
-        <Text style={[shared.text, local.name]} numberOfLines={1}>
-          {name}
-        </Text>
-        {hostName ? <Text style={local.host}>{hostName}</Text> : null}
-        {folded && card.mark ? <PhaseDot info={card.mark.chat} lifted={card.mark.phase} /> : null}
-        <Text style={shared.muted}>{folded ? '▸' : '▾'}</Text>
-      </Pressable>
+      <View style={shared.row}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded }} testID={`card-${card.key}`} onPress={onFold} style={[shared.row, local.header, { flex: 1 }]}>
+          <ProjectMark hostId={card.hostId} project={card.project} size={22} />
+          <Text style={[shared.text, local.name]} numberOfLines={1}>
+            {name}
+          </Text>
+          {hostName ? <Text style={local.host}>{hostName}</Text> : null}
+          {folded && card.mark ? <PhaseDot info={card.mark.chat} lifted={card.mark.phase} /> : null}
+          <Text style={shared.muted}>{folded ? '▸' : '▾'}</Text>
+        </Pressable>
+        {card.project ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('New thread')}
+            testID={`new-thread-${card.key}`}
+            hitSlop={8}
+            onPress={() => router.push({ pathname: '/new-thread', params: { hostId: card.hostId, projectId: card.project!.id } })}
+            style={({ pressed }) => [local.add, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={local.addText}>+</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {folded ? null : card.nodes.map((node) => <ThreadRow key={node.chat.id} node={node} onLongPress={onLongPress} />)}
     </View>
   )
@@ -187,6 +201,8 @@ export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; 
 const local = StyleSheet.create({
   card: { gap: 0, paddingVertical: space.xs },
   focused: { borderColor: colors.accent, borderWidth: 2 },
+  add: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 18, borderWidth: 1, borderColor: colors.border },
+  addText: { color: colors.accent, fontSize: 20, fontWeight: '600', lineHeight: 22 },
   header: { minHeight: 44 },
   name: { flex: 1, fontWeight: '600' },
   host: { color: colors.muted, fontSize: 12, maxWidth: 96 },
