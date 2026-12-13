@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-13
+* **Creation**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), draft and planned on `docs/mobile-catch-up`: a gap audit of `apps/mobile` against the current specs, a usability review of its web build paired with a seeded preview daemon (screenshots in `specs/mobile/catch-up-2026-12/`), thirteen changes in build order (a "Now" home first, then reading a turn's result, answering near the thumb, push), what stays desktop-only, and nine open questions with recommendations.
+
 ## 2026-12-12
 * **Creation**: [Pick Codex's Fast mode in Zomfy](specs/codex-fast-mode.md), done: a Codex chat picks Fast (Off/On) in the model menu over ACP and Direct — Direct reports codex-acp's `fast-mode` option from the model's service tiers and sends that tier's id on turn/start — and before a new thread's first message (Off by default, remembered like the other New thread picks), with project defaults carrying it as `fastMode`. Checked in a preview over both connections (the menu's Fast mode row, the trigger naming Fast while on, the New thread chip starting threads at Fast), with the daemon scenario and desktop tests green.
 

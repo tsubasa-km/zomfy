@@ -1,0 +1,309 @@
+---
+type: Spec
+title: The phone app catches up with Zomfy, and gets easier to use
+description: Draft - an audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes proposed in the order to build them, each shippable on its own, with what stays desktop-only.
+status: draft
+x-zomfy-implementation: planned
+tags: [mobile, app, ui, audit]
+sources:
+  - id: person
+    resource: "the person's request of 2026-12-13"
+    title: "I want to improve the phone app: match Zomfy's current specs, and make it easy to use."
+  - id: code
+    resource: https://github.com/tsubasa-km/zomfy/tree/development/apps/mobile
+    title: apps/mobile/app and apps/mobile/src at 2026-12-13 (b48f920c)
+  - id: allowlist
+    resource: https://github.com/tsubasa-km/zomfy/blob/development/packages/protocol/src/remote-devices.ts
+    title: The phone's method and notification allowlist (REMOTE_METHOD_SCOPES)
+  - id: screen
+    resource: /specs/mobile/catch-up-2026-12/
+    title: Screenshots of the app's web build at 412x915, paired with a seeded preview daemon, 2026-12-13
+  - id: specs
+    resource: /specs/index.md
+    title: Zomfy's specs as of 2026-12-13
+generated: { by: "claude-code/opus-5.5", at: "2026-12-13T15:00:00Z" }
+---
+
+# Problem
+
+The desktop app has changed a lot since the phone app's shell (M1, M2, bots) was built. Since then the
+phone has mostly had renames and the Next steps card.[^code] The person wants the phone to match what
+Zomfy is today and to be easy to use.[^person] The phone stays a **companion to the desktop**: you
+use it away from the desk to see what needs you, read a turn's result, answer, send the next prompt
+and stop a turn. You do not set things up or build things on it.
+
+This draft has three parts: the gap audit, the usability review, and the proposed changes in the
+order to build them. Each change is small enough to ship and check on its own. When the person agrees
+to one, it becomes `stable` and is built.
+
+# What a one-handed phone user needs first
+
+In this order:
+
+1. **Jump to what needs me**: a question or approval, a failed turn, my turn.
+2. **Read a turn's result**: the reply and its Next steps, without scrolling past the work.
+3. **Answer** a question or approval with one tap, near the thumb.
+4. **Send** the next prompt, or **Stop** a turn.
+5. Everything else (starting a thread, workflows, computer use, the inbox) comes after these.
+
+# Gap audit
+
+The **Phone today** column comes from reading `apps/mobile` and from the app on screen; the specs are those listed in the index.[^code][^screen][^specs]
+In **Phone should**, "yes" means the phone gets it (the change number is in the order below),
+"desktop" means it stays desktop-only, and "-" means no client work is needed. A method marked
+*(allowlist)* is not in the phone's allowlist yet.[^allowlist]
+
+## Threads, turns and what needs the person
+
+| Spec | Phone today | Gap | Phone should |
+| --- | --- | --- | --- |
+| [Turn-taking states](../turn-taking-states.md) | The five states are marks told apart by shape (`PhaseDot`), with a wake-up time beside the mark | **Never calls `_harness/sessions/markSeen`** (allowed under `chats:read`), so reading a thread on the phone leaves it on Your turn. No elapsed time while Working. No background-work line in the chat. Marks are 6-14 px. | yes, 1 and 2 |
+| [Threads under projects](../threads-under-projects.md) | Host screen: project heading, then a card per folder, then rows by recency | No pins first, no helpers folded under their parent, no Archived shelf, no glow on rows that need the person, and empty projects are listed. Bot chats are listed in their projects; the desktop hides them unless they are waiting. | yes, 5 |
+| [Child threads report home](../child-threads-report-home.md), [Finished helpers are archived](../archive-finished-helpers.md) | `parentId` is ignored, so helpers are top-level rows until the daemon archives them | Helpers should fold under their parent. A helper's ask shows on the parent. | yes, 5 |
+| [Project icons](../project-icons.md) | "The phone app draws no project marks" | `Project.icon` is already in `_harness/state/get` | yes, 5 |
+| [Projects across hosts](../projects-across-hosts.md) | One tree per host, reached through the Hosts screen | A project set up on two hosts shows twice, under two hosts | yes, 1 and 5 (one list across hosts) |
+| [Push](push.md) | Planned, not built (M3) | No notification when the app is closed | yes, 4 |
+| Inbox (`_harness/todos/*`) | None | `todos/*` not allowed *(allowlist)*. Add to Inbox is missing on Next steps. | yes, 12 |
+| [Bots](../bots/desktop.md) | Bots screen and Talk, per [bots in the phone app](bots.md) | Bot access requests and notices (`_harness/bots/accessRequests`, `notices`) are not allowed | later; not in this round |
+
+## The chat
+
+| Spec | Phone today | Gap | Phone should |
+| --- | --- | --- | --- |
+| [Next steps card](../next-steps-card.md) | The card has numbered actions, a command with Copy, and the agent's steps muted | The question's options are plain text (`Ship it · Wait`), not buttons that answer. The agent's steps have no "Ask to do this". No Add to Inbox. | yes, 3 (answers, Ask to do this), 12 (Inbox) |
+| [Question card size](../question-card-size.md), [Waiting glow](../composer-waiting-glow.md) | The ask card is the last item of the transcript, under a heading ("エージェントからの質問" / "Approval needed"). No glow. | The card scrolls away from the thumb. A single-choice question takes two taps. The composer stays offered while a question waits. | yes, 3 |
+| [Reliable Stop](../reliable-stop.md) | Stop is a button beside Send, of the same size; `session/cancel` is sent | No "Stopping…", no Stop again after 12 s, and a fresh send can flip back to Send before the host reports the turn | yes, 6 |
+| [Stopped tool calls](../stopped-tool-calls.md) | Shows `failed` as a red ✗ | `harness/toolStopped` is not read, so a stopped call looks failed | yes, 2 |
+| [Visible thinking](../visible-thinking.md) | Thinking is a collapsed row labelled "Thinking" | The spec leaves the phone out on purpose | phone rule, 2 (see open questions) |
+| [Chat opens at the bottom](../fast-switching-and-chat-bottom.md) | `onContentSizeChange` scrolls to the end on every change | **Pulls the reader back down while a turn streams.** No stick and unstick rule. | yes, 2 |
+| [Mention sigils](../mention-sigils.md), [thread and project mentions](../thread-and-project-mentions.md), [workflows in chat](../workflows-in-chat.md) | `zomfy://` links are read as plain sigil and label | A `#thread`, `#project` or `#run` cannot be tapped to open it | yes, 7 |
+| Markdown in replies | Raw text: backticks, `**`, lists and tables shown as written | Replies are hard to read | yes, 2 |
+| [Split work](../split-work.md) | A split's approval is a generic approval card (title and one input field) | The goal, parts, files and target branch (`zomfySplitFacts`) are not shown | yes, 3; starting a split stays agent-driven |
+| [Computer use](../computer-use.md) | `SessionInfo.computerUse` is ignored | No activity mark, no Stop (`_harness/computerUse/stop` *(allowlist)*), and Deny is not put first for `harness/rejectFirst` asks | yes, 10 (see, Stop, answer); picking a window stays desktop |
+| [Usage limits](../usage-limits-and-connector-icons.md), [auto-resume](../auto-resume-by-default.md) | A limit shows as a notice line | No "paused until" state on the row, and no auto-resume switch (`sessionSetAutoResume` *(allowlist)*) | yes, 11 |
+| [Claude sign-in](../claude-sign-in.md) | The notice text shows | Sign in opens a terminal on the host | desktop; the phone shows the notice |
+| [Background wake](../background-task-wake.md), [scheduled wake-ups](../scheduled-wake-ups.md) | The wake time shows beside the mark | No line naming the background task | yes, 2 (one line in the Working row) |
+| [Rewind across compaction](../claude-rewind-across-compaction.md), [Codex fork](../codex-thread-fork.md) | None | `sessions/rewind` and `fork` are not allowed | desktop |
+| [Long threads stay light](../light-long-threads.md) | Loads the whole replay with `session/load` | Paging (option C) is not built anywhere | later, with option C |
+| [Turn reply after its updates](../turn-reply-after-its-updates.md), [agent secrets](../agent-secrets.md) | Transparent | - | - |
+
+## Agents, models and new threads
+
+| Spec | Phone today | Gap | Phone should |
+| --- | --- | --- | --- |
+| New thread | **Not possible** (only through a bot) | `_harness/sessions/create`, `catalog`, `chatAgents/list` and `setOptions` are already allowed | yes, 8 |
+| [Per-agent settings](../per-agent-settings.md), [default models](../agent-default-models.md), [Command Code](../command-code-agent.md) and [its default model](../command-code-default-model.md), [Codex Fast mode](../codex-fast-mode.md), [effort](../composer-effort.md), [project thread defaults](../project-thread-defaults.md), [Codex/ACP parity](../codex-and-acp-parity.md) | Nothing shows which agent or model a chat uses | New thread picks the agent and model (Fast for Codex, effort); the open chat shows "Opus · High" and can change it. The settings pages stay desktop. | yes, 8 and 9 |
+| [Skills and connectors in the composer](../composer-skills-and-connectors.md) | None | `chatStatus/mcp` not allowed | later: `/` commands from `availableCommands` only |
+| [Workflows in chat](../workflows-in-chat.md), [workflows recover](../workflows-recover.md) | None | `_harness/workflowRuns/list`, `answer`, `stop`, `resume` and their change notification *(allowlist)* | yes, 7 (run sheet) |
+
+## Desktop-only, and why
+
+- **Panes, tabs and windows** ([project panes](../project-panes.md), [splitting](../splitting-panes.md),
+  [drag to panes](../project-drag-to-panes.md), [pane sidebars](../pane-sidebars.md), the drawer,
+  [new-tab pins](../new-tab-menu-and-pins.md), [new windows](../open-in-new-window.md),
+  [sidebar pages](../sidebar-pages.md), [send and new thread](../send-and-new-thread.md)). A phone
+  shows one thing at a time; a project opens as a list, not as a pane.
+- **Setting up**: Settings (agents, secrets, relay, devices, title summaries, glow), adding,
+  cloning and importing projects, project settings and icons, quick commands and
+  [`.zomfy`](../repo-zomfy-folder.md), workflow authoring, bots setup. These are rare, sit-down tasks
+  with long forms.
+- **Files and terminals**: the editor, Explorer, [Run in terminal](../run-code-block-in-terminal.md),
+  diffs. The phone keeps Copy for commands; terminals stay planned as M4 in
+  [the overview](overview.md).
+- **Rewind and fork, compact, Claude sign-in, picking a computer-use window**. They change a
+  thread's history or need the host's screen.
+
+# Usability review
+
+The app's web build ran at 412x915, paired over the LAN route with a preview daemon seeded with five
+projects. A real Claude turn was sent from the phone: a tool call, an `AskUserQuestion` answered on
+the phone, and a reply with a `next-steps` block.[^screen] Not tried: an Android device or emulator
+(gestures, the keyboard, the back button, the camera), push, the relay route, a plain approval card
+on screen (the Write call was auto-allowed; the card was read in code), and light mode (the app is
+dark only).
+
+The findings below follow the human-first checklist, worst first.
+
+1. **Jumping to what needs me is two screens deep and misses most of it.**
+   - The first screen is Hosts. With one host it is a dead hop: the chats are one more tap away, and
+     the row's text says only "接続中 · Wi-Fi" (![hosts](catch-up-2026-12/hosts.png)).
+   - The 回答待ち tab counts only asks and `needs-you`. It was **empty while five threads were on
+     Your turn and one had failed** (![needs you](catch-up-2026-12/needs-you-empty.png),
+     ![states](catch-up-2026-12/host-tree-states.png)).
+   - Its count is text in the label ("回答待ち (2)"), not a mark.
+   - Reading a thread on the phone never clears its Your turn (no `markSeen`).
+2. **A turn's result is buried under its work.**
+   - After one short turn, six rows (thinking ×3, tool calls) came before a two-line reply
+     (![result](catch-up-2026-12/chat-result.png)).
+   - Markdown shows raw (backticks, `@note.txt`), and raw tool names show (`mcp__fastsh__run`).
+   - While a turn streams, the list jumps to the end on every change, so the person cannot read
+     earlier output.
+3. **Answering is far from the thumb and takes extra taps.**
+   - The question card is the last transcript item, under a word heading
+     (![question](catch-up-2026-12/chat-question.png)). In a long turn it sits wherever the
+     transcript ends.
+   - A single-choice question needs a pick and then 回答する.
+   - The composer and Send stay offered while a question waits, and nothing glows.
+   - In 回答待ち, each card has an extra full-width "Open chat" button.
+4. **The state of the open chat is hard to see.**
+   - Working is a 10 px ring at the composer's left edge, with no elapsed time
+     (![running](catch-up-2026-12/chat-running.png)).
+   - Stop and Send sit side by side at the same size, so the main action while a turn runs (Stop)
+     does not stand out.
+   - No "Stopping…".
+5. **The thread list repeats itself and hides state in small marks.**
+   - Each project is an uppercase heading over a card that repeats its name ("ZOMFY" / "zomfy",
+     "STOREFRONT" / "main"), and empty projects say "チャットはありません"
+     (![host](catch-up-2026-12/host-tree.png)).
+   - There is no project mark. Rows that need the person do not glow, and the marks are small at
+     arm's length.
+6. **No way to start a thread** except through a bot. A chat shows nothing of its agent or model
+   (![empty chat](catch-up-2026-12/chat-empty.png)).
+7. **The Next steps question cannot be answered from the card**: its options are a grey text line.
+8. **Settings is a diagnostics page**: device id, scope names and route URLs as text. It is low
+   priority, but it is the only other tab.
+
+What works well: the turn-state marks are told apart by shape, live titles update, the question card
+answered correctly, the Next steps card is headless and quiet for agent-only steps, and the Copy
+button sits by each command.
+
+# Proposed changes, in order
+
+Each change ships alone, with `bun test` for its pure parts in `src/lib` and a check of the web build
+against a preview daemon. New strings go into `src/lib/i18n.ts` (en and ja). Allowlist additions go
+in one protocol commit before the change that uses them. Each uses the scope that already covers its
+power (as `_harness/bots/chatCreate` did): reading under `chats:read`, acting under `chats:operate`.
+
+1. **A "Now" home: everything that needs me, across hosts.**
+   - The first tab becomes one list ordered by urgency, across all hosts:
+     1. Needs your answer, with the question or approval card inline and answerable;
+     2. failed turns;
+     3. Your turn, unseen first;
+     4. then Working, small and below.
+   - A row is the thread's mark, its title, its project's mark, and a host mark only when there are
+     several hosts.
+   - Tapping a row opens the chat; the card's own buttons answer in place.
+   - The tab's count is a badge mark.
+   - Hosts and their connection move into Settings, with a coloured connection dot in the header
+     while any host is offline.
+   - *Accept*: with the seeded preview, the five Your-turn threads and the failed one appear without
+     opening a host.
+2. **Read the result first.**
+   - The phone calls `markSeen` when a chat is shown.
+   - A finished turn's thinking and tool rows fold into one "N steps" row (its marks: ✓ count, ✗ if
+     any failed), so the reply and the Next steps card come right after the prompt.
+   - Replies render markdown: paragraphs, emphasis, inline and fenced code, lists, links, and simple
+     tables as monospace.
+   - Tool rows use the tool's title, not raw names.
+   - Stopped calls read `harness/toolStopped` and show a grey ■.
+   - The list follows the bottom only while the person is within a few px of it.
+   - A Working row at the end shows a spinner, the elapsed time and the background task line.
+   - Marks grow to 12-16 px.
+3. **Answer near the thumb, in one tap.**
+   - A waiting ask docks above the composer as a sheet, at most half the screen, folding to one line
+     (as on the desktop). It glows once (accent pulse, about 2 s), then holds a static outline.
+   - The word headings go: the card's colour and the question mark say what it is.
+   - For a single-choice question, tapping an option answers it. Multi-choice and typed answers
+     keep the Answer button.
+   - While an ask waits, the composer folds behind it.
+   - The Next steps question's options become buttons that send the option as the prompt (the
+     pressed one stays marked). Agent steps get the "Ask to do this" play button.
+   - Split approvals show the goal, the parts with their files, and the target branch. Plan
+     approvals render their markdown.
+   - `rejectFirst` asks put Deny first.
+4. **Push (M3, already specified in [push](push.md)).** Build it as specified. Tapping opens the chat
+   with its ask docked. It needs a development build and the person's Firebase project (open question
+   2). It can run in parallel with 1-3.
+5. **The project list, like the desktop's cards.**
+   - A second tab lists project cards across hosts, newest activity first.
+   - Each card shows the project's icon (`Project.icon`, else initials), pinned threads first, then
+     recent ones; helpers fold under their parent; a folded card shows its most pressing mark.
+   - Projects with no threads stay folded at the end. Worktree names become a small suffix on rows,
+     not cards. Bot chats show only while waiting, as on the desktop. An Archived row sits at the
+     end.
+   - A long press on a row opens a sheet with Pin, Archive and Rename (all already allowed).
+6. **Stop that tells the truth.**
+   - While a turn runs, Stop takes Send's place (Send comes back when the composer has text, as a
+     queued follow-up, open question 6).
+   - Stop shows "Stopping…" and offers Stop again after 12 s.
+   - A prompt just sent keeps the chat Working until the host reports the turn, as
+     [reliable Stop](../reliable-stop.md) does on the desktop.
+7. **Links that open things, and workflow runs.**
+   - `#thread` and `#project` links in replies open the thread or the project card. `#run` opens a
+     run sheet (steps, the waiting question with its answer box, Stop and Resume).
+   - Live runs of the open chat sit as chips above the composer.
+   - Allowlist additions: `_harness/workflowRuns/list` (`chats:read`); `answer`, `stop`, `resume`
+     (`chats:operate`); and the runs-changed notification (`chats:read`).
+8. **Start a thread from the phone.**
+   - A "+" on the project list and on a project card opens New thread: the project (preselected),
+     the host when the project is on several, and the agent (Claude Code, Codex, OpenCode, Command
+     Code, Antigravity, as `_harness/chatAgents/list` reports them, with their icons).
+   - The model comes from `_harness/sessions/catalog` with the project's and host's defaults
+     preselected. Fast shows for Codex models that offer it, plus effort.
+   - Then the first message. It uses `_harness/sessions/create` with `threadOptions`, all already
+     allowed. Worktree choice follows the project's own new-thread setting.
+9. **The open chat names its agent and model.**
+   - A chip in the chat header shows the agent's icon and "Opus · High" (Fast when on).
+   - Tapping it changes the model, effort or permission mode for the next turn through
+     `_harness/sessions/setOptions` (allowed).
+10. **Computer use: see it and stop it.**
+    - A screen mark on rows and in the chat header while `computerUse.activity` is acting or asking.
+    - A Stop in the chat that calls `_harness/computerUse/stop` *(allowlist, `chats:operate`)*.
+    - Picking a window stays on the desktop.
+11. **Usage limits.**
+    - A limited chat's row shows the reset time beside its mark.
+    - The chat shows the auto-resume switch (`_harness/sessions/setAutoResume` *(allowlist,
+      `chats:operate`)*).
+12. **Inbox.**
+    - The Now tab gets the Inbox below the threads: open items with check-off, and an item's link
+      opens its chat.
+    - Next steps actions get Add to Inbox.
+    - Allowlist additions: `_harness/todos/list` and `changed` under `chats:read`, `add` and
+      `update` under `chats:operate`.
+13. **Offline reading** (already in [the app spec](app.md), not built): cache the lists and the last
+    transcript of recent chats.
+
+# Non-goals
+
+- Anything in "Desktop-only, and why" above.
+- iOS, tablets, the Play Store (unchanged from [the overview](overview.md)).
+- Composer chips and pickers for `@` files and `$` skills on the phone in this round.
+
+# Open questions
+
+1. **Should "Now" replace Hosts as the first screen?** *Recommendation: yes.* Hosts move into
+   Settings, and an offline host shows as a dot in the header. With one host, the Hosts screen is a
+   dead hop.
+2. **Push now, or after 1-3?** *Recommendation: in parallel.* Push is the biggest single gain for
+   "jump to what needs me", but it waits on the person's Firebase project, FCM credentials in Expo,
+   and a development build. Can the person set those up now?
+3. **Thinking on the phone.** *Recommendation: folded into the "N steps" row.* The desktop shows
+   thinking expanded by default; on a phone screen the reply has to come first. The steps row opens
+   to show it. The desktop setting does not apply to the phone.
+4. **Markdown: a dependency, or a small renderer of our own?** *Recommendation: a small renderer in
+   `src/ui`* for the subset in change 2. It avoids a new dependency and its native code. Use a
+   dependency only if tables or nested lists turn out to matter.
+5. **New phone methods under the existing scopes?** *Recommendation: yes*, as `bots/chatCreate` did.
+   Reading goes under `chats:read`, acting under `chats:operate`. Phones paired before keep working
+   without pairing again.
+6. **Send while a turn runs.** *Recommendation: Stop takes Send's place while the composer is empty;
+   with text, Send stays and sends a follow-up the way the desktop does.* This needs a check of what
+   the desktop does now.
+7. **Pin and archive: long press or swipe?** *Recommendation: a long-press sheet first*; it is easier
+   to discover and has accessible names. Swipe can come later.
+8. **Glow on the phone.** *Recommendation: one accent pulse of about 2 s, then a static outline. No
+   setting on the phone*; the desktop's glow setting stays the desktop's.
+9. **Terminals (M4).** *Recommendation: still deferred.* Copy for commands covers what a companion
+   needs.
+
+# Acceptance (of this draft)
+
+- The person has answered the open questions and picked which changes to build. Each picked change
+  becomes `stable`, and the others stay listed here.
+- `python .claude/skills/okf-generate/scripts/validate.py docs` passes.
+
+[^person]: The person's request of 2026-12-13
+[^code]: apps/mobile at b48f920c
+[^allowlist]: packages/protocol/src/remote-devices.ts, REMOTE_METHOD_SCOPES
+[^screen]: The web build checked on 2026-12-13, screenshots in catch-up-2026-12/
+[^specs]: docs/specs/index.md
