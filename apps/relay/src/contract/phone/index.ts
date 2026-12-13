@@ -58,14 +58,45 @@ export const deviceOpenSchema = z.object({
 /** That phone's socket closed. */
 export const deviceClosedSchema = z.object({ ch: z.literal('phone'), type: z.literal('device-closed'), deviceId })
 
+// --- Push (docs/specs/mobile/push.md): the Hub posts it to Expo's push service ---
+
+/** An Expo push token, as the phone registered it with its host. */
+const pushToken = z.string().regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,128}\]$/)
+
+/**
+ * A notification for one of the host's devices. Title and body are short and generic (the chat's
+ * name, "Needs approval"); `data` says only what to open. `tag` makes a newer push replace the older.
+ */
+export const pushSchema = z.object({
+  ch: z.literal('phone'),
+  type: z.literal('push'),
+  deviceId,
+  token: pushToken,
+  title: z.string().max(120),
+  body: z.string().max(120),
+  data: z.object({ hostId: z.string().max(80), sessionId: z.string().max(80), kind: z.string().max(20) }),
+  tag: z.string().max(120),
+  /** The Android notification channel: `approvals` (high importance) or `activity`. */
+  channel: z.enum(['approvals', 'activity'])
+})
+
+/** What Expo said about a push that did not go: `DeviceNotRegistered` tells the host to drop the token. */
+export const pushResultSchema = z.object({
+  ch: z.literal('phone'),
+  type: z.literal('push-result'),
+  deviceId,
+  error: z.enum(['DeviceNotRegistered', 'InvalidCredentials', 'MessageTooBig', 'MessageRateExceeded', 'failed'])
+})
+
 export const phoneToHubSchema = z.discriminatedUnion('type', [
   deviceAddSchema,
   deviceRemoveSchema,
   phoneFrameSchema,
   deviceSyncSchema,
-  phoneCloseSchema
+  phoneCloseSchema,
+  pushSchema
 ])
-export const phoneToHostSchema = z.discriminatedUnion('type', [phoneFrameSchema, deviceOpenSchema, deviceClosedSchema])
+export const phoneToHostSchema = z.discriminatedUnion('type', [phoneFrameSchema, deviceOpenSchema, deviceClosedSchema, pushResultSchema])
 
 /** What the Hub sends on a phone's own socket about its host. */
 export const hostPresenceSchema = z.object({ type: z.enum(['host-offline', 'host-online']) })

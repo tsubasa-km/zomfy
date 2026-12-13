@@ -178,7 +178,10 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/bots/chatCreate': 'chats:operate',
   // A project's mark on the phone's lists (docs/specs/mobile/catch-up-2026-12.md, change 1); only its
   // current icon, see REMOTE_METHOD_PARAMS.
-  '_harness/projectIcon/get': 'chats:read'
+  '_harness/projectIcon/get': 'chats:read',
+  // Push (docs/specs/mobile/push.md): answered by the gateway for the calling device itself.
+  '_harness/devices/setPush': 'chats:read',
+  '_harness/devices/onScreen': 'chats:read'
 }
 
 /**
@@ -327,4 +330,37 @@ export function decodePairingOffer(link: string): PairingOffer {
     expiresAt: offer.expiresAt,
     scopes: offer.scopes.filter(isDeviceScope)
   }
+}
+
+// ── Push (docs/specs/mobile/push.md) ────────────────────────────────────────
+
+/** What a push can be about. Approvals and questions are always on; the rest each phone picks. */
+export const PUSH_KINDS = ['approval', 'question', 'finished', 'failed', 'usage-limit', 'bot'] as const
+export type PushKind = (typeof PUSH_KINDS)[number]
+export const ALWAYS_PUSHED: readonly PushKind[] = ['approval', 'question']
+
+export const isPushKind = (value: unknown): value is PushKind =>
+  typeof value === 'string' && (PUSH_KINDS as readonly string[]).includes(value)
+
+/** An Expo push token, the only kind of token a phone registers. */
+export const EXPO_PUSH_TOKEN = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{8,128}\]$/
+
+/** Methods a phone calls about itself; the gateway answers them for the device that called. */
+export const PHONE_PUSH_METHODS = {
+  /** The phone's Expo push token (null: none, stop pushing) and the kinds it wants beyond the always-on ones. */
+  setPush: '_harness/devices/setPush',
+  /** The chat this phone shows now (null: none); no push is sent about it while it does. */
+  onScreen: '_harness/devices/onScreen'
+} as const
+
+export interface PhonePushRequests {
+  [PHONE_PUSH_METHODS.setPush]: { params: { token: string | null; kinds: PushKind[] }; result: { ok: true } }
+  [PHONE_PUSH_METHODS.onScreen]: { params: { sessionId: string | null }; result: { ok: true } }
+}
+
+/** What a push carries for the phone to open: never prompt text, tool input or file names. */
+export interface PushData {
+  hostId: string
+  sessionId: string
+  kind: PushKind
 }

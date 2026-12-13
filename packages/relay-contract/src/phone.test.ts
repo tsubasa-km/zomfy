@@ -3,6 +3,7 @@ import {
   deviceSigningText,
   hubToPhoneSocketSchema,
   limits,
+  parseToHost,
   parseToHub,
   phoneSocketToHubSchema,
   relayDeviceId
@@ -10,6 +11,31 @@ import {
 
 const KEY = 'A'.repeat(43) + '='
 const SIG = 'B'.repeat(86) + '=='
+
+describe('push on the host link', () => {
+  const push = {
+    ch: 'phone',
+    type: 'push',
+    deviceId: 'd_abcdefgh1234',
+    token: 'ExponentPushToken[abcdefgh12345678]',
+    title: 'Fix the build',
+    body: 'Needs approval',
+    data: { hostId: 'h', sessionId: 's', kind: 'approval' },
+    tag: 'h/s',
+    channel: 'approvals'
+  }
+
+  test('a push and its result parse, each toward its side', () => {
+    expect(parseToHub(JSON.stringify(push)).kind).toBe('message')
+    expect(parseToHost(JSON.stringify({ ch: 'phone', type: 'push-result', deviceId: 'd_abcdefgh1234', error: 'DeviceNotRegistered' })).kind).toBe('message')
+  })
+
+  test('only an Expo token, a short body and a known channel pass', () => {
+    expect(parseToHub(JSON.stringify({ ...push, token: 'fcm:abc' })).kind).toBe('invalid')
+    expect(parseToHub(JSON.stringify({ ...push, body: 'x'.repeat(121) })).kind).toBe('invalid')
+    expect(parseToHub(JSON.stringify({ ...push, channel: 'loud' })).kind).toBe('invalid')
+  })
+})
 
 describe('the phone socket', () => {
   test('a phone signs its device id and the nonce under the relay domain', () => {
