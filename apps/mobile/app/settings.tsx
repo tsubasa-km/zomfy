@@ -1,13 +1,17 @@
-// Settings: per host the scopes granted, routes and Unpair (forgets this phone's keys for it);
-// the app's version and language.
+// Settings: the paired hosts with their connection (opening each host's projects), then per host the
+// scopes granted, routes and Unpair (forgets this phone's keys for it); Pair a host; the app's
+// version and language.
 
 import { Alert, Platform, ScrollView, Text, View } from 'react-native'
+import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import type { PairedHost } from '../src/lib/host-connection'
 import { app, APP_VERSION } from '../src/ui/app-model'
 import { Button, routeLabel, Section, styles, TabBar } from '../src/ui/components'
 import { useConnection, useConnectionState, useObservable } from '../src/ui/hooks'
+import { HostStatus } from '../src/ui/HostStatus'
 import { language, t } from '../src/ui/i18n'
+import { space } from '../src/ui/theme'
 
 function confirmUnpair(host: PairedHost): void {
   const title = t('Unpair {host}?', { host: host.hostName })
@@ -27,7 +31,6 @@ function HostSettings({ host }: { host: PairedHost }) {
   const scopes = state?.status === 'connected' ? state.scopes : host.scopes
   return (
     <View style={styles.card}>
-      <Text style={[styles.text, { fontSize: 17, fontWeight: '600' }]}>{host.hostName}</Text>
       <Text style={styles.muted}>{t('Paired on {date}', { date: new Date(host.pairedAt).toLocaleDateString() })}</Text>
       <Text style={styles.muted}>
         {t('Device id')}: {host.deviceId} · {host.deviceName}
@@ -57,8 +60,12 @@ export default function SettingsScreen() {
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {hosts.map((host) => (
-          <HostSettings key={host.hostId} host={host} />
+          <View key={host.hostId} style={{ gap: space.xs }}>
+            <HostStatus host={host} onPress={() => router.push({ pathname: '/host/[hostId]', params: { hostId: host.hostId } })} />
+            <HostSettings host={host} />
+          </View>
         ))}
+        <Button label={t('Pair a host')} kind={hosts.length === 0 ? 'primary' : 'secondary'} onPress={() => router.push('/pair')} />
         <View style={styles.card}>
           <Text style={styles.text}>
             {t('App version')}: {APP_VERSION}

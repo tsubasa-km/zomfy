@@ -3,7 +3,7 @@ type: Spec
 title: The phone app catches up with Zomfy, and gets easier to use
 description: An audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes agreed in the order to build them, each shippable on its own, with what stays desktop-only.
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [mobile, app, ui, audit]
 sources:
   - id: person
@@ -310,6 +310,29 @@ Taken by the person on 2026-12-13, all as recommended, with building to start fr
 As built for change 1: until change 5, the second tab, **Projects**, shows the host tree that the Host
 screen showed, opening it directly when there is one host. Showing the project's mark needs
 `_harness/projectIcon/get` on the allowlist under `chats:read` (decision 5).
+
+# Implementation status
+
+- **Change 1, the Now home: done** on `feat/mobile-now-home`.
+  - `src/lib/now-list.ts` orders the list and computes the tab's badge. Helpers fold into the thread
+    that started them, with `foldedTurnPhase`.
+  - `src/lib/project-icons.ts` gives the initials and colour, and caches icons per host, project and
+    icon choice.
+  - Screens: `app/index.tsx` (Now), `app/projects.tsx` (Projects), Settings with `src/ui/HostStatus.tsx`.
+    `src/ui/HostTree.tsx` is shared by Projects and the Host screen. `app/needs-you.tsx` is gone.
+  - The protocol allows `_harness/projectIcon/get` for phones only without a `choice`
+    (`REMOTE_METHOD_PARAMS`, [pairing](pairing.md)).
+  - Checked in the web build against the seeded preview:
+    - the failed thread, five Your-turn threads and a background thread showed without opening a
+      host ([now](catch-up-2026-12/now.png));
+    - a live question showed at the top under its thread's row, with the badge at 2, and was answered
+      in place ([now-ask](catch-up-2026-12/now-ask.png));
+    - the playground's own icon showed as its mark;
+    - with the phone listener off, the header showed the offline dot
+      ([now-offline](catch-up-2026-12/now-offline.png)), and Settings showed the host offline with
+      Retry now.
+  - Not checked: several hosts (the host name on rows and the Projects host list), and a real phone.
+  - With the host offline, Now is empty, because the lists are not cached yet (change 13).
 
 # Open questions
 

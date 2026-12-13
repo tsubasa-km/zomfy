@@ -48,12 +48,3 @@ export function hostTree(state: HarnessState | null, sessions: readonly SessionI
   if (loose.length > 0) projects.push({ project: null, folders: loose })
   return projects
 }
-
-/**
- * How many things on a host wait for the person: each ask this phone holds, plus each chat the host
- * marks as needing you that has no ask here (it was asked before this phone connected).
- */
-export function needsYouCount(asks: readonly { sessionId: string }[], sessions: readonly SessionInfo[]): number {
-  const asked = new Set(asks.map((a) => a.sessionId))
-  return asks.length + sessions.filter((s) => visibleChat(s) && s.status === 'needs-you' && !asked.has(s.id)).length
-}

@@ -4,7 +4,8 @@ import { router, usePathname } from 'expo-router'
 import type { Bot, RemoteRoute, SessionStatus } from '@zomfy/protocol'
 import { botAvatar, botColour } from '../lib/bots'
 import type { ConnectionStatus } from '../lib/host-connection'
-import { useNeedsYouTotal } from './hooks'
+import { nowBadge } from '../lib/now-list'
+import { useNowList } from './hooks'
 import { t } from './i18n'
 import { colors, phaseColors, space, statusColors } from './theme'
 import { phaseOf, phaseText } from '../lib/turn-phase'
@@ -122,22 +123,43 @@ export function Empty({ title, body, children }: { title: string; body?: string;
   )
 }
 
-/** Hosts · Needs you · Settings, along the bottom of the three main screens. */
+/**
+ * Now · Projects · Settings, along the bottom of the three main screens. Now carries a mark: the
+ * number waiting for an answer or failed on the question colour, else a green dot for an unseen
+ * Your turn.
+ */
 export function TabBar() {
   const pathname = usePathname()
-  const count = useNeedsYouTotal()
+  const badge = nowBadge(useNowList())
   const tabs = [
-    { path: '/', label: t('Hosts') },
-    { path: '/needs-you', label: count > 0 ? `${t('Needs your answer')} (${count})` : t('Needs your answer') },
-    { path: '/settings', label: t('Settings') }
+    { path: '/', label: t('Now'), badge: true },
+    { path: '/projects', label: t('Projects'), badge: false },
+    { path: '/settings', label: t('Settings'), badge: false }
   ]
   return (
     <View style={styles.tabBar}>
       {tabs.map((tab) => {
         const active = pathname === tab.path
         return (
-          <Pressable key={tab.path} style={styles.tab} onPress={() => !active && router.replace(tab.path as never)}>
-            <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+          <Pressable
+            key={tab.path}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={tab.badge && badge.count > 0 ? `${tab.label} (${badge.count})` : tab.label}
+            testID={`tab-${tab.path}`}
+            style={styles.tab}
+            onPress={() => !active && router.replace(tab.path as never)}
+          >
+            <View style={styles.row}>
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+              {tab.badge && badge.count > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{badge.count}</Text>
+                </View>
+              ) : tab.badge && badge.yourTurn ? (
+                <View style={[styles.dot, { backgroundColor: phaseColors['your-turn'] }]} />
+              ) : null}
+            </View>
           </Pressable>
         )
       })}
@@ -189,7 +211,9 @@ export const styles = StyleSheet.create({
   tabBar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: space.md },
   tabText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
-  tabTextActive: { color: colors.accent }
+  tabTextActive: { color: colors.accent },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: phaseColors['needs-answer'] },
+  badgeText: { color: colors.accentText, fontSize: 12, fontWeight: '700' }
 })
 
 /** A bot's round avatar: its picture, or one or two characters on its colour. */

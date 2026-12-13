@@ -115,6 +115,9 @@ const ja: Record<string, string> = {
   'Connect to the host to start a chat': 'チャットを始めるにはホストに接続してください',
   'This phone may not start chats on this host': 'このスマートフォンにはこのホストでチャットを始める権限がありません',
   '{count} bots': '{count} 個のボット',
+  // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
+  Now: 'いま',
+  'A host is offline': 'オフラインのホストがあります',
   // turn-phase.ts (docs/specs/turn-taking-states.md), in the desktop's words
   'Needs your answer': '回答待ち',
   'Your turn': 'あなたの番です',

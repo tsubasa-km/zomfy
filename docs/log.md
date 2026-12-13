@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-14
+* **Update**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), in progress: change 1 done on `feat/mobile-now-home`. The phone opens on Now (what needs the person across hosts, asks answered in place, a badge on the tab, a header dot while a host is offline), with Projects and Settings beside it; [pairing](specs/mobile/pairing.md) gains a params check that lets a phone read a project's current icon only. [The Android app](specs/mobile/app.md)'s screen table now lists Now and Projects. Checked on screen in the web build against a seeded preview.
+
 ## 2026-12-13
 * **Update**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), stable: the person answered all nine open questions as recommended and asked to start from change 1; push goes ahead only as far as it needs no Firebase project or FCM credentials, and the spec lists what the person must provide for the rest.
 * **Creation**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), draft and planned on `docs/mobile-catch-up`: a gap audit of `apps/mobile` against the current specs, a usability review of its web build paired with a seeded preview daemon (screenshots in `specs/mobile/catch-up-2026-12/`), thirteen changes in build order (a "Now" home first, then reading a turn's result, answering near the thumb, push), what stays desktop-only, and nine open questions with recommendations.
