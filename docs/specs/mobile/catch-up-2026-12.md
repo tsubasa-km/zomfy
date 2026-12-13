@@ -359,6 +359,36 @@ screen showed, opening it directly when there is one host. Showing the project's
       top when scrolled up during a turn (0/1322), and came back to the end on send (1002/1002).
   - Not checked: Android's own scroll view (the clamp past the end is Android ScrollView's
     behaviour, not yet seen on a device), and long replies with tables on a narrow screen.
+- **Change 3, answer near the thumb: done** on `feat/mobile-answer-near-thumb`.
+  - `src/ui/AskDock.tsx` docks a chat's waiting asks above the composer, at most half the screen.
+    The first ask glows (`src/ui/Glow.tsx`: two pulses in about 2 s, then a static accent outline).
+  - A grip folds the dock to one line in the question colour (a "?" mark, the question, "1/N"). The
+    composer is hidden while the dock is open and comes back when it is folded. A new ask unfolds it.
+  - `src/ui/AskCard.tsx` has no heading words. `src/lib/ask-view.ts` orders options allow first, or
+    reject first for `rejectFirst`.
+  - A split shows "Split this work into N parts?" with ⎇ its branch, the new-repository flag, the
+    files left out, the goal and each part with its files. A plan approval renders its Markdown.
+  - A single-choice question answers on a tap. Typing an answer, or a multi-choice question, brings
+    back the Answer button.
+  - The Next steps question's options are buttons that send the option as the prompt. The answer
+    stays marked, and the card's `followUp` (the next prompt) marks it after a reload. The agent's
+    steps get "Ask to do this" (▶, then ✓) when nothing waits on the person, sending the desktop's
+    prompt.
+  - Found on screen and fixed: a turn waiting on a question has status `needs-you`, not `working`,
+    so its steps folded into an empty row. A waiting turn now stays open, and open calls count as
+    "…" in a steps row.
+  - Checked in the web build against the seeded preview, with real Claude turns:
+    - the dock above a hidden composer ([answer-dock](catch-up-2026-12/answer-dock.png)), folded
+      with the composer back ([answer-dock-folded](catch-up-2026-12/answer-dock-folded.png));
+    - "Pro" answered with one tap, and the turn went on;
+    - a Next steps answer sent "Ship it" and stayed marked
+      ([answer-next-steps](catch-up-2026-12/answer-next-steps.png));
+    - "Ask to do this" sent its prompt and turned to ✓ ([answer-ask-to-do](catch-up-2026-12/answer-ask-to-do.png));
+    - a real split_work approval with its branch, the new-repository flag and two parts
+      ([answer-split](catch-up-2026-12/answer-split.png)), declined with Don't split.
+  - Not checked on screen: a `rejectFirst` ask (only computer use's password typing sends one; the
+    order is covered by tests), a plan approval, the glow's shadow on Android, and the dock with the
+    keyboard open on a device.
 
 # Open questions
 

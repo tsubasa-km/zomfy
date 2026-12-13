@@ -1,14 +1,17 @@
 // The phone shows no chips: a mention reads as its sigil and label (docs/specs/mention-sigils.md).
 import { mentionsToPlainText } from '@zomfy/protocol'
-import { memo, useState, type ReactNode } from 'react'
+import { createContext, memo, useContext, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import type { NextStepCommand, NextSteps } from '@zomfy/protocol'
-import { stepCounts, toolSummary, type ShownItem } from '../lib/transcript'
+import { stepCounts, stepFollowUp, toolSummary, type ShownItem } from '../lib/transcript'
 import { styles as shared } from './components'
 import { t } from './i18n'
 import { Inline, Markdown } from './Markdown'
 import { colors, space } from './theme'
+
+/** Sends a prompt in the open chat (a Next steps answer, "Ask to do this"); null where it cannot take one. */
+export const FollowUpContext = createContext<((text: string) => void) | null>(null)
 
 const MAX_SHOWN = 4000
 
@@ -41,6 +44,7 @@ function StepsRow({ items }: { items: Extract<ShownItem, { kind: 'steps' }>['ite
     { mark: '✓', count: counts.done, color: colors.success },
     { mark: '✗', count: counts.failed, color: colors.danger },
     { mark: '■', count: counts.stopped, color: colors.muted },
+    { mark: '…', count: counts.open, color: colors.accent },
     { mark: '∴', count: counts.thoughts, color: colors.muted }
   ].filter((m) => m.count > 0)
   return (
@@ -129,7 +133,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
       )
     }
     case 'next-steps':
-      return <NextStepsCard steps={item.steps} />
+      return <NextStepsCard steps={item.steps} followUp={item.followUp} />
     case 'plan':
       return (
         <View style={[shared.card, local.plan]}>
@@ -158,8 +162,13 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
  * A turn's next steps (docs/specs/next-steps-card.md): the person's next actions, numbered and strong, then
  * the question, then the agent's own steps small and muted behind an arrow. No headings.
  */
-function NextStepsCard({ steps: { you, agent, ask } }: { steps: NextSteps }) {
+function NextStepsCard({ steps: { you, agent, ask }, followUp }: { steps: NextSteps; followUp: string | undefined }) {
+  const send = useContext(FollowUpContext)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [asked, setAsked] = useState<string | null>(null)
   const forPerson = you.length > 0 || Boolean(ask)
+  // The question's answer: pressed here, or the prompt the person sent next when it is one of the options.
+  const answer = picked ?? (ask && followUp !== undefined && ask.options.includes(followUp) ? followUp : null)
   return (
     <View style={[shared.card, local.nextSteps, !forPerson && local.quietCard]} accessibilityLabel={t('Next steps')}>
       {you.map((step, i) => (
@@ -174,15 +183,59 @@ function NextStepsCard({ steps: { you, agent, ask } }: { steps: NextSteps }) {
       {ask ? (
         <View style={[local.question, you.length === 0 && local.first]}>
           <Inline text={mentionsToPlainText(ask.text)} style={local.action} />
-          <Text style={shared.muted}>{ask.options.join(' · ')}</Text>
+          <View style={local.answers}>
+            {ask.options.map((option) => {
+              const chosen = answer === option
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: chosen, disabled: !send || answer !== null }}
+                  testID={`next-steps-answer-${option}`}
+                  disabled={!send || answer !== null}
+                  onPress={() => {
+                    setPicked(option)
+                    send?.(option)
+                  }}
+                  style={({ pressed }) => [local.answer, chosen && local.answerChosen, answer !== null && !chosen && local.answerOff, pressed && { opacity: 0.7 }]}
+                >
+                  <Text style={[local.answerText, chosen && local.answerTextChosen]}>
+                    {chosen ? '✓ ' : ''}
+                    {option}
+                  </Text>
+                </Pressable>
+              )
+            })}
+          </View>
         </View>
       ) : null}
-      {agent.map((step, i) => (
-        <View key={`a${i}`} style={[shared.row, local.top, forPerson && i === 0 && local.agentFirst]}>
-          <Text style={local.agentMark}>↳</Text>
-          <Inline text={mentionsToPlainText(step)} style={[shared.muted, local.agentStep]} />
-        </View>
-      ))}
+      {agent.map((step, i) => {
+        // "Ask to do this" only when nothing waits on the person, as on the desktop.
+        const prompt = stepFollowUp(step, t)
+        const done = asked === prompt || followUp === prompt
+        return (
+          <View key={`a${i}`} style={[shared.row, local.top, forPerson && i === 0 && local.agentFirst]}>
+            <Text style={local.agentMark}>↳</Text>
+            <Inline text={mentionsToPlainText(step)} style={[shared.muted, local.agentStep]} />
+            {!forPerson && send ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={done ? t('Asked') : t('Ask to do this')}
+                testID={`next-steps-ask-${i}`}
+                disabled={done}
+                hitSlop={10}
+                onPress={() => {
+                  setAsked(prompt)
+                  send(prompt)
+                }}
+                style={local.askStep}
+              >
+                <Text style={[local.askStepMark, done && { color: colors.success }]}>{done ? '✓' : '▶'}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )
+      })}
     </View>
   )
 }
@@ -226,6 +279,14 @@ const local = StyleSheet.create({
   agentFirst: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6 },
   agentMark: { color: colors.muted, fontSize: 12 },
   agentStep: { flex: 1, fontSize: 12 },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: 4 },
+  answer: { minHeight: 40, justifyContent: 'center', paddingHorizontal: space.md, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  answerChosen: { borderColor: colors.accent, backgroundColor: colors.accent },
+  answerOff: { opacity: 0.5 },
+  answerText: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  answerTextChosen: { color: colors.accentText },
+  askStep: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 6, borderWidth: 1, borderColor: colors.border },
+  askStepMark: { color: colors.muted, fontSize: 11 },
   userBubble: {
     alignSelf: 'flex-end',
     maxWidth: '88%',

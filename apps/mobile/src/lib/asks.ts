@@ -39,6 +39,8 @@ export interface PendingAsk {
   options: acp.PermissionOption[]
   /** Set when the ask is an agent's questions rather than a tool to allow. */
   questions: AgentQuestion[] | null
+  /** The asker leads with the refusal (PERMISSION_ASK_META.rejectFirst): its reject option comes first. */
+  rejectFirst?: boolean
   receivedAt: number
 }
 
@@ -108,6 +110,7 @@ export class AskStore {
       input: request.toolCall.rawInput ?? null,
       options: request.options,
       questions: questionsOf(request),
+      ...(request._meta?.[PERMISSION_ASK_META.rejectFirst] === true ? { rejectFirst: true } : {}),
       receivedAt: now
     }
     this.responders.set(key, respond)

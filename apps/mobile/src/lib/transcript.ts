@@ -140,6 +140,10 @@ export function transcriptFrom(updates: readonly SessionUpdate[]): TranscriptIte
   return updates.reduce<TranscriptItem[]>((items, update) => applyUpdate(items, update), [])
 }
 
+/** The prompt "Ask to do this" sends: a step the agent offered, named so it knows which (as the desktop's). */
+export const stepFollowUp = (step: string, t: (key: string, vars?: Record<string, string>) => string): string =>
+  t('Please go ahead with this next step: {step}', { step })
+
 /** An MCP tool's wire name (`mcp__server__tool`) as "server · tool"; other names as they are. */
 export function toolName(name: string): string {
   const parts = /^mcp__(.+?)__(.+)$/.exec(name)
@@ -159,18 +163,17 @@ type StepItem = Extract<TranscriptItem, { kind: 'thought' | 'tool' }>
 /** What the Chat screen lists: the items, a finished turn's steps folded into one row, and the Next steps card. */
 export type ShownItem =
   | TranscriptItem
-  | { kind: 'next-steps'; id: string; steps: NextSteps }
+  /** `followUp`: the prompt the person sent next, so an answered question or asked step shows it. */
+  | { kind: 'next-steps'; id: string; steps: NextSteps; followUp?: string }
   | { kind: 'steps'; id: string; items: StepItem[] }
 
-/** A steps row's marks: how many calls finished, failed or were stopped, and how many thoughts. */
-export function stepCounts(items: readonly StepItem[]): { done: number; failed: number; stopped: number; thoughts: number } {
+/** A steps row's marks: how many calls finished, failed, were stopped or are still open, and how many thoughts. */
+export function stepCounts(items: readonly StepItem[]): { done: number; failed: number; stopped: number; open: number; thoughts: number } {
   const tools = items.filter((item) => item.kind === 'tool')
-  return {
-    done: tools.filter((t) => t.status === 'completed').length,
-    failed: tools.filter((t) => t.status === 'failed').length,
-    stopped: tools.filter((t) => t.status === 'stopped').length,
-    thoughts: items.length - tools.length
-  }
+  const done = tools.filter((t) => t.status === 'completed').length
+  const failed = tools.filter((t) => t.status === 'failed').length
+  const stopped = tools.filter((t) => t.status === 'stopped').length
+  return { done, failed, stopped, open: tools.length - done - failed - stopped, thoughts: items.length - tools.length }
 }
 
 /**
@@ -184,7 +187,9 @@ export function shownItems(items: readonly TranscriptItem[], running: boolean): 
   for (let index = 0; index <= items.length; index++) {
     const item = items[index]
     if (item && item.kind !== 'user') continue
-    shown.push(...shownTurn(items.slice(start, index), running && !item))
+    const turn = shownTurn(items.slice(start, index), running && !item)
+    const card = turn.findLast((shownItem) => shownItem.kind === 'next-steps')
+    shown.push(...turn.map((shownItem) => (shownItem === card && item?.kind === 'user' ? { ...card, followUp: item.text } : shownItem)))
     if (item) shown.push(item)
     start = index + 1
   }

@@ -1,5 +1,5 @@
-// Chat: the transcript (live), this chat's approval and question cards, and the composer with
-// Send, and Stop while a turn runs. After a reconnect the transcript is loaded again. A message
+// Chat: the transcript (live), this chat's approval and question cards docked above the composer
+// (src/ui/AskDock.tsx), and the composer with Send, and Stop while a turn runs. After a reconnect the transcript is loaded again. A message
 // written while the host is unreachable is queued: it shows as a chip that can be removed, and is
 // sent in order when the host is back. The draft survives a restart.
 
@@ -23,11 +23,11 @@ import { afterScroll, startFollowing } from '../../../src/lib/follow-bottom'
 import { shownItems, type ShownItem } from '../../../src/lib/transcript'
 import { needsMarkSeen, workingLine } from '../../../src/lib/turn-phase'
 import { app } from '../../../src/ui/app-model'
-import { AskCard } from '../../../src/ui/AskCard'
+import { AskDock } from '../../../src/ui/AskDock'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
 import { useAsks, useChatSession, useConnection, useConnectionState, useNow, useObservable } from '../../../src/ui/hooks'
 import { t } from '../../../src/ui/i18n'
-import { TranscriptItemView } from '../../../src/ui/TranscriptItemView'
+import { FollowUpContext, TranscriptItemView } from '../../../src/ui/TranscriptItemView'
 import { colors, phaseColors, space } from '../../../src/ui/theme'
 
 const PAST_THE_END = 10_000_000
@@ -97,7 +97,9 @@ export default function ChatScreen() {
       if (follow.current.following) list.current?.scrollToOffset({ offset: PAST_THE_END, animated: false })
     })
   }
-  const shown = useMemo(() => shownItems(transcript.items, running), [transcript.items, running])
+  // A turn waiting on the person has not ended: its steps stay open and its Next steps hidden.
+  const turnOpen = running || info?.status === 'needs-you'
+  const shown = useMemo(() => shownItems(transcript.items, turnOpen), [transcript.items, turnOpen])
   const canOperate = state?.scopes.includes('chats:operate') ?? false
 
   // The draft is kept a moment after the last keystroke, so a restart does not lose it.
@@ -112,20 +114,36 @@ export default function ChatScreen() {
     if (draftTimer.current) clearTimeout(draftTimer.current)
   }, [])
 
-  const send = async () => {
-    if (!hostId || !sessionId || !draft.trim()) return
-    const text = draft.trim()
-    setDraft('')
+  // Sends a prompt; false when it failed (the error shows above the composer).
+  const sendText = async (text: string): Promise<boolean> => {
+    if (!hostId || !sessionId) return false
     setSendError(null)
     // Sending is reading the end again.
     follow.current = { ...follow.current, following: true }
     try {
       await app.sendOrQueue(hostId, sessionId, text)
+      return true
     } catch (e) {
-      setDraftState((current) => current || text)
       setSendError(e instanceof Error ? e.message : String(e))
+      return false
     }
   }
+
+  const send = async () => {
+    const text = draft.trim()
+    if (!text) return
+    setDraft('')
+    if (!(await sendText(text))) setDraftState((current) => current || text)
+  }
+
+  // A Next steps answer or "Ask to do this" (docs/specs/next-steps-card.md) sends as a prompt.
+  const followUp = useMemo(() => (canOperate ? (text: string) => void sendText(text) : null), [canOperate, hostId, sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new ask unfolds the dock; the composer is behind it until it is folded or answered.
+  const [folded, setFolded] = useState(false)
+  const firstAsk = mine[0]?.key
+  useEffect(() => setFolded(false), [firstAsk])
+  const composerShown = mine.length === 0 || folded
 
   const stop = () => {
     try {
@@ -148,7 +166,12 @@ export default function ChatScreen() {
           ref={list}
           data={shown}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <TranscriptItemView item={item} />}
+          renderItem={({ item }) => (
+            <FollowUpContext.Provider value={followUp}>
+              <TranscriptItemView item={item} />
+            </FollowUpContext.Provider>
+          )}
+          extraData={followUp}
           contentContainerStyle={{ padding: space.md, gap: space.sm }}
           onScroll={onScroll}
           scrollEventThrottle={32}
@@ -160,17 +183,12 @@ export default function ChatScreen() {
               <Text style={styles.error}>{t(transcript.error)}</Text>
             ) : undefined
           }
-          ListFooterComponent={
-            <View style={{ gap: space.sm }}>
-              {info ? <WorkingLine info={info} /> : null}
-              {mine.map((ask) => (
-                <AskCard key={ask.key} ask={ask} />
-              ))}
-            </View>
-          }
+          ListFooterComponent={info ? <WorkingLine info={info} /> : undefined}
         />
+        <AskDock asks={mine} folded={folded} onFold={setFolded} />
         {sendError ? <Text style={[styles.error, { paddingHorizontal: space.md }]}>{t(sendError)}</Text> : null}
-        {queued.length > 0 ? (
+        {/* While an ask waits, the composer folds behind it; folding the ask brings it back. */}
+        {composerShown && queued.length > 0 ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: space.sm, paddingTop: space.xs }}>
             {queued.map((prompt) => (
               <Pressable
@@ -188,6 +206,7 @@ export default function ChatScreen() {
             ))}
           </View>
         ) : null}
+        {composerShown ? (
         <View style={{ flexDirection: 'row', gap: space.sm, padding: space.sm, borderTopWidth: 1, borderTopColor: colors.border, alignItems: 'flex-end' }}>
           {info ? (
             <View style={{ paddingBottom: 14 }} accessibilityLabel={phaseLabel(info) ?? undefined}>
@@ -213,6 +232,7 @@ export default function ChatScreen() {
             onPress={() => void send()}
           />
         </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
