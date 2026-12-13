@@ -11,6 +11,8 @@ import {
   type PhoneToHub
 } from './contract'
 import { verifyEd25519 } from './crypto'
+import type { Env } from './env'
+import { sendExpoPush } from './push'
 
 export interface PhoneAttachment {
   kind: 'phone'
@@ -25,7 +27,8 @@ export interface PhoneAttachment {
 /** What the Hub gives the phone relay. */
 export interface PhoneHub {
   ctx: DurableObjectState
-  sql: SqlStorage
+  /** For pushes: EXPO_ACCESS_TOKEN, and the test transport. */
+  env: Env
   /** The host's authenticated link, if it is up. */
   hostLink(hostId: string): WebSocket | null
   hostExists(hostId: string): boolean
@@ -142,6 +145,17 @@ export class PhoneRelay {
         for (const device of msg.devices) this.add(link, hostId, device.deviceId, device.publicKey)
         return
       }
+      case 'push': {
+        // Only for a device this host registered; Expo's answer about the token goes back to the host.
+        if (this.device(msg.deviceId)?.host_id !== hostId) return this.hub.linkError(link, 'bad_message', `device ${msg.deviceId} is not this host's`)
+        const deviceId = msg.deviceId
+        this.hub.ctx.waitUntil(
+          sendExpoPush(this.hub.env, msg).then((error) => {
+            if (error) this.hub.hostLink(hostId)?.send(JSON.stringify({ ch: 'phone', type: 'push-result', deviceId, error }))
+          })
+        )
+        return
+      }
       case 'close': {
         const ws = this.socketOf(hostId, msg.deviceId)
         ws?.close(msg.code, msg.reason ?? '')
@@ -151,7 +165,7 @@ export class PhoneRelay {
   }
 
   private get sql() {
-    return this.hub.sql
+    return this.hub.ctx.storage.sql
   }
 
   private device(id: string) {

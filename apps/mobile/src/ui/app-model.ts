@@ -3,7 +3,7 @@
 // through the hooks in hooks.ts.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_METHODS, promptNotSent, type ProjectIconImage } from '@zomfy/protocol'
+import { HARNESS_METHODS, PHONE_PUSH_METHODS, promptNotSent, type ProjectIconImage, type PushKind } from '@zomfy/protocol'
 import Constants from 'expo-constants'
 import { getRandomBytes } from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
@@ -17,6 +17,20 @@ import { loadHosts, removeHost, saveHost, type KeyValueStore } from '../lib/host
 import { Observable } from '../lib/observable'
 import { ProjectIconCache } from '../lib/project-icons'
 import { PromptQueue, type QueuedPrompt, type QueueStorage } from '../lib/prompt-queue'
+import { DEFAULT_PUSH_KINDS, parsePushKinds, registration } from '../lib/push'
+
+const PUSH_KINDS_KEY = 'zomfy.push-kinds'
+
+/**
+ * What push can do on this phone: `ready` with a token; `unavailable` when the build cannot get one
+ * (no Firebase configuration yet, docs/specs/mobile/push.md); `denied` by the person; `unsupported`
+ * on the web build; `starting` until it knows.
+ */
+export interface PushState {
+  status: 'starting' | 'ready' | 'unavailable' | 'denied' | 'unsupported'
+  token: string | null
+  error: string | null
+}
 import { installTextCodecs } from '../lib/utf8'
 
 installTextCodecs()
@@ -72,14 +86,24 @@ class AppModel {
     const result = await connection.request<{ icon: ProjectIconImage | null }>(HARNESS_METHODS.projectIconGet, { projectId })
     return result?.icon?.dataUrl ?? null
   })
+  /** Push on this phone (docs/specs/mobile/push.md): set by src/ui/push-setup.ts. */
+  readonly push = new Observable<PushState>({ status: Platform.OS === 'web' ? 'unsupported' : 'starting', token: null, error: null })
+  /** The kinds beyond approvals and questions the person wants pushed. */
+  readonly pushKinds = new Observable<readonly PushKind[]>([...DEFAULT_PUSH_KINDS])
   private started = false
   private readonly watching = new Map<string, () => void>()
+  /** The chat in front, while the app is; each host hears it so it does not push about it. */
+  private screen: { hostId: string; sessionId: string } | null = null
+  private inFront = true
+  /** What each host was last told with setPush, with the connection it was told on. */
+  private readonly pushTold = new Map<string, string>()
 
   async init(): Promise<void> {
     if (this.started) return
     this.started = true
     const hosts = await loadHosts(storage).catch(() => [])
     await this.queue.load()
+    this.pushKinds.set(parsePushKinds(await storage.get(PUSH_KINDS_KEY).catch(() => null)))
     this.hosts.set(hosts)
     const map = new Map<string, HostConnection>()
     for (const host of hosts) map.set(host.hostId, this.open(host))
@@ -89,6 +113,12 @@ class AppModel {
     // the backoff, and check that a connected one's route still answers (T3 Code's wakeups).
     AppState.addEventListener('change', (state) => {
       if (state === 'active') for (const connection of this.connections.get().values()) connection.wake('foreground')
+      // In the background nothing is on screen, so the open chat's pushes come again.
+      const inFront = state === 'active'
+      if (inFront !== this.inFront) {
+        this.inFront = inFront
+        if (this.screen) this.tellScreen(this.screen.hostId)
+      }
     })
     if (Platform.OS !== 'web') {
       addNetworkStateListener(() => {
@@ -99,6 +129,48 @@ class AppModel {
 
   connection(hostId: string): HostConnection | undefined {
     return this.connections.get().get(hostId)
+  }
+
+  /** push-setup.ts reports what push can do on this phone; each connected host hears a new token. */
+  setPush(state: PushState): void {
+    this.push.set(state)
+    for (const hostId of this.connections.get().keys()) void this.tellPush(hostId)
+  }
+
+  async setPushKinds(kinds: readonly PushKind[]): Promise<void> {
+    this.pushKinds.set([...kinds])
+    await storage.set(PUSH_KINDS_KEY, JSON.stringify(kinds)).catch(() => undefined)
+    for (const hostId of this.connections.get().keys()) void this.tellPush(hostId)
+  }
+
+  /** The Chat screen came to the front (a chat) or left it (null). */
+  setScreen(screen: { hostId: string; sessionId: string } | null): void {
+    const before = this.screen
+    this.screen = screen
+    if (before && before.hostId !== screen?.hostId) this.tellScreen(before.hostId)
+    if (screen) this.tellScreen(screen.hostId)
+  }
+
+  private tellScreen(hostId: string): void {
+    const connection = this.connection(hostId)
+    if (connection?.state.get().status !== 'connected') return
+    const sessionId = this.inFront && this.screen?.hostId === hostId ? this.screen.sessionId : null
+    connection.request(PHONE_PUSH_METHODS.onScreen, { sessionId }).catch(() => undefined)
+  }
+
+  /** Tells a connected host this phone's push token and kinds, once per change and per connect. */
+  private async tellPush(hostId: string): Promise<void> {
+    const connection = this.connection(hostId)
+    const state = connection?.state.get()
+    const token = this.push.get().token
+    if (!connection || state?.status !== 'connected') return
+    const { params, key } = registration(token, this.pushKinds.get())
+    const told = `${state.generation}:${key}`
+    if (this.pushTold.get(hostId) === told) return
+    // Without a token there is nothing to tell a host that never heard one.
+    if (!token && !this.pushTold.has(hostId)) return
+    this.pushTold.set(hostId, told)
+    await connection.request(PHONE_PUSH_METHODS.setPush, params).catch(() => this.pushTold.delete(hostId))
   }
 
   /** Keeps a newly paired host (replacing an older pairing with it) and connects. */
@@ -176,6 +248,8 @@ class AppModel {
         if (state.status !== 'connected' || state.generation === generation) return
         generation = state.generation
         void this.flush(host.hostId)
+        void this.tellPush(host.hostId)
+        if (this.screen?.hostId === host.hostId) this.tellScreen(host.hostId)
       })
     )
     connection.start()

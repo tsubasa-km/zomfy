@@ -116,6 +116,19 @@ const ja: Record<string, string> = {
   // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
   Now: 'いま',
   'A host is offline': 'オフラインのホストがあります',
+  // Push (docs/specs/mobile/push.md): Settings and the Android channels
+  Notifications: '通知',
+  'Approvals and questions': '承認と質問',
+  Activity: 'アクティビティ',
+  Finished: '完了',
+  Failed: '失敗',
+  'Usage limit': '利用上限',
+  'Turned off for Zomfy in Android settings': 'Android の設定で Zomfy の通知がオフになっています',
+  'Push: ready': '通知: 受け取れます',
+  'Push: starting': '通知: 準備中',
+  'Push: unavailable': '通知: このビルドでは受け取れません',
+  'Push: denied': '通知: オフ',
+  'Push: unsupported': '通知: 対応していません',
   // ui/TranscriptItemView.tsx: a finished turn's steps folded into one row (change 2)
   '{count} steps': '{count} ステップ',
   // Answering near the thumb (change 3), in the desktop's words

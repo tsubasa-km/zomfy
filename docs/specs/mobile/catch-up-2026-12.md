@@ -389,6 +389,9 @@ screen showed, opening it directly when there is one host. Showing the project's
   - Not checked on screen: a `rejectFirst` ask (only computer use's password typing sends one; the
     order is covered by tests), a plan approval, the glow's shadow on Android, and the dock with the
     keyboard open on a device.
+- **Change 4, push: built up to the Firebase setup** on `feat/mobile-push-groundwork`. What was
+  built and checked, and what the person must provide before a phone gets its first push, are in
+  [push](push.md#implementation-status).
 
 # Open questions
 

@@ -18,6 +18,7 @@ import {
 } from "@zomfy/protocol";
 import { deviceIdSchema, limits, relayDeviceId, type PhoneToHost } from "@zomfy/relay-contract";
 import { PairingError, type DeviceStore } from "./device-store.ts";
+import type { OutgoingPush } from "./push-notifier.ts";
 import type { RelayChannels, PhoneChannelListener, RelayLinkPort } from "./relay-channels.ts";
 import type { RelayConfig } from "./relay-pairing.ts";
 import type { RelayConnection, RemoteGateway } from "./remote-gateway.ts";
@@ -27,7 +28,7 @@ export const RELAY_TOO_LARGE_CODE = -32002;
 
 export interface PhoneRelayDeps {
   gateway: Pick<RemoteGateway, "attachRelay" | "pairDevice" | "notifyChanged">;
-  store: Pick<DeviceStore, "list" | "get" | "loaded" | "hostBoxSecretKey">;
+  store: Pick<DeviceStore, "list" | "get" | "loaded" | "hostBoxSecretKey" | "setPush">;
   /** The relay this host is paired with, read when needed. */
   relayConfig: () => RelayConfig | null;
   random?: (length: number) => Uint8Array;
@@ -107,7 +108,27 @@ export class PhoneRelay implements PhoneChannelListener {
       case "frame":
         void this.frame(message.deviceId, message.data);
         return;
+      case "push-result":
+        this.pushFailed(message.deviceId, message.error);
+        return;
     }
+  }
+
+  /**
+   * Hands a push for a device to the Hub, which posts it to Expo (docs/specs/mobile/push.md); false
+   * while the host has no relay link.
+   */
+  sendPush(deviceId: string, push: OutgoingPush): boolean {
+    if (!this.port) return false;
+    return this.port.send({ ch: "phone", type: "push", deviceId: relayDeviceId(deviceId), ...push });
+  }
+
+  /** Expo would not take a push: a token it no longer knows is dropped, so it is not tried again. */
+  private pushFailed(relayId: string, error: string): void {
+    const device = this.deps.store.list().find((d) => relayDeviceId(d.id) === relayId);
+    if (!device) return;
+    this.log(`push to ${device.name} failed: ${error}`);
+    if (error === "DeviceNotRegistered") void this.deps.store.setPush(device.id, null).catch(() => undefined);
   }
 
   private log(message: string): void {

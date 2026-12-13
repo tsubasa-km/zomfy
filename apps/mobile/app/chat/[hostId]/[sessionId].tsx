@@ -27,6 +27,7 @@ import { AskDock } from '../../../src/ui/AskDock'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
 import { useAsks, useChatSession, useConnection, useConnectionState, useNow, useObservable } from '../../../src/ui/hooks'
 import { t } from '../../../src/ui/i18n'
+import { clearChatNotifications } from '../../../src/ui/push-setup'
 import { FollowUpContext, TranscriptItemView } from '../../../src/ui/TranscriptItemView'
 import { colors, phaseColors, space } from '../../../src/ui/theme'
 
@@ -78,6 +79,17 @@ export default function ChatScreen() {
         connection?.request(HARNESS_METHODS.sessionMarkSeen, { sessionId }).catch(() => undefined)
       }
     }, [connected, connection, sessionId, info?.yourTurnSince, info?.seenAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  // The host pushes nothing about the chat in front; opening it clears what was shown about it
+  // (docs/specs/mobile/push.md).
+  useFocusEffect(
+    useCallback(() => {
+      if (!hostId || !sessionId) return
+      app.setScreen({ hostId, sessionId })
+      clearChatNotifications(hostId, sessionId)
+      return () => app.setScreen(null)
+    }, [hostId, sessionId])
   )
 
   // The list follows what grows at its end only while the person is there; scrolled up, it stays
