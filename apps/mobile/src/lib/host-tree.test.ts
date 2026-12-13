@@ -1,52 +1,33 @@
 import { describe, expect, test } from 'bun:test'
-import type { HarnessState, SessionInfo, Folder } from '@zomfy/protocol'
-import { hostTree } from './host-tree'
+import type { Folder, SessionInfo } from '@zomfy/protocol'
+import { folderLabel, projectLabel, visibleChat } from './host-tree'
 
-const ws = (id: string, projectId: string | null, isPrimary = false): Folder => ({
-  id,
-  projectId,
-  name: id,
-  path: `/${id}`,
-  branch: null,
-  isPrimary,
-  createdAt: 0
-})
-const chat = (id: string, folderId: string, extra: Partial<SessionInfo> = {}): SessionInfo => ({
-  id,
+const chat = (extra: Partial<SessionInfo> = {}): SessionInfo => ({
+  id: 'c',
   projectId: null,
   agent: 'claude',
   options: { model: null, permissionMode: 'default', effort: null },
-  folderId,
+  folderId: 'main',
   cwd: '/',
-  title: id,
+  title: 'c',
   status: 'idle',
   createdAt: 0,
   turnStartedAt: null,
   ...extra
 })
 
-const state: HarnessState = {
-  host: { id: 'local', label: 'Desk', platform: 'win32' },
-  projects: [{ id: 'p1', name: 'zomfy', path: '/zomfy', kind: 'git' }],
-  folders: [ws('main', 'p1', true), ws('wt-empty', 'p1'), ws('wt', 'p1'), ws('float', null)],
-  floatingFolderId: 'float', projectGroups: []
-}
+describe('host lists', () => {
+  test('archived chats, workflow steps and chats in no folder are left out', () => {
+    expect(visibleChat(chat())).toBe(true)
+    expect(visibleChat(chat({ archived: true }))).toBe(false)
+    expect(visibleChat(chat({ origin: 'workflow' }))).toBe(false)
+    expect(visibleChat(chat({ folderId: null }))).toBe(false)
+  })
 
-describe('host tree', () => {
-  test('groups chats under workspaces, newest first, leaving out archived and workflow chats', () => {
-    const tree = hostTree(state, [
-      chat('old', 'main', { lastActivityAt: 1 }),
-      chat('new', 'main', { lastActivityAt: 5 }),
-      chat('archived', 'main', { archived: true }),
-      chat('step', 'wt', { origin: 'workflow' }),
-      chat('wt-chat', 'wt'),
-      chat('quick', 'float')
-    ])
-    expect(tree.map((n) => n.project?.id ?? null)).toEqual(['p1', null])
-    expect(tree[0]!.folders.map((w) => [w.folder.id, w.chats.map((c) => c.id)])).toEqual([
-      ['main', ['new', 'old']],
-      ['wt', ['wt-chat']]
-    ])
-    expect(tree[1]!.folders[0]!.chats.map((c) => c.id)).toEqual(['quick'])
+  test('names: the display name first', () => {
+    expect(projectLabel({ id: 'p', name: 'zomfy', path: '/', kind: 'git', displayName: 'Zomfy' })).toBe('Zomfy')
+    const folder: Folder = { id: 'f', projectId: 'p', name: 'wt-1', path: '/', branch: 'feat/x', isPrimary: false, createdAt: 0 }
+    expect(folderLabel(folder)).toBe('feat/x')
+    expect(folderLabel({ ...folder, branch: null })).toBe('wt-1')
   })
 })
