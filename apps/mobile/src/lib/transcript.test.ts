@@ -151,6 +151,11 @@ describe('tool calls', () => {
     expect(items.map((item) => (item.kind === 'tool' ? item.status : ''))).toEqual(['stopped', 'failed'])
   })
 
+  test('a notice keeps the workflow run its chat started', () => {
+    const [notice] = transcriptFrom([{ sessionUpdate: 'notice', title: 'Started Review', severity: 'info', _meta: { 'harness/workflowRun': 'run-1' } } as never])
+    expect(notice).toMatchObject({ kind: 'notice', title: 'Started Review', runId: 'run-1' })
+  })
+
   test("an MCP tool's wire name reads as server and tool", () => {
     expect(toolName('mcp__fastsh__run')).toBe('fastsh · run')
     expect(toolName('mcp__claude_ai_Notion__notion-search')).toBe('claude_ai_Notion · notion-search')

@@ -459,6 +459,42 @@ screen showed, opening it directly when there is one host. Showing the project's
     - "停止中…" (Stopping…) recorded on the button after Stop. Claude's turn ends within a fraction
       of a second, too fast for a screenshot.
   - Not checked on screen: the 12 s "Stop again" (covered by tests), and an agent slow to wind down.
+- **Change 7, links that open things, and workflow runs: done** on `feat/mobile-links-and-runs`.
+  - **Protocol.** Phones may call `_harness/workflowRuns/list` and hear `_harness/workflowRuns/changed`
+    under `chats:read`, and call `answer`, `stop` and `resume` under `chats:operate`. Starting, saving
+    and merging runs stay on the desktop.
+  - **Links.** `src/lib/markdown.ts` reads a `[label](zomfy://<kind>/<ref>)` mention in a reply or a
+    Next steps card as its sigil and label and keeps what it names.
+    - `src/ui/Markdown.tsx` draws it as an accent chip, tappable where the chat can open it
+      (`MentionContext`): a thread of this host opens its chat; a project opens Projects with that
+      card open, outlined and scrolled into view (`cardNamed`); a run opens its sheet.
+    - Other kinds (files, branches, skills…) are drawn but not tappable.
+  - **Runs.**
+    - `src/lib/workflow-runs.ts` gives a run's mark (running, trying again, waiting, done, failed,
+      stopped, as on the desktop's run chip), its steps, and what the person can do. It also lists a
+      chat's live runs.
+    - The host connection keeps the runs it loaded (the chat's project, at each connect) and each one
+      it hears change.
+    - `src/ui/RunSheet.tsx` has the chip and the sheet: the steps, the waiting question with an
+      answer box, Stop, and Resume when `runResumable`.
+    - A chat's live runs sit as chips above the dock and composer; a waiting run's chip is filled in
+      the question colour.
+    - The notice a chat gets when it starts a run carries a live chip of that run.
+  - Checked in the web build against the seeded preview, with a workflow of a single human step
+    saved and started from a chat through the preview daemon:
+    - the notice's chip and the live chip above the composer ([runs-chips](catch-up-2026-12/runs-chips.png));
+    - the sheet with the run's question, answered there ([runs-sheet-question](catch-up-2026-12/runs-sheet-question.png)),
+      after which the run was done, its step "answered" and the live chip gone
+      ([runs-sheet-done](catch-up-2026-12/runs-sheet-done.png));
+    - a second run stopped from the sheet, showing the grey ring and Resume
+      ([runs-stopped](catch-up-2026-12/runs-stopped.png)), and resumed back to its question;
+    - a reply with a run, a project and a thread link drawn as chips
+      ([links-in-reply](catch-up-2026-12/links-in-reply.png)): the project link opened its card
+      ([links-project-card](catch-up-2026-12/links-project-card.png)), the run link its sheet, and
+      the thread link its chat.
+  - Not checked: a run with agent steps (live steps and "trying again") on screen, and a link to a
+    run of another project of the host. The sheet then loads each project's runs until it finds it;
+    no test covers that path.
 
 # Open questions
 

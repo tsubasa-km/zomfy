@@ -104,6 +104,17 @@ export function projectCards(hosts: readonly CardsHost[], now = Date.now()): Pro
   return [...live, ...cards.filter((c) => c.nodes.length === 0)]
 }
 
+/**
+ * Whether a card is the one a `#project` link names: `<hostId>/<name>`, the name as the project's
+ * own name or the name it is shown by (docs/specs/mention-sigils.md: project/<project name>).
+ */
+export function cardNamed(card: Pick<ProjectCard, 'hostId' | 'project'>, focus: string): boolean {
+  const slash = focus.indexOf('/')
+  if (slash < 0 || !card.project || focus.slice(0, slash) !== card.hostId) return false
+  const name = focus.slice(slash + 1)
+  return card.project.name === name || card.project.displayName === name
+}
+
 /** The Archived shelf: every host's archived threads, the most recent first. */
 export function archivedNodes(hosts: readonly CardsHost[], now = Date.now()): ThreadNode[] {
   return hosts.flatMap((host) => threadNodes(host, true, now)).sort((a, b) => activityOf(b.chat) - activityOf(a.chat))
