@@ -192,6 +192,11 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/computerUse/stop': 'chats:operate',
   // Whether a usage-limited chat resumes by itself when the limit resets (catch-up, change 11).
   '_harness/sessions/setAutoResume': 'chats:operate',
+  // The Inbox's To do list (catch-up, change 12): read it, add to it, check items off. Removing an
+  // item stays on the desktop.
+  '_harness/todos/list': 'chats:read',
+  '_harness/todos/add': 'chats:operate',
+  '_harness/todos/update': 'chats:operate',
   // Push (docs/specs/mobile/push.md): answered by the gateway for the calling device itself.
   '_harness/devices/setPush': 'chats:read',
   '_harness/devices/onScreen': 'chats:read'
@@ -227,6 +232,7 @@ export const REMOTE_NOTIFICATION_SCOPES: Readonly<Record<string, MethodScope>> =
   [PERMISSION_ASK_NOTIFICATIONS.resolved]: 'chats:read',
   '_harness/chatAgents/changed': 'chats:read',
   '_harness/workflowRuns/changed': 'chats:read',
+  '_harness/todos/changed': 'chats:read',
   '_harness/bots/changed': 'bots:read'
 }
 
