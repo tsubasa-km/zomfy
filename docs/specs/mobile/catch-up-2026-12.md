@@ -517,9 +517,9 @@ screen showed, opening it directly when there is one host. Showing the project's
   - **As built.**
     - Agents show by name. The desktop's agent icons are SVGs in the desktop app; the phone has none
       yet.
-    - Worktrees made from the phone are named `phone-<MMDD>-<HHMMSS>`. The desktop's marine-creature
-      names live in the desktop app, and moving them into the shared protocol package only for this
-      was not worth it.
+    - Worktrees made from the phone were first named `phone-<MMDD>-<HHMMSS>`. Since change 9 they use
+      the desktop's rule, shared in `packages/protocol` (`folder-names.ts`): an unused sea creature
+      among every connected host's folders.
   - Checked in the web build against the seeded preview, with real threads:
     - the card "+" ([new-thread-plus](catch-up-2026-12/new-thread-plus.png)) and the header "+" with
       its project chooser ([new-thread-chooser](catch-up-2026-12/new-thread-chooser.png));
@@ -534,6 +534,37 @@ screen showed, opening it directly when there is one host. Showing the project's
       (`zenk-t-suzuki/phone-1214-034011`, shown as its row's suffix).
   - Not checked on screen: the Fast switch (Codex is not signed in on this machine; covered by tests),
     and agents other than Claude actually starting.
+- **Change 9, the open chat names its agent and model: done** on `feat/mobile-chat-model-chip`.
+  - **Protocol.** Phones may call `_harness/sessions/setAgentOption` under `chats:operate`, beside
+    `setOptions`. Changing the agent behind a chat stays on the desktop.
+  - **The chip.** The chat's header has a chip with the agent's mark and what it runs with
+    (`src/lib/chat-options.ts`):
+    - a Claude chat: the model from its folder's catalog, then the effort picked, or the model's
+      default effort marked "(default)". Claude's default entry reads just "Default", to keep the
+      chip short;
+    - a Codex or ACP chat: its agent's own options, model, effort, then "Fast" while on.
+  - **The sheet.** Tapping the chip opens `src/ui/ChatOptions.tsx`:
+    - Claude: model and effort through `setOptions`;
+    - Codex and ACP agents: model, effort and the Fast switch through `setAgentOption`;
+    - every agent: the permission modes through `setOptions`, least access first, Auto only for a
+      Claude model that supports it, an agent's modes from `agentPermissionModes`.
+    - Changes apply from the next turn, as on the desktop.
+  - **Shared with the desktop.** The worktree-name rule moved to `packages/protocol`
+    (`folder-names.ts`). The desktop's `suggestFolderName` keeps its own folders and calls it, and the
+    phone's new thread uses it.
+  - **Not shared.** The agent icons are browser SVG drawings and PNGs the desktop's bundler imports.
+    Drawing them on the phone would need an SVG dependency (or a conversion of each icon), so the
+    chip shows the agent's first letter on its mark (Claude's in Claude's colour) instead.
+  - Checked in the web build against the seeded preview:
+    - the sheet with Claude's models, efforts and five permission modes
+      ([chip-sheet](catch-up-2026-12/chip-sheet.png));
+    - picking Haiku 4.5 and Plan. The chip read "Haiku 4.5", the sheet dropped the effort row and
+      Auto, which Haiku lacks ([chip-changed](catch-up-2026-12/chip-changed.png)), and the daemon
+      reported `model: claude-haiku-4-5-20251001, permissionMode: plan`;
+    - a new thread on defaults whose chip read "既定 · 中（既定）" ([chip-default](catch-up-2026-12/chip-default.png)),
+      in a storefront worktree named `stargazer` by the shared rule.
+  - Not checked on screen: a Codex or ACP chat's chip and sheet (Codex is not signed in on this
+    machine; covered by tests).
 
 # Open questions
 
