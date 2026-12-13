@@ -204,6 +204,25 @@ test("a phone reads a project's current icon, but not an image at a path it pick
   expect(remoteParamsAllowed("_harness/sessions/list", { anything: true })).toBe(true);
 });
 
+test("a phone registers its own push token and kinds, and says which chat it shows (push.md)", async () => {
+  const s = await setup();
+  const phone = await paired(s, ["chats:read"]);
+  const token = "ExponentPushToken[abcdefgh12345678]";
+  expect((await phone.call("_harness/devices/setPush", { token, kinds: ["finished", "loud"] })).result).toEqual({ ok: true });
+  expect(s.store.get(phone.deviceId)?.push).toEqual({ token, kinds: ["finished"] });
+  // Not an Expo token: none is kept.
+  await phone.call("_harness/devices/setPush", { token: "fcm:abc", kinds: [] });
+  expect(s.store.get(phone.deviceId)?.push).toBeUndefined();
+
+  expect(s.gateway.onScreen(phone.deviceId)).toBeNull();
+  expect((await phone.call("_harness/devices/onScreen", { sessionId: "s1" })).result).toEqual({ ok: true });
+  expect(s.gateway.onScreen(phone.deviceId)).toBe("s1");
+  phone.ws.close();
+  await phone.closed;
+  await new Promise((r) => setTimeout(r, 50));
+  expect(s.gateway.onScreen(phone.deviceId)).toBeNull();
+});
+
 test("notifications and requests a device's scopes do not cover never reach it", async () => {
   const s = await setup();
   const phone = await paired(s, ["chats:read"]);

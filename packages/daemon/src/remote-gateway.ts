@@ -5,6 +5,7 @@ import {
   GATEWAY_CLOSE,
   GATEWAY_PATHS,
   PAIRING_LINK_PREFIX,
+  PHONE_PUSH_METHODS,
   REMOTE_CLIENT_REQUEST_SCOPES,
   REMOTE_METHOD_SCOPES,
   REMOTE_NOTIFICATION_SCOPES,
@@ -14,6 +15,7 @@ import {
   scopeAllows,
   encodePairingOffer,
   fromBase64Url,
+  isPushKind,
   toBase64Url,
   type DeviceScope,
   type GatewayFrame,
@@ -131,6 +133,8 @@ export class RemoteGateway {
   private server: Server<SocketData> | null = null;
   private error: string | null = null;
   private readonly sockets = new Map<string, Set<PhoneConn>>();
+  /** The chat each connected device reports it shows (PHONE_PUSH_METHODS.onScreen). */
+  private readonly screens = new Map<string, string | null>();
 
   constructor(private readonly deps: RemoteGatewayDeps) {}
 
@@ -424,7 +428,29 @@ export class RemoteGateway {
       }
       return;
     }
+    if (method && ws.data.deviceId && this.answerPushMethod(ws, ws.data.deviceId, method, message)) return;
     ws.data.inbox?.enqueue(message);
+  }
+
+  /** The chat a device shows now, as it reported it; no push is sent about that chat (push.md). */
+  onScreen(deviceId: string): string | null {
+    return this.screens.get(deviceId) ?? null;
+  }
+
+  /** A phone's own push settings and the chat on its screen: about the device itself, answered here. */
+  private answerPushMethod(ws: PhoneConn, deviceId: string, method: string, message: Message): boolean {
+    const params = (message.params ?? {}) as { token?: unknown; kinds?: unknown; sessionId?: unknown };
+    const reply = (result: unknown) => message.id !== undefined && ws.send(JSON.stringify({ jsonrpc: "2.0", id: message.id, result }));
+    if (method === PHONE_PUSH_METHODS.onScreen) {
+      this.screens.set(deviceId, typeof params.sessionId === "string" ? params.sessionId : null);
+      reply({ ok: true });
+      return true;
+    }
+    if (method !== PHONE_PUSH_METHODS.setPush) return false;
+    const kinds = Array.isArray(params.kinds) ? params.kinds.filter(isPushKind) : [];
+    const push = typeof params.token === "string" ? { token: params.token, kinds } : null;
+    void this.deps.store.setPush(deviceId, push).then(() => reply({ ok: true }), () => reply({ ok: false }));
+    return true;
   }
 
   private toPhone(ws: PhoneConn, message: Message): void {
@@ -453,7 +479,10 @@ export class RemoteGateway {
     if (deviceId) {
       const set = this.sockets.get(deviceId);
       set?.delete(ws);
-      if (set && set.size === 0) this.sockets.delete(deviceId);
+      if (set && set.size === 0) {
+        this.sockets.delete(deviceId);
+        this.screens.delete(deviceId);
+      }
       this.changed();
     }
   }
