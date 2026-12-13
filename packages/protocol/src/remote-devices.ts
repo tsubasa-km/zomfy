@@ -190,6 +190,8 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/workflowRuns/resume': 'chats:operate',
   // Stopping a chat's computer use (catch-up, change 10); picking its window stays on the desktop.
   '_harness/computerUse/stop': 'chats:operate',
+  // Whether a usage-limited chat resumes by itself when the limit resets (catch-up, change 11).
+  '_harness/sessions/setAutoResume': 'chats:operate',
   // Push (docs/specs/mobile/push.md): answered by the gateway for the calling device itself.
   '_harness/devices/setPush': 'chats:read',
   '_harness/devices/onScreen': 'chats:read'
