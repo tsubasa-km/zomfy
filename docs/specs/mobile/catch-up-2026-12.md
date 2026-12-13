@@ -625,6 +625,42 @@ screen showed, opening it directly when there is one host. Showing the project's
     - the chat that was off from the start showed its reset time, three hours on.
   - Not checked on screen: a real limit from an agent, the daemon resuming the chat at the reset
     (covered by the daemon's auto-resume tests), and the switch's colours on Android.
+  - The row gap stays as built for now (2026-12-14, provisional).
+- **Change 12, Inbox: done** on `feat/mobile-inbox`.
+  - **Protocol.** Phones may call `_harness/todos/list` and hear `_harness/todos/changed` under
+    `chats:read`, and call `_harness/todos/add` and `update` under `chats:operate`. Removing an item
+    stays on the desktop.
+  - **Whose list.** Each daemon keeps its own To do list, and the desktop shows its own daemon's.
+    The phone loads the list of every host it is paired with when it connects, and keeps it
+    current from the change notification (`HostConnectionState.todos`; null on a host that does not
+    share it).
+  - **On Now** (`src/lib/inbox.ts`, `src/ui/Inbox.tsx`): below the threads, set apart by a rule as
+    the groups are:
+    - the open items, newest first, each with a ring that checks it off;
+    - an item checked off stays two minutes, struck through with a green check, so a slip can be
+      taken back;
+    - an item linked to a chat ends in an accent "›" and opens that chat. The host's name shows
+      when several hosts are paired.
+  - **Links.** The desktop links an item to a chat by its own host names: `local` for its daemon,
+    `wsl:…` or `ssh:…` for others. On the phone a `local` link opens the chat on the host whose list
+    holds the item, when that chat is there. A link to another of the desktop's hosts does not open
+    anything, because the phone cannot tell which of its paired hosts that is (as with decision 10).
+  - **Add to Inbox.** Each action on a Next steps card has the desktop's mark: a list with a plus,
+    which adds the action to the chat's host's list, linked back to the chat (`local`, its folder,
+    the chat). Once the action is in the list (open or done, matched by text), the mark turns to a
+    green list with a check; after a failed add it turns red. Only where the person may operate the
+    chat and the host shares its list.
+  - Checked in the web build against the preview. A test script gave a seeded chat a reply with a
+    Next steps card and added three items through the preview daemon's own API: one unlinked, one
+    linked to a seeded chat, one linked to a remote host.
+    - the Inbox under the threads ([inbox-now](catch-up-2026-12/inbox-now.png));
+    - an item checked off and struck through ([inbox-checked](catch-up-2026-12/inbox-checked.png)).
+      The daemon recorded it done, and unchecking took it back;
+    - the linked item opened its chat; the remote host's item opened nothing;
+    - Add to Inbox on a Next steps action turned the mark green
+      ([inbox-added](catch-up-2026-12/inbox-added.png)). The daemon's list gained the item linked
+      to the chat, and it showed on Now with its "›".
+  - Not checked on screen: several paired hosts' lists at once (covered by tests), and a failed add.
 
 # Open questions
 

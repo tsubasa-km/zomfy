@@ -9,6 +9,7 @@ import {
   HARNESS_METHODS,
   HARNESS_NOTIFICATIONS,
   PERMISSION_ASK_NOTIFICATIONS,
+  TODO_NOTIFICATIONS,
   WORKFLOW_METHODS,
   WORKFLOW_NOTIFICATIONS,
   type Bot,
@@ -17,6 +18,7 @@ import {
   type PermissionAskResolved,
   type RemoteRoute,
   type SessionInfo,
+  type TodoItem,
   type WorkflowRun
 } from '@zomfy/protocol'
 import type { AskStore } from './asks'
@@ -64,6 +66,8 @@ export interface HostConnectionState {
   bots: Bot[] | null
   /** The workflow runs this phone has loaded or heard of, by id (docs/specs/mobile/catch-up-2026-12.md, change 7). */
   runs: Readonly<Record<string, WorkflowRun>>
+  /** The host's Inbox To do list (change 12); null before it loads or on a host that does not share it. */
+  todos: TodoItem[] | null
   /** Counts successful connects, so open chats know to replay after a reconnect. */
   generation: number
 }
@@ -121,6 +125,7 @@ export class HostConnection {
       sessions: [],
       bots: null,
       runs: {},
+      todos: null,
       generation: 0
     })
     this.chooser = new RouteChooser({
@@ -325,13 +330,15 @@ export class HostConnection {
           clientCapabilities: {},
           clientInfo: { name: 'zomfy-android', version: this.deps.clientVersion }
         })
-        const [harness, sessions, bots] = await Promise.all([
+        const [harness, sessions, bots, todos] = await Promise.all([
           peer.request<HarnessState>(HARNESS_METHODS.stateGet, {}),
           peer.request<SessionInfo[]>(HARNESS_METHODS.sessionsList, {}),
           // A host without bots (or an older one) is not a failed connect.
           socket.scopes.includes('bots:read')
             ? peer.request<{ bots: Bot[] }>(BOT_METHODS.botsList, {}).then((r) => (Array.isArray(r?.bots) ? r.bots : []), () => null)
-            : Promise.resolve(null)
+            : Promise.resolve(null),
+          // Nor is a host that does not share its To do list with phones yet.
+          peer.request<TodoItem[]>(HARNESS_METHODS.todosList, {}).then((r) => (Array.isArray(r) ? r : null), () => null)
         ])
         if (run !== this.run) return
         this.attempt = 0
@@ -344,6 +351,7 @@ export class HostConnection {
           harness,
           sessions,
           bots,
+          todos,
           generation: this.state.get().generation + 1
         })
       } catch (error) {
@@ -414,6 +422,9 @@ export class HostConnection {
         if (run && typeof run.id === 'string') this.patch({ runs: mergeRuns(this.state.get().runs, [run]) })
         break
       }
+      case TODO_NOTIFICATIONS.todosChanged:
+        if (Array.isArray(params)) this.patch({ todos: params as TodoItem[] })
+        break
       case PERMISSION_ASK_NOTIFICATIONS.resolved:
         this.deps.asks.resolved(this.host.hostId, params as PermissionAskResolved)
         break

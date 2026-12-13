@@ -7,6 +7,7 @@ import type { NextStepCommand, NextSteps } from '@zomfy/protocol'
 import { stepCounts, stepFollowUp, toolSummary, type ShownItem } from '../lib/transcript'
 import { styles as shared } from './components'
 import { t } from './i18n'
+import { AddToInboxButton } from './Inbox'
 import { Inline, Markdown, MentionContext } from './Markdown'
 import { RunChip } from './RunSheet'
 import { colors, space } from './theme'
@@ -188,6 +189,7 @@ function NextStepsCard({ steps: { you, agent, ask }, followUp }: { steps: NextSt
             <Inline text={step.text} style={local.action} />
             {step.command ? <ActionCommand command={step.command} /> : null}
           </View>
+          <AddToInboxButton text={step.text} />
         </View>
       ))}
       {ask ? (
