@@ -75,6 +75,7 @@ export class FakeApis extends DurableObject {
     if (url.host === 'hooks.slack.com' || url.host === 'files.slack.com') return new Response('ok')
     if (url.host === 'api.github.com') return this.github(request.method, url.pathname, body, call)
     if (url.host === 'api.linear.app') return this.linear(body)
+    if (url.host === 'exp.host') return this.expo(body)
     return json({ message: 'not found' }, 404)
   }
 
@@ -123,6 +124,13 @@ export class FakeApis extends DurableObject {
     if (method === 'POST' && /\/pulls\/\d+\/reviews$/.test(path)) return json({ id: Number(this.id()) })
     void call
     return json({ message: 'Not Found' }, 404)
+  }
+
+  /** Expo's push service: a ticket per message, or the canned `expo:send` answer. */
+  expo(body) {
+    const canned = this.s.answers['expo:send']
+    if (canned) return json(canned)
+    return json({ data: (Array.isArray(body) ? body : [body]).map(() => ({ status: 'ok', id: `tkt-${this.id()}` })) })
   }
 
   linear(body) {

@@ -144,7 +144,7 @@ export class Hub extends DurableObject<Env> {
     this.addSource(this.linear)
     this.phones = new PhoneRelay({
       ctx,
-      sql: this.sql,
+      env,
       hostLink: (hostId) => this.authedLink(hostId),
       hostExists: (hostId) => Boolean(this.host(hostId)),
       linkError: (link, code, message) => this.sendError(link, code, message)

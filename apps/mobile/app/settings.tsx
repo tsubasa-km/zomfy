@@ -2,16 +2,18 @@
 // scopes granted, routes and Unpair (forgets this phone's keys for it); Pair a host; the app's
 // version and language.
 
-import { Alert, Platform, ScrollView, Text, View } from 'react-native'
+import { Alert, Platform, ScrollView, Switch, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import type { PushKind } from '@zomfy/protocol'
 import type { PairedHost } from '../src/lib/host-connection'
-import { app, APP_VERSION } from '../src/ui/app-model'
+import { OPTIONAL_PUSH_KINDS, toggleKind } from '../src/lib/push'
+import { app, APP_VERSION, type PushState } from '../src/ui/app-model'
 import { Button, routeLabel, Section, styles, TabBar } from '../src/ui/components'
 import { useConnection, useConnectionState, useObservable } from '../src/ui/hooks'
 import { HostStatus } from '../src/ui/HostStatus'
 import { language, t } from '../src/ui/i18n'
-import { space } from '../src/ui/theme'
+import { colors, space } from '../src/ui/theme'
 
 function confirmUnpair(host: PairedHost): void {
   const title = t('Unpair {host}?', { host: host.hostName })
@@ -54,6 +56,51 @@ function HostSettings({ host }: { host: PairedHost }) {
   )
 }
 
+const KIND_LABELS: Record<PushKind, string> = {
+  approval: 'Approvals and questions',
+  question: 'Approvals and questions',
+  finished: 'Finished',
+  failed: 'Failed',
+  'usage-limit': 'Usage limit',
+  bot: 'Bots'
+}
+
+const PUSH_DOT: Record<PushState['status'], string> = {
+  ready: colors.success,
+  starting: colors.warning,
+  unavailable: colors.danger,
+  denied: colors.danger,
+  unsupported: colors.muted
+}
+
+/** Push (docs/specs/mobile/push.md): whether this phone can get one, and which kinds it wants. */
+function NotificationSettings() {
+  const push = useObservable(app.push)
+  const kinds = useObservable(app.pushKinds)
+  const off = push.status === 'unsupported' || push.status === 'denied'
+  return (
+    <Section
+      title={t('Notifications')}
+      right={<View testID={`push-${push.status}`} accessibilityLabel={t(`Push: ${push.status}`)} style={[styles.dot, { backgroundColor: PUSH_DOT[push.status] }]} />}
+    >
+      <View style={styles.card}>
+        {push.status === 'denied' ? <Text style={styles.error}>{t('Turned off for Zomfy in Android settings')}</Text> : null}
+        {push.status === 'unavailable' && push.error ? <Text style={styles.error}>{push.error}</Text> : null}
+        <View style={[styles.row, { justifyContent: 'space-between' }]}>
+          <Text style={styles.text}>{t(KIND_LABELS.approval)}</Text>
+          <Switch value disabled />
+        </View>
+        {OPTIONAL_PUSH_KINDS.map((kind) => (
+          <View key={kind} style={[styles.row, { justifyContent: 'space-between' }]}>
+            <Text style={[styles.text, off && { color: colors.muted }]}>{t(KIND_LABELS[kind])}</Text>
+            <Switch testID={`push-kind-${kind}`} value={kinds.includes(kind)} onValueChange={() => void app.setPushKinds(toggleKind(kinds, kind))} />
+          </View>
+        ))}
+      </View>
+    </Section>
+  )
+}
+
 export default function SettingsScreen() {
   const hosts = useObservable(app.hosts)
   return (
@@ -66,6 +113,7 @@ export default function SettingsScreen() {
           </View>
         ))}
         <Button label={t('Pair a host')} kind={hosts.length === 0 ? 'primary' : 'secondary'} onPress={() => router.push('/pair')} />
+        <NotificationSettings />
         <View style={styles.card}>
           <Text style={styles.text}>
             {t('App version')}: {APP_VERSION}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { claudeTurn, interleavedTools } from './fixtures/session-updates'
-import { applyUpdate, stepCounts, toolName, toolSummary, transcriptFrom, shownItems, type TranscriptItem } from './transcript'
+import { applyUpdate, stepCounts, stepFollowUp, toolName, toolSummary, transcriptFrom, shownItems, type TranscriptItem } from './transcript'
 
 describe('transcript reducer', () => {
   test('a recorded Claude turn becomes merged messages, one tool item, the latest plan and a notice', () => {
@@ -121,7 +121,22 @@ describe('shownItems', () => {
     expect(shown.map((item) => item.id)).toEqual(['u1', 'steps:th', 'a1', 'a2', 'u2', 'th', 't'])
     const steps = shown[1]!
     expect(steps.kind === 'steps' && steps.items.map((s) => s.id)).toEqual(['th', 't', 'f'])
-    expect(steps.kind === 'steps' && stepCounts(steps.items)).toEqual({ done: 1, failed: 1, stopped: 0, thoughts: 1 })
+    expect(steps.kind === 'steps' && stepCounts(steps.items)).toEqual({ done: 1, failed: 1, stopped: 0, open: 0, thoughts: 1 })
+    expect(stepCounts([{ ...tool, status: 'pending' }])).toEqual({ done: 0, failed: 0, stopped: 0, open: 1, thoughts: 0 })
+  })
+})
+
+describe("a card's follow-up", () => {
+  test("the prompt sent after a turn is its card's follow-up; the last card has none yet", () => {
+    const items: TranscriptItem[] = [
+      { kind: 'user', id: 'u1', text: 'go' },
+      { kind: 'agent', id: 'a1', text: '```next-steps\nask: Ship it?\noptions: [Yes, No]\n```' },
+      { kind: 'user', id: 'u2', text: 'Yes' },
+      { kind: 'agent', id: 'a2', text: '```next-steps\nagent: Watch CI\n```' }
+    ]
+    const cards = shownItems(items, false).filter((item) => item.kind === 'next-steps')
+    expect(cards.map((card) => card.kind === 'next-steps' && card.followUp)).toEqual(['Yes', undefined])
+    expect(stepFollowUp('Watch CI', (key, vars) => key.replace('{step}', vars!.step!))).toBe('Please go ahead with this next step: Watch CI')
   })
 })
 

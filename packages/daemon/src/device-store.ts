@@ -5,12 +5,15 @@ import { hostname } from "node:os";
 import {
   DEFAULT_REMOTE_PORT,
   DEVICE_SCOPES,
+  EXPO_PUSH_TOKEN,
   PAIRING_GRANT_TTL_MS,
   fromBase64Url,
   isDeviceScope,
+  isPushKind,
   toBase64Url,
   type DeviceScope,
   type PairRequest,
+  type PushKind,
   type RemoteDevice,
 } from "@zomfy/protocol";
 import { HARNESS_HOME } from "./harness-home.ts";
@@ -32,6 +35,13 @@ export interface DeviceRecord {
   scopes: DeviceScope[];
   createdAt: number;
   lastSeenAt: number | null;
+  /** The phone's Expo push token and the kinds it wants beyond the always-on ones (docs/specs/mobile/push.md). */
+  push?: DevicePush;
+}
+
+export interface DevicePush {
+  token: string;
+  kinds: PushKind[];
 }
 
 interface DevicesFile {
@@ -174,6 +184,18 @@ export class DeviceStore {
     device.lastSeenAt = now;
     // Only a timestamp: a failed save is logged by save() and retried at the next connect.
     await this.save().catch(() => undefined);
+  }
+
+  /** The device's push token and kinds; null removes them (no token, or Expo no longer knows it). */
+  async setPush(id: string, push: DevicePush | null): Promise<boolean> {
+    const device = this.get(id);
+    if (!device) return false;
+    const next = push && EXPO_PUSH_TOKEN.test(push.token) ? { token: push.token, kinds: push.kinds.filter(isPushKind) } : null;
+    if (JSON.stringify(device.push ?? null) === JSON.stringify(next)) return true;
+    if (next) device.push = next;
+    else delete device.push;
+    await this.save();
+    return true;
   }
 
   toPublic(record: DeviceRecord, connected: boolean): RemoteDevice {

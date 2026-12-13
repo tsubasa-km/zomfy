@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { app } from '../src/ui/app-model'
 import { useObservable } from '../src/ui/hooks'
+import { startPush } from '../src/ui/push-setup'
 import { t } from '../src/ui/i18n'
 import { colors } from '../src/ui/theme'
 
@@ -13,6 +14,10 @@ export default function RootLayout() {
   useEffect(() => {
     void app.init()
   }, [])
+  // Push starts once the hosts are known, so a tap that opened the app can find its chat.
+  useEffect(() => {
+    if (ready) void startPush()
+  }, [ready])
 
   return (
     <SafeAreaProvider>

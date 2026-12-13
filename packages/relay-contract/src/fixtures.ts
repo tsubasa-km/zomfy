@@ -235,7 +235,19 @@ export const messageFixtures = {
   'phone/device-sync': { ch: 'phone', type: 'device-sync', devices: [{ deviceId: 'd_abcdefgh1234', publicKey: KEY }] },
   'phone/close': { ch: 'phone', type: 'close', deviceId: 'd_abcdefgh1234', code: 4400, reason: 'replayed frame' },
   'phone/device-open': { ch: 'phone', type: 'device-open', deviceId: 'd_abcdefgh1234', pairing: true },
-  'phone/device-closed': { ch: 'phone', type: 'device-closed', deviceId: 'd_abcdefgh1234' }
+  'phone/device-closed': { ch: 'phone', type: 'device-closed', deviceId: 'd_abcdefgh1234' },
+  'phone/push': {
+    ch: 'phone',
+    type: 'push',
+    deviceId: 'd_abcdefgh1234',
+    token: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]',
+    title: 'Fix the build',
+    body: 'Needs approval',
+    data: { hostId: 'host-1', sessionId: 's-1', kind: 'approval' },
+    tag: 'host-1/s-1',
+    channel: 'approvals'
+  },
+  'phone/push-result': { ch: 'phone', type: 'push-result', deviceId: 'd_abcdefgh1234', error: 'DeviceNotRegistered' }
 } as const
 
 /** Which direction each message travels. */
@@ -251,7 +263,8 @@ export const toHubTypes = [
   'phone/device-remove',
   'phone/frame',
   'phone/device-sync',
-  'phone/close'
+  'phone/close',
+  'phone/push'
 ] as const
 export const toHostTypes = [
   'link/challenge',
@@ -264,7 +277,8 @@ export const toHostTypes = [
   'bots/error',
   'phone/frame',
   'phone/device-open',
-  'phone/device-closed'
+  'phone/device-closed',
+  'phone/push-result'
 ] as const
 
 export const httpFixtures = {
