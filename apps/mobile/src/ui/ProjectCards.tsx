@@ -1,0 +1,172 @@
+// The Projects tab's cards (src/lib/project-cards.ts), for every host or one: a header with the
+// project's mark and name (the host's name too when there are several hosts) that folds the card,
+// showing its most pressing mark while folded; rows with their state mark, a worktree suffix and the
+// helpers under them; a long press opens the thread's sheet. Bots and the Archived shelf come after.
+
+import { useMemo, useState } from 'react'
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { archivedNodes, projectCards, type ProjectCard, type ThreadNode } from '../lib/project-cards'
+import { projectLabel } from '../lib/host-tree'
+import { phaseValue } from '../lib/turn-phase'
+import { app } from './app-model'
+import { BotAvatar, Button, Empty, PhaseDot, styles as shared } from './components'
+import { useAllConnectionStates, useNow, useObservable } from './hooks'
+import { HostStatus } from './HostStatus'
+import { t } from './i18n'
+import { ProjectMark } from './ProjectMark'
+import { colors, space } from './theme'
+import { ThreadSheet, type SheetTarget } from './ThreadSheet'
+
+const openChat = (hostId: string, sessionId: string) => router.push({ pathname: '/chat/[hostId]/[sessionId]', params: { hostId, sessionId } })
+
+function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (target: SheetTarget) => void }) {
+  const value = phaseValue(node.chat)
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        testID={`thread-${node.chat.id}`}
+        onPress={() => openChat(node.hostId, node.chat.id)}
+        onLongPress={() => onLongPress({ hostId: node.hostId, chat: node.chat })}
+        style={({ pressed }) => [shared.row, local.row, pressed && { opacity: 0.6 }]}
+      >
+        <View style={local.mark}>
+          <PhaseDot info={node.chat} lifted={node.phase} />
+        </View>
+        <Text style={[shared.text, { flex: 1 }]} numberOfLines={1}>
+          {node.chat.title || t('Untitled chat')}
+          {node.suffix ? <Text style={local.suffix}>{`  ${node.suffix}`}</Text> : null}
+        </Text>
+        {node.chat.pinnedAt ? <Text style={local.pin} accessibilityLabel={t('Pinned')}>⚲</Text> : null}
+        {value ? <Text style={local.value}>{value}</Text> : null}
+      </Pressable>
+      {node.children.map((child) => (
+        <Pressable
+          key={child.id}
+          accessibilityRole="button"
+          onPress={() => openChat(node.hostId, child.id)}
+          onLongPress={() => onLongPress({ hostId: node.hostId, chat: child })}
+          style={({ pressed }) => [shared.row, local.child, pressed && { opacity: 0.6 }]}
+        >
+          <View style={local.mark}>
+            <PhaseDot info={child} />
+          </View>
+          <Text style={[shared.muted, { flex: 1 }]} numberOfLines={1}>
+            {child.title || t('Untitled chat')}
+          </Text>
+        </Pressable>
+      ))}
+    </>
+  )
+}
+
+function Card({ card, hostName, folded, onFold, onLongPress }: { card: ProjectCard; hostName: string | null; folded: boolean; onFold: () => void; onLongPress: (target: SheetTarget) => void }) {
+  const name = card.project ? projectLabel(card.project) : t('No project')
+  return (
+    <View style={[shared.card, local.card]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded }} testID={`card-${card.key}`} onPress={onFold} style={[shared.row, local.header]}>
+        <ProjectMark hostId={card.hostId} project={card.project} size={22} />
+        <Text style={[shared.text, local.name]} numberOfLines={1}>
+          {name}
+        </Text>
+        {hostName ? <Text style={local.host}>{hostName}</Text> : null}
+        {folded && card.mark ? <PhaseDot info={card.mark.chat} lifted={card.mark.phase} /> : null}
+        <Text style={shared.muted}>{folded ? '▸' : '▾'}</Text>
+      </Pressable>
+      {folded ? null : card.nodes.map((node) => <ThreadRow key={node.chat.id} node={node} onLongPress={onLongPress} />)}
+    </View>
+  )
+}
+
+export function ProjectCards({ hostIds }: { hostIds?: readonly string[] }) {
+  const hosts = useObservable(app.hosts)
+  const states = useAllConnectionStates()
+  const minute = useNow(60_000)
+  const shownHosts = hosts.filter((h) => !hostIds || hostIds.includes(h.hostId))
+  const input = useMemo(
+    () => shownHosts.map((h) => ({ hostId: h.hostId, harness: states.get(h.hostId)?.harness ?? null, sessions: states.get(h.hostId)?.sessions ?? [] })),
+    [shownHosts.map((h) => h.hostId).join(), states] // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const cards = useMemo(() => projectCards(input, minute), [input, minute])
+  const archived = useMemo(() => archivedNodes(input, minute), [input, minute])
+  // A card with threads starts open, an empty one folded; the person's taps override that.
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
+  const [shelfOpen, setShelfOpen] = useState(false)
+  const [sheet, setSheet] = useState<SheetTarget | null>(null)
+  const several = hosts.length > 1
+  const hostName = (hostId: string) => (several ? (hosts.find((h) => h.hostId === hostId)?.hostName ?? null) : null)
+  const toggle = (key: string) => setToggled((now) => (now.has(key) ? new Set([...now].filter((k) => k !== key)) : new Set([...now, key])))
+  const offline = shownHosts.filter((h) => states.get(h.hostId)?.status !== 'connected')
+  const bots = shownHosts.flatMap((h) => {
+    const state = states.get(h.hostId)
+    return state?.scopes.includes('bots:read') && state.bots && state.bots.length > 0 ? [{ host: h, bots: state.bots }] : []
+  })
+
+  return (
+    <>
+      <ScrollView contentContainerStyle={shared.scroll}>
+        {shownHosts.length === 0 ? (
+          <Empty title={t('No hosts yet')}>
+            <Button label={t('Pair a host')} kind="primary" onPress={() => router.push('/pair')} />
+          </Empty>
+        ) : null}
+        {offline.map((host) => (
+          <HostStatus key={host.hostId} host={host} />
+        ))}
+        {cards.map((card) => (
+          <Card
+            key={card.key}
+            card={card}
+            hostName={hostName(card.hostId)}
+            folded={(card.nodes.length === 0) !== toggled.has(card.key)}
+            onFold={() => toggle(card.key)}
+            onLongPress={setSheet}
+          />
+        ))}
+        {bots.map(({ host, bots: list }) => (
+          <Pressable
+            key={host.hostId}
+            accessibilityRole="button"
+            testID="host-bots"
+            style={({ pressed }) => [shared.card, shared.row, pressed && { opacity: 0.6 }]}
+            onPress={() => router.push({ pathname: '/bots/[hostId]', params: { hostId: host.hostId } })}
+          >
+            <View style={[shared.row, { gap: 2 }]}>
+              {list.slice(0, 3).map((bot) => (
+                <BotAvatar key={bot.id} bot={bot} size={24} />
+              ))}
+            </View>
+            <Text style={[shared.text, { flex: 1, fontWeight: '600' }]}>{t('Bots')}</Text>
+            {several ? <Text style={local.host}>{host.hostName}</Text> : null}
+            <Text style={shared.muted}>›</Text>
+          </Pressable>
+        ))}
+        {archived.length > 0 ? (
+          <View style={[shared.card, local.card]}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: shelfOpen }} testID="archived-shelf" onPress={() => setShelfOpen(!shelfOpen)} style={[shared.row, local.header]}>
+              <Text style={[shared.muted, local.name]}>{t('Archived')}</Text>
+              <Text style={shared.muted}>{archived.length}</Text>
+              <Text style={shared.muted}>{shelfOpen ? '▾' : '▸'}</Text>
+            </Pressable>
+            {shelfOpen ? archived.map((node) => <ThreadRow key={`${node.hostId}/${node.chat.id}`} node={node} onLongPress={setSheet} />) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+      <ThreadSheet target={sheet} onClose={() => setSheet(null)} />
+    </>
+  )
+}
+
+const local = StyleSheet.create({
+  card: { gap: 0, paddingVertical: space.xs },
+  header: { minHeight: 44 },
+  name: { flex: 1, fontWeight: '600' },
+  host: { color: colors.muted, fontSize: 12, maxWidth: 96 },
+  row: { minHeight: 44, paddingVertical: space.xs },
+  child: { minHeight: 36, paddingLeft: space.lg },
+  mark: { width: 18, alignItems: 'center' },
+  suffix: { color: colors.muted, fontSize: 12 },
+  pin: { color: colors.muted, fontSize: 14 },
+  value: { color: colors.muted, fontSize: 12 }
+})

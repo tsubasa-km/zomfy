@@ -43,8 +43,8 @@ for.[^mobile-app]
 | --- | --- |
 | Pair | Scan QR or paste link; name the phone |
 | Now | The first tab: everything that needs the person across hosts, most urgent first (asks answerable in place, waiting, failed, Your turn, then working), with a badge on its tab and a header dot while a host is offline ([catch-up, change 1](catch-up-2026-12.md)) |
-| Projects | The second tab: the one host's projects → folders → chats, or the hosts when there are several |
-| Host | Projects → folders → chats, with each chat's state mark; Bots section |
+| Projects | The second tab: a card per project across every paired host, newest first, pinned threads first, helpers under their thread, a long press for Pin, Archive and Rename, the Bots row and the Archived shelf ([catch-up, change 5](catch-up-2026-12.md)) |
+| Host | The same cards for one host, opened from Settings |
 | Chat | Transcript from ACP `session/update` (messages, tool calls collapsed, plans), approval and question cards, composer with Send and Stop, queued-message chips |
 | Settings | The paired hosts with their route and state (Retry now, Pair again, each opening its Host screen), Pair a host, notifications per event kind, scopes shown, unpair, app version |
 

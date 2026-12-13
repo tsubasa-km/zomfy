@@ -131,6 +131,15 @@ class AppModel {
     return this.connections.get().get(hostId)
   }
 
+  /** Pins, archives or renames a thread on its host (the Projects tab's long-press sheet, change 5). */
+  async changeThread(hostId: string, sessionId: string, change: { pinned: boolean } | { archived: boolean } | { title: string }): Promise<void> {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    if ('pinned' in change) await connection.request(HARNESS_METHODS.sessionSetPinned, { sessionId, pinned: change.pinned })
+    else if ('archived' in change) await connection.request(HARNESS_METHODS.sessionSetArchived, { sessionId, archived: change.archived })
+    else await connection.request(HARNESS_METHODS.sessionRename, { sessionId, title: change.title })
+  }
+
   /** push-setup.ts reports what push can do on this phone; each connected host hears a new token. */
   setPush(state: PushState): void {
     this.push.set(state)

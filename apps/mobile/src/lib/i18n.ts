@@ -116,6 +116,17 @@ const ja: Record<string, string> = {
   // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
   Now: 'いま',
   'A host is offline': 'オフラインのホストがあります',
+  // The Projects tab's cards and a thread's sheet (change 5)
+  'No project': 'プロジェクトなし',
+  Archived: 'アーカイブ',
+  Pinned: 'ピン留め',
+  Pin: 'ピン留め',
+  Unpin: 'ピン留めを外す',
+  Archive: 'アーカイブ',
+  Unarchive: 'アーカイブから戻す',
+  Rename: '名前を変更',
+  Save: '保存',
+  Close: '閉じる',
   // Push (docs/specs/mobile/push.md): Settings and the Android channels
   Notifications: '通知',
   'Approvals and questions': '承認と質問',

@@ -392,10 +392,53 @@ screen showed, opening it directly when there is one host. Showing the project's
 - **Change 4, push: built up to the Firebase setup** on `feat/mobile-push-groundwork`. What was
   built and checked, and what the person must provide before a phone gets its first push, are in
   [push](push.md#implementation-status).
+- **Change 5, project cards: done** on `feat/mobile-project-cards`.
+  - `src/lib/project-cards.ts` makes one list of cards across every paired host, a card per host
+    project plus one per host for chats in no project:
+    - newest activity first, with projects that have no threads at the end, folded;
+    - in a card, pinned threads first in the order they were pinned, then the most recent;
+    - helpers as rows under the thread that started them, lifting its mark;
+    - a worktree's name as a muted suffix on the row;
+    - bot chats only while they need the person, and no workflow steps;
+    - one Archived shelf at the end, across hosts.
+  - `src/ui/ProjectCards.tsx` draws it for the Projects tab, and for one host on the Host screen.
+    - A card's header folds it; folded, it shows the mark of its most pressing thread, with the
+      same shape as that thread's row (`PhaseDot` with the lifted phase).
+    - The host's name shows on a card only when there are several hosts.
+    - A host that is not connected shows its status card with Retry now at the top. The Bots row
+      follows the cards.
+  - A long press on a row opens `src/ui/ThreadSheet.tsx`: Pin or Unpin, Archive or Unarchive, and
+    Rename. These use `_harness/sessions/setPinned`, `setArchived` and `rename`, already allowed
+    under `chats:operate`.
+  - `src/ui/HostTree.tsx` and `hostTree()` are gone.
+  - Checked in the web build against the seeded preview:
+    - the cards, newest first, with the empty project folded and Bots and Archived at the end
+      ([cards](catch-up-2026-12/cards.png), [cards-end](catch-up-2026-12/cards-end.png));
+    - a long press opening the sheet ([cards-sheet](catch-up-2026-12/cards-sheet.png)) and pinning
+      a thread to its card's top;
+    - a folded card showing its failed thread's red square
+      ([cards-folded-pinned](catch-up-2026-12/cards-folded-pinned.png));
+    - archiving moving a thread to the shelf ([cards-archived](catch-up-2026-12/cards-archived.png));
+    - a rename saved on the host.
+  - **As built, not across hosts as one card.** The same project on two hosts is still two cards,
+    each with its host's name. The desktop knows which host projects are one project from its
+    project catalog. Only the desktop's own daemon keeps that catalog, keyed by the desktop's names
+    for its hosts. A phone pairs with each daemon on its own, and `_harness/projectCatalog/list` is
+    not on its allowlist. Merging would need that method for phones, plus a way to match the
+    catalog's host ids to the phone's paired hosts: a decision for the person (see the open
+    question below).
+  - Not checked: several paired hosts on screen (the merge and host-name logic is covered by
+    tests), and a long press on a device.
 
 # Open questions
 
-None open.
+1. **One card per project across hosts?** The catalog lives in the desktop's daemon. A phone would
+   need `_harness/projectCatalog/list` (under `chats:read`), and the catalog's host ids (the
+   desktop's `local`, `wsl:…`, `ssh:…`) mapped to the phone's paired hosts. A phone usually pairs
+   only with the desktop's daemon, and that daemon would have to tell it which of its hosts each id
+   is. *Recommendation: keep a card per host project for now*: most people pair one host, and a
+   host name on the card already tells two copies apart. Revisit when phones reach WSL or SSH hosts
+   through the desktop.
 
 # Acceptance
 

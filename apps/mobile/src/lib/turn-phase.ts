@@ -34,6 +34,22 @@ export function phaseText(info: PhaseFields & Pick<SessionInfo, 'background'>, t
   }
 }
 
+/** A phase's name with nothing more known (a thread lifted by a helper under it); Quiet says nothing. */
+export function phaseTextOf(phase: TurnPhase, t: Translate): string | null {
+  switch (phase) {
+    case 'needs-answer':
+      return t('Needs your answer')
+    case 'working':
+      return t('Working')
+    case 'background':
+      return t('Background work running')
+    case 'your-turn':
+      return t('Your turn')
+    case 'quiet':
+      return null
+  }
+}
+
 /**
  * Whether showing the chat should tell its host it was seen: it is the person's turn and the host has
  * not heard they looked since (the desktop's noteChatSeen; docs/specs/turn-taking-states.md).
