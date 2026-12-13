@@ -143,6 +143,26 @@ class AppModel {
     return this.connections.get().get(hostId)
   }
 
+  /** Answers, stops or resumes a workflow run on its host (the run sheet, change 7). */
+  async runAction(hostId: string, runId: string, action: { answer: string } | 'stop' | 'resume'): Promise<void> {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    if (action === 'stop') await connection.request(HARNESS_METHODS.workflowRunStop, { runId })
+    else if (action === 'resume') await connection.request(HARNESS_METHODS.workflowRunResume, { runId })
+    else await connection.request(HARNESS_METHODS.workflowRunAnswer, { runId, text: action.answer })
+  }
+
+  /** Makes sure a run is known: loads the runs of the given project, else of each of the host's projects until it turns up. */
+  async findRun(hostId: string, runId: string, projectId?: string | null): Promise<void> {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().runs[runId]) return
+    const projects = connection.state.get().harness?.projects.map((p) => p.id) ?? []
+    for (const id of projectId ? [projectId, ...projects.filter((p) => p !== projectId)] : projects) {
+      await connection.loadRuns(id).catch(() => undefined)
+      if (connection.state.get().runs[runId]) return
+    }
+  }
+
   /** Pins, archives or renames a thread on its host (the Projects tab's long-press sheet, change 5). */
   async changeThread(hostId: string, sessionId: string, change: { pinned: boolean } | { archived: boolean } | { title: string }): Promise<void> {
     const connection = this.connection(hostId)

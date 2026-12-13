@@ -67,6 +67,18 @@ describe('markdown inline', () => {
     expect(parseInline('')).toEqual([])
   })
 
+  test('a Zomfy mention reads as its sigil and label and keeps what it names; older tokens read the same', () => {
+    expect(parseInline('see [Fix the build](zomfy://thread/s-1) and [main](zomfy://branch/main)')).toEqual([
+      { text: 'see ' },
+      { text: '#Fix the build', mention: { kind: 'thread', ref: 's-1' } },
+      { text: ' and ' },
+      { text: '#main', mention: { kind: 'branch', ref: 'main' } }
+    ])
+    expect(parseInline('[Review](zomfy://run/run%2F7)')).toEqual([{ text: '#Review', mention: { kind: 'run', ref: 'run/7' } }])
+    expect(parseInline('[app.ts](zomfy://file/src/app.ts)')).toEqual([{ text: '@src/app.ts', mention: { kind: 'file', ref: 'src/app.ts' } }])
+    expect(parseInline('ask @project:zomfy now')).toEqual([{ text: 'ask #zomfy now' }])
+  })
+
   test('only web and mail links open from the phone', () => {
     expect(openableUrl('https://example.com')).toBe(true)
     expect(openableUrl('mailto:a@b.c')).toBe(true)

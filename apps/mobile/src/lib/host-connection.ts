@@ -9,12 +9,15 @@ import {
   HARNESS_METHODS,
   HARNESS_NOTIFICATIONS,
   PERMISSION_ASK_NOTIFICATIONS,
+  WORKFLOW_METHODS,
+  WORKFLOW_NOTIFICATIONS,
   type Bot,
   type DeviceScope,
   type HarnessState,
   type PermissionAskResolved,
   type RemoteRoute,
-  type SessionInfo
+  type SessionInfo,
+  type WorkflowRun
 } from '@zomfy/protocol'
 import type { AskStore } from './asks'
 import { connectDevice, GatewayError, probeRoute, type FetchLike, type GatewaySocket, type SocketFactory } from './gateway-client'
@@ -23,6 +26,7 @@ import { Observable } from './observable'
 import type { DeviceKeys, RandomBytes } from './pairing'
 import { probeRelay, relayDeviceId, RelaySession } from './relay-client'
 import { backoffDelay, realTimers, RouteChooser, type Timers } from './routes'
+import { mergeRuns } from './workflow-runs'
 
 /** ACP's protocol version; the SDK's PROTOCOL_VERSION, kept here so the app needs no SDK runtime. */
 export const ACP_PROTOCOL_VERSION = 1
@@ -58,6 +62,8 @@ export interface HostConnectionState {
   sessions: SessionInfo[]
   /** The host's bots, with `bots:read`; null without the scope or before they load. */
   bots: Bot[] | null
+  /** The workflow runs this phone has loaded or heard of, by id (docs/specs/mobile/catch-up-2026-12.md, change 7). */
+  runs: Readonly<Record<string, WorkflowRun>>
   /** Counts successful connects, so open chats know to replay after a reconnect. */
   generation: number
 }
@@ -114,6 +120,7 @@ export class HostConnection {
       harness: null,
       sessions: [],
       bots: null,
+      runs: {},
       generation: 0
     })
     this.chooser = new RouteChooser({
@@ -217,6 +224,12 @@ export class HostConnection {
   notify(method: string, params?: unknown): void {
     if (!this.peer || this.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
     this.peer.notify(method, params)
+  }
+
+  /** Loads a project's workflow runs into `runs`; each change of a run arrives on its own after. */
+  async loadRuns(projectId: string): Promise<void> {
+    const runs = await this.request<WorkflowRun[]>(WORKFLOW_METHODS.workflowRunsList, { projectId })
+    if (Array.isArray(runs)) this.patch({ runs: mergeRuns(this.state.get().runs, runs) })
   }
 
   onSessionUpdate(listener: SessionUpdateListener): () => void {
@@ -394,6 +407,11 @@ export class HostConnection {
       case BOT_NOTIFICATIONS.botsChanged: {
         const bots = (params as { bots?: unknown } | null)?.bots
         if (Array.isArray(bots)) this.patch({ bots: bots as Bot[] })
+        break
+      }
+      case WORKFLOW_NOTIFICATIONS.workflowRunChanged: {
+        const run = params as WorkflowRun | null
+        if (run && typeof run.id === 'string') this.patch({ runs: mergeRuns(this.state.get().runs, [run]) })
         break
       }
       case PERMISSION_ASK_NOTIFICATIONS.resolved:

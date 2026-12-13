@@ -3,10 +3,10 @@
 // showing its most pressing mark while folded; rows with their state mark, a worktree suffix and the
 // helpers under them; a long press opens the thread's sheet. Bots and the Archived shelf come after.
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router } from 'expo-router'
-import { archivedNodes, projectCards, type ProjectCard, type ThreadNode } from '../lib/project-cards'
+import { archivedNodes, cardNamed, projectCards, type ProjectCard, type ThreadNode } from '../lib/project-cards'
 import { projectLabel } from '../lib/host-tree'
 import { phaseValue } from '../lib/turn-phase'
 import { app } from './app-model'
@@ -61,10 +61,27 @@ function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (targ
   )
 }
 
-function Card({ card, hostName, folded, onFold, onLongPress }: { card: ProjectCard; hostName: string | null; folded: boolean; onFold: () => void; onLongPress: (target: SheetTarget) => void }) {
+function Card({
+  card,
+  hostName,
+  folded,
+  focused,
+  onFold,
+  onLongPress,
+  onLayoutY
+}: {
+  card: ProjectCard
+  hostName: string | null
+  folded: boolean
+  /** Opened from a #project link: outlined in the accent colour. */
+  focused: boolean
+  onFold: () => void
+  onLongPress: (target: SheetTarget) => void
+  onLayoutY: (y: number) => void
+}) {
   const name = card.project ? projectLabel(card.project) : t('No project')
   return (
-    <View style={[shared.card, local.card]}>
+    <View style={[shared.card, local.card, focused && local.focused]} onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} testID={focused ? 'card-focused' : undefined}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded }} testID={`card-${card.key}`} onPress={onFold} style={[shared.row, local.header]}>
         <ProjectMark hostId={card.hostId} project={card.project} size={22} />
         <Text style={[shared.text, local.name]} numberOfLines={1}>
@@ -79,7 +96,7 @@ function Card({ card, hostName, folded, onFold, onLongPress }: { card: ProjectCa
   )
 }
 
-export function ProjectCards({ hostIds }: { hostIds?: readonly string[] }) {
+export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; /** `<hostId>/<project name>`: that card, open and in view. */ focus?: string }) {
   const hosts = useObservable(app.hosts)
   const states = useAllConnectionStates()
   const minute = useNow(60_000)
@@ -97,6 +114,9 @@ export function ProjectCards({ hostIds }: { hostIds?: readonly string[] }) {
   const several = hosts.length > 1
   const hostName = (hostId: string) => (several ? (hosts.find((h) => h.hostId === hostId)?.hostName ?? null) : null)
   const toggle = (key: string) => setToggled((now) => (now.has(key) ? new Set([...now].filter((k) => k !== key)) : new Set([...now, key])))
+  const focusedKey = focus ? (cards.find((card) => cardNamed(card, focus))?.key ?? null) : null
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const scrolled = useRef(false)
   const offline = shownHosts.filter((h) => states.get(h.hostId)?.status !== 'connected')
   const bots = shownHosts.flatMap((h) => {
     const state = states.get(h.hostId)
@@ -105,7 +125,7 @@ export function ProjectCards({ hostIds }: { hostIds?: readonly string[] }) {
 
   return (
     <>
-      <ScrollView contentContainerStyle={shared.scroll}>
+      <ScrollView ref={scroll} contentContainerStyle={shared.scroll}>
         {shownHosts.length === 0 ? (
           <Empty title={t('No hosts yet')}>
             <Button label={t('Pair a host')} kind="primary" onPress={() => router.push('/pair')} />
@@ -119,9 +139,15 @@ export function ProjectCards({ hostIds }: { hostIds?: readonly string[] }) {
             key={card.key}
             card={card}
             hostName={hostName(card.hostId)}
-            folded={(card.nodes.length === 0) !== toggled.has(card.key)}
+            folded={card.key === focusedKey ? toggled.has(card.key) : (card.nodes.length === 0) !== toggled.has(card.key)}
+            focused={card.key === focusedKey}
             onFold={() => toggle(card.key)}
             onLongPress={setSheet}
+            onLayoutY={(y) => {
+              if (card.key !== focusedKey || scrolled.current) return
+              scrolled.current = true
+              scroll.current?.scrollTo({ y: Math.max(0, y - space.md), animated: false })
+            }}
           />
         ))}
         {bots.map(({ host, bots: list }) => (
@@ -160,6 +186,7 @@ export function ProjectCards({ hostIds }: { hostIds?: readonly string[] }) {
 
 const local = StyleSheet.create({
   card: { gap: 0, paddingVertical: space.xs },
+  focused: { borderColor: colors.accent, borderWidth: 2 },
   header: { minHeight: 44 },
   name: { flex: 1, fontWeight: '600' },
   host: { color: colors.muted, fontSize: 12, maxWidth: 96 },
