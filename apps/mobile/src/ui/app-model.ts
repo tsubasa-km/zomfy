@@ -9,7 +9,10 @@ import {
   promptNotSent,
   type ChatAgentId,
   type ChatAgentInfo,
+  type ChatCatalog,
+  type ChatModel,
   type Folder,
+  type SessionOptions,
   type ProjectIconImage,
   type ProjectThreadAgent,
   type ProjectThreadCatalog,
@@ -156,6 +159,29 @@ class AppModel {
 
   connection(hostId: string): HostConnection | undefined {
     return this.connections.get().get(hostId)
+  }
+
+  /** A Claude chat's models with their efforts, from its folder's catalog (the chat's model chip, change 9). */
+  async chatCatalog(hostId: string, folderId: string): Promise<ChatModel[]> {
+    const connection = this.connected(hostId)
+    const catalog = await connection.request<ChatCatalog>(HARNESS_METHODS.sessionCatalog, { folderId })
+    return Array.isArray(catalog?.models) ? catalog.models : []
+  }
+
+  /** The next turn's model, effort or permission mode (Claude's options, and any agent's permission mode). */
+  async setChatOptions(hostId: string, sessionId: string, options: Partial<SessionOptions>): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.sessionSetOptions, { sessionId, options })
+  }
+
+  /** A Codex or ACP agent's own option (its model, effort, Fast mode). */
+  async setAgentOption(hostId: string, sessionId: string, optionId: string, value: string): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value })
+  }
+
+  private connected(hostId: string): HostConnection {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    return connection
   }
 
   /** Every connected host's folders, so a new worktree's name is unused on all of them, as the desktop picks it. */
