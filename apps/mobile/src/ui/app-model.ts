@@ -3,7 +3,21 @@
 // through the hooks in hooks.ts.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_METHODS, PHONE_PUSH_METHODS, promptNotSent, type ProjectIconImage, type PushKind, type SessionInfo, type SessionStatus } from '@zomfy/protocol'
+import {
+  HARNESS_METHODS,
+  PHONE_PUSH_METHODS,
+  promptNotSent,
+  type ChatAgentId,
+  type ChatAgentInfo,
+  type Folder,
+  type ProjectIconImage,
+  type ProjectThreadAgent,
+  type ProjectThreadCatalog,
+  type PushKind,
+  type SessionInfo,
+  type SessionStatus,
+  type ThreadModelOptions
+} from '@zomfy/protocol'
 import Constants from 'expo-constants'
 import { getRandomBytes } from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
@@ -17,6 +31,7 @@ import { loadHosts, removeHost, saveHost, type KeyValueStore } from '../lib/host
 import { Observable } from '../lib/observable'
 import { ProjectIconCache } from '../lib/project-icons'
 import { PromptQueue, type QueuedPrompt, type QueueStorage } from '../lib/prompt-queue'
+import { phoneWorktreeName, startPlace } from '../lib/new-thread'
 import { DEFAULT_PUSH_KINDS, parsePushKinds, registration } from '../lib/push'
 import { afterReport, afterSettled, followUpsAfter, givenBack, isBusy, shownStatus, STOP_RETRY_MS, type TurnLocal } from '../lib/turn-control'
 
@@ -141,6 +156,45 @@ class AppModel {
 
   connection(hostId: string): HostConnection | undefined {
     return this.connections.get().get(hostId)
+  }
+
+  /** The host's agents, and for Claude or Codex the project's thread catalog for a model (New thread, change 8). */
+  async chatAgents(hostId: string): Promise<ChatAgentInfo[]> {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    const agents = await connection.request<ChatAgentInfo[]>(HARNESS_METHODS.chatAgentsList, {})
+    return Array.isArray(agents) ? agents : []
+  }
+
+  async threadCatalog(hostId: string, projectId: string, agent: ProjectThreadAgent, model: string | null): Promise<ProjectThreadCatalog> {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    return connection.request<ProjectThreadCatalog>(HARNESS_METHODS.projectThreadCatalog, { projectId, agent, model })
+  }
+
+  /**
+   * Starts a thread in a project, where the desktop would (a worktree of its own, or the main
+   * checkout), with the agent and, when the person changed them, the model, effort and Fast mode; then
+   * sends its first message. Resolves to the new thread's id.
+   */
+  async startThread(hostId: string, start: { projectId: string; agent: ChatAgentId; options?: ThreadModelOptions; text: string }): Promise<string> {
+    const connection = this.connection(hostId)
+    const harness = connection?.state.get().harness
+    if (!connection || connection.state.get().status !== 'connected' || !harness) throw new Error(NOT_CONNECTED)
+    const project = harness.projects.find((p) => p.id === start.projectId)
+    const place = project ? startPlace(project, harness.folders) : null
+    if (!place) throw new Error('The project has no folder to start a thread in.')
+    const folderId =
+      'worktree' in place
+        ? (await connection.request<Folder>(HARNESS_METHODS.folderCreate, { projectId: start.projectId, name: phoneWorktreeName(new Date()), runSetup: true })).id
+        : place.folderId
+    const session = await connection.request<SessionInfo>(HARNESS_METHODS.sessionCreate, {
+      folderId,
+      agent: start.agent,
+      ...(start.options ? { threadOptions: start.options } : {})
+    })
+    await this.sendOrQueue(hostId, session.id, start.text)
+    return session.id
   }
 
   /** Answers, stops or resumes a workflow run on its host (the run sheet, change 7). */

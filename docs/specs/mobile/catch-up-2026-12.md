@@ -495,6 +495,45 @@ screen showed, opening it directly when there is one host. Showing the project's
   - Not checked: a run with agent steps (live steps and "trying again") on screen, and a link to a
     run of another project of the host. The sheet then loads each project's runs until it finds it;
     no test covers that path.
+- **Change 8, start a thread from the phone: done** on `feat/mobile-new-thread`.
+  - **Protocol.** Phones may read `_harness/projects/threadCatalog` under `chats:read`. Creating the
+    thread (`_harness/sessions/create`, `chats:operate`) and its worktree (`_harness/folders/create`,
+    `folders:operate`) use methods phones already had.
+  - **Where it opens.** Each project card has a "+", and the Projects header has a "+" that first
+    lists the connected hosts' projects. Both open `app/new-thread.tsx`.
+  - **What it offers.** `src/lib/new-thread.ts`:
+    - the host's ready agents, Claude first, with the one last started with on that host picked;
+    - the models: Claude's and Codex's from the project's thread catalog (with efforts, and a Fast
+      switch for a model whose catalog offers Fast `on`); the others' from their probed list;
+    - the project's defaults (or, for other agents, the host's default model) preselected, with
+      Default for the agent's own;
+    - where it starts, as on the desktop: a worktree of its own in a git project unless the project
+      keeps new threads in its main checkout, else the main checkout.
+  - **What is sent.** Thread options go only when the person changed something, so an untouched pick
+    lets the host apply its defaults. The first message goes through the same send path as the chat
+    (`sendOrQueue`), and the new chat opens.
+  - A catalog that cannot be read (an agent not signed in) shows its error, and the thread can still
+    start on the agent's defaults.
+  - **As built.**
+    - Agents show by name. The desktop's agent icons are SVGs in the desktop app; the phone has none
+      yet.
+    - Worktrees made from the phone are named `phone-<MMDD>-<HHMMSS>`. The desktop's marine-creature
+      names live in the desktop app, and moving them into the shared protocol package only for this
+      was not worth it.
+  - Checked in the web build against the seeded preview, with real threads:
+    - the card "+" ([new-thread-plus](catch-up-2026-12/new-thread-plus.png)) and the header "+" with
+      its project chooser ([new-thread-chooser](catch-up-2026-12/new-thread-chooser.png));
+    - Claude's models and efforts ([new-thread-claude](catch-up-2026-12/new-thread-claude.png));
+    - Codex's catalog error on a host where Codex is not signed in
+      ([new-thread-codex-error](catch-up-2026-12/new-thread-codex-error.png));
+    - a thread started on Haiku 4.5 ([new-thread-picked](catch-up-2026-12/new-thread-picked.png))
+      that answered. The daemon reported its model as `claude-haiku-4-5-20251001`, in the
+      playground's own folder (not a git project).
+    - a thread with effort `low` on the default model (the daemon reported `effort: low`);
+    - a thread in the git project storefront, which got a worktree of its own
+      (`zenk-t-suzuki/phone-1214-034011`, shown as its row's suffix).
+  - Not checked on screen: the Fast switch (Codex is not signed in on this machine; covered by tests),
+    and agents other than Claude actually starting.
 
 # Open questions
 

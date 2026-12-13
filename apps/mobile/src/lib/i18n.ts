@@ -116,6 +116,14 @@ const ja: Record<string, string> = {
   // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
   Now: 'いま',
   'A host is offline': 'オフラインのホストがあります',
+  // New thread (change 8)
+  'New thread': '新しいスレッド',
+  Agent: 'エージェント',
+  Model: 'モデル',
+  Effort: '思考の深さ',
+  'Fast mode': 'Fast モード',
+  Start: '開始',
+  'The project has no folder to start a thread in.': 'このプロジェクトにはスレッドを始めるフォルダーがありません。',
   // Workflow runs (change 7)
   Running: '実行中',
   'Trying again': '再試行待ち',
