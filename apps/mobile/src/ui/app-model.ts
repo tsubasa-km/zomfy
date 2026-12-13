@@ -9,7 +9,10 @@ import {
   promptNotSent,
   type ChatAgentId,
   type ChatAgentInfo,
+  type ChatCatalog,
+  type ChatModel,
   type Folder,
+  type SessionOptions,
   type ProjectIconImage,
   type ProjectThreadAgent,
   type ProjectThreadCatalog,
@@ -31,7 +34,7 @@ import { loadHosts, removeHost, saveHost, type KeyValueStore } from '../lib/host
 import { Observable } from '../lib/observable'
 import { ProjectIconCache } from '../lib/project-icons'
 import { PromptQueue, type QueuedPrompt, type QueueStorage } from '../lib/prompt-queue'
-import { phoneWorktreeName, startPlace } from '../lib/new-thread'
+import { startPlace, worktreeName } from '../lib/new-thread'
 import { DEFAULT_PUSH_KINDS, parsePushKinds, registration } from '../lib/push'
 import { afterReport, afterSettled, followUpsAfter, givenBack, isBusy, shownStatus, STOP_RETRY_MS, type TurnLocal } from '../lib/turn-control'
 
@@ -158,6 +161,34 @@ class AppModel {
     return this.connections.get().get(hostId)
   }
 
+  /** A Claude chat's models with their efforts, from its folder's catalog (the chat's model chip, change 9). */
+  async chatCatalog(hostId: string, folderId: string): Promise<ChatModel[]> {
+    const connection = this.connected(hostId)
+    const catalog = await connection.request<ChatCatalog>(HARNESS_METHODS.sessionCatalog, { folderId })
+    return Array.isArray(catalog?.models) ? catalog.models : []
+  }
+
+  /** The next turn's model, effort or permission mode (Claude's options, and any agent's permission mode). */
+  async setChatOptions(hostId: string, sessionId: string, options: Partial<SessionOptions>): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.sessionSetOptions, { sessionId, options })
+  }
+
+  /** A Codex or ACP agent's own option (its model, effort, Fast mode). */
+  async setAgentOption(hostId: string, sessionId: string, optionId: string, value: string): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value })
+  }
+
+  private connected(hostId: string): HostConnection {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    return connection
+  }
+
+  /** Every connected host's folders, so a new worktree's name is unused on all of them, as the desktop picks it. */
+  private allFolders(): Folder[] {
+    return [...this.connections.get().values()].flatMap((c) => c.state.get().harness?.folders ?? [])
+  }
+
   /** The host's agents, and for Claude or Codex the project's thread catalog for a model (New thread, change 8). */
   async chatAgents(hostId: string): Promise<ChatAgentInfo[]> {
     const connection = this.connection(hostId)
@@ -186,7 +217,7 @@ class AppModel {
     if (!place) throw new Error('The project has no folder to start a thread in.')
     const folderId =
       'worktree' in place
-        ? (await connection.request<Folder>(HARNESS_METHODS.folderCreate, { projectId: start.projectId, name: phoneWorktreeName(new Date()), runSetup: true })).id
+        ? (await connection.request<Folder>(HARNESS_METHODS.folderCreate, { projectId: start.projectId, name: worktreeName(this.allFolders()), runSetup: true })).id
         : place.folderId
     const session = await connection.request<SessionInfo>(HARNESS_METHODS.sessionCreate, {
       folderId,

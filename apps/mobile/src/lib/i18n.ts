@@ -116,6 +116,22 @@ const ja: Record<string, string> = {
   // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
   Now: 'いま',
   'A host is offline': 'オフラインのホストがあります',
+  // The open chat's agent and model (change 9), in the desktop's words
+  Permissions: '権限',
+  'Plan mode': 'プラン',
+  'Ask for approval': '承認を求める',
+  'Accept edits': '編集を自動承認',
+  Auto: '自動',
+  'Full access': 'フルアクセス',
+  Low: '低',
+  Medium: '中',
+  High: '高',
+  'Extra high': '特高',
+  Max: '最大',
+  Minimal: '最小',
+  Fast: '高速',
+  '{effort} (default)': '{effort}（既定）',
+  'Starting…': '起動中…',
   // New thread (change 8)
   'New thread': '新しいスレッド',
   Agent: 'エージェント',

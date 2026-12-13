@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { HARNESS_METHODS, type SessionInfo } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatModel, type SessionInfo } from '@zomfy/protocol'
 import { afterScroll, startFollowing } from '../../../src/lib/follow-bottom'
 import { shownItems, type ShownItem } from '../../../src/lib/transcript'
 import { composerActions, givenBack, isBusy, isStopping, shownStatus } from '../../../src/lib/turn-control'
@@ -28,6 +28,7 @@ import { MentionContext, type MentionActions } from '../../../src/ui/Markdown'
 import { RunChip, RunSheet } from '../../../src/ui/RunSheet'
 import { app } from '../../../src/ui/app-model'
 import { AskDock } from '../../../src/ui/AskDock'
+import { ChatOptionsSheet, ModelChip } from '../../../src/ui/ChatOptions'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
 import { useAsks, useChatSession, useConnection, useConnectionState, useNow, useObservable } from '../../../src/ui/hooks'
 import { t } from '../../../src/ui/i18n'
@@ -169,6 +170,24 @@ export default function ChatScreen() {
   // (docs/specs/mobile/catch-up-2026-12.md, change 7). The chat's project's runs are loaded on each
   // connect; every change of a run arrives on its own after that.
   const [runSheet, setRunSheet] = useState<string | null>(null)
+
+  // The agent and model it runs with, in the header; Claude's model names come from its folder's
+  // catalog (docs/specs/mobile/catch-up-2026-12.md, change 9).
+  const [optionsOpen, setOptionsOpen] = useState(false)
+  const [claudeModels, setClaudeModels] = useState<ChatModel[]>([])
+  const folderId = reported?.folderId ?? null
+  const isClaude = reported?.agent === 'claude'
+  useEffect(() => {
+    if (!hostId || !connected || !isClaude || !folderId) return
+    let live = true
+    void app
+      .chatCatalog(hostId, folderId)
+      .then((models) => live && setClaudeModels(models))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [hostId, connected, isClaude, folderId])
   const projectId = reported?.projectId ?? null
   useEffect(() => {
     if (connected && projectId) void connection?.loadRuns(projectId).catch(() => undefined)
@@ -207,7 +226,12 @@ export default function ChatScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: info?.title || t('Untitled chat') }} />
+      <Stack.Screen
+        options={{
+          title: info?.title || t('Untitled chat'),
+          headerRight: () => (info && canOperate ? <ModelChip info={info} models={claudeModels} onPress={() => setOptionsOpen(true)} /> : null)
+        }}
+      />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {!connected ? (
           <View style={{ padding: space.sm, backgroundColor: colors.surfaceRaised }}>
@@ -298,6 +322,7 @@ export default function ChatScreen() {
         </View>
         ) : null}
       </KeyboardAvoidingView>
+      {info && hostId ? <ChatOptionsSheet hostId={hostId} info={info} models={claudeModels} visible={optionsOpen} onClose={() => setOptionsOpen(false)} /> : null}
       <RunSheet target={runSheet && hostId ? { hostId, runId: runSheet, projectId } : null} onClose={() => setRunSheet(null)} />
     </SafeAreaView>
   )
