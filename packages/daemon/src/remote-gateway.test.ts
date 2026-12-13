@@ -204,6 +204,18 @@ test("the open chat's model, effort and Fast mode: setOptions and setAgentOption
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/sessions/setAgent", ["chats:read", "chats:operate"])).toBe(false);
 });
 
+test("computer use: chats:operate stops it; picking a window and the host's settings stay on the desktop", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/computerUse/stop", ["chats:read"])).toBe(false);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/computerUse/stop", ["chats:operate"])).toBe(true);
+  // One chat at a time: without a sessionId the daemon stops every chat on the host.
+  expect(remoteParamsAllowed("_harness/computerUse/stop", { sessionId: "s1" })).toBe(true);
+  expect(remoteParamsAllowed("_harness/computerUse/stop", {})).toBe(false);
+  expect(remoteParamsAllowed("_harness/computerUse/stop", null)).toBe(false);
+  for (const method of ["_harness/computerUse/pick", "_harness/computerUse/windows", "_harness/computerUse/setChat", "_harness/computerUse/setAllowed"]) {
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:read", "chats:operate", "folders:operate"])).toBe(false);
+  }
+});
+
 test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/projects/threadCatalog", ["chats:read"])).toBe(true);
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/chatAgents/list", ["chats:read"])).toBe(true);
