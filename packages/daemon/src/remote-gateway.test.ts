@@ -195,6 +195,15 @@ test("a phone with chats:operate starts a bot chat; one without it is refused", 
   expect(s.botChats).toHaveLength(1);
 });
 
+test("the open chat's model, effort and Fast mode: setOptions and setAgentOption need chats:operate", () => {
+  for (const method of ["_harness/sessions/setOptions", "_harness/sessions/setAgentOption"]) {
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:read"])).toBe(false);
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:operate"])).toBe(true);
+  }
+  // Changing the agent behind a chat stays on the desktop.
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/sessions/setAgent", ["chats:read", "chats:operate"])).toBe(false);
+});
+
 test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/projects/threadCatalog", ["chats:read"])).toBe(true);
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/chatAgents/list", ["chats:read"])).toBe(true);
