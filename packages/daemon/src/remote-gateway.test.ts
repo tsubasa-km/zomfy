@@ -8,6 +8,7 @@ import {
   GATEWAY_PATHS,
   PAIRING_GRANT_TTL_MS,
   REMOTE_METHOD_SCOPES,
+  REMOTE_NOTIFICATION_SCOPES,
   SCOPE_REFUSED_CODE,
   decodePairingOffer,
   remoteParamsAllowed,
@@ -192,6 +193,19 @@ test("a phone with chats:operate starts a bot chat; one without it is refused", 
   const refused = await reader.call("_harness/bots/chatCreate", { id: "bot-1", text: "hi" });
   expect((refused.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
   expect(s.botChats).toHaveLength(1);
+});
+
+test("workflow runs: chats:read lists and hears them; answering, stopping and resuming need chats:operate", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/workflowRuns/list", ["chats:read"])).toBe(true);
+  for (const method of ["_harness/workflowRuns/answer", "_harness/workflowRuns/stop", "_harness/workflowRuns/resume"]) {
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:read"])).toBe(false);
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:operate"])).toBe(true);
+  }
+  expect(scopeAllows(REMOTE_NOTIFICATION_SCOPES, "_harness/workflowRuns/changed", ["chats:read"])).toBe(true);
+  // Starting, saving and merging runs stay on the desktop.
+  for (const method of ["_harness/workflowRuns/start", "_harness/workflows/save", "_harness/workflowRuns/merge"]) {
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:read", "chats:operate"])).toBe(false);
+  }
 });
 
 test("a phone reads a project's current icon, but not an image at a path it picks", async () => {
