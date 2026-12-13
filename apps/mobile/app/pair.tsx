@@ -87,7 +87,7 @@ export default function PairScreen() {
     try {
       const host = await pairFromOffer({ offer, name, model: Device.modelName ?? null, fetch: appFetch, randomBytes, createSocket })
       await app.addHost(host)
-      router.replace({ pathname: '/host/[hostId]', params: { hostId: host.hostId } })
+      router.replace('/projects')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {

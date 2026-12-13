@@ -31,4 +31,16 @@ export const phaseColors: Record<TurnPhase, string> = {
   quiet: '#6b6e75'
 }
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
+/** A project's initials mark: one pair per hue, the desktop's dark-theme badge colours. */
+export const projectMarkColors: readonly { background: string; text: string }[] = [
+  { background: '#f9731626', text: '#fdba74' },
+  { background: '#8b5cf626', text: '#c4b5fd' },
+  { background: '#0ea5e926', text: '#7dd3fc' },
+  { background: '#10b98126', text: '#6ee7b7' },
+  { background: '#f43f5e26', text: '#fda4af' },
+  { background: '#f59e0b26', text: '#fcd34d' },
+  { background: '#14b8a626', text: '#5eead4' },
+  { background: '#d946ef26', text: '#f0abfc' }
+]
+
+export const space ={ xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const

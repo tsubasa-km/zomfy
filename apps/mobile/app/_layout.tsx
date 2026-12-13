@@ -26,8 +26,8 @@ export default function RootLayout() {
             animation: 'fade'
           }}
         >
-          <Stack.Screen name="index" options={{ title: t('Hosts') }} />
-          <Stack.Screen name="needs-you" options={{ title: t('Needs your answer') }} />
+          <Stack.Screen name="index" options={{ title: t('Now') }} />
+          <Stack.Screen name="projects" options={{ title: t('Projects') }} />
           <Stack.Screen name="settings" options={{ title: t('Settings') }} />
           <Stack.Screen name="pair" options={{ title: t('Pair a host') }} />
         </Stack>

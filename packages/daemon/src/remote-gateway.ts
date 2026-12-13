@@ -10,6 +10,7 @@ import {
   REMOTE_NOTIFICATION_SCOPES,
   SCOPE_REFUSED_CODE,
   deviceAuthPayload,
+  remoteParamsAllowed,
   scopeAllows,
   encodePairingOffer,
   fromBase64Url,
@@ -417,7 +418,7 @@ export class RemoteGateway {
 
   private fromPhone(ws: PhoneConn, message: Message): void {
     const method = typeof message.method === "string" ? message.method : null;
-    if (method && !scopeAllows(REMOTE_METHOD_SCOPES, method, ws.data.scopes)) {
+    if (method && (!scopeAllows(REMOTE_METHOD_SCOPES, method, ws.data.scopes) || !remoteParamsAllowed(method, message.params))) {
       if (message.id !== undefined) {
         ws.send(JSON.stringify({ jsonrpc: "2.0", id: message.id, error: { code: SCOPE_REFUSED_CODE, message: `This phone may not call ${method}` } }));
       }

@@ -66,7 +66,10 @@ expires or drops is what reviews of both researched apps punish most.[^mobile-ap
 `chats:read`, `chats:operate` (prompt, Stop, approvals, questions, and starting a bot chat with
 `_harness/bots/chatCreate` — [bots in the phone app](bots.md)), `terminals:operate`,
 `folders:operate`, `bots:read`. Every ACP and `_harness/*` method has one required scope in
-`remote-devices.ts`; a method not in the table is refused for phones. All scopes are on by default
+`remote-devices.ts`; a method not in the table is refused for phones. A method whose params could
+reach further than its scope also has a params check there (`REMOTE_METHOD_PARAMS`): a phone reads a
+project's current icon with `_harness/projectIcon/get`, but not with a `choice`, which would read an
+image at any path on the host. All scopes are on by default
 for the person's own phone; a pairing can drop any.
 
 # Built so far

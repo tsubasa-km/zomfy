@@ -3,7 +3,7 @@
 // through the hooks in hooks.ts.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { promptNotSent } from '@zomfy/protocol'
+import { HARNESS_METHODS, promptNotSent, type ProjectIconImage } from '@zomfy/protocol'
 import Constants from 'expo-constants'
 import { getRandomBytes } from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
@@ -15,6 +15,7 @@ import type { FetchLike, SocketLike } from '../lib/gateway-client'
 import { HostConnection, NOT_CONNECTED, type PairedHost } from '../lib/host-connection'
 import { loadHosts, removeHost, saveHost, type KeyValueStore } from '../lib/host-registry'
 import { Observable } from '../lib/observable'
+import { ProjectIconCache } from '../lib/project-icons'
 import { PromptQueue, type QueuedPrompt, type QueueStorage } from '../lib/prompt-queue'
 import { installTextCodecs } from '../lib/utf8'
 
@@ -64,6 +65,13 @@ class AppModel {
   readonly queue = new PromptQueue(queueStorage)
   /** The start of the last queued prompt the host refused to send, for the chat to say so. */
   readonly notSent = new Observable<string | null>(null)
+  /** Projects' icons, as data: URLs, for their marks. */
+  readonly projectIcons = new ProjectIconCache(async (hostId, projectId) => {
+    const connection = this.connection(hostId)
+    if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)
+    const result = await connection.request<{ icon: ProjectIconImage | null }>(HARNESS_METHODS.projectIconGet, { projectId })
+    return result?.icon?.dataUrl ?? null
+  })
   private started = false
   private readonly watching = new Map<string, () => void>()
 
