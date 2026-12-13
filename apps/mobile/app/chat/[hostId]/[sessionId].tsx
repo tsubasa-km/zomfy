@@ -31,6 +31,8 @@ import { AskDock } from '../../../src/ui/AskDock'
 import { ChatOptionsSheet, ModelChip } from '../../../src/ui/ChatOptions'
 import { ComputerUseBar, ScreenMark } from '../../../src/ui/ComputerUse'
 import { UsageLimitBar } from '../../../src/ui/UsageLimitBar'
+import { AddToInboxContext, type AddToInbox } from '../../../src/ui/Inbox'
+import { chatLink } from '../../../src/lib/inbox'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
 import { useAsks, useChatSession, useConnection, useConnectionState, useNow, useObservable } from '../../../src/ui/hooks'
 import { t } from '../../../src/ui/i18n'
@@ -167,6 +169,14 @@ export default function ChatScreen() {
 
   // A Next steps answer or "Ask to do this" (docs/specs/next-steps-card.md) sends as a prompt.
   const followUp = useMemo(() => (canOperate ? (text: string) => void sendText(text) : null), [canOperate, hostId, sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Add to Inbox on Next steps actions, where the host shares its To do list (change 12).
+  const todos = state?.todos ?? null
+  const inbox = useMemo<AddToInbox | null>(
+    () => (canOperate && todos && hostId && info ? { todos, add: (text) => app.addTodo(hostId, text, chatLink(info)) } : null),
+    [canOperate, todos, hostId, info]
+  )
+  // The rows re-render when what their contexts give changes.
+  const rowContext = useMemo(() => ({ followUp, inbox }), [followUp, inbox])
 
   // Links in replies open what they name: a thread of this host, a project's card, a run's sheet
   // (docs/specs/mobile/catch-up-2026-12.md, change 7). The chat's project's runs are loaded on each
@@ -249,11 +259,13 @@ export default function ChatScreen() {
           renderItem={({ item }) => (
             <MentionContext.Provider value={links}>
               <FollowUpContext.Provider value={followUp}>
-                <TranscriptItemView item={item} />
+                <AddToInboxContext.Provider value={inbox}>
+                  <TranscriptItemView item={item} />
+                </AddToInboxContext.Provider>
               </FollowUpContext.Provider>
             </MentionContext.Provider>
           )}
-          extraData={followUp}
+          extraData={rowContext}
           contentContainerStyle={{ padding: space.md, gap: space.sm }}
           onScroll={onScroll}
           scrollEventThrottle={32}

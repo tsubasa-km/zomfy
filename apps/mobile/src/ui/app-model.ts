@@ -19,7 +19,8 @@ import {
   type PushKind,
   type SessionInfo,
   type SessionStatus,
-  type ThreadModelOptions
+  type ThreadModelOptions,
+  type TodoLink
 } from '@zomfy/protocol'
 import Constants from 'expo-constants'
 import { getRandomBytes } from 'expo-crypto'
@@ -186,6 +187,16 @@ class AppModel {
   /** Whether the daemon resumes a usage-limited chat by itself when the limit resets (change 11). */
   async setAutoResume(hostId: string, sessionId: string, enabled: boolean, resetsAt: number | null): Promise<void> {
     await this.connected(hostId).request(HARNESS_METHODS.sessionSetAutoResume, { sessionId, enabled, resetsAt })
+  }
+
+  /** Adds a Next steps action to the host's To do list, linked back to its chat (change 12). */
+  async addTodo(hostId: string, text: string, link: TodoLink): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.todoAdd, { text, link })
+  }
+
+  /** Checks a To do item off, or back on. */
+  async setTodoDone(hostId: string, id: string, done: boolean): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.todoUpdate, { id, patch: { done } })
   }
 
   private connected(hostId: string): HostConnection {

@@ -1,7 +1,8 @@
 // Now (docs/specs/mobile/catch-up-2026-12.md, change 1): everything that needs the person across
 // hosts, most urgent first (src/lib/now-list.ts). An ask sits under its thread's row and is answered
 // in place; a row opens its chat. The groups are told apart by space and their marks, not headings;
-// working threads are quieter. A host that is not connected shows as a dot in the header.
+// working threads are quieter. A host that is not connected shows as a dot in the header. The Inbox's
+// open To do items follow the threads (change 12).
 
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { router, Stack } from 'expo-router'
@@ -13,7 +14,8 @@ import { app } from '../src/ui/app-model'
 import { Button, Empty, PhaseDot, styles, TabBar } from '../src/ui/components'
 import { ScreenMark } from '../src/ui/ComputerUse'
 import { resumeValue } from '../src/lib/usage-limit'
-import { useAllConnectionStates, useNowList, useObservable } from '../src/ui/hooks'
+import { useAllConnectionStates, useInbox, useNowList, useObservable } from '../src/ui/hooks'
+import { InboxList } from '../src/ui/Inbox'
 import { t } from '../src/ui/i18n'
 import { ProjectMark } from '../src/ui/ProjectMark'
 import { colors, space } from '../src/ui/theme'
@@ -75,6 +77,7 @@ export default function NowScreen() {
   const hosts = useObservable(app.hosts)
   const states = useAllConnectionStates()
   const items = useNowList()
+  const inbox = useInbox()
   const hostName = (hostId: string): string | null => (hosts.length > 1 ? (hosts.find((h) => h.hostId === hostId)?.hostName ?? hostId) : null)
   const loaded = [...states.values()].some((s) => s.harness)
 
@@ -106,6 +109,7 @@ export default function NowScreen() {
             )
           })
         )}
+        <InboxList entries={inbox} hostName={hostName} />
       </ScrollView>
       <TabBar />
     </SafeAreaView>

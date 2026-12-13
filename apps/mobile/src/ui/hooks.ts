@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ChatSession, type ChatState } from '../lib/chat-session'
 import type { HostConnection, HostConnectionState } from '../lib/host-connection'
 import type { Project } from '@zomfy/protocol'
+import { inboxEntries, type InboxEntry } from '../lib/inbox'
 import { nowList, type NowItem } from '../lib/now-list'
 import { Observable } from '../lib/observable'
 import { ProjectIconCache } from '../lib/project-icons'
@@ -74,6 +75,16 @@ export function useAllConnectionStates(): ReadonlyMap<string, HostConnectionStat
     }
   }, [connections])
   return useSyncExternalStore(store.subscribe, store.get, store.get)
+}
+
+/** The Inbox's items across connected hosts (change 12); re-read each 30 s so checked-off items leave. */
+export function useInbox(): InboxEntry[] {
+  const states = useAllConnectionStates()
+  const tick = useNow(30_000)
+  return useMemo(
+    () => inboxEntries([...states].map(([hostId, state]) => ({ hostId, todos: state.todos, sessions: state.sessions })), tick),
+    [states, tick]
+  )
 }
 
 /** What needs the person across every host, for the Now screen (re-sorted each minute for Quiet). */
