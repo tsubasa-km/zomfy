@@ -55,22 +55,23 @@ export function StatusDot({ status }: { status: SessionStatus }) {
 export function PhaseDot({ info }: { info: Parameters<typeof phaseText>[0] }) {
   const phase = phaseOf(info)
   const label = phaseText(info, t) ?? undefined
-  if (info.status === 'error') return <View accessibilityLabel={label} style={[styles.dot, { borderRadius: 2, backgroundColor: statusColors.error }]} />
+  // Sized for a glance at arm's length (docs/specs/mobile/catch-up-2026-12.md, change 2): 12-16 px.
+  if (info.status === 'error') return <View accessibilityLabel={label} style={[mark.base, { borderRadius: 3, backgroundColor: statusColors.error }]} />
   const color = phaseColors[phase]
   switch (phase) {
     case 'needs-answer':
-      return <View accessibilityLabel={label} style={[styles.dot, { width: 12, height: 12, borderRadius: 6, backgroundColor: color }]} />
+      return <View accessibilityLabel={label} style={[mark.base, { width: 16, height: 16, borderRadius: 8, backgroundColor: color }]} />
     case 'your-turn':
       return (
-        <View accessibilityLabel={label} style={{ width: 14, height: 14, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}40` }}>
-          <View style={[styles.dot, { backgroundColor: color }]} />
+        <View accessibilityLabel={label} style={{ width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}40` }}>
+          <View style={[mark.base, { width: 10, height: 10, borderRadius: 5, backgroundColor: color }]} />
         </View>
       )
     case 'working':
     case 'background':
-      return <View accessibilityLabel={label} style={[styles.dot, { borderWidth: 2, borderColor: color, borderStyle: phase === 'background' ? 'dashed' : 'solid' }]} />
+      return <View accessibilityLabel={label} style={[mark.base, { borderWidth: 2, borderColor: color, borderStyle: phase === 'background' ? 'dashed' : 'solid' }]} />
     case 'quiet':
-      return <View style={[styles.dot, { width: 6, height: 6, borderRadius: 3, marginHorizontal: 2, backgroundColor: color }]} />
+      return <View style={[mark.base, { width: 8, height: 8, borderRadius: 4, marginHorizontal: 2, backgroundColor: color }]} />
   }
 }
 
@@ -215,6 +216,8 @@ export const styles = StyleSheet.create({
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: phaseColors['needs-answer'] },
   badgeText: { color: colors.accentText, fontSize: 12, fontWeight: '700' }
 })
+
+const mark = StyleSheet.create({ base: { width: 12, height: 12, borderRadius: 6 } })
 
 /** A bot's round avatar: its picture, or one or two characters on its colour. */
 export function BotAvatar({ bot, size = 28 }: { bot: Pick<Bot, 'name' | 'handle' | 'avatar'>; size?: number }) {

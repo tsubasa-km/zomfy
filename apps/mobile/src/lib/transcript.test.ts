@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { claudeTurn, interleavedTools } from './fixtures/session-updates'
-import { applyUpdate, toolSummary, transcriptFrom, shownItems, type TranscriptItem } from './transcript'
+import { applyUpdate, stepCounts, toolName, toolSummary, transcriptFrom, shownItems, type TranscriptItem } from './transcript'
 
 describe('transcript reducer', () => {
   test('a recorded Claude turn becomes merged messages, one tool item, the latest plan and a notice', () => {
@@ -90,7 +90,7 @@ describe('shownItems', () => {
   test('a block ending an earlier reply of the turn is its card, under the last reply', () => {
     const items = [user('u1'), agent('a1', `A\n${BLOCK}`), tool, agent('a2', 'More.')]
     expect(shownItems(items, false).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([
-      ['u1', 'go'], ['a1', 'A'], ['t', ''], ['a2', 'More.'], ['next-steps:a2', '']
+      ['u1', 'go'], ['a1', 'A'], ['steps:t', ''], ['a2', 'More.'], ['next-steps:a2', '']
     ])
   })
 
@@ -98,7 +98,7 @@ describe('shownItems', () => {
     const later = '```next-steps\nagent: Watch CI\n```'
     const mid = `${BLOCK}\n\nMore.`
     const shown = shownItems([user('u1'), agent('a1', BLOCK), tool, agent('a2', `B\n${later}`), agent('a3', mid)], false)
-    expect(shown.map((item) => item.id)).toEqual(['u1', 't', 'a2', 'a3', 'next-steps:a3'])
+    expect(shown.map((item) => item.id)).toEqual(['u1', 'steps:t', 'a2', 'a3', 'next-steps:a3'])
     expect(shown[3]).toMatchObject({ text: mid })
     expect(shown[4]).toMatchObject({ steps: { you: [], agent: ['Watch CI'] } })
   })
@@ -111,5 +111,34 @@ describe('shownItems', () => {
   test('the running turn hides it; earlier turns show theirs', () => {
     const items = [user('u1'), agent('a1', `A\n${BLOCK}`), user('u2'), agent('a2', 'B\n```next-st')]
     expect(shownItems(items, true).map((item) => [item.id, 'text' in item ? item.text : ''])).toEqual([['u1', 'go'], ['a1', 'A'], ['next-steps:a1', ''], ['u2', 'go'], ['a2', 'B']])
+  })
+
+  test("a finished turn's thinking and tool calls fold into one row where the first was; the running turn's do not", () => {
+    const thought: TranscriptItem = { kind: 'thought', id: 'th', text: 'hmm' }
+    const failed: TranscriptItem = { ...tool, id: 'f', toolCallId: 'f', status: 'failed' }
+    const items = [user('u1'), thought, tool, agent('a1', 'Checking.'), failed, agent('a2', 'Done.'), user('u2'), thought, tool]
+    const shown = shownItems(items, true)
+    expect(shown.map((item) => item.id)).toEqual(['u1', 'steps:th', 'a1', 'a2', 'u2', 'th', 't'])
+    const steps = shown[1]!
+    expect(steps.kind === 'steps' && steps.items.map((s) => s.id)).toEqual(['th', 't', 'f'])
+    expect(steps.kind === 'steps' && stepCounts(steps.items)).toEqual({ done: 1, failed: 1, stopped: 0, thoughts: 1 })
+  })
+})
+
+describe('tool calls', () => {
+  test('a call a stopped turn left open reads as stopped, not failed', () => {
+    const items = transcriptFrom([
+      { sessionUpdate: 'tool_call', toolCallId: 'c', title: 'Bash', kind: 'execute', status: 'in_progress' },
+      { sessionUpdate: 'tool_call_update', toolCallId: 'c', status: 'failed', _meta: { 'harness/toolStopped': true } },
+      { sessionUpdate: 'tool_call', toolCallId: 'd', title: 'Bash', kind: 'execute', status: 'in_progress' },
+      { sessionUpdate: 'tool_call_update', toolCallId: 'd', status: 'failed' }
+    ])
+    expect(items.map((item) => (item.kind === 'tool' ? item.status : ''))).toEqual(['stopped', 'failed'])
+  })
+
+  test("an MCP tool's wire name reads as server and tool", () => {
+    expect(toolName('mcp__fastsh__run')).toBe('fastsh · run')
+    expect(toolName('mcp__claude_ai_Notion__notion-search')).toBe('claude_ai_Notion · notion-search')
+    expect(toolName('Bash')).toBe('Bash')
   })
 })

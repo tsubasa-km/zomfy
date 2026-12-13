@@ -4,9 +4,10 @@ import { memo, useState, type ReactNode } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
 import type { NextStepCommand, NextSteps } from '@zomfy/protocol'
-import { toolSummary, type ShownItem } from '../lib/transcript'
+import { stepCounts, toolSummary, type ShownItem } from '../lib/transcript'
 import { styles as shared } from './components'
 import { t } from './i18n'
+import { Inline, Markdown } from './Markdown'
 import { colors, space } from './theme'
 
 const MAX_SHOWN = 4000
@@ -24,7 +25,50 @@ function inputText(input: unknown): string {
 }
 
 const toolMark = (status: string): string =>
-  status === 'completed' ? '✓' : status === 'failed' ? '✗' : status === 'in_progress' ? '…' : '•'
+  status === 'completed' ? '✓' : status === 'failed' ? '✗' : status === 'stopped' ? '■' : status === 'in_progress' ? '…' : '•'
+
+const toolColor = (status: string): string =>
+  status === 'failed' ? colors.danger : status === 'completed' ? colors.success : status === 'stopped' ? colors.muted : colors.accent
+
+/**
+ * A finished turn's thinking and tool calls as one row (docs/specs/mobile/catch-up-2026-12.md,
+ * change 2): its marks and counts, opening to the steps themselves.
+ */
+function StepsRow({ items }: { items: Extract<ShownItem, { kind: 'steps' }>['items'] }) {
+  const [open, setOpen] = useState(false)
+  const counts = stepCounts(items)
+  const marks = [
+    { mark: '✓', count: counts.done, color: colors.success },
+    { mark: '✗', count: counts.failed, color: colors.danger },
+    { mark: '■', count: counts.stopped, color: colors.muted },
+    { mark: '∴', count: counts.thoughts, color: colors.muted }
+  ].filter((m) => m.count > 0)
+  return (
+    <View style={local.steps}>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        style={local.stepsLine}
+        accessibilityRole="button"
+        accessibilityLabel={t('{count} steps', { count: items.length })}
+        accessibilityState={{ expanded: open }}
+      >
+        <Text style={shared.muted}>{open ? '▾' : '▸'}</Text>
+        {marks.map((m) => (
+          <Text key={m.mark} style={[local.stepCount, { color: m.color }]}>
+            {m.mark} {m.count}
+          </Text>
+        ))}
+      </Pressable>
+      {open ? (
+        <View style={local.stepsBody}>
+          {items.map((item) => (
+            <TranscriptItemView key={item.id} item={item} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  )
+}
 
 const planMark = (status: string): string => (status === 'completed' ? '☑' : status === 'in_progress' ? '◐' : '☐')
 
@@ -55,11 +99,9 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
         </View>
       )
     case 'agent':
-      return (
-        <Text style={[shared.text, local.agent]} selectable>
-          {mentionsToPlainText(item.text)}
-        </Text>
-      )
+      return <Markdown text={mentionsToPlainText(item.text)} />
+    case 'steps':
+      return <StepsRow items={item.items} />
     case 'thought':
       return (
         <Collapsible line={t('Thinking')} mark="∴" markColor={colors.muted}>
@@ -67,9 +109,8 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
         </Collapsible>
       )
     case 'tool': {
-      const color = item.status === 'failed' ? colors.danger : item.status === 'completed' ? colors.success : colors.accent
       return (
-        <Collapsible line={toolSummary(item)} mark={toolMark(item.status)} markColor={color}>
+        <Collapsible line={toolSummary(item)} mark={toolMark(item.status)} markColor={toolColor(item.status)}>
           {() => (
             <>
               {item.input !== null ? (
@@ -125,27 +166,21 @@ function NextStepsCard({ steps: { you, agent, ask } }: { steps: NextSteps }) {
         <View key={i} style={[shared.row, local.top]}>
           <Text style={local.stepNumber}>{i + 1}</Text>
           <View style={local.actionBody}>
-            <Text style={[shared.text, local.action]} selectable>
-              {mentionsToPlainText(step.text)}
-            </Text>
+            <Inline text={mentionsToPlainText(step.text)} style={local.action} />
             {step.command ? <ActionCommand command={step.command} /> : null}
           </View>
         </View>
       ))}
       {ask ? (
         <View style={[local.question, you.length === 0 && local.first]}>
-          <Text style={[shared.text, local.action]} selectable>
-            {mentionsToPlainText(ask.text)}
-          </Text>
+          <Inline text={mentionsToPlainText(ask.text)} style={local.action} />
           <Text style={shared.muted}>{ask.options.join(' · ')}</Text>
         </View>
       ) : null}
       {agent.map((step, i) => (
         <View key={`a${i}`} style={[shared.row, local.top, forPerson && i === 0 && local.agentFirst]}>
           <Text style={local.agentMark}>↳</Text>
-          <Text style={[shared.muted, local.agentStep]} selectable>
-            {mentionsToPlainText(step)}
-          </Text>
+          <Inline text={mentionsToPlainText(step)} style={[shared.muted, local.agentStep]} />
         </View>
       ))}
     </View>
@@ -199,7 +234,10 @@ const local = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm
   },
-  agent: { lineHeight: 21 },
+  steps: { borderRadius: 8, borderWidth: 1, borderColor: colors.border },
+  stepsLine: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.sm, paddingVertical: 8, minHeight: 36 },
+  stepCount: { fontSize: 13, fontWeight: '600' },
+  stepsBody: { paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.sm },
   italic: { fontStyle: 'italic' },
   tool: { borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   toolLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingVertical: 6 },
