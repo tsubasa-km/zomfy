@@ -6,4 +6,4 @@
 * [The Android app](app.md) - screens, Expo stack, connection and offline behaviour, APK build
 * [Push notifications on the phone](push.md) - when the daemon notifies a phone, sent through Expo's free push service by the relay
 * [Bots in the phone app](bots.md) - a Bots screen that lists the host's bots, starts a chat with one from a first message, and marks bot chats in the lists
-* [The phone app catches up with Zomfy, and gets easier to use](catch-up-2026-12.md) - Draft - an audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes proposed in the order to build them, each shippable on its own, with what stays desktop-only.
+* [The phone app catches up with Zomfy, and gets easier to use](catch-up-2026-12.md) - An audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes agreed in the order to build them, each shippable on its own, with what stays desktop-only.

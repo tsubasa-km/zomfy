@@ -1,8 +1,8 @@
 ---
 type: Spec
 title: The phone app catches up with Zomfy, and gets easier to use
-description: Draft - an audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes proposed in the order to build them, each shippable on its own, with what stays desktop-only.
-status: draft
+description: An audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes agreed in the order to build them, each shippable on its own, with what stays desktop-only.
+status: stable
 x-zomfy-implementation: planned
 tags: [mobile, app, ui, audit]
 sources:
@@ -21,6 +21,9 @@ sources:
   - id: specs
     resource: /specs/index.md
     title: Zomfy's specs as of 2026-12-13
+  - id: decisions
+    resource: "the person's answers of 2026-12-13"
+    title: All nine open questions answered as recommended; push only as far as it needs no Firebase project
 generated: { by: "claude-code/opus-5.5", at: "2026-12-13T15:00:00Z" }
 ---
 
@@ -32,9 +35,9 @@ Zomfy is today and to be easy to use.[^person] The phone stays a **companion to 
 use it away from the desk to see what needs you, read a turn's result, answer, send the next prompt
 and stop a turn. You do not set things up or build things on it.
 
-This draft has three parts: the gap audit, the usability review, and the proposed changes in the
-order to build them. Each change is small enough to ship and check on its own. When the person agrees
-to one, it becomes `stable` and is built.
+This spec has three parts: the gap audit, the usability review, and the changes in the order to
+build them. Each change is small enough to ship and check on its own. The person agreed to it on
+2026-12-13 (see [Decisions](#decisions)).
 
 # What a one-handed phone user needs first
 
@@ -186,6 +189,7 @@ power (as `_harness/bots/chatCreate` did): reading under `chats:read`, acting un
    - The tab's count is a badge mark.
    - Hosts and their connection move into Settings, with a coloured connection dot in the header
      while any host is offline.
+   - Allowlist addition: `_harness/projectIcon/get` (`chats:read`), for the project's mark.
    - *Accept*: with the seeded preview, the five Your-turn threads and the failed one appear without
      opening a host.
 2. **Read the result first.**
@@ -212,8 +216,8 @@ power (as `_harness/bots/chatCreate` did): reading under `chats:read`, acting un
      approvals render their markdown.
    - `rejectFirst` asks put Deny first.
 4. **Push (M3, already specified in [push](push.md)).** Build it as specified. Tapping opens the chat
-   with its ask docked. It needs a development build and the person's Firebase project (open question
-   2). It can run in parallel with 1-3.
+   with its ask docked. It runs in parallel with 1-3, up to what needs the person's Firebase project
+   (decision 2).
 5. **The project list, like the desktop's cards.**
    - A second tab lists project cards across hosts, newest activity first.
    - Each card shows the project's icon (`Project.icon`, else initials), pinned threads first, then
@@ -223,8 +227,8 @@ power (as `_harness/bots/chatCreate` did): reading under `chats:read`, acting un
      end.
    - A long press on a row opens a sheet with Pin, Archive and Rename (all already allowed).
 6. **Stop that tells the truth.**
-   - While a turn runs, Stop takes Send's place (Send comes back when the composer has text, as a
-     queued follow-up, open question 6).
+   - While a turn runs, Stop takes Send's place. Send comes back when the composer has text, as a
+     follow-up (decision 6).
    - Stop shows "Stopping…" and offers Stop again after 12 s.
    - A prompt just sent keeps the chat Working until the host reports the turn, as
      [reliable Stop](../reliable-stop.md) does on the desktop.
@@ -269,37 +273,52 @@ power (as `_harness/bots/chatCreate` did): reading under `chats:read`, acting un
 - iOS, tablets, the Play Store (unchanged from [the overview](overview.md)).
 - Composer chips and pickers for `@` files and `$` skills on the phone in this round.
 
+# Decisions
+
+Taken by the person on 2026-12-13, all as recommended, with building to start from change 1:[^decisions]
+
+1. **"Now" replaces Hosts as the first screen.** Hosts and their connection move into Settings. An
+   offline host shows as a dot in the header.
+2. **Push runs in parallel with 1-3, only as far as it needs no Firebase project or FCM
+   credentials.** The person has not set those up, and no external account or project is created
+   for this. The parts that can be built and tested now:
+   - the daemon's push rules;
+   - the Worker's sender against a mocked Expo API;
+   - token registration on the daemon side;
+   - the app's notification channels and its tap-to-open routing.
+
+   The person must still provide:
+   - a free Expo account with the app's EAS project (it exists, `owner: tsubasa-km`);
+   - a free Firebase project with an Android app for `dev.zomfy.app`, and its `google-services.json`;
+   - the FCM v1 service-account key uploaded to the Expo project;
+   - a development build (`eas build --profile development`) installed on the phone.
+
+   The app can get an Expo push token only after all of this.
+3. **Thinking on the phone folds into the "N steps" row.** The desktop's thinking setting does not
+   apply to the phone.
+4. **Markdown uses a small renderer in `src/ui`**, with no new dependency, for the subset in
+   change 2.
+5. **New phone methods join the allowlist under the existing scopes**: reading under `chats:read`,
+   acting under `chats:operate`. Phones paired before keep working without pairing again.
+6. **Send while a turn runs**: Stop takes Send's place while the composer is empty. With text, Send
+   stays and sends a follow-up the way the desktop does.
+7. **Pin and archive use a long-press sheet first.** Swipe may come later.
+8. **Glow on the phone is one accent pulse of about 2 s, then a static outline**, with no setting on
+   the phone.
+9. **Terminals (M4) stay deferred.**
+
+As built for change 1: until change 5, the second tab, **Projects**, shows the host tree that the Host
+screen showed, opening it directly when there is one host. Showing the project's mark needs
+`_harness/projectIcon/get` on the allowlist under `chats:read` (decision 5).
+
 # Open questions
 
-1. **Should "Now" replace Hosts as the first screen?** *Recommendation: yes.* Hosts move into
-   Settings, and an offline host shows as a dot in the header. With one host, the Hosts screen is a
-   dead hop.
-2. **Push now, or after 1-3?** *Recommendation: in parallel.* Push is the biggest single gain for
-   "jump to what needs me", but it waits on the person's Firebase project, FCM credentials in Expo,
-   and a development build. Can the person set those up now?
-3. **Thinking on the phone.** *Recommendation: folded into the "N steps" row.* The desktop shows
-   thinking expanded by default; on a phone screen the reply has to come first. The steps row opens
-   to show it. The desktop setting does not apply to the phone.
-4. **Markdown: a dependency, or a small renderer of our own?** *Recommendation: a small renderer in
-   `src/ui`* for the subset in change 2. It avoids a new dependency and its native code. Use a
-   dependency only if tables or nested lists turn out to matter.
-5. **New phone methods under the existing scopes?** *Recommendation: yes*, as `bots/chatCreate` did.
-   Reading goes under `chats:read`, acting under `chats:operate`. Phones paired before keep working
-   without pairing again.
-6. **Send while a turn runs.** *Recommendation: Stop takes Send's place while the composer is empty;
-   with text, Send stays and sends a follow-up the way the desktop does.* This needs a check of what
-   the desktop does now.
-7. **Pin and archive: long press or swipe?** *Recommendation: a long-press sheet first*; it is easier
-   to discover and has accessible names. Swipe can come later.
-8. **Glow on the phone.** *Recommendation: one accent pulse of about 2 s, then a static outline. No
-   setting on the phone*; the desktop's glow setting stays the desktop's.
-9. **Terminals (M4).** *Recommendation: still deferred.* Copy for commands covers what a companion
-   needs.
+None open.
 
-# Acceptance (of this draft)
+# Acceptance
 
-- The person has answered the open questions and picked which changes to build. Each picked change
-  becomes `stable`, and the others stay listed here.
+- Each change meets its own *Accept* line, or its checks in the change's commit, and is checked on
+  screen in the web build against a preview daemon.
 - `python .claude/skills/okf-generate/scripts/validate.py docs` passes.
 
 [^person]: The person's request of 2026-12-13
@@ -307,3 +326,4 @@ power (as `_harness/bots/chatCreate` did): reading under `chats:read`, acting un
 [^allowlist]: packages/protocol/src/remote-devices.ts, REMOTE_METHOD_SCOPES
 [^screen]: The web build checked on 2026-12-13, screenshots in catch-up-2026-12/
 [^specs]: docs/specs/index.md
+[^decisions]: The person's answers of 2026-12-13
