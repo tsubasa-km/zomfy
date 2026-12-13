@@ -195,7 +195,10 @@ const ja: Record<string, string> = {
   'Next steps': 'ネクストステップ',
   'Copy command': 'コマンドをコピー',
   Copy: 'コピー',
-  Copied: 'コピー済み'
+  Copied: 'コピー済み',
+  'Stop computer use': 'コンピューター操作を止める',
+  'Computer use waits for you': 'コンピューター操作が確認を待っています',
+  'Operating a window': 'ウィンドウを操作中'
 }
 
 const TABLES: Record<Language, Record<string, string>> = { en: {}, ja }

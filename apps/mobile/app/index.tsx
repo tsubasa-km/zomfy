@@ -11,6 +11,7 @@ import type { NowItem } from '../src/lib/now-list'
 import { AskCard } from '../src/ui/AskCard'
 import { app } from '../src/ui/app-model'
 import { Button, Empty, PhaseDot, styles, TabBar } from '../src/ui/components'
+import { ScreenMark } from '../src/ui/ComputerUse'
 import { useAllConnectionStates, useNowList, useObservable } from '../src/ui/hooks'
 import { t } from '../src/ui/i18n'
 import { ProjectMark } from '../src/ui/ProjectMark'
@@ -36,6 +37,7 @@ function ThreadRow({ item, hostName }: { item: NowItem; hostName: string | null 
       <Text style={[styles.text, { flex: 1 }, quiet && styles.muted, item.kind === 'thread' && item.unseen && local.unseen]} numberOfLines={1}>
         {title}
       </Text>
+      <ScreenMark info={session} />
       {hostName ? <Text style={local.host}>{hostName}</Text> : null}
     </Pressable>
   )

@@ -178,6 +178,11 @@ class AppModel {
     await this.connected(hostId).request(HARNESS_METHODS.sessionSetAgentOption, { sessionId, optionId, value })
   }
 
+  /** Stops the chat's computer use: its running driver call and its turn (change 10). Only this chat, never the host's others. */
+  async stopComputerUse(hostId: string, sessionId: string): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.computerUseStop, { sessionId })
+  }
+
   private connected(hostId: string): HostConnection {
     const connection = this.connection(hostId)
     if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)

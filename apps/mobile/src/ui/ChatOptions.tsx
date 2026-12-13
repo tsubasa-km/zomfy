@@ -10,6 +10,7 @@ import { chatAgentLabel, type ChatModel, type SessionInfo } from '@zomfy/protoco
 import { agentLetter, agentSlots, chipText, currentPermission, effortName, PERMISSION_NAMES, permissionModes } from '../lib/chat-options'
 import { app } from './app-model'
 import { Section, styles as shared } from './components'
+import { ScreenMark } from './ComputerUse'
 import { t } from './i18n'
 import { colors, space } from './theme'
 
@@ -39,7 +40,7 @@ function Chips({ choices, value, onPick, testID }: { choices: Choice[]; value: s
   )
 }
 
-/** The header's chip: the agent's mark and what it runs with. */
+/** The header's chip: the agent's mark and what it runs with, led by the screen mark while the chat operates a window. */
 export function ModelChip({ info, models, onPress }: { info: SessionInfo; models: readonly ChatModel[]; onPress: () => void }) {
   const label = chatAgentLabel(info.agent)
   return (
@@ -51,6 +52,7 @@ export function ModelChip({ info, models, onPress }: { info: SessionInfo; models
       onPress={onPress}
       style={({ pressed }) => [local.chip, pressed && { opacity: 0.7 }]}
     >
+      <ScreenMark info={info} />
       <View style={[local.mark, info.agent === 'claude' && local.markClaude]}>
         <Text style={local.markText}>{agentLetter(label)}</Text>
       </View>

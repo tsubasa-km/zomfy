@@ -11,6 +11,7 @@ import { projectLabel } from '../lib/host-tree'
 import { phaseValue } from '../lib/turn-phase'
 import { app } from './app-model'
 import { BotAvatar, Button, Empty, PhaseDot, styles as shared } from './components'
+import { ScreenMark } from './ComputerUse'
 import { useAllConnectionStates, useNow, useObservable } from './hooks'
 import { HostStatus } from './HostStatus'
 import { t } from './i18n'
@@ -38,6 +39,7 @@ function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (targ
           {node.chat.title || t('Untitled chat')}
           {node.suffix ? <Text style={local.suffix}>{`  ${node.suffix}`}</Text> : null}
         </Text>
+        <ScreenMark info={node.chat} />
         {node.chat.pinnedAt ? <Text style={local.pin} accessibilityLabel={t('Pinned')}>⚲</Text> : null}
         {value ? <Text style={local.value}>{value}</Text> : null}
       </Pressable>
@@ -55,6 +57,7 @@ function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (targ
           <Text style={[shared.muted, { flex: 1 }]} numberOfLines={1}>
             {child.title || t('Untitled chat')}
           </Text>
+          <ScreenMark info={child} />
         </Pressable>
       ))}
     </>

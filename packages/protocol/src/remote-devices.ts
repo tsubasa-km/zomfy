@@ -188,6 +188,8 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/workflowRuns/answer': 'chats:operate',
   '_harness/workflowRuns/stop': 'chats:operate',
   '_harness/workflowRuns/resume': 'chats:operate',
+  // Stopping a chat's computer use (catch-up, change 10); picking its window stays on the desktop.
+  '_harness/computerUse/stop': 'chats:operate',
   // Push (docs/specs/mobile/push.md): answered by the gateway for the calling device itself.
   '_harness/devices/setPush': 'chats:read',
   '_harness/devices/onScreen': 'chats:read'
@@ -201,7 +203,10 @@ export const REMOTE_METHOD_PARAMS: Readonly<Record<string, (params: unknown) => 
   // With `choice`, projectIcon/get reads an image at any path on the host; a phone only asks for the
   // project's current icon.
   '_harness/projectIcon/get': (params) =>
-    typeof params === 'object' && params !== null && !Array.isArray(params) && !Object.hasOwn(params, 'choice')
+    typeof params === 'object' && params !== null && !Array.isArray(params) && !Object.hasOwn(params, 'choice'),
+  // Without a sessionId, computerUse/stop stops every chat on the host; a phone stops the chat it has open.
+  '_harness/computerUse/stop': (params) =>
+    typeof params === 'object' && params !== null && typeof (params as { sessionId?: unknown }).sessionId === 'string'
 }
 
 /** Whether a phone may call `method` with `params`, beyond its scope (REMOTE_METHOD_PARAMS). */
