@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { router, usePathname } from 'expo-router'
-import type { Bot, RemoteRoute, SessionStatus } from '@zomfy/protocol'
+import type { Bot, RemoteRoute, SessionStatus, TurnPhase } from '@zomfy/protocol'
 import { botAvatar, botColour } from '../lib/bots'
 import type { ConnectionStatus } from '../lib/host-connection'
 import { nowBadge } from '../lib/now-list'
 import { useNowList } from './hooks'
 import { t } from './i18n'
 import { colors, phaseColors, space, statusColors } from './theme'
-import { phaseOf, phaseText } from '../lib/turn-phase'
+import { phaseOf, phaseText, phaseTextOf } from '../lib/turn-phase'
 
 export function Button(props: {
   label: string
@@ -52,9 +52,9 @@ export function StatusDot({ status }: { status: SessionStatus }) {
  * background work a ring, a failed turn a red square, Quiet a small grey dot. Its name is the
  * accessibility label.
  */
-export function PhaseDot({ info }: { info: Parameters<typeof phaseText>[0] }) {
-  const phase = phaseOf(info)
-  const label = phaseText(info, t) ?? undefined
+export function PhaseDot({ info, lifted }: { info: Parameters<typeof phaseText>[0]; /** The phase a helper under it lifts it to. */ lifted?: TurnPhase }) {
+  const phase = lifted ?? phaseOf(info)
+  const label = (lifted && lifted !== phaseOf(info) ? phaseTextOf(lifted, t) : phaseText(info, t)) ?? undefined
   // Sized for a glance at arm's length (docs/specs/mobile/catch-up-2026-12.md, change 2): 12-16 px.
   if (info.status === 'error') return <View accessibilityLabel={label} style={[mark.base, { borderRadius: 3, backgroundColor: statusColors.error }]} />
   const color = phaseColors[phase]

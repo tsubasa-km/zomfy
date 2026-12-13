@@ -1,12 +1,11 @@
-// Host: one host's projects and chats (src/ui/HostTree.tsx), opened from Projects when there are
-// several hosts, and from Settings.
+// Host: one host's project cards (src/ui/ProjectCards.tsx), opened from Settings.
 
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { styles } from '../../src/ui/components'
 import { useHost } from '../../src/ui/hooks'
-import { HostTree } from '../../src/ui/HostTree'
 import { t } from '../../src/ui/i18n'
+import { ProjectCards } from '../../src/ui/ProjectCards'
 
 export default function HostScreen() {
   const { hostId } = useLocalSearchParams<{ hostId: string }>()
@@ -14,7 +13,7 @@ export default function HostScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen options={{ title: host?.hostName ?? t('Hosts') }} />
-      {hostId ? <HostTree hostId={hostId} /> : null}
+      {hostId ? <ProjectCards hostIds={[hostId]} /> : null}
     </SafeAreaView>
   )
 }
