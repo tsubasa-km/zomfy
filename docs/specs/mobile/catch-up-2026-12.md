@@ -306,6 +306,11 @@ Taken by the person on 2026-12-13, all as recommended, with building to start fr
 8. **Glow on the phone is one accent pulse of about 2 s, then a static outline**, with no setting on
    the phone.
 9. **Terminals (M4) stay deferred.**
+10. **One card per host project for now** (2026-12-14, taken provisionally on the recommendation,
+    to be confirmed with the person). The same project on two hosts shows as two cards, each with
+    its host's name. Merging them needs the desktop daemon's project catalog on the phone, with its
+    host ids mapped to the phone's paired hosts. Revisit when phones reach WSL or SSH hosts through
+    the desktop.
 
 As built for change 1: until change 5, the second tab, **Projects**, shows the host tree that the Host
 screen showed, opening it directly when there is one host. Showing the project's mark needs
@@ -425,20 +430,39 @@ screen showed, opening it directly when there is one host. Showing the project's
     project catalog. Only the desktop's own daemon keeps that catalog, keyed by the desktop's names
     for its hosts. A phone pairs with each daemon on its own, and `_harness/projectCatalog/list` is
     not on its allowlist. Merging would need that method for phones, plus a way to match the
-    catalog's host ids to the phone's paired hosts: a decision for the person (see the open
-    question below).
+    catalog's host ids to the phone's paired hosts. Decided provisionally on 2026-12-14: one card
+    per host project for now (decision 10).
   - Not checked: several paired hosts on screen (the merge and host-name logic is covered by
     tests), and a long press on a device.
+- **Change 6, Stop that tells the truth: done** on `feat/mobile-reliable-stop`.
+  - `src/lib/turn-control.ts` holds the rules:
+    - a prompt this phone sent shows the chat working until the host reports the turn, or the
+      request settles, so Stop does not flip back to Send;
+    - Stop says "Stopping…" until the turn ends, and offers Stop again after 12 s;
+    - while a turn is on, Stop takes Send's place, and with something written the send button reads
+      Queue;
+    - queued follow-ups go out when the turn ends by itself, and back to the composer, ahead of what
+      is written there, when it is stopped or fails.
+  - The app model owns that state (`turns`, `stop()`, `givenBackTexts`). `PromptQueue.flush` skips a
+    chat whose turn is on, and `take` returns a chat's queued prompts.
+  - **Fixed on the way:** before this, a message sent during a running turn went out at once as
+    `session/prompt`. The daemon replaces the running turn for such a prompt (as the desktop's
+    "send now" does), so a follow-up from the phone cut the turn short. It is now queued behind the
+    turn, as on the desktop.
+  - Checked in the web build against the seeded preview, with real turns:
+    - Stop alone while the composer was empty ([stop-only](catch-up-2026-12/stop-only.png));
+    - Stop and Queue with text written ([stop-and-queue](catch-up-2026-12/stop-and-queue.png));
+    - the queued chip ([stop-queued](catch-up-2026-12/stop-queued.png)), sent by itself when the
+      turn ended ([stop-follow-up-sent](catch-up-2026-12/stop-follow-up-sent.png));
+    - Stop with a follow-up queued, which came back into the composer once
+      ([stop-given-back](catch-up-2026-12/stop-given-back.png));
+    - "停止中…" (Stopping…) recorded on the button after Stop. Claude's turn ends within a fraction
+      of a second, too fast for a screenshot.
+  - Not checked on screen: the 12 s "Stop again" (covered by tests), and an agent slow to wind down.
 
 # Open questions
 
-1. **One card per project across hosts?** The catalog lives in the desktop's daemon. A phone would
-   need `_harness/projectCatalog/list` (under `chats:read`), and the catalog's host ids (the
-   desktop's `local`, `wsl:…`, `ssh:…`) mapped to the phone's paired hosts. A phone usually pairs
-   only with the desktop's daemon, and that daemon would have to tell it which of its hosts each id
-   is. *Recommendation: keep a card per host project for now*: most people pair one host, and a
-   host name on the card already tells two copies apart. Revisit when phones reach WSL or SSH hosts
-   through the desktop.
+None open.
 
 # Acceptance
 

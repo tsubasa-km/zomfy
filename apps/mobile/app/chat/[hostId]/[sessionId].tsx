@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { HARNESS_METHODS, type SessionInfo } from '@zomfy/protocol'
 import { afterScroll, startFollowing } from '../../../src/lib/follow-bottom'
 import { shownItems, type ShownItem } from '../../../src/lib/transcript'
+import { composerActions, givenBack, isBusy, isStopping, shownStatus } from '../../../src/lib/turn-control'
 import { needsMarkSeen, workingLine } from '../../../src/lib/turn-phase'
 import { app } from '../../../src/ui/app-model'
 import { AskDock } from '../../../src/ui/AskDock'
@@ -57,10 +58,14 @@ export default function ChatScreen() {
   const { hostId, sessionId } = useLocalSearchParams<{ hostId: string; sessionId: string }>()
   const connection = useConnection(hostId)
   const state = useConnectionState(connection)
-  const { chat, state: transcript } = useChatSession(connection, sessionId)
+  const { state: transcript } = useChatSession(connection, sessionId)
   const asks = useAsks()
   const mine = useMemo(() => asks.filter((a) => a.hostId === hostId && a.sessionId === sessionId), [asks, hostId, sessionId])
-  const info = state?.sessions.find((s) => s.id === sessionId)
+  const reported = state?.sessions.find((s) => s.id === sessionId)
+  // The chat as shown: working while a prompt this phone sent is on its way (docs/specs/reliable-stop.md).
+  const turns = useObservable(app.turns)
+  const local = hostId && sessionId ? turns.get(`${hostId}/${sessionId}`) : undefined
+  const info = useMemo(() => (reported ? { ...reported, status: shownStatus(reported.status, local) ?? reported.status } : undefined), [reported, local])
   const [draft, setDraftState] = useState(() => (hostId && sessionId ? app.queue.draft(hostId, sessionId) : ''))
   const [sendError, setSendError] = useState<string | null>(null)
   const list = useRef<FlatList<ShownItem>>(null)
@@ -69,7 +74,9 @@ export default function ChatScreen() {
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const connected = state?.status === 'connected'
-  const running = info?.status === 'working' || transcript.sending
+  const busy = isBusy(info?.status)
+  const now = useNow()
+  const stopping = isStopping(local, now)
 
   // Showing the chat is reading it: its host hears so, for Your turn → Quiet, each time a turn hands
   // it back while it is in front (docs/specs/turn-taking-states.md).
@@ -110,8 +117,7 @@ export default function ChatScreen() {
     })
   }
   // A turn waiting on the person has not ended: its steps stay open and its Next steps hidden.
-  const turnOpen = running || info?.status === 'needs-you'
-  const shown = useMemo(() => shownItems(transcript.items, turnOpen), [transcript.items, turnOpen])
+  const shown = useMemo(() => shownItems(transcript.items, busy), [transcript.items, busy])
   const canOperate = state?.scopes.includes('chats:operate') ?? false
 
   // The draft is kept a moment after the last keystroke, so a restart does not lose it.
@@ -125,6 +131,11 @@ export default function ChatScreen() {
   useEffect(() => () => {
     if (draftTimer.current) clearTimeout(draftTimer.current)
   }, [])
+  // A stopped or failed turn gives its queued follow-ups back to the composer, ahead of what is written.
+  const back = useObservable(app.givenBackTexts)
+  useEffect(() => {
+    if (back && back.hostId === hostId && back.sessionId === sessionId) setDraftState((current) => givenBack(back.texts, current))
+  }, [back?.seq]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sends a prompt; false when it failed (the error shows above the composer).
   const sendText = async (text: string): Promise<boolean> => {
@@ -158,12 +169,14 @@ export default function ChatScreen() {
   const composerShown = mine.length === 0 || folded
 
   const stop = () => {
+    if (!hostId || !sessionId) return
     try {
-      chat?.stop()
+      app.stop(hostId, sessionId)
     } catch (e) {
       setSendError(e instanceof Error ? e.message : String(e))
     }
   }
+  const actions = composerActions({ busy, stopping, hasText: Boolean(draft.trim()), connected })
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -234,15 +247,17 @@ export default function ChatScreen() {
             multiline
             editable={canOperate}
           />
-          {running ? (
-            <Button label={t('Stop')} kind="danger" disabled={!connected || !canOperate} onPress={stop} />
+          {/* While a turn is on, Stop takes Send's place; with something written, the send button queues it. */}
+          {actions.stop === 'stop' ? <Button label={t('Stop')} kind="danger" disabled={!connected || !canOperate} onPress={stop} /> : null}
+          {actions.stop === 'stopping' ? <Button label={t('Stopping…')} kind="danger" disabled onPress={() => undefined} /> : null}
+          {actions.send ? (
+            <Button
+              label={actions.send === 'send' ? t('Send') : t('Queue')}
+              kind={actions.stop ? 'secondary' : 'primary'}
+              disabled={(connected && !canOperate) || !draft.trim()}
+              onPress={() => void send()}
+            />
           ) : null}
-          <Button
-            label={connected ? t('Send') : t('Queue')}
-            kind="primary"
-            disabled={(connected && !canOperate) || !draft.trim()}
-            onPress={() => void send()}
-          />
         </View>
         ) : null}
       </KeyboardAvoidingView>

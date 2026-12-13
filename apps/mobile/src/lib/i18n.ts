@@ -116,6 +116,8 @@ const ja: Record<string, string> = {
   // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
   Now: 'いま',
   'A host is offline': 'オフラインのホストがあります',
+  // Stop that tells the truth (change 6), in the desktop's words
+  'Stopping…': '停止中…',
   // The Projects tab's cards and a thread's sheet (change 5)
   'No project': 'プロジェクトなし',
   Archived: 'アーカイブ',
