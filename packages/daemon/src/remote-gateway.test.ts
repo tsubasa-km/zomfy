@@ -195,6 +195,17 @@ test("a phone with chats:operate starts a bot chat; one without it is refused", 
   expect(s.botChats).toHaveLength(1);
 });
 
+test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/projects/threadCatalog", ["chats:read"])).toBe(true);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/chatAgents/list", ["chats:read"])).toBe(true);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/sessions/create", ["chats:read"])).toBe(false);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/sessions/create", ["chats:operate"])).toBe(true);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/folders/create", ["chats:operate"])).toBe(false);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/folders/create", ["folders:operate"])).toBe(true);
+  // Changing a project's defaults stays on the desktop.
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/projects/update", ["chats:read", "chats:operate", "folders:operate"])).toBe(false);
+});
+
 test("workflow runs: chats:read lists and hears them; answering, stopping and resuming need chats:operate", () => {
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/workflowRuns/list", ["chats:read"])).toBe(true);
   for (const method of ["_harness/workflowRuns/answer", "_harness/workflowRuns/stop", "_harness/workflowRuns/resume"]) {
