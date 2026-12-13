@@ -60,8 +60,6 @@ const ja: Record<string, string> = {
   'Show less': '閉じる',
   Plan: '計画',
   Thinking: '思考',
-  'Approval needed': '承認が必要です',
-  'The agent asks': 'エージェントからの質問',
   'Your answer': '回答',
   'Or type your own answer': '自分で回答を入力',
   Answer: '回答する',
@@ -120,6 +118,17 @@ const ja: Record<string, string> = {
   'A host is offline': 'オフラインのホストがあります',
   // ui/TranscriptItemView.tsx: a finished turn's steps folded into one row (change 2)
   '{count} steps': '{count} ステップ',
+  // Answering near the thumb (change 3), in the desktop's words
+  'Ask to do this': 'これを頼む',
+  Asked: '依頼済み',
+  'Please go ahead with this next step: {step}': '次のステップを進めてください：{step}',
+  'Split this work into {count} parts?': 'この作業を {count} つに分けて進めますか？',
+  'Untitled part': '名前のない作業',
+  'This folder becomes a git repository': 'このフォルダーを git リポジトリにします',
+  'Left out of git: over 50 MB': '50 MB を超えるため git に入れないファイル',
+  'Merged into {branch}': '{branch} にマージします',
+  Fold: '折りたたむ',
+  Show: '表示',
   // turn-phase.ts (docs/specs/turn-taking-states.md), in the desktop's words
   'Needs your answer': '回答待ち',
   'Your turn': 'あなたの番です',
