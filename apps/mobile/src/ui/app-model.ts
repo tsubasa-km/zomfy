@@ -183,6 +183,11 @@ class AppModel {
     await this.connected(hostId).request(HARNESS_METHODS.computerUseStop, { sessionId })
   }
 
+  /** Whether the daemon resumes a usage-limited chat by itself when the limit resets (change 11). */
+  async setAutoResume(hostId: string, sessionId: string, enabled: boolean, resetsAt: number | null): Promise<void> {
+    await this.connected(hostId).request(HARNESS_METHODS.sessionSetAutoResume, { sessionId, enabled, resetsAt })
+  }
+
   private connected(hostId: string): HostConnection {
     const connection = this.connection(hostId)
     if (!connection || connection.state.get().status !== 'connected') throw new Error(NOT_CONNECTED)

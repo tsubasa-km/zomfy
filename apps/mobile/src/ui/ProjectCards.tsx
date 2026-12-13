@@ -9,6 +9,7 @@ import { router } from 'expo-router'
 import { archivedNodes, cardNamed, projectCards, type ProjectCard, type ThreadNode } from '../lib/project-cards'
 import { projectLabel } from '../lib/host-tree'
 import { phaseValue } from '../lib/turn-phase'
+import { resumeValue } from '../lib/usage-limit'
 import { app } from './app-model'
 import { BotAvatar, Button, Empty, PhaseDot, styles as shared } from './components'
 import { ScreenMark } from './ComputerUse'
@@ -22,7 +23,10 @@ import { ThreadSheet, type SheetTarget } from './ThreadSheet'
 const openChat = (hostId: string, sessionId: string) => router.push({ pathname: '/chat/[hostId]/[sessionId]', params: { hostId, sessionId } })
 
 function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (target: SheetTarget) => void }) {
-  const value = phaseValue(node.chat)
+  // A wake-up's time, else when the daemon resumes the chat after its usage limit (change 11).
+  const wakes = phaseValue(node.chat)
+  const resumes = wakes ? null : resumeValue(node.chat)
+  const value = wakes ?? resumes
   return (
     <>
       <Pressable
@@ -41,7 +45,11 @@ function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (targ
         </Text>
         <ScreenMark info={node.chat} />
         {node.chat.pinnedAt ? <Text style={local.pin} accessibilityLabel={t('Pinned')}>⚲</Text> : null}
-        {value ? <Text style={local.value}>{value}</Text> : null}
+        {value ? (
+          <Text style={local.value} accessibilityLabel={resumes ? t('Resumes at {time}', { time: resumes }) : undefined} testID={resumes ? `resumes-${node.chat.id}` : undefined}>
+            {value}
+          </Text>
+        ) : null}
       </Pressable>
       {node.children.map((child) => (
         <Pressable
