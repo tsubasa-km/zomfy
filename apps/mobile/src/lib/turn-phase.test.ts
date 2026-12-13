@@ -1,9 +1,32 @@
 import { describe, expect, test } from 'bun:test'
 import { createTranslator } from './i18n'
-import { phaseText, phaseValue } from './turn-phase'
+import { elapsedText, needsMarkSeen, phaseText, phaseValue, workingLine } from './turn-phase'
 
 const NOW = 1_000_000_000_000
 const base = { createdAt: NOW - 10_000, lastActivityAt: NOW - 1000 }
+
+describe('the open chat', () => {
+  test('tells the host it was seen only while an unseen Your turn waits', () => {
+    expect(needsMarkSeen({ yourTurnSince: 5 })).toBe(true)
+    expect(needsMarkSeen({ yourTurnSince: 5, seenAt: 4 })).toBe(true)
+    expect(needsMarkSeen({ yourTurnSince: 5, seenAt: 5 })).toBe(false)
+    expect(needsMarkSeen({ yourTurnSince: null })).toBe(false)
+    expect(needsMarkSeen({})).toBe(false)
+  })
+
+  test('shows a running turn’s elapsed time, or what runs in the background', () => {
+    expect(elapsedText(65_000)).toBe('1:05')
+    expect(elapsedText(3_723_000)).toBe('1:02:03')
+    expect(elapsedText(-5)).toBe('0:00')
+    expect(workingLine({ ...base, status: 'working', turnStartedAt: NOW - 90_000 }, NOW)).toEqual({ kind: 'working', elapsed: '1:30' })
+    expect(workingLine({ ...base, status: 'idle', turnStartedAt: null, background: { tasks: ['npm run build'], wakeUps: [] } }, NOW)).toEqual({
+      kind: 'background',
+      task: 'npm run build',
+      wakesAt: null
+    })
+    expect(workingLine({ ...base, status: 'idle', turnStartedAt: null, yourTurnSince: NOW - 5 }, NOW)).toBeNull()
+  })
+})
 
 describe('phaseText', () => {
   const ja = createTranslator('ja')

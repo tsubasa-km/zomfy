@@ -333,6 +333,32 @@ screen showed, opening it directly when there is one host. Showing the project's
       Retry now.
   - Not checked: several hosts (the host name on rows and the Projects host list), and a real phone.
   - With the host offline, Now is empty, because the lists are not cached yet (change 13).
+- **Change 2, read the result first: done** on `feat/mobile-read-result`, built on change 1.
+  - The chat calls `_harness/sessions/markSeen` when shown (`needsMarkSeen`, as the desktop's
+    `noteChatSeen`).
+  - `shownItems` folds a finished turn's thinking and tool calls into one steps row where the first
+    was. The row shows ✓, ✗, ■ and ∴ with counts and opens to the steps.
+  - `src/lib/markdown.ts` and `src/ui/Markdown.tsx` draw the subset. Only http(s) and mailto links
+    open.
+  - MCP tools read as "server · tool". `harness/toolStopped` reads as a grey ■.
+  - `workingLine` shows a spinner with the elapsed time, or the background task.
+  - `src/lib/follow-bottom.ts`: the chat follows its end while the person is within 24 px of it, stops
+    only when they scroll up, and follows again when they send. It jumps past the end, which the
+    scroll view clamps, instead of using `scrollToEnd`: on screen `scrollToEnd` landed short and
+    sometimes above where the list was, because the list's own measure of its length lags.
+  - Marks are 12-16 px.
+  - Checked in the web build against the seeded preview:
+    - after opening a Your-turn thread, Now showed it seen: no longer bold, and after the unseen ones
+      ([now-after-seen](catch-up-2026-12/now-after-seen.png));
+    - a reply with a heading, a list, inline code and a code block rendered, under a "✓ 2 ∴ 1" steps
+      row ([read-result](catch-up-2026-12/read-result.png)), which opened to its steps
+      ([read-steps-open](catch-up-2026-12/read-steps-open.png));
+    - the Working line showed a spinner and 0:05 ([read-working](catch-up-2026-12/read-working.png));
+    - a `sleep 90` stopped from the phone showed ■ 1 ([read-stopped](catch-up-2026-12/read-stopped.png));
+    - measured scroll positions: opened at the end (704/704), followed a turn (777/777), stayed at the
+      top when scrolled up during a turn (0/1322), and came back to the end on send (1002/1002).
+  - Not checked: Android's own scroll view (the clamp past the end is Android ScrollView's
+    behaviour, not yet seen on a device), and long replies with tables on a narrow screen.
 
 # Open questions
 
