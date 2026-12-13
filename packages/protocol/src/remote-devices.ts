@@ -179,6 +179,8 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   // A project's mark on the phone's lists (docs/specs/mobile/catch-up-2026-12.md, change 1); only its
   // current icon, see REMOTE_METHOD_PARAMS.
   '_harness/projectIcon/get': 'chats:read',
+  // A new thread's models, efforts and Fast mode for Claude and Codex (catch-up, change 8).
+  '_harness/projects/threadCatalog': 'chats:read',
   // Workflow runs, seen and handled from the chat (docs/specs/mobile/catch-up-2026-12.md, change 7).
   '_harness/workflowRuns/list': 'chats:read',
   '_harness/workflowRuns/answer': 'chats:operate',
