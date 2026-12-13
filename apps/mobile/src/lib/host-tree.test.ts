@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { HarnessState, SessionInfo, Folder } from '@zomfy/protocol'
-import { hostTree, needsYouCount } from './host-tree'
+import { hostTree } from './host-tree'
 
 const ws = (id: string, projectId: string | null, isPrimary = false): Folder => ({
   id,
@@ -48,11 +48,5 @@ describe('host tree', () => {
       ['wt', ['wt-chat']]
     ])
     expect(tree[1]!.folders[0]!.chats.map((c) => c.id)).toEqual(['quick'])
-  })
-
-  test('counts asks plus waiting chats without an ask', () => {
-    const sessions = [chat('a', 'main', { status: 'needs-you' }), chat('b', 'main', { status: 'needs-you' }), chat('c', 'main')]
-    expect(needsYouCount([{ sessionId: 'a' }], sessions)).toBe(2)
-    expect(needsYouCount([], [])).toBe(0)
   })
 })

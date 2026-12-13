@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ChatSession, type ChatState } from '../lib/chat-session'
 import type { HostConnection, HostConnectionState } from '../lib/host-connection'
-import { needsYouCount } from '../lib/host-tree'
+import type { Project } from '@zomfy/protocol'
+import { nowList, type NowItem } from '../lib/now-list'
 import { Observable } from '../lib/observable'
+import { ProjectIconCache } from '../lib/project-icons'
 import { app } from './app-model'
 
 export function useObservable<T>(observable: Observable<T>): T {
@@ -74,13 +76,23 @@ export function useAllConnectionStates(): ReadonlyMap<string, HostConnectionStat
   return useSyncExternalStore(store.subscribe, store.get, store.get)
 }
 
-/** Asks plus chats waiting for the person, across every host. */
-export function useNeedsYouTotal(): number {
+/** What needs the person across every host, for the Now screen (re-sorted each minute for Quiet). */
+export function useNowList(): NowItem[] {
   const asks = useAsks()
   const states = useAllConnectionStates()
-  let total = 0
-  for (const [hostId, state] of states) {
-    total += needsYouCount(asks.filter((a) => a.hostId === hostId), state.sessions)
-  }
-  return total
+  const minute = useNow(60_000)
+  return useMemo(
+    () => nowList([...states].map(([hostId, state]) => ({ hostId, harness: state.harness, sessions: state.sessions })), asks, minute),
+    [states, asks, minute]
+  )
+}
+
+/** The icon of a project on a host as a data: URL; null for its initials or while unknown. */
+export function useProjectIcon(hostId: string, project: Project | null): string | null {
+  const icons = useObservable(app.projectIcons.icons)
+  const connected = useConnectionState(useConnection(hostId))?.status === 'connected'
+  useEffect(() => {
+    if (project && connected) app.projectIcons.want(hostId, project)
+  }, [hostId, project, connected])
+  return project ? (icons.get(ProjectIconCache.key(hostId, project)) ?? null) : null
 }

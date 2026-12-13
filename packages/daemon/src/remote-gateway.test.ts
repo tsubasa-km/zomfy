@@ -10,6 +10,7 @@ import {
   REMOTE_METHOD_SCOPES,
   SCOPE_REFUSED_CODE,
   decodePairingOffer,
+  remoteParamsAllowed,
   scopeAllows,
   deviceAuthPayload,
   toBase64Url,
@@ -42,6 +43,7 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
     .onRequest("_harness/sessions/list", (raw: unknown) => raw, () => [{ id: "s1" }])
     .onRequest("_harness/terminals/list", (raw: unknown) => raw, () => [])
     .onRequest("_harness/settings/get", (raw: unknown) => raw, () => ({}))
+    .onRequest("_harness/projectIcon/get", (raw: unknown) => raw, () => ({ icon: null }))
     .onRequest("_harness/bots/chatCreate", (raw: unknown) => raw as { id: string; text?: string }, (ctx: { params: { id: string; text?: string } }) => {
       const p = ctx.params;
       botChats.push({ id: p.id, ...(p.text !== undefined ? { text: p.text } : {}) });
@@ -190,6 +192,16 @@ test("a phone with chats:operate starts a bot chat; one without it is refused", 
   const refused = await reader.call("_harness/bots/chatCreate", { id: "bot-1", text: "hi" });
   expect((refused.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
   expect(s.botChats).toHaveLength(1);
+});
+
+test("a phone reads a project's current icon, but not an image at a path it picks", async () => {
+  const s = await setup();
+  const phone = await paired(s, ["chats:read"]);
+  expect((await phone.call("_harness/projectIcon/get", { projectId: "p1" })).result).toEqual({ icon: null });
+  const chosen = await phone.call("_harness/projectIcon/get", { projectId: "p1", choice: { kind: "file", path: "C:/secret.png" } });
+  expect((chosen.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
+  expect(remoteParamsAllowed("_harness/projectIcon/get", null)).toBe(false);
+  expect(remoteParamsAllowed("_harness/sessions/list", { anything: true })).toBe(true);
 });
 
 test("notifications and requests a device's scopes do not cover never reach it", async () => {

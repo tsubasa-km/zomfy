@@ -3,18 +3,54 @@
 // written while the host is unreachable is queued: it shows as a chip that can be removed, and is
 // sent in order when the host is back. The draft survives a restart.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent
+} from 'react-native'
+import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { HARNESS_METHODS, type SessionInfo } from '@zomfy/protocol'
+import { afterScroll, startFollowing } from '../../../src/lib/follow-bottom'
 import { shownItems, type ShownItem } from '../../../src/lib/transcript'
+import { needsMarkSeen, workingLine } from '../../../src/lib/turn-phase'
 import { app } from '../../../src/ui/app-model'
 import { AskCard } from '../../../src/ui/AskCard'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
-import { useAsks, useChatSession, useConnection, useConnectionState, useObservable } from '../../../src/ui/hooks'
+import { useAsks, useChatSession, useConnection, useConnectionState, useNow, useObservable } from '../../../src/ui/hooks'
 import { t } from '../../../src/ui/i18n'
 import { TranscriptItemView } from '../../../src/ui/TranscriptItemView'
-import { colors, space } from '../../../src/ui/theme'
+import { colors, phaseColors, space } from '../../../src/ui/theme'
+
+const PAST_THE_END = 10_000_000
+
+/**
+ * The end of the chat while it is not the person's turn: a spinner with the turn's elapsed time, or
+ * the background mark with what runs (its first task, else when it wakes).
+ */
+function WorkingLine({ info }: { info: SessionInfo }) {
+  const now = useNow()
+  const line = workingLine(info, now)
+  if (!line) return null
+  return (
+    <View style={[styles.row, { paddingVertical: space.xs }]} accessibilityLabel={phaseLabel(info) ?? undefined} testID="chat-working">
+      {line.kind === 'working' ? <ActivityIndicator size="small" color={phaseColors.working} /> : <PhaseDot info={info} />}
+      <Text style={styles.muted} numberOfLines={1}>
+        {line.kind === 'working'
+          ? (line.elapsed ?? '')
+          : (line.task ?? (line.wakesAt !== null ? new Date(line.wakesAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''))}
+      </Text>
+    </View>
+  )
+}
 
 export default function ChatScreen() {
   const { hostId, sessionId } = useLocalSearchParams<{ hostId: string; sessionId: string }>()
@@ -33,6 +69,34 @@ export default function ChatScreen() {
 
   const connected = state?.status === 'connected'
   const running = info?.status === 'working' || transcript.sending
+
+  // Showing the chat is reading it: its host hears so, for Your turn → Quiet, each time a turn hands
+  // it back while it is in front (docs/specs/turn-taking-states.md).
+  useFocusEffect(
+    useCallback(() => {
+      if (connected && info && sessionId && needsMarkSeen(info)) {
+        connection?.request(HARNESS_METHODS.sessionMarkSeen, { sessionId }).catch(() => undefined)
+      }
+    }, [connected, connection, sessionId, info?.yourTurnSince, info?.seenAt]) // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  // The list follows what grows at its end only while the person is there; scrolled up, it stays
+  // (docs/specs/fast-switching-and-chat-bottom.md).
+  const follow = useRef(startFollowing())
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent
+    follow.current = afterScroll(follow.current, contentOffset.y, contentSize.height - (contentOffset.y + layoutMeasurement.height))
+  }
+  // Past the end rather than scrollToEnd: the list's own measure of its length lags what it shows, so
+  // scrollToEnd can land short or even above where it was; the scroll view clamps an offset past the
+  // end to the real end. Again once layout has settled.
+  const toEnd = () => {
+    if (!follow.current.following) return
+    list.current?.scrollToOffset({ offset: PAST_THE_END, animated: false })
+    requestAnimationFrame(() => {
+      if (follow.current.following) list.current?.scrollToOffset({ offset: PAST_THE_END, animated: false })
+    })
+  }
   const shown = useMemo(() => shownItems(transcript.items, running), [transcript.items, running])
   const canOperate = state?.scopes.includes('chats:operate') ?? false
 
@@ -53,6 +117,8 @@ export default function ChatScreen() {
     const text = draft.trim()
     setDraft('')
     setSendError(null)
+    // Sending is reading the end again.
+    follow.current = { ...follow.current, following: true }
     try {
       await app.sendOrQueue(hostId, sessionId, text)
     } catch (e) {
@@ -84,7 +150,9 @@ export default function ChatScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => <TranscriptItemView item={item} />}
           contentContainerStyle={{ padding: space.md, gap: space.sm }}
-          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          onScroll={onScroll}
+          scrollEventThrottle={32}
+          onContentSizeChange={toEnd}
           ListHeaderComponent={
             transcript.loading ? (
               <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Loading…')}</Text>
@@ -93,13 +161,12 @@ export default function ChatScreen() {
             ) : undefined
           }
           ListFooterComponent={
-            mine.length > 0 ? (
-              <View style={{ gap: space.sm, marginTop: space.sm }}>
-                {mine.map((ask) => (
-                  <AskCard key={ask.key} ask={ask} />
-                ))}
-              </View>
-            ) : undefined
+            <View style={{ gap: space.sm }}>
+              {info ? <WorkingLine info={info} /> : null}
+              {mine.map((ask) => (
+                <AskCard key={ask.key} ask={ask} />
+              ))}
+            </View>
           }
         />
         {sendError ? <Text style={[styles.error, { paddingHorizontal: space.md }]}>{t(sendError)}</Text> : null}

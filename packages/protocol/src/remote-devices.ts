@@ -175,7 +175,27 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/bots/list': 'bots:read',
   '_harness/bots/connectorStatus': 'bots:read',
   // Starting a bot chat is creating a chat and sending its first prompt (docs/specs/mobile/bots.md).
-  '_harness/bots/chatCreate': 'chats:operate'
+  '_harness/bots/chatCreate': 'chats:operate',
+  // A project's mark on the phone's lists (docs/specs/mobile/catch-up-2026-12.md, change 1); only its
+  // current icon, see REMOTE_METHOD_PARAMS.
+  '_harness/projectIcon/get': 'chats:read'
+}
+
+/**
+ * Narrower params for a phone on methods whose params could reach further than their scope: a
+ * method listed here is refused for phones when its check fails.
+ */
+export const REMOTE_METHOD_PARAMS: Readonly<Record<string, (params: unknown) => boolean>> = {
+  // With `choice`, projectIcon/get reads an image at any path on the host; a phone only asks for the
+  // project's current icon.
+  '_harness/projectIcon/get': (params) =>
+    typeof params === 'object' && params !== null && !Array.isArray(params) && !Object.hasOwn(params, 'choice')
+}
+
+/** Whether a phone may call `method` with `params`, beyond its scope (REMOTE_METHOD_PARAMS). */
+export function remoteParamsAllowed(method: string, params: unknown): boolean {
+  const check = Object.hasOwn(REMOTE_METHOD_PARAMS, method) ? REMOTE_METHOD_PARAMS[method] : undefined
+  return check === undefined || check(params)
 }
 
 /** The scope a notification from the daemon needs to reach a phone; unlisted ones are not sent. */

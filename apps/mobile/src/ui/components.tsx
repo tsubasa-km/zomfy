@@ -4,7 +4,8 @@ import { router, usePathname } from 'expo-router'
 import type { Bot, RemoteRoute, SessionStatus } from '@zomfy/protocol'
 import { botAvatar, botColour } from '../lib/bots'
 import type { ConnectionStatus } from '../lib/host-connection'
-import { useNeedsYouTotal } from './hooks'
+import { nowBadge } from '../lib/now-list'
+import { useNowList } from './hooks'
 import { t } from './i18n'
 import { colors, phaseColors, space, statusColors } from './theme'
 import { phaseOf, phaseText } from '../lib/turn-phase'
@@ -54,22 +55,23 @@ export function StatusDot({ status }: { status: SessionStatus }) {
 export function PhaseDot({ info }: { info: Parameters<typeof phaseText>[0] }) {
   const phase = phaseOf(info)
   const label = phaseText(info, t) ?? undefined
-  if (info.status === 'error') return <View accessibilityLabel={label} style={[styles.dot, { borderRadius: 2, backgroundColor: statusColors.error }]} />
+  // Sized for a glance at arm's length (docs/specs/mobile/catch-up-2026-12.md, change 2): 12-16 px.
+  if (info.status === 'error') return <View accessibilityLabel={label} style={[mark.base, { borderRadius: 3, backgroundColor: statusColors.error }]} />
   const color = phaseColors[phase]
   switch (phase) {
     case 'needs-answer':
-      return <View accessibilityLabel={label} style={[styles.dot, { width: 12, height: 12, borderRadius: 6, backgroundColor: color }]} />
+      return <View accessibilityLabel={label} style={[mark.base, { width: 16, height: 16, borderRadius: 8, backgroundColor: color }]} />
     case 'your-turn':
       return (
-        <View accessibilityLabel={label} style={{ width: 14, height: 14, borderRadius: 7, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}40` }}>
-          <View style={[styles.dot, { backgroundColor: color }]} />
+        <View accessibilityLabel={label} style={{ width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: `${color}40` }}>
+          <View style={[mark.base, { width: 10, height: 10, borderRadius: 5, backgroundColor: color }]} />
         </View>
       )
     case 'working':
     case 'background':
-      return <View accessibilityLabel={label} style={[styles.dot, { borderWidth: 2, borderColor: color, borderStyle: phase === 'background' ? 'dashed' : 'solid' }]} />
+      return <View accessibilityLabel={label} style={[mark.base, { borderWidth: 2, borderColor: color, borderStyle: phase === 'background' ? 'dashed' : 'solid' }]} />
     case 'quiet':
-      return <View style={[styles.dot, { width: 6, height: 6, borderRadius: 3, marginHorizontal: 2, backgroundColor: color }]} />
+      return <View style={[mark.base, { width: 8, height: 8, borderRadius: 4, marginHorizontal: 2, backgroundColor: color }]} />
   }
 }
 
@@ -122,22 +124,43 @@ export function Empty({ title, body, children }: { title: string; body?: string;
   )
 }
 
-/** Hosts · Needs you · Settings, along the bottom of the three main screens. */
+/**
+ * Now · Projects · Settings, along the bottom of the three main screens. Now carries a mark: the
+ * number waiting for an answer or failed on the question colour, else a green dot for an unseen
+ * Your turn.
+ */
 export function TabBar() {
   const pathname = usePathname()
-  const count = useNeedsYouTotal()
+  const badge = nowBadge(useNowList())
   const tabs = [
-    { path: '/', label: t('Hosts') },
-    { path: '/needs-you', label: count > 0 ? `${t('Needs your answer')} (${count})` : t('Needs your answer') },
-    { path: '/settings', label: t('Settings') }
+    { path: '/', label: t('Now'), badge: true },
+    { path: '/projects', label: t('Projects'), badge: false },
+    { path: '/settings', label: t('Settings'), badge: false }
   ]
   return (
     <View style={styles.tabBar}>
       {tabs.map((tab) => {
         const active = pathname === tab.path
         return (
-          <Pressable key={tab.path} style={styles.tab} onPress={() => !active && router.replace(tab.path as never)}>
-            <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+          <Pressable
+            key={tab.path}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={tab.badge && badge.count > 0 ? `${tab.label} (${badge.count})` : tab.label}
+            testID={`tab-${tab.path}`}
+            style={styles.tab}
+            onPress={() => !active && router.replace(tab.path as never)}
+          >
+            <View style={styles.row}>
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tab.label}</Text>
+              {tab.badge && badge.count > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{badge.count}</Text>
+                </View>
+              ) : tab.badge && badge.yourTurn ? (
+                <View style={[styles.dot, { backgroundColor: phaseColors['your-turn'] }]} />
+              ) : null}
+            </View>
           </Pressable>
         )
       })}
@@ -189,8 +212,12 @@ export const styles = StyleSheet.create({
   tabBar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
   tab: { flex: 1, alignItems: 'center', paddingVertical: space.md },
   tabText: { color: colors.muted, fontSize: 14, fontWeight: '600' },
-  tabTextActive: { color: colors.accent }
+  tabTextActive: { color: colors.accent },
+  badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: phaseColors['needs-answer'] },
+  badgeText: { color: colors.accentText, fontSize: 12, fontWeight: '700' }
 })
+
+const mark = StyleSheet.create({ base: { width: 12, height: 12, borderRadius: 6 } })
 
 /** A bot's round avatar: its picture, or one or two characters on its colour. */
 export function BotAvatar({ bot, size = 28 }: { bot: Pick<Bot, 'name' | 'handle' | 'avatar'>; size?: number }) {

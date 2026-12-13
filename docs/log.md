@@ -1,5 +1,13 @@
 # Directory Update Log
 
+## 2026-12-14
+* **Update**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), change 2 done on `feat/mobile-read-result`: the phone marks a chat seen when shown, folds a finished turn's thinking and tool calls into one steps row, draws replies' Markdown, names MCP tools as "server · tool", shows stopped calls as stopped and a Working line with the elapsed time, follows the chat's end only while the person is there, and draws bigger marks. Checked on screen in the web build against a seeded preview, scroll positions measured.
+* **Update**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), in progress: change 1 done on `feat/mobile-now-home`. The phone opens on Now (what needs the person across hosts, asks answered in place, a badge on the tab, a header dot while a host is offline), with Projects and Settings beside it; [pairing](specs/mobile/pairing.md) gains a params check that lets a phone read a project's current icon only. [The Android app](specs/mobile/app.md)'s screen table now lists Now and Projects. Checked on screen in the web build against a seeded preview.
+
+## 2026-12-13
+* **Update**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), stable: the person answered all nine open questions as recommended and asked to start from change 1; push goes ahead only as far as it needs no Firebase project or FCM credentials, and the spec lists what the person must provide for the rest.
+* **Creation**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), draft and planned on `docs/mobile-catch-up`: a gap audit of `apps/mobile` against the current specs, a usability review of its web build paired with a seeded preview daemon (screenshots in `specs/mobile/catch-up-2026-12/`), thirteen changes in build order (a "Now" home first, then reading a turn's result, answering near the thumb, push), what stays desktop-only, and nine open questions with recommendations.
+
 ## 2026-12-12
 * **Creation**: [Pick Codex's Fast mode in Zomfy](specs/codex-fast-mode.md), done: a Codex chat picks Fast (Off/On) in the model menu over ACP and Direct — Direct reports codex-acp's `fast-mode` option from the model's service tiers and sends that tier's id on turn/start — and before a new thread's first message (Off by default, remembered like the other New thread picks), with project defaults carrying it as `fastMode`. Checked in a preview over both connections (the menu's Fast mode row, the trigger naming Fast while on, the New thread chip starting threads at Fast), with the daemon scenario and desktop tests green.
 

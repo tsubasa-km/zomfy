@@ -42,11 +42,11 @@ for.[^mobile-app]
 | Screen | Content |
 | --- | --- |
 | Pair | Scan QR or paste link; name the phone |
-| Hosts | Paired hosts with route in use (Wi-Fi / tailnet / relay) and state; Needs you count |
-| Needs you | Every pending approval and question across hosts, newest first, answerable in place |
-| Host | Projects → workspaces → chats, with each chat's state dot; Bots section |
+| Now | The first tab: everything that needs the person across hosts, most urgent first (asks answerable in place, waiting, failed, Your turn, then working), with a badge on its tab and a header dot while a host is offline ([catch-up, change 1](catch-up-2026-12.md)) |
+| Projects | The second tab: the one host's projects → folders → chats, or the hosts when there are several |
+| Host | Projects → folders → chats, with each chat's state mark; Bots section |
 | Chat | Transcript from ACP `session/update` (messages, tool calls collapsed, plans), approval and question cards, composer with Send and Stop, queued-message chips |
-| Settings | Notifications per event kind, scopes shown, unpair, app version |
+| Settings | The paired hosts with their route and state (Retry now, Pair again, each opening its Host screen), Pair a host, notifications per event kind, scopes shown, unpair, app version |
 
 ## Connection
 

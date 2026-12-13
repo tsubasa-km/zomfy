@@ -3,7 +3,7 @@
 // updates folded in), the latest plan, and notices. Usage, modes and commands are ignored.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { CHAT_META, hideTurnNextSteps, splitTurnReplies, type NextSteps } from '@zomfy/protocol'
+import { CHAT_META, hideTurnNextSteps, splitTurnReplies, TURN_RECOVERY_META, type NextSteps } from '@zomfy/protocol'
 
 export type PlanEntry = { content: string; status: string; priority?: string }
 
@@ -79,7 +79,9 @@ export function applyUpdate(items: readonly TranscriptItem[], update: SessionUpd
     case 'tool_call_update':
       return upsertTool(items, update.toolCallId, {
         ...(update.title ? { title: update.title } : {}),
-        ...(update.status ? { status: update.status } : {}),
+        // A call a stopped turn left open is sent as failed for other clients; it reads as stopped
+        // (docs/specs/stopped-tool-calls.md).
+        ...(update.status ? { status: update._meta?.[TURN_RECOVERY_META.toolStopped] === true ? 'stopped' : update.status } : {}),
         ...(update.kind ? { toolKind: update.kind } : {}),
         ...(update.rawInput !== undefined && update.rawInput !== null ? { input: update.rawInput } : {}),
         ...(update.content ? { output: toolOutputText(update.content) } : {})
@@ -138,16 +140,38 @@ export function transcriptFrom(updates: readonly SessionUpdate[]): TranscriptIte
   return updates.reduce<TranscriptItem[]>((items, update) => applyUpdate(items, update), [])
 }
 
+/** An MCP tool's wire name (`mcp__server__tool`) as "server · tool"; other names as they are. */
+export function toolName(name: string): string {
+  const parts = /^mcp__(.+?)__(.+)$/.exec(name)
+  return parts ? `${parts[1]} · ${parts[2]}` : name
+}
+
 /** One line for a collapsed tool call: its title, or the command it runs. */
 export function toolSummary(item: Extract<TranscriptItem, { kind: 'tool' }>): string {
   const input = item.input as Record<string, unknown> | null
   const command = typeof input?.command === 'string' ? input.command : null
-  const title = item.title && item.title !== 'Tool' ? item.title : (item.toolName ?? 'Tool')
+  const title = toolName(item.title && item.title !== 'Tool' ? item.title : (item.toolName ?? 'Tool'))
   return (command && !title.includes(command) ? `${title}: ${command}` : title).split('\n')[0]!
 }
 
-/** What the Chat screen lists: the items, and the Next steps card under a turn's last reply. */
-export type ShownItem = TranscriptItem | { kind: 'next-steps'; id: string; steps: NextSteps }
+type StepItem = Extract<TranscriptItem, { kind: 'thought' | 'tool' }>
+
+/** What the Chat screen lists: the items, a finished turn's steps folded into one row, and the Next steps card. */
+export type ShownItem =
+  | TranscriptItem
+  | { kind: 'next-steps'; id: string; steps: NextSteps }
+  | { kind: 'steps'; id: string; items: StepItem[] }
+
+/** A steps row's marks: how many calls finished, failed or were stopped, and how many thoughts. */
+export function stepCounts(items: readonly StepItem[]): { done: number; failed: number; stopped: number; thoughts: number } {
+  const tools = items.filter((item) => item.kind === 'tool')
+  return {
+    done: tools.filter((t) => t.status === 'completed').length,
+    failed: tools.filter((t) => t.status === 'failed').length,
+    stopped: tools.filter((t) => t.status === 'stopped').length,
+    thoughts: items.length - tools.length
+  }
+}
 
 /**
  * The items with the last next-steps block written in each turn shown as its card, under the
@@ -174,10 +198,24 @@ function shownTurn(turn: readonly TranscriptItem[], running: boolean): ShownItem
   const { texts, nextSteps } = running ? { texts: hideTurnNextSteps(said), nextSteps: null } : splitTurnReplies(said)
   const last = replies.at(-1)
   let reply = 0
-  return turn.flatMap((item): ShownItem[] => {
+  const shown = turn.flatMap((item): ShownItem[] => {
     if (item.kind !== 'agent') return [item]
     const text = texts[reply++]!
     const kept: ShownItem[] = text.trim() ? [text === item.text ? item : { ...item, text }] : []
     return item === last && nextSteps ? [...kept, { kind: 'next-steps', id: `next-steps:${item.id}`, steps: nextSteps }] : kept
   })
+  return running ? shown : foldSteps(shown)
+}
+
+const isStep = (item: ShownItem): item is StepItem => item.kind === 'thought' || item.kind === 'tool'
+
+/**
+ * A finished turn's thinking and tool calls as one row where its first step was, so its replies and
+ * Next steps come right after the prompt (docs/specs/mobile/catch-up-2026-12.md, change 2, decision 3).
+ */
+function foldSteps(turn: readonly ShownItem[]): ShownItem[] {
+  const steps = turn.filter(isStep)
+  if (steps.length === 0) return [...turn]
+  const first = steps[0]!
+  return turn.flatMap((item): ShownItem[] => (item === first ? [{ kind: 'steps', id: `steps:${first.id}`, items: steps }] : isStep(item) ? [] : [item]))
 }
