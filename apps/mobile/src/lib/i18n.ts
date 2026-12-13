@@ -198,7 +198,17 @@ const ja: Record<string, string> = {
   Copied: 'コピー済み',
   'Stop computer use': 'コンピューター操作を止める',
   'Computer use waits for you': 'コンピューター操作が確認を待っています',
-  'Operating a window': 'ウィンドウを操作中'
+  'Operating a window': 'ウィンドウを操作中',
+  '{d}d {h}h': '{d}日 {h}時間',
+  '{h}h {m}m': '{h}時間 {m}分',
+  'Resuming automatically in {time}': '{time} 後に自動で再開します',
+  'Reset time unknown: trying again in {time} (every 15–60 min)': 'リセット時刻は不明です: {time} 後に再試行します（15〜60 分ごと）',
+  'Resuming…': '再開中…',
+  'Resets at {clock} (in {time})': '{clock} にリセット（あと {time}）',
+  'The limit should have reset by now': '上限はすでにリセットされているはずです',
+  '{agent} did not say when the limit resets': '{agent} から上限のリセット時刻が示されませんでした',
+  'Resume automatically when the limit resets': '上限がリセットされたら自動で再開',
+  'Resumes at {time}': '{time} に再開'
 }
 
 const TABLES: Record<Language, Record<string, string>> = { en: {}, ja }

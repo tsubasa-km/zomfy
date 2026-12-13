@@ -216,6 +216,11 @@ test("computer use: chats:operate stops it; picking a window and the host's sett
   }
 });
 
+test("usage limits: chats:operate turns a chat's auto-resume on or off", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/sessions/setAutoResume", ["chats:read"])).toBe(false);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/sessions/setAutoResume", ["chats:operate"])).toBe(true);
+});
+
 test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/projects/threadCatalog", ["chats:read"])).toBe(true);
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/chatAgents/list", ["chats:read"])).toBe(true);

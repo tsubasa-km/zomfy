@@ -3,7 +3,7 @@
 // updates folded in), the latest plan, and notices. Usage, modes and commands are ignored.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { CHAT_META, hideTurnNextSteps, splitTurnReplies, TURN_RECOVERY_META, WORKFLOW_META, type NextSteps } from '@zomfy/protocol'
+import { CHAT_META, hideTurnNextSteps, splitTurnReplies, TURN_RECOVERY_META, WORKFLOW_META, type NextSteps, type TurnEndMeta } from '@zomfy/protocol'
 
 export type PlanEntry = { content: string; status: string; priority?: string }
 
@@ -24,14 +24,29 @@ export type TranscriptItem =
       output: string
     }
   | { kind: 'plan'; id: string; entries: PlanEntry[] }
-  /** `runId`: the workflow run this chat started, drawn as a live chip under the notice. */
-  | { kind: 'notice'; id: string; title: string; description?: string; severity: string; runId?: string }
+  /**
+   * `runId`: the workflow run this chat started, drawn as a live chip under the notice. `turnEnd`:
+   * how the turn before it ended, when the notice says (a usage limit with its reset, change 11).
+   */
+  | { kind: 'notice'; id: string; title: string; description?: string; severity: string; runId?: string; turnEnd?: TurnEndMeta }
 
 export type SessionUpdate = acp.SessionNotification['update']
 
 const metaString = (meta: Record<string, unknown> | null | undefined, key: string): string | undefined => {
   const value = meta?.[key]
   return typeof value === 'string' ? value : undefined
+}
+
+/** A notice's turn-end marker, as the daemon writes it; anything else is no marker. */
+function turnEndOf(value: unknown): TurnEndMeta | null {
+  if (typeof value !== 'object' || value === null || !('reason' in value)) return null
+  if (value.reason === 'usage-limit') {
+    const resetsAt = 'resetsAt' in value && typeof value.resetsAt === 'number' ? value.resetsAt : null
+    return { reason: 'usage-limit', resetsAt }
+  }
+  if (value.reason === 'interrupted') return { reason: 'interrupted' }
+  if (value.reason === 'error') return { reason: 'error' }
+  return null
 }
 
 function toolOutputText(content: readonly acp.ToolCallContent[]): string {
@@ -95,6 +110,7 @@ export function applyUpdate(items: readonly TranscriptItem[], update: SessionUpd
     }
     case 'notice': {
       const runId = metaString(update._meta, WORKFLOW_META.run)
+      const turnEnd = turnEndOf(update._meta?.[TURN_RECOVERY_META.turnEnd])
       return [
         ...items,
         {
@@ -103,7 +119,8 @@ export function applyUpdate(items: readonly TranscriptItem[], update: SessionUpd
           title: update.title,
           ...(update.description ? { description: update.description } : {}),
           severity: update.severity,
-          ...(runId ? { runId } : {})
+          ...(runId ? { runId } : {}),
+          ...(turnEnd ? { turnEnd } : {})
         }
       ]
     }

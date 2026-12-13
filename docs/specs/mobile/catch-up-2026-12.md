@@ -593,6 +593,38 @@ screen showed, opening it directly when there is one host. Showing the project's
       the chip.
   - Not checked on screen: a real driver call ending on Stop (covered by the daemon's computer-use
     tests), and the pulse on Android.
+- **Change 11, usage limits: done** on `feat/mobile-usage-limits`.
+  - **Protocol.** Phones may call `_harness/sessions/setAutoResume` under `chats:operate`.
+  - **The transcript** keeps a notice's turn-end marker (`harness/turnEnd`), so the chat knows its
+    last turn stopped on a usage limit and when that limit resets (`src/lib/transcript.ts`).
+  - **The row.** While the daemon will resume a chat (`SessionInfo.autoResume`), its row on Now and
+    on its project card shows when, beside its mark, as a wake-up's time is shown. The time has "~" in
+    front when the limit gave no reset and the daemon only tries again then
+    (`resumeValue`, `src/lib/usage-limit.ts`).
+  - **The chat.** Above the composer, while the chat is stopped by a limit or will be resumed
+    (`src/ui/UsageLimitBar.tsx`, the desktop's banner):
+    - an hourglass while the daemon will resume it, a pause mark while it will not;
+    - the desktop's line: "resuming automatically in 2h 05m", "resets at 17:00 (in 2h 04m)",
+      "trying again in …" or that the agent did not say;
+    - the switch "Resume automatically when the limit resets", which calls `setAutoResume` with the
+      limit's reset from the transcript. It reads the daemon's state, so the person's choice also
+      sticks for the chat's later limits, as on the desktop.
+  - **As built, not on every row.** A row shows the time only while auto-resume is on. A chat whose
+    person turned it off keeps its reset only in its transcript notice, which the phone does not
+    load for rows. Its row shows the failed turn's red square, as on the desktop. Showing the reset
+    there too would need the daemon to put it on `SessionInfo`.
+  - Checked in the web build against the preview. A test script wrote two limited chats into the
+    preview's own home (a session record and a limit notice): one to be resumed in 2 h 05 min, one
+    with auto-resume turned off.
+    - the resume time on Now ([limit-now](catch-up-2026-12/limit-now.png)) and on the project card
+      ([limit-cards](catch-up-2026-12/limit-cards.png));
+    - the chat with auto-resume on ([limit-chat-on](catch-up-2026-12/limit-chat-on.png)).
+      Switching it off reached the daemon, which recorded `autoResume: null, autoResumeOff: true`,
+      and the line turned to the reset time ([limit-chat-off](catch-up-2026-12/limit-chat-off.png)).
+      Switching it on again scheduled the resume again.
+    - the chat that was off from the start showed its reset time, three hours on.
+  - Not checked on screen: a real limit from an agent, the daemon resuming the chat at the reset
+    (covered by the daemon's auto-resume tests), and the switch's colours on Android.
 
 # Open questions
 
