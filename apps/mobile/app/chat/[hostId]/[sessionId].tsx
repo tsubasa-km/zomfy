@@ -29,6 +29,7 @@ import { RunChip, RunSheet } from '../../../src/ui/RunSheet'
 import { app } from '../../../src/ui/app-model'
 import { AskDock } from '../../../src/ui/AskDock'
 import { ChatOptionsSheet, ModelChip } from '../../../src/ui/ChatOptions'
+import { ComputerUseBar, ScreenMark } from '../../../src/ui/ComputerUse'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
 import { useAsks, useChatSession, useConnection, useConnectionState, useNow, useObservable } from '../../../src/ui/hooks'
 import { t } from '../../../src/ui/i18n'
@@ -229,7 +230,9 @@ export default function ChatScreen() {
       <Stack.Screen
         options={{
           title: info?.title || t('Untitled chat'),
-          headerRight: () => (info && canOperate ? <ModelChip info={info} models={claudeModels} onPress={() => setOptionsOpen(true)} /> : null)
+          // The chip carries the screen mark; without the chip, the mark stands alone.
+          headerRight: () =>
+            info ? canOperate ? <ModelChip info={info} models={claudeModels} onPress={() => setOptionsOpen(true)} /> : <ScreenMark info={info} /> : null
         }}
       />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -271,6 +274,7 @@ export default function ChatScreen() {
             ))}
           </View>
         ) : null}
+        {info && hostId ? <ComputerUseBar hostId={hostId} info={info} canOperate={connected && canOperate} /> : null}
         <AskDock asks={mine} folded={folded} onFold={setFolded} />
         {sendError ? <Text style={[styles.error, { paddingHorizontal: space.md }]}>{t(sendError)}</Text> : null}
         {/* While an ask waits, the composer folds behind it; folding the ask brings it back. */}

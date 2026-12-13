@@ -565,6 +565,34 @@ screen showed, opening it directly when there is one host. Showing the project's
       in a storefront worktree named `stargazer` by the shared rule.
   - Not checked on screen: a Codex or ACP chat's chip and sheet (Codex is not signed in on this
     machine; covered by tests).
+- **Change 10, computer use: see it and stop it: done** on `feat/mobile-computer-use`.
+  - **Protocol.** Phones may call `_harness/computerUse/stop` under `chats:operate`, and only with a
+    `sessionId` (`REMOTE_METHOD_PARAMS`): without one the daemon stops every chat on the host.
+    Picking a window, turning computer use on in a chat and the host's settings stay on the desktop.
+  - **The mark.** `src/lib/computer-use.ts` says when a chat operates (`computerUse.activity` acting
+    or asking) and names its target (the window's title, else its program). `src/ui/ComputerUse.tsx`
+    draws the screen mark as the desktop does: an outline pulsing in the working blue while a call
+    runs (still when the system asks for reduced motion), a filled screen in the question colour
+    while a card waits. It sits at the end of the chat's row on Now and on its project card, helpers
+    included, and at the front of the header's model chip (alone where the phone may not operate).
+  - **Stop.** Above the composer, while the chat operates: a pill with the mark and the target's
+    name, and a stop square beside it that calls `_harness/computerUse/stop` for this chat. The
+    square greys out until the call ends, and is offered again after 12 s, as the turn's Stop is.
+    The computer-use card itself is a permission ask, already answered in the dock (change 3).
+  - Checked in the web build against the seeded preview. No real window was driven: a test script
+    in the browser added a made-up `computerUse` state (a `notepad.exe` target that does not exist)
+    to one chat's frames from the daemon.
+    - the mark on Now ([computer-use-now](catch-up-2026-12/computer-use-now.png)) and on the project
+      card ([computer-use-cards](catch-up-2026-12/computer-use-cards.png));
+    - the chat while acting ([computer-use-acting](catch-up-2026-12/computer-use-acting.png)) and
+      asking ([computer-use-asking](catch-up-2026-12/computer-use-asking.png));
+    - Stop sent `_harness/computerUse/stop {sessionId}` through the gateway. The daemon answered
+      `{stopped: []}`, since no call ran, and the square greyed
+      ([computer-use-stopping](catch-up-2026-12/computer-use-stopping.png)) and came back after 12 s.
+    - Found on screen and fixed: beside the chip, the mark ran into a long title, so it moved into
+      the chip.
+  - Not checked on screen: a real driver call ending on Stop (covered by the daemon's computer-use
+    tests), and the pulse on Android.
 
 # Open questions
 
