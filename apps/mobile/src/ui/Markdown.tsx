@@ -2,15 +2,40 @@
 // (docs/specs/mobile/catch-up-2026-12.md, change 2). Code and tables scroll sideways instead of
 // wrapping; web and mail links open in the browser.
 
-import { memo } from 'react'
+import { createContext, memo, useContext } from 'react'
 import { Linking, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native'
-import { openableUrl, parseBlocks, parseInline, type Block } from '../lib/markdown'
+import type { WorkflowRun } from '@zomfy/protocol'
+import { openableUrl, parseBlocks, parseInline, type Block, type Mention } from '../lib/markdown'
 import { colors, space } from './theme'
 
+/**
+ * Opens what a mention names, where the screen can (docs/specs/mobile/catch-up-2026-12.md, change 7):
+ * a thread, a project's card, a workflow run's sheet. A mention it cannot open is drawn but not tappable.
+ */
+export interface MentionActions {
+  canOpen(mention: Mention): boolean
+  open(mention: Mention): void
+  /** A workflow run the screen knows, for a run's live chip. */
+  runOf(runId: string): WorkflowRun | undefined
+}
+
+export const MentionContext = createContext<MentionActions | null>(null)
+
 export function Inline({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
+  const mentions = useContext(MentionContext)
   return (
     <Text style={[local.text, style]} selectable>
       {parseInline(text).map((span, i) => {
+        if (span.mention) {
+          const mention = span.mention
+          return mentions?.canOpen(mention) ? (
+            <Text key={i} style={local.mention} accessibilityRole="link" onPress={() => mentions.open(mention)}>
+              {span.text}
+            </Text>
+          ) : (
+            <Text key={i} style={local.mentionFlat}>{span.text}</Text>
+          )
+        }
         if (span.code) return <Text key={i} style={local.inlineCode}>{span.text}</Text>
         if (span.url) {
           const url = span.url
@@ -92,6 +117,8 @@ const local = StyleSheet.create({
   bold: { fontWeight: '700' },
   italic: { fontStyle: 'italic' },
   link: { color: colors.accent, textDecorationLine: 'underline' },
+  mention: { color: colors.accent, fontWeight: '600', backgroundColor: colors.userBubble },
+  mentionFlat: { color: colors.text, fontWeight: '600' },
   inlineCode: { fontFamily: 'monospace', fontSize: 13, backgroundColor: colors.surfaceRaised, color: colors.text },
   codeBox: { backgroundColor: colors.surface, borderRadius: 6, borderWidth: 1, borderColor: colors.border, flexGrow: 0 },
   codeInner: { padding: space.sm },

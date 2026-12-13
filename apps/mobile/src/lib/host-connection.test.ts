@@ -116,6 +116,22 @@ describe('host connection', () => {
     connection.stop()
   })
 
+  test("loads a project's workflow runs and follows each run's change", async () => {
+    const { g, connection } = await setup()
+    const run = (id: string, status: string) => ({ id, projectId: 'p1', status, steps: [], createdAt: 1 })
+    g.handlers.set('_harness/workflowRuns/list', () => [run('r1', 'running')])
+    connection.start()
+    await until(() => connection.state.get().status === 'connected')
+    await connection.loadRuns('p1')
+    expect(g.received.find((m) => m.method === '_harness/workflowRuns/list')?.params).toEqual({ projectId: 'p1' })
+    expect(connection.state.get().runs.r1?.status).toBe('running')
+    g.notify('_harness/workflowRuns/changed', run('r1', 'waiting'))
+    g.notify('_harness/workflowRuns/changed', run('r2', 'running'))
+    await until(() => Object.keys(connection.state.get().runs).length === 2)
+    expect(connection.state.get().runs.r1?.status).toBe('waiting')
+    connection.stop()
+  })
+
   test('follows sessions/changed and state/changed', async () => {
     const { g, connection } = await setup()
     connection.start()

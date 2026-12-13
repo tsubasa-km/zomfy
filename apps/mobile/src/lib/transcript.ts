@@ -3,7 +3,7 @@
 // updates folded in), the latest plan, and notices. Usage, modes and commands are ignored.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { CHAT_META, hideTurnNextSteps, splitTurnReplies, TURN_RECOVERY_META, type NextSteps } from '@zomfy/protocol'
+import { CHAT_META, hideTurnNextSteps, splitTurnReplies, TURN_RECOVERY_META, WORKFLOW_META, type NextSteps } from '@zomfy/protocol'
 
 export type PlanEntry = { content: string; status: string; priority?: string }
 
@@ -24,7 +24,8 @@ export type TranscriptItem =
       output: string
     }
   | { kind: 'plan'; id: string; entries: PlanEntry[] }
-  | { kind: 'notice'; id: string; title: string; description?: string; severity: string }
+  /** `runId`: the workflow run this chat started, drawn as a live chip under the notice. */
+  | { kind: 'notice'; id: string; title: string; description?: string; severity: string; runId?: string }
 
 export type SessionUpdate = acp.SessionNotification['update']
 
@@ -92,7 +93,8 @@ export function applyUpdate(items: readonly TranscriptItem[], update: SessionUpd
       if (last?.kind === 'plan') return [...items.slice(0, -1), { ...last, entries }]
       return [...items, { kind: 'plan', id: nextId('plan'), entries }]
     }
-    case 'notice':
+    case 'notice': {
+      const runId = metaString(update._meta, WORKFLOW_META.run)
       return [
         ...items,
         {
@@ -100,9 +102,11 @@ export function applyUpdate(items: readonly TranscriptItem[], update: SessionUpd
           id: nextId('notice'),
           title: update.title,
           ...(update.description ? { description: update.description } : {}),
-          severity: update.severity
+          severity: update.severity,
+          ...(runId ? { runId } : {})
         }
       ]
+    }
     default:
       return items as TranscriptItem[]
   }

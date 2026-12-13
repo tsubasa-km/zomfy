@@ -16,13 +16,16 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent
 } from 'react-native'
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { HARNESS_METHODS, type SessionInfo } from '@zomfy/protocol'
 import { afterScroll, startFollowing } from '../../../src/lib/follow-bottom'
 import { shownItems, type ShownItem } from '../../../src/lib/transcript'
 import { composerActions, givenBack, isBusy, isStopping, shownStatus } from '../../../src/lib/turn-control'
 import { needsMarkSeen, workingLine } from '../../../src/lib/turn-phase'
+import { liveRunsOf } from '../../../src/lib/workflow-runs'
+import { MentionContext, type MentionActions } from '../../../src/ui/Markdown'
+import { RunChip, RunSheet } from '../../../src/ui/RunSheet'
 import { app } from '../../../src/ui/app-model'
 import { AskDock } from '../../../src/ui/AskDock'
 import { Button, connectionLabel, PhaseDot, phaseLabel, styles } from '../../../src/ui/components'
@@ -162,6 +165,30 @@ export default function ChatScreen() {
   // A Next steps answer or "Ask to do this" (docs/specs/next-steps-card.md) sends as a prompt.
   const followUp = useMemo(() => (canOperate ? (text: string) => void sendText(text) : null), [canOperate, hostId, sessionId]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Links in replies open what they name: a thread of this host, a project's card, a run's sheet
+  // (docs/specs/mobile/catch-up-2026-12.md, change 7). The chat's project's runs are loaded on each
+  // connect; every change of a run arrives on its own after that.
+  const [runSheet, setRunSheet] = useState<string | null>(null)
+  const projectId = reported?.projectId ?? null
+  useEffect(() => {
+    if (connected && projectId) void connection?.loadRuns(projectId).catch(() => undefined)
+  }, [connected, projectId, state?.generation]) // eslint-disable-line react-hooks/exhaustive-deps
+  const runs = state?.runs
+  const liveRuns = useMemo(() => (runs && sessionId ? liveRunsOf(Object.values(runs), sessionId) : []), [runs, sessionId])
+  const sessions = state?.sessions
+  const links = useMemo<MentionActions | null>(() => {
+    if (!hostId) return null
+    return {
+      canOpen: (m) => m.kind === 'run' || m.kind === 'project' || (m.kind === 'thread' && Boolean(sessions?.some((s) => s.id === m.ref))),
+      open: (m) => {
+        if (m.kind === 'run') setRunSheet(m.ref)
+        else if (m.kind === 'thread') router.push({ pathname: '/chat/[hostId]/[sessionId]', params: { hostId, sessionId: m.ref } })
+        else if (m.kind === 'project') router.push({ pathname: '/projects', params: { focus: `${hostId}/${m.ref}` } })
+      },
+      runOf: (id) => runs?.[id]
+    }
+  }, [hostId, sessions, runs])
+
   // A new ask unfolds the dock; the composer is behind it until it is folded or answered.
   const [folded, setFolded] = useState(false)
   const firstAsk = mine[0]?.key
@@ -192,9 +219,11 @@ export default function ChatScreen() {
           data={shown}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
-            <FollowUpContext.Provider value={followUp}>
-              <TranscriptItemView item={item} />
-            </FollowUpContext.Provider>
+            <MentionContext.Provider value={links}>
+              <FollowUpContext.Provider value={followUp}>
+                <TranscriptItemView item={item} />
+              </FollowUpContext.Provider>
+            </MentionContext.Provider>
           )}
           extraData={followUp}
           contentContainerStyle={{ padding: space.md, gap: space.sm }}
@@ -210,6 +239,14 @@ export default function ChatScreen() {
           }
           ListFooterComponent={info ? <WorkingLine info={info} /> : undefined}
         />
+        {/* The runs this chat started that are still going, above where the person acts. */}
+        {liveRuns.length > 0 ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, paddingHorizontal: space.sm, paddingVertical: space.xs }} testID="live-runs">
+            {liveRuns.map((run) => (
+              <RunChip key={run.id} run={run} onPress={() => setRunSheet(run.id)} />
+            ))}
+          </View>
+        ) : null}
         <AskDock asks={mine} folded={folded} onFold={setFolded} />
         {sendError ? <Text style={[styles.error, { paddingHorizontal: space.md }]}>{t(sendError)}</Text> : null}
         {/* While an ask waits, the composer folds behind it; folding the ask brings it back. */}
@@ -261,6 +298,7 @@ export default function ChatScreen() {
         </View>
         ) : null}
       </KeyboardAvoidingView>
+      <RunSheet target={runSheet && hostId ? { hostId, runId: runSheet, projectId } : null} onClose={() => setRunSheet(null)} />
     </SafeAreaView>
   )
 }

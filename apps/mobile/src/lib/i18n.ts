@@ -116,6 +116,13 @@ const ja: Record<string, string> = {
   // app/index.tsx: the Now screen (docs/specs/mobile/catch-up-2026-12.md, change 1)
   Now: 'いま',
   'A host is offline': 'オフラインのホストがあります',
+  // Workflow runs (change 7)
+  Running: '実行中',
+  'Trying again': '再試行待ち',
+  'Waiting for you': 'あなたの回答待ち',
+  Done: '完了',
+  Resume: '再開',
+  'This run is not on this host': 'この実行はこのホストにありません',
   // Stop that tells the truth (change 6), in the desktop's words
   'Stopping…': '停止中…',
   // The Projects tab's cards and a thread's sheet (change 5)

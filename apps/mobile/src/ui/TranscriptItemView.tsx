@@ -7,8 +7,17 @@ import type { NextStepCommand, NextSteps } from '@zomfy/protocol'
 import { stepCounts, stepFollowUp, toolSummary, type ShownItem } from '../lib/transcript'
 import { styles as shared } from './components'
 import { t } from './i18n'
-import { Inline, Markdown } from './Markdown'
+import { Inline, Markdown, MentionContext } from './Markdown'
+import { RunChip } from './RunSheet'
 import { colors, space } from './theme'
+
+/** The run a chat started, under the notice that says so: a live chip opening its sheet. */
+function NoticeRun({ runId }: { runId: string }) {
+  const links = useContext(MentionContext)
+  const run = links?.runOf(runId)
+  if (!run || !links) return null
+  return <RunChip run={run} onPress={() => links.open({ kind: 'run', ref: runId })} />
+}
 
 /** Sends a prompt in the open chat (a Next steps answer, "Ask to do this"); null where it cannot take one. */
 export const FollowUpContext = createContext<((text: string) => void) | null>(null)
@@ -103,7 +112,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
         </View>
       )
     case 'agent':
-      return <Markdown text={mentionsToPlainText(item.text)} />
+      return <Markdown text={item.text} />
     case 'steps':
       return <StepsRow items={item.items} />
     case 'thought':
@@ -152,6 +161,7 @@ export const TranscriptItemView = memo(function TranscriptItemView({ item }: { i
         <View style={local.notice}>
           <Text style={[local.noticeText, { color }]}>{item.title}</Text>
           {item.description ? <Text style={[shared.muted, local.center]}>{item.description}</Text> : null}
+          {item.runId ? <NoticeRun runId={item.runId} /> : null}
         </View>
       )
     }
@@ -175,14 +185,14 @@ function NextStepsCard({ steps: { you, agent, ask }, followUp }: { steps: NextSt
         <View key={i} style={[shared.row, local.top]}>
           <Text style={local.stepNumber}>{i + 1}</Text>
           <View style={local.actionBody}>
-            <Inline text={mentionsToPlainText(step.text)} style={local.action} />
+            <Inline text={step.text} style={local.action} />
             {step.command ? <ActionCommand command={step.command} /> : null}
           </View>
         </View>
       ))}
       {ask ? (
         <View style={[local.question, you.length === 0 && local.first]}>
-          <Inline text={mentionsToPlainText(ask.text)} style={local.action} />
+          <Inline text={ask.text} style={local.action} />
           <View style={local.answers}>
             {ask.options.map((option) => {
               const chosen = answer === option
@@ -216,7 +226,7 @@ function NextStepsCard({ steps: { you, agent, ask }, followUp }: { steps: NextSt
         return (
           <View key={`a${i}`} style={[shared.row, local.top, forPerson && i === 0 && local.agentFirst]}>
             <Text style={local.agentMark}>↳</Text>
-            <Inline text={mentionsToPlainText(step)} style={[shared.muted, local.agentStep]} />
+            <Inline text={step} style={[shared.muted, local.agentStep]} />
             {!forPerson && send ? (
               <Pressable
                 accessibilityRole="button"

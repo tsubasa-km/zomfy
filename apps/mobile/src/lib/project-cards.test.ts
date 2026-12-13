@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Folder, HarnessState, SessionInfo } from '@zomfy/protocol'
-import { archivedNodes, mostPressing, projectCards, type CardsHost } from './project-cards'
+import { archivedNodes, cardNamed, mostPressing, projectCards, type CardsHost } from './project-cards'
 
 const NOW = 200_000_000
 
@@ -81,6 +81,15 @@ describe('project cards', () => {
   test('the archived shelf holds every host’s archived threads, newest first', () => {
     const shelf = archivedNodes([host('h1', [chat('x', { archived: true, lastActivityAt: 1 })]), host('h2', [chat('y', { archived: true, lastActivityAt: 2 }), chat('z')])], NOW)
     expect(shelf.map((n) => `${n.hostId}/${n.chat.id}`)).toEqual(['h2/y', 'h1/x'])
+  })
+
+  test('a #project link names its card on its host, by name or shown name', () => {
+    const card = { hostId: 'h1', project: { id: 'p1', name: 'zomfy', path: '/', kind: 'git' as const, displayName: 'Zomfy app' } }
+    expect(cardNamed(card, 'h1/zomfy')).toBe(true)
+    expect(cardNamed(card, 'h1/Zomfy app')).toBe(true)
+    expect(cardNamed(card, 'h2/zomfy')).toBe(false)
+    expect(cardNamed({ hostId: 'h1', project: null }, 'h1/zomfy')).toBe(false)
+    expect(cardNamed(card, 'zomfy')).toBe(false)
   })
 
   test('a folded card shows the person’s move first', () => {

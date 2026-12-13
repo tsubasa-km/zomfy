@@ -3,6 +3,8 @@
 // (drawn as monospace); inline code, bold, italic and links. No React Native imports, so it is
 // tested with bun; src/ui/Markdown.tsx draws it.
 
+import { mentionsToPlainText, parseMentionLinks, type MentionLinkKind } from '@zomfy/protocol'
+
 export type Block =
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'paragraph'; text: string }
@@ -12,7 +14,10 @@ export type Block =
   | { kind: 'table'; text: string }
   | { kind: 'rule' }
 
-export type Span = { text: string; bold?: true; italic?: true; code?: true; url?: string }
+/** A Zomfy mention (`[label](zomfy://<kind>/<ref>)`, docs/specs/mention-sigils.md), drawn as its sigil and label. */
+export type Mention = { kind: MentionLinkKind; ref: string }
+
+export type Span = { text: string; bold?: true; italic?: true; code?: true; url?: string; mention?: Mention }
 
 const FENCE = /^\s*(```+|~~~+)\s*([\w+-]*)/
 const HEADING = /^(#{1,6})\s+(.*)$/
@@ -102,18 +107,28 @@ const INLINE = /`([^`\n]+)`|\*\*([^*\n]+?)\*\*|__([^_\n]+?)__|\[([^\]\n]+)\]\(([
 export function parseInline(text: string): Span[] {
   const spans: Span[] = []
   let last = 0
+  // Plain text keeps the older mention tokens readable (`@thread:…` as `#…`).
+  const plain = (part: string) => spans.push({ text: mentionsToPlainText(part) })
   for (const match of text.matchAll(INLINE)) {
     const at = match.index ?? 0
-    if (at > last) spans.push({ text: text.slice(last, at) })
-    const [, code, bold, bold2, label, url, italic] = match
+    if (at > last) plain(text.slice(last, at))
+    const [whole, code, bold, bold2, label, url, italic] = match
     if (code !== undefined) spans.push({ text: code, code: true })
     else if (bold !== undefined || bold2 !== undefined) spans.push({ text: (bold ?? bold2)!, bold: true })
-    else if (label !== undefined) spans.push({ text: label, url: url! })
+    else if (label !== undefined) spans.push(linkSpan(whole, label, url!))
     else if (italic !== undefined) spans.push({ text: italic, italic: true })
     last = at + match[0].length
   }
-  if (last < text.length) spans.push({ text: text.slice(last) })
+  if (last < text.length) plain(text.slice(last))
   return spans
+}
+
+/** A link; a Zomfy mention reads as its sigil and label, and keeps what it names. */
+function linkSpan(whole: string, label: string, url: string): Span {
+  if (!url.startsWith('zomfy://')) return { text: label, url }
+  const [link] = parseMentionLinks(whole)
+  if (!link) return { text: label }
+  return { text: mentionsToPlainText(whole), mention: { kind: link.kind, ref: link.ref } }
 }
 
 /** Whether the phone may open a link itself: web pages and mail only. */
