@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { ChatAgentInfo, Folder } from '@zomfy/protocol'
-import { catalogAgent, extras, initialPick, modelChoices, phoneWorktreeName, startableAgents, startPlace, threadOptionsFor } from './new-thread'
+import { MARINE_CREATURES, type ChatAgentInfo, type Folder } from '@zomfy/protocol'
+import { catalogAgent, extras, initialPick, modelChoices, startableAgents, startPlace, threadOptionsFor, worktreeName } from './new-thread'
 
 const agent = (id: ChatAgentInfo['id'], extra: Partial<ChatAgentInfo> = {}): ChatAgentInfo => ({
   id,
@@ -61,6 +61,13 @@ describe('a new thread from the phone', () => {
     expect(startPlace({ id: 'p', kind: 'git', newThreadWorktrees: false }, folders)).toEqual({ folderId: 'main' })
     expect(startPlace({ id: 'p', kind: 'folder' }, folders)).toEqual({ folderId: 'main' })
     expect(startPlace({ id: 'q', kind: 'folder' }, folders)).toBeNull()
-    expect(phoneWorktreeName(new Date(2026, 11, 14, 9, 5, 7))).toBe('phone-1214-090507')
+  })
+
+  test("a new worktree's name: the desktop's rule, an unused sea creature by folder name and path", () => {
+    expect(worktreeName([], () => 0)).toBe(MARINE_CREATURES[0].toLowerCase())
+    expect(worktreeName([{ path: 'C:\\work\\nautilus', name: 'x' }], () => 0)).toBe('seahorse')
+    expect(worktreeName([{ path: '/w/y', name: 'Nautilus' }, { path: '/w/seahorse/', name: 'z' }], () => 0)).toBe('starfish')
+    const all = MARINE_CREATURES.map((n) => ({ path: `/w/${n.toLowerCase()}`, name: n }))
+    expect(worktreeName(all, () => 0)).toBe(`${MARINE_CREATURES[0].toLowerCase()}-2`)
   })
 })

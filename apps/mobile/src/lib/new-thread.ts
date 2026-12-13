@@ -5,7 +5,7 @@
 // probed list), the project's defaults preselected, and where the thread starts. No React Native
 // imports, so it is tested with bun.
 
-import type { ChatAgentInfo, Folder, Project, ProjectThreadAgent, ProjectThreadCatalog, ThreadModelOptions } from '@zomfy/protocol'
+import { suggestFolderNameAmong, type ChatAgentInfo, type Folder, type Project, type ProjectThreadAgent, type ProjectThreadCatalog, type ThreadModelOptions } from '@zomfy/protocol'
 
 export interface Choice {
   value: string
@@ -58,8 +58,10 @@ export function startPlace(project: Pick<Project, 'id' | 'kind' | 'newThreadWork
   return primary ? { folderId: primary.id } : null
 }
 
-/** A worktree name made on the phone: `phone-<month><day>-<hour><minute><second>`. */
-export function phoneWorktreeName(now: Date): string {
-  const two = (n: number) => String(n).padStart(2, '0')
-  return `phone-${two(now.getMonth() + 1)}${two(now.getDate())}-${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`
+/**
+ * A new worktree's name, by the desktop's rule (packages/protocol folder-names.ts): an unused sea
+ * creature among the folders of every host the phone sees.
+ */
+export function worktreeName(folders: readonly { path: string; name: string }[], random: () => number = Math.random): string {
+  return suggestFolderNameAmong(folders, random)
 }
