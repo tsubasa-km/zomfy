@@ -12,6 +12,7 @@ import { AskCard } from '../src/ui/AskCard'
 import { app } from '../src/ui/app-model'
 import { Button, Empty, PhaseDot, styles, TabBar } from '../src/ui/components'
 import { ScreenMark } from '../src/ui/ComputerUse'
+import { resumeValue } from '../src/lib/usage-limit'
 import { useAllConnectionStates, useNowList, useObservable } from '../src/ui/hooks'
 import { t } from '../src/ui/i18n'
 import { ProjectMark } from '../src/ui/ProjectMark'
@@ -24,6 +25,8 @@ function ThreadRow({ item, hostName }: { item: NowItem; hostName: string | null 
   const session: SessionInfo | null = item.session
   const quiet = item.group === 'working'
   const title = session?.title || t('Untitled chat')
+  // When the daemon resumes a usage-limited chat (change 11).
+  const resumes = session ? resumeValue(session) : null
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,6 +41,11 @@ function ThreadRow({ item, hostName }: { item: NowItem; hostName: string | null 
         {title}
       </Text>
       <ScreenMark info={session} />
+      {resumes ? (
+        <Text style={local.host} accessibilityLabel={t('Resumes at {time}', { time: resumes })} testID={`resumes-${item.key}`}>
+          {resumes}
+        </Text>
+      ) : null}
       {hostName ? <Text style={local.host}>{hostName}</Text> : null}
     </Pressable>
   )
