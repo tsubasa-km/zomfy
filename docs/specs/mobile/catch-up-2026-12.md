@@ -359,6 +359,9 @@ screen showed, opening it directly when there is one host. Showing the project's
       top when scrolled up during a turn (0/1322), and came back to the end on send (1002/1002).
   - Not checked: Android's own scroll view (the clamp past the end is Android ScrollView's
     behaviour, not yet seen on a device), and long replies with tables on a narrow screen.
+- **Change 4, push: built up to the Firebase setup** on `feat/mobile-push-groundwork`. What was
+  built and checked, and what the person must provide before a phone gets its first push, are in
+  [push](push.md#implementation-status).
 
 # Open questions
 
