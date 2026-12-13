@@ -32,6 +32,20 @@ describe('offline prompt queue', () => {
     expect(queue.list('h2').map((p) => p.text)).toEqual(['other host'])
   })
 
+  test("a chat whose turn is on keeps its follow-ups; another chat's go; take gives a chat's back in order", async () => {
+    const queue = new PromptQueue(memory())
+    await queue.add('h1', 'busy', 'after the turn')
+    await queue.add('h1', 'free', 'now')
+    await queue.add('h1', 'busy', 'and this')
+    const sent: string[] = []
+    const send = async (p: QueuedPrompt) => (sent.push(p.text), 'sent' as const)
+    expect(await queue.flush('h1', send, (p) => p.sessionId !== 'busy')).toBe(1)
+    expect(sent).toEqual(['now'])
+    expect((await queue.take('h1', 'busy')).map((p) => p.text)).toEqual(['after the turn', 'and this'])
+    expect(queue.list('h1')).toEqual([])
+    expect(await queue.take('h1', 'busy')).toEqual([])
+  })
+
   test('survives a reload, drafts included', async () => {
     const storage = memory()
     const before = new PromptQueue(storage)
