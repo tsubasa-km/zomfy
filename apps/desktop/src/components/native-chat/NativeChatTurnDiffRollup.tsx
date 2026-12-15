@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { NativeChatDiffView } from './NativeChatDiffView'
 import { NativeChatExpandable } from './NativeChatExpandable'
+import { PathContextMenu } from './PathContextMenu'
 import type { TurnDiff, TurnDiffFile } from './native-chat-transcript-model'
 import { t } from '@/i18n/i18n'
 
@@ -25,12 +26,14 @@ function TurnDiffFileRow({ file, onReveal }: { file: TurnDiffFile; onReveal: (pa
   return (
     <div>
       <div className="flex min-w-0 items-center">
-        <Button variant="ghost" size="xs" className="min-w-0 flex-1 justify-start" onClick={() => onReveal(file.path)}>
-          <span className="min-w-0 truncate font-mono" title={file.path}>
-            {file.path}
-          </span>
-          <DiffLineCounts added={file.added} removed={file.removed} />
-        </Button>
+        <PathContextMenu path={file.path} from="root">
+          <Button variant="ghost" size="xs" className="min-w-0 flex-1 justify-start" data-turn-diff-file={file.path} onClick={() => onReveal(file.path)}>
+            <span className="min-w-0 truncate font-mono" title={file.path}>
+              {file.path}
+            </span>
+            <DiffLineCounts added={file.added} removed={file.removed} />
+          </Button>
+        </PathContextMenu>
         <Button
           variant="ghost"
           size="icon-xs"

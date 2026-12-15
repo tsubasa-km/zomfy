@@ -50,5 +50,10 @@ export const REVEAL_LABEL = platform.includes('Mac')
 
 /** Opens a folder in the host's file manager, or the folder holding a file with the file selected. */
 export function revealInFileManager(hostId: HostId, folderPath: string, relative: string, isDir: boolean): void {
-  openFolderIn(isDir ? 'explorer' : 'reveal', hostId, absolutePath(folderPath, relative))
+  revealPathInFileManager(hostId, absolutePath(folderPath, relative), isDir)
+}
+
+/** The same for a full path on the host, which may lie outside every workspace. */
+export function revealPathInFileManager(hostId: HostId, path: string, isDir: boolean): void {
+  openFolderIn(isDir ? 'explorer' : 'reveal', hostId, path)
 }

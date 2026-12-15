@@ -7,7 +7,8 @@ import { LOCAL_HOST } from '@/daemon/hosts'
 import type { ChatImage } from '@/features/threads'
 import { readDroppedImage } from '@/lib/chat-file-drop'
 import { openHref } from '@/lib/link-routing'
-import { fromChatFolder, isImagePath, linkScope, folderRelativePath } from '@/lib/link-targets'
+import { classifyLinkHref, fromChatFolder, isImagePath, linkScope, folderRelativePath } from '@/lib/link-targets'
+import { PathContextMenu } from './PathContextMenu'
 import { imagePathsIn, localImagePath } from '@/lib/chat-image-paths'
 
 export { imagePathsIn, localImagePath }
@@ -100,17 +101,20 @@ export function NativeChatPathCode({ path }: { path: string }) {
       (error: unknown) => toast.error(t('Could not show {path}: {error}', { path, error: imageError(error) }))
     )
   }
+  const target = classifyLinkHref(path)
   return (
-    <code
-      role="link"
-      tabIndex={0}
-      data-chat-path={path}
-      title={image ? t('Show this image') : t('Open this file')}
-      onClick={open}
-      onKeyDown={(event) => event.key === 'Enter' && open(event)}
-      className="cursor-pointer rounded bg-accent px-1.5 py-0.5 font-mono text-[0.92em] underline decoration-dotted underline-offset-2 [overflow-wrap:anywhere] hover:decoration-solid"
-    >
-      {path}
-    </code>
+    <PathContextMenu path={target.kind === 'file' ? target.path : path}>
+      <code
+        role="link"
+        tabIndex={0}
+        data-chat-path={path}
+        title={image ? t('Show this image') : t('Open this file')}
+        onClick={open}
+        onKeyDown={(event) => event.key === 'Enter' && open(event)}
+        className="cursor-pointer rounded bg-accent px-1.5 py-0.5 font-mono text-[0.92em] underline decoration-dotted underline-offset-2 [overflow-wrap:anywhere] hover:decoration-solid"
+      >
+        {path}
+      </code>
+    </PathContextMenu>
   )
 }
