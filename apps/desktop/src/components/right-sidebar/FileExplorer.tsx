@@ -309,7 +309,7 @@ export function FileExplorer({ folderId: folderId, rootName }: { folderId: strin
           revealRef.current = copy.path
         }),
       onCopyPaths: (kind) => copyPaths(selectionFor(entry), kind),
-      onReveal: (e) => hostId && revealInFileManager(hostId, folderPath, e.path, e.kind === 'dir'),
+      onReveal: hostId && canOpenFileExternally(folderId) ? (e) => revealInFileManager(hostId, folderPath, e.path, e.kind === 'dir') : null,
       onOpenDefault: canOpenFileExternally(folderId) ? (e) => openFileWithDefaultApp(folderId, e.path) : null,
       onFindInFolder: (e) => {
         requestFindInFolder(folderId, `${e.path}/**`)

@@ -9,8 +9,9 @@ import { openChatMention } from '@/lib/chat-attachments'
 import { NativeChatCodeBlock } from './NativeChatCodeBlock'
 import { NativeChatPathCode, NativeChatPathImages, imagePathsIn, localImagePath } from './NativeChatPathCode'
 import { RunMentionChip, WorkflowMentionChip } from './NativeChatWorkflowMentions'
-import { looksLikeFilePath } from '@/lib/link-targets'
+import { classifyLinkHref, looksLikeFilePath } from '@/lib/link-targets'
 import { linkScope } from '@/lib/link-targets'
+import { PathContextMenu } from './PathContextMenu'
 import { NativeChatMarkdownRowKeyContext } from './native-chat-disclosure-store'
 import { t } from '@/i18n/i18n'
 import './native-chat-markdown.css'
@@ -19,16 +20,20 @@ import './native-chat-markdown.css'
 // mermaid, file links, image lightbox and word fade are left out until they are needed.
 const DOCUMENT_COMPONENTS: Components = {
   p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
-  a: ({ href, children }) => (
-    <a
-      href={href || undefined}
-      target="_blank"
-      rel="noreferrer"
-      className="break-all text-primary underline underline-offset-2 hover:text-primary/80"
-    >
-      {children}
-    </a>
-  ),
+  a: ({ href, children }) => {
+    const link = (
+      <a
+        href={href || undefined}
+        target="_blank"
+        rel="noreferrer"
+        className="break-all text-primary underline underline-offset-2 hover:text-primary/80"
+      >
+        {children}
+      </a>
+    )
+    const target = href ? classifyLinkHref(href) : null
+    return target?.kind === 'file' ? <PathContextMenu path={target.path}>{link}</PathContextMenu> : link
+  },
   code: ({ children }) =>
     typeof children === 'string' && children.startsWith(MENTION_MARK) ? (
       <MentionChip mention={decodeMention(children)} />
@@ -97,7 +102,7 @@ function MentionChip({ mention }: { mention: ChatMention }) {
   if (mention.kind === 'run') return <RunMentionChip mention={mention} />
   if (mention.kind === 'workflow') return <WorkflowMentionChip mention={mention} />
   const Icon = MENTION_ICONS[mention.kind]
-  return (
+  const chip = (
     <span
       role="button"
       tabIndex={0}
@@ -116,6 +121,12 @@ function MentionChip({ mention }: { mention: ChatMention }) {
       <Icon className="size-3" />
       <span>{mention.label}</span>
     </span>
+  )
+  if (mention.kind !== 'file' && mention.kind !== 'folder') return chip
+  return (
+    <PathContextMenu path={mention.path} isDir={mention.kind === 'folder'}>
+      {chip}
+    </PathContextMenu>
   )
 }
 
