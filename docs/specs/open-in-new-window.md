@@ -41,6 +41,7 @@ Released outside every Zomfy window, or picked from a menu, these open a new win
 | A thread row of the left sidebar; its menu `Open in new window` | the thread's project | the thread (a side chat: the chat it came from) |
 | A project card | the project, with its remembered tabs ([project panes](project-panes.md#a-project-remembers-its-tabs)) | its last front tab, else its latest thread |
 | A pane's header row; the project menu's `Open in new window` | the pane's project, with all the pane's tabs | the pane's front tab; the pane leaves its window |
+| A tab of the [floating panel](project-panes.md) | nothing opens: its menu has no `Open in New Window`, and released outside the window it stays where it was (decided by the person 2026-12-15: the tab stayed in the panel too, so it showed in two places and broke a tab's one window) | — |
 
 A thread's tab lives in one window at a time: if it is already open in a window, that window comes
 forward with it in front instead.

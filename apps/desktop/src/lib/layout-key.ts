@@ -22,6 +22,13 @@ export const holdsProjectPanes = (key: string): boolean => key === WINDOW_TABS |
 export const layoutSplits = (key: string): boolean => holdsProjectPanes(key)
 
 /**
+ * Whether a tab of the layout `keyOrFolder` can open in a new window (or move to another one): a window's project
+ * panes' tabs can; the floating panel's cannot, as the tab would stay in the panel too (docs/specs/open-in-new-window.md,
+ * decided by the person 2026-12-15).
+ */
+export const tabsOpenInNewWindow = (keyOrFolder: string): boolean => holdsProjectPanes(layoutKeyOf(keyOrFolder))
+
+/**
  * The layout key a tab layout's caller names, given a layout key (it comes back) or a folder (the layout its
  * tabs live in: this window's, or the floating panel's for its folder).
  */

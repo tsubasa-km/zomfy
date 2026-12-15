@@ -47,7 +47,7 @@ import {
   type Tab
 } from './tab-model'
 import { moveToDrawer, moveToTabStrip } from './drawer-tab-moves'
-import { canOpenInNewWindow, openTabInNewWindow } from '@/lib/windows'
+import { canOpenTabInNewWindow, openTabInNewWindow } from '@/lib/windows'
 import { closeGroup, splitTabTo } from './tab-group-commands'
 import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
 import { shortcutLabel } from './tab-shortcuts'
@@ -121,7 +121,7 @@ export function TabContextMenu({
   const selected = selectedIds ? unpinned(groupTabs.filter((t) => selectedIds.includes(t.id))) : null
   const renameAfterClose = useRef(false)
   const close = (list: Tab[]) => closeTabs(layoutKey, list)
-  const canOpenInWindow = canOpenInNewWindow() && tab.kind !== 'start'
+  const canOpenInWindow = canOpenTabInNewWindow(layoutKey) && tab.kind !== 'start'
 
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
@@ -205,7 +205,7 @@ export function TabContextMenu({
         )}
         {canOpenInWindow && (
           <>
-            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind }, undefined, folderOfTab)}>
+            <DropdownMenuItem data-menu-action="open-window" onSelect={() => openTabInNewWindow({ tabId: tab.id, kind: tab.kind, layoutKey }, undefined, folderOfTab)}>
               <AppWindow className="size-3.5" />
               {t('Open in New Window')}
             </DropdownMenuItem>

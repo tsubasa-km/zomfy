@@ -137,7 +137,7 @@ ${place}` : title}
             activationDistance: TAB_DRAG_ACTIVATION_DISTANCE_PX,
             // Orca turns autoscroll off for tab drags: scrolling the strip under the cursor loops.
             autoScroll: false,
-            // Released outside the window: the tab's workspace opens in a window of its own there.
+            // Released outside the window: the tab's workspace opens in a window of its own there (not a floating panel's tab).
             onDropOutside: (drag, screen) => openTabInNewWindow(drag, screen, folderOfTab)
           })
         }}
