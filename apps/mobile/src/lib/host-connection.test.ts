@@ -5,6 +5,7 @@ import { AskStore, optionResponse } from './asks'
 import { ChatSession } from './chat-session'
 import { HostConnection } from './host-connection'
 import { loadHosts, pairFromOffer, removeHost, saveHost, type KeyValueStore } from './host-registry'
+import type { HostSnapshot } from './offline-cache'
 import { readOffer } from './pairing'
 import { FakeGateway, FakeTimers, flush, testRandomBytes } from './testing'
 
@@ -40,7 +41,7 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   }
 }
 
-async function setup(live: string[] = [LAN, TAILNET]) {
+async function setup(live: string[] = [LAN, TAILNET], cached: HostSnapshot | null = null) {
   const g = new FakeGateway('host-1', 'Desk')
   for (const url of live) g.live.add(url)
   g.live.add(TAILNET)
@@ -70,7 +71,8 @@ async function setup(live: string[] = [LAN, TAILNET]) {
     asks,
     clientVersion: '0.1.0',
     timers,
-    random: () => 0
+    random: () => 0,
+    cached
   })
   return { g, host, asks, timers, connection }
 }
@@ -129,6 +131,29 @@ describe('host connection', () => {
     g.notify('_harness/workflowRuns/changed', run('r2', 'running'))
     await until(() => Object.keys(connection.state.get().runs).length === 2)
     expect(connection.state.get().runs.r1?.status).toBe('waiting')
+    connection.stop()
+  })
+
+  test('offline reading: the lists as last seen show before the host answers, then the host replaces them', async () => {
+    const todo = { id: 't1', text: 'Renew the certificate', done: false, createdAt: 1 }
+    const { g, connection } = await setup([LAN, TAILNET], { harness, sessions: [session('old')], todos: [todo], savedAt: 1 })
+    expect(connection.state.get().sessions.map((s) => s.id)).toEqual(['old'])
+    expect(connection.state.get().todos).toEqual([todo])
+    g.handlers.set('_harness/todos/list', () => [])
+    connection.start()
+    await until(() => connection.state.get().status === 'connected')
+    expect(connection.state.get().sessions.map((s) => s.id)).toEqual(['s1'])
+    expect(connection.state.get().todos).toEqual([])
+
+    // A kept transcript shows until the chat's own load replaces it.
+    g.handlers.set('session/load', () => new Promise((resolve) => setTimeout(() => resolve({ _meta: { [SESSION_REPLAY_META.replayedThrough]: 0, [SESSION_REPLAY_META.updates]: [] } }), 5)))
+    const chat = new ChatSession(connection, 's1')
+    chat.open()
+    chat.showCached([{ kind: 'agent', id: 'a', text: 'kept' }])
+    expect(chat.state.get().items).toHaveLength(1)
+    await until(() => !chat.state.get().loading, 'loaded')
+    expect(chat.state.get().items).toEqual([])
+    chat.close()
     connection.stop()
   })
 

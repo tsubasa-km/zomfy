@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-15
+* **Update**: [The phone app catches up with Zomfy, and gets easier to use](specs/mobile/catch-up-2026-12.md), change 13 done on `feat/mobile-offline-reading`, the last of the thirteen: each host's lists and the last transcript of the ten most recently opened chats are kept in files and shown after a cold start until the host answers, faded while it does not. [The Android app](specs/mobile/app.md)'s offline section is built. Checked on screen in the web build with the preview's daemon stopped and started again. Open questions now list what is left for the person: decision 10, the usage-limit row gap, host names shared between the desktop and the phone, push, device-only checks, agents not run here, and the agent icons.
 * **Creation**: [Right-click a path in a chat for the file menu's path actions](specs/path-link-menu.md), done on `feat/path-link-context-menu` (a small change the person asked for): file links, inline-code paths, `@` file and folder chips and a turn's changed files open the file tree's Copy Path, Copy Relative Path (from the chat's folder), Open with Default App and Reveal items, shared as one set of components with the file tree, and only what works on the path's host; the file tree no longer offers Reveal on an SSH workspace. Checked by tests and on screen in a preview (each kind of path, the clipboard text, the left click, the file tree's menu).
 
 ## 2026-12-14

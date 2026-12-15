@@ -271,7 +271,8 @@ export default function ChatScreen() {
           scrollEventThrottle={32}
           onContentSizeChange={toEnd}
           ListHeaderComponent={
-            transcript.loading ? (
+            // A kept transcript (offline reading) shows while the host's load runs, without "Loading…".
+            transcript.loading && transcript.items.length === 0 ? (
               <Text style={[styles.muted, { textAlign: 'center' }]}>{t('Loading…')}</Text>
             ) : transcript.error ? (
               <Text style={styles.error}>{t(transcript.error)}</Text>

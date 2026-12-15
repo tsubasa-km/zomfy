@@ -661,10 +661,66 @@ screen showed, opening it directly when there is one host. Showing the project's
       ([inbox-added](catch-up-2026-12/inbox-added.png)). The daemon's list gained the item linked
       to the chat, and it showed on Now with its "›".
   - Not checked on screen: several paired hosts' lists at once (covered by tests), and a failed add.
+- **Change 13, offline reading: done** on `feat/mobile-offline-reading`.
+  - `src/lib/offline-cache.ts` keeps, in files (`src/ui/offline-storage.ts`: a folder in the app's
+    documents, localStorage in the web build):
+    - each host's lists as the host last reported them: projects and folders, chats, the Inbox;
+    - the last transcript of the ten chats opened most recently: their newest 300 items, a tool
+      call's output cut at 4,000 characters.
+  - Each is written 3 s after its last change, so a busy chat is not written on every update.
+    Unpairing a host removes its lists and transcripts. A broken file reads as nothing kept.
+  - **After a cold start** each connection starts from its host's kept lists (`cached` in its
+    deps), so Now, the project cards and the Inbox show at once, before any host answers. The
+    host's own lists replace them when it connects.
+  - **An opened chat** shows its kept transcript until the host's load replaces it, with no
+    "Loading…" over it (`ChatSession.showCached`).
+  - **What is as last seen** is shown by place and fading, not words. Rows, cards and Inbox items of
+    a host that is not connected are faded. The header's offline dot and the host's status card
+    (Retry now) say why.
+  - Asks are not kept: an ask is a live request that ends with its connection.
+  - Checked in the web build against the preview:
+    - with the host up, Now and a chat were opened, and the lists and that chat's transcript were
+      written;
+    - the preview's daemon stopped, the app reloaded cold: Now showed the kept rows faded with the
+      offline dot ([offline-now](catch-up-2026-12/offline-now.png)), and the project cards under
+      the host's offline card ([offline-cards](catch-up-2026-12/offline-cards.png));
+    - the chat showed its kept transcript, Next steps card included, while connecting
+      ([offline-chat](catch-up-2026-12/offline-chat.png));
+    - the daemon started again: the rows came back at full strength
+      ([offline-back](catch-up-2026-12/offline-back.png)).
+  - Not checked: a phone with no network at all (only the host was stopped), and the files on a
+    device.
 
 # Open questions
 
-None open.
+The thirteen changes are built. These are left for the person to decide or check, together:
+
+1. **One card per host project** (decision 10, provisional). The same project on two hosts is two
+   cards. Merging them needs the desktop daemon's project catalog on the phone's allowlist, and a
+   way to match the catalog's host ids to the phone's paired hosts.
+2. **The usage-limit row gap** (change 11, provisional). A chat whose person turned auto-resume off
+   shows no reset time on its row, because that time is only in its transcript. Showing it needs
+   the daemon to put the reset on `SessionInfo`, which the desktop's rows would get too.
+3. **Host names between the desktop and the phone** (change 12, and the same root as 1). The
+   desktop names hosts `local`, `wsl:…` and `ssh:…`; the phone knows its paired hosts by their own
+   ids. So an Inbox item linked to a chat on one of the desktop's other hosts opens nothing on the
+   phone. Adding one shared host id to both would settle this and 1.
+4. **Push** (change 4). It is built up to what needs the person's Firebase project. The list of what
+   they provide is in [push](push.md#what-the-person-provides): the Firebase Android app and its
+   `google-services.json`, the FCM v1 key uploaded to Expo, a build, and the relay redeployed. Then
+   a push is checked on a device.
+5. **Checks only a device can do.** Everything so far was checked in the web build:
+   - Android's own scroll view (following the end, the clamp past it);
+   - long presses (the thread sheet);
+   - the answer dock with the keyboard open, and the dock's glow shadow;
+   - the computer-use pulse and the auto-resume switch's colours;
+   - the offline files, and a phone with no network;
+   - several paired hosts at once.
+6. **Agents this machine could not run.** Codex is not signed in here, so a Codex or ACP chat's
+   chip, sheet and Fast switch, and the new thread's Fast, are covered by tests only. A real
+   computer-use call, and a real usage limit from an agent, were not run either.
+7. **Not shared with the desktop: the agent icons.** Drawing them on the phone needs an SVG
+   dependency, so the phone shows the agent's first letter instead (change 9).
 
 # Acceptance
 

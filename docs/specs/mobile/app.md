@@ -100,9 +100,11 @@ M2 (relay, connection and offline):
   mid-turn never sends it twice (at most once); one that surely did not leave goes back first in line.
 - Bots ([bots in the phone app](bots.md)): the Host screen's Bots row opens a Bots screen that
   starts a bot chat from a first message; bot chats show their bot in the host tree.
-- Not in yet: cached host, workspace and chat lists and transcripts for offline reading (a reconnect
-  replays the open chat with `session/load` as before). Not yet tried on a phone switching from
-  Wi-Fi to mobile data.
+- Offline reading ([catch-up, change 13](catch-up-2026-12.md)): each host's lists and the last
+  transcript of the ten most recently opened chats are kept in files (`src/lib/offline-cache.ts`),
+  shown after a cold start until the host answers, faded while it does not. A reconnect still
+  replays the open chat with `session/load`. Not yet tried on a phone switching from Wi-Fi to
+  mobile data.
 
 # Non-goals
 
