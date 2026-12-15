@@ -162,7 +162,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
       ...panelTabs.filter((t) => here(t.folderId)).map((panel) => ({ kind: 'panel' as const, id: panel.id, createdAt: panel.createdAt, panel }))
     ]
     if (holdsProjectPanes(layoutKey) && where === 'strip') tabs.push(...Object.entries(startTabs).map(([id, start]) => ({ kind: 'start' as const, id, createdAt: 0, start })))
-    const held = where === 'drawer' ? tabs : tabs.filter(holds)
+    const held = where === 'drawer' ? tabs : tabs.filter((tab) => holds({ id: tab.id, folderId: tabFolderId(tab) }))
     const placed = held.filter((tab) => (meta[tab.id]?.drawer === true) === (where === 'drawer'))
     // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
     if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
