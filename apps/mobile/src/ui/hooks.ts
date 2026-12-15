@@ -40,7 +40,18 @@ export function useChatSession(connection: HostConnection | undefined, sessionId
     const session = new ChatSession(connection, sessionId)
     session.open()
     setChat(session)
-    return () => session.close()
+    // Offline reading (change 13): the transcript as last seen until the host's load replaces it,
+    // and each loaded transcript kept for next time.
+    const hostId = connection.host.hostId
+    void app.offline.transcript(hostId, sessionId).then((items) => items && session.showCached(items))
+    const off = session.state.subscribe(() => {
+      const { items, loading, error } = session.state.get()
+      if (!loading && !error && items.length > 0) app.offline.saveTranscript(hostId, sessionId, items)
+    })
+    return () => {
+      off()
+      session.close()
+    }
   }, [connection, sessionId])
   const state = useObservable(chat?.state ?? emptyChat)
   return { chat, state }

@@ -1,4 +1,4 @@
-import { AppWindow, ChevronRight, CircleAlert, Copy, ExternalLink, FilePlus, Files, FolderPlus, Link, Loader2, Pencil, Search, Trash2 } from 'lucide-react'
+import { ChevronRight, CircleAlert, FilePlus, Files, FolderPlus, Link, Loader2, Pencil, Search, Trash2 } from 'lucide-react'
 import { FileIcon, FolderIcon } from '@/components/FileIcon'
 import type { FileEntry } from '@zomfy/protocol'
 import {
@@ -10,7 +10,8 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import { cn } from '@/lib/utils'
-import { REVEAL_LABEL, parentDir } from './explorer-paths'
+import { CopyPathItem, CopyRelativePathItem, OpenWithDefaultAppItem, RevealItem } from '@/components/FilePathMenuItems'
+import { parentDir } from './explorer-paths'
 import { t } from '@/i18n/i18n'
 
 // Orca's FileExplorerRow and file-explorer-row-context-menu: 16px indent per level, git decoration
@@ -30,7 +31,8 @@ export interface FileExplorerRowActions {
   onStartRename: (entry: FileEntry) => void
   onDuplicate: (entry: FileEntry) => void
   onCopyPaths: (kind: 'absolute' | 'relative') => void
-  onReveal: (entry: FileEntry) => void
+  /** Null where no file manager can reach the file (an SSH host). */
+  onReveal: ((entry: FileEntry) => void) | null
   /** Null where no local app can reach the file (an SSH host). */
   onOpenDefault: ((entry: FileEntry) => void) | null
   onFindInFolder: (entry: FileEntry) => void
@@ -154,16 +156,8 @@ export function FileExplorerRow({
           {t('New Folder')}
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onSelect={() => actions.onCopyPaths('absolute')}>
-          <Copy />
-          {many ? t('Copy Paths') : t('Copy Path')}
-          <ContextMenuShortcut>{EXPLORER_SHORTCUTS.copyPath}</ContextMenuShortcut>
-        </ContextMenuItem>
-        <ContextMenuItem onSelect={() => actions.onCopyPaths('relative')}>
-          <Copy />
-          {many ? t('Copy Relative Paths') : t('Copy Relative Path')}
-          <ContextMenuShortcut>{EXPLORER_SHORTCUTS.copyRelativePath}</ContextMenuShortcut>
-        </ContextMenuItem>
+        <CopyPathItem many={many} shortcut={EXPLORER_SHORTCUTS.copyPath} onSelect={() => actions.onCopyPaths('absolute')} />
+        <CopyRelativePathItem many={many} shortcut={EXPLORER_SHORTCUTS.copyRelativePath} onSelect={() => actions.onCopyPaths('relative')} />
         {!isDir && (
           <ContextMenuItem onSelect={() => actions.onDuplicate(entry)}>
             <Files />
@@ -177,16 +171,8 @@ export function FileExplorerRow({
             <ContextMenuShortcut>{EXPLORER_SHORTCUTS.findInFolder}</ContextMenuShortcut>
           </ContextMenuItem>
         )}
-        {!isDir && actions.onOpenDefault && (
-          <ContextMenuItem data-explorer-action="open-default" onSelect={() => actions.onOpenDefault?.(entry)}>
-            <AppWindow />
-            {t('Open with Default App')}
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem onSelect={() => actions.onReveal(entry)}>
-          <ExternalLink />
-          {REVEAL_LABEL}
-        </ContextMenuItem>
+        {!isDir && actions.onOpenDefault && <OpenWithDefaultAppItem onSelect={() => actions.onOpenDefault?.(entry)} />}
+        {actions.onReveal && <RevealItem onSelect={() => actions.onReveal?.(entry)} />}
         <ContextMenuSeparator />
         <ContextMenuItem onSelect={() => actions.onStartRename(entry)}>
           <Pencil />

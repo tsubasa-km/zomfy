@@ -143,15 +143,27 @@ describe('which window holds a tab', () => {
     'w-main': newWindowLayout(null, ['old-way'], 'old-way')
   }
   test("a tab placed in a window's layout is that window's; a pane window's wins over the main one's", () => {
-    expect(['a', 'b', 'both'].map((id) => windowHolds(WINDOW_TABS, layouts, false)({ id }))).toEqual([true, false, false])
-    expect(['a', 'b', 'both'].map((id) => windowHolds('pane-x', layouts, false)({ id }))).toEqual([false, true, true])
+    expect(['a', 'b', 'both'].map((id) => windowHolds(WINDOW_TABS, layouts, false, null)({ id }))).toEqual([true, false, false])
+    expect(['a', 'b', 'both'].map((id) => windowHolds('pane-x', layouts, false, null)({ id }))).toEqual([false, true, true])
   })
 
   test('a tab no window holds, a New thread tab too, goes to the window that takes new tabs', () => {
-    expect(windowHolds('pane-x', layouts, true)({ id: 'new' })).toBe(true)
-    expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'new' })).toBe(false)
-    expect(windowHolds('pane-x', layouts, true)({ id: 'start:x' })).toBe(true)
-    expect(windowHolds(WINDOW_TABS, layouts, false)({ id: 'start:x' })).toBe(false)
+    expect(windowHolds('pane-x', layouts, true, null)({ id: 'new' })).toBe(true)
+    expect(windowHolds(WINDOW_TABS, layouts, false, null)({ id: 'new' })).toBe(false)
+    expect(windowHolds('pane-x', layouts, true, null)({ id: 'start:x' })).toBe(true)
+    expect(windowHolds(WINDOW_TABS, layouts, false, null)({ id: 'start:x' })).toBe(false)
+  })
+
+  test("the floating panel's tabs are never taken in by the window that takes new tabs", () => {
+    // The floating panel keeps its tabs in a layout keyed by its folder; a pane window just opened (focused,
+    // so it takes new tabs) must not pull them in.
+    const withFloating = { ...layouts, 'w-float': newWindowLayout(null, ['float-term'], 'float-term') }
+    expect(windowHolds('pane-x', withFloating, true, 'w-float')({ id: 'float-term', folderId: 'w-float' })).toBe(false)
+    expect(windowHolds('pane-x', withFloating, true, 'w-float')({ id: 'float-new', folderId: 'w-float' })).toBe(false)
+    // Other folders' new tabs still go to it, and a floating folder's tab placed in it stays its.
+    expect(windowHolds('pane-x', withFloating, true, 'w-float')({ id: 'new', folderId: 'w-main' })).toBe(true)
+    const placed = { ...withFloating, 'pane-x': newWindowLayout(null, ['b', 'float-moved'], 'b') }
+    expect(windowHolds('pane-x', placed, true, 'w-float')({ id: 'float-moved', folderId: 'w-float' })).toBe(true)
   })
 })
 

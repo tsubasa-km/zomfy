@@ -9,6 +9,7 @@
 
 * [Docking the tool drawer](drawer-edge-docking.md) - Drag the tool drawer's handle along an edge or dock it to any edge of the pane.
 * [The tool drawer's tabs are tabs](drawer-tabs.md) - the drawer's terminals and browsers use the tab strip's tab, drag between the drawer and panes, reorder in the drawer and drop into a composer as mentions.
+* [Right-click a path in a chat for the file menu's path actions](path-link-menu.md) - a clickable path in a chat opens the file tree's Copy Path, Copy Relative Path, Open with Default App and Reveal items on right-click, only those that work on the path's host
 
 # Bots
 

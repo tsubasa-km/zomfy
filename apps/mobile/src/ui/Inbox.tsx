@@ -13,7 +13,7 @@ import { styles as shared } from './components'
 import { t } from './i18n'
 import { colors, space } from './theme'
 
-function InboxRow({ entry, hostName }: { entry: InboxEntry; hostName: string | null }) {
+function InboxRow({ entry, hostName, stale }: { entry: InboxEntry; hostName: string | null; /** As last seen: its host is not connected (offline reading). */ stale: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const { todo, opens } = entry
   const toggle = () => {
@@ -21,7 +21,7 @@ function InboxRow({ entry, hostName }: { entry: InboxEntry; hostName: string | n
     app.setTodoDone(entry.hostId, todo.id, !todo.done).catch((e: unknown) => setError(e instanceof Error ? t(e.message) : String(e)))
   }
   return (
-    <View style={[shared.row, { minHeight: 44, paddingVertical: space.xs, gap: space.sm }]} testID={`inbox-${entry.key}`}>
+    <View style={[shared.row, { minHeight: 44, paddingVertical: space.xs, gap: space.sm }, stale && { opacity: 0.5 }]} testID={`inbox-${entry.key}`}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: todo.done }}
@@ -61,12 +61,20 @@ function InboxRow({ entry, hostName }: { entry: InboxEntry; hostName: string | n
 }
 
 /** Below the threads on Now, set apart by a rule as the groups above are; nothing while the list is empty. */
-export function InboxList({ entries, hostName }: { entries: readonly InboxEntry[]; hostName: (hostId: string) => string | null }) {
+export function InboxList({
+  entries,
+  hostName,
+  connected
+}: {
+  entries: readonly InboxEntry[]
+  hostName: (hostId: string) => string | null
+  connected: (hostId: string) => boolean
+}) {
   if (entries.length === 0) return null
   return (
     <View testID="inbox" accessibilityLabel={t('Inbox')} style={{ marginTop: space.md, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border }}>
       {entries.map((entry) => (
-        <InboxRow key={entry.key} entry={entry} hostName={hostName(entry.hostId)} />
+        <InboxRow key={entry.key} entry={entry} hostName={hostName(entry.hostId)} stale={!connected(entry.hostId)} />
       ))}
     </View>
   )

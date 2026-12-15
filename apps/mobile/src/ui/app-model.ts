@@ -35,6 +35,9 @@ import { loadHosts, removeHost, saveHost, type KeyValueStore } from '../lib/host
 import { Observable } from '../lib/observable'
 import { ProjectIconCache } from '../lib/project-icons'
 import { PromptQueue, type QueuedPrompt, type QueueStorage } from '../lib/prompt-queue'
+import { OfflineCache } from '../lib/offline-cache'
+import { realTimers } from '../lib/routes'
+import { offlineStorage } from './offline-storage'
 import { startPlace, worktreeName } from '../lib/new-thread'
 import { DEFAULT_PUSH_KINDS, parsePushKinds, registration } from '../lib/push'
 import { afterReport, afterSettled, followUpsAfter, givenBack, isBusy, shownStatus, STOP_RETRY_MS, type TurnLocal } from '../lib/turn-control'
@@ -99,6 +102,8 @@ class AppModel {
   readonly ready = new Observable(false)
   readonly asks = new AskStore()
   readonly queue = new PromptQueue(queueStorage)
+  /** The lists and recent transcripts as last seen, for reading with no host reachable (change 13). */
+  readonly offline = new OfflineCache(offlineStorage, realTimers)
   /** The start of the last queued prompt the host refused to send, for the chat to say so. */
   readonly notSent = new Observable<string | null>(null)
   /** Each chat's turn as only this phone knows it yet (turn-control.ts), by `hostId/sessionId`. */
@@ -134,6 +139,7 @@ class AppModel {
     this.started = true
     const hosts = await loadHosts(storage).catch(() => [])
     await this.queue.load()
+    await this.offline.load()
     this.pushKinds.set(parsePushKinds(await storage.get(PUSH_KINDS_KEY).catch(() => null)))
     this.hosts.set(hosts)
     const map = new Map<string, HostConnection>()
@@ -338,6 +344,7 @@ class AppModel {
     this.watching.delete(hostId)
     this.asks.dropHost(hostId)
     await this.queue.dropHost(hostId)
+    await this.offline.dropHost(hostId)
     await removeHost(storage, hostId)
     this.hosts.update((list) => list.filter((h) => h.hostId !== hostId))
     const map = new Map(this.connections.get())
@@ -444,12 +451,14 @@ class AppModel {
       createSocket,
       asks: this.asks,
       clientVersion: APP_VERSION,
-      randomBytes
+      randomBytes,
+      cached: this.offline.host(host.hostId)
     })
     this.watching.get(host.hostId)?.()
     // Each connect sends what was queued while away, in order.
     let generation = -1
     let sessions: readonly SessionInfo[] | null = null
+    let kept: unknown[] = []
     this.watching.set(
       host.hostId,
       connection.state.subscribe(() => {
@@ -457,6 +466,12 @@ class AppModel {
         if (state.sessions !== sessions) {
           sessions = state.sessions
           this.heard(host.hostId, state.sessions)
+        }
+        // What the host reports is kept for reading offline; what came from the cache is not written back.
+        const lists = [state.harness, state.sessions, state.todos]
+        if (state.status === 'connected' && lists.some((list, i) => list !== kept[i])) {
+          kept = lists
+          this.offline.saveHost(host.hostId, { harness: state.harness, sessions: state.sessions, todos: state.todos })
         }
         if (state.status !== 'connected' || state.generation === generation) return
         generation = state.generation

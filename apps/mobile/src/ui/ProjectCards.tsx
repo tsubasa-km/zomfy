@@ -79,9 +79,12 @@ function Card({
   focused,
   onFold,
   onLongPress,
-  onLayoutY
+  onLayoutY,
+  stale
 }: {
   card: ProjectCard
+  /** As last seen: its host is not connected (offline reading, change 13). */
+  stale: boolean
   hostName: string | null
   folded: boolean
   /** Opened from a #project link: outlined in the accent colour. */
@@ -92,7 +95,7 @@ function Card({
 }) {
   const name = card.project ? projectLabel(card.project) : t('No project')
   return (
-    <View style={[shared.card, local.card, focused && local.focused]} onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} testID={focused ? 'card-focused' : undefined}>
+    <View style={[shared.card, local.card, focused && local.focused, stale && { opacity: 0.5 }]} onLayout={(e) => onLayoutY(e.nativeEvent.layout.y)} testID={focused ? 'card-focused' : undefined}>
       <View style={shared.row}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: !folded }} testID={`card-${card.key}`} onPress={onFold} style={[shared.row, local.header, { flex: 1 }]}>
           <ProjectMark hostId={card.hostId} project={card.project} size={22} />
@@ -166,6 +169,7 @@ export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; 
             hostName={hostName(card.hostId)}
             folded={card.key === focusedKey ? toggled.has(card.key) : (card.nodes.length === 0) !== toggled.has(card.key)}
             focused={card.key === focusedKey}
+            stale={states.get(card.hostId)?.status !== 'connected'}
             onFold={() => toggle(card.key)}
             onLongPress={setSheet}
             onLayoutY={(y) => {

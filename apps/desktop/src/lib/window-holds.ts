@@ -3,6 +3,7 @@ import { isPaneWindowKey } from '@/lib/layout-key'
 import { adoptsNewTabs, usePaneWindows } from '@/stores/pane-windows-store'
 import { useTabLayout, type WindowLayout } from '@/features/layout'
 import { WINDOW_TABS } from '@/lib/window-role'
+import { floatingFolderId, useStore } from '@/session-store'
 
 // Which window holds which tab (docs/specs/open-in-new-window.md; plan leaf W4): a tab placed in a window's
 // layout is that window's; a new one no window holds yet goes to the focused window, else the main window
@@ -11,9 +12,16 @@ import { WINDOW_TABS } from '@/lib/window-role'
 /**
  * Whether a tab is the window `key`'s, for the main window and pane windows: placed in its layout (a pane
  * window's over the main window's if both have it), or placed in no window's while this window takes new
- * tabs. Other layouts (a pop-out the old way, the floating panel) hold their folder's tabs: every tab passes.
+ * tabs. A tab of the floating panel's folder (`floating`) is the floating panel's: no window takes it in as
+ * new, it is a window's only once placed in its layout. Other layouts (a pop-out the old way, the floating
+ * panel) hold their folder's tabs: every tab passes.
  */
-export function windowHolds(key: string, layouts: Readonly<Record<string, WindowLayout>>, adopts: boolean): (tab: { id: string }) => boolean {
+export function windowHolds(
+  key: string,
+  layouts: Readonly<Record<string, WindowLayout>>,
+  adopts: boolean,
+  floating: string | null
+): (tab: { id: string; folderId?: string | null }) => boolean {
   if (key !== WINDOW_TABS && !isPaneWindowKey(key)) return () => true
   const owner = new Map<string, string>()
   for (const [layoutKey, layout] of Object.entries(layouts)) {
@@ -22,13 +30,15 @@ export function windowHolds(key: string, layouts: Readonly<Record<string, Window
   }
   return (tab) => {
     const holder = owner.get(tab.id)
-    return holder === undefined ? adopts : holder === key
+    if (holder !== undefined) return holder === key
+    return adopts && (floating === null || tab.folderId !== floating)
   }
 }
 
-/** windowHolds for the window `key`, kept while the layouts and the focus do. */
-export function useWindowHolds(key: string): (tab: { id: string }) => boolean {
+/** windowHolds for the window `key`, kept while the layouts, the focus and the floating panel's folder do. */
+export function useWindowHolds(key: string): (tab: { id: string; folderId?: string | null }) => boolean {
   const layouts = useTabLayout((s) => s.layouts)
   const adopts = usePaneWindows((s) => adoptsNewTabs(s, key, WINDOW_TABS))
-  return useMemo(() => windowHolds(key, layouts, adopts), [key, layouts, adopts])
+  const floating = useStore((s) => floatingFolderId(s))
+  return useMemo(() => windowHolds(key, layouts, adopts, floating), [key, layouts, adopts, floating])
 }

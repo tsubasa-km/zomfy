@@ -65,6 +65,14 @@ export class ChatSession {
     }
   }
 
+  /**
+   * The transcript as last seen (offline-cache.ts), shown until the host's load replaces it; ignored
+   * once the chat has anything of its own (change 13).
+   */
+  showCached(items: TranscriptItem[]): void {
+    this.state.update((s) => (s.items.length > 0 || items.length === 0 ? s : { ...s, items }))
+  }
+
   /** Stops the running turn; ACP's cancel is a notification. */
   stop(): void {
     this.connection.notify('session/cancel', { sessionId: this.sessionId })
