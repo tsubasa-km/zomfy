@@ -28,6 +28,7 @@ import { Observable } from './observable'
 import type { DeviceKeys, RandomBytes } from './pairing'
 import { probeRelay, relayDeviceId, RelaySession } from './relay-client'
 import { backoffDelay, realTimers, RouteChooser, type Timers } from './routes'
+import type { HostSnapshot } from './offline-cache'
 import { mergeRuns } from './workflow-runs'
 
 /** ACP's protocol version; the SDK's PROTOCOL_VERSION, kept here so the app needs no SDK runtime. */
@@ -84,6 +85,8 @@ export interface HostConnectionDeps {
   randomBytes?: RandomBytes
   /** How long a relay connect waits for an offline host before it counts as a failed attempt. */
   relayOpenTimeoutMs?: number
+  /** The host's lists as last seen (offline-cache.ts), shown until it answers (change 13). */
+  cached?: HostSnapshot | null
 }
 
 /** Why the app nudges a connection (after T3 Code's connection wakeups). */
@@ -121,11 +124,11 @@ export class HostConnection {
       scopes: host.scopes,
       error: null,
       nextRetryAt: null,
-      harness: null,
-      sessions: [],
+      harness: deps.cached?.harness ?? null,
+      sessions: deps.cached?.sessions ?? [],
       bots: null,
       runs: {},
-      todos: null,
+      todos: deps.cached?.todos ?? null,
       generation: 0
     })
     this.chooser = new RouteChooser({

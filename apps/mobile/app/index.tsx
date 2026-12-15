@@ -23,7 +23,7 @@ import { colors, space } from '../src/ui/theme'
 const openChat = (hostId: string, sessionId: string) =>
   router.push({ pathname: '/chat/[hostId]/[sessionId]', params: { hostId, sessionId } })
 
-function ThreadRow({ item, hostName }: { item: NowItem; hostName: string | null }) {
+function ThreadRow({ item, hostName, stale }: { item: NowItem; hostName: string | null; /** As last seen: its host is not connected (offline reading). */ stale: boolean }) {
   const session: SessionInfo | null = item.session
   const quiet = item.group === 'working'
   const title = session?.title || t('Untitled chat')
@@ -35,7 +35,7 @@ function ThreadRow({ item, hostName }: { item: NowItem; hostName: string | null 
       testID={`now-${item.key}`}
       disabled={!session}
       onPress={() => session && openChat(item.hostId, session.id)}
-      style={({ pressed }) => [styles.row, local.row, quiet && local.quiet, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.row, local.row, quiet && local.quiet, stale && local.stale, pressed && { opacity: 0.6 }]}
     >
       <View style={local.mark}>{session ? <PhaseDot info={session} /> : null}</View>
       <ProjectMark hostId={item.hostId} project={item.project} size={quiet ? 16 : 20} />
@@ -99,7 +99,7 @@ export default function NowScreen() {
             const sameThread = before?.kind === 'ask' && item.kind === 'ask' && before.hostId === item.hostId && before.ask.sessionId === item.ask.sessionId
             return (
               <View key={item.key} style={newGroup ? local.groupStart : undefined}>
-                {sameThread ? null : <ThreadRow item={item} hostName={hostName(item.hostId)} />}
+                {sameThread ? null : <ThreadRow item={item} hostName={hostName(item.hostId)} stale={states.get(item.hostId)?.status !== 'connected'} />}
                 {item.kind === 'ask' ? (
                   <View style={local.ask}>
                     <AskCard ask={item.ask} />
@@ -109,7 +109,7 @@ export default function NowScreen() {
             )
           })
         )}
-        <InboxList entries={inbox} hostName={hostName} />
+        <InboxList entries={inbox} hostName={hostName} connected={(hostId) => states.get(hostId)?.status === 'connected'} />
       </ScrollView>
       <TabBar />
     </SafeAreaView>
@@ -119,6 +119,7 @@ export default function NowScreen() {
 const local = {
   row: { minHeight: 48, paddingVertical: space.sm },
   quiet: { minHeight: 36, paddingVertical: space.xs },
+  stale: { opacity: 0.5 },
   mark: { width: 16, alignItems: 'center' as const },
   unseen: { fontWeight: '600' as const },
   host: { color: colors.muted, fontSize: 12, maxWidth: 96 },
