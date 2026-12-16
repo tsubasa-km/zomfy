@@ -58,7 +58,6 @@ export class ProjectRegistry {
   ) {}
 
   async load(): Promise<void> {
-    await this.identity.load()
     try {
       this.state = { ...this.state, ...JSON.parse(await readFile(this.statePath, 'utf8')) }
     } catch {

@@ -3,8 +3,8 @@
 // It was the phone gateway's id in devices.json; the first start after the move adopts that, once,
 // so phones paired before keep working.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { HostId, HostInfo } from "@zomfy/protocol";
 import { log } from "./log.ts";
 
@@ -15,9 +15,9 @@ interface HostFile {
 const isHostFile = (value: unknown): value is HostFile =>
   typeof value === "object" && value !== null && typeof (value as HostFile).id === "string" && (value as HostFile).id.length > 0;
 
-async function readJson(path: string): Promise<unknown> {
+function readJson(path: string): unknown {
   try {
-    return JSON.parse(await readFile(path, "utf8"));
+    return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") log(`host id: ${path} could not be read (${String(error)})`);
     return null;
@@ -32,41 +32,42 @@ export function hostInfo(id: HostId): HostInfo {
 }
 
 export class HostIdentity {
-  private current: HostId | null = null;
+  private current: HostId;
 
-  /** `home` is the daemon's home; tests pass a temporary one. */
-  constructor(private readonly home: string) {}
+  /**
+   * Reads host.json in `home` (tests pass a temporary one); with none, adopts the phone gateway's id
+   * from devices.json, else makes one. Read at once, so the id is there whenever state is asked for.
+   */
+  constructor(private readonly home: string) {
+    const saved = readJson(this.path);
+    if (isHostFile(saved)) {
+      this.current = saved.id;
+      return;
+    }
+    const devices = readJson(join(home, "devices.json")) as { hostId?: unknown } | null;
+    const adopted = typeof devices?.hostId === "string" ? devices.hostId : null;
+    if (adopted) log("host id: adopted the phone gateway's id from devices.json");
+    this.current = this.save(adopted ?? crypto.randomUUID());
+  }
 
   private get path(): string {
     return join(this.home, "host.json");
   }
 
-  /** Reads host.json; with none, adopts the phone gateway's id from devices.json, else makes one. */
-  async load(): Promise<HostId> {
-    const saved = await readJson(this.path);
-    if (isHostFile(saved)) return (this.current = saved.id);
-    const devices = await readJson(join(this.home, "devices.json"));
-    const adopted = typeof (devices as { hostId?: unknown } | null)?.hostId === "string" ? (devices as { hostId: string }).hostId : null;
-    if (adopted) log("host id: adopted the phone gateway's id from devices.json");
-    return this.save(adopted ?? crypto.randomUUID());
-  }
-
-  /** The id; `load` runs first, at the daemon's start. */
   get id(): HostId {
-    if (this.current === null) throw new Error("The host id was read before it was loaded");
     return this.current;
   }
 
   /** A new id, for a home copied to another machine. */
-  async renew(): Promise<HostId> {
-    const next = await this.save(crypto.randomUUID());
+  renew(): HostId {
+    this.current = this.save(crypto.randomUUID());
     log("host id: renewed");
-    return next;
+    return this.current;
   }
 
-  private async save(id: HostId): Promise<HostId> {
-    await mkdir(dirname(this.path), { recursive: true });
-    await writeFile(this.path, `${JSON.stringify({ id } satisfies HostFile, null, 2)}\n`);
-    return (this.current = id);
+  private save(id: HostId): HostId {
+    mkdirSync(this.home, { recursive: true });
+    writeFileSync(this.path, `${JSON.stringify({ id } satisfies HostFile, null, 2)}\n`);
+    return id;
   }
 }

@@ -19,7 +19,6 @@ const phone = { id: "phone-1", name: "Pixel", model: null, publicKey: toBase64Ur
 
 async function host(home: string) {
   const identity = new HostIdentity(home);
-  await identity.load();
   const store = new DeviceStore(join(home, "devices.json"), join(home, "box-key.json"));
   const gateway = new RemoteGateway({ store, hostId: () => identity.id, connect: () => ({ closed: Promise.resolve() }), onChange: () => undefined, interfaces: () => ({}) });
   const handlers = new Map<string, (params: unknown) => Promise<unknown>>();

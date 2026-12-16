@@ -34,7 +34,7 @@ export function registerRemoteDeviceHandlers(handle: Handle, gateway: RemoteGate
   // one id. The copy gets a new one; its phones know it by the old id and are forgotten (the relay too).
   handle(HARNESS_METHODS.hostRenewId, async () => {
     await ready;
-    await host.folders.identity.renew();
+    host.folders.identity.renew();
     for (const device of gateway.snapshot().devices) await gateway.revoke(device.id);
     const state = await host.folders.snapshot();
     host.broadcast(HARNESS_NOTIFICATIONS.stateChanged, state);

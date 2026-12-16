@@ -232,6 +232,10 @@ test("the Inbox: chats:read reads the To do list and hears it change, chats:oper
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/todos/remove", ["chats:read", "chats:operate", "folders:operate"])).toBe(false);
 });
 
+test("New host id stays on the desktop: no scope lets a phone renew the host's id", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/host/renewId", ["chats:read", "chats:operate", "folders:operate", "terminals:operate", "bots:read"])).toBe(false);
+});
+
 test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/projects/threadCatalog", ["chats:read"])).toBe(true);
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/chatAgents/list", ["chats:read"])).toBe(true);
