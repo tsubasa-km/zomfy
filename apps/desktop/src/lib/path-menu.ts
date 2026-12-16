@@ -1,4 +1,4 @@
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { absolutePath } from '@/components/right-sidebar/explorer-paths'
 import { containingFolder, folderRelativePath, isAbsolutePath, toChatFolder } from './link-targets'
@@ -14,11 +14,11 @@ export interface PathMenuTarget {
   /** Relative to the chat's folder; null outside the chat's workspace. */
   relative: string | null
   /** The host the path is on; null when it cannot be told. */
-  hostId: HostId | null
+  hostId: HostAddress | null
   isDir: boolean
 }
 
-type Folder = { id: string; path: string; hostId: HostId }
+type Folder = { id: string; path: string; hostId: HostAddress }
 
 /**
  * Where a path a chat shows lies. `path` is absolute, or relative to the chat's workspace root (a
@@ -55,9 +55,9 @@ export interface PathMenuItems {
   copyPath: string
   copyRelativePath: string | null
   /** The host whose default app opens the file. */
-  openDefault: HostId | null
+  openDefault: HostAddress | null
   /** The host whose file manager shows it. */
-  reveal: HostId | null
+  reveal: HostAddress | null
 }
 
 /** Only what works on the path's host: no local app or file manager reaches an SSH host's files. */

@@ -1,5 +1,5 @@
 import type { HarnessState, SessionInfo } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { WINDOW_ROLE } from './window-role'
 
 // Each host's last listing (projects, workspaces and chats), so a window starts with the sidebar,
@@ -12,7 +12,7 @@ const KEY = 'zomfy.host-snapshots.v2'
 // a host sends its list again on connect.
 const SESSIONS_KEY = 'zomfy.session-snapshots.v3'
 
-function read<T>(key: string): Record<HostId, T> {
+function read<T>(key: string): Record<HostAddress, T> {
   try {
     return JSON.parse(localStorage.getItem(key) ?? '{}')
   } catch {
@@ -33,24 +33,24 @@ function persist(key: string, value: unknown): void {
   }
 }
 
-export function hostSnapshot(hostId: HostId): HarnessState | null {
+export function hostSnapshot(hostId: HostAddress): HarnessState | null {
   return snapshots[hostId] ?? null
 }
 
-export function saveHostSnapshot(hostId: HostId, harness: HarnessState): void {
+export function saveHostSnapshot(hostId: HostAddress, harness: HarnessState): void {
   snapshots = { ...snapshots, [hostId]: harness }
   persist(KEY, snapshots)
 }
 
 /** The chats a host listed last, as it sent them. */
-export function sessionsSnapshot(hostId: HostId): SessionInfo[] {
+export function sessionsSnapshot(hostId: HostAddress): SessionInfo[] {
   return sessionSnapshots[hostId] ?? []
 }
 
 let sessionsTimer: ReturnType<typeof setTimeout> | null = null
 
 /** Chats change often while agents work; the copy is written at most once a second. */
-export function saveSessionsSnapshot(hostId: HostId, list: SessionInfo[]): void {
+export function saveSessionsSnapshot(hostId: HostAddress, list: SessionInfo[]): void {
   sessionSnapshots = { ...sessionSnapshots, [hostId]: list }
   if (sessionsTimer !== null) return
   sessionsTimer = setTimeout(() => {
@@ -60,7 +60,7 @@ export function saveSessionsSnapshot(hostId: HostId, list: SessionInfo[]): void 
 }
 
 /** The person removed the host; its projects should not linger. */
-export function forgetHostSnapshot(hostId: HostId): void {
+export function forgetHostSnapshot(hostId: HostAddress): void {
   const { [hostId]: _, ...rest } = snapshots
   snapshots = rest
   persist(KEY, snapshots)

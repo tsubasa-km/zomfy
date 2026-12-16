@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { nextSelection, type Gesture } from './list-selection'
 import type { FolderSize, FolderStatusId, FolderSummary } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // Sidebar-only view state (Orca's workspace filters, card layout, selection, board). The daemon owns
@@ -18,7 +18,7 @@ export interface SidebarFilters {
   unread: boolean
   /** Orca's "Hide default branch": the project's own checkout. */
   hidePrimary: boolean
-  hostIds: HostId[]
+  hostIds: HostAddress[]
   projectIds: string[]
 }
 

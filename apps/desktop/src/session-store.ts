@@ -12,11 +12,11 @@ import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-s
 import { hostedProjects, hostedFolders } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 
-export type HostedTerminal = TerminalInfo & { hostId: HostId }
-export type HostedProject = Project & { hostId: HostId }
-export type HostedFolder = Folder & { hostId: HostId }
+export type HostedTerminal = TerminalInfo & { hostId: HostAddress }
+export type HostedProject = Project & { hostId: HostAddress }
+export type HostedFolder = Folder & { hostId: HostAddress }
 
 /**
  * What is known about a remote host's daemon while this window cannot use it. Loss of contact is
@@ -30,7 +30,7 @@ export type ConnectionState =
   | { kind: 'offline'; reason: string; daemon?: DaemonVerdict }
 
 export interface HostEntry {
-  id: HostId
+  id: HostAddress
   label: string
   connection: ConnectionState
   harness: HarnessState | null
@@ -74,7 +74,7 @@ export type RightSidebarTab =
   | `plugin:${string}`
 
 export interface StoreState {
-  hosts: Record<HostId, HostEntry>
+  hosts: Record<HostAddress, HostEntry>
   terminals: HostedTerminal[]
   /** Each workspace remembers its own active tab, as Orca's tab groups do. */
   frontTabByKey: Record<string, string>
@@ -82,7 +82,7 @@ export interface StoreState {
   editorTabs: EditorTab[]
   rightSidebar: { open: boolean; tab: RightSidebarTab }
   /** WSL distros and SSH hosts to reconnect on startup. */
-  rememberedHosts: HostId[]
+  rememberedHosts: HostAddress[]
   /** Sessions whose latest turn ended (or asked for approval) since the user last looked. */
   unread: Record<string, true>
   dashboardOpen: boolean
@@ -113,7 +113,7 @@ const saved = readLayout()
  * the sidebar and tabs in place (its threads are restored by features/threads: app/thread-events);
  * connecting replaces it with what the host says now.
  */
-function restoredHosts(hostIds: HostId[]): Pick<StoreState, 'hosts'> {
+function restoredHosts(hostIds: HostAddress[]): Pick<StoreState, 'hosts'> {
   const hosts: StoreState['hosts'] = {}
   for (const id of hostIds) {
     const harness = hostSnapshot(id)
@@ -249,7 +249,7 @@ export function getState(): StoreState {
 
 // ── Hosts ────────────────────────────────────────────────────────────────
 
-export function upsertHost(id: HostId, change: Partial<HostEntry>): void {
+export function upsertHost(id: HostAddress, change: Partial<HostEntry>): void {
   const current: HostEntry = state.hosts[id] ?? {
     id,
     label: hostLabel(id),
@@ -260,13 +260,13 @@ export function upsertHost(id: HostId, change: Partial<HostEntry>): void {
   set({ ...state, hosts: { ...state.hosts, [id]: { ...current, ...change } } })
 }
 
-export function hostLabel(id: HostId): string {
+export function hostLabel(id: HostAddress): string {
   if (id === LOCAL_HOST) return t('This computer')
   return id.replace(/^wsl:/, 'WSL: ').replace(/^ssh:/, 'SSH: ')
 }
 
 /** Drops a disconnected host, its terminals and its saved state from this window; app/host-reactions drops its threads. */
-export function removeHostEntry(id: HostId): void {
+export function removeHostEntry(id: HostAddress): void {
   if (id === LOCAL_HOST) return
   const { [id]: gone, ...hosts } = state.hosts
   if (!gone) return
@@ -274,13 +274,13 @@ export function removeHostEntry(id: HostId): void {
   set({ ...state, hosts, terminals: state.terminals.filter((t) => t.hostId !== id) })
 }
 
-export function rememberHost(id: HostId, remember: boolean): void {
+export function rememberHost(id: HostAddress, remember: boolean): void {
   const others = state.rememberedHosts.filter((h) => h !== id)
   set({ ...state, rememberedHosts: remember ? [...others, id] : others })
 }
 
 /** A host's state (projects, workspaces) arrived; app/host-reactions drops the threads of a deleted workspace. */
-export function updateHarnessState(hostId: HostId, harness: HarnessState): void {
+export function updateHarnessState(hostId: HostAddress, harness: HarnessState): void {
   // An SSH daemon cannot tell it is remote and calls itself "This computer"; the client knows better.
   const label = harness.host.id === hostId ? harness.host.label : hostLabel(hostId)
   const hosts = { ...state.hosts, [hostId]: { ...state.hosts[hostId]!, label, harness } }
@@ -366,7 +366,7 @@ export function handOffSessionPick(sessionId: string): boolean {
 // ── Terminals ────────────────────────────────────────────────────────────
 
 /** A host's terminals, as app/terminals hands them in once the drawer's new ones are marked. */
-export function storeTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
+export function storeTerminals(hostId: HostAddress, terminals: TerminalInfo[]): void {
   // A host resends its whole list whenever one terminal's title changes (an agent's spinner does
   // that many times a second): unchanged terminals keep their objects, and a list with no change
   // at all is not published, so tabs and views that show other terminals do not redraw.

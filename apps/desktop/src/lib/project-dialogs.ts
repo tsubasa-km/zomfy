@@ -1,6 +1,6 @@
 import type { HostingAccountRef } from '@zomfy/protocol'
 import { allProjects, findFolder } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { openNewFolder } from '@/stores/tasks-store'
 import { placeForNew } from '@/lib/front-tab'
@@ -11,10 +11,10 @@ import { placeForNew } from '@/lib/front-tab'
 export type AddProjectStep = 'start' | 'clone' | 'create'
 
 export interface AddProjectRequest {
-  hostId?: HostId
+  hostId?: HostAddress
   step: AddProjectStep
   /** Adds the folder to this project as a workspace on another host, instead of as a project of its own. */
-  linkTo?: { hostId: HostId; projectId: string; name: string }
+  linkTo?: { hostId: HostAddress; projectId: string; name: string }
   /**
    * Sets the `linkTo` project up on the request's host (docs/specs/projects-across-hosts.md): the
    * host is fixed, only Clone (prefilled) and Open folder are offered, the window stays where it is,
@@ -31,11 +31,11 @@ export interface ProjectSetup {
   url: string
   /** The project's own GitHub or GitLab account, offered first. */
   account?: HostingAccountRef
-  onAdded: (location: { hostId: HostId; projectId: string }) => void
+  onAdded: (location: { hostId: HostAddress; projectId: string }) => void
 }
 
 export interface NonGitFolderRequest {
-  hostId: HostId
+  hostId: HostAddress
   path: string
   /** The display name the Add a project dialog was given. */
   displayName?: string
@@ -49,7 +49,7 @@ export const useAddProjectRequest = () => addProjectRequests.use((r) => r)
 export const useNonGitFolderRequest = () => nonGitFolderRequests.use((r) => r)
 
 export function openAddProjectDialog(
-  opts: { hostId?: HostId; step?: AddProjectStep; linkTo?: AddProjectRequest['linkTo']; setup?: ProjectSetup } = {}
+  opts: { hostId?: HostAddress; step?: AddProjectStep; linkTo?: AddProjectRequest['linkTo']; setup?: ProjectSetup } = {}
 ): void {
   addProjectRequests.set({
     ...(opts.hostId ? { hostId: opts.hostId } : {}),
@@ -82,9 +82,9 @@ export function confirmNonGitFolder(request: NonGitFolderRequest | null): void {
  * Orca's Mod+N composer: the given project, else the active workspace's, else the host's (or any)
  * first one. With no project at all it opens Add Project instead, as Orca's empty composer does.
  */
-export function openNewFolderDialog(opts: { projectId?: string; hostId?: HostId } = {}): void {
+export function openNewFolderDialog(opts: { projectId?: string; hostId?: HostAddress } = {}): void {
   const projects = allProjects()
-  const onHost = (hostId: HostId) => projects.filter((p) => p.hostId === hostId)
+  const onHost = (hostId: HostAddress) => projects.filter((p) => p.hostId === hostId)
   const active = findFolder(placeForNew() ?? '')
   const project =
     (opts.projectId ? projects.find((p) => p.id === opts.projectId && (!opts.hostId || p.hostId === opts.hostId)) : undefined) ??

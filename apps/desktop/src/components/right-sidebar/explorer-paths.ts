@@ -1,5 +1,5 @@
 import { openFolderIn } from '@/components/sidebar/FolderMenu'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // Workspace-relative explorer paths are '/'-separated; absolute ones use the host's own separator.
@@ -49,11 +49,11 @@ export const REVEAL_LABEL = platform.includes('Mac')
     : t('Open Containing Folder')
 
 /** Opens a folder in the host's file manager, or the folder holding a file with the file selected. */
-export function revealInFileManager(hostId: HostId, folderPath: string, relative: string, isDir: boolean): void {
+export function revealInFileManager(hostId: HostAddress, folderPath: string, relative: string, isDir: boolean): void {
   revealPathInFileManager(hostId, absolutePath(folderPath, relative), isDir)
 }
 
 /** The same for a full path on the host, which may lie outside every workspace. */
-export function revealPathInFileManager(hostId: HostId, path: string, isDir: boolean): void {
+export function revealPathInFileManager(hostId: HostAddress, path: string, isDir: boolean): void {
   openFolderIn(isDir ? 'explorer' : 'reveal', hostId, path)
 }

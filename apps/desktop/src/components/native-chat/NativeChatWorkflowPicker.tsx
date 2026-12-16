@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, Pencil, Workflow as WorkflowIcon, X } from 'lucide-react'
 import { HARNESS_METHODS, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { openWorkflows } from '@/stores/workflows-store'
 import {
   DropdownMenu,
@@ -19,7 +19,7 @@ import { t } from '@/i18n/i18n'
 // the run's task and the harness runs the workflow instead of this chat taking a turn.
 
 export interface WorkflowHome {
-  hostId: HostId
+  hostId: HostAddress
   projectId: string | null
   projectName: string
 }

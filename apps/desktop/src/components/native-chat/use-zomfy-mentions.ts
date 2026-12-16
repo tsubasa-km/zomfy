@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allFolders, useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { placeOfThread, useThreads } from '@/features/threads'
 import type { ZomfySources } from './composer-menu-items'
 import { useMentionWorkflows } from './use-mention-workflows'
@@ -24,10 +24,10 @@ export function useZomfyMentions({
   active: boolean
   /** The chat itself, left out of its threads. */
   sessionId: string | null
-  hostId: HostId
+  hostId: HostAddress
   /** The chat's workspace; null where there is none yet. */
   folderId: string | null
-  workflowHome: { hostId: HostId; projectId: string | null } | null
+  workflowHome: { hostId: HostAddress; projectId: string | null } | null
 }): ZomfySources {
   const { workflows, runs } = useMentionWorkflows(workflowHome, active)
   const sessions = useThreads((threads) => threads)

@@ -2,7 +2,7 @@ import { isTauri } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { toast } from 'sonner'
 import { allFolders, findFolder, getState, openEditorTab, whenState } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { isSshHost } from '@/daemon-connection'
 import { folderHost } from '@/lib/host-lists'
 import { t } from '@/i18n/i18n'
@@ -105,7 +105,7 @@ function openOutsideFolder(path: string, folderId: string | null): void {
   }
   if (!isTauri() || !isAbsolutePath(path)) return cannot()
   const folder = folderId ? findFolder(folderId) : null
-  let hostId: HostId = LOCAL_HOST
+  let hostId: HostAddress = LOCAL_HOST
   if (path.startsWith('/')) {
     // A POSIX path is the workspace's host's own: WSL's, or this computer's where it is not Windows.
     hostId = folder?.hostId ?? LOCAL_HOST

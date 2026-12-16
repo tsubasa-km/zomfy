@@ -1,5 +1,5 @@
 import type { TerminalShellKind } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 // Dropping files on a terminal types their paths, quoted for its shell, as Orca's terminal drop
 // handler. Paths come from this computer, so a WSL host gets them in its own Linux form.
 
@@ -11,7 +11,7 @@ export function shellEscapePath(path: string, shell: TerminalShellKind): string 
 }
 
 /** A path on this Windows machine as the given host sees it. */
-export function hostDropPath(path: string, hostId: HostId): string {
+export function hostDropPath(path: string, hostId: HostAddress): string {
   if (!hostId.startsWith('wsl:')) return path
   const unc = /^\\\\wsl(?:\.localhost|\$)\\[^\\]+(\\.*)?$/i.exec(path)
   if (unc) return (unc[1] ?? '\\').replaceAll('\\', '/')
@@ -20,7 +20,7 @@ export function hostDropPath(path: string, hostId: HostId): string {
   return path
 }
 
-export function dropPathsText(paths: string[], shell: TerminalShellKind, hostId: HostId): string {
+export function dropPathsText(paths: string[], shell: TerminalShellKind, hostId: HostAddress): string {
   return paths.map((p) => `${shellEscapePath(hostDropPath(p, hostId), shell)} `).join('')
 }
 

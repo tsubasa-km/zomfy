@@ -1,11 +1,11 @@
 import type { CatalogProject } from '@zomfy/protocol'
 import type { HostEntry, HostedProject } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 // One list of projects across every host: where a project lives is a badge, not a section, so the
 // person picks work rather than machines.
 
 /** Short host names: "WSL" (the distro when there are several), the SSH alias, "Windows". */
-export function shortHostNames(hosts: HostEntry[]): Record<HostId, string> {
+export function shortHostNames(hosts: HostEntry[]): Record<HostAddress, string> {
   const wslCount = hosts.filter((h) => h.id.startsWith('wsl:')).length
   const short = (h: HostEntry) =>
     h.id.startsWith('wsl:') ? (wslCount > 1 ? h.id.slice(4) : 'WSL') : h.id.startsWith('ssh:') ? h.id.slice(4) : h.label
@@ -20,7 +20,7 @@ export interface ProjectEntry {
 
 /** Projects in display order, each catalog project folded into the place of its first location listed. */
 export function projectEntries(projects: HostedProject[], catalog: CatalogProject[]): ProjectEntry[] {
-  const key = (hostId: HostId, projectId: string) => `${hostId}:${projectId}`
+  const key = (hostId: HostAddress, projectId: string) => `${hostId}:${projectId}`
   const byKey = new Map(projects.map((p) => [key(p.hostId, p.id), p]))
   const entryOfKey = new Map(catalog.flatMap((e) => e.locations.map((l) => [key(l.hostId, l.projectId), e] as const)))
   const done = new Set<string>()

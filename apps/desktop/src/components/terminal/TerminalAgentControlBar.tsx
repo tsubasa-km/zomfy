@@ -1,18 +1,18 @@
 import { Bot, Hand } from 'lucide-react'
 import { HARNESS_METHODS, type TerminalInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { t } from '@/i18n/i18n'
 
 // Over a terminal an agent types into (terminal_send): who is typing, and the person's way to take
 // it back. Typing in the terminal takes it back too; then agents wait until it is handed back.
 
-function setControl(terminal: TerminalInfo & { hostId: HostId }, action: 'hold' | 'release'): void {
+function setControl(terminal: TerminalInfo & { hostId: HostAddress }, action: 'hold' | 'release'): void {
   void harnessRequest(HARNESS_METHODS.terminalAgentControl, { terminalId: terminal.id, action }, terminal.hostId).catch(() => undefined)
 }
 
-export function TerminalAgentControlBar({ terminal }: { terminal: TerminalInfo & { hostId: HostId } }) {
+export function TerminalAgentControlBar({ terminal }: { terminal: TerminalInfo & { hostId: HostAddress } }) {
   const control = terminal.agentControl
   if (!control || terminal.exitCode !== null) return null
   const chat = control.chatTitle || t('An agent')

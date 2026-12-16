@@ -1,5 +1,5 @@
 import { computerUseOn, type ChatComputerUse, type ComputerUseActivity, type ComputerUseHostStatus, type ComputerUseProjectMode } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { listedProject } from '@/features/projects'
 import { placeOfThread, projectOfThread, useThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
 import { allProjects, useStore } from '@/session-store'
@@ -10,7 +10,7 @@ import { useComputerUseStatus } from './host-status-store'
 // "What the person sees"), and the chats operating now, for the marks, the frame and Stop.
 
 export interface ChatComputerUseView {
-  hostId: HostId
+  hostId: HostAddress
   /** The project's mode; a chat of no project asks, as a project set to ask does. */
   mode: ComputerUseProjectMode
   /** The host can and allows it; false hides the chip. */
@@ -47,7 +47,7 @@ export function useChatComputerUse(sessionId: string): ChatComputerUseView | nul
 export interface OperatingThread {
   id: string
   title: string
-  hostId: HostId
+  hostId: HostAddress
   activity: Exclude<ComputerUseActivity, 'idle'>
   target: ChatComputerUse['target']
 }

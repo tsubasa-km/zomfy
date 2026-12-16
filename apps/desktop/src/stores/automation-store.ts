@@ -2,27 +2,27 @@ import { useEffect } from 'react'
 import { HARNESS_METHODS, type Automation, type AutomationRun, type AutomationSnapshot } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Each host's daemon owns its automations and broadcasts the whole list after any change; this
 // window keeps the latest snapshot per host, plus whether the Automations page is open.
 
-export type HostedAutomation = Automation & { hostId: HostId }
-export type HostedAutomationRun = AutomationRun & { hostId: HostId }
+export type HostedAutomation = Automation & { hostId: HostAddress }
+export type HostedAutomationRun = AutomationRun & { hostId: HostAddress }
 
 interface AutomationState {
-  byHost: Record<HostId, AutomationSnapshot>
+  byHost: Record<HostAddress, AutomationSnapshot>
   pageOpen: boolean
   selectedId: string | null
 }
 
 const store = createExternalStore<AutomationState>({ byHost: {}, pageOpen: false, selectedId: null })
-const loading = new Set<HostId>()
+const loading = new Set<HostAddress>()
 
 export const useAutomationState = store.use
 
-export function applyAutomationSnapshot(hostId: HostId, snapshot: AutomationSnapshot): void {
+export function applyAutomationSnapshot(hostId: HostAddress, snapshot: AutomationSnapshot): void {
   store.update((s) => ({ ...s, byHost: { ...s.byHost, [hostId]: snapshot } }))
 }
 

@@ -1,6 +1,6 @@
 import type * as acp from '@agentclientprotocol/sdk'
 import type { PromptOrigin, SessionInfo, TurnEndMeta, TurnResumeKind } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 export type ChatImage = { mimeType: string; data: string }
 
 export type ThreadItem =
@@ -44,6 +44,6 @@ export type ThreadItem =
 
 /** A thread as its daemon reports it, tagged with the host that runs it. */
 export interface ThreadRecord extends Omit<SessionInfo, 'folderId'> {
-  hostId: HostId
+  hostId: HostAddress
   folderId: string
 }

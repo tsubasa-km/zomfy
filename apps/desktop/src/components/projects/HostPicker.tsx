@@ -1,6 +1,6 @@
 import { ChevronsUpDown } from 'lucide-react'
 import type { HostEntry } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { HostIcon } from '@/components/terminal/ShellIcon'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -19,10 +19,10 @@ export function HostPicker({
 }: {
   /** The connected hosts, in the order to list them. */
   hosts: HostEntry[]
-  value: HostId
+  value: HostAddress
   /** The hosts the picked project is set up on; null with no project. */
   setUpOn: ReadonlySet<string> | null
-  onChange: (hostId: HostId) => void
+  onChange: (hostId: HostAddress) => void
 }) {
   const names = shortHostNames(hosts)
   const current = hosts.find((h) => h.id === value)

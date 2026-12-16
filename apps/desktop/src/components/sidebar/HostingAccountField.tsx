@@ -3,7 +3,7 @@ import { AlertTriangle, ExternalLink, Loader2, Terminal } from 'lucide-react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS, type HostingAccount, type HostingAccountRef, type HostingRemoteInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import {
   ACTIVE_ACCOUNT,
   ADD_ACCOUNT,
@@ -52,7 +52,7 @@ export function HostingAccountField({
   disabled = false
 }: {
   id: string
-  hostId: HostId
+  hostId: HostAddress
   /** What the project's remote (or the URL) points at; null shows why there is nothing to pick. */
   remote: HostingRemoteInfo | null
   value: HostingAccountRef | null
@@ -188,7 +188,7 @@ function AddAccount({
   onLoginOpened,
   onAdded
 }: {
-  hostId: HostId
+  hostId: HostAddress
   remote: HostingRemoteInfo
   folderId?: string
   glabSignedIn: boolean

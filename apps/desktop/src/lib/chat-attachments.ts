@@ -10,7 +10,7 @@ import {
   selectTab,
   selectTerminal
 } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
 import { getThread, getThreads, getTranscript, ensureSessionLoaded, isThreadInFolder, placeOfThread, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { fileMentionText, mentionText, projectMentionText, threadMentionText, type ChatMention } from '@/lib/chat-mentions'
@@ -42,7 +42,7 @@ export function mentionFile(chat: ThreadRecord, path: string): void {
  * `@project:` for a project card dropped on the composer (docs/specs/thread-and-project-mentions.md):
  * the name its copy on the chat's host goes by there, so the daemon finds its folder.
  */
-export function mentionProject(chat: ThreadRecord, members: { hostId: HostId; projectId: string }[]): void {
+export function mentionProject(chat: ThreadRecord, members: { hostId: HostAddress; projectId: string }[]): void {
   const projects = allProjects()
   const found = members.map((m) => projects.find((p) => p.hostId === m.hostId && p.id === m.projectId))
   const here = found.find((p) => p?.hostId === placeOfThread(chat).hostId)

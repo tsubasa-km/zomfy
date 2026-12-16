@@ -3,7 +3,7 @@ import { HARNESS_METHODS, type HostingAccount, type HostingAccountRef } from '@z
 import { harnessRequest } from '@/daemon-connection'
 import { getState, selectTerminal, useStore } from '@/session-store'
 import { setTerminals } from '@/app/terminals'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 // The desktop's side of per-project accounts (docs/specs/project-hosting-accounts.md): the accounts
 // a host's daemon lists, which of them fit a remote, and the Select's value for each.
 
@@ -13,10 +13,10 @@ export interface HostAccounts {
   cli: { gh: boolean; glab: boolean } | null
 }
 
-const cache = new Map<HostId, HostAccounts>()
+const cache = new Map<HostAddress, HostAccounts>()
 const listeners = new Set<() => void>()
 
-export async function loadHostAccounts(hostId: HostId, force = false): Promise<HostAccounts> {
+export async function loadHostAccounts(hostId: HostAddress, force = false): Promise<HostAccounts> {
   try {
     const { accounts, cli } = await harnessRequest(HARNESS_METHODS.hostingAccounts, force ? { force: true } : {}, hostId)
     cache.set(hostId, { accounts, cli })
@@ -29,7 +29,7 @@ export async function loadHostAccounts(hostId: HostId, force = false): Promise<H
 }
 
 /** The host's accounts, loaded once per window and on `reload`. */
-export function useHostAccounts(hostId: HostId | null, enabled = true): HostAccounts & { reload: () => Promise<void> } {
+export function useHostAccounts(hostId: HostAddress | null, enabled = true): HostAccounts & { reload: () => Promise<void> } {
   const [, tick] = useState(0)
   useEffect(() => {
     const listener = () => tick((n) => n + 1)
@@ -51,7 +51,7 @@ export function useHostAccounts(hostId: HostId | null, enabled = true): HostAcco
 }
 
 /** A terminal tab on the host running the CLI's own login; returns its id. */
-export async function openAccountLogin(hostId: HostId, provider: HostingAccountRef['provider'], host: string, folderId?: string): Promise<string> {
+export async function openAccountLogin(hostId: HostAddress, provider: HostingAccountRef['provider'], host: string, folderId?: string): Promise<string> {
   const info = await harnessRequest(HARNESS_METHODS.hostingAccountLogin, { provider, host, ...(folderId ? { folderId } : {}) }, hostId)
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id)
   setTerminals(hostId, [...others, info])

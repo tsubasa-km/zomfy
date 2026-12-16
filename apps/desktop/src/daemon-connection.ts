@@ -59,7 +59,7 @@ import {
   type DaemonVerdict
 } from "./session-store";
 import { setTerminals } from "@/app/terminals";
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { applyHostSettings } from "./stores/host-settings-store";
 import { setTodos } from "./stores/inbox-store";
 import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog-store";
@@ -80,18 +80,18 @@ interface DaemonInfo {
   previousExited?: boolean;
 }
 
-const connections = new Map<HostId, acp.ClientConnection>();
-const connecting = new Map<HostId, Promise<void>>();
+const connections = new Map<HostAddress, acp.ClientConnection>();
+const connecting = new Map<HostAddress, Promise<void>>();
 // Updates of a transcript being replayed, applied together once the load request returns.
 const replayBuffers = new Map<string, acp.SessionNotification[]>();
 const terminalOutputListeners = new Map<string, Set<(data: string) => void>>();
-const reconnectAttempts = new Map<HostId, number>();
-const reconnectTimers = new Map<HostId, ReturnType<typeof setTimeout>>();
+const reconnectAttempts = new Map<HostAddress, number>();
+const reconnectTimers = new Map<HostAddress, ReturnType<typeof setTimeout>>();
 /** Hosts the user disconnected while a connect was in flight; that connect must not revive them. */
-const userDisconnected = new Set<HostId>();
+const userDisconnected = new Set<HostAddress>();
 
 /** A daemon restarting (an upgrade, a WSL distro waking up) comes back; keep trying with backoff. */
-function scheduleReconnect(hostId: HostId): void {
+function scheduleReconnect(hostId: HostAddress): void {
   if (hostId !== LOCAL_HOST && !getState().rememberedHosts.includes(hostId)) return;
   if (reconnectTimers.has(hostId)) return;
   const attempt = (reconnectAttempts.get(hostId) ?? 0) + 1;
@@ -129,10 +129,10 @@ function hostFailure(error: unknown): { reason: string; daemon?: DaemonVerdict }
   return { reason: text };
 }
 
-export const isSshHost = (hostId: HostId): boolean => hostId.startsWith("ssh:");
+export const isSshHost = (hostId: HostAddress): boolean => hostId.startsWith("ssh:");
 
 /** How to reach each kind of host: the local daemon's file, or a daemon the app starts in WSL. */
-function daemonInfo(hostId: HostId): Promise<string> {
+function daemonInfo(hostId: HostAddress): Promise<string> {
   if (!isTauri()) {
     // Browser preview (scripts/preview.ts): its own daemon, handed over at build time; no WSL.
     const preview = import.meta.env.VITE_HARNESS_DAEMON as string | undefined;
@@ -146,7 +146,7 @@ function daemonInfo(hostId: HostId): Promise<string> {
 }
 
 /** Idempotent per host: StrictMode runs effects twice, and Retry may be clicked while connecting. */
-export function connectHost(hostId: HostId): Promise<void> {
+export function connectHost(hostId: HostAddress): Promise<void> {
   userDisconnected.delete(hostId);
   if (connections.has(hostId)) return Promise.resolve();
   let pending = connecting.get(hostId);
@@ -164,7 +164,7 @@ export function connectAllHosts(): void {
 }
 
 /** Closes this window's link to a host; its daemon keeps running (stopped when the app quits). */
-export function disconnectHost(hostId: HostId): void {
+export function disconnectHost(hostId: HostAddress): void {
   if (hostId === LOCAL_HOST) return;
   userDisconnected.add(hostId);
   rememberHost(hostId, false);
@@ -180,7 +180,7 @@ export function disconnectHost(hostId: HostId): void {
   publish("host/forgotten", { hostId });
 }
 
-async function openConnection(hostId: HostId): Promise<void> {
+async function openConnection(hostId: HostAddress): Promise<void> {
   upsertHost(hostId, { connection: { kind: "connecting" } });
   let info: DaemonInfo;
   try {
@@ -393,7 +393,7 @@ async function openConnection(hostId: HostId): Promise<void> {
   }
 }
 
-async function requireConnection(hostId: HostId): Promise<acp.ClientConnection> {
+async function requireConnection(hostId: HostAddress): Promise<acp.ClientConnection> {
   await connectHost(hostId);
   // A WSL daemon that was still starting fails the first attempt; one retry covers that window.
   if (!connections.has(hostId)) await connectHost(hostId);
@@ -403,7 +403,7 @@ async function requireConnection(hostId: HostId): Promise<acp.ClientConnection> 
 }
 
 /** The host that owns whatever a request's params point at. */
-function hostOf(params: unknown): HostId {
+function hostOf(params: unknown): HostAddress {
   if (typeof params !== "object" || params === null) return LOCAL_HOST;
   const p = params as Record<string, unknown>;
   const state = getState();
@@ -422,7 +422,7 @@ const UNLISTED_FOLDER_WAIT_MS = 20_000;
  * restored at startup, a link clicked while a host reconnects) waits for it rather than going to
  * this computer, which answers "Unknown workspace".
  */
-async function hostOfUnlisted(folderId: string): Promise<HostId> {
+async function hostOfUnlisted(folderId: string): Promise<HostAddress> {
   await whenState((s) => folderHost(s.hosts, folderId, LOCAL_HOST) !== "pending", UNLISTED_FOLDER_WAIT_MS);
   const host = folderHost(getState().hosts, folderId, LOCAL_HOST);
   return host && host !== "pending" ? host : LOCAL_HOST;
@@ -431,7 +431,7 @@ async function hostOfUnlisted(folderId: string): Promise<HostId> {
 export async function harnessRequest<M extends HarnessMethod>(
   method: M,
   params: HarnessRequests[M]["params"],
-  explicitHost?: HostId,
+  explicitHost?: HostAddress,
 ): Promise<HarnessRequests[M]["result"]> {
   const folderId = (params as { folderId?: unknown } | null)?.folderId;
   const hostId =
@@ -448,7 +448,7 @@ export async function harnessRequest<M extends HarnessMethod>(
  * distro's daemon, under their Linux path; `ssh://<alias or user@host[:port]>/<path>` to that SSH host;
  * everything else belongs to this computer.
  */
-export function hostForPath(path: string): { hostId: HostId; path: string } {
+export function hostForPath(path: string): { hostId: HostAddress; path: string } {
   const ssh = /^ssh:\/\/([^/]+)(\/.*)?$/i.exec(path.trim());
   if (ssh) return { hostId: `ssh:${ssh[1]}`, path: ssh[2] ?? "/" };
   const match = /^\\\\wsl(?:\.localhost|\$)\\([^\\]+)(\\.*)?$/i.exec(path);
@@ -467,7 +467,7 @@ export async function addProject(pickedPath: string): Promise<Project> {
  * the live updates that race it are collected and published together as session/replayed, so a long
  * chat does not visibly build up. Rejects when the link fails; nothing is published then.
  */
-export function replaySession(hostId: HostId, sessionId: string, cwd: string): Promise<void> {
+export function replaySession(hostId: HostAddress, sessionId: string, cwd: string): Promise<void> {
   replayBuffers.set(sessionId, []);
   return requireConnection(hostId)
     .then((conn) =>
@@ -525,7 +525,7 @@ export async function createTerminal(
 }
 
 /** A terminal tab in the chat's folder running `claude auth login` on its host (docs/specs/claude-sign-in.md). */
-export async function openClaudeSignIn(sessionId: string, hostId: HostId): Promise<string> {
+export async function openClaudeSignIn(sessionId: string, hostId: HostAddress): Promise<string> {
   const info = await harnessRequest(HARNESS_METHODS.sessionClaudeSignIn, { sessionId }, hostId);
   const others = getState().terminals.filter((t) => t.hostId === hostId && t.id !== info.id);
   setTerminals(hostId, [...others, info]);
@@ -571,7 +571,7 @@ import.meta.hot?.dispose(() => {
  * had and nothing was sent; otherwise the reply, or the failure and whether the link dropped meanwhile.
  */
 export async function promptSession(
-  hostId: HostId,
+  hostId: HostAddress,
   request: acp.PromptRequest,
 ): Promise<{ reached: false; error: unknown } | { reached: true; reply: acp.PromptResponse } | { reached: true; error: unknown; linkDropped: boolean }> {
   let conn: acp.ClientConnection;
@@ -588,12 +588,12 @@ export async function promptSession(
 }
 
 /** Asks the host to stop a session's turn, when this window has a link to it (the threads' api: cancelTurn). */
-export function cancelSession(hostId: HostId, sessionId: string): void {
+export function cancelSession(hostId: HostAddress, sessionId: string): void {
   void connections.get(hostId)?.agent.notify(acp.methods.agent.session.cancel, { sessionId });
 }
 
 async function requestPermission(
-  hostId: HostId,
+  hostId: HostAddress,
   params: acp.RequestPermissionRequest,
 ): Promise<acp.RequestPermissionResponse> {
   // A window that just (re)connected may be asked before its session list has arrived.

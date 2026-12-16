@@ -8,7 +8,7 @@ import { hostDropPath } from '@/lib/terminal-file-drop'
 import { registerComposerDropTarget } from '@/lib/native-file-drop'
 import { sendChordOf } from '@/lib/chat-send-chord'
 import type { ChatImage } from '@/features/threads'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { patchChatSession, useChatSession, useChatStore } from '@/stores/chat-store'
 import { useSetting } from '@/stores/settings-store'
 import { mentionTextOf } from './mention-insert'
@@ -51,7 +51,7 @@ export interface ComposerSource {
   /** The chat-store entry holding the draft: a session's id, or the "New chat" tab's own. */
   draftId: string
   /** The host the message goes to: dropped files' paths are written in its form. */
-  hostId: HostId
+  hostId: HostAddress
   editorRef: React.RefObject<MarkdownEditorHandle | null>
   /** The `/` menu's commands; null leaves the menu out. */
   commands: { items: ChatCommand[]; status: 'loading' | 'ready' | 'error' } | null
@@ -62,7 +62,7 @@ export interface ComposerSource {
   /** The chat whose connected MCP servers the `@` menu lists too; null lists none. */
   connectorsSessionId?: string | null
   /** Where the chat's workflows live: the `@` menu lists their workflows and runs; null lists none. */
-  workflowHome?: { hostId: HostId; projectId: string | null } | null
+  workflowHome?: { hostId: HostAddress; projectId: string | null } | null
   /** A guess at the next prompt, offered while the composer is empty; Tab takes it. */
   suggestion: string | null
   /** The prompts sent here so far, oldest first, read when ArrowUp asks for one. */

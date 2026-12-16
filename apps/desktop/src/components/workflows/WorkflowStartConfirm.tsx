@@ -3,7 +3,7 @@ import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { HARNESS_METHODS, unboundedLoops, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allFolders } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -32,7 +32,7 @@ let queue: Promise<unknown> = Promise.resolve()
 
 /** True when the run may start: no unlimited loop, the workflow skips the question, or the person said yes. */
 export async function confirmWorkflowStart(
-  hostId: HostId,
+  hostId: HostAddress,
   projectId: string,
   workflowId: string,
   task: string,
@@ -58,7 +58,7 @@ export async function confirmWorkflowStart(
   return start
 }
 
-async function uncommittedIn(hostId: HostId, projectId: string): Promise<{ branch: string | null; paths: string[] }> {
+async function uncommittedIn(hostId: HostAddress, projectId: string): Promise<{ branch: string | null; paths: string[] }> {
   const main = allFolders().find((w) => w.hostId === hostId && w.projectId === projectId && w.isPrimary)
   if (!main) return { branch: null, paths: [] }
   const status = await harnessRequest(HARNESS_METHODS.gitStatus, { folderId: main.id }, hostId).catch(() => null)
