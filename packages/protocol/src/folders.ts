@@ -181,10 +181,17 @@ export type FolderPatch = {
   [K in 'displayName' | 'comment' | 'pinned' | 'status' | 'unread' | 'parentFolderId']?: Folder[K] | null
 }
 
+/**
+ * A host's id: its daemon's own, a UUID kept in its home's host.json, the same for every client
+ * (docs/specs/shared-host-identity.md). Phones pair with it; the desktop reaches the daemon by an
+ * address of its own and learns the id from the host's state.
+ */
+export type HostId = string
+
 /** The machine (or WSL distro, SSH host) a daemon runs on. */
 export interface HostInfo {
-  /** 'local' for the desktop's own OS, 'wsl:<distro>', later 'ssh:<name>'. */
-  id: string
+  id: HostId
+  /** The daemon's own name for its machine; an SSH host's daemon cannot tell it is remote. */
   label: string
   platform: string
 }
@@ -402,11 +409,17 @@ export const FOLDER_METHODS = {
   leftoverRemove: '_harness/folders/leftoverRemove',
   cleanupLastRun: '_harness/folders/cleanupLastRun',
   projectInspectFolder: '_harness/projects/inspectFolder',
-  projectThreadCatalog: '_harness/projects/threadCatalog'
+  projectThreadCatalog: '_harness/projects/threadCatalog',
+  /**
+   * Gives this host a new id, for a home copied to another machine (two hosts with one id). Its
+   * paired phones are forgotten: they know the host by the old id and could no longer connect.
+   */
+  hostRenewId: '_harness/host/renewId'
 } as const
 
 export interface FolderRequests {
   [FOLDER_METHODS.stateGet]: { params: Record<string, never>; result: HarnessState }
+  [FOLDER_METHODS.hostRenewId]: { params: Record<string, never>; result: HostInfo }
   [FOLDER_METHODS.folderCreateScratch]: { params: Record<string, never>; result: Folder }
   /**
    * `requireGit` (Orca's NonGitFolderDialog): a folder outside git fails with NOT_A_GIT_REPOSITORY
