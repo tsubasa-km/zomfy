@@ -20,6 +20,7 @@ import {
   type DeviceScope,
   type GatewayFrame,
   type GatewayHello,
+  type HostId,
   type PairRequest,
   type PairResponse,
   type PairingOffer,
@@ -44,6 +45,8 @@ type WireStream = acp.Stream;
 
 export interface RemoteGatewayDeps {
   store: DeviceStore;
+  /** This host's id (host-id.ts): phones pair with it and sign it in every challenge. */
+  hostId: () => HostId;
   /** Serves one authenticated phone's ACP connection, as a window's would be. */
   connect: (stream: WireStream) => { closed: Promise<void> };
   /** Settings → Devices hears every change (devices, connections, listener). */
@@ -148,7 +151,7 @@ export class RemoteGateway {
   snapshot(): RemoteDevicesSnapshot {
     const { store } = this.deps;
     return {
-      hostId: store.hostId,
+      hostId: this.deps.hostId(),
       hostName: store.hostName,
       devices: store.list().map((d) => {
         const open = [...(this.sockets.get(d.id) ?? [])];
@@ -174,7 +177,7 @@ export class RemoteGateway {
     const relay = this.deps.relayRoute?.() ?? null;
     const offer: PairingOffer = {
       v: 1,
-      hostId: store.hostId,
+      hostId: this.deps.hostId(),
       hostName: store.hostName,
       // LAN, then tailnet, then the relay: the phone prefers the first that answers.
       routes: [
@@ -216,7 +219,7 @@ export class RemoteGateway {
     this.changed();
     log(`paired device ${record.id} (${record.name}) through the relay`);
     const { store } = this.deps;
-    return { deviceId: record.id, hostId: store.hostId, hostName: store.hostName, scopes: record.scopes };
+    return { deviceId: record.id, hostId: this.deps.hostId(), hostName: store.hostName, scopes: record.scopes };
   }
 
   /**
@@ -335,7 +338,7 @@ export class RemoteGateway {
     const url = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     if (url.pathname === GATEWAY_PATHS.hello && req.method === "GET") {
-      return json({ hostId: this.deps.store.hostId, hostName: this.deps.store.hostName } satisfies GatewayHello);
+      return json({ hostId: this.deps.hostId(), hostName: this.deps.store.hostName } satisfies GatewayHello);
     }
     if (url.pathname === GATEWAY_PATHS.pair && req.method === "POST") {
       try {
@@ -343,7 +346,7 @@ export class RemoteGateway {
         this.changed();
         log(`paired device ${record.id} (${record.name})`);
         const { store } = this.deps;
-        return json({ deviceId: record.id, hostId: store.hostId, hostName: store.hostName, scopes: record.scopes } satisfies PairResponse);
+        return json({ deviceId: record.id, hostId: this.deps.hostId(), hostName: store.hostName, scopes: record.scopes } satisfies PairResponse);
       } catch (error) {
         return json({ error: error instanceof PairingError ? error.message : "Pairing failed" }, 400);
       }
@@ -359,7 +362,7 @@ export class RemoteGateway {
   }
 
   private opened(ws: ServerWebSocket<SocketData>): void {
-    ws.send(JSON.stringify({ type: "challenge", hostId: this.deps.store.hostId, nonce: ws.data.nonce } satisfies GatewayFrame));
+    ws.send(JSON.stringify({ type: "challenge", hostId: this.deps.hostId(), nonce: ws.data.nonce } satisfies GatewayFrame));
     ws.data.timer = setTimeout(() => ws.close(GATEWAY_CLOSE.unauthorized, "No answer to the challenge"), this.deps.authTimeoutMs ?? 10_000);
   }
 
@@ -383,7 +386,7 @@ export class RemoteGateway {
     }
     const { store } = this.deps;
     const device = store.get(frame.deviceId);
-    const ok = device && (await verifySignature(device.publicKey, deviceAuthPayload(store.hostId, device.id, ws.data.nonce), frame.signature));
+    const ok = device && (await verifySignature(device.publicKey, deviceAuthPayload(this.deps.hostId(), device.id, ws.data.nonce), frame.signature));
     // Revoked while the signature was being checked.
     if (!ok || !store.get(frame.deviceId)) return ws.close(GATEWAY_CLOSE.unauthorized, "This phone is not paired with this host");
     if (ws.data.timer) clearTimeout(ws.data.timer);

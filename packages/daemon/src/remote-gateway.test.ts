@@ -33,7 +33,7 @@ afterEach(async () => {
 async function setup(options: { now?: () => number; devices?: unknown[] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "gateway-"));
   const path = join(dir, "devices.json");
-  await writeFile(path, JSON.stringify({ version: 1, hostId: "host-1", listener: { enabled: true, port: 0 }, devices: options.devices ?? [] }));
+  await writeFile(path, JSON.stringify({ version: 1, listener: { enabled: true, port: 0 }, devices: options.devices ?? [] }));
   const store = new DeviceStore(path, join(dir, "box-key.json"), options.now);
   const clients: acp.AgentContext[] = [];
   const botChats: { id: string; text?: string }[] = [];
@@ -53,6 +53,7 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
   const snapshots: RemoteDevicesSnapshot[] = [];
   const gateway = new RemoteGateway({
     store,
+    hostId: () => "host-1",
     connect: (stream) => agent.connect(stream),
     onChange: (s) => void snapshots.push(s),
     bindHostname: "127.0.0.1",

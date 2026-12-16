@@ -46,7 +46,6 @@ export interface DevicePush {
 
 interface DevicesFile {
   version: 1;
-  hostId: string;
   listener: { enabled: boolean; port: number };
   devices: DeviceRecord[];
 }
@@ -66,7 +65,7 @@ export interface HostBoxKey {
 }
 
 export class DeviceStore {
-  private file: DevicesFile = { version: 1, hostId: crypto.randomUUID(), listener: { enabled: false, port: DEFAULT_REMOTE_PORT }, devices: [] };
+  private file: DevicesFile = { version: 1, listener: { enabled: false, port: DEFAULT_REMOTE_PORT }, devices: [] };
   private readonly grants = new Map<string, Grant>();
   private boxKey: HostBoxKey | null = null;
   private saving: Promise<void> = Promise.resolve();
@@ -83,7 +82,6 @@ export class DeviceStore {
       const raw = JSON.parse(await readFile(this.path, "utf8")) as Partial<DevicesFile>;
       this.file = {
         version: 1,
-        hostId: typeof raw.hostId === "string" ? raw.hostId : this.file.hostId,
         listener: {
           enabled: raw.listener?.enabled === true,
           port: typeof raw.listener?.port === "number" ? raw.listener.port : DEFAULT_REMOTE_PORT,
@@ -101,9 +99,6 @@ export class DeviceStore {
   /** `load` finished: the device list is the one on disk, not the empty default. */
   get loaded(): boolean {
     return this.loadedFlag;
-  }
-  get hostId(): string {
-    return this.file.hostId;
   }
   get hostName(): string {
     return hostname();
