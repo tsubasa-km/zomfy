@@ -205,7 +205,9 @@ pub fn run() {
                         & !tauri_plugin_window_state::StateFlags::VISIBLE
                         & !tauri_plugin_window_state::StateFlags::DECORATIONS,
                 )
-                .with_denylist(&["dashboard", "computer-frame"])
+                .with_denylist(&["dashboard"])
+                // The glowing frames: one around a window, or one for each monitor (computer-frame-1, …).
+                .with_filter(|label| !label.starts_with("computer-frame"))
                 .build(),
         )
         .manage(explorer_drop::ExplorerDrops::default())

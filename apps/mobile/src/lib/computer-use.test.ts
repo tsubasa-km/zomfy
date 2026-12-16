@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { ComputerUseWindow } from '@zomfy/protocol'
 import { operating, targetName } from './computer-use'
+import { createTranslator } from './i18n'
+
+const t = createTranslator('ja')
 
 const notepad: ComputerUseWindow = {
   pid: 10,
@@ -22,9 +25,10 @@ describe("a chat's computer use on the phone", () => {
   })
 
   test("the target's name: its title, else its program", () => {
-    expect(targetName({ computerUse: { target: notepad } })).toBe('notes.txt - Notepad')
-    expect(targetName({ computerUse: { target: { ...notepad, title: '  ' } } })).toBe('notepad.exe')
-    expect(targetName({ computerUse: { target: null } })).toBeNull()
-    expect(targetName({})).toBeNull()
+    expect(targetName({ computerUse: { target: notepad } }, t)).toBe('notes.txt - Notepad')
+    expect(targetName({ computerUse: { target: { ...notepad, title: '  ' } } }, t)).toBe('notepad.exe')
+    expect(targetName({ computerUse: { target: null } }, t)).toBeNull()
+    expect(targetName({}, t)).toBeNull()
+    expect(targetName({ computerUse: { wholeScreen: true, target: null } }, t)).toBe('画面全体')
   })
 })

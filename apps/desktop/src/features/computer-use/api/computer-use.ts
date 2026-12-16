@@ -1,4 +1,4 @@
-import { HARNESS_METHODS, type ChatComputerUse, type ComputerUseHostStatus, type ComputerUseWindow } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatComputerUse, type ComputerUseHostStatus, type ComputerUsePick, type ComputerUseWindow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import type { HostAddress } from '@/daemon/hosts'
 
@@ -28,8 +28,8 @@ export function requestChatOn(hostId: HostAddress, sessionId: string, on: boolea
   return harnessRequest(HARNESS_METHODS.computerUseSetChat, { sessionId, on }, hostId)
 }
 
-export function requestPick(hostId: HostAddress, sessionId: string, window: Pick<ComputerUseWindow, 'pid' | 'windowId'> | null): Promise<ChatComputerUse> {
-  return harnessRequest(HARNESS_METHODS.computerUsePick, { sessionId, window: window ? { pid: window.pid, windowId: window.windowId } : null }, hostId)
+export function requestPick(hostId: HostAddress, sessionId: string, pick: ComputerUsePick): Promise<ChatComputerUse> {
+  return harnessRequest(HARNESS_METHODS.computerUsePick, { sessionId, pick }, hostId)
 }
 
 export async function requestStop(hostId: HostAddress, sessionId?: string): Promise<string[]> {

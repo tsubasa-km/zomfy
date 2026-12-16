@@ -579,6 +579,9 @@ screen showed, opening it directly when there is one host. Showing the project's
     name, and a stop square beside it that calls `_harness/computerUse/stop` for this chat. The
     square greys out until the call ends, and is offered again after 12 s, as the turn's Stop is.
     The computer-use card itself is a permission ask, already answered in the dock (change 3).
+  - **No single window** (2026-12-16): a chat the person gave [the whole screen](../computer-use.md#the-whole-screen)
+    has no target; the pill says *Whole screen* and the mark's label *Operating the whole screen*.
+    Covered by a test, not looked at on screen. Giving it stays on the desktop.
   - Checked in the web build against the seeded preview. No real window was driven: a test script
     in the browser added a made-up `computerUse` state (a `notepad.exe` target that does not exist)
     to one chat's frames from the daemon.

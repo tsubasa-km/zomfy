@@ -1557,4 +1557,6 @@ export const SHELL: Record<string, string> = {
   'Each chat': 'チャットごと',
   'Every chat': 'すべてのチャット',
   'Agents can pick the window': 'エージェントがウィンドウを選べる',
+  'Whole screen': '画面全体',
+  'Operating the whole screen': '画面全体を操作中',
 }

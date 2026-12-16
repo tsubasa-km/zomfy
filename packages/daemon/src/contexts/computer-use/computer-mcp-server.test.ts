@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { ComputerMcpServer } from './computer-mcp-server.ts'
 import type { ComputerUse } from './computer-use.ts'
+import { CHAT_META, MCP_TOOL_APPROVAL_META } from '@zomfy/protocol'
 
 // docs/specs/computer-use.md, "The computer-use server": each chat with computer use on gets one
 // more MCP server, the way it gets the harness server.
@@ -9,6 +10,7 @@ function fakeService(on: boolean) {
   const calls: { sessionId: string; tool: string; args: Record<string, unknown> }[] = []
   const service = {
     enabledFor: () => on,
+    readsFreely: (_id: string, tool: string) => on && tool === 'zoom',
     offeredTools: async () => [{ name: 'click', inputSchema: { type: 'object' } }],
     call: async (sessionId: string, tool: string, args: Record<string, unknown>) => {
       calls.push({ sessionId, tool, args })
@@ -61,4 +63,14 @@ test('the endpoint answers only a chat token, lists the tools and routes calls t
   expect(call.result.content[0].text).toBe('done')
   expect(calls).toEqual([{ sessionId: 's1', tool: 'click', args: { x: 1 } }])
   expect((await post(s, token, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202)
+})
+
+test("an agent's ask about a free look is answered, from Claude and from MCP approvals; no other is", () => {
+  const { s } = server(true)
+  const claude = (name: string): Json => ({ sessionId: 's1', options: [], toolCall: { toolCallId: 't', _meta: { [CHAT_META.toolName]: name } } })
+  const mcp = (name: string, tool: string): Json => ({ sessionId: 's1', options: [], toolCall: { toolCallId: 't' }, _meta: { [MCP_TOOL_APPROVAL_META]: { server: name, tool } } })
+  expect(s.readAllowed(claude('mcp__computer__zoom'))).toBe(true)
+  expect(s.readAllowed(mcp('computer', 'zoom'))).toBe(true)
+  for (const other of [claude('mcp__computer__click'), claude('mcp__other__zoom'), claude('zoom'), mcp('other', 'zoom'), mcp('computer', 'click')]) expect(s.readAllowed(other)).toBe(false)
+  expect(server(false).s.readAllowed(claude('mcp__computer__zoom'))).toBe(false)
 })

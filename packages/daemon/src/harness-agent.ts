@@ -106,7 +106,7 @@ import { ConnectionClients } from "./connection-clients.ts";
 import { AskEveryClient } from "./ask-every-client.ts";
 import { startPhones } from "./phones.ts";
 import { chatIdEnv, registerFeedbackHandlers } from "./contexts/feedback/index.ts";
-import { registerComputerUseHandlers } from "./contexts/computer-use/index.ts";
+import { computerMcp, registerComputerUseHandlers } from "./contexts/computer-use/index.ts";
 import { DAEMON_INFO_PATH } from "./websocket-server.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
 import { stepToolUse, turnCutShort, turnEndOf, turnReply } from "./turn-transcript.ts";
@@ -549,7 +549,7 @@ ${MENTION_HINT}`;
   });
 
   const autoApproved = (request: acp.RequestPermissionRequest): acp.RequestPermissionResponse | null => {
-    if (!autoApprove.has(request.sessionId) || request.options.some((option) => option.optionId === QUESTION_OPTION_IDS.answer)) return null;
+    if ((!autoApprove.has(request.sessionId) && !computerMcp.readAllowed(request)) || request.options.some((option) => option.optionId === QUESTION_OPTION_IDS.answer)) return null;
     const allow = request.options.find((o) => o.kind === "allow_once") ?? request.options.find((o) => o.kind === "allow_always");
     return allow ? { outcome: { outcome: "selected", optionId: allow.optionId } } : null;
   };
