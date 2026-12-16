@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import type { ChatAgentId, ChatPermissionMode, ProjectThreadDefaults, ThreadModelOptions } from '@zomfy/protocol'
 import { AGENT_DEFAULTS, unavailableThreadOptions, useProjectThreadCatalog } from '@/features/project-thread-defaults'
 import { effortName } from '@/lib/chat-effort-label'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
-export function useProjectThreadStart(hostId: HostId, projectId: string | null, defaults: ProjectThreadDefaults | undefined, agent: ChatAgentId, mode: ChatPermissionMode) {
+export function useProjectThreadStart(hostId: HostAddress, projectId: string | null, defaults: ProjectThreadDefaults | undefined, agent: ChatAgentId, mode: ChatPermissionMode) {
   const supportedAgent = agent === 'claude' || agent === 'codex' ? agent : null
   const scope = JSON.stringify([hostId, projectId, supportedAgent])
   const [pick, setPick] = useState<{ scope: string; options: ThreadModelOptions } | null>(null)

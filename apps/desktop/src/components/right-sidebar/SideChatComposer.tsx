@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
 import type { ChatImage } from '@/features/threads'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { NativeChatAgentPicker } from '@/components/native-chat/NativeChatAgentPicker'
 import { NativeChatAttachMenu } from '@/components/native-chat/NativeChatAttachMenu'
 import { NativeChatComposerAction, NativeChatComposerBox, SEND_LABEL } from '@/components/native-chat/NativeChatComposerBox'
@@ -24,7 +24,7 @@ export function SideChatComposer({
   busy,
   onStart
 }: {
-  hostId: HostId
+  hostId: HostAddress
   folderId: string
   busy: boolean
   onStart: (text: string, images: ChatImage[], agent: ChatAgentId) => void

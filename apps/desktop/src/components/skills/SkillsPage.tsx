@@ -4,7 +4,7 @@ import { BookOpen, ChevronDown, RefreshCw, Search } from 'lucide-react'
 import { HARNESS_METHODS, type DiscoveredSkill, type SkillDiscoveryResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { setSkillsPageOpen } from '@/stores/app-overlay-store'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { Button } from '@/components/ui/button'
@@ -41,9 +41,9 @@ import { useDefaultSkillsHost } from './default-skills-host'
 /** Every band aligns to this column so header, filters and rows share one left edge. */
 const COLUMN = 'w-full px-5 md:px-8'
 
-type ScanState = { hostId: HostId; result: SkillDiscoveryResult | null; error: string | null }
+type ScanState = { hostId: HostAddress; result: SkillDiscoveryResult | null; error: string | null }
 
-function revealSkill(hostId: HostId, skill: DiscoveredSkill): void {
+function revealSkill(hostId: HostAddress, skill: DiscoveredSkill): void {
   if (!isTauri()) return
   // An SSH host's folders can't open in the file manager; VS Code Remote can.
   const target = hostId.startsWith('ssh:') ? 'vscode' : 'explorer'
@@ -52,7 +52,7 @@ function revealSkill(hostId: HostId, skill: DiscoveredSkill): void {
 
 export function SkillsPage() {
   const defaultHost = useDefaultSkillsHost()
-  const [pickedHost, setPickedHost] = useState<HostId | null>(null)
+  const [pickedHost, setPickedHost] = useState<HostAddress | null>(null)
   const hosts = useStore((s) => s.hosts)
   const connectedHosts = Object.values(hosts).filter((h) => h.connection.kind === 'connected')
   const hostId = pickedHost && hosts[pickedHost]?.connection.kind === 'connected' ? pickedHost : defaultHost
@@ -357,7 +357,7 @@ function DeleteSkillDialog({
   onClose
 }: {
   skill: DiscoveredSkill | null
-  hostId: HostId
+  hostId: HostAddress
   hostLabel: string
   onClose: (deleted: boolean) => void
 }) {

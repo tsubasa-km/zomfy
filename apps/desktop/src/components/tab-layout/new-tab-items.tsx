@@ -6,7 +6,7 @@ import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, allFolders, floatingFolderId, useStore } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import type { PickScope } from '@/lib/new-tab-pick'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
@@ -63,7 +63,7 @@ export interface NewTabItem {
 // Each takes the pane's workspace, or null for a pane in no project: then only what needs no
 // workspace is offered (a new chat, a new terminal whose dialog picks the folder).
 
-function useFolderHost(folderId: string | null): HostId {
+function useFolderHost(folderId: string | null): HostAddress {
   return useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
 }
 
@@ -216,7 +216,7 @@ export function useCommandItems(folderId: string | null): NewTabItem[] {
 const workflowLists = createExternalStore<Record<string, Workflow[]>>({})
 const loading = new Set<string>()
 
-function loadWorkflows(hostId: HostId, projectId: string): void {
+function loadWorkflows(hostId: HostAddress, projectId: string): void {
   const key = `${hostId}:${projectId}`
   if (loading.has(key)) return
   loading.add(key)

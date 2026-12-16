@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, ClipboardCopy, FolderOpen, Plus, Trash2 } from 'lucide-react'
 import { HARNESS_METHODS, type DiscoveredSkill, type SkillDiscoveryResult } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -42,7 +42,7 @@ export function SkillDetailDialog({
   onCopied
 }: {
   skill: DiscoveredSkill | null
-  hostId: HostId
+  hostId: HostAddress
   agentByRootPath: ReadonlyMap<string, string>
   /** The scan the skill came from: where else it can go. */
   result: SkillDiscoveryResult | null
@@ -181,7 +181,7 @@ function SkillCopySection({
   onCopied
 }: {
   skill: DiscoveredSkill
-  hostId: HostId
+  hostId: HostAddress
   result: SkillDiscoveryResult | null
   onCopied: () => void
 }) {

@@ -6,7 +6,7 @@ import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
 import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
 import { newThreadDraftId, setNewThreadAgent, setNewThreadAgentModel, setNewThreadCodexFast, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { DEFAULT_MODEL } from './session-option-labels'
@@ -47,7 +47,7 @@ export function NewThreadComposer({
   /** The New thread tab it is in, whose draft it keeps. */
   tabId: string
   /** The host the thread starts on. */
-  hostId: HostId
+  hostId: HostAddress
   /**
    * The folder whose files the `@` menu lists and whose commands the `/` menu lists: the one the
    * thread starts in, or the main checkout of the project it gets a worktree of. Null for a thread

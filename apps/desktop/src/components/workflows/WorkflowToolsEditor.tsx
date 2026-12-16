@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, X } from 'lucide-react'
 import { HARNESS_METHODS, type DiscoveredSkill, type WorkflowMcpServer, type WorkflowToolPolicy } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -35,7 +35,7 @@ function list(text: string): string[] {
 }
 
 /** The host's skills, read once per editor. */
-function useHostSkills(hostId: HostId, wanted: boolean): DiscoveredSkill[] | null {
+function useHostSkills(hostId: HostAddress, wanted: boolean): DiscoveredSkill[] | null {
   const [skills, setSkills] = useState<DiscoveredSkill[] | null>(null)
   useEffect(() => {
     if (!wanted || skills) return
@@ -53,7 +53,7 @@ export function WorkflowToolsEditor({
   claude = true,
   onChange
 }: {
-  hostId: HostId
+  hostId: HostAddress
   tools: WorkflowToolPolicy | undefined
   /** Other agents get only the MCP servers (the browser among them); the rest is Claude's. */
   claude?: boolean

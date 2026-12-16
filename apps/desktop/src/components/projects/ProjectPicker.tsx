@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Check, ChevronsUpDown, Folder, FolderPlus, GitBranch, Plus } from 'lucide-react'
 import { useStore, type HostedProject } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
@@ -33,7 +33,7 @@ export function ProjectPicker({
   value: string | null
   onChange: (key: string | null) => void
   /** The host chosen: new projects are added to it unless the dialog picks another, and a project picked starts on it when it is there. */
-  hostId: HostId
+  hostId: HostAddress
   /** Offers "No project" (a quick chat in a scratch folder). */
   allowNone?: boolean
   className?: string

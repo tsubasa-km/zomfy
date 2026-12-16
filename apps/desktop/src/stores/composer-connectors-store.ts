@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { HARNESS_METHODS, type ChatMcpServer } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 import { connectorsConnecting as connecting, type KnownConnectors } from '@/components/right-sidebar/session-panel/connectors-read'
 
@@ -32,7 +32,7 @@ export function knownChatConnectors(sessionId: string): KnownConnectors | undefi
   return { servers: entry.servers, ...(entry.readAt !== undefined ? { readAt: entry.readAt } : {}), ...(entry.stale ? { stale: true } : {}) }
 }
 
-function read(sessionId: string, hostId: HostId, retries: number): void {
+function read(sessionId: string, hostId: HostAddress, retries: number): void {
   harnessRequest(HARNESS_METHODS.chatMcpStatus, { sessionId }, hostId).then(
     (result) => {
       noteChatConnectors(sessionId, result.servers)
@@ -46,7 +46,7 @@ function read(sessionId: string, hostId: HostId, retries: number): void {
   )
 }
 
-function load(sessionId: string, hostId: HostId): void {
+function load(sessionId: string, hostId: HostAddress): void {
   const entry = store.get()[sessionId]
   if (entry && !entry.stale) return
   store.update((all) => ({ ...all, [sessionId]: { ...entry, status: 'loading', servers: entry?.servers ?? [], stale: false } }))
@@ -57,7 +57,7 @@ function load(sessionId: string, hostId: HostId): void {
  * The connectors a chat's composer offers; `wanted` asks for them (a menu that lists them is open).
  * null `sessionId` (the New thread tab, another agent) offers none.
  */
-export function useComposerConnectors(sessionId: string | null, hostId: HostId, wanted: boolean): Entry {
+export function useComposerConnectors(sessionId: string | null, hostId: HostAddress, wanted: boolean): Entry {
   const entry = store.use((all) => (sessionId ? all[sessionId] : undefined))
   useEffect(() => {
     if (sessionId && wanted) load(sessionId, hostId)

@@ -21,6 +21,10 @@ the slot's own profile folder, so another slot and your own Edge are left alone)
 To try things by hand with realistic data, `bun scripts/preview.ts start <slot> --seed` first fills the preview's own home with four projects and a quick-thread group in mixed turn-taking states;
 then `bun scripts/seed-preview.ts <slot> --live` shows the seeded "needs your answer" and "working" threads (only a live agent can be those) until the page reloads.
 
+`--twin` adds a second daemon whose home starts with a copy of the first's `host.json`, so two
+hosts report one id (docs/specs/shared-host-identity.md); the window reaches it by connecting the
+SSH host `preview-twin` in Settings › Hosts.
+
 Not in a preview: WSL hosts and what only the Tauri shell does (native file dialogs, "Open in",
 the window frame). Never use `tauri dev` to check a change; it shares the real app's state.
 

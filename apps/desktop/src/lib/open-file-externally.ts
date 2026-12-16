@@ -1,4 +1,4 @@
-import { isSshHost } from '@/daemon-connection'
+import { isSshHost } from '@/daemon/hosts'
 import { findFolder } from '@/session-store'
 import { openFolderIn } from '@/components/sidebar/FolderMenu'
 import { absolutePath } from '@/components/right-sidebar/explorer-paths'

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { loadWorkflowRuns, useWorkflowRuns } from '@/stores/workflow-runs-store'
 import type { MentionRun, MentionWorkflow } from './composer-menu-items'
 
@@ -11,7 +11,7 @@ import type { MentionRun, MentionWorkflow } from './composer-menu-items'
 const workflowsByProject = new Map<string, MentionWorkflow[]>()
 
 export function useMentionWorkflows(
-  home: { hostId: HostId; projectId: string | null } | null,
+  home: { hostId: HostAddress; projectId: string | null } | null,
   active: boolean
 ): { workflows: MentionWorkflow[]; runs: MentionRun[] } {
   const key = home?.projectId ? `${home.hostId}:${home.projectId}` : null

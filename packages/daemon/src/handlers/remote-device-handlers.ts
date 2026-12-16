@@ -1,10 +1,17 @@
-import { REMOTE_DEVICE_METHODS, isDeviceScope } from "@zomfy/protocol";
+import { HARNESS_METHODS, HARNESS_NOTIFICATIONS, REMOTE_DEVICE_METHODS, isDeviceScope } from "@zomfy/protocol";
+import type { ProjectRegistry } from "../project-registry.ts";
 import type { RemoteGateway } from "../remote-gateway.ts";
 import type { Handle } from "./handler-context.ts";
 import { log } from "../log.ts";
 
-/** Settings → Devices. `listen` is false for a stdio daemon, which never opens the listener on its own. */
-export function registerRemoteDeviceHandlers(handle: Handle, gateway: RemoteGateway, listen: boolean): void {
+/** What New host id needs beside the gateway: the host's identity and state, and every client's ear. */
+export interface HostRenewDeps {
+  folders: Pick<ProjectRegistry, "identity" | "snapshot">;
+  broadcast: (method: string, params: unknown) => void;
+}
+
+/** Settings → Devices, and New host id. `listen` is false for a stdio daemon, which never opens the listener on its own. */
+export function registerRemoteDeviceHandlers(handle: Handle, gateway: RemoteGateway, listen: boolean, host: HostRenewDeps): void {
   const ready = gateway.load(listen).catch((error) => log(`remote gateway failed to start: ${String(error)}`));
 
   handle(REMOTE_DEVICE_METHODS.devicesList, async () => {
@@ -22,5 +29,15 @@ export function registerRemoteDeviceHandlers(handle: Handle, gateway: RemoteGate
   handle(REMOTE_DEVICE_METHODS.devicesSetListener, async (p) => {
     await ready;
     return gateway.setListener(p.enabled === true, typeof p.port === "number" ? p.port : undefined);
+  });
+  // docs/specs/shared-host-identity.md, decision 6: a home copied to another machine gives two hosts
+  // one id. The copy gets a new one; its phones know it by the old id and are forgotten (the relay too).
+  handle(HARNESS_METHODS.hostRenewId, async () => {
+    await ready;
+    host.folders.identity.renew();
+    for (const device of gateway.snapshot().devices) await gateway.revoke(device.id);
+    const state = await host.folders.snapshot();
+    host.broadcast(HARNESS_NOTIFICATIONS.stateChanged, state);
+    return state.host;
   });
 }

@@ -1,5 +1,5 @@
 import type { SessionInfo } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import type { ThreadRecord } from './types'
 
 /**
@@ -8,7 +8,7 @@ import type { ThreadRecord } from './types'
  * and not its readers. A thread's project is projectOfThread.
  */
 export interface ThreadPlace {
-  hostId: HostId
+  hostId: HostAddress
   /** The folder's id on its host (a main checkout, worktree, scratch folder or the floating folder). */
   folderId: string
   /** Where the agent runs: the folder's root, or a subfolder of it for a thread imported from one. */
@@ -40,6 +40,6 @@ export function isThreadInFolder(thread: ThreadRecord, folderId: string): boolea
  * (the wire does not carry it: docs/refactor/plan/thread-place.md, D1). Null for a session an outside
  * ACP client opened by folder alone, which the window does not list.
  */
-export function threadOfInfo(hostId: HostId, info: SessionInfo): ThreadRecord | null {
+export function threadOfInfo(hostId: HostAddress, info: SessionInfo): ThreadRecord | null {
   return info.folderId === null ? null : { ...info, hostId, folderId: info.folderId }
 }

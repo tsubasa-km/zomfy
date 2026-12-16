@@ -3,7 +3,7 @@ import { FolderInput, Loader2 } from 'lucide-react'
 import { CHAT_AGENT_IDS, HARNESS_METHODS, chatAgentLabel, type ChatAgentId, type OrcaProject } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { findFolder, hostLabel, useStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { closeImport, useImportRequest, type ImportRequest } from '@/stores/import-store'
 import { foundSources, readingSources, shownSource, type ImportSourceId, type SourceProbe } from '@/lib/import-sources'
 import { listedThreads, type ImportableThread } from '@/lib/thread-import'
@@ -23,7 +23,7 @@ import { placeForNew } from '@/lib/front-tab'
 type Answer<T> = { status: 'loading' } | { status: 'ready'; items: T } | { status: 'failed' }
 
 /** Orca is a desktop app on this computer; its WSL projects are routed from here. */
-const ORCA_HOST: HostId = LOCAL_HOST
+const ORCA_HOST: HostAddress = LOCAL_HOST
 
 export function ImportDialog() {
   const request = useImportRequest()
@@ -51,7 +51,7 @@ function ImportBody({ request }: { request: ImportRequest }) {
     const hostId = request.hostId ?? folder?.hostId ?? LOCAL_HOST
     return { hostId, folderId: folder && folder.hostId === hostId ? folder.id : null }
   })
-  const [hostId, setHostId] = useState<HostId>(start.hostId)
+  const [hostId, setHostId] = useState<HostAddress>(start.hostId)
   const [orca, setOrca] = useState<Answer<OrcaProject[]> | null>(null)
   const [threads, setThreads] = useState<Partial<Record<ChatAgentId, Answer<ImportableThread[]>>>>({})
   const [clicked, setClicked] = useState<ImportSourceId | null>(null)

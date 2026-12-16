@@ -10,7 +10,7 @@ import {
   getState,
   useStore
 } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { groupOfTab, layoutFor, placeTab } from '@/features/layout'
 import { removeStartTab, setStartTab, useStartTab } from '@/stores/start-tab-store'
 import { THIS_WINDOW } from '@/lib/layout-key'
@@ -48,13 +48,13 @@ import { t } from '@/i18n/i18n'
 
 
 /** The host last chosen here, kept while the window is open (docs/specs/projects-across-hosts.md). */
-let lastChosenHost: HostId | null = null
+let lastChosenHost: HostAddress | null = null
 
 /**
  * Opens the setup dialog for `project` on `hostId`: its remote prefilled from its main location, and
  * its own account. `onAdded` hears the new location.
  */
-async function setUpOn(project: ListedProject, hostId: HostId, onAdded: (key: string) => void): Promise<void> {
+async function setUpOn(project: ListedProject, hostId: HostAddress, onAdded: (key: string) => void): Promise<void> {
   const main = project.locations[0]!
   let url = ''
   if (main.kind === 'git') {
@@ -79,8 +79,8 @@ export function QuickStart({ tabId }: { tabId: string }) {
   const hosts = useStore((s) => s.hosts)
   const connected = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
   const catalog = useProjectCatalog()
-  const [hostId, setChosenHost] = useState<HostId | null>(lastChosenHost)
-  const setHostId = (id: HostId) => {
+  const [hostId, setChosenHost] = useState<HostAddress | null>(lastChosenHost)
+  const setHostId = (id: HostAddress) => {
     lastChosenHost = id
     setChosenHost(id)
   }
@@ -123,7 +123,7 @@ export function QuickStart({ tabId }: { tabId: string }) {
     setStartProject(key)
   }
   // A host the project is not on sets it up there first; the host chip follows the pick once done.
-  const pickThreadHost = (id: HostId) => {
+  const pickThreadHost = (id: HostAddress) => {
     const pick = pickHost(entry?.locations ?? null, id)
     if (folder) {
       setStartFolder(null)
@@ -148,7 +148,7 @@ export function QuickStart({ tabId }: { tabId: string }) {
     const slot = groupOfTab(layoutFor(THIS_WINDOW), tabId)
     const index = slot?.tabOrder.indexOf(tabId) ?? -1
     try {
-      let place: { id: string; hostId: HostId }
+      let place: { id: string; hostId: HostAddress }
       if (folder) place = folder
       else if (project?.kind === 'git' && project.newThreadWorktrees !== false) {
         const created = await harnessRequest(

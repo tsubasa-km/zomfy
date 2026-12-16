@@ -8,7 +8,7 @@ import {
   type WorkflowSuggestions
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -57,7 +57,7 @@ export function WorkflowSuggestDialog({
   onApply,
   onClose
 }: {
-  hostId: HostId
+  hostId: HostAddress
   /** The saved workflow the runs were of. */
   workflow: Workflow
   /** here: into the open workflow; variant: as a new unsaved one; compare: saved as a variant and compared with this one. */

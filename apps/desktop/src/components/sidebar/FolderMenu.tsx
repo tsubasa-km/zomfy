@@ -25,9 +25,9 @@ import {
   type FolderPatch,
   type FolderStatusId
 } from '@zomfy/protocol'
-import { closeTerminal, harnessRequest, isSshHost } from '@/daemon-connection'
+import { closeTerminal, harnessRequest } from '@/daemon-connection'
 import { getState, markSeen, useStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, isSshHost, LOCAL_HOST } from '@/daemon/hosts'
 import { threadsInFolder, cancelTurn } from '@/features/threads'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/windows'
@@ -46,7 +46,7 @@ import { t } from '@/i18n/i18n'
 // Copy Worktree Name, Pin, Mark Read/Unread, Sleep, Delete.
 
 /** `shell` is one of the local daemon's shell ids, for a terminal; none is the terminal app's default. */
-export function openFolderIn(target: 'vscode' | 'explorer' | 'terminal' | 'reveal' | 'default', hostId: HostId, path: string, shell?: string): void {
+export function openFolderIn(target: 'vscode' | 'explorer' | 'terminal' | 'reveal' | 'default', hostId: HostAddress, path: string, shell?: string): void {
   void invoke('open_folder_in', { target, host: hostId, path, shell: shell ?? null }).catch((e: unknown) => window.alert(String(e)))
 }
 
@@ -54,7 +54,7 @@ export function openFolderIn(target: 'vscode' | 'explorer' | 'terminal' | 'revea
  * Opening the folder in an outside terminal. On this machine, with more than one shell, hovering it lists
  * them (open_in.rs runs the pick in Windows Terminal); WSL and SSH terminals run the host's login shell.
  */
-export function OpenTerminalItem({ hostId, path, label, icon = true }: { hostId: HostId; path: string; label: string; icon?: boolean }) {
+export function OpenTerminalItem({ hostId, path, label, icon = true }: { hostId: HostAddress; path: string; label: string; icon?: boolean }) {
   const shells = useStore((s) => s.hosts[hostId]?.shells) ?? []
   const glyph = icon ? <SquareTerminal className="size-3.5" /> : null
   if (hostId !== LOCAL_HOST || shells.length < 2) {
@@ -86,7 +86,7 @@ export function OpenTerminalItem({ hostId, path, label, icon = true }: { hostId:
   )
 }
 
-export function OpenInSubmenu({ hostId, path }: { hostId: HostId; path: string }) {
+export function OpenInSubmenu({ hostId, path }: { hostId: HostAddress; path: string }) {
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger>
@@ -141,7 +141,7 @@ export function FolderMenuItems({
   onNewChild
 }: {
   folder: Folder
-  hostId: HostId
+  hostId: HostAddress
   unread: boolean
   onUpdate: () => void
   onDelete: () => void
@@ -256,7 +256,7 @@ export function ProjectMenuItems({
   onRemove,
   extra
 }: {
-  hostId: HostId
+  hostId: HostAddress
   path: string
   onSettings: () => void
   onRemove: () => void

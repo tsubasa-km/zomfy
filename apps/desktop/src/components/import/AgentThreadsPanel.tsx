@@ -4,7 +4,7 @@ import { HARNESS_METHODS, chatAgentLabel, type ChatAgentId } from '@zomfy/protoc
 import { importThread, showThread } from '@/chat-actions'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allFolders, useStore, type HostedFolder } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { closeImport } from '@/stores/import-store'
 import { folderName, listedThreads, threadGroups, threadPlace, type ImportableThread } from '@/lib/thread-import'
 import { Button } from '@/components/ui/button'
@@ -41,7 +41,7 @@ export function AgentThreadsPanel({
   threadsInAllFolders,
   startFolderId: startFolderId
 }: {
-  hostId: HostId
+  hostId: HostAddress
   agent: ChatAgentId
   threadsInAllFolders: ImportableThread[]
   /** The workspace whose folder to start on, if any. */

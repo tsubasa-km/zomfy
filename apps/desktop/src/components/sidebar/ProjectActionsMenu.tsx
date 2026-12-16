@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { GitBranch, Settings2, Trash2, Unlink, Workflow as WorkflowIcon } from 'lucide-react'
 import { type HostedProject, type HostedFolder } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
 import { ProjectMenuItems } from '@/components/sidebar/FolderMenu'
 import type { SidebarActions } from '@/components/sidebar/sidebar-actions'
@@ -45,7 +45,7 @@ export function ProjectActionsMenuItems({
   actions: SidebarActions
   /** The same project on other hosts, listed with it in the sidebar. */
   copies?: HostedProject[]
-  badgeFor?: (hostId: HostId) => string | null
+  badgeFor?: (hostId: HostAddress) => string | null
   /** Its worktrees no thread works in (lib/idle-worktrees.ts); the submenu shows only with some. */
   idleWorktrees?: HostedFolder[]
 }) {

@@ -3,14 +3,14 @@
 
 import type { ManagedSessionStatus } from '@zomfy/protocol'
 import { allProjects, allFolders, floatingFolderId, getState } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { getThreads, getTranscript, isThreadInFolder, placeOfThread, projectOfThread, folderStatus, type ThreadItem, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
 import { catalogEntryOf } from '@/stores/project-catalog-store'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { optString } from './tool-args'
 
-export function hostConnected(hostId: HostId): boolean {
+export function hostConnected(hostId: HostAddress): boolean {
   return getState().hosts[hostId]?.connection.kind === 'connected'
 }
 

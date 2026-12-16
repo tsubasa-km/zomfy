@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allFolders, getState } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import type { ThreadRecord } from '@/features/threads'
 
 // The chat agents each daemon host can run, and why the others can't. Asked of that host, as the
@@ -14,16 +14,16 @@ export type ChatAgentsState =
   | { kind: 'failed'; agents: ChatAgentInfo[]; reason: string }
 
 const EMPTY: ChatAgentsState = { kind: 'loading', agents: [] }
-const byHost = new Map<HostId, ChatAgentsState>()
-const inFlight = new Map<HostId, Promise<void>>()
+const byHost = new Map<HostAddress, ChatAgentsState>()
+const inFlight = new Map<HostAddress, Promise<void>>()
 const listeners = new Set<() => void>()
 
-function set(hostId: HostId, state: ChatAgentsState): void {
+function set(hostId: HostAddress, state: ChatAgentsState): void {
   byHost.set(hostId, state)
   for (const listener of listeners) listener()
 }
 
-export function loadChatAgents(hostId: HostId, refresh = false): Promise<void> {
+export function loadChatAgents(hostId: HostAddress, refresh = false): Promise<void> {
   const running = inFlight.get(hostId)
   if (running && !refresh) return running
   const previous = byHost.get(hostId)?.agents ?? []
@@ -39,11 +39,11 @@ export function loadChatAgents(hostId: HostId, refresh = false): Promise<void> {
   return request
 }
 
-export function setChatAgents(hostId: HostId, agents: ChatAgentInfo[]): void {
+export function setChatAgents(hostId: HostAddress, agents: ChatAgentInfo[]): void {
   set(hostId, { kind: 'ready', agents })
 }
 
-export function useChatAgents(hostId: HostId): ChatAgentsState {
+export function useChatAgents(hostId: HostAddress): ChatAgentsState {
   const state = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -57,7 +57,7 @@ export function useChatAgents(hostId: HostId): ChatAgentsState {
   return state
 }
 
-export function folderHostId(folderId: string): HostId {
+export function folderHostId(folderId: string): HostAddress {
   return allFolders(getState()).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST
 }
 

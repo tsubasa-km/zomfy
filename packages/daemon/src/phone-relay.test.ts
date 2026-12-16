@@ -48,7 +48,6 @@ async function setup(options: { scopes?: DeviceScope[] } = {}) {
     join(home, "devices.json"),
     JSON.stringify({
       version: 1,
-      hostId: "host-1",
       listener: { enabled: false, port: 0 },
       devices: [{ id: deviceId, name: "Pixel", model: null, publicKey: keys.publicKey, boxPublicKey: keys.publicKey, scopes: options.scopes ?? ["chats:read", "chats:operate"], createdAt: 0, lastSeenAt: null }],
     }),
@@ -70,6 +69,7 @@ async function setup(options: { scopes?: DeviceScope[] } = {}) {
   let relay: PhoneRelay | null = null;
   const gateway = new RemoteGateway({
     store,
+    hostId: () => "host-1",
     connect: (stream) => agent.connect(stream),
     onChange: (s) => {
       snapshots.push(s);

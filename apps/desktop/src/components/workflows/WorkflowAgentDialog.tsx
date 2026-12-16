@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { WorkflowAgentProfile } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { removeWorkflowAgent, saveWorkflowAgent } from '@/stores/workflow-agents-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -31,7 +31,7 @@ export function WorkflowAgentDialog({
   onClose,
   onSaved
 }: {
-  hostId: HostId
+  hostId: HostAddress
   initial: WorkflowAgentProfile
   isNew: boolean
   /** Steps in the open workflow that use it, for the delete warning. */

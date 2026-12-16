@@ -2,7 +2,7 @@ import { HARNESS_METHODS, locationKey, type CatalogProject, type ProjectLocation
 import { entryHolding, sameLocation } from '@/features/projects'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, subscribeStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { setProjectNameLookup } from '@/components/sidebar/folder-visibility'
 import { remoteJoins, remoteKey } from '@/lib/catalog-remote-match'
 import { createExternalStore } from './external-store'
@@ -83,7 +83,7 @@ setProjectNameLookup((hostId, projectId) => catalogNameOf({ hostId, projectId })
 /** Names the project holding `location`; null goes back to its main location's name. */
 export async function renameProject(location: ProjectLocation, name: string | null): Promise<void> {
   const entry = catalogEntryOf(location)
-  if (!store.get().some((p) => p.id === entry.id)) await syncHost(location.hostId as HostId, true)
+  if (!store.get().some((p) => p.id === entry.id)) await syncHost(location.hostId as HostAddress, true)
   setProjectCatalog(await harnessRequest(HARNESS_METHODS.projectCatalogRename, { id: catalogEntryOf(location).id, name }, LOCAL_HOST))
 }
 
@@ -92,7 +92,7 @@ export async function placeInProject(to: ProjectLocation, location: ProjectLocat
   if (sameLocation(to, location)) return
   const entry = catalogEntryOf(to)
   // A project the catalog has not heard of yet joins it first, so there is an entry to place into.
-  if (!store.get().some((p) => p.id === entry.id)) await syncHost(to.hostId as HostId, true)
+  if (!store.get().some((p) => p.id === entry.id)) await syncHost(to.hostId as HostAddress, true)
   setProjectCatalog(await harnessRequest(HARNESS_METHODS.projectCatalogPlace, { to: catalogEntryOf(to).id, location }, LOCAL_HOST))
 }
 
@@ -102,9 +102,9 @@ export async function detachFromProject(location: ProjectLocation): Promise<void
 }
 
 /** The project list last reported per host, so an unchanged state sends nothing. */
-const reported = new Map<HostId, string>()
+const reported = new Map<HostAddress, string>()
 
-async function syncHost(hostId: HostId, force = false): Promise<void> {
+async function syncHost(hostId: HostAddress, force = false): Promise<void> {
   const projectIds = getState().hosts[hostId]?.harness?.projects.map((p) => p.id)
   if (!projectIds) return
   const key = projectIds.join('\n')
@@ -142,7 +142,7 @@ async function readRemote(location: ProjectLocation, path: string): Promise<void
   const key = locationKey(location)
   readingRemotes.add(key)
   try {
-    const remote = await harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path }, location.hostId as HostId)
+    const remote = await harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path }, location.hostId as HostAddress)
     remotes.set(key, remote ? remoteKey(remote) : null)
   } catch {
     // A host that went away: asked again on the next change.

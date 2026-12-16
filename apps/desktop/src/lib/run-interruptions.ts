@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { HARNESS_METHODS, type WorkflowRun } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { upsertWorkflowRun } from '@/stores/workflow-runs-store'
 import { t } from '@/i18n/i18n'
@@ -33,7 +33,7 @@ function dismiss(runId: string): void {
 }
 
 /** Picks the run up again where it ended; says so if the host will not. */
-export async function resumeWorkflowRun(hostId: HostId, runId: string): Promise<boolean> {
+export async function resumeWorkflowRun(hostId: HostAddress, runId: string): Promise<boolean> {
   try {
     upsertWorkflowRun(hostId, await harnessRequest(HARNESS_METHODS.workflowRunResume, { runId }, hostId))
     toast.dismiss(`run-interrupted-${runId}`)
@@ -44,7 +44,7 @@ export async function resumeWorkflowRun(hostId: HostId, runId: string): Promise<
   }
 }
 
-function offer(hostId: HostId, run: WorkflowRun): void {
+function offer(hostId: HostAddress, run: WorkflowRun): void {
   if (WINDOW_ROLE !== 'main' || shown.has(run.id) || dismissed().has(run.id)) return
   shown.add(run.id)
   const id = `run-interrupted-${run.id}`
@@ -58,14 +58,14 @@ function offer(hostId: HostId, run: WorkflowRun): void {
 }
 
 /** A run a host reported changing: an interruption is offered back at once. */
-export function noteRunChange(hostId: HostId, run: WorkflowRun): void {
+export function noteRunChange(hostId: HostAddress, run: WorkflowRun): void {
   upsertWorkflowRun(hostId, run)
   if (run.interrupted) offer(hostId, run)
   else toast.dismiss(`run-interrupted-${run.id}`)
 }
 
 /** On connecting to a host: the runs it holds that were interrupted while no window watched. */
-export async function offerInterruptedRuns(hostId: HostId): Promise<void> {
+export async function offerInterruptedRuns(hostId: HostAddress): Promise<void> {
   if (WINDOW_ROLE !== 'main') return
   // A host that could not be asked offers nothing.
   const runs = await harnessRequest(HARNESS_METHODS.workflowRunsInterrupted, {}, hostId).catch(() => [])

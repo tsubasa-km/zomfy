@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import type { LspEvent, LspServerHint } from '@zomfy/protocol'
 import { monaco } from '@/lib/monaco-setup'
 import { getState, hostLabel, whenState } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { openSettings } from '@/stores/app-overlay-store'
 import { t } from '@/i18n/i18n'
 import { forgetLspSession, hostOfFolder, openLspDocument, setLspListeners, type LspSession } from './lsp-client'
@@ -23,7 +23,7 @@ const PULL_DELAY_MS = 350
 const RECONNECT_MIN_MS = 10_000
 
 export class LspDocument {
-  readonly hostId: HostId
+  readonly hostId: HostAddress
   readonly uri: string
   /** The LSP language id, known once the host has answered. */
   languageId: string
@@ -236,7 +236,7 @@ export function markerOwner(session: LspSession): string {
 }
 
 const documents = new Map<Model, LspDocument>()
-const watchedHosts = new Set<HostId>()
+const watchedHosts = new Set<HostAddress>()
 
 export function documentOf(model: Model): LspDocument | null {
   return documents.get(model) ?? null
@@ -262,7 +262,7 @@ export function trackDocument(model: Model, fallback?: { folderId: string; path:
 }
 
 /** After a host's link drops and comes back, its servers may have missed anything; every document opens anew. */
-async function watchHost(hostId: HostId): Promise<void> {
+async function watchHost(hostId: HostAddress): Promise<void> {
   const connected = () => getState().hosts[hostId]?.connection.kind === 'connected'
   for (;;) {
     if (!(await whenState(() => !connected(), FOREVER_MS))) continue
@@ -373,7 +373,7 @@ function hintsShown(): string[] {
 }
 
 /** Says, once ever per host and server, what would give a language its completion and diagnostics. */
-function reportMissing(hostId: HostId, hints: LspServerHint[]): void {
+function reportMissing(hostId: HostAddress, hints: LspServerHint[]): void {
   if (hints.length === 0) return
   const shown = hintsShown()
   const fresh = hints.filter((hint) => !shown.includes(`${hostId}:${hint.serverId}`))
@@ -391,7 +391,7 @@ function reportMissing(hostId: HostId, hints: LspServerHint[]): void {
   })
 }
 
-function reportFailure(hostId: HostId, serverId: string, name: string, message: string): void {
+function reportFailure(hostId: HostAddress, serverId: string, name: string, message: string): void {
   const key = `${hostId}:${serverId}`
   if (failuresShown.has(key)) return
   failuresShown.add(key)

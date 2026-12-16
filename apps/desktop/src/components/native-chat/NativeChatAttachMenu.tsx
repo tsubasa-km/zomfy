@@ -19,7 +19,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { attachTerminal, mentionThread } from '@/lib/chat-attachments'
 import { allFolders, useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { placeOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
 import { cn } from '@/lib/utils'
@@ -51,7 +51,7 @@ export function NativeChatAttachMenu({
   skills?: ChatCommand[]
   onPickSkill?: (name: string) => void
   /** The chat whose connected MCP servers are offered; null offers none. */
-  connectors?: { sessionId: string; hostId: HostId } | null
+  connectors?: { sessionId: string; hostId: HostAddress } | null
   onPickConnector?: (server: ChatMcpServer) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -186,7 +186,7 @@ function ConnectorItems({
   wanted,
   onPick
 }: {
-  chat: { sessionId: string; hostId: HostId }
+  chat: { sessionId: string; hostId: HostAddress }
   wanted: boolean
   onPick: (server: ChatMcpServer) => void
 }) {

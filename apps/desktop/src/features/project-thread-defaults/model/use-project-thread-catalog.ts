@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ProjectThreadAgent, ProjectThreadCatalog } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { loadProjectThreadCatalog } from '../api/catalog'
 
 export interface ThreadCatalogState {
@@ -9,7 +9,7 @@ export interface ThreadCatalogState {
   retry: () => void
 }
 
-export function useProjectThreadCatalog(hostId: HostId, projectId: string | null, agent: ProjectThreadAgent | null, model: string | null): ThreadCatalogState {
+export function useProjectThreadCatalog(hostId: HostAddress, projectId: string | null, agent: ProjectThreadAgent | null, model: string | null): ThreadCatalogState {
   const [retryCount, setRetryCount] = useState(0)
   const scope = JSON.stringify([hostId, projectId, agent])
   const key = JSON.stringify([scope, model, retryCount])
