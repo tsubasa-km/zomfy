@@ -199,6 +199,8 @@ const ja: Record<string, string> = {
   'Stop computer use': 'コンピューター操作を止める',
   'Computer use waits for you': 'コンピューター操作が確認を待っています',
   'Operating a window': 'ウィンドウを操作中',
+  'Whole screen': '画面全体',
+  'Operating the whole screen': '画面全体を操作中',
   '{d}d {h}h': '{d}日 {h}時間',
   '{h}h {m}m': '{h}時間 {m}分',
   'Resuming automatically in {time}': '{time} 後に自動で再開します',
