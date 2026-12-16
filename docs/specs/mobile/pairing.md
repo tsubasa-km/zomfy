@@ -82,8 +82,10 @@ device records and scopes are not built yet.
 
 Phone pairing on the direct route is built (M1); the relay part is built in M2 (see below).
 
-- `packages/daemon/src/device-store.ts` keeps `~/.zomfy/devices.json`, which also holds the host's
-  stable `hostId` and the listener setting; the host's X25519 key is in
+- `packages/daemon/src/device-store.ts` keeps `~/.zomfy/devices.json` and the listener setting. The
+  host's id, which the offer and the challenge carry, is the daemon's own host id in
+  `~/.zomfy/host.json` ([shared-host-identity](../shared-host-identity.md); it was in
+  `devices.json` before, and was adopted from there once). The host's X25519 key is in
   `~/.zomfy/remote/box-key.json` (mode 0600). Grants live in memory, so a restart burns them.
 - `remote-gateway.ts` is the opt-in listener, port **7802** by default. Like T3 Code's server it
   listens on every interface and answers only loopback, RFC 1918, link-local, `100.64/10` and IPv6

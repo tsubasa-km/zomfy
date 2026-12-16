@@ -9,3 +9,5 @@ export type HostAddress = string
 
 /** The host of the desktop's own OS. */
 export const LOCAL_HOST: HostAddress = 'local'
+
+export const isSshHost = (address: HostAddress): boolean => address.startsWith('ssh:')

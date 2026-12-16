@@ -1,6 +1,6 @@
 // A private copy of the UI in headless Edge, with its own daemon, state and playground repo, so
 // several people (or agents) can test side by side without touching the real app or each other.
-//   bun scripts/preview.ts start <slot 1-9> [--prod] [--profile] [--seed [--heavy]] [--report-to <session id>]
+//   bun scripts/preview.ts start <slot 1-9> [--prod] [--profile] [--seed [--heavy]] [--twin] [--report-to <session id>]
 //                                             prints ports, then keeps running;
 //                                             --prod serves a production build (as the app ships)
 //                                             instead of the dev server, for timing startup; --profile
@@ -11,14 +11,15 @@
 //                                             app, with long transcripts); the feedback overlay's Send
 //                                             reports to the chat --report-to names, by default the
 //                                             one whose agent runs this ($ZOMFY_SESSION_ID), in the
-//                                             person's own Zomfy (docs/specs/dev-feedback-overlay.md)
+//                                             person's own Zomfy (docs/specs/dev-feedback-overlay.md);
+//                                             --twin adds a second host with the first's id (below)
 //   bun scripts/preview.ts stop <slot>
 // Drive it with `HARNESS_CDP_PORT=<cdp port> bun scripts/cdp.ts ...`. WSL hosts and Tauri-only
 // actions (native dialogs, "Open in") are unavailable in a preview.
 import { spawn, spawnSync } from "node:child_process";
 import { stopSlotBrowser } from "./preview-browser";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -121,10 +122,39 @@ const connection = await new Promise<string>((resolve, reject) => {
 // Once its daemon is gone (stopped, or killed by a restart of the slot), the runner has nothing to keep.
 daemon.on("exit", () => void stop().then(() => process.exit(0)));
 
+// --twin: a second daemon whose home starts as a copy of the first's host.json, so two hosts report
+// one id (docs/specs/shared-host-identity.md, decision 6). The window reaches it as the SSH host
+// "preview-twin" (Settings › Hosts › Connect SSH host).
+let twinConnection = "";
+if (flags.includes("--twin")) {
+  const twinHome = join(tmpdir(), `zomfy-preview-${slot}-twin`);
+  await rm(twinHome, { recursive: true, force: true });
+  await mkdir(twinHome, { recursive: true });
+  await cp(join(home, "host.json"), join(twinHome, "host.json"));
+  const twin = spawn("bun", ["src/main.ts", `--port=${ports.daemon + 50}`, "--print-connection"], {
+    cwd: daemonDir,
+    env: { ...env, ZOMFY_HOME: twinHome, ZOMFY_BOTS_DIR: join(twinHome, "bots") },
+    stdio: ["ignore", "pipe", "inherit"],
+    windowsHide: true,
+    detached: process.platform !== "win32",
+  });
+  await remember(twin.pid);
+  twinConnection = await new Promise<string>((resolve, reject) => {
+    let buffered = "";
+    twin.stdout!.on("data", (chunk: Buffer) => {
+      buffered += chunk.toString();
+      const line = buffered.split("\n").find((l) => l.trim().startsWith("{"));
+      if (line) resolve(line.trim());
+    });
+    twin.on("exit", (code) => reject(new Error(`twin daemon exited (${code})`)));
+  });
+}
+
 const viteEnv = {
   ...env,
   HARNESS_VITE_PORT: String(ports.vite),
   VITE_HARNESS_DAEMON: connection,
+  ...(twinConnection ? { VITE_HARNESS_TWIN: twinConnection } : {}),
   ...(profile ? { ZOMFY_PROFILE_BUILD: "1", VITE_ZOMFY_PERF: "1" } : {}),
 };
 const dist = join(home, "dist");

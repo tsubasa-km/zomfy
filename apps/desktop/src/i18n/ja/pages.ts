@@ -1408,5 +1408,7 @@ export const PAGES: Record<string, string> = {
   'What the last turn cost, as {agent} reports it.': '{agent} が報告する、直前のターンのコストです。',
   'Floating panel in {path}. Use + to start an agent here.': '{path} のフローティングパネルです。+ でエージェントを開始できます。',
   'Start an agent in a new worktree of <project> to fix <bug>, then report back when it is done.': '<project> の新しいワークツリーでエージェントを起動して <bug> を直し、終わったら報告して。',
-  'Runs in the thread that started the run': '実行を開始したスレッドで動きます'
+  'Runs in the thread that started the run': '実行を開始したスレッドで動きます',
+  'Same host id as {host}': '{host} と同じホスト ID です',
+  'New host id': '新しいホスト ID'
 }

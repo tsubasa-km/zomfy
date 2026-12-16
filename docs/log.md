@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-16
+* **Update**: [One host id for the desktop and the phone](specs/shared-host-identity.md), change 1 done on `feat/host-id`: each daemon keeps its host id in `host.json` (the phone gateway's id, adopted once from `devices.json`) and reports it as `HarnessState.host.id`; the desktop's address type is `HostAddress`; Settings › Hosts shows two connected hosts with one id as an error on the second, with New host id (`_harness/host/renewId`: a new id, its phones forgotten); `scripts/preview.ts --twin` gives a preview a second host with the first's id. [Pairing](specs/mobile/pairing.md) points at `host.json`. Checked by tests (a copied home included) and in a preview with `--twin`.
 * **Update**: [One host id for the desktop and the phone](specs/shared-host-identity.md), agreed: the person answered all seven open questions as recommended on 2026-12-16 (the desktop's own state stays keyed by address, the phone pairs with each host, unseen hosts' locations wait aside, two desktops' catalogs merge, unpaired hosts show dashed, a duplicate id is an error with New host id, one QR code later); change 1 now names the rename to `HostAddress`, the id kept with each host's snapshot, and `_harness/host/renewId`. No open questions left.
 
 ## 2026-12-15

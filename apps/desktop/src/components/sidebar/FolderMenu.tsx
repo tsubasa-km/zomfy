@@ -25,9 +25,9 @@ import {
   type FolderPatch,
   type FolderStatusId
 } from '@zomfy/protocol'
-import { closeTerminal, harnessRequest, isSshHost } from '@/daemon-connection'
+import { closeTerminal, harnessRequest } from '@/daemon-connection'
 import { getState, markSeen, useStore } from '@/session-store'
-import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, isSshHost, LOCAL_HOST } from '@/daemon/hosts'
 import { threadsInFolder, cancelTurn } from '@/features/threads'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { canOpenInNewWindow, openSidebarItemInNewWindow } from '@/lib/windows'

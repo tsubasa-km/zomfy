@@ -59,7 +59,7 @@ import {
   type DaemonVerdict
 } from "./session-store";
 import { setTerminals } from "@/app/terminals";
-import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, isSshHost, LOCAL_HOST } from '@/daemon/hosts'
 import { applyHostSettings } from "./stores/host-settings-store";
 import { setTodos } from "./stores/inbox-store";
 import { setProjectCatalog, startProjectCatalog } from "./stores/project-catalog-store";
@@ -129,14 +129,14 @@ function hostFailure(error: unknown): { reason: string; daemon?: DaemonVerdict }
   return { reason: text };
 }
 
-export const isSshHost = (hostId: HostAddress): boolean => hostId.startsWith("ssh:");
-
 /** How to reach each kind of host: the local daemon's file, or a daemon the app starts in WSL. */
 function daemonInfo(hostId: HostAddress): Promise<string> {
   if (!isTauri()) {
-    // Browser preview (scripts/preview.ts): its own daemon, handed over at build time; no WSL.
+    // Browser preview (scripts/preview.ts, its --twin too): its own daemons, handed over at build time; no WSL.
     const preview = import.meta.env.VITE_HARNESS_DAEMON as string | undefined;
     if (hostId === LOCAL_HOST && preview) return Promise.resolve(preview);
+    const twin = import.meta.env.VITE_HARNESS_TWIN as string | undefined;
+    if (hostId === "ssh:preview-twin" && twin) return Promise.resolve(twin);
     return Promise.reject(new Error(t("{host} needs the desktop app", { host: hostId })));
   }
   if (hostId === LOCAL_HOST) return invoke<string>("ensure_local_daemon");

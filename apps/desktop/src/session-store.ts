@@ -12,7 +12,7 @@ import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-s
 import { hostedProjects, hostedFolders } from '@/lib/host-lists'
 import { sameTerminal } from '@/lib/same-terminal'
 import { t } from '@/i18n/i18n'
-import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, isSshHost, LOCAL_HOST } from '@/daemon/hosts'
 
 export type HostedTerminal = TerminalInfo & { hostId: HostAddress }
 export type HostedProject = Project & { hostId: HostAddress }
@@ -118,7 +118,7 @@ function restoredHosts(hostIds: HostAddress[]): Pick<StoreState, 'hosts'> {
   for (const id of hostIds) {
     const harness = hostSnapshot(id)
     if (!harness || hosts[id]) continue
-    const label = harness.host.id === id ? harness.host.label : hostLabel(id)
+    const label = labelOf(id, harness)
     hosts[id] = { id, label, connection: { kind: 'connecting' }, harness, shells: [] }
   }
   return { hosts }
@@ -265,6 +265,11 @@ export function hostLabel(id: HostAddress): string {
   return id.replace(/^wsl:/, 'WSL: ').replace(/^ssh:/, 'SSH: ')
 }
 
+/** A connected host's name: its daemon's own, but an SSH daemon cannot tell it is remote and calls itself "This computer". */
+function labelOf(address: HostAddress, harness: HarnessState): string {
+  return isSshHost(address) ? hostLabel(address) : harness.host.label
+}
+
 /** Drops a disconnected host, its terminals and its saved state from this window; app/host-reactions drops its threads. */
 export function removeHostEntry(id: HostAddress): void {
   if (id === LOCAL_HOST) return
@@ -281,8 +286,7 @@ export function rememberHost(id: HostAddress, remember: boolean): void {
 
 /** A host's state (projects, workspaces) arrived; app/host-reactions drops the threads of a deleted workspace. */
 export function updateHarnessState(hostId: HostAddress, harness: HarnessState): void {
-  // An SSH daemon cannot tell it is remote and calls itself "This computer"; the client knows better.
-  const label = harness.host.id === hostId ? harness.host.label : hostLabel(hostId)
+  const label = labelOf(hostId, harness)
   const hosts = { ...state.hosts, [hostId]: { ...state.hosts[hostId]!, label, harness } }
   saveHostSnapshot(hostId, harness)
   const known = new Set(Object.values(hosts).flatMap((h) => h.harness?.folders.map((w) => w.id) ?? []))

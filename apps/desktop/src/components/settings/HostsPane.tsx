@@ -5,6 +5,7 @@ import { LOCAL_HOST } from '@/daemon/hosts'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SshHostPicker } from '@/components/ssh/SshHostPicker'
+import { duplicateHosts, HostIdConflict } from '@/features/host-identity'
 import { DefaultShellRow } from './TerminalPane'
 import { WorktreeCleanupRows } from './WorktreeCleanupSettings'
 import { SettingsRow, SettingsSubsectionHeader } from './settings-form-controls'
@@ -53,7 +54,7 @@ export function sortedHosts(hosts: Record<string, HostEntry>): HostEntry[] {
   )
 }
 
-function HostCard({ host }: { host: HostEntry }) {
+function HostCard({ host, sameIdAs }: { host: HostEntry; /** Another connected host reporting this one's id. */ sameIdAs: HostEntry | null }) {
   const platform = host.harness?.host.platform
   return (
     <div className="space-y-1 rounded-lg border border-border/60 bg-background/40 px-4 py-3" data-host-card={host.id}>
@@ -84,6 +85,7 @@ function HostCard({ host }: { host: HostEntry }) {
         }
       />
       {host.notice ? <p className="text-xs text-muted-foreground">{host.notice}</p> : null}
+      {sameIdAs ? <HostIdConflict address={host.id} sameAs={sameIdAs.label} /> : null}
       <div className="divide-y divide-border/40">
         <SettingsRow
           label={t('Connection')}
@@ -104,11 +106,12 @@ function HostCard({ host }: { host: HostEntry }) {
 export function HostsPane() {
   const hosts = useStore((s) => s.hosts)
   const list = sortedHosts(hosts)
+  const duplicates = duplicateHosts(list)
   return (
     <div className="space-y-3">
       {list.length === 0 ? <p className="text-sm text-muted-foreground">{t('No hosts yet.')}</p> : null}
       {list.map((host) => (
-        <HostCard key={host.id} host={host} />
+        <HostCard key={host.id} host={host} sameIdAs={hosts[duplicates.get(host.id) ?? ''] ?? null} />
       ))}
       <div className="space-y-2 rounded-lg border border-border/60 bg-background/40 px-4 py-3" data-ssh-connect>
         <SettingsSubsectionHeader title={t('Connect SSH host')} description={t('Runs a daemon on the host and reaches it through an SSH tunnel.')} />

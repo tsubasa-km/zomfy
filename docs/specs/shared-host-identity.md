@@ -3,7 +3,7 @@ type: Spec
 title: One host id for the desktop and the phone
 description: Each daemon owns one stable host id (today's phone-gateway id, moved out of devices.json), reports it, and the data that leaves the desktop (the project catalog, the Inbox's links) is keyed by it, so the phone shows one card per project across hosts and opens Inbox links to chats on the desktop's WSL and SSH hosts; the desktop keeps its addresses only to reach a daemon. A plan in five changes, each shippable on its own.
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [hosts, projects, mobile, desktop, daemon, protocol]
 sources:
   - id: person
@@ -188,6 +188,43 @@ Each change ships on its own, with its tests, and leaves nothing half-moved.
 - A phone's `_harness/hosts/list` holds no address. A phone cannot call the catalog's write
   methods or `hosts/report`.
 - `bun run typecheck`, `bun run arch:check` and the tests pass.
+
+# Implementation status
+
+- **Change 1, the host id: done** on `feat/host-id`.
+  - **Protocol.** `HostId` names a daemon's own id; `HostInfo.id` is it; `_harness/host/renewId`
+    gives a host a new one. The phone's allowlist does not list it, so phones cannot call it.
+  - **Daemon.** `host-id.ts` keeps the id in `host.json` beside the registry's own state, so every
+    test's temporary home has its own. It is read when the registry is made, so the id is there
+    whenever the state is asked for. The protocol-stream baseline now shows the host's id as a
+    UUID, not `local`; it was rewritten for that change alone. The first start adopts the gateway's id from
+    `devices.json`, which no longer reads or writes it (an old file keeps the field until its next
+    save). `hostInfo` moved there from `project-registry.ts`.
+    - The gateway and push take the id from the registry.
+    - `_harness/host/renewId` makes a new id, revokes every paired phone through the gateway (so
+      the relay forgets them too), and broadcasts the host's new state.
+  - **Desktop.**
+    - A scripted rename makes the address type `HostAddress` in its own commit.
+    - `isSshHost` moved to `daemon/hosts.ts` beside it.
+    - A host's label is its daemon's own unless it is an SSH host. This replaces the old check of
+      the daemon's id against the address.
+    - `features/host-identity` holds the duplicate rule (only connected hosts count, so an old
+      snapshot's `local` is never one), the card's error row and **New host id**.
+  - **Preview.** `scripts/preview.ts --twin` starts a second daemon with a copy of the first's
+    `host.json`, reached as the SSH host `preview-twin` (VERIFYING.md).
+  - **Tests:** a new home, adopting the gateway's id, a copied home and its renew (`host-id.test.ts`);
+    the renew handler forgetting the copy's phones and leaving the original's
+    (`host-renew.test.ts`); and the duplicate rule (`tests/host-duplicates.test.ts`).
+  - **Checked in a preview with `--twin`:**
+    - The preview's existing home, paired with a phone during the catch-up, adopted that phone's
+      gateway id as its host id.
+    - Connecting `preview-twin` showed "Same host id as Windows" with **New host id** on its card
+      ([hostid-conflict](shared-host-identity/hostid-conflict.png)).
+    - **New host id** gave the twin a new id in its `host.json` and cleared the error
+      ([hostid-renewed](shared-host-identity/hostid-renewed.png)). This computer's id did not
+      change.
+  - Not checked: a real WSL or SSH host, and a phone reconnecting after the move (its id did not
+    change, and the gateway tests cover the challenge).
 
 # Decisions
 
