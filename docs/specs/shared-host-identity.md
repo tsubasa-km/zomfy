@@ -2,13 +2,16 @@
 type: Spec
 title: One host id for the desktop and the phone
 description: Each daemon owns one stable host id (today's phone-gateway id, moved out of devices.json), reports it, and the data that leaves the desktop (the project catalog, the Inbox's links) is keyed by it, so the phone shows one card per project across hosts and opens Inbox links to chats on the desktop's WSL and SSH hosts; the desktop keeps its addresses only to reach a daemon. A plan in five changes, each shippable on its own.
-status: draft
+status: stable
 x-zomfy-implementation: planned
 tags: [hosts, projects, mobile, desktop, daemon, protocol]
 sources:
   - id: person
     resource: "the person's decision of 2026-12-15"
     title: "Plan a shared host identity: one host id both the desktop and the phone use, for one card per project across hosts and Inbox links to the desktop's other hosts."
+  - id: decisions
+    resource: "the person's answers of 2026-12-16"
+    title: All seven open questions as recommended; build from change 1.
   - id: catch-up
     resource: /specs/mobile/catch-up-2026-12.md
     title: The phone app catches up with Zomfy (open questions 1 and 3, decision 10)
@@ -68,11 +71,12 @@ it, so they move by doing nothing.
 - The relay id stays as it is. It is the Worker's registration of the host key, used only by the
   relay route, and changing it would mean registering every host again.
 
-**The desktop keeps its addresses only to reach a daemon** (recommended; see open question 1).
+**The desktop keeps its addresses only to reach a daemon** (decision 1).
 
 - Its connection layer maps address ↔ id: it learns a daemon's id on connect from
-  `HarnessState.host.id`, and remembers each pair (`rememberedHosts` becomes `{address, id}[]`), so
-  an offline host's id is known too.
+  `HarnessState.host.id`. The host's saved snapshot (`lib/host-snapshots.ts`, which already keeps
+  each address's last `HarnessState`) remembers the pair, so an offline host's id is known too,
+  with no second copy of it in another store.
 - **Anything that leaves the desktop is keyed by id:** the project catalog's locations, the
   Inbox's links, and what a phone reads.
 - Desktop-only state (tab layouts, host snapshots, pins, the new-thread default) stays keyed by
@@ -93,7 +97,7 @@ The desktop's daemon learns which hosts the desktop knows, so the phone can name
 - **The one-time rekey.** The first report of an address rewrites, once, every catalog location
   and Inbox link that names that address to the reported id. The daemon rewrites its own `local`
   links itself, at load. A location of a host the desktop does not reach after the upgrade stays
-  aside until that host is first reported (open question 3).
+  aside until that host is first reported (decision 3).
 
 # What the phone reads, and under which scope
 
@@ -107,19 +111,19 @@ Changing the catalog (`sync`, `place`, `detach`, `rename`) and reporting hosts s
 On the phone:
 
 - **Project cards**: one card per catalog project. Its threads come from every paired host that
-  holds one of its locations, matched by id. This replaces decision 10's one card per host project.
+  holds one of its locations, matched by id. This replaces the catch-up's decision 10, one card per host project.
 - **A location on a host the phone is not paired with** shows as that host's small mark on the
-  card's header, drawn dashed (open question 5). It is not tappable.
+  card's header, drawn dashed (decision 5). It is not tappable.
 - **Inbox links**: a link opens its chat on the paired host with that id. The `local` rule of
   change 12 goes.
 - **Several catalog keepers** (the phone paired with two desktops): their catalogs are merged; a
-  host project in both goes with the keeper paired first (open question 4).
+  host project in both goes with the keeper paired first (decision 4).
 
 # Reaching the desktop's other hosts
 
 Opening a WSL or SSH chat from the phone needs the phone to talk to that daemon.
 
-**Recommended (open question 2): pair the phone with each host, as it is paired with the
+**Decided (decision 2): pair the phone with each host, as it is paired with the
 desktop's own.**
 
 - Settings › Devices gets the host picker.
@@ -139,10 +143,15 @@ Each change ships on its own, with its tests, and leaves nothing half-moved.
 1. **The host id (daemon).**
    - `host.json`, adopting the gateway id or making one.
    - `HarnessState.host.id` reports it, and `DeviceStore`, the gateway and push read it.
-   - `session-store.ts`' label check uses the connected host's own label.
-   - The desktop remembers `{address, id}` per host.
+   - `session-store.ts`' label check no longer compares the daemon's id with the address: an SSH
+     host goes by its address, others by their daemon's label.
+   - The desktop's address type is renamed `HostAddress` (a scripted rename, its own commit), and
+     `HostId` names the daemon's id, from `packages/protocol`. Each host's id is read from its
+     state, which its snapshot remembers.
    - **Two addresses that report one id** (a copied home) show an error on the second host's card
-     in Settings › Hosts, and are not merged (open question 6).
+     in Settings › Hosts, and are not merged (decision 6). **New host id** there calls
+     `_harness/host/renewId` on that host: its daemon makes a new id and forgets its paired phones,
+     which could no longer connect.
    - *Shippable:* phones and data are unchanged; the desktop now knows every host's id.
 2. **Catalog and Inbox by id (daemon and desktop).**
    - The host directory with `report` and `list`, and the one-time rekey.
@@ -162,7 +171,7 @@ Each change ships on its own, with its tests, and leaves nothing half-moved.
      host.
    - Relay setup for a WSL host when it has none.
    - *Shippable:* WSL and SSH chats open from the phone's cards and Inbox.
-5. *(Open question 7.)* **One QR code for every connected host.** The desktop collects each host's
+5. *(Decision 7.)* **One QR code for every connected host.** The desktop collects each host's
    offer into one pairing link, so the person scans once.
 
 # Acceptance
@@ -180,39 +189,33 @@ Each change ships on its own, with its tests, and leaves nothing half-moved.
   methods or `hosts/report`.
 - `bun run typecheck`, `bun run arch:check` and the tests pass.
 
+# Decisions
+
+The person answered every open question on 2026-12-16, as recommended, and asked to build from
+change 1.[^decisions]
+
+1. **The desktop's own state stays keyed by address.** Only data that leaves the desktop (the
+   catalog, the Inbox's links, what a phone reads) moves to host ids; the two types keep them apart
+   in code. Keying every desktop store by id would need a migration that can run only once each
+   host has connected.
+2. **The phone pairs with each host** to reach the desktop's WSL and SSH hosts. The desktop's daemon
+   does not forward a phone's calls to other daemons.
+3. **Locations and links of a host not seen after the upgrade** are kept aside in their file and
+   rekeyed when that host is first reported. Until then the desktop shows that host's project from
+   its snapshot as its own card.
+4. **One phone, two desktops:** their catalogs are merged; a host project in both goes with the
+   keeper paired first.
+5. **A location on a host the phone is not paired with** shows as that host's mark, dashed, on the
+   card's header, not tappable.
+6. **Two hosts with one id** (a copied home): the desktop shows the second as an error in Settings ›
+   Hosts, with **New host id**, which makes that daemon a new id; its phones pair again.
+7. **One QR code for every host** (change 5): yes, after change 4 has been used with one QR per
+   host.
+
 # Open questions
 
-1. **Key the desktop's own state by id too?** The alternative to the split above: every desktop
-   store and `localStorage` key moves from address to id, and only the connection layer knows
-   addresses.
-   - It is one model, but every stored key needs a migration that can run only once a host has
-     connected (an offline host's id is unknown until then).
-   - *Recommended:* no, not now. Only data that leaves the desktop moves, and the two types keep the
-     two apart in code.
-2. **How does the phone reach the desktop's other hosts?**
-   - Pair each host (above).
-   - Or the desktop's daemon forwards a phone's calls to the daemons the desktop connects to. That
-     is a new daemon-to-daemon layer, and it gives one daemon the keys to the others.
-   - *Recommended:* pair each host.
-3. **Catalog locations and Inbox links of a host not seen after the upgrade.**
-   - They are kept aside in their file and rekeyed when that host is first reported. Until then
-     the desktop shows that host's project from its snapshot as its own card.
-   - *Recommended:* keep them; nothing is lost, and nothing reads the old form once the host is
-     seen.
-4. **One phone, two desktops.**
-   - *Recommended:* merge their catalogs; a host project in both goes with the keeper paired
-     first.
-   - The alternative, showing only one keeper's catalog, hides the other desktop's groupings.
-5. **A location on a host the phone is not paired with.**
-   - *Recommended:* the host's mark, dashed, on the card's header, not tappable.
-   - The alternative is hiding it, which looks like the project is not there.
-6. **Two hosts with one id** (a home copied to another machine).
-   - *Recommended:* the desktop shows the second as an error in Settings › Hosts, with **New host
-     id** (the daemon makes a new id; that host's phones pair again).
-   - Detecting it on the phone is not needed: it pairs by grant, and the second daemon's key
-     differs.
-7. **One QR code for every host** (change 5). *Recommended:* yes, after change 4 has been used with
-   one QR per host.
+None open.
 
+[^decisions]: The person's answers of 2026-12-16
 [^catch-up]: docs/specs/mobile/catch-up-2026-12.md, decision 10, change 12 and open questions 1 and 3
 [^code]: apps/desktop/src/daemon/hosts.ts, packages/daemon/src/project-registry.ts (hostInfo), packages/daemon/src/device-store.ts, packages/daemon/src/relay-pairing.ts, packages/protocol/src/project-catalog.ts, packages/protocol/src/todos.ts, packages/daemon/src/workflow-engine.ts, apps/desktop/src/stores/devices-store.ts
