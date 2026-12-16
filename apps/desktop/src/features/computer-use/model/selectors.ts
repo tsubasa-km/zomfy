@@ -50,13 +50,15 @@ export interface OperatingThread {
   hostId: HostId
   activity: Exclude<ComputerUseActivity, 'idle'>
   target: ChatComputerUse['target']
+  /** It may act in any window: there is no one target. */
+  wholeScreen: boolean
 }
 
 function operating(threads: readonly ThreadRecord[]): OperatingThread[] {
   return threads.flatMap((thread) => {
     const activity = thread.computerUse?.activity
     if (!activity || activity === 'idle') return []
-    return [{ id: thread.id, title: thread.title, hostId: placeOfThread(thread).hostId, activity, target: thread.computerUse?.target ?? null }]
+    return [{ id: thread.id, title: thread.title, hostId: placeOfThread(thread).hostId, activity, target: thread.computerUse?.target ?? null, wholeScreen: thread.computerUse?.wholeScreen === true }]
   })
 }
 
