@@ -23,6 +23,8 @@ import type { ManagerRoute } from "../manager-mcp-server.ts";
 import type { AskEveryClient } from "../ask-every-client.ts";
 import type { ThreadNote } from "../child-reports.ts";
 import type { AutomationService } from "../automation-service.ts";
+import type { ProjectCatalogStore } from "../project-catalog.ts";
+import type { TodoStore } from "../todo-store.ts";
 
 /** Files a step turn read and edited, and the commands it ran. */
 export interface StepToolUse {
@@ -44,6 +46,9 @@ export type Handle = <M extends HarnessMethod>(
 export interface HandlerContext {
   handle: Handle;
   folders: ProjectRegistry;
+  /** The project catalog (kept by the desktop's own daemon) and the Inbox's To do list. */
+  catalog: ProjectCatalogStore;
+  todos: TodoStore;
   sessions: SessionRegistry;
   terminals: TerminalManager;
   /** Running agent turns by session id. */
@@ -69,8 +74,8 @@ export interface HandlerContext {
     workflowRun?: (runId: string) => Promise<WorkflowRun | null>;
     /** Every workflow run kept on this host. */
     workflowRuns?: () => Promise<WorkflowRun[]>;
-    /** Puts something in the person's Inbox. */
-    addTodo?: (text: string, link: TodoLink) => Promise<void>;
+    /** Puts something in the person's Inbox, linked to a chat or folder of this host. */
+    addTodo?: (text: string, link: Omit<TodoLink, "hostId">) => Promise<void>;
   };
   /** Hears each update `emit` records, before it is sent; returns how to stop. */
   onSessionUpdate(listener: (sessionId: string, update: acp.SessionUpdate) => void): () => void;

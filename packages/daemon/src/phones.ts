@@ -11,6 +11,7 @@ import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.
 import type { Handle } from "./handlers/handler-context.ts";
 import { envVar, HARNESS_HOME } from "./harness-home.ts";
 import { PhoneRelay } from "./phone-relay.ts";
+import type { ProjectRegistry } from "./project-registry.ts";
 import { PushNotifier } from "./push-notifier.ts";
 import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
@@ -22,6 +23,8 @@ export interface PhonesDeps {
   broadcast: (method: string, params: unknown) => void;
   asks: Pick<AskEveryClient, "observe">;
   sessions: { get(id: string): SessionInfo | undefined; onChange(listener: (sessions: SessionInfo[]) => void): () => void };
+  /** This host's state: its id (phones pair with it), and the state every client hears after New host id. */
+  folders: Pick<ProjectRegistry, "identity" | "snapshot">;
   /** A WebSocket daemon opens the listener when Settings says so; a stdio one never does. */
   listen: boolean;
   log: (message: string) => void;
@@ -30,8 +33,10 @@ export interface PhonesDeps {
 export function startPhones(deps: PhonesDeps): void {
   const store = new DeviceStore();
   let relay: PhoneRelay | null = null;
+  const hostId = () => deps.folders.identity.id;
   const gateway = new RemoteGateway({
     store,
+    hostId,
     connect: (stream) => deps.app.connect(stream),
     onChange: (snapshot) => {
       deps.broadcast(REMOTE_DEVICE_NOTIFICATIONS.devicesChanged, snapshot);
@@ -43,10 +48,10 @@ export function startPhones(deps: PhonesDeps): void {
   });
   relay = new PhoneRelay({ gateway, store, relayConfig: () => readRelayConfig(HARNESS_HOME), log: deps.log });
   relay.attach(relayChannels);
-  registerRemoteDeviceHandlers(deps.handle, gateway, deps.listen);
+  registerRemoteDeviceHandlers(deps.handle, gateway, deps.listen, { folders: deps.folders, broadcast: deps.broadcast });
 
   const notifier = new PushNotifier({
-    hostId: () => store.hostId,
+    hostId,
     devices: () => (store.loaded ? store.list() : []),
     onScreen: (deviceId) => gateway.onScreen(deviceId),
     session: (id) => deps.sessions.get(id),

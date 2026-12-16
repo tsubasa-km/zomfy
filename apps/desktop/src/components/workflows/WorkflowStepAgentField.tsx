@@ -1,6 +1,6 @@
 import { chatAgentLabel, isChatAgentId, type ChatAgentId } from '@zomfy/protocol'
 import { useChatAgents } from '@/lib/chat-agents'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -13,7 +13,7 @@ export function WorkflowStepAgentField({
   agent,
   onChange
 }: {
-  hostId: HostId
+  hostId: HostAddress
   agent: ChatAgentId | undefined
   onChange: (agent: ChatAgentId | undefined) => void
 }) {

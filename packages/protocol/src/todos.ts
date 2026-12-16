@@ -1,9 +1,14 @@
 // The person's own todo list for the inbox. Kept by this computer's daemon (HARNESS_HOME/todos.json),
 // so every window shares it and it outlives webview storage; links may point at any host.
 
+import type { HostId } from './folders'
+
 export interface TodoLink {
-  /** Host of the linked session or workspace ('local', 'wsl:<distro>', 'ssh:<target>'). */
-  hostId: string
+  /**
+   * The host of the linked session or workspace: its id (docs/specs/shared-host-identity.md). A link
+   * written before host ids holds the desktop's address until that host is next reported.
+   */
+  hostId: HostId
   folderId?: string
   sessionId?: string
 }

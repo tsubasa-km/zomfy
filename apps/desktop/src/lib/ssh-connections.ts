@@ -3,7 +3,7 @@ import { HARNESS_METHODS, type SshConnection, type SshConnectionInput, type SshC
 import { harnessRequest } from '@/daemon-connection'
 import { allFolders, getState, selectTerminal } from '@/session-store'
 import { setTerminals } from '@/app/terminals'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { t } from '@/i18n/i18n'
 import { placeForNew } from '@/lib/front-tab'
@@ -11,7 +11,7 @@ import { placeForNew } from '@/lib/front-tab'
 // Saved SSH connections, per host (each host's ssh logs in to its own list), and the dialog that
 // manages them, which opens from the "+" menu and the command palette.
 
-const lists = createExternalStore<Partial<Record<HostId, SshConnection[]>>>({})
+const lists = createExternalStore<Partial<Record<HostAddress, SshConnection[]>>>({})
 const dialog = createExternalStore<{ open: boolean; folderId: string | null }>({ open: false, folderId: null })
 
 export const useSshConnectionsDialog = () => dialog.use((d) => d)
@@ -25,18 +25,18 @@ export function closeSshConnectionsDialog(): void {
   dialog.update((d) => ({ ...d, open: false }))
 }
 
-export function folderHost(folderId: string | null): HostId {
+export function folderHost(folderId: string | null): HostAddress {
   return (folderId && allFolders(getState()).find((w) => w.id === folderId)?.hostId) || LOCAL_HOST
 }
 
-export async function loadSshConnections(hostId: HostId): Promise<SshConnection[]> {
+export async function loadSshConnections(hostId: HostAddress): Promise<SshConnection[]> {
   const list = await harnessRequest(HARNESS_METHODS.sshConnectionsList, {}, hostId)
   lists.update((all) => ({ ...all, [hostId]: list }))
   return list
 }
 
 /** The host's connections, loaded on first use; null until they arrive. */
-export function useSshConnections(hostId: HostId): SshConnection[] | null {
+export function useSshConnections(hostId: HostAddress): SshConnection[] | null {
   const list = lists.use((all) => all[hostId] ?? null)
   useEffect(() => {
     if (!list) void loadSshConnections(hostId).catch(() => lists.update((all) => ({ ...all, [hostId]: [] })))
@@ -44,12 +44,12 @@ export function useSshConnections(hostId: HostId): SshConnection[] | null {
   return list
 }
 
-export async function saveSshConnection(hostId: HostId, id: string | undefined, connection: SshConnectionInput): Promise<void> {
+export async function saveSshConnection(hostId: HostAddress, id: string | undefined, connection: SshConnectionInput): Promise<void> {
   const list = await harnessRequest(HARNESS_METHODS.sshConnectionSave, { ...(id ? { id } : {}), connection }, hostId)
   lists.update((all) => ({ ...all, [hostId]: list }))
 }
 
-export async function deleteSshConnection(hostId: HostId, id: string): Promise<void> {
+export async function deleteSshConnection(hostId: HostAddress, id: string): Promise<void> {
   const list = await harnessRequest(HARNESS_METHODS.sshConnectionDelete, { id }, hostId)
   lists.update((all) => ({ ...all, [hostId]: list }))
 }

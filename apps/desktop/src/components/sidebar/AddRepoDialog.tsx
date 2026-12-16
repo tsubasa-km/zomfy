@@ -14,7 +14,7 @@ import {
 } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
 import { findFolder, getState, useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { defaultHostId } from '@/lib/default-host'
 import { closeAddProjectDialog, useAddProjectRequest } from '@/lib/project-dialogs'
 import { openImport } from '@/stores/import-store'
@@ -43,17 +43,17 @@ import { placeForNew } from '@/lib/front-tab'
 /** null: the probe failed; fields start empty. */
 type HostDefaults = ProjectCreationDefaults | null
 
-function initialHost(requested: HostId | undefined): HostId {
+function initialHost(requested: HostAddress | undefined): HostAddress {
   if (requested) return requested
   const active = findFolder(placeForNew() ?? '')?.hostId
   return active && getState().hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
 }
 
 /** The native picker reaches this computer and its WSL distros only; other hosts take a typed path. */
-const canPickOn = (hostId: HostId) => isTauri() && (hostId === 'local' || hostId.startsWith('wsl:'))
+const canPickOn = (hostId: HostAddress) => isTauri() && (hostId === 'local' || hostId.startsWith('wsl:'))
 
 /** Opens the picker inside the distro's filesystem for a WSL host, at `near` when given. */
-function pickerStart(hostId: HostId, near: string): string | undefined {
+function pickerStart(hostId: HostAddress, near: string): string | undefined {
   if (!hostId.startsWith('wsl:') || !near.startsWith('/')) return undefined
   return `\\\\wsl.localhost\\${hostId.slice(4)}${near.replaceAll('/', '\\')}`
 }
@@ -83,12 +83,12 @@ export function AddRepoDialog() {
   const request = useAddProjectRequest()
   const hosts = useStore((s) => s.hosts)
   const [tab, setTab] = useState<AddTab>('open')
-  const [hostId, setHostId] = useState<HostId>('local')
+  const [hostId, setHostId] = useState<HostAddress>('local')
   const [distros, setDistros] = useState<string[]>([])
-  const [defaults, setDefaults] = useState<Record<HostId, HostDefaults>>({})
+  const [defaults, setDefaults] = useState<Record<HostAddress, HostDefaults>>({})
   // Typed or picked parents win over the host's defaults, per host.
-  const [cloneParents, setCloneParents] = useState<Record<HostId, string>>({})
-  const [createParents, setCreateParents] = useState<Record<HostId, string>>({})
+  const [cloneParents, setCloneParents] = useState<Record<HostAddress, string>>({})
+  const [createParents, setCreateParents] = useState<Record<HostAddress, string>>({})
   const [path, setPath] = useState('')
   /** Nested repositories picked to join the project (docs/specs/multi-repo-projects.md). */
   const [pickedRepos, setPickedRepos] = useState<string[]>([])
@@ -186,7 +186,7 @@ export function AddRepoDialog() {
     }
   }
 
-  async function pickFolder(title: string, near: string): Promise<{ hostId: HostId; path: string } | null> {
+  async function pickFolder(title: string, near: string): Promise<{ hostId: HostAddress; path: string } | null> {
     const folder = await openFolderPicker({ directory: true, title, defaultPath: pickerStart(hostId, near) })
     return typeof folder === 'string' ? hostForPath(folder) : null
   }

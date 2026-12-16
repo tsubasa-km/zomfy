@@ -1,10 +1,10 @@
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // Which project's Workflows page fills the main area, if any (components/workflows/WorkflowsPage).
 
 export interface WorkflowsPageTarget {
-  hostId: HostId
+  hostId: HostAddress
   projectId: string
   projectName: string
   /** Opens straight on this run's view. */

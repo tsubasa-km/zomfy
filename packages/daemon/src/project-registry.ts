@@ -7,7 +7,6 @@ import type {
   BranchList,
   CreateFolderParams,
   HarnessState,
-  HostInfo,
   Project,
   ProjectGroup,
   ProjectPatch,
@@ -25,6 +24,7 @@ import { copyWorktreeIncludesSafely } from './worktree-include.ts'
 import { removeTree } from './safe-remove.ts'
 import { unlinkSkillLinks } from './bundled-skills.ts'
 import { sameFolder } from './folder-paths.ts'
+import { HostIdentity, hostInfo } from './host-id.ts'
 import { claimRepo, createLayout, hasRepos, normalizeRepoPath, OWN, removeLayout, repoMain, startRepoOf, validateRepos } from './repo-layout.ts'
 
 const STATE_PATH = join(HARNESS_HOME, 'state.json')
@@ -51,8 +51,11 @@ export class ProjectRegistry {
   private readonly listeners = new Set<(state: HarnessState) => void>()
   private readonly worktreeListeners = new Set<(folder: Folder, project: Project) => Promise<void>>()
 
-  /** `statePath` is for tests, which must never write the person's own state. */
-  constructor(private readonly statePath = STATE_PATH) {}
+  /** `statePath` is for tests, which must never write the person's own state; the host's id lives beside it. */
+  constructor(
+    private readonly statePath = STATE_PATH,
+    readonly identity = new HostIdentity(dirname(statePath))
+  ) {}
 
   async load(): Promise<void> {
     try {
@@ -87,7 +90,7 @@ export class ProjectRegistry {
 
   async snapshot(): Promise<HarnessState> {
     return {
-      host: hostInfo(),
+      host: hostInfo(this.identity.id),
       projects: this.state.projects,
       folders: [await this.floatingFolder(), ...this.state.folders],
       floatingFolderId: FLOATING_FOLDER_ID,
@@ -669,12 +672,6 @@ export async function defaultBaseRef(path: string): Promise<string> {
     if (ok) return ref
   }
   return 'HEAD'
-}
-
-export function hostInfo(): HostInfo {
-  const distro = process.env.WSL_DISTRO_NAME
-  if (process.platform === 'linux' && distro) return { id: `wsl:${distro}`, label: `WSL: ${distro}`, platform: 'linux' }
-  return { id: 'local', label: process.platform === 'win32' ? 'Windows' : 'This computer', platform: process.platform }
 }
 
 /** One folder, however it was written down (case, slashes, a long-path prefix, a trailing separator). */

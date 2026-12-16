@@ -1,9 +1,7 @@
 import { HARNESS_METHODS, TODO_NOTIFICATIONS } from "@zomfy/protocol";
-import { TodoStore } from "../todo-store.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
-export function registerTodoHandlers({ handle, broadcast, services }: HandlerContext): void {
-  const todos = new TodoStore();
+export function registerTodoHandlers({ handle, broadcast, services, todos, folders }: HandlerContext): void {
   const changed = async () => broadcast(TODO_NOTIFICATIONS.todosChanged, await todos.list());
 
   handle(HARNESS_METHODS.todosList, async () => todos.list());
@@ -12,8 +10,9 @@ export function registerTodoHandlers({ handle, broadcast, services }: HandlerCon
     await changed();
     return item;
   });
+  // Something of this host's own (a workflow run that failed): linked to it by this host's id.
   services.addTodo = async (text, link) => {
-    await todos.add({ text, link });
+    await todos.add({ text, link: { ...link, hostId: folders.identity.id } });
     await changed();
   };
   handle(HARNESS_METHODS.todoUpdate, async (p) => {

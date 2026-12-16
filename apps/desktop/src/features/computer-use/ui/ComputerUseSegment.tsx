@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useShortcutLabel } from '@/keybindings/keybinding-registry'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
-import { useOperatingThreads } from '../model/selectors'
+import { useOperatingThreads, type OperatingThread } from '../model/selectors'
 import { stopAllComputerUse, stopChat } from '../model/stop'
 import { STOP_COMMAND } from '../model/stop-shortcut'
 
@@ -14,6 +14,7 @@ export function ComputerUseSegment() {
   const chats = useOperatingThreads()
   const shortcut = useShortcutLabel(STOP_COMMAND)
   if (chats.length === 0) return null
+  const operated = (chat: OperatingThread) => (chat.wholeScreen ? t('Whole screen') : chat.target ? chat.target.title || chat.target.app : null)
   const asking = chats.some((c) => c.activity === 'asking')
   return (
     <DropdownMenu>
@@ -31,7 +32,7 @@ export function ComputerUseSegment() {
             <Monitor className={cn('size-3.5', chat.activity === 'asking' ? 'text-agent-question' : 'text-sky-500')} aria-hidden="true" />
             <span className="flex min-w-0 flex-1 flex-col leading-tight">
               <span className="truncate">{chat.title}</span>
-              {chat.target && <span className="truncate text-[10px] text-muted-foreground">{chat.target.title || chat.target.app}</span>}
+              {operated(chat) && <span className="truncate text-[10px] text-muted-foreground">{operated(chat)}</span>}
             </span>
             <Square className="size-2.5 fill-current text-muted-foreground" aria-label={t('Stop computer use')} />
           </DropdownMenuItem>

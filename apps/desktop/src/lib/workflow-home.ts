@@ -1,5 +1,5 @@
 import { allProjects, allFolders } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { listedProject, type ProjectRef } from '@/features/projects'
 import { placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { mainLocationOf } from '@/stores/project-catalog-store'
@@ -10,7 +10,7 @@ import { openWorkflows } from '@/stores/workflows-store'
 // (workflows are saved there). docs/specs/workflows-in-chat.md
 
 export interface WorkflowHomeOf {
-  hostId: HostId
+  hostId: HostAddress
   projectId: string
   projectName: string
 }
@@ -24,7 +24,7 @@ export function workflowHomeOfProject(ref: ProjectRef | null): WorkflowHomeOf | 
 }
 
 /** Where a thread's workflows live: its project's home; in No project, its own host with no project. */
-export function workflowHomeOfThread(thread: ThreadRecord): { hostId: HostId; projectId: string | null; projectName: string } {
+export function workflowHomeOfThread(thread: ThreadRecord): { hostId: HostAddress; projectId: string | null; projectName: string } {
   const home = workflowHomeOfProject(projectOfThread(thread))
   return { hostId: home?.hostId ?? placeOfThread(thread).hostId, projectId: home?.projectId ?? null, projectName: home?.projectName ?? '' }
 }

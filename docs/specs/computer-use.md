@@ -1,9 +1,9 @@
 ---
 type: Spec
-title: Agents use the computer through Cua Driver, on a window the person picks
-description: A chat whose project or thread turns computer use on gets Cua Driver's tools through a Zomfy-owned MCP server, limited to the window the person (or, when allowed, the agent) picked, acting in the background where Windows allows it, with a visible state, a stop control and asks for anything that takes the screen.
+title: Agents use the computer through Cua Driver, on a window the person picks or the whole screen
+description: A chat whose project or thread turns computer use on gets Cua Driver's tools through a Zomfy-owned MCP server, limited to the window the person (or, when allowed, the agent) picked or, where the person chose it for that chat, to every window but Zomfy's own and elevated ones, acting in the background where Windows allows it, with a visible state, a stop control and asks for anything that takes the screen.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [chat, daemon, desktop, connectors, settings, computer-use, security]
 sources:
   - id: request
@@ -33,7 +33,16 @@ sources:
   - id: code
     resource: https://github.com/tsubasa-km/zomfy/tree/development/packages/daemon/src
     title: "Zomfy daemon: harness-agent.ts, manager-mcp-server.ts, connector-presets.ts, step-mcp-servers.ts, codex-app-server.ts, chat-agent-launch-settings.ts, project-agent-tools.ts"
-generated: { by: "claude-code/opus-5.5", at: "2026-12-10T00:00:00Z" }
+  - id: whole-screen
+    resource: The person's decision in the Zomfy development conversation on 2026-12-16
+    title: The whole screen as a choice beside picking one window
+  - id: driver-source
+    resource: https://github.com/trycua/cua/tree/cua-driver-rs-v0.73.7/libs/cua-driver/rust/crates
+    title: "Cua Driver 0.73.7's source (platform-windows: click, drag, scroll, get_desktop_state, input/mouse, input/inject; cua-driver-core: delivery)"
+  - id: driver-run
+    resource: Calls to the pinned cua-driver.exe 0.73.7 on the development machine on 2026-12-16
+    title: Tool list and schemas, desktop capture metadata (image discarded), and clicks on test windows
+generated: { by: "claude-code/opus-5.5", at: "2026-12-16T00:00:00Z" }
 ---
 
 # Problem
@@ -89,6 +98,36 @@ The comparison's facts, checked against the sources; corrections are marked.
 - **Licence**: the driver is MIT. The optional `cua-perception` extension's icon detector is
   AGPL-3.0-only; it is never installed by the driver, and Zomfy does not ship or install it.[^readme]
 
+# What 0.73.7 does for the whole desktop (checked 2026-12-16)
+
+Observed by calling the pinned driver on a machine with two monitors:[^driver-run]
+
+- `get_desktop_state` captures **the primary monitor only**, as one PNG in physical pixels: 1920x1200
+  came back while a second, 1920x1080 monitor was connected. It takes no display argument (a
+  `display_id` is refused). `max_image_dimension` scales the picture down and reports the original
+  size. It returns no element tree.
+- The driver leaves its own cursor overlay out of the picture. It has no option to leave another
+  program's windows out.
+- The calls that take `scope: "desktop"` or `target: { kind: "desktop" }`: `click`, `double_click`,
+  `right_click`, `drag`, `scroll`, `press_key`, `hotkey` and `type_text`.
+- A window-addressed click with a desktop picture's `capture_id` is refused.
+- `delivery_mode` is read without regard to case: `"Foreground"` ran in the foreground.
+- A window-addressed **foreground** click whose `x` lay past the window's edge was sent to that point
+  of the screen, outside the window. In the background the same click went to the named window.
+
+Read in the driver's source, not run:[^driver-source]
+
+- Desktop-scope input always moves the real pointer or types into the current foreground window. It
+  goes to whatever window is at the point; no window can be excluded, and the check and the click are
+  not one step.
+- A foreground click does not look at what covers its point. A foreground drag checks its start only.
+  A foreground wheel does not bring the window forward: it turns over whatever is there.
+- Foreground keys and text are sent only after the named window is confirmed as the foreground one.
+- Background clicks go to the named window's own tree or message queue. Where they need pointer
+  injection (Chromium, WPF), the driver first checks that the window is the one seen at the point.
+- One exception: in LibreOffice's windows (class `SAL…`) a click by element token uses the real
+  pointer even in the background.
+
 # How MCP servers reach Zomfy's agents today
 
 Computer use reuses this path; it adds no new way to hand tools to an agent.[^code]
@@ -128,10 +167,17 @@ Computer use reuses this path; it adds no new way to hand tools to an agent.[^co
     `scroll`, `press_key`, `hotkey`, `drag`, …) must name the chat's target window; any other
     window is refused with a reason the agent reads ("Pick the window first" or "That window is
     not the one this chat may use").
-  - **Withheld**: desktop-scope input, `bring_to_front`, `launch_app` and the driver's management
-    tools (update, skills, permissions, perception) are not offered in the first version.
+  - **Withheld**: desktop-scope input, `bring_to_front`, `launch_app`, the clipboard, scripts and the
+    driver's management tools (update, skills, permissions, perception) are not offered.
+    `get_desktop_state` is offered for reading, and refused unless the chat has the
+    [whole screen](#the-whole-screen).
   - **Foreground**: a call with `delivery_mode:"foreground"` becomes an approval card each time
-    (below).
+    (below). Any value but `"background"` and `"foreground"`, in exactly that spelling, is refused, and
+    so is a call that names two different windows.
+  - **The real pointer stays in the window**: right before a foreground call with coordinates is sent,
+    the points must lie inside the picture the agent read, the window must still have the size it had
+    then, and none of Zomfy's windows may be where the pointer would meet it first. Otherwise the call
+    is refused and the agent reads the window again.
   - **Elevated**: a target whose process runs at a higher integrity level than the driver is
     refused before the call; Zomfy never runs the driver elevated.
 - Results pass back unchanged, images included, so `background_unavailable` and its
@@ -188,6 +234,37 @@ Computer use reuses this path; it adds no new way to hand tools to an agent.[^co
 - One target per chat at a time; picking another replaces it. The target is forgotten when the
   window closes.
 
+## The whole screen
+
+A choice beside picking one window, decided by the person on 2026-12-16.[^whole-screen]
+
+- **Turning it on**: the picker's first card is *Whole screen*. It is off by default and holds only
+  for the chat where the person picked it: a fork, a helper or a new chat starts without it. Picking a
+  window replaces it, clicking the card again turns it off, and turning computer use off in the chat
+  forgets it.
+- **Only the person**: an agent cannot turn it on. No tool does it, *Agents can pick the window* does
+  not cover it, and a phone cannot either. While it is off, `get_desktop_state` is refused with "ask
+  the person to pick Whole screen".
+- **See**: the agent reads the whole screen (`get_desktop_state`) and any window it may use
+  (`list_windows`, `get_window_state`, `zoom`, `verify_state`) with no approval, where the agent asks
+  Zomfy before a tool (Claude, Codex). Another ACP agent may still ask by its own rules.
+- **The primary monitor is the picture**: the driver captures only that one. Windows on other monitors
+  are read one by one.
+- **Act**: in any window of the list, without picking again. Every action names its window. Nothing is
+  sent in desktop scope: the driver cannot promise that a screen coordinate misses Zomfy's windows, so
+  desktop scope is for reading only. Background delivery stays the default.
+- **Asked every time**, whatever the permission mode: foreground delivery, and typing into a password
+  field. A window whose tree cannot be read is typed into only after the person approves that window
+  (decision 4), each window on its own.
+- **Refused**: elevated windows, the secure desktop, and Zomfy's own windows, so that an agent can
+  never press its own approval cards or change its own permissions. Zomfy's windows are told by their
+  process and by the window that owns them, its web view's windows included, not by their title. The
+  list is read again for every call.
+- **What leaves the computer**: every picture and tree the agent reads goes to its model provider and
+  stays in the chat's history, as any tool result does. With the whole screen that is everything
+  visible on the primary monitor, Zomfy's other chats included: the driver cannot leave them out.
+- Stop, `Ctrl+Alt+Esc` and the marks work as with one window.
+
 ## Asked every time
 
 These are approval cards in the chat, whatever the permission mode, never auto-approved:
@@ -200,7 +277,7 @@ These are approval cards in the chat, whatever the permission mode, never auto-a
   defaults to Deny.
 
 Background clicks, reads and screenshots of the picked window are not asked; they follow the
-chat's permission mode like other tools.
+chat's permission mode like other tools. With the whole screen on, reads are not asked at all.
 
 ## What the person sees
 
@@ -216,6 +293,8 @@ position and motion; no explanatory sentences.
   operating); the thread row and tab carry a small screen mark while the chat operates; the
   status bar has one screen icon lit while any chat on the host operates, its menu listing those
   chats.
+- **The whole screen**: its chip is filled, not only outlined, and says *Whole screen* where a window's
+  title stands; the frame goes around every monitor, since the agent may act in a window on any of them.
 - **Stop**: the chip and the status bar menu have a stop square; a global shortcut
   (`Ctrl+Alt+Esc` by default, decision 6) stops every operating chat. Stop ends the drivers'
   running calls and the turn, removes the overlays, and leaves the target where it is.
@@ -238,7 +317,9 @@ These are not failures of the feature; acceptance checks them as refusals:
 # Not in scope
 
 - Running Cua Driver elevated, or driving elevated or UAC windows.
-- Whole-desktop control, launching apps (`launch_app`), and recording.
+- Input in desktop scope (screen coordinates with no window), launching apps (`launch_app`), bringing
+  windows to the front (`bring_to_front`), the clipboard, scripts, and recording.
+- Leaving Zomfy's own windows out of the picture of the whole screen.
 - `cua-perception` or any AGPL component.
 - Remote desktops reached through Cua Driver's Session 0 daemon, Cua Spaces or VMs.
 - Computer use in workflow steps (a later spec may add a `computer` preset).
@@ -263,6 +344,15 @@ These are not failures of the feature; acceptance checks them as refusals:
 - Stop (chip, status bar, shortcut) ends a running call within a second and removes the overlays.
 - Checked on screen in a preview: the picker, the chip in each state, the frame, the cursor, the
   status bar icon and menu, light and dark.
+- Whole screen is off in a new chat, a fork and a helper. An agent's `get_desktop_state`, and a call on
+  a window not picked, are refused until the person picks it, also with *Agents can pick the window* on.
+- With it on: the desktop picture and two windows in turn are read and clicked with no card; a
+  foreground call and typing into a password field each show their card, in bypass mode too.
+- With it on, on every route (window id, process, element token, `target`, zoom, desktop scope, a
+  desktop `capture_id`, coordinates outside the window, a drag's end, the wheel): no input reaches
+  Zomfy's windows or an elevated one; the call is refused with its reason.
+- Picking a window or turning the chat's switch off ends it; the next desktop picture is refused.
+- The phone shows *Whole screen* where a window's name stands, with Stop.
 
 # As built
 
@@ -313,9 +403,39 @@ These are not failures of the feature; acceptance checks them as refusals:
   password card led with Deny and Deny sent nothing, the chip's Stop ended the turn. The frame's
   native window and the system-wide key run only in the Tauri app and were not checked on screen.
 
+The whole screen (2026-12-16):
+
+- **On the session** it is `ChatComputerUse.wholeScreen`, with no target beside it;
+  `_harness/computerUse/pick` takes a window, `'whole-screen'` or null. Phones may not call it.
+- **The check** (`guard.ts`) holds for both modes. A call's token, `target`, process and window must
+  agree; any scope or target other than a window is refused; with the whole screen the window must be in
+  a list read for that call. `delivery_mode` takes only `background` and `foreground` as written: Cua
+  Driver ignores case, so `Foreground` used to run in the foreground with no card.
+- **Zomfy's windows** (`zomfy-windows.ts`) are those of `zomfy.exe`, `zomfy-dev.exe` and the web view
+  processes they start, or owned by one of those.
+- **Right before a foreground call is sent**, after its card: the chat must still have the window; each
+  point, a drag's end included, must lie in the window's last picture, and the window must have the size
+  it had then; and no Zomfy window may lie where the pointer would go (for the wheel any window above
+  the target, for the rest only one always on top, since the target is raised first).
+- **LibreOffice**: Cua Driver clicks its elements with the real pointer even in the background, so that
+  click asks as a foreground call does.
+- **Password fields**: a read with a `query` or a small `max_depth` no longer counts as a look at the
+  whole window, and after a read that was cut short typing needs an element token.
+- **`get_desktop_state`** is always listed, so picking the whole screen in a running chat needs no new
+  agent process, and refused without it. Its `screenshot_out_file` is not offered.
+- **Reads without an approval**: the daemon answers Claude's and Codex's own asks for the reading tools
+  of a chat with the whole screen; the other tools follow the permission mode.
+- **The frame** is one click-through window per monitor, 1 px inside it, so that Windows does not take
+  it for a full-screen app.
+- Checked: the guard on every route by tests against a fake driver; telling Zomfy's windows on the real
+  window list (program names only); the picker, the chip, the marks and the status bar menu in a
+  preview with a stand-in driver and made-up windows, light and dark; the frame's page at a monitor's
+  size. Not checked: a real agent turn with the whole screen on, the native frame on two monitors,
+  LibreOffice, and an elevated window.
+
 # Decisions
 
-Decided by the person on 2026-12-10, each as recommended.
+Decisions 1 to 7 were made by the person on 2026-12-10, each as recommended; 8 on 2026-12-16.
 
 1. **Zomfy's own `computer` server stands in front of Cua Driver**, checking every call; Cua
    Driver's MCP is never handed to an agent directly. Only it can hold the agent to the picked
@@ -334,6 +454,11 @@ Decided by the person on 2026-12-10, each as recommended.
    Settings › Keyboard.
 7. **Zomfy installs a pinned Cua Driver** (SHA-256 checked, one folder per version) and uses one on
    PATH only at the same version.
+8. **The whole screen is a choice beside one window** (2026-12-16), picked by the person, for that chat
+   only: reading needs no approval and any window may be acted in; foreground delivery and password
+   fields are still asked every time; elevated windows, the secure desktop and Zomfy's own windows stay
+   refused.[^whole-screen] The person set one condition: if the driver cannot guarantee that a screen
+   coordinate misses those windows, desktop scope is for reading alone. It cannot, so it is.
 
 # References
 
@@ -346,3 +471,6 @@ Decided by the person on 2026-12-10, each as recommended.
 [^releases]: trycua/cua releases as listed on 2026-12-10.
 [^hermes]: Hermes Agent `tools/computer_use/cua_backend.py`: "MCP over stdio to `cua-driver`".
 [^code]: Zomfy daemon sources at the `development` head of 2026-12-10.
+[^whole-screen]: The person's decision in the Zomfy development conversation on 2026-12-16.
+[^driver-run]: Calls to the pinned `cua-driver.exe` on 2026-12-16; desktop pictures were discarded unseen.
+[^driver-source]: trycua/cua at tag `cua-driver-rs-v0.73.7`.

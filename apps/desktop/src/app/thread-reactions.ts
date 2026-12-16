@@ -12,7 +12,7 @@ import {
   markUnread,
   setFrontTab
 } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import {
   applyThreadList,
   endSend,
@@ -43,7 +43,7 @@ function report(transitions: SessionTransition[]): void {
 }
 
 /** Applies one host's session list and what the window does about what changed in it. */
-export function applySessionList(hostId: HostId, list: SessionInfo[]): void {
+export function applySessionList(hostId: HostAddress, list: SessionInfo[]): void {
   const before = new Map(getThreads().map((s) => [s.id, s]))
   const transitions: SessionTransition[] = []
   batchUpdates(() => {

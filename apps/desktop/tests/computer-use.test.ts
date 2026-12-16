@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ThreadRecord } from '@/features/threads'
-import { frameUrl, wantedFrame } from '@/features/computer-use/model/frame-window'
+import { framePlaces, frameUrl, wantedFrame } from '@/features/computer-use/model/frame-window'
 import { operatingThreads } from '@/features/computer-use/model/selectors'
 import { accelerator } from '@/features/computer-use/model/stop-shortcut'
 import { projectAgentForm, projectAgentPatch } from '@/components/sidebar/ProjectAgentSettings'
@@ -31,13 +31,27 @@ describe('operating chats', () => {
   test('the frame shows a waiting card first, on this computer only, and never around a minimized window', () => {
     expect(wantedFrame([thread('a', 'local', { target: target(), activity: 'acting' }), thread('b', 'local', { target: { ...target(), bounds: { ...bounds, x: 99 } }, activity: 'asking' })])).toEqual({
       tone: 'asking',
-      bounds: { ...bounds, x: 99 }
+      around: { ...bounds, x: 99 }
     })
     expect(wantedFrame([thread('a', 'ssh:x', { target: target(), activity: 'acting' })])).toBeNull()
     expect(wantedFrame([thread('a', 'local', { target: target(true), activity: 'acting' })])).toBeNull()
     expect(wantedFrame([thread('a', 'local', { target: target() })])).toBeNull()
+    const whole = { wholeScreen: true as const, target: null }
+    expect(wantedFrame([thread('a', 'local', { ...whole, activity: 'acting' })])).toEqual({ tone: 'acting', around: 'screens' })
+    expect(wantedFrame([thread('a', 'ssh:x', { ...whole, activity: 'acting' })])).toBeNull()
+    expect(wantedFrame([thread('a', 'local', whole)])).toBeNull()
     expect(frameUrl('asking')).toBe('computer-frame.html?tone=asking')
   })
+})
+
+test('frames go around the window, or just inside every monitor', async () => {
+  expect(await framePlaces(bounds)).toEqual([{ x: 4, y: 14, width: 812, height: 612 }])
+  const monitor = (x: number, width: number, height: number) => ({ position: { x, y: 0 }, size: { width, height } })
+  const monitors = async () => [monitor(0, 1920, 1200), monitor(1920, 1920, 1080)] as never
+  expect(await framePlaces('screens', monitors)).toEqual([
+    { x: 1, y: 1, width: 1918, height: 1198 },
+    { x: 1921, y: 1, width: 1918, height: 1078 }
+  ])
 })
 
 test('the stop key in the global-shortcut plugin words', () => {

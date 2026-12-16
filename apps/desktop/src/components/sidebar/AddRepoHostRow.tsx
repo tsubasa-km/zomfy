@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import { connectHost } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import type { HostPill } from '@/lib/add-project-form'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
@@ -23,12 +23,12 @@ export function AddRepoHostRow({
   onConnectSsh
 }: {
   pills: HostPill[]
-  hostId: HostId
+  hostId: HostAddress
   disabled: boolean
-  onSelect: (hostId: HostId) => void
+  onSelect: (hostId: HostAddress) => void
   onConnectSsh: () => void
 }) {
-  const [connecting, setConnecting] = useState<HostId | null>(null)
+  const [connecting, setConnecting] = useState<HostAddress | null>(null)
 
   async function pick(pill: HostPill) {
     if (pill.state === 'connected') return onSelect(pill.id)

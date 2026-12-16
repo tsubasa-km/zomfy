@@ -33,7 +33,7 @@ afterEach(async () => {
 async function setup(options: { now?: () => number; devices?: unknown[] } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "gateway-"));
   const path = join(dir, "devices.json");
-  await writeFile(path, JSON.stringify({ version: 1, hostId: "host-1", listener: { enabled: true, port: 0 }, devices: options.devices ?? [] }));
+  await writeFile(path, JSON.stringify({ version: 1, listener: { enabled: true, port: 0 }, devices: options.devices ?? [] }));
   const store = new DeviceStore(path, join(dir, "box-key.json"), options.now);
   const clients: acp.AgentContext[] = [];
   const botChats: { id: string; text?: string }[] = [];
@@ -53,6 +53,7 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
   const snapshots: RemoteDevicesSnapshot[] = [];
   const gateway = new RemoteGateway({
     store,
+    hostId: () => "host-1",
     connect: (stream) => agent.connect(stream),
     onChange: (s) => void snapshots.push(s),
     bindHostname: "127.0.0.1",
@@ -229,6 +230,10 @@ test("the Inbox: chats:read reads the To do list and hears it change, chats:oper
     expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:operate"])).toBe(true);
   }
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/todos/remove", ["chats:read", "chats:operate", "folders:operate"])).toBe(false);
+});
+
+test("New host id stays on the desktop: no scope lets a phone renew the host's id", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/host/renewId", ["chats:read", "chats:operate", "folders:operate", "terminals:operate", "bots:read"])).toBe(false);
 });
 
 test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {

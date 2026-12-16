@@ -5,7 +5,7 @@ import { FolderGit2, FolderOpen, FolderPlus, Folders, GitBranch, Plus, Search, S
 import { harnessRequest } from '@/daemon-connection'
 import { allFolders, useStore, type HostedProject } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
 import { setProjectsPageOpen } from '@/stores/app-overlay-store'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
@@ -69,7 +69,7 @@ export function ProjectsPage() {
     return projects.filter((p) => p.locations.some((l) => `${projectLabel(l)} ${l.path} ${names[l.hostId] ?? ''}`.toLowerCase().includes(q)))
   }, [projects, names, query])
 
-  const connected = (hostId: HostId) => hosts[hostId]?.connection.kind === 'connected'
+  const connected = (hostId: HostAddress) => hosts[hostId]?.connection.kind === 'connected'
   const manyHosts = Object.keys(hosts).length > 1
   const selected = liveSelection(projects, selection.ids)
   const allState = selectAllState(shown, selected)
@@ -103,7 +103,7 @@ export function ProjectsPage() {
       if (failed > 0) toast.error(t('Could not remove {n} of the projects', { n: failed }))
     })
   }
-  const add = (step: AddProjectStep, hostId: HostId = defaultHostId()) => openAddProjectDialog({ hostId, step })
+  const add = (step: AddProjectStep, hostId: HostAddress = defaultHostId()) => openAddProjectDialog({ hostId, step })
   const primaryOf = (p: HostedProject) => folders.find((w) => w.hostId === p.hostId && w.projectId === p.id && w.isPrimary)
   const open = (p: HostedProject) => {
     const primary = primaryOf(p)

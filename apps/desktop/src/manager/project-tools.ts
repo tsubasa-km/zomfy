@@ -1,7 +1,7 @@
 import { NOT_A_GIT_REPOSITORY } from '@zomfy/protocol'
 import { addProjectOnHost, loadHostState } from '@/features/add-project'
 import { allProjects, getState } from '@/session-store'
-import { LOCAL_HOST, type HostId } from '@/daemon/hosts'
+import { LOCAL_HOST, type HostAddress } from '@/daemon/hosts'
 import { setHarnessState } from '@/app/host-reactions'
 import { optString, reqString, ToolError } from './tool-args'
 import { hostConnected } from './session-listing'
@@ -20,7 +20,7 @@ function optStrings(args: Record<string, unknown>, key: string): string[] | unde
 
 export async function addProjectTool(args: Record<string, unknown>): Promise<unknown> {
   const path = reqString(args, 'path')
-  const hostId = (optString(args, 'hostId') ?? LOCAL_HOST) as HostId
+  const hostId = (optString(args, 'hostId') ?? LOCAL_HOST) as HostAddress
   if (!getState().hosts[hostId]) throw new ToolError(`Unknown host ${hostId}; use list_hosts for ids.`)
   if (!hostConnected(hostId)) throw new ToolError(`${hostId} is out of contact; try again once it is back.`)
   const displayName = optString(args, 'displayName')

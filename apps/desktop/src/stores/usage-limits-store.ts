@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { HARNESS_METHODS, type ProviderUsageLimits } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 
 // The host's accounts' usage limits (Claude's 5-hour and weekly windows, Codex's), as the daemon
@@ -22,16 +22,16 @@ const EMPTY: HostUsageLimits = { providers: [], loading: false, error: null }
 // take seconds), so the status bar does not gain its meter, and shift, after the window opens.
 const SAVED_KEY = 'zomfy.usage-limits.v1'
 
-function readSaved(): Record<HostId, HostUsageLimits> {
+function readSaved(): Record<HostAddress, HostUsageLimits> {
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '{}') as Record<HostId, ProviderUsageLimits[]>
+    const saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? '{}') as Record<HostAddress, ProviderUsageLimits[]>
     return Object.fromEntries(Object.entries(saved).map(([hostId, providers]) => [hostId, { ...EMPTY, providers }]))
   } catch {
     return {}
   }
 }
 
-function save(all: Record<HostId, HostUsageLimits>): void {
+function save(all: Record<HostAddress, HostUsageLimits>): void {
   try {
     localStorage.setItem(SAVED_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).map(([hostId, limits]) => [hostId, limits.providers]))))
   } catch {
@@ -39,10 +39,10 @@ function save(all: Record<HostId, HostUsageLimits>): void {
   }
 }
 
-const store = createExternalStore<Record<HostId, HostUsageLimits>>(readSaved())
-const inFlight = new Map<HostId, Promise<void>>()
+const store = createExternalStore<Record<HostAddress, HostUsageLimits>>(readSaved())
+const inFlight = new Map<HostAddress, Promise<void>>()
 
-export function refreshUsageLimits(hostId: HostId, options: { refresh?: boolean; sessionId?: string } = {}): Promise<void> {
+export function refreshUsageLimits(hostId: HostAddress, options: { refresh?: boolean; sessionId?: string } = {}): Promise<void> {
   const running = inFlight.get(hostId)
   if (running) return running
   store.update((all) => ({ ...all, [hostId]: { ...(all[hostId] ?? EMPTY), loading: true } }))
@@ -67,7 +67,7 @@ export function refreshUsageLimits(hostId: HostId, options: { refresh?: boolean;
 }
 
 /** This host's limits, kept fresh while the calling component is mounted. */
-export function useUsageLimits(hostId: HostId | null, sessionId?: string): HostUsageLimits {
+export function useUsageLimits(hostId: HostAddress | null, sessionId?: string): HostUsageLimits {
   const limits = store.use((all) => (hostId ? all[hostId] : undefined)) ?? EMPTY
   // The chat only says which Claude process may answer; another chat in front is no reason to ask.
   const chat = useRef(sessionId)

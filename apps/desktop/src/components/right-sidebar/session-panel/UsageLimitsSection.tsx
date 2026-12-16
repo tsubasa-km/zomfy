@@ -1,7 +1,7 @@
 import { LogIn, RefreshCw } from 'lucide-react'
 import { signInToClaude } from '@/chat-actions'
 import { chatAgentLabel, type ProviderUsageLimits, type UsageLimitWindow } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { refreshUsageLimits, useUsageLimits } from '@/stores/usage-limits-store'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -71,7 +71,7 @@ export function ProviderLimits({
   )
 }
 
-export function UsageLimitsSection({ hostId, sessionId }: { hostId: HostId; sessionId?: string }) {
+export function UsageLimitsSection({ hostId, sessionId }: { hostId: HostAddress; sessionId?: string }) {
   const limits = useUsageLimits(hostId, sessionId)
   return (
     <Section

@@ -63,7 +63,6 @@ run("phone relay against wrangler dev", () => {
       join(home, "devices.json"),
       JSON.stringify({
         version: 1,
-        hostId: "host-e2e",
         listener: { enabled: false, port: 0 },
         devices: [{ id: deviceId, name: "E2E phone", model: null, publicKey: keys.publicKey, boxPublicKey: keys.publicKey, scopes: ["chats:read", "chats:operate"], createdAt: 0, lastSeenAt: null }],
       }),
@@ -80,6 +79,7 @@ run("phone relay against wrangler dev", () => {
     let relay: PhoneRelay | null = null;
     gateway = new RemoteGateway({
       store,
+      hostId: () => "host-e2e",
       connect: (stream) => agent.connect(stream),
       onChange: () => relay?.devicesChanged(),
       relayRoute: () => relay?.route() ?? null,

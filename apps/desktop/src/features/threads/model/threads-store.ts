@@ -18,7 +18,7 @@ import { hostSnapshot, saveSessionsSnapshot, sessionsSnapshot } from '@/lib/host
 import { afterReports, afterSettled, shownTurn, startAsk, startResume, startSend, type PendingSend } from '@/lib/pending-send'
 import { afterReported, type ThreadOverlay } from '@/lib/thread-overlay'
 import { shownTitle } from '@/lib/thread-title'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import type { ThreadRecord } from './types'
 
 export interface ThreadsState {
@@ -37,7 +37,7 @@ const restored = new Set<string>()
 
 const byCreation = (a: ThreadRecord, b: ThreadRecord) => a.createdAt - b.createdAt
 
-function recordOf(hostId: HostId, info: SessionInfo & { folderId: string }): ThreadRecord {
+function recordOf(hostId: HostAddress, info: SessionInfo & { folderId: string }): ThreadRecord {
   return { ...info, title: shownTitle(info.title), hostId, folderId: info.folderId }
 }
 
@@ -58,9 +58,9 @@ export function useThreadsState<T>(select: (state: ThreadsState) => T, equal?: (
  * The threads each host had when the window last closed, so the first frame already shows them; a host
  * is restored only when its own snapshot is there too. Connecting replaces them with what the host says.
  */
-export function restoreThreads(hostIds: HostId[]): void {
+export function restoreThreads(hostIds: HostAddress[]): void {
   const records: ThreadRecord[] = []
-  const seen = new Set<HostId>()
+  const seen = new Set<HostAddress>()
   for (const id of hostIds) {
     if (seen.has(id) || !hostSnapshot(id)) continue
     seen.add(id)
@@ -77,7 +77,7 @@ export function restoreThreads(hostIds: HostId[]): void {
  * Applies one host's list. Returns the threads it took over from the last session's snapshot: they
  * changed while the window was closed, not just now, so nothing reacts to them (app/thread-reactions).
  */
-export function applyThreadList(hostId: HostId, list: SessionInfo[]): ReadonlySet<string> {
+export function applyThreadList(hostId: HostAddress, list: SessionInfo[]): ReadonlySet<string> {
   saveSessionsSnapshot(hostId, list)
   const state = store.get()
   const takenOver = new Set(state.records.filter((r) => r.hostId === hostId && restored.has(r.id)).map((r) => r.id))

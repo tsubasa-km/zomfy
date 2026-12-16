@@ -19,7 +19,8 @@ import {
   allFolders,
   getState
 } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
+import { sharedHostId } from '@/daemon/host-ids'
 import { getThread, getThreads, getTranscript, projectOfThread, placeOfThread, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { mainLocationOf } from '@/stores/project-catalog-store'
@@ -105,7 +106,7 @@ function dispatch({ tool, args, callerSessionId }: ManagerCallParams): Promise<u
 }
 
 /** The caller's project as workflows know it: the main member when the project spans hosts. */
-function workflowProject(callerSessionId: string): { hostId: HostId; projectId: string } {
+function workflowProject(callerSessionId: string): { hostId: HostAddress; projectId: string } {
   const session = requireSession(callerSessionId)
   const project = projectOfThread(session)
   if (!project) throw new ToolError('This chat is not in a project, so it has no workflows.')
@@ -147,7 +148,7 @@ async function requesterOf(session: ThreadRecord): Promise<ThreadRecord | null> 
 }
 
 /** A project by id, on whichever host has it. */
-function projectById(projectId: string): { hostId: HostId; projectId: string; name: string } {
+function projectById(projectId: string): { hostId: HostAddress; projectId: string; name: string } {
   const project = allProjects().find((p) => p.id === projectId)
   if (!project) throw new ToolError(`Unknown project ${projectId}; use list_projects for ids.`)
   return { hostId: project.hostId, projectId: project.id, name: projectLabel(project) }
@@ -190,7 +191,7 @@ async function listWorkflows(callerSessionId: string, otherProjectId?: string, i
 }
 
 /** Saves `workflow` in its project once it would run; what keeps it from running comes back as the error. */
-async function saveChecked(hostId: HostId, workflow: Workflow): Promise<unknown> {
+async function saveChecked(hostId: HostAddress, workflow: Workflow): Promise<unknown> {
   const agents = await harnessRequest(HARNESS_METHODS.workflowAgentsList, {}, hostId).catch(() => [])
   const issues = validateWorkflow(workflow, agents)
   const errors = issues.filter((i) => i.level === 'error').map((i) => i.message)
@@ -441,7 +442,7 @@ async function moveChat(args: Record<string, unknown>, callerSessionId: string):
 }
 
 /** For a workspace the store may not have heard about yet; the new chat sits under `parentId`, the chat that asked for it. */
-async function startSessionOn(hostId: HostId, folderId: string, agent?: string, prompt?: string, parentId?: string): Promise<Record<string, unknown>> {
+async function startSessionOn(hostId: HostAddress, folderId: string, agent?: string, prompt?: string, parentId?: string): Promise<Record<string, unknown>> {
   if (agent !== undefined && !isChatAgentId(agent)) throw new ToolError(`Unknown agent ${agent}.`)
   const sessionId = await createSession(folderId, agent, { hostId, focus: false, ...(parentId ? { parentId } : {}) })
   if (prompt) await promptSession(sessionId, prompt, '')
@@ -514,7 +515,7 @@ async function forward(text: string, sessionId: string | undefined, folderId: st
   const folder = allFolders().find((w) => w.id === (folderId ?? (target && placeOfThread(target).folderId)))
   const hostId = (target && placeOfThread(target).hostId) ?? folder?.hostId
   const link: TodoLink | undefined = hostId
-    ? { hostId, ...(folder ? { folderId: folder.id } : {}), ...(target ? { sessionId: target.id } : {}) }
+    ? { hostId: sharedHostId(hostId, getState().hosts), ...(folder ? { folderId: folder.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined
   const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')

@@ -579,6 +579,9 @@ screen showed, opening it directly when there is one host. Showing the project's
     name, and a stop square beside it that calls `_harness/computerUse/stop` for this chat. The
     square greys out until the call ends, and is offered again after 12 s, as the turn's Stop is.
     The computer-use card itself is a permission ask, already answered in the dock (change 3).
+  - **No single window** (2026-12-16): a chat the person gave [the whole screen](../computer-use.md#the-whole-screen)
+    has no target; the pill says *Whole screen* and the mark's label *Operating the whole screen*.
+    Covered by a test, not looked at on screen. Giving it stays on the desktop.
   - Checked in the web build against the seeded preview. No real window was driven: a test script
     in the browser added a made-up `computerUse` state (a `notepad.exe` target that does not exist)
     to one chat's frames from the daemon.
@@ -693,18 +696,28 @@ screen showed, opening it directly when there is one host. Showing the project's
 
 # Open questions
 
-The thirteen changes are built. These are left for the person to decide or check, together:
+The thirteen changes are built. The person decided on 2026-12-15:
+
+- **1 and 3 go to a plan of their own:** [one host id for the desktop and the phone](../shared-host-identity.md).
+  Its changes replace decision 10 and the `local`-only Inbox links. They stay open here until that
+  plan's change 3 ships.
+- **2 and 7 stay as built.**
+
+What is left to decide or check:
 
 1. **One card per host project** (decision 10, provisional). The same project on two hosts is two
    cards. Merging them needs the desktop daemon's project catalog on the phone's allowlist, and a
-   way to match the catalog's host ids to the phone's paired hosts.
-2. **The usage-limit row gap** (change 11, provisional). A chat whose person turned auto-resume off
-   shows no reset time on its row, because that time is only in its transcript. Showing it needs
-   the daemon to put the reset on `SessionInfo`, which the desktop's rows would get too.
+   way to match the catalog's host ids to the phone's paired hosts. *Planned in
+   [shared-host-identity](../shared-host-identity.md).*
+2. **The usage-limit row gap** (change 11). A chat whose person turned auto-resume off shows no
+   reset time on its row, because that time is only in its transcript. Showing it needs the daemon
+   to put the reset on `SessionInfo`, which the desktop's rows would get too. *Decided 2026-12-15:
+   stays as built.*
 3. **Host names between the desktop and the phone** (change 12, and the same root as 1). The
    desktop names hosts `local`, `wsl:…` and `ssh:…`; the phone knows its paired hosts by their own
    ids. So an Inbox item linked to a chat on one of the desktop's other hosts opens nothing on the
-   phone. Adding one shared host id to both would settle this and 1.
+   phone. *Planned in [shared-host-identity](../shared-host-identity.md), together with pairing the
+   phone with those hosts.*
 4. **Push** (change 4). It is built up to what needs the person's Firebase project. The list of what
    they provide is in [push](push.md#what-the-person-provides): the Firebase Android app and its
    `google-services.json`, the FCM v1 key uploaded to Expo, a build, and the relay redeployed. Then
@@ -720,7 +733,8 @@ The thirteen changes are built. These are left for the person to decide or check
    chip, sheet and Fast switch, and the new thread's Fast, are covered by tests only. A real
    computer-use call, and a real usage limit from an agent, were not run either.
 7. **Not shared with the desktop: the agent icons.** Drawing them on the phone needs an SVG
-   dependency, so the phone shows the agent's first letter instead (change 9).
+   dependency, so the phone shows the agent's first letter instead (change 9). *Decided 2026-12-15:
+   stays as built.*
 
 # Acceptance
 

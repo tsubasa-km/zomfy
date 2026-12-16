@@ -22,7 +22,7 @@ import {
 import { SUBMIT_SHORTCUT_LABEL, isSubmitShortcut } from '@/lib/terminal-shortcuts'
 import { cn } from '@/lib/utils'
 import { allFolders, useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // Ported from Orca's TerminalQuickCommandDialog and its field components.
@@ -36,7 +36,7 @@ const isPromptAgent = (id: string): id is ChatAgentId => PROMPT_AGENTS.some((age
 
 interface EditorRequest {
   folderId: string
-  hostId: HostId
+  hostId: HostAddress
   mode: 'add' | 'edit'
   /** A new one starts in `defaultPlace`; a saved one, the person's or the repository's, in its own place. */
   command: RunnableQuickCommand

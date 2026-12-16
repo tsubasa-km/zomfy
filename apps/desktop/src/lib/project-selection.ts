@@ -1,5 +1,5 @@
 import type { HostedProject } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import type { ListedProject } from '@/lib/catalog-projects'
 
 // The Projects page's selection: rows are catalog projects, and an action on them acts on every
@@ -15,7 +15,7 @@ export function liveSelection(projects: ListedProject[], ids: string[]): string[
 export function selectedLocations(
   projects: ListedProject[],
   ids: string[],
-  connected: (hostId: HostId) => boolean
+  connected: (hostId: HostAddress) => boolean
 ): { reachable: HostedProject[]; offline: HostedProject[] } {
   const chosen = new Set(ids)
   const locations = projects.filter((p) => chosen.has(p.id)).flatMap((p) => p.locations)

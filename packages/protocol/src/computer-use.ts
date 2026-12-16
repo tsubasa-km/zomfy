@@ -1,7 +1,8 @@
 // Computer use (docs/specs/computer-use.md): agents read and act in one desktop window through Cua
 // Driver, behind the daemon's own `computer` MCP server. The host allows it, the project sets a
 // mode, and a chat in a project set to ask turns it on; the person (or, where the project lets it,
-// the agent) picks the chat's target window.
+// the agent) picks the chat's target window. The person, never the agent, can give a chat the whole
+// screen instead.
 
 /** The MCP server name agents see the tools under (`mcp__computer__click`…). */
 export const COMPUTER_MCP_SERVER_NAME = 'computer'
@@ -53,11 +54,19 @@ export interface ChatComputerUse {
   /** The window the chat may act in; null or absent when none is picked. */
   target?: ComputerUseWindow | null
   /**
+   * The person gave this chat the whole screen: it reads the desktop and acts in any window but
+   * Zomfy's own and elevated ones. Absent when off; `target` is null while it is on.
+   */
+  wholeScreen?: true
+  /**
    * What it is doing now, set by the daemon: a driver call running, or a card waiting for the person.
    * Thread state like `status`, so it reaches every window with the thread list; absent when idle.
    */
   activity?: ComputerUseActivity
 }
+
+/** What the person gives a chat to act in: one window, every window, or nothing. */
+export type ComputerUsePick = { pid: number; windowId: number } | 'whole-screen' | null
 
 /** What a chat's computer use is doing: nothing, a driver call running, or a card waiting for the person. */
 export type ComputerUseActivity = 'idle' | 'acting' | 'asking'
@@ -97,9 +106,9 @@ export interface ComputerUseRequests {
   [COMPUTER_USE_METHODS.computerUseThumbnail]: { params: { pid: number; windowId: number }; result: { png: string | null } }
   /** Turns computer use on or off in one chat (a project set to ask, or no project). */
   [COMPUTER_USE_METHODS.computerUseSetChat]: { params: { sessionId: string; on: boolean }; result: ChatComputerUse }
-  /** Makes the window the chat's target; null forgets it. Refuses an elevated window. */
+  /** Gives the chat a window (an elevated one is refused) or the whole screen, in place of what it had; null takes it away. */
   [COMPUTER_USE_METHODS.computerUsePick]: {
-    params: { sessionId: string; window: { pid: number; windowId: number } | null }
+    params: { sessionId: string; pick: ComputerUsePick }
     result: ChatComputerUse
   }
   /** Stops one chat's computer use (its running call and its turn), or every chat's when no id is given. */

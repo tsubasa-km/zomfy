@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { useChatAgents } from '@/lib/chat-agents'
 import { cn } from '@/lib/utils'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // The composer's agent-and-model menu, read as T3 Code's provider and model picker: one chip
@@ -37,7 +37,7 @@ export function NativeChatAgentPicker({
   closeOnSelect,
   children
 }: {
-  hostId: HostId
+  hostId: HostAddress
   current: ChatAgentId
   /** The picked model's name; null shows the agent's own name, when no model is known yet. */
   model: string | null

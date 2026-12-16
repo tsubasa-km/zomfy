@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, CornerDownLeft, FileText, GitFork, MessagesSquare, Quote, Search, TextSelect } from 'lucide-react'
-import { markSeen, openEditorTab, useStore } from '@/session-store'
+import { getState, markSeen, openEditorTab, useStore } from '@/session-store'
+import { sharedHostId } from '@/daemon/host-ids'
 import { useTranscript, useTranscriptLoaded, latestTurnEnd, placeOfThread, useThreadFolderBelow, type ThreadRecord } from '@/features/threads'
 import { usePendingApproval } from '@/components/thread-approval'
 import { workflowHomeOfThread } from '@/lib/workflow-home'
@@ -122,7 +123,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
         agentName,
         agent: sessionAgent(session),
         onFollowUp: (text) => submitPrompt(session.id, text, []),
-        onAddTodo: (text) => addTodo(text, { hostId: place.hostId, folderId: place.folderId, sessionId: session.id }, sessionTitle)
+        onAddTodo: (text) => addTodo(text, { hostId: sharedHostId(place.hostId, getState().hosts), folderId: place.folderId, sessionId: session.id }, sessionTitle)
       }
     }),
     [working, claudeOnly, forkReason, session.id, place, sessionTitle, agentName, workflowHome.hostId, workflowHome.projectId, workflowHome.projectName]

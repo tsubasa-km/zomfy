@@ -5,7 +5,7 @@
 
 import type { TerminalInfo } from '@zomfy/protocol'
 import { getState, storeTerminals } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { setTabMeta } from '@/features/layout'
 
 /** Terminals being opened in the pull-down drawer, one token each, by workspace (workspace-tab-model). */
@@ -23,7 +23,7 @@ export function expectDrawerTerminal(folderId: string): () => void {
 }
 
 /** A host's terminals: the drawer's new ones marked first, then listed. */
-export function setTerminals(hostId: HostId, terminals: TerminalInfo[]): void {
+export function setTerminals(hostId: HostAddress, terminals: TerminalInfo[]): void {
   const known = new Set(getState().terminals.map((t) => t.id))
   for (const terminal of terminals) {
     const [, ...rest] = drawerTerminalsDue.get(terminal.folderId) ?? []

@@ -4,6 +4,7 @@
 // No React Native imports, so it is tested with bun.
 
 import type { ComputerUseActivity, SessionInfo } from '@zomfy/protocol'
+import type { Translate } from './i18n'
 
 /** What the chat's computer use is doing that the person should see: a call running, or a card waiting; null when idle. */
 export function operating(info: Pick<SessionInfo, 'computerUse'> | null | undefined): Exclude<ComputerUseActivity, 'idle'> | null {
@@ -11,8 +12,9 @@ export function operating(info: Pick<SessionInfo, 'computerUse'> | null | undefi
   return activity === 'acting' || activity === 'asking' ? activity : null
 }
 
-/** The target window's name, as the desktop's chip shows it: its title, else its program. */
-export function targetName(info: Pick<SessionInfo, 'computerUse'> | null | undefined): string | null {
+/** What the chat acts in, as the desktop's chip names it: the whole screen, or the window's title, else its program. */
+export function targetName(info: Pick<SessionInfo, 'computerUse'> | null | undefined, t: Translate): string | null {
+  if (info?.computerUse?.wholeScreen) return t('Whole screen')
   const target = info?.computerUse?.target
   if (!target) return null
   return target.title.trim() || target.app || null

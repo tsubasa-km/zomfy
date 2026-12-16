@@ -3,19 +3,19 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS, type ClaudeCliStatus } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { getState, useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from './external-store'
 import { t } from '@/i18n/i18n'
 
 // Each host's Claude Code CLI version, checked once per connection; a host the user updates by
 // hand is rechecked when it reconnects or when the CLI path setting changes.
 
-const store = createExternalStore<Record<HostId, ClaudeCliStatus>>({})
-const updating = createExternalStore<ReadonlySet<HostId>>(new Set())
-const loading = new Set<HostId>()
+const store = createExternalStore<Record<HostAddress, ClaudeCliStatus>>({})
+const updating = createExternalStore<ReadonlySet<HostAddress>>(new Set())
+const loading = new Set<HostAddress>()
 
 /** Null until the host is connected and has answered. */
-export function useClaudeCliStatus(hostId: HostId): ClaudeCliStatus | null {
+export function useClaudeCliStatus(hostId: HostAddress): ClaudeCliStatus | null {
   const connected = useStore((s) => s.hosts[hostId]?.connection.kind === 'connected')
   const status = store.use((all) => all[hostId] ?? null)
   useEffect(() => {
@@ -25,11 +25,11 @@ export function useClaudeCliStatus(hostId: HostId): ClaudeCliStatus | null {
   return status
 }
 
-export function useClaudeCliUpdating(hostId: HostId): boolean {
+export function useClaudeCliUpdating(hostId: HostAddress): boolean {
   return updating.use((set) => set.has(hostId))
 }
 
-export async function loadClaudeCliStatus(hostId: HostId): Promise<void> {
+export async function loadClaudeCliStatus(hostId: HostAddress): Promise<void> {
   if (loading.has(hostId) || getState().hosts[hostId]?.connection.kind !== 'connected') return
   loading.add(hostId)
   try {
@@ -48,7 +48,7 @@ export function claudeCliWarning(status: ClaudeCliStatus): string {
 }
 
 /** Runs `claude update` on the host and reports the outcome as a toast. */
-export async function updateClaudeCliOn(hostId: HostId): Promise<void> {
+export async function updateClaudeCliOn(hostId: HostAddress): Promise<void> {
   if (updating.get().has(hostId)) return
   const label = getState().hosts[hostId]?.label ?? hostId
   updating.update((set) => new Set(set).add(hostId))

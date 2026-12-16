@@ -3,7 +3,7 @@ import { HARNESS_METHODS, NOT_A_GIT_REPOSITORY, type Project } from '@zomfy/prot
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, getState, setDashboardOpen } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
 import { setHarnessState } from '@/app/host-reactions'
 import { closeSettings } from '@/stores/app-overlay-store'
@@ -19,7 +19,7 @@ import { projectLabel } from '@/components/sidebar/folder-visibility'
 // own checkout; a new folder project also starts a chat with the default agent.
 
 /** What the caller runs on its host; the result is compared with the projects known before. */
-export async function completeProjectAdd(hostId: HostId, add: () => Promise<Project>): Promise<Project> {
+export async function completeProjectAdd(hostId: HostAddress, add: () => Promise<Project>): Promise<Project> {
   const known = new Set(allProjects().filter((p) => p.hostId === hostId).map((p) => p.id))
   const target = addTarget()
   const setup = addSetup()
@@ -71,7 +71,7 @@ export async function completeProjectAdd(hostId: HostId, add: () => Promise<Proj
  * Adds a folder the user picked. A folder outside git is not added until the user confirms it
  * (Orca's NonGitFolderDialog); returns null then.
  */
-export async function addPickedProject(hostId: HostId, path: string, extra: { displayName?: string; repos?: string[] } = {}): Promise<Project | null> {
+export async function addPickedProject(hostId: HostAddress, path: string, extra: { displayName?: string; repos?: string[] } = {}): Promise<Project | null> {
   try {
     return await completeProjectAdd(hostId, () => harnessRequest(HARNESS_METHODS.projectAdd, { path, requireGit: true, ...extra }, hostId))
   } catch (error) {
@@ -81,6 +81,6 @@ export async function addPickedProject(hostId: HostId, path: string, extra: { di
   }
 }
 
-export function addFolderProject(hostId: HostId, path: string, extra: { displayName?: string; repos?: string[] } = {}): Promise<Project> {
+export function addFolderProject(hostId: HostAddress, path: string, extra: { displayName?: string; repos?: string[] } = {}): Promise<Project> {
   return completeProjectAdd(hostId, () => harnessRequest(HARNESS_METHODS.projectAdd, { path, ...extra }, hostId))
 }

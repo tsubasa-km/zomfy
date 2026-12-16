@@ -11,7 +11,7 @@ import {
   type RepoQuickCommandEntry
 } from '@zomfy/protocol'
 import { createTerminal, harnessRequest } from '@/daemon-connection'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { useChatAgents } from '@/lib/chat-agents'
 import { t } from '@/i18n/i18n'
 // Saved commands per daemon host, as Orca keeps quick commands with the host that runs them; a
@@ -35,7 +35,7 @@ export interface RepoCommands {
   inRepository?: boolean
 }
 
-const byHost = new Map<HostId, QuickCommand[]>()
+const byHost = new Map<HostAddress, QuickCommand[]>()
 const byFolder = new Map<string, RepoCommands>()
 const listeners = new Set<() => void>()
 const EMPTY: QuickCommand[] = []
@@ -45,7 +45,7 @@ function changed(): void {
   for (const listener of listeners) listener()
 }
 
-const folderKey = (hostId: HostId, folderId: string) => `${hostId}|${folderId}`
+const folderKey = (hostId: HostAddress, folderId: string) => `${hostId}|${folderId}`
 
 /** Splits a listed result into the host's own commands and the folder's repository's. */
 export function splitQuickCommandList(list: QuickCommandList): { own: QuickCommand[]; repo: RepoCommands } {
@@ -65,7 +65,7 @@ export function splitQuickCommandList(list: QuickCommandList): { own: QuickComma
 }
 
 /** Keeps a listed result: the host's own commands, and the folder's repository's when it was asked for. */
-function apply(hostId: HostId, folderId: string | null, list: QuickCommandList): void {
+function apply(hostId: HostAddress, folderId: string | null, list: QuickCommandList): void {
   const { own, repo } = splitQuickCommandList(list)
   byHost.set(hostId, own)
   if (folderId) {
@@ -76,7 +76,7 @@ function apply(hostId: HostId, folderId: string | null, list: QuickCommandList):
   changed()
 }
 
-export function loadQuickCommands(hostId: HostId, folderId: string | null = null): Promise<void> {
+export function loadQuickCommands(hostId: HostAddress, folderId: string | null = null): Promise<void> {
   return harnessRequest(HARNESS_METHODS.quickCommandsList, { folderId }, hostId).then(
     (list) => apply(hostId, folderId, list),
     () => undefined
@@ -88,7 +88,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function useQuickCommands(hostId: HostId): QuickCommand[] {
+export function useQuickCommands(hostId: HostAddress): QuickCommand[] {
   const list = useSyncExternalStore(subscribe, () => byHost.get(hostId) ?? EMPTY)
   useEffect(() => {
     void loadQuickCommands(hostId)
@@ -101,7 +101,7 @@ const REPO_POLL_MS = 4000
 const watching = new Map<string, { count: number; stop: () => void }>()
 
 /** Reads `folderId`'s file now and again while any pane shows its commands (and on window focus). */
-function watchRepoCommands(hostId: HostId, folderId: string): () => void {
+function watchRepoCommands(hostId: HostAddress, folderId: string): () => void {
   const key = folderKey(hostId, folderId)
   const found = watching.get(key)
   if (found) found.count++
@@ -129,7 +129,7 @@ function watchRepoCommands(hostId: HostId, folderId: string): () => void {
 }
 
 /** The person's own commands on the folder's host and the folder's repository's, kept current. */
-export function useFolderQuickCommands(hostId: HostId, folderId: string | null): { own: QuickCommand[]; repo: RepoCommands } {
+export function useFolderQuickCommands(hostId: HostAddress, folderId: string | null): { own: QuickCommand[]; repo: RepoCommands } {
   const own = useSyncExternalStore(subscribe, () => byHost.get(hostId) ?? EMPTY)
   const repo = useSyncExternalStore(subscribe, () => (folderId ? (byFolder.get(folderKey(hostId, folderId)) ?? NO_REPO) : NO_REPO))
   useEffect(() => {
@@ -142,7 +142,7 @@ export function useFolderQuickCommands(hostId: HostId, folderId: string | null):
   return { own, repo }
 }
 
-export async function removeQuickCommand(hostId: HostId, id: string): Promise<void> {
+export async function removeQuickCommand(hostId: HostAddress, id: string): Promise<void> {
   apply(hostId, null, await harnessRequest(HARNESS_METHODS.quickCommandRemove, { place: 'own', id }, hostId))
 }
 
@@ -176,7 +176,7 @@ export function repositoryPlaceState(projectId: string | null, repo: RepoCommand
 export type QuickCommandContent = RepoQuickCommandEntry extends infer Entry ? (Entry extends unknown ? Omit<Entry, 'id'> : never) : never
 
 export interface QuickCommandTarget {
-  hostId: HostId
+  hostId: HostAddress
   /** The tools' folder: its repository's file is the `repository` place. */
   folderId: string
   projectId: string | null
@@ -263,7 +263,7 @@ export function quickCommandBlock(command: RunnableQuickCommand, agents: readonl
 }
 
 /** `quickCommandBlock` against the chat agents of `hostId`, kept current. */
-export function useQuickCommandBlock(hostId: HostId): (command: RunnableQuickCommand) => string | null {
+export function useQuickCommandBlock(hostId: HostAddress): (command: RunnableQuickCommand) => string | null {
   const { agents } = useChatAgents(hostId)
   return useCallback((command: RunnableQuickCommand) => quickCommandBlock(command, agents), [agents])
 }

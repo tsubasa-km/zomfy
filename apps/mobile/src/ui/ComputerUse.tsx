@@ -41,7 +41,7 @@ export function ScreenMark({ info, size = 14 }: { info: Pick<SessionInfo, 'compu
   const height = Math.round(size * 0.7)
   return (
     <Animated.View
-      accessibilityLabel={activity === 'asking' ? t('Computer use waits for you') : t('Operating a window')}
+      accessibilityLabel={activity === 'asking' ? t('Computer use waits for you') : info?.computerUse?.wholeScreen ? t('Operating the whole screen') : t('Operating a window')}
       testID={`screen-mark-${activity}`}
       style={{ alignItems: 'center', opacity: pulse }}
     >
@@ -74,7 +74,7 @@ export function ComputerUseBar({ hostId, info, canOperate }: { hostId: string; i
     })
   }
   const color = activity === 'asking' ? ASKING : ACTING
-  const name = targetName(info)
+  const name = targetName(info, t)
   return (
     <View testID="computer-use-bar" style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, paddingTop: space.xs }}>
       <View

@@ -12,6 +12,7 @@ import type { DriverConnection, DriverResult } from './driver-client.ts'
 const WINDOWS = [
   { app_name: 'notepad.exe', pid: 10, window_id: 100, title: 'Notes', minimized: false, bounds: { x: 0, y: 0, width: 800, height: 600 } },
   { app_name: 'calc.exe', pid: 20, window_id: 200, title: 'Calculator', minimized: true, bounds: { x: 0, y: 0, width: 0, height: 0 } },
+  { app_name: 'msedgewebview2.exe', pid: 41, window_id: 400, title: 'DevTools', minimized: false, bounds: { x: 0, y: 0, width: 800, height: 600 } },
   { app_name: 'regedit.exe', pid: 30, window_id: 300, title: 'Registry', minimized: false, bounds: { x: 0, y: 0, width: 800, height: 600 } },
 ]
 
@@ -20,9 +21,9 @@ class FakeDriver implements DriverConnection {
   calls: { name: string; args: Record<string, unknown> }[] = []
   hold: Promise<void> | null = null
   async listTools() {
-    return ['list_windows', 'get_window_state', 'click', 'type_text', 'launch_app'].map((name) => ({
+    return ['list_windows', 'get_window_state', 'get_desktop_state', 'click', 'scroll', 'type_text', 'launch_app'].map((name) => ({
       name,
-      inputSchema: { properties: { pid: {}, window_id: {}, element_token: {}, delivery_mode: {}, text: {} } },
+      inputSchema: { properties: { pid: {}, window_id: {}, element_token: {}, delivery_mode: {}, text: {}, screenshot_out_file: {} } },
     }))
   }
   async call(name: string, args: Record<string, unknown>): Promise<DriverResult> {
@@ -33,7 +34,14 @@ class FakeDriver implements DriverConnection {
     if (name === 'get_window_state')
       return {
         content: [{ type: 'image', data: 'PNG' }],
-        structuredContent: { snapshot_id: 's00000001', element_count: 2, tree_markdown: '- [0] Edit "Name"\n- [1] Edit "PIN" [password]' },
+        structuredContent: {
+          snapshot_id: 's00000001',
+          element_count: 2,
+          tree_markdown: '- [0] Edit "Name"\n- [1] Edit "PIN" [password]',
+          screenshot_width: 800,
+          screenshot_height: 600,
+          window_bounds: WINDOWS.find((w) => w.window_id === args.window_id)?.bounds,
+        },
       }
     return { content: [{ type: 'text', text: `${name} done` }] }
   }
@@ -50,6 +58,7 @@ let answers: string[]
 let asked: acp.RequestPermissionRequest[]
 let activities: string[]
 let aborted: string[]
+let covered: (windowId: number, raised: boolean) => boolean
 
 function service(over: Partial<ComputerUseDeps> = {}) {
   return new ComputerUse({
@@ -63,6 +72,8 @@ function service(over: Partial<ComputerUseDeps> = {}) {
       return d
     },
     outOfReach: (pid) => pid === 30,
+    zomfyWindows: async () => ({ owns: (id) => id === 400, covers: (id, raised) => covered(id, raised) }),
+    pointerClicks: () => false,
     session: (id) => sessions.get(id),
     updateSession: (id, patch) => {
       Object.assign(sessions.get(id)!, patch)
@@ -93,6 +104,7 @@ beforeEach(async () => {
   asked = []
   activities = []
   aborted = []
+  covered = () => false
 })
 afterEach(async () => {
   await rm(home, { recursive: true, force: true })
@@ -145,6 +157,7 @@ describe('the target window', () => {
     const cu = await allowedService()
     expect((await cu.windows()).map((w) => w.windowId)).toEqual([100, 200])
     expect(cu.pick('s1', { pid: 30, windowId: 300 })).rejects.toThrow(/administrator/)
+    expect(cu.pick('s1', { pid: 41, windowId: 400 })).rejects.toThrow(/cannot be used/)
     const picked = await cu.pick('s1', { pid: 10, windowId: 100 })
     expect(picked.target).toMatchObject({ windowId: 100, title: 'Notes', app: 'notepad.exe' })
   })
@@ -190,6 +203,8 @@ describe('asked every time', () => {
   test('a foreground call waits for the card; Deny sends no input', async () => {
     const cu = await allowedService()
     await cu.pick('s1', { pid: 10, windowId: 100 })
+    await cu.call('s1', 'get_window_state', {})
+    drivers.at(-1)!.calls = []
     activities = []
     answers = ['deny']
     expect(text(await cu.call('s1', 'click', { x: 1, y: 1, delivery_mode: 'foreground' }))).toBe('The person did not allow this.')
@@ -212,6 +227,127 @@ describe('asked every time', () => {
     expect(asked[0]?.options.map((o) => o.optionId)).toEqual(['deny', 'allow'])
     expect(asked[0]?._meta?.['harness/rejectFirst']).toBe(true)
     expect(actions().some((c) => c.args.text === 'secret')).toBe(false)
+  })
+})
+
+describe('the whole screen', () => {
+  async function whole(over: Partial<ComputerUseDeps> = {}) {
+    const cu = await allowedService(over)
+    await cu.pick('s1', 'whole-screen')
+    return cu
+  }
+
+  test('the person gives it and takes it back; a window, nothing or turning the chat off ends it', async () => {
+    const cu = await allowedService()
+    await cu.pick('s1', { pid: 10, windowId: 100 })
+    expect(await cu.pick('s1', 'whole-screen')).toEqual({ target: null, wholeScreen: true })
+    expect((await cu.pick('s1', { pid: 10, windowId: 100 })).wholeScreen).toBeUndefined()
+    await cu.pick('s1', 'whole-screen')
+    expect(await cu.pick('s1', null)).toEqual({ target: null })
+    await cu.pick('s1', 'whole-screen')
+    expect((await cu.setChat('s1', true)).wholeScreen).toBe(true)
+    expect((await cu.setChat('s1', false)).wholeScreen).toBeUndefined()
+    expect((await cu.setChat('s1', true)).wholeScreen).toBeUndefined()
+  })
+
+  test('holds for that chat only', async () => {
+    const cu = await whole()
+    sessions.set('s2', { status: 'working', title: 'Other' })
+    expect(text(await cu.call('s1', 'get_desktop_state', {}))).toBe('get_desktop_state done')
+    expect(text(await cu.call('s2', 'get_desktop_state', {}))).toMatch(/Only the person can give it/)
+    expect(text(await cu.call('s2', 'click', { pid: 10, window_id: 100, x: 1, y: 1 }))).toMatch(/No window is picked/)
+  })
+
+  test('an agent that may pick its window still cannot give itself the whole screen', async () => {
+    const cu = await allowedService()
+    project = { computerUse: 'on', computerUseAgentPick: true } as Project
+    answers = ['allow', 'allow']
+    expect(text(await cu.call('s1', 'get_desktop_state', {}))).toMatch(/Only the person can give it/)
+    await cu.call('s1', 'click', { pid: 20, window_id: 200, x: 1, y: 1 })
+    expect(sessions.get('s1')?.computerUse?.wholeScreen).toBeUndefined()
+    expect(asked.length).toBe(1)
+  })
+
+  test('looks and acts in any window without a card, and never in elevated or Zomfy windows', async () => {
+    const cu = await whole()
+    expect(text(await cu.call('s1', 'click', { pid: 10, window_id: 100, x: 1, y: 1 }))).toBe('click done')
+    expect(text(await cu.call('s1', 'click', { pid: 20, window_id: 200, x: 1, y: 1 }))).toBe('click done')
+    const before = actions().length
+    for (const [pid, window_id] of [[30, 300], [41, 400]])
+      for (const tool of ['click', 'get_window_state', 'scroll', 'type_text'])
+        expect(text(await cu.call('s1', tool, { pid, window_id, x: 1, y: 1, text: 'a' }))).toMatch(/cannot be used/)
+    expect(text(await cu.call('s1', 'click', { scope: 'desktop', x: 1, y: 1 }))).toMatch(/never by screen coordinates/)
+    expect(actions().length).toBe(before)
+    expect(asked).toEqual([])
+    expect(text(await cu.call('s1', 'list_windows', {}))).not.toMatch(/regedit|DevTools/)
+  })
+
+  test('foreground and passwords still ask, naming the window', async () => {
+    const cu = await whole()
+    await cu.call('s1', 'get_window_state', { window_id: 100 })
+    await cu.call('s1', 'click', { window_id: 100, x: 1, y: 1, delivery_mode: 'foreground' })
+    await cu.call('s1', 'type_text', { element_token: 's00000001:1', text: 'secret' })
+    expect(asked.map((a) => a.toolCall.title)).toEqual(['Bring notepad.exe · Notes to the front for click', 'Type into a password field in notepad.exe · Notes'])
+    expect(actions().map((c) => c.name)).toEqual(['get_window_state'])
+  })
+
+  test('its looks need no approval of the agent either; nothing else is answered', async () => {
+    const cu = await allowedService()
+    expect(cu.readsFreely('s1', 'get_window_state')).toBe(false)
+    await cu.pick('s1', 'whole-screen')
+    for (const tool of ['list_windows', 'get_window_state', 'get_desktop_state', 'zoom']) expect(cu.readsFreely('s1', tool)).toBe(true)
+    for (const tool of ['click', 'type_text', 'launch_app']) expect(cu.readsFreely('s1', tool)).toBe(false)
+    await cu.setAllowed(false)
+    expect(cu.readsFreely('s1', 'get_window_state')).toBe(false)
+  })
+
+  test('the desktop picture is offered as something to look at, without its file', async () => {
+    const tool = (await (await allowedService()).offeredTools()).find((t) => t.name === 'get_desktop_state')
+    expect(tool?.description).toMatch(/not for acting/)
+    expect(Object.keys(tool?.inputSchema?.properties ?? {})).not.toContain('screenshot_out_file')
+  })
+})
+
+describe('right before a foreground call is sent', () => {
+  const foreground = { window_id: 100, x: 1, y: 1, delivery_mode: 'foreground' }
+  const sent = () => actions().filter((c) => c.name !== 'get_window_state')
+
+  async function read(pick: { pid: number; windowId: number } | 'whole-screen', over: Partial<ComputerUseDeps> = {}) {
+    const cu = await allowedService(over)
+    await cu.pick('s1', pick)
+    await cu.call('s1', 'get_window_state', { window_id: 100 })
+    answers = ['allow', 'allow']
+    return cu
+  }
+
+  for (const pick of [{ pid: 10, windowId: 100 }, 'whole-screen'] as const) {
+    test(`a point outside the window is not sent (${typeof pick === 'string' ? pick : 'one window'})`, async () => {
+      const cu = await read(pick)
+      expect(text(await cu.call('s1', 'click', { ...foreground, x: 900 }))).toMatch(/outside the window/)
+      expect(sent()).toEqual([])
+    })
+
+    test(`nothing is sent while a Zomfy window would take the pointer (${typeof pick === 'string' ? pick : 'one window'})`, async () => {
+      const cu = await read(pick)
+      covered = (_id, raised) => !raised
+      expect(text(await cu.call('s1', 'scroll', foreground))).toMatch(/Zomfy's own windows is in front/)
+      expect(text(await cu.call('s1', 'click', foreground))).toBe('click done')
+      covered = () => true
+      answers = ['allow']
+      expect(text(await cu.call('s1', 'click', foreground))).toMatch(/Zomfy's own windows is in front/)
+      expect(sent().length).toBe(1)
+    })
+  }
+
+  test('what the person took back while the card waited is not sent', async () => {
+    const cu: ComputerUse = await read('whole-screen', {
+      ask: async () => {
+        await cu.pick('s1', { pid: 20, windowId: 200 })
+        return { outcome: { outcome: 'selected', optionId: 'allow' } }
+      },
+    })
+    expect(text(await cu.call('s1', 'click', foreground))).toMatch(/cannot be used/)
+    expect(sent()).toEqual([])
   })
 })
 

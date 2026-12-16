@@ -10,7 +10,7 @@ import {
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allProjects, allFolders, useStore } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { selectAutomation, type HostedAutomation } from '@/stores/automation-store'
 import { useChatAgents } from '@/lib/chat-agents'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
@@ -72,7 +72,7 @@ export function AutomationEditorDialog({
 }: {
   open: boolean
   existing: HostedAutomation | null
-  defaultFolder: { id: string; hostId: HostId } | null
+  defaultFolder: { id: string; hostId: HostAddress } | null
   /** A new automation for this bot: a schedule or a source trigger. */
   botPreset?: { bot: Bot; mode: 'schedule' | 'trigger' } | null
   onOpenChange: (open: boolean) => void
@@ -110,7 +110,7 @@ function EditorBody({
   onDone
 }: {
   existing: HostedAutomation | null
-  defaultFolder: { id: string; hostId: HostId } | null
+  defaultFolder: { id: string; hostId: HostAddress } | null
   botPreset: { bot: Bot; mode: 'schedule' | 'trigger' } | null
   onDone: () => void
 }) {

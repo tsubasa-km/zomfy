@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { HARNESS_METHODS, runResumable, type WorkflowRun } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { resumeWorkflowRun } from '@/lib/run-interruptions'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { loadWorkflowRuns, useWorkflowRun } from '@/stores/workflow-runs-store'
 import { openWorkflows } from '@/stores/workflows-store'
 import { Button } from '@/components/ui/button'
@@ -34,7 +34,7 @@ export function NativeChatWorkflowRunCard({
   className
 }: {
   runId: string
-  hostId: HostId
+  hostId: HostAddress
   projectId: string | null
   projectName: string
   className?: string

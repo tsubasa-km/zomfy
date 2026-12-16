@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { DragChip } from '@/components/PointerDragLayer'
 import { createPointerDragChannel, type DragPoint } from '@/lib/pointer-drag'
 import { CHAT_COMPOSER_DROP_SELECTOR, chatComposerDropTarget } from '@/lib/chat-composer-drop'
@@ -12,12 +12,12 @@ import { openSidebarItemInNewWindow } from '@/lib/windows'
 export interface DragItem {
   kind: 'workspace' | 'project'
   id: string
-  hostId: HostId
+  hostId: HostAddress
   projectId: string | null
   /** The chat whose row is dragged; dropped on the main area, that chat opens. */
   sessionId?: string
   /** A dragged project's copies on other hosts (docs/specs/project-drag-to-panes.md). */
-  copies?: { hostId: HostId; projectId: string }[]
+  copies?: { hostId: HostAddress; projectId: string }[]
 }
 
 // A composer takes a project card or a thread row as a mention (docs/specs/thread-and-project-mentions.md);

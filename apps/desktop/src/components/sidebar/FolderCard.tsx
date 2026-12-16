@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { GitBranch, MoreHorizontal, Pin } from 'lucide-react'
 import type { Folder } from '@zomfy/protocol'
 import { useStore } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
 import { folderStatus, type ThreadRecord } from '@/features/threads'
 import {
@@ -63,7 +63,7 @@ export function FolderCard({
   hostBadge
 }: {
   folder: Folder
-  hostId: HostId
+  hostId: HostAddress
   /** The host's short name when the card sits in a project merged across hosts. */
   hostBadge?: string
   projectName?: string

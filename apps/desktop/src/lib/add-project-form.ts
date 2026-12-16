@@ -1,13 +1,13 @@
 import type { FolderInspection, HostingAccount } from '@zomfy/protocol'
 import type { AddProjectStep } from '@/lib/project-dialogs'
 import type { HostEntry } from '@/session-store'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 
 // The pure parts of the Add a project dialog (docs/specs/add-project-dialog.md).
 
 /** session-store's LOCAL_HOST, kept here so this file stays free of the store. */
-const LOCAL_HOST: HostId = 'local'
+const LOCAL_HOST: HostAddress = 'local'
 
 export type AddTab = 'open' | 'clone' | 'create'
 
@@ -16,13 +16,13 @@ export function tabForStep(step: AddProjectStep): AddTab {
 }
 
 export interface HostPill {
-  id: HostId
+  id: HostAddress
   label: string
   state: 'connected' | 'connecting' | 'offline'
 }
 
 /** This computer first, then the rest by name; WSL distros the app has not started are listed offline. */
-export function hostPills(hosts: Record<HostId, HostEntry>, distros: string[]): HostPill[] {
+export function hostPills(hosts: Record<HostAddress, HostEntry>, distros: string[]): HostPill[] {
   const entries = Object.values(hosts)
   const names = shortHostNames(entries)
   const pills: HostPill[] = entries

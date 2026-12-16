@@ -83,6 +83,10 @@ import { registerTerminalHandlers } from "./handlers/terminal-handlers.ts";
 import { registerFolderHandlers } from "./handlers/folder-handlers";
 import type { ProjectRegistry } from "./project-registry";
 import { registerTodoHandlers } from "./handlers/todo-handlers.ts";
+import { registerHostDirectoryHandlers } from "./handlers/host-directory-handlers.ts";
+import { HARNESS_HOME } from "./harness-home.ts";
+import { ProjectCatalogStore } from "./project-catalog.ts";
+import { TodoStore } from "./todo-store.ts";
 import { registerSkillHandlers } from "./handlers/skill-handlers.ts";
 import { registerSshConnectionHandlers } from "./handlers/ssh-connection-handlers.ts";
 import { createTerminalTools } from "./terminal-agent-tools.ts";
@@ -102,7 +106,7 @@ import { ConnectionClients } from "./connection-clients.ts";
 import { AskEveryClient } from "./ask-every-client.ts";
 import { startPhones } from "./phones.ts";
 import { chatIdEnv, registerFeedbackHandlers } from "./contexts/feedback/index.ts";
-import { registerComputerUseHandlers } from "./contexts/computer-use/index.ts";
+import { computerMcp, registerComputerUseHandlers } from "./contexts/computer-use/index.ts";
 import { DAEMON_INFO_PATH } from "./websocket-server.ts";
 import { compactTranscript } from "./transcript-compaction.ts";
 import { stepToolUse, turnCutShort, turnEndOf, turnReply } from "./turn-transcript.ts";
@@ -545,7 +549,7 @@ ${MENTION_HINT}`;
   });
 
   const autoApproved = (request: acp.RequestPermissionRequest): acp.RequestPermissionResponse | null => {
-    if (!autoApprove.has(request.sessionId) || request.options.some((option) => option.optionId === QUESTION_OPTION_IDS.answer)) return null;
+    if ((!autoApprove.has(request.sessionId) && !computerMcp.readAllowed(request)) || request.options.some((option) => option.optionId === QUESTION_OPTION_IDS.answer)) return null;
     const allow = request.options.find((o) => o.kind === "allow_once") ?? request.options.find((o) => o.kind === "allow_always");
     return allow ? { outcome: { outcome: "selected", optionId: allow.optionId } } : null;
   };
@@ -1022,6 +1026,8 @@ ${MENTION_HINT}` }
   const ctx: HandlerContext = {
     handle,
     folders,
+    catalog: new ProjectCatalogStore(),
+    todos: new TodoStore(HARNESS_HOME, () => folders.identity.id),
     sessions,
     terminals,
     pendingTurns,
@@ -1117,6 +1123,7 @@ ${MENTION_HINT}` }
     registerVoiceHandlers,
     registerTurnRecoveryHandlers,
     registerProjectCatalogHandlers,
+    registerHostDirectoryHandlers,
     registerWorkflowHandlers,
     registerLspHandlers,
     registerSshConnectionHandlers,
@@ -1128,7 +1135,7 @@ ${MENTION_HINT}` }
   }
 
   // Phones on the LAN, a tailnet or Zomfy Relay: ACP clients of this same agent, and their pushes.
-  startPhones({ app, handle, broadcast, asks, sessions, listen: options.remoteGateway === true, log });
+  startPhones({ app, handle, broadcast, asks, sessions, folders, listen: options.remoteGateway === true, log });
   registerFeedbackHandlers({ handle, ownDaemonFile: DAEMON_INFO_PATH, log });
 
   return app;

@@ -1,5 +1,5 @@
 import type { ComputerUseHostStatus } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { requestAllowed, requestInstall, requestStatus } from '../api/computer-use'
 
@@ -8,15 +8,15 @@ import { requestAllowed, requestInstall, requestStatus } from '../api/computer-u
 
 type Entry = ComputerUseHostStatus | null | 'offline'
 
-const store = createExternalStore<Record<HostId, Entry>>({})
-const asking = new Set<HostId>()
+const store = createExternalStore<Record<HostAddress, Entry>>({})
+const asking = new Set<HostAddress>()
 
-function set(hostId: HostId, entry: Entry): void {
+function set(hostId: HostAddress, entry: Entry): void {
   store.update((all) => ({ ...all, [hostId]: entry }))
 }
 
 /** Asks the host again; a second call while one is out waits for nothing. */
-export function refreshComputerUse(hostId: HostId): void {
+export function refreshComputerUse(hostId: HostAddress): void {
   if (asking.has(hostId)) return
   asking.add(hostId)
   if (store.get()[hostId] === undefined) set(hostId, null)
@@ -26,17 +26,17 @@ export function refreshComputerUse(hostId: HostId): void {
 }
 
 /** The host's status; asks for it the first time something reads it. */
-export function useComputerUseStatus(hostId: HostId | null): Entry {
+export function useComputerUseStatus(hostId: HostAddress | null): Entry {
   const entry = store.use((all) => (hostId ? all[hostId] : undefined))
   if (hostId && entry === undefined) queueMicrotask(() => refreshComputerUse(hostId))
   return entry ?? null
 }
 
-export async function allowComputerUse(hostId: HostId, allowed: boolean): Promise<void> {
+export async function allowComputerUse(hostId: HostAddress, allowed: boolean): Promise<void> {
   set(hostId, await requestAllowed(hostId, allowed))
 }
 
-export async function installCuaDriver(hostId: HostId): Promise<void> {
+export async function installCuaDriver(hostId: HostAddress): Promise<void> {
   const current = store.get()[hostId]
   if (current && current !== 'offline') set(hostId, { ...current, install: { running: true, error: null } })
   try {

@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { allProjects, allFolders, useStore } from '@/session-store'
 import { layoutKeyOf } from '@/lib/layout-key'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
@@ -25,7 +25,7 @@ import { t } from '@/i18n/i18n'
 // on select, so a request goes through a store; the dialog for the workspace's tab scope shows it.
 
 interface WorkflowRunRequest {
-  hostId: HostId
+  hostId: HostAddress
   projectId: string
   projectName: string
   workflowId: string
@@ -89,7 +89,7 @@ function NewTerminalDialog({ from }: { from: string }) {
   const everyFolder = useStore((s) => allFolders(s))
   const connected = useMemo(() => sortedHosts(hosts).filter((h) => h.connection.kind === 'connected'), [hosts])
   const fromHost = everyFolder.find((w) => w.id === from)?.hostId ?? connected[0]?.id ?? null
-  const [hostId, setHostId] = useState<HostId | null>(fromHost)
+  const [hostId, setHostId] = useState<HostAddress | null>(fromHost)
   const [folder, setFolder] = useState<string | null>(() => (fromHost ? defaultTerminalFolder(everyFolder, fromHost, from) : null))
   const [shell, setShell] = useState(DEFAULT_SHELL)
   const [busy, setBusy] = useState(false)

@@ -4,9 +4,15 @@
 // Every host project is a location of exactly one entry. Each host still owns its own projects,
 // worktrees and chats; this computer's daemon keeps the catalog.
 
-/** A host project: the project `projectId` in the state of host `hostId`. */
+import type { HostId } from './folders'
+
+/**
+ * A host project: the project `projectId` in the state of host `hostId`, the host's id
+ * (docs/specs/shared-host-identity.md). A location written before host ids holds the desktop's
+ * address until that host is next reported (isHostAddress).
+ */
 export interface ProjectLocation {
-  hostId: string
+  hostId: HostId
   projectId: string
 }
 

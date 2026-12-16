@@ -4,7 +4,7 @@
 // goes takes its transcript with it, as when both lived in session-store.
 
 import type { SessionInfo } from '@zomfy/protocol'
-import type { HostId } from '@/daemon/hosts'
+import type { HostAddress } from '@/daemon/hosts'
 import {
   addThread as addRecord,
   applyThreadList as applyRecords,
@@ -22,7 +22,7 @@ import type { ThreadItem, ThreadRecord } from './types'
 export { beginAsk, beginSend, endSend, overlayThread }
 
 /** The threads each host had when the window last closed (lib/host-snapshots); their transcripts load later. */
-export function restoreThreads(hostIds: HostId[]): void {
+export function restoreThreads(hostIds: HostAddress[]): void {
   const before = new Set(getThreadsState().records.map((r) => r.id))
   restoreRecords(hostIds)
   for (const r of getThreadsState().records) if (!before.has(r.id)) addTranscript(r.id, false)
@@ -32,7 +32,7 @@ export function restoreThreads(hostIds: HostId[]): void {
  * Applies one host's thread list: its threads that are gone lose their transcripts, new ones start with
  * an empty one, the rest keep theirs. Returns the threads it took over from the last session's snapshot.
  */
-export function applyThreadList(hostId: HostId, list: SessionInfo[]): ReadonlySet<string> {
+export function applyThreadList(hostId: HostAddress, list: SessionInfo[]): ReadonlySet<string> {
   const before = getThreadsState().records.filter((r) => r.hostId === hostId).map((r) => r.id)
   const restored = applyRecords(hostId, list)
   const listed = new Set(list.flatMap((info) => (info.folderId === null ? [] : [info.id])))

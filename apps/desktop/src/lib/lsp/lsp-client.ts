@@ -8,7 +8,7 @@ import {
 } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { findFolder } from '@/session-store'
-import { type HostId, LOCAL_HOST } from '@/daemon/hosts'
+import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import { onLspEvent } from './lsp-events'
 
 // This window's end of the language-server relay. A session is one server the daemon runs for this
@@ -61,7 +61,7 @@ export class LspSession {
   private seq = 0
 
   constructor(
-    readonly hostId: HostId,
+    readonly hostId: HostAddress,
     readonly folderId: string,
     info: LspSessionInfo
   ) {
@@ -159,21 +159,21 @@ export class LspSession {
 const SESSION_GONE = -32002
 
 const sessions = new Map<string, LspSession>()
-const keepAlive = new Map<HostId, ReturnType<typeof setInterval>>()
+const keepAlive = new Map<HostAddress, ReturnType<typeof setInterval>>()
 
 type SessionListener = (session: LspSession, event: Extract<LspEvent, { sessionId: string }>) => void
 let sessionListener: SessionListener | null = null
-let serversChangedListener: ((hostId: HostId) => void) | null = null
+let serversChangedListener: ((hostId: HostAddress) => void) | null = null
 let lostListener: ((session: LspSession) => void) | null = null
 
 /** The document layer's hooks: what a server said, a host's server commands changing, a session the daemon forgot. */
-export function setLspListeners(listeners: { session: SessionListener; serversChanged: (hostId: HostId) => void; lost: (session: LspSession) => void }): void {
+export function setLspListeners(listeners: { session: SessionListener; serversChanged: (hostId: HostAddress) => void; lost: (session: LspSession) => void }): void {
   sessionListener = listeners.session
   serversChangedListener = listeners.serversChanged
   lostListener = listeners.lost
 }
 
-export function hostOfFolder(folderId: string): HostId {
+export function hostOfFolder(folderId: string): HostAddress {
   return findFolder(folderId)?.hostId ?? LOCAL_HOST
 }
 
@@ -221,7 +221,7 @@ export function forgetLspSession(session: LspSession): void {
 }
 
 /** Every event from a host's daemon comes through here; other windows' are ignored. */
-function handleLspEvent(hostId: HostId, event: LspEvent): void {
+function handleLspEvent(hostId: HostAddress, event: LspEvent): void {
   if (event.kind === 'servers-changed') {
     serversChangedListener?.(hostId)
     return
