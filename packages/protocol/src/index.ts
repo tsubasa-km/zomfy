@@ -36,6 +36,7 @@ import { SECRET_METHODS, type SecretRequests } from './secrets'
 import { FEEDBACK_METHODS, type FeedbackRequests } from './feedback'
 import { GITHUB_ISSUE_METHODS, type GithubIssueRequests } from './github-issues'
 import { COMPUTER_USE_METHODS, type ComputerUseRequests } from './computer-use'
+import { HOST_DIRECTORY_METHODS, type HostDirectoryRequests } from './host-directory'
 
 export * from './automation-schedules'
 export * from './automations'
@@ -81,6 +82,7 @@ export * from './agent-permissions'
 export * from './feedback'
 export * from './github-issues'
 export * from './computer-use'
+export * from './host-directory'
 
 export const HARNESS_METHODS = {
   ...FOLDER_METHODS,
@@ -116,7 +118,8 @@ export const HARNESS_METHODS = {
   ...SECRET_METHODS,
   ...FEEDBACK_METHODS,
   ...GITHUB_ISSUE_METHODS,
-  ...COMPUTER_USE_METHODS
+  ...COMPUTER_USE_METHODS,
+  ...HOST_DIRECTORY_METHODS
 } as const
 
 export const HARNESS_NOTIFICATIONS = {
@@ -160,7 +163,8 @@ export interface HarnessRequests
     SecretRequests,
     FeedbackRequests,
     GithubIssueRequests,
-    ComputerUseRequests {}
+    ComputerUseRequests,
+    HostDirectoryRequests {}
 
 export type HarnessMethod = keyof HarnessRequests
 export * from './chat-mentions'
