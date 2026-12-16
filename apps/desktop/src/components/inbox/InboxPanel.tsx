@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { hideNextSteps, mentionsToPlainText } from '@zomfy/protocol'
 import { BotMessageSquare, CheckCheck, Inbox, Link2, Trash2, XIcon } from 'lucide-react'
-import { allFolders, markSeen, useStore } from '@/session-store'
+import { allFolders, getState, markSeen, useStore } from '@/session-store'
+import { sharedHostId } from '@/daemon/host-ids'
 import { selectSession, selectFolder } from '@/app/thread-navigation'
 import { getThreads, getTranscript, placeOfThread, useThreads, useTranscriptWith, answerPermission, type ThreadRecord } from '@/features/threads'
 import { addTodo, removeTodo, setInboxOpen, setTodoDone, useInbox } from '@/stores/inbox-store'
@@ -283,7 +284,7 @@ function currentLink(): { link: TodoLink; label: string } | null {
   const tab = front.tabId
   const session = threads.find((s) => s.id === tab)
   return {
-    link: { hostId: folder.hostId, folderId: folder.id, ...(session ? { sessionId: session.id } : {}) },
+    link: { hostId: sharedHostId(folder.hostId, getState().hosts), folderId: folder.id, ...(session ? { sessionId: session.id } : {}) },
     label: session ? session.title : (folder.displayName ?? folder.name)
   }
 }

@@ -225,6 +225,63 @@ Each change ships on its own, with its tests, and leaves nothing half-moved.
       change.
   - Not checked: a real WSL or SSH host, and a phone reconnecting after the move (its id did not
     change, and the gateway tests cover the challenge).
+- **Change 2, catalog and Inbox by id: done** on `feat/host-directory`.
+  - **Protocol.**
+    - `host-directory.ts`: `_harness/hosts/report`, `hosts/list` and `hosts/changed`.
+    - `ProjectLocation.hostId` and `TodoLink.hostId` are host ids. `isHostAddress` tells one still
+      written by address.
+  - **Daemon.**
+    - `host-directory.ts` keeps `host-directory.json`.
+    - A report rekeys, once, the catalog's locations (`rekeyHost`) and the Inbox's links
+      (`rekeyTodos`) still under the reported address. Then every window hears the catalog, the
+      list and the directory.
+      - A location a sync by id added before the report gives way to the rekeyed one, which keeps
+        the person's grouping.
+      - A host whose id another address also reports is listed once and never rekeyed onto.
+    - `hosts/list` gives no address. An SSH host's label is its address (`SSH: user@host:port`), so
+      it is listed by its host alone, the machine's name a phone paired with it already gets.
+    - `TodoStore` rewrites its own `local` links to this host's id the first time it reads the
+      list. `services.addTodo` links to this host by id, so a failed workflow run's item no longer
+      says `local`.
+    - The catalog and To do stores are made once in `harness-agent.ts` and reach their handlers
+      through the context, so the directory's handler can rekey both.
+  - **Desktop.**
+    - `daemon/host-ids.ts` maps address ↔ id from each host's state, beside `HostAddress`. The
+      duplicate rule moved there from the feature, since the catalog store needs it too.
+    - `project-catalog-store.ts` keeps the catalog as the daemon sends it (by id) and gives the rest
+      of the desktop the catalog by address. That copy is worked out again only when the catalog or
+      a host's id changes.
+    - It writes `place`, `detach` and `sync` by id, and reports a host to the directory before
+      syncing its projects.
+    - A host flagged as a duplicate is never synced by id: its projects would overwrite the
+      other's.
+    - Add to Inbox, the Inbox's own add and the manager's `forward_to_person` write the host's id
+      (`sharedHostId`).
+  - **As built, not quite as decision 3 says.** A location of a host not reported since the upgrade
+    is not kept aside. It stays in the catalog under its address, and the desktop reads it as that
+    address, grouped as before, until the host's first report moves it to the id. Nothing is lost,
+    and nothing keeps the old form once the host is seen.
+  - **Rules.**
+    - The report is sent from `project-catalog-store.ts`, which already calls the daemon for the
+      catalog (it is among R6's existing files), so that the report always comes before the sync.
+    - A first version through the feature's API made an import cycle, which `arch:check` refused.
+  - **Tests:**
+    - `rekeyHost` (`project-catalog.test.ts`);
+    - the directory, the SSH label, the own-link rewrite, a report's rekey and what windows hear,
+      and a copied home that is never rekeyed onto (`host-directory.test.ts`);
+    - the desktop's map (`tests/host-map.test.ts`).
+  - **Checked in a preview with `--twin`,** on a home with data from before the upgrade: a catalog
+    by `local` and Inbox links with `local`.
+    - On start, this computer was reported, and its catalog locations and both `local` links took
+      its id. The sidebar's cards were unchanged
+      ([directory-sidebar](shared-host-identity/directory-sidebar.png)).
+    - The twin, sharing the id, was not reported, and its old `ssh:preview-twin` location stayed.
+    - **New host id** on the twin reported it under its new id, and that location took it.
+    - A to-do added in the Inbox linked to the open chat was saved with the host's id, and shows
+      its link as before ([directory-inbox](shared-host-identity/directory-inbox.png)).
+  - Not checked: a real WSL or SSH host, and Add to Inbox from a Next steps card on screen (the
+    seeded chat showed only its first turn; the same `sharedHostId` path is covered by the Inbox's
+    own add).
 
 # Decisions
 

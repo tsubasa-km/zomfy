@@ -20,6 +20,7 @@ import {
   getState
 } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
+import { sharedHostId } from '@/daemon/host-ids'
 import { getThread, getThreads, getTranscript, projectOfThread, placeOfThread, answerPermission, createSession, ensureSessionLoaded, type ThreadRecord, type ThreadItem } from '@/features/threads'
 import { addTodo, getInbox } from '@/stores/inbox-store'
 import { mainLocationOf } from '@/stores/project-catalog-store'
@@ -514,7 +515,7 @@ async function forward(text: string, sessionId: string | undefined, folderId: st
   const folder = allFolders().find((w) => w.id === (folderId ?? (target && placeOfThread(target).folderId)))
   const hostId = (target && placeOfThread(target).hostId) ?? folder?.hostId
   const link: TodoLink | undefined = hostId
-    ? { hostId, ...(folder ? { folderId: folder.id } : {}), ...(target ? { sessionId: target.id } : {}) }
+    ? { hostId: sharedHostId(hostId, getState().hosts), ...(folder ? { folderId: folder.id } : {}), ...(target ? { sessionId: target.id } : {}) }
     : undefined
   const caller = threads.find((s) => s.id === callerSessionId)
   const item = await addTodo(text, link, caller?.title ?? 'Agent')
