@@ -12,14 +12,16 @@ import {
   type ChatComputerUse,
   type ComputerUseActivity,
   type ComputerUseHostStatus,
+  type ComputerUsePick,
   type ComputerUseWindow,
   type Project,
 } from "@zomfy/protocol";
 import type { DriverConnection, DriverResult, DriverStarter, DriverTool } from "./driver-client.ts";
 import type { LocatedDriver } from "./driver-install.ts";
-import { ChatGuard, OFFERED_TOOLS, type AskReason, type WindowRef } from "./guard.ts";
+import { ChatGuard, OFFERED_TOOLS, READ_TOOLS, type AskReason, type Verdict, type WindowRef } from "./guard.ts";
 import { CUA_DRIVER_VERSION } from "./pin.ts";
 import { pickableWindows, windowsText } from "./windows.ts";
+import type { ZomfyWindows } from "./zomfy-windows.ts";
 
 /** A chat's driver goes after this long without a call; the next call starts another. */
 const DRIVER_IDLE_MS = 10 * 60_000;
@@ -33,6 +35,10 @@ export interface ComputerUseDeps {
   startDriver: DriverStarter;
   /** Windows keeps this daemon from driving the process (an elevated or protected one). */
   outOfReach: (pid: number) => boolean;
+  /** Zomfy's own windows as they are now: an agent never acts in them. */
+  zomfyWindows: () => Promise<ZomfyWindows>;
+  /** Cua Driver clicks this window's elements with the real pointer even in the background. */
+  pointerClicks: (windowId: number) => boolean;
   session: (sessionId: string) => { computerUse?: ChatComputerUse; status: string; title: string } | undefined;
   updateSession: (sessionId: string, patch: { computerUse?: ChatComputerUse; status?: "working" | "needs-you" }) => void;
   /** The chat's project; null for a chat of no project. */
@@ -61,6 +67,26 @@ export interface ToolReply {
 
 function textReply(text: string, isError = true): ToolReply {
   return { content: [{ type: "text", text }], ...(isError ? { isError: true } : {}) };
+}
+
+function failure(error: unknown): string {
+  return `Cua Driver failed: ${error instanceof Error ? error.message : String(error)}`;
+}
+
+const GONE = "That window is gone or cannot be used.";
+
+/** Cua Driver's description tells the agent to act on screen coordinates, which Zomfy refuses. */
+function asOffered(tool: DriverTool): DriverTool {
+  if (tool.name !== "get_desktop_state") return tool;
+  const { screenshot_out_file: _file, ...properties } = tool.inputSchema?.properties ?? {};
+  return {
+    ...tool,
+    description:
+      "See the whole screen: a picture of the primary display, with no element tree. Only in a chat the person gave the whole screen. " +
+      "Its coordinates are for looking, not for acting: find the window with list_windows, read it with get_window_state and act there. " +
+      "Windows on other displays are not in the picture; read them one by one.",
+    inputSchema: { ...tool.inputSchema, properties },
+  };
 }
 
 export class ComputerUse {
@@ -139,6 +165,11 @@ export class ComputerUse {
     return computerUseOn(this.status(), project?.computerUse, session.computerUse, project !== null);
   }
 
+  /** A look the person already allowed by giving the chat the whole screen: the agent's own ask about it is answered. */
+  readsFreely(sessionId: string, tool: string): boolean {
+    return READ_TOOLS.has(tool) && this.deps.session(sessionId)?.computerUse?.wholeScreen === true && this.enabledFor(sessionId);
+  }
+
   private chat(sessionId: string): ChatState {
     let state = this.chats.get(sessionId);
     if (!state) {
@@ -204,7 +235,13 @@ export class ComputerUse {
   /** The windows a chat may pick. */
   async windows(): Promise<ComputerUseWindow[]> {
     const driver = await this.pickerDriver();
-    return pickableWindows(await driver.call("list_windows", {}), this.deps.outOfReach);
+    return this.usable(await driver.call("list_windows", {}));
+  }
+
+  /** The listed windows an agent may act in: not elevated, not Zomfy's. */
+  private async usable(listed: DriverResult): Promise<ComputerUseWindow[]> {
+    const zomfy = await this.deps.zomfyWindows();
+    return pickableWindows(listed, this.deps.outOfReach).filter((w) => !zomfy.owns(w.windowId));
   }
 
   async thumbnail(pid: number, windowId: number): Promise<string | null> {
@@ -223,17 +260,20 @@ export class ComputerUse {
   async setChat(sessionId: string, on: boolean): Promise<ChatComputerUse> {
     const session = this.deps.session(sessionId);
     if (!session) throw new Error("Unknown chat.");
-    const computerUse: ChatComputerUse = { ...session.computerUse, on };
+    const { wholeScreen, ...rest } = session.computerUse ?? {};
+    // Turned off, the chat forgets the whole screen: turning it on again starts without it.
+    const computerUse: ChatComputerUse = { ...rest, ...(on && wholeScreen ? { wholeScreen } : {}), on };
     this.deps.updateSession(sessionId, { computerUse });
     if (!on) this.stop(sessionId);
     return computerUse;
   }
 
-  async pick(sessionId: string, window: WindowRef | null): Promise<ChatComputerUse> {
-    const session = this.deps.session(sessionId);
-    if (!session) throw new Error("Unknown chat.");
-    const target = window ? await this.window(window) : null;
-    const computerUse: ChatComputerUse = { ...session.computerUse, target };
+  /** What the person gives the chat to act in, in place of what it had. Only a window of theirs calls this, never an agent. */
+  async pick(sessionId: string, pick: ComputerUsePick): Promise<ChatComputerUse> {
+    if (!this.deps.session(sessionId)) throw new Error("Unknown chat.");
+    const target = pick && pick !== "whole-screen" ? await this.window(pick) : null;
+    const { wholeScreen: _was, ...rest } = this.deps.session(sessionId)?.computerUse ?? {};
+    const computerUse: ChatComputerUse = { ...rest, target, ...(pick === "whole-screen" ? { wholeScreen: true } : {}) };
     this.deps.updateSession(sessionId, { computerUse });
     this.chat(sessionId).guard.reset();
     return computerUse;
@@ -245,7 +285,7 @@ export class ComputerUse {
     const driver = await this.pickerDriver();
     const listed = pickableWindows(await driver.call("list_windows", {}), () => false);
     const found = listed.find((w) => w.windowId === ref.windowId && w.pid === ref.pid);
-    if (!found) throw new Error("That window is gone or cannot be used.");
+    if (!found || (await this.deps.zomfyWindows()).owns(found.windowId)) throw new Error(GONE);
     if (this.deps.outOfReach(ref.pid)) throw new Error("That window runs as administrator; Zomfy never drives elevated windows.");
     return found;
   }
@@ -274,7 +314,7 @@ export class ComputerUse {
   async offeredTools(): Promise<DriverTool[]> {
     if (!this.tools) {
       const all = await (await this.pickerDriver()).listTools();
-      this.tools = all.filter((t) => OFFERED_TOOLS.has(t.name));
+      this.tools = all.filter((t) => OFFERED_TOOLS.has(t.name)).map(asOffered);
     }
     return this.tools;
   }
@@ -282,13 +322,20 @@ export class ComputerUse {
   /** One call from a chat's agent: checked, asked when it must be, then run by the chat's driver. */
   async call(sessionId: string, tool: string, args: Record<string, unknown>): Promise<ToolReply> {
     if (!this.enabledFor(sessionId)) return textReply("Computer use is off for this chat.");
-    const session = this.deps.session(sessionId)!;
-    const target = session.computerUse?.target ?? null;
+    const { target = null, wholeScreen = false } = this.deps.session(sessionId)?.computerUse ?? {};
     const schema = (await this.offeredTools()).find((t) => t.name === tool);
     const properties = new Set(Object.keys(schema?.inputSchema?.properties ?? {}));
     const state = this.chat(sessionId);
+    let windows: ComputerUseWindow[] = [];
+    try {
+      if (wholeScreen) windows = await this.windows();
+    } catch (error) {
+      return textReply(failure(error));
+    }
     const verdict = state.guard.check(tool, args, {
       target,
+      wholeScreen: wholeScreen ? windows : null,
+      pointerClicks: this.deps.pointerClicks,
       agentMayPick: this.deps.project(sessionId)?.computerUseAgentPick === true,
       properties,
     });
@@ -298,14 +345,18 @@ export class ComputerUse {
 
     if (verdict.asks.length > 0) {
       const picked = verdict.asks.includes("pick") && verdict.window ? await this.window(verdict.window).catch(() => null) : null;
-      if (verdict.asks.includes("pick") && !picked) return textReply("That window is gone or cannot be used.");
-      const allowed = await this.askPerson(sessionId, tool, verdict.args, verdict.asks, picked ?? target);
+      if (verdict.asks.includes("pick") && !picked) return textReply(GONE);
+      const shown = picked ?? windows.find((w) => w.windowId === verdict.window?.windowId) ?? target;
+      const allowed = await this.askPerson(sessionId, tool, verdict.args, verdict.asks, shown);
       if (!allowed) return textReply("The person did not allow this.");
-      if (picked) {
+      // The person may have given the chat the whole screen while the card waited: that stays.
+      if (picked && !this.deps.session(sessionId)?.computerUse?.wholeScreen) {
         this.deps.updateSession(sessionId, { computerUse: { ...this.deps.session(sessionId)?.computerUse, target: picked } });
         state.guard.reset();
       }
-      if (verdict.asks.includes("unreadable")) state.guard.unreadableApproved = true;
+      if (verdict.asks.includes("unreadable") && verdict.window) state.guard.approveUnreadable(verdict.window.windowId);
+      const changed = await this.changedSince(sessionId, state.guard, tool, verdict).catch(failure);
+      if (changed) return textReply(changed);
     }
 
     this.setActivity(sessionId, "acting");
@@ -313,14 +364,32 @@ export class ComputerUse {
     try {
       const driver = await this.chatDriver(sessionId);
       const result: DriverResult = await driver.call(tool, verdict.args);
-      if (tool === "list_windows") return this.listReply(result);
-      state.guard.record(tool, result, verdict.window);
+      if (tool === "list_windows") return await this.listReply(result);
+      state.guard.record(tool, args, result, verdict.window);
       return result as ToolReply;
     } catch (error) {
-      return textReply(state.driver === null ? "Stopped by the person." : `Cua Driver failed: ${error instanceof Error ? error.message : String(error)}`);
+      return textReply(state.driver === null ? "Stopped by the person." : failure(error));
     } finally {
       this.setActivity(sessionId, "idle");
     }
+  }
+
+  /**
+   * Why a call the person allowed must not be sent any more: the card may have waited for minutes. The
+   * chat must still have the window, and a foreground call's pointer must land in it, not in Zomfy's.
+   */
+  private async changedSince(sessionId: string, guard: ChatGuard, tool: string, verdict: Extract<Verdict, { kind: "forward" }>): Promise<string | null> {
+    const { window } = verdict;
+    if (!window) return null;
+    const now = (await this.windows()).find((w) => w.windowId === window.windowId && w.pid === window.pid);
+    const chat = this.enabledFor(sessionId) ? this.deps.session(sessionId)?.computerUse : undefined;
+    if (!now || (!chat?.wholeScreen && chat?.target?.windowId !== window.windowId)) return GONE;
+    if (!verdict.foreground) return null;
+    const outside = guard.reach(verdict.args, window, now.bounds);
+    if (outside) return outside;
+    // The wheel turns over whatever is there; every other foreground call raises its window first.
+    const covered = (await this.deps.zomfyWindows()).covers(window.windowId, tool !== "scroll");
+    return covered ? "One of Zomfy's own windows is in front of that window, so the pointer would land there. Use the keyboard, or ask the person to move Zomfy's window." : null;
   }
 
   /** The target where it is now, so the window's frame is drawn around it (it may have moved, or been minimized). */
@@ -333,9 +402,9 @@ export class ComputerUse {
     this.deps.updateSession(sessionId, { computerUse: { ...current, target: now } });
   }
 
-  private listReply(result: DriverResult): ToolReply {
+  private async listReply(result: DriverResult): Promise<ToolReply> {
     if (result.isError) return result as ToolReply;
-    const windows = pickableWindows(result, this.deps.outOfReach);
+    const windows = await this.usable(result);
     return { content: [{ type: "text", text: windowsText(windows) }], structuredContent: { windows } };
   }
 

@@ -12,6 +12,7 @@ import { computerMcp } from "./computer-mcp-server.ts";
 import { startDriver } from "./driver-client.ts";
 import { installDriver, locateDriver } from "./driver-install.ts";
 import { hasInteractiveDesktop, outOfReach } from "./windows-desktop.ts";
+import { clickedByPointer, zomfyWindows } from "./zomfy-windows.ts";
 
 function unavailable(): ComputerUseHostStatus["unavailable"] {
   if (process.platform !== "win32") return "not-windows";
@@ -28,6 +29,8 @@ export function registerComputerUseHandlers(ctx: HandlerContext): ComputerUse {
     install: () => installDriver({ home: HARNESS_HOME }),
     startDriver,
     outOfReach,
+    zomfyWindows,
+    pointerClicks: clickedByPointer,
     session: (id) => sessions.get(id),
     updateSession: (id, patch) => sessions.update(id, patch),
     project: (id) => {
@@ -60,7 +63,7 @@ export function registerComputerUseHandlers(ctx: HandlerContext): ComputerUse {
   handle(HARNESS_METHODS.computerUseThumbnail, async (p) => ({ png: await service.thumbnail(Number(p.pid), Number(p.windowId)) }));
   handle(HARNESS_METHODS.computerUseSetChat, (p) => service.setChat(p.sessionId, p.on === true));
   handle(HARNESS_METHODS.computerUsePick, (p) =>
-    service.pick(p.sessionId, p.window ? { pid: Number(p.window.pid), windowId: Number(p.window.windowId) } : null),
+    service.pick(p.sessionId, p.pick && p.pick !== "whole-screen" ? { pid: Number(p.pick.pid), windowId: Number(p.pick.windowId) } : p.pick),
   );
   handle(HARNESS_METHODS.computerUseStop, async (p) => ({ stopped: service.stop(p.sessionId) }));
   return service;

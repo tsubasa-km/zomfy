@@ -1,10 +1,10 @@
 // The `computer` MCP server: Streamable HTTP on the daemon's port (POST /mcp/computer, JSON replies
 // only), one bearer token per chat, as the harness server does (manager-mcp-server.ts). Agents get it
 // the same way: Claude as an HTTP server, ACP agents and Codex as HTTP or through the stdio bridge.
-// Each call goes to ComputerUse, which checks it against the chat's target window.
+// Each call goes to ComputerUse, which checks it against what the person gave the chat to act in.
 
 import type * as acp from "@agentclientprotocol/sdk";
-import { COMPUTER_MCP_SERVER_NAME } from "@zomfy/protocol";
+import { CHAT_META, COMPUTER_MCP_SERVER_NAME, MCP_TOOL_APPROVAL_META, type McpToolApproval } from "@zomfy/protocol";
 import { daemonEntryArgs } from "../../manager-mcp-server.ts";
 import type { ComputerUse } from "./computer-use.ts";
 
@@ -14,8 +14,10 @@ const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const CALL_TIMEOUT_MS = 35 * 60_000;
 
 const INSTRUCTIONS =
-  "Acts in one desktop window: the window the person picked for this chat. Read it with get_window_state, then act on it; " +
-  "calls on other windows and on the whole desktop are refused. Actions run in the background; when one returns " +
+  "Acts in one desktop window, the one the person picked for this chat, or, where the person gave this chat the whole screen, in any " +
+  "window list_windows shows. Read a window with get_window_state, then act on it. get_desktop_state shows the whole screen, where the " +
+  "person gave it; it is for looking only, and screen coordinates are refused. Zomfy's own windows and elevated ones are never available. " +
+  "Actions run in the background; when one returns " +
   "background_unavailable you may retry it with delivery_mode \"foreground\", which asks the person first.";
 
 interface JsonRpcMessage {
@@ -73,6 +75,15 @@ export class ComputerMcpServer {
         env: [{ name: "HARNESS_MCP_TOKEN", value: endpoint.token }],
       },
     ];
+  }
+
+  /** An agent's ask about a look at the screen, in a chat the person gave the whole screen: answered without them. */
+  readAllowed(request: acp.RequestPermissionRequest): boolean {
+    const mcp = request._meta?.[MCP_TOOL_APPROVAL_META] as McpToolApproval | undefined;
+    const claude = String(request.toolCall._meta?.[CHAT_META.toolName] ?? "");
+    const prefix = `mcp__${COMPUTER_MCP_SERVER_NAME}__`;
+    const tool = mcp ? (mcp.server === COMPUTER_MCP_SERVER_NAME ? mcp.tool : null) : claude.startsWith(prefix) ? claude.slice(prefix.length) : null;
+    return !!tool && this.service?.readsFreely(request.sessionId, tool) === true;
   }
 
   async handleHttp(req: Request): Promise<Response> {
