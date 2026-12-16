@@ -1196,7 +1196,7 @@ export class WorkflowEngine {
   /** A run that really failed goes to the chat that started it, else to the person's Inbox (docs/specs/workflows-recover.md). */
   private handOver(run: WorkflowRun, why: string): void {
     const chat = run.originSessionId ? this.deps.sessions.get(run.originSessionId) : undefined;
-    const toInbox = () => void this.deps.services.addTodo?.(failedRunTodo(run, why), { hostId: "local", folderId: run.folderId, ...(chat ? { sessionId: chat.id } : {}) });
+    const toInbox = () => void this.deps.services.addTodo?.(failedRunTodo(run, why), { folderId: run.folderId, ...(chat ? { sessionId: chat.id } : {}) });
     if (chat && !chat.localOnly) this.deps.tellThread(chat.id, { ...failedRunNote(run, why), missed: toInbox });
     else toInbox();
   }

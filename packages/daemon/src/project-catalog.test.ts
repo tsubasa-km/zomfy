@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cleanCatalog, detachLocation, fromLinks, placeLocation, ProjectCatalogStore, renameProject, syncHost } from './project-catalog.ts'
+import { cleanCatalog, detachLocation, fromLinks, placeLocation, ProjectCatalogStore, rekeyHost, renameProject, syncHost } from './project-catalog.ts'
 
 const wsl = (projectId: string) => ({ hostId: 'wsl:Ubuntu', projectId })
 const local = (projectId: string) => ({ hostId: 'local', projectId })
@@ -54,6 +54,22 @@ describe('project catalog', () => {
     expect(renameProject(named, 'x', '')).toEqual([{ id: 'x', locations: [local('a'), wsl('w')] }])
     expect(renameProject(named, 'x', null)).toEqual([{ id: 'x', locations: [local('a'), wsl('w')] }])
     expect(() => renameProject(named, 'nope', 'Zomfy')).toThrow()
+  })
+
+  test("a host's first report rekeys its address to its id, keeping the person's grouping", () => {
+    const catalog = [
+      { id: 'local:a', locations: [local('a'), wsl('w')], name: 'Shop' },
+      { id: 'local:b', locations: [local('b')] },
+      // A sync by id that came before the report: the rekeyed location takes its place.
+      { id: 'uuid-1:a', locations: [{ hostId: 'uuid-1', projectId: 'a' }] }
+    ]
+    expect(rekeyHost(catalog, 'local', 'uuid-1')).toEqual([
+      { id: 'local:a', locations: [{ hostId: 'uuid-1', projectId: 'a' }, wsl('w')], name: 'Shop' },
+      { id: 'local:b', locations: [{ hostId: 'uuid-1', projectId: 'b' }] }
+    ])
+    // Once done, nothing names the address any more: a second report changes nothing.
+    const done = rekeyHost(catalog, 'local', 'uuid-1')
+    expect(rekeyHost(done, 'local', 'uuid-1')).toBe(done)
   })
 
   test('a catalog file is cleaned of what does not fit', () => {
