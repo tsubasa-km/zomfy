@@ -64,6 +64,24 @@ export function renameProject(catalog: CatalogProject[], id: string, name: strin
   })
 }
 
+/**
+ * Locations naming the address `from` take the host id `to`, once that host is first reported
+ * (docs/specs/shared-host-identity.md). A location already under `to` (a sync that came first)
+ * gives way to the rekeyed one, which keeps the person's grouping.
+ */
+export function rekeyHost(catalog: CatalogProject[], from: string, to: string): CatalogProject[] {
+  if (!catalog.some((p) => p.locations.some((l) => l.hostId === from))) return catalog
+  const moved = new Set(catalog.flatMap((p) => p.locations.filter((l) => l.hostId === from).map((l) => l.projectId)))
+  return withoutEmpty(
+    catalog.map((p) => ({
+      ...p,
+      locations: p.locations
+        .filter((l) => !(l.hostId === to && moved.has(l.projectId)))
+        .map((l) => (l.hostId === from ? { hostId: to, projectId: l.projectId } : l))
+    }))
+  )
+}
+
 /** The links that came before the catalog (project-links.json) become its first entries. */
 export function fromLinks(raw: unknown): CatalogProject[] {
   if (!Array.isArray(raw)) return []
@@ -166,6 +184,10 @@ export class ProjectCatalogStore {
 
   rename(id: string, name: string | null) {
     return this.change((c) => renameProject(c, id, name))
+  }
+
+  rekey(from: string, to: string) {
+    return this.change((c) => rekeyHost(c, from, to))
   }
 
   /** Resolves with the catalog and whether it changed. */

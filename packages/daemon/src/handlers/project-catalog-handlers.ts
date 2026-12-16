@@ -1,10 +1,8 @@
 import { HARNESS_METHODS, PROJECT_CATALOG_NOTIFICATIONS } from "@zomfy/protocol";
-import { ProjectCatalogStore } from "../project-catalog.ts";
+import type { ProjectCatalogStore } from "../project-catalog.ts";
 import type { HandlerContext } from "./handler-context.ts";
 
-const store = new ProjectCatalogStore();
-
-export function registerProjectCatalogHandlers({ handle, broadcast }: HandlerContext): void {
+export function registerProjectCatalogHandlers({ handle, broadcast, catalog: store }: HandlerContext): void {
   const reply = async (result: ReturnType<ProjectCatalogStore["sync"]>) => {
     const { catalog, changed } = await result;
     if (changed) broadcast(PROJECT_CATALOG_NOTIFICATIONS.projectCatalogChanged, catalog);

@@ -1,23 +1,53 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
-import type { TodoItem } from '@zomfy/protocol'
+import { join } from 'node:path'
+import type { HostId, TodoItem } from '@zomfy/protocol'
 import { HARNESS_HOME } from './harness-home.ts'
 
-/** The person's todo list. Windows keep it on this computer's daemon; other hosts' stay empty. */
-const FILE = join(HARNESS_HOME, 'todos.json')
+/** Links to the host `from` name `to` instead; the same list when none did. */
+export function rekeyTodos(items: TodoItem[], from: string, to: HostId): TodoItem[] {
+  if (!items.some((t) => t.link?.hostId === from)) return items
+  return items.map((t) => (t.link?.hostId === from ? { ...t, link: { ...t.link, hostId: to } } : t))
+}
 
+/**
+ * The person's todo list. Windows keep it on this computer's daemon; other hosts' hold what their own
+ * workflows hand over. Links name hosts by id (docs/specs/shared-host-identity.md).
+ */
 export class TodoStore {
   private items: Promise<TodoItem[]> | null = null
   private writes: Promise<unknown> = Promise.resolve()
 
+  /** `home` is for tests, which must never write the person's own list; `hostId` is this host's id. */
+  constructor(
+    private readonly home: string = HARNESS_HOME,
+    private readonly hostId: () => HostId
+  ) {}
+
+  private get file(): string {
+    return join(this.home, 'todos.json')
+  }
+
   list(): Promise<TodoItem[]> {
-    this.items ??= readFile(FILE, 'utf8')
-      .then((text) => {
+    this.items ??= readFile(this.file, 'utf8')
+      .then(async (text) => {
         const parsed: unknown = JSON.parse(text)
-        return Array.isArray(parsed) ? (parsed as TodoItem[]) : []
+        const items = Array.isArray(parsed) ? (parsed as TodoItem[]) : []
+        // Once: this host's own links, written as 'local' before host ids, take its id.
+        const own = rekeyTodos(items, 'local', this.hostId())
+        if (own !== items) await this.persist(own)
+        return own
       })
       .catch(() => [])
     return this.items
+  }
+
+  /** Links naming the address `from` take the host id `to` (the host was first reported); whether any did. */
+  async rekey(from: string, to: HostId): Promise<boolean> {
+    const list = await this.list()
+    const next = rekeyTodos(list, from, to)
+    if (next === list) return false
+    await this.write(next)
+    return true
   }
 
   async add(fields: Pick<TodoItem, 'text' | 'link' | 'fromAgent'>): Promise<TodoItem> {
@@ -57,12 +87,16 @@ export class TodoStore {
 
   private async write(list: TodoItem[]): Promise<void> {
     this.items = Promise.resolve(list)
-    // Serialized so an older list never lands after a newer one.
+    await this.persist(list)
+  }
+
+  /** Serialized so an older list never lands after a newer one. */
+  private async persist(list: TodoItem[]): Promise<void> {
     this.writes = this.writes.then(async () => {
-      await mkdir(dirname(FILE), { recursive: true })
-      const temp = `${FILE}.tmp`
+      await mkdir(this.home, { recursive: true })
+      const temp = `${this.file}.tmp`
       await writeFile(temp, JSON.stringify(list, null, 2))
-      await rename(temp, FILE)
+      await rename(temp, this.file)
     })
     await this.writes
   }

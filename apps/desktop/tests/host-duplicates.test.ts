@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { duplicateHosts } from '@/features/host-identity'
+import { duplicateHosts } from '@/daemon/host-ids'
 
 const host = (address: string, id: string, kind = 'connected') => ({
   id: address,

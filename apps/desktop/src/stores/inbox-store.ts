@@ -34,6 +34,7 @@ export function setTodos(todos: TodoItem[]): void {
   store.update((s) => ({ ...s, todos }))
 }
 
+/** `link.hostId` names the host by id (sharedHostId), so a phone can open it too (docs/specs/shared-host-identity.md). */
 export async function addTodo(text: string, link?: TodoLink, fromAgent?: string): Promise<TodoItem> {
   const params: TodoRequests[typeof HARNESS_METHODS.todoAdd]['params'] = { text, ...(link ? { link } : {}), ...(fromAgent ? { fromAgent } : {}) }
   return harnessRequest(HARNESS_METHODS.todoAdd, params, LOCAL_HOST)

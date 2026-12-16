@@ -83,6 +83,10 @@ import { registerTerminalHandlers } from "./handlers/terminal-handlers.ts";
 import { registerFolderHandlers } from "./handlers/folder-handlers";
 import type { ProjectRegistry } from "./project-registry";
 import { registerTodoHandlers } from "./handlers/todo-handlers.ts";
+import { registerHostDirectoryHandlers } from "./handlers/host-directory-handlers.ts";
+import { HARNESS_HOME } from "./harness-home.ts";
+import { ProjectCatalogStore } from "./project-catalog.ts";
+import { TodoStore } from "./todo-store.ts";
 import { registerSkillHandlers } from "./handlers/skill-handlers.ts";
 import { registerSshConnectionHandlers } from "./handlers/ssh-connection-handlers.ts";
 import { createTerminalTools } from "./terminal-agent-tools.ts";
@@ -1022,6 +1026,8 @@ ${MENTION_HINT}` }
   const ctx: HandlerContext = {
     handle,
     folders,
+    catalog: new ProjectCatalogStore(),
+    todos: new TodoStore(HARNESS_HOME, () => folders.identity.id),
     sessions,
     terminals,
     pendingTurns,
@@ -1117,6 +1123,7 @@ ${MENTION_HINT}` }
     registerVoiceHandlers,
     registerTurnRecoveryHandlers,
     registerProjectCatalogHandlers,
+    registerHostDirectoryHandlers,
     registerWorkflowHandlers,
     registerLspHandlers,
     registerSshConnectionHandlers,
