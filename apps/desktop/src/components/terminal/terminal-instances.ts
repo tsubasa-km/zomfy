@@ -9,7 +9,8 @@ import { openHref, opensInAppTab } from '@/lib/link-routing'
 import { registerFileLinks } from '@/lib/terminal-file-links'
 import { CURSOR_WAKE } from '@/lib/terminal-sequences'
 import { getState, subscribeStore } from '@/session-store'
-import { keepSelectionFromMousePrograms, trackLinkClicks } from './terminal-selection'
+import { trackLinkClicks, trackLinkKey } from './terminal-links'
+import { keepSelectionFromMousePrograms } from './terminal-selection'
 
 /**
  * How many hidden terminals keep their xterm. Showing one of these again is a DOM reattach; one
@@ -74,11 +75,12 @@ function create(options: Options, ephemeral: boolean): Entry {
   element.style.letterSpacing = 'normal'
   // xterm measures its font when it opens, which needs the element in the document.
   host.appendChild(element)
-  // Same route as every other link: system browser, Mod+click to an in-app tab, Shift+click always
-  // the system browser.
-  const isLinkClick = trackLinkClicks(element)
+  // Same route as every other link, but never on a plain click: Mod+click to an in-app tab,
+  // Shift+click to the system browser (docs/specs/terminal-links.md).
+  const opensLink = trackLinkClicks(element, () => xterm.hasSelection())
+  const linkKey = trackLinkKey(element)
   const openLink = (event: MouseEvent, uri: string) => {
-    if (isLinkClick(event)) openHref(uri, { inApp: opensInAppTab(event), folderId })
+    if (opensLink(event, 'web')) openHref(uri, { inApp: opensInAppTab(event), folderId })
   }
   const xterm = new Terminal({
     ...options.xtermOptions,
@@ -100,7 +102,7 @@ function create(options: Options, ephemeral: boolean): Entry {
   xterm.write(CURSOR_WAKE)
 
   const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
-  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', isLinkClick)
+  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', (release) => opensLink(release, 'file'))
   const mouseSelection = keepSelectionFromMousePrograms(xterm, element)
 
   // Live output that arrives before the replay is written waits, so the screen stays in order.
@@ -136,6 +138,7 @@ function create(options: Options, ephemeral: boolean): Entry {
       unsubscribe()
       fileLinks.dispose()
       mouseSelection.dispose()
+      linkKey.dispose()
       input.dispose()
       xterm.dispose()
       element.remove()
