@@ -11,6 +11,7 @@ mod ssh_config;
 mod ssh_daemon;
 mod title_bar;
 mod tray;
+mod webview_capture;
 mod wsl_daemon;
 
 /// Connection info for this computer's daemon, starting (or upgrading) it when needed. Blocking
@@ -224,7 +225,8 @@ pub fn run() {
             resolve_dropped_copy,
             set_tray_attention,
             set_minimize_to_tray,
-            window_ready
+            window_ready,
+            webview_capture::capture_webview
         ])
         .setup(|app| {
             if let Ok(dir) = app.path().resource_dir() {
