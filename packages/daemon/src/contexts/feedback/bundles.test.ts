@@ -45,6 +45,7 @@ const payload: FeedbackPayload = {
     { n: 1, marks: [1, 2] },
     { n: 2, marks: [3] },
   ],
+  overview: true,
 }
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47])
@@ -84,6 +85,20 @@ describe('feedback bundles', () => {
     expect(markdown).toContain('Selector: `[data-thread-row]`')
     expect(markdown).toContain('production build')
     expect(buildFeedbackSummary(production, '/tmp/fb')).toContain('1. `<div>` [screenshot-1.png]: Too low')
+  })
+
+  test('marks whose shots could not be taken are written without them, and no missing image is named', () => {
+    const bare: FeedbackPayload = {
+      ...payload,
+      pins: payload.pins.map((pin) => ({ ...pin, view: null, crop: false })),
+      drawings: payload.drawings.map((drawing) => ({ ...drawing, view: null, onOverview: false })),
+      views: [],
+      overview: false,
+    }
+    const markdown = buildFeedbackMarkdown(bare, '/tmp/fb')
+    expect(markdown).not.toContain('screenshot.png')
+    expect(markdown).not.toContain('screenshot-1.png')
+    expect(markdown).toContain('## 1. Element: Too low\n\n- Shot: (none)')
   })
 
   test('the summary has the folder and one line per mark', () => {

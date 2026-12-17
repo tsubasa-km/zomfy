@@ -1,5 +1,5 @@
 // arch-exception: docs/decisions/feedback-tool-on-demand.md
-// The feedback tool's UI and its libraries (react-grab, modern-screenshot, perfect-freehand) load
+// The feedback tool's UI and its libraries (react-grab, perfect-freehand) load
 // only once the tool is on: in the dev server always, in the installed app when Settings › General ›
 // Developer tools is (docs/specs/feedback-to-issues.md). This is the feature's one dynamic import.
 

@@ -5,7 +5,7 @@ export const CROP_MARGIN = 24
 
 /**
  * Where `point` sits in the crop of `box` and its margin (both CSS px of the view), as fractions of
- * the crop; the crop is cut as cropFromShot and the overlay's pin crops cut it, kept inside the view.
+ * the crop; the crop is cut as the feedback tool's cropFeedbackShot cuts it, kept inside the view.
  */
 export function focusInCrop(box: FeedbackBox, point: FeedbackPoint, view: { width: number; height: number }, margin = CROP_MARGIN): { x: number; y: number } {
   const left = Math.max(0, box.x - margin)

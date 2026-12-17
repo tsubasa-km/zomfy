@@ -50,6 +50,7 @@ describe('feedback tool', () => {
       ],
       drawings: [],
       views: [],
+      overview: true,
     }
     const fixed = withRepoPaths(payload, vite, repo)
     expect(fixed.pins[0]!.source!.file).toBe('apps/desktop/src/components/ThreadRow.tsx')

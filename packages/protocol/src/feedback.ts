@@ -80,6 +80,8 @@ export interface FeedbackPayload {
   pins: FeedbackPin[]
   drawings: FeedbackDrawing[]
   views: FeedbackView[]
+  /** Whether `screenshot.png`, the screen at send time, was saved; its capture may have failed or taken too long. */
+  overview: boolean
 }
 
 /**
