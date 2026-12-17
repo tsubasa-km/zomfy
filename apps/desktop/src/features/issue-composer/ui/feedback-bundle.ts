@@ -1,8 +1,9 @@
 import { getVersion } from '@tauri-apps/api/app'
 import { isTauri } from '@tauri-apps/api/core'
-import type { FeedbackBox, FeedbackDrawing, FeedbackPayload, FeedbackPin, FeedbackPoint, GithubIssueEnvironmentLine } from '@zomfy/protocol'
+import type { FeedbackDrawing, FeedbackPayload, FeedbackPin, FeedbackPoint, GithubIssueEnvironmentLine } from '@zomfy/protocol'
 import {
   createFeedbackBundle,
+  cropFeedbackShot,
   describePin,
   feedbackMarkArea,
   saveFeedbackImage,
@@ -23,24 +24,6 @@ import { CROP_MARGIN, focusInCrop } from '../model/crop-focus'
 // The bundle is also written to disk through the daemon, as Send does, so it outlives the composer.
 
 const DEV_BUILD = import.meta.env.DEV
-
-/** `box` (CSS px of the view) and a margin, cut from a view's shot taken at the capped device pixel ratio. */
-export async function cropFromShot(shot: string, box: FeedbackBox, margin = CROP_MARGIN): Promise<string | null> {
-  const image = new Image()
-  image.src = shot
-  await image.decode()
-  const scale = Math.min(devicePixelRatio, 2)
-  const x = Math.max(0, Math.floor((box.x - margin) * scale))
-  const y = Math.max(0, Math.floor((box.y - margin) * scale))
-  const width = Math.min(image.naturalWidth - x, Math.ceil((box.width + 2 * margin) * scale))
-  const height = Math.min(image.naturalHeight - y, Math.ceil((box.height + 2 * margin) * scale))
-  if (width <= 0 || height <= 0) return null
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  canvas.getContext('2d')!.drawImage(image, x, y, width, height, 0, 0, width, height)
-  return canvas.toDataURL('image/png')
-}
 
 /** Where a mark's number sits: an element's top-left corner, a drawing's start (a rectangle's top-left). */
 function numberAt(mark: FeedbackMark): FeedbackPoint {
@@ -103,7 +86,7 @@ export async function saveIssueBundle(marks: FeedbackMark[], views: FeedbackView
     if (mark.kind === 'element') crops.set(mark.n, mark.crop ?? null)
     else {
       const shot = shotOf.get(mark.view)
-      crops.set(mark.n, shot ? await cropFromShot(shot, feedbackMarkArea(mark)).catch(() => null) : null)
+      crops.set(mark.n, shot ? await cropFeedbackShot(shot, feedbackMarkArea(mark), CROP_MARGIN).catch(() => null) : null)
     }
   }
   const pins = await Promise.all(elements.map((mark) => describePin(mark, { view: number.get(mark.view) ?? null, onOverview: false, crop: !!crops.get(mark.n) })))
@@ -131,14 +114,16 @@ export async function saveIssueBundle(marks: FeedbackMark[], views: FeedbackView
     },
     pins,
     drawings,
-    views: used.map((view) => ({ n: number.get(view.n)!, marks: marks.filter((mark) => mark.view === view.n).map((mark) => mark.n) }))
+    views: used.map((view) => ({ n: number.get(view.n)!, marks: marks.filter((mark) => mark.view === view.n).map((mark) => mark.n) })),
+    // The composer takes no shot of its own.
+    overview: false
   }
   // A dev build names sources as the browser sees them; the issue names them from the repository's root.
   const viteRoot = import.meta.env.VITE_ZOMFY_VITE_ROOT
   const repoRoot = import.meta.env.VITE_ZOMFY_REPO_ROOT
   if (viteRoot && repoRoot) payload = withRepoPaths(payload, viteRoot, repoRoot)
   const bundle = await createFeedbackBundle()
-  for (const view of used) await saveFeedbackImage(bundle.id, { kind: 'view', n: number.get(view.n)! }, view.shot!)
+  for (const view of used) await saveFeedbackImage(bundle.id, { kind: 'view', n: number.get(view.n)! }, view.shot!.png)
   for (const [n, crop] of crops) if (crop) await saveFeedbackImage(bundle.id, { kind: 'crop', n }, crop)
   await saveFeedbackPayload(bundle.id, payload)
   return {
@@ -148,7 +133,7 @@ export async function saveIssueBundle(marks: FeedbackMark[], views: FeedbackView
       number: mark.n,
       comment: mark.comment,
       crop: crops.get(mark.n) ?? null,
-      view: shotOf.get(mark.view) ?? null,
+      view: shotOf.get(mark.view)?.png ?? null,
       focus: focusInCrop(feedbackMarkArea(mark), numberAt(mark), viewSize)
     })),
     environment: await environmentLines(payload.pins)

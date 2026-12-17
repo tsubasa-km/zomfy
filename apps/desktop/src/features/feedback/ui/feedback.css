@@ -9,11 +9,28 @@
   font-family: var(--font-sans, system-ui, sans-serif);
 }
 
+/* An open dialog does the same to the page, whose elements the tool has to find (keepPointerEvents). */
+body[data-feedback-mode] {
+  pointer-events: auto !important;
+}
+
+/* Out of the way while the page under it is hit-tested (model/views.ts). */
+#zomfy-feedback[data-hit-test],
+#zomfy-feedback[data-hit-test] * {
+  pointer-events: none !important;
+}
+
 #zomfy-feedback button {
   border: 0;
   padding: 0;
   cursor: pointer;
   font: inherit;
+}
+
+/* The web view pictures what is on screen. Opacity, not visibility, so the comment box keeps the
+   focus and an input method its composition. */
+#zomfy-feedback[data-capturing] [data-feedback-chrome] {
+  opacity: 0 !important;
 }
 
 .zf-frame {

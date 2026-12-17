@@ -1,7 +1,6 @@
 // Which screen ("view") the person is marking (docs/specs/dev-feedback-overlay.md): marks made on
 // one view share a screenshot; moving to another screen, or opening a dialog, menu or popover,
 // starts another. Nothing here touches the DOM until called, so tests can import `sameView`.
-import type { FeedbackBox } from "@zomfy/protocol";
 
 /** A coarse fingerprint of what is on screen: the app's topmost element at a grid of points, and the open layers. */
 export interface ViewPrint {
@@ -29,8 +28,19 @@ function idOf(element: Element): number {
 }
 
 /**
- * Runs `test` with the body's `pointer-events: none` (set by an open Radix modal) lifted, so
- * `elementsFromPoint` sees everything that is on screen.
+ * Lifts the body's `pointer-events: none` (set by an open Radix modal) until the returned function is
+ * called; for as long as feedback mode is on, whose own layer takes every click anyway. The property
+ * is inherited, so each change of it restyles every element of the page (a quarter of a second in a
+ * window used all day): lifting it for each hit test alone froze the window behind an open dialog.
+ */
+export function keepPointerEvents(): () => void {
+  document.body.setAttribute("data-feedback-mode", "");
+  return () => document.body.removeAttribute("data-feedback-mode");
+}
+
+/**
+ * Runs `test` with the body's `pointer-events: none` lifted, so `elementsFromPoint` sees everything
+ * that is on screen. While `keepPointerEvents` holds it lifted there is nothing to do.
  */
 export function withPointerEvents<T>(test: () => T): T {
   const body = document.body;
@@ -44,18 +54,32 @@ export function withPointerEvents<T>(test: () => T): T {
   }
 }
 
+/**
+ * Runs `test` with the topmost element of the app at a point, the overlay's own skipped. The overlay
+ * steps aside rather than being filtered out of `elementsFromPoint`, which collects everything under
+ * the point and takes eight times as long: too much for what runs as often as this.
+ */
+function withTopElement<T>(host: Element | undefined, test: (at: (x: number, y: number) => Element | null) => T): T {
+  host?.setAttribute("data-hit-test", "");
+  try {
+    return withPointerEvents(() => test((x, y) => document.elementFromPoint(x, y)));
+  } finally {
+    host?.removeAttribute("data-hit-test");
+  }
+}
+
 export function viewPrint(host: Element): ViewPrint {
-  return withPointerEvents(() => {
+  const layers = [...document.querySelectorAll(LAYERS)].filter((layer) => !host.contains(layer) && onScreen(layer, host)).map(idOf).sort((a, b) => a - b);
+  return withTopElement(host, (at) => {
     const cells: number[] = [];
     for (let row = 0; row < ROWS; row++) {
       for (let column = 0; column < COLUMNS; column++) {
         const x = ((column + 0.5) * innerWidth) / COLUMNS;
         const y = ((row + 0.5) * innerHeight) / ROWS;
-        const element = document.elementsFromPoint(x, y).find((candidate) => !host.contains(candidate));
+        const element = at(x, y);
         cells.push(element ? idOf(element) : 0);
       }
     }
-    const layers = [...document.querySelectorAll(LAYERS)].filter((layer) => !host.contains(layer) && onScreen(layer, host)).map(idOf).sort((a, b) => a - b);
     return { url: location.href, cells, layers };
   });
 }
@@ -88,29 +112,11 @@ export function onScreen(element: Element, host?: Element): boolean {
     [left + (right - left) * 0.2, top + (bottom - top) * 0.8],
     [left + (right - left) * 0.8, top + (bottom - top) * 0.8],
   ];
-  return withPointerEvents(() =>
+  return withTopElement(host, (at) =>
     points.some(([x, y]) => {
-      const hit = document.elementsFromPoint(x, y).find((candidate) => !host?.contains(candidate));
+      const hit = at(x, y);
       // An element with pointer-events: none of its own is skipped by the hit test, which then lands on its parent.
       return !!hit && hit !== document.body && hit !== document.documentElement && (element.contains(hit) || hit.contains(element));
     }),
   );
-}
-
-/** A PNG of `box` (CSS px) and a margin around it, cut from a viewport screenshot. */
-export async function cropImage(screenshot: string, box: FeedbackBox, viewportWidth: number, margin = 24): Promise<string> {
-  const image = new Image();
-  image.src = screenshot;
-  await image.decode();
-  const scale = image.naturalWidth / viewportWidth;
-  const x = Math.max(0, Math.floor((box.x - margin) * scale));
-  const y = Math.max(0, Math.floor((box.y - margin) * scale));
-  const width = Math.min(image.naturalWidth - x, Math.ceil((box.width + 2 * margin) * scale));
-  const height = Math.min(image.naturalHeight - y, Math.ceil((box.height + 2 * margin) * scale));
-  if (width <= 0 || height <= 0) throw new Error("The element is outside the screenshot.");
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  canvas.getContext("2d")!.drawImage(image, x, y, width, height, 0, 0, width, height);
-  return canvas.toDataURL("image/png");
 }

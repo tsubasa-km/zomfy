@@ -1,11 +1,10 @@
-import { domToPng } from 'modern-screenshot'
 import { getElementSelector, isElementGrabbable } from 'react-grab/primitives'
 import type { FeedbackContext } from '@zomfy/protocol'
 import { WINDOW_ROLE } from '@/lib/window-role'
 import { withPointerEvents } from '../model/views'
 import { DEV_BUILD } from '../model/pins'
 
-// The page under the overlay: what is at a point, scrolling it, its screenshot and its state.
+// The page under the overlay: what is at a point, scrolling it and its state.
 
 /**
  * The topmost element of the app at a point, the overlay's own nodes skipped. An open Radix modal
@@ -17,17 +16,6 @@ export function elementAt(x: number, y: number, host: HTMLElement): Element | nu
     const body = document.body
     const candidates = document.elementsFromPoint(x, y).filter((element) => !host.contains(element) && element !== document.documentElement && element !== body)
     return candidates.find((element) => isElementGrabbable(element)) ?? candidates[0] ?? null
-  })
-}
-
-/** The viewport as a PNG, the overlay's chrome (toolbar, frame, comment box, hover) left out. */
-export function captureViewport(): Promise<string> {
-  return domToPng(document.documentElement, {
-    width: innerWidth,
-    height: innerHeight,
-    scale: Math.min(devicePixelRatio, 2),
-    backgroundColor: getComputedStyle(document.body).backgroundColor,
-    filter: (node) => !(node instanceof Element && node.hasAttribute('data-feedback-chrome')),
   })
 }
 
@@ -77,5 +65,3 @@ export async function copyText(text: string): Promise<void> {
   document.execCommand('copy')
   area.remove()
 }
-
-export const nextFrame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
