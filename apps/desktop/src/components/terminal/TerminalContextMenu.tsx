@@ -57,11 +57,14 @@ export function TerminalContextMenu({
   open,
   point,
   onOpenChange,
+  onReturnFocus,
   ...actions
 }: TerminalMenuActions & {
   open: boolean
   point: { x: number; y: number }
   onOpenChange: (open: boolean) => void
+  /** The menu closed and nothing else took the keys (Find and the dialogs do). */
+  onReturnFocus: () => void
 }) {
   const { project, global, projectLabel, blocked } = actions.quickCommands
   return (
@@ -79,8 +82,11 @@ export function TerminalContextMenu({
         sideOffset={0}
         align="start"
         data-terminal-context-menu
-        // Keep xterm focused instead of Radix's hidden trigger.
-        onCloseAutoFocus={(e) => e.preventDefault()}
+        // The terminal gets the keys back, not Radix's hidden trigger.
+        onCloseAutoFocus={(e) => {
+          e.preventDefault()
+          if (document.activeElement === null || document.activeElement === document.body) onReturnFocus()
+        }}
       >
         <DropdownMenuItem onSelect={actions.onCopy}>
           <Copy />

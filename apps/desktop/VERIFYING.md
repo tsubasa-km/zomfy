@@ -63,7 +63,8 @@ The window's daemon saves and sends the bundle. Bundles go to `%TEMP%/zomfy-feed
 were made, with them drawn), `screenshot.png` as it was at send time, `element-<n>.png` cropped
 around each pinned element, `feedback.md` (each mark's comment, shot, selector, component and
 `apps/desktop/src/...:line`, the page's state) and `feedback.json`. An agent given the path reads
-`feedback.md` and looks at the screenshots it names. The spec
+`feedback.md` and looks at the screenshots it names; a capture that failed or took too long leaves its
+marks without one. The spec
 is [docs/specs/dev-feedback-overlay.md](../../docs/specs/dev-feedback-overlay.md).
 
 ## What to check
@@ -77,6 +78,11 @@ is [docs/specs/dev-feedback-overlay.md](../../docs/specs/dev-feedback-overlay.md
 - For speed, measure rather than guess: a `PerformanceObserver` for `longtask` entries in `eval`,
   timed before and after the change. For panes and tabs under a long-used app's load:
   `bun scripts/preview.ts start <slot> --profile --seed --heavy`, then `bun scripts/perf-panes.ts
-  <slot> [out.json]` (and `bun scripts/perf-trace.ts <slot> "<js>"` for what restyled). The heavy
+  <slot> [out.json]` (and `bun scripts/perf-trace.ts <slot> "<js>"` for what restyled). For feedback
+  mode, `bun scripts/perf-feedback.ts <slot> --layout`, then without `--layout` to measure. The heavy
   seed takes a few GB in the browser: run one such preview at a time.
+- For terminals (`TerminalView.tsx`, `components/terminal/`, an xterm upgrade, the app's base text
+  styles, which xterm's measuring inherits): `bun scripts/check-terminal-selection.ts <slot>
+  <folder id>` drags over text with real mouse events and compares the selection, the highlight and
+  the glyphs with the cells.
 - Say in your report what you looked at and what you could not (for example a second host).

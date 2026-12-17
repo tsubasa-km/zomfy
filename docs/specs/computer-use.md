@@ -435,7 +435,7 @@ The whole screen (2026-12-16):
 
 # Decisions
 
-Decisions 1 to 7 were made by the person on 2026-12-10, each as recommended; 8 on 2026-12-16.
+Decisions 1 to 7 were made by the person on 2026-12-10, each as recommended; 8 and 9 on 2026-12-16.
 
 1. **Zomfy's own `computer` server stands in front of Cua Driver**, checking every call; Cua
    Driver's MCP is never handed to an agent directly. Only it can hold the agent to the picked
@@ -459,6 +459,9 @@ Decisions 1 to 7 were made by the person on 2026-12-10, each as recommended; 8 o
    fields are still asked every time; elevated windows, the secure desktop and Zomfy's own windows stay
    refused.[^whole-screen] The person set one condition: if the driver cannot guarantee that a screen
    coordinate misses those windows, desktop scope is for reading alone. It cannot, so it is.
+9. **Zomfy's other chats may be in the whole-screen picture** (2026-12-16) that goes to the model
+   provider. (Not: excluding Zomfy's windows from capture, which would also hide them from screen
+   sharing and recording.)
 
 # References
 

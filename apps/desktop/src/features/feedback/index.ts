@@ -15,8 +15,10 @@ export {
   type DrawingMark,
   type ElementMark,
   type FeedbackMark,
+  type FeedbackShot,
   type FeedbackViewShot,
 } from './model/feedback-store'
+export { cropShot as cropFeedbackShot } from './model/crop'
 export { extentOf as feedbackMarkArea } from './model/geometry'
 export { describePin } from './model/pins'
 export { createFeedbackBundle, saveFeedbackImage, saveFeedbackPayload } from './api/feedback-api'

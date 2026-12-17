@@ -60,9 +60,10 @@ quick pick, so the overlay works on top of them and leaves them open:
   see a click or focus "outside" the layer: the dialog or menu stays open and its focus trap does
   not pull the focus back, and typing in a comment box works while a dialog is open. Focus leaving
   a dialog for the overlay is kept from Radix by a capture listener on the window.
-- Selecting hit-tests with `elementsFromPoint`, skipping the overlay's own nodes and lifting the
-  body's `pointer-events: none` for the moment of the test, so elements inside the open layer (and
-  around it) can be picked.
+- The body's `pointer-events: none` is lifted for as long as the mode is on (the overlay's own layer
+  takes every click), so elements inside the open layer (and around it) can be picked. It is not
+  lifted for each hit test: the property is inherited, so every change of it restyles the whole page,
+  and the tool hit-tests on every pointer move, key and 400 ms.
 - Escape in feedback mode is taken on the window's capture phase, before Radix's listener on the
   document: it closes the comment or leaves the mode, never the dialog underneath.
 - The screenshot is the page as it is on screen, the open layer included.
@@ -96,6 +97,40 @@ and marks the next before sending, so one screenshot at send time is not enough:
   margin, with the pin on it.
 - A pin's module paths are read when it is made, so its `file:line` keeps its directory after the
   element leaves the page.
+
+## How a shot is taken
+
+The tool must never hold the window. Until 2026-12-17 a shot was drawn by modern-screenshot, which
+copies every element of the document with its computed styles; those include every custom property
+(some 1,750 of 2,230 per element, Monaco's and the theme's), about 95 KB an element, in one task no
+timer or key can get into. A window with 3,500 elements stood still for 150 s at its first mark; one
+with 39,000, as after a day's use, did not come back.
+
+- **The Windows app: its web view pictures itself** (`CapturePreview`, through the app's own
+  `capture_webview` command, for the window that asks, so a pop-out gets its own). It is the screen as
+  painted, at the display's scale, and its cost does not grow with the page: 0.2 to 1 s, next to none
+  of it on the page's thread.
+- **A plain browser, the dev server and the other systems' apps: the page draws itself**, since a page
+  has no such call. It copies only the elements that show, with the page's stylesheets once instead of
+  styles per element, into an SVG image on a canvas (`ui/page-picture.ts`). The work runs in slices of
+  20 ms; drawing the image at the end is one task of 0.2 to 0.5 s in the heaviest window measured.
+  Another site's frames and images stay empty.
+- **A time limit**: 2.5 s for the web view, 4 s for the page. A capture that fails or is late leaves its
+  marks without a shot or crop; the bundle then says so by naming none. Escape works throughout.
+- **The comment box does not wait.** It opens focused with the mark and takes what is typed from then
+  on. For the web view's frame the toolbar, frame and comment box are made transparent, not hidden or
+  removed, so the box keeps the focus and an input method its composition; they are back after 250 ms,
+  as the web view takes the frame within some 80 ms and spends the rest on the PNG.
+- **One at a time.** Marks made while a shot runs share the next one.
+- A crop is cut at the shot's own scale (its width over the viewport's), whatever the display's scale
+  or the app's zoom.
+
+Considered: the DevTools protocol's `captureScreenshot` over the web view (the same picture through a
+wider door), Windows.Graphics.Capture (the window as the desktop shows it, with what covers it, and a
+border), `getDisplayMedia` (asks the person each time), and modern-screenshot with fewer properties
+(still 3 ms an element and a 2 s task at the end).
+
+`bun scripts/perf-feedback.ts` measures every moment of the tool in a heavy preview.
 
 ## Send
 
@@ -179,9 +214,8 @@ click-to-component, html-to-image and modern-screenshot, perfect-freehand.
   `data-*` attribute to every DOM element through a JSX transform; with `@vitejs/plugin-react` 6
   (no Babel) that is a second transform for one source location, where react-grab gives the whole
   component stack.
-- **modern-screenshot** for the capture: maintained successor of html-to-image's approach (DOM to
-  SVG foreignObject to canvas), handles canvases (xterm, Monaco) and a node filter, so the toolbar
-  stays out of the picture.
+- **No library for the capture**: modern-screenshot, used at first, froze heavy windows (*How a shot is
+  taken*).
 - **perfect-freehand** for the pen stroke's outline.
 - **Not agentation**: it is the closest tool (click to annotate, Markdown output) but ships its own
   toolbar and design, has no drawing and no screenshot, and sends to its own MCP server rather than
@@ -210,6 +244,10 @@ the app's tokens so it follows light and dark.
 - In the person's Zomfy, a preview started from a throwaway chat delivers the summary into that chat
   as a prompt.
 - The overlay looks right in light and dark.
+- In a preview with four panes of long chats (39,000 elements), a click's comment box shows the first
+  character typed within about a second, with a dialog open as well, and keeps the focus and an input
+  method's composition while the shot is taken; with a web view that never answers, the mark stays
+  without its shot and Escape leaves the mode.
 - `bun run build` in `apps/desktop` puts the overlay and its libraries (`react-grab`,
-  `modern-screenshot`, `perfect-freehand`, the `zf-` classes) in chunks of their own, which the app's
+  `perfect-freehand`, the `zf-` classes) in chunks of their own, which the app's
   start-up code does not load.

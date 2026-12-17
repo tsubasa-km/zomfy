@@ -34,12 +34,19 @@ export interface DrawingMark {
 
 export type FeedbackMark = ElementMark | DrawingMark
 
+export interface FeedbackShot {
+  /** A PNG data URL of the viewport with the view's marks drawn. */
+  png: string
+  /** The viewport's width when it was taken, CSS px: with the image's own width it gives the shot's scale. */
+  width: number
+}
+
 /** One screen the person marked, with the latest shot of it (taken as its latest mark was made). */
 export interface FeedbackViewShot {
   n: number
   print: ViewPrint
-  /** A PNG data URL of the viewport with the view's marks drawn; null until taken. */
-  shot: string | null
+  /** Null until taken, and for good when none could be. */
+  shot: FeedbackShot | null
 }
 
 interface FeedbackState {

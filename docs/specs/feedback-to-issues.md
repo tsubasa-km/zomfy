@@ -59,7 +59,8 @@ The repository's template `.github/ISSUE_TEMPLATE/zomfy-feedback.md` (read from 
 when the composer opens) gives the title prefix, labels and the sections the person fills in. The
 composer appends two sections it writes itself:
 
-- **Screenshots and comments**: for each comment in the issue, its number, its image and its text.
+- **Screenshots and comments**: for each comment in the issue, its number, its image (none when its
+  capture failed or took too long) and its text.
   The image is the crop (an element and a margin, or a drawing's view cut to its marks with a
   margin), never the full window, so what is published is what was marked; a toggle on the card
   switches that comment to its whole view when the context matters.

@@ -2,7 +2,7 @@
 // elements and draw over the page, each with a comment, then send one bundle. Loaded only while the
 // tool is on (model/overlay-loader.ts): in the dev server always, in the installed app when
 // Settings › General › Developer tools is on.
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { ArrowUpRight, ClipboardCheck, Clock, MessageSquarePlus, MousePointer2, MoveUpRight, Pencil, Square, Trash2, X } from 'lucide-react'
 import { getElementContext } from 'react-grab/primitives'
 import type { FeedbackBox, FeedbackPoint as Point } from '@zomfy/protocol'
@@ -14,7 +14,6 @@ import {
   getFeedbackState,
   removeFeedbackMark,
   setFeedbackComment,
-  setFeedbackCrop,
   setFeedbackMode,
   toggleFeedbackMode,
   updateFeedbackView,
@@ -27,13 +26,15 @@ import {
 import { anchorOf } from '../model/geometry'
 import { boxOf, componentName, DEV_BUILD, modulePaths } from '../model/pins'
 import { isFeedbackShortcut } from '../model/shortcut'
-import { cropImage, onScreen, sameView, viewPrint, type ViewPrint } from '../model/views'
+import { keepPointerEvents, onScreen, sameView, viewPrint, type ViewPrint } from '../model/views'
+import { captureViewport } from './capture'
 import { CommentBox } from './CommentBox'
 import { FeedbackActions, type SendState } from './FeedbackActions'
 import { FeedbackToolButton } from './FeedbackToolButton'
 import { CHROME, INK, Shape } from './marks'
-import { captureViewport, copyText, elementAt, nextFrame, scrollUnder } from './page'
+import { copyText, elementAt, scrollUnder } from './page'
 import { saveCurrentBundle, sendBundleSummary } from './send-bundle'
+import { useShots } from './use-shots'
 
 const SHORTCUT = navigator.userAgent.includes('Mac') ? 'Cmd+Shift+.' : 'Ctrl+Shift+.'
 
@@ -58,8 +59,9 @@ export function FeedbackOverlay({ host }: { host: HTMLElement }) {
   const [, setLayout] = useState(0)
   /** The view on screen now, whose drawings are shown; null on a screen no mark was made on. */
   const [currentView, setCurrentView] = useState<number | null>(null)
-  /** Shots are taken one at a time, in the order the marks were made. */
-  const shots = useRef<Promise<void>>(Promise.resolve())
+  const shots = useShots(host, setCurrentView)
+
+  useLayoutEffect(() => (active ? keepPointerEvents() : undefined), [active])
 
   const marksRef = useRef(marks)
   marksRef.current = marks
@@ -97,22 +99,9 @@ export function FeedbackOverlay({ host }: { host: HTMLElement }) {
           : addFeedbackMark<DrawingMark>({ ...mark, comment: '', view: target.n })
       setCurrentView(target.n)
       setOpen(full.n)
-      // The view's shot, with this mark drawn; skipped if the screen changed before its turn came.
-      shots.current = shots.current.then(async () => {
-        const settleCrop = (crop: string | null) => mark.kind === 'element' && setFeedbackCrop(full.n, crop)
-        await nextFrame()
-        await nextFrame()
-        if (!sameView(print, viewPrint(host))) return void settleCrop(null)
-        setCurrentView(target.n)
-        await nextFrame()
-        await nextFrame()
-        const box = mark.kind === 'element' && onScreen(mark.element, host) ? boxOf(mark.element) : null
-        const shot = await captureViewport().catch(() => null)
-        if (shot) updateFeedbackView(target.n, { shot })
-        settleCrop(shot && box ? await cropImage(shot, box, innerWidth).catch(() => null) : null)
-      })
+      shots.add({ mark: full, print })
     },
-    [host],
+    [host, shots],
   )
 
   // Drawings belong to the view they were made on: while the screen shows another, they hide.
@@ -170,13 +159,12 @@ export function FeedbackOverlay({ host }: { host: HTMLElement }) {
     setOpen(null)
     setSend({ phase: 'sending' })
     try {
-      await shots.current
+      await shots.settled()
       // The overview: the screen as it is now, with only the marks that belong on it.
       const current = findView(viewPrint(host))?.n ?? null
       setCurrentView(current)
-      await nextFrame()
-      await nextFrame()
-      const saved = await saveCurrentBundle(host, await captureViewport(), current)
+      const overview = await captureViewport(host)
+      const saved = await saveCurrentBundle(host, overview, current)
       // Sent (or waiting) to the chat that started the preview; with none, it is the clipboard's to paste.
       const delivery = await sendBundleSummary(saved.id)
       const sent = delivery.kind !== 'clipboard' ? delivery : null
