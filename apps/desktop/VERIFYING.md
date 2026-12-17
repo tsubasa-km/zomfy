@@ -79,4 +79,8 @@ is [docs/specs/dev-feedback-overlay.md](../../docs/specs/dev-feedback-overlay.md
   `bun scripts/preview.ts start <slot> --profile --seed --heavy`, then `bun scripts/perf-panes.ts
   <slot> [out.json]` (and `bun scripts/perf-trace.ts <slot> "<js>"` for what restyled). The heavy
   seed takes a few GB in the browser: run one such preview at a time.
+- For terminals (`TerminalView.tsx`, `components/terminal/`, an xterm upgrade, the app's base text
+  styles, which xterm's measuring inherits): `bun scripts/check-terminal-selection.ts <slot>
+  <folder id>` drags over text with real mouse events and compares the selection, the highlight and
+  the glyphs with the cells.
 - Say in your report what you looked at and what you could not (for example a second host).
