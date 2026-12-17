@@ -47,7 +47,7 @@ file tree, where they work.
 
 # Not in scope
 
-- Terminal links (the terminal has its own menu) and the editor's Markdown preview.
+- [Terminal links](terminal-links.md) (the terminal has its own menu) and the editor's Markdown preview.
 - The file tree's other items (New File, Rename, Delete, Duplicate, Find in Folder): a chat's path is not
   a selection in a tree.
 
