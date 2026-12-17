@@ -1,24 +1,9 @@
 import type { FitAddon } from '@xterm/addon-fit'
 import type { IDisposable, Terminal } from '@xterm/xterm'
 
-// What xterm.js leaves to its host about selecting text: telling a click on a link from a drag over
-// it, and keeping a selection that a resize or a program using the mouse would clear or move.
+// What xterm.js leaves to its host about selecting text: keeping a selection that a resize or a
+// program using the mouse would clear or move.
 // Checked on screen by scripts/check-terminal-selection.ts.
-
-/** How far, in CSS pixels, the pointer may move between press and release and still be a click. */
-const CLICK_SLOP = 4
-
-/**
- * Tells whether a release over a link is a click on it. xterm activates a link whenever the button
- * goes down and up over the same one, so selecting part of a path opened it, and a double click
- * opened it twice.
- */
-export function trackLinkClicks(element: HTMLElement): (release: MouseEvent) => boolean {
-  let press: { x: number; y: number } | null = null
-  element.addEventListener('mousedown', (e) => (press = { x: e.clientX, y: e.clientY }), true)
-  return (release) =>
-    press !== null && release.detail <= 1 && Math.hypot(release.clientX - press.x, release.clientY - press.y) <= CLICK_SLOP
-}
 
 /** Copies the selection; with none it leaves the clipboard as it is. */
 export function copySelection(xterm: Pick<Terminal, 'hasSelection' | 'getSelection'>, write: (text: string) => void): void {

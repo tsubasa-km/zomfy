@@ -25,6 +25,7 @@ import { requestQuickCommandEditor } from '@/components/terminal/QuickCommandDia
 import { hideTerminal, showTerminal, type LiveTerminal } from '@/components/terminal/terminal-instances'
 import { copySelection, fitKeepingSelection } from '@/components/terminal/terminal-selection'
 import '@xterm/xterm/css/xterm.css'
+import './terminal/terminal-links.css'
 
 /** Input and resizes stop once a terminal is closed or its shell exited; the daemon would refuse them. */
 function isRunning(terminalId: string): boolean {
