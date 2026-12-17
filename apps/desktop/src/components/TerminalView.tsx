@@ -23,6 +23,7 @@ import { TerminalProcessExitOverlay } from '@/components/terminal/TerminalProces
 import { SetTerminalTitleDialog } from '@/components/terminal/SetTerminalTitleDialog'
 import { requestQuickCommandEditor } from '@/components/terminal/QuickCommandDialog'
 import { hideTerminal, showTerminal, type LiveTerminal } from '@/components/terminal/terminal-instances'
+import { copySelection, fitKeepingSelection } from '@/components/terminal/terminal-selection'
 import '@xterm/xterm/css/xterm.css'
 
 /** Input and resizes stop once a terminal is closed or its shell exited; the daemon would refuse them. */
@@ -38,6 +39,10 @@ function syncPtySize(live: LiveTerminal): void {
   void harnessRequest(HARNESS_METHODS.terminalResize, { terminalId: live.terminalId, cols, rows }).catch(() => {
     live.ptySize = null
   })
+}
+
+function writeClipboard(text: string): void {
+  void navigator.clipboard.writeText(text)
 }
 
 function cssVar(name: string): string {
@@ -137,7 +142,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
         if (action === 'paste') return false
         e.preventDefault()
         if (action === 'copy') {
-          void navigator.clipboard.writeText(xterm.getSelection())
+          copySelection(xterm, writeClipboard)
           xterm.clearSelection()
         } else if (action === 'selectAll') xterm.selectAll()
         else if (action === 'clear') xterm.clear()
@@ -150,7 +155,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
     // Fires once on showing too, so a terminal hidden while its pane changed size fits it again.
     const observer = new ResizeObserver(() => {
       if (element.clientWidth === 0 || element.clientHeight === 0) return
-      fit.fit()
+      fitKeepingSelection(xterm, fit)
       clearTimeout(resizeTimer)
       // The PTY resize is debounced; xterm itself reflows on every frame.
       resizeTimer = setTimeout(() => syncPtySize(live), 80)
@@ -186,7 +191,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
     Object.assign(xterm.options, terminalOptions(getSettings()))
     const element = host.current
     if (!element || element.clientWidth === 0 || element.clientHeight === 0) return
-    fitRef.current?.fit()
+    if (fitRef.current) fitKeepingSelection(xterm, fitRef.current)
     if (liveRef.current) syncPtySize(liveRef.current)
   }, [optionsKey, terminal.id])
 
@@ -204,7 +209,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
     const xterm = xtermRef.current
     if (!xterm) return
     if (xterm.hasSelection()) {
-      void navigator.clipboard.writeText(xterm.getSelection())
+      copySelection(xterm, writeClipboard)
       xterm.clearSelection()
       focus()
     } else paste()
@@ -256,7 +261,8 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
         dropRef.current(paths)
       }}
     >
-      <div ref={host} data-terminal-id={terminal.id} className="min-h-0 flex-1 pt-[calc(--spacing(2)+var(--terminal-top-inset,0px))] pr-[calc(--spacing(3)+var(--terminal-right-inset,0px))] pb-(--terminal-bottom-inset) pl-[calc(--spacing(3)+var(--terminal-left-inset,0px))]" />
+      {/* The side padding is xterm's own, so a press beside the first or last column starts a selection there; its viewport is black under it. */}
+      <div ref={host} data-terminal-id={terminal.id} className="min-h-0 flex-1 pt-[calc(--spacing(2)+var(--terminal-top-inset,0px))] pb-(--terminal-bottom-inset) [&_.xterm]:pr-[calc(--spacing(3)+var(--terminal-right-inset,0px))] [&_.xterm]:pl-[calc(--spacing(3)+var(--terminal-left-inset,0px))] [&_.xterm-viewport]:bg-transparent!" />
       {/* With copy/paste right-clicks the menu has no click of its own; this shows on hover. */}
       {rightClick === 'copy-paste' && !searchOpen && (
         <button
@@ -297,9 +303,9 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
         onOpenChange={(open) => {
           if (!open) setMenu(null)
         }}
+        onReturnFocus={focus}
         onCopy={() => {
-          const xterm = xtermRef.current
-          if (xterm?.hasSelection()) void navigator.clipboard.writeText(xterm.getSelection())
+          if (xtermRef.current) copySelection(xtermRef.current, writeClipboard)
           focus()
         }}
         onPaste={paste}

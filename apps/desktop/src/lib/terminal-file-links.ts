@@ -1,4 +1,4 @@
-import type { IDisposable, ILink, Terminal } from '@xterm/xterm'
+import type { IBufferLine, IDisposable, ILink, Terminal } from '@xterm/xterm'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { openEditorTab } from '@/session-store'
@@ -60,11 +60,30 @@ function count(text: string, char: string): number {
   return text.split(char).length - 1
 }
 
+/**
+ * The columns (0-based, end exclusive) that the characters `start` to `end` of a line's text cover:
+ * a wide character is one in the text and two on screen, and an emoji can be two in both.
+ */
+export function textColumns(line: Pick<IBufferLine, 'length' | 'getCell'>, start: number, end: number): { start: number; end: number } {
+  const columns = { start: 0, end: 0 }
+  let index = 0
+  for (let x = 0; x < line.length && index < end; x++) {
+    const cell = line.getCell(x)
+    if (!cell || cell.getWidth() === 0) continue
+    if (index <= start) columns.start = x
+    index += cell.getChars().length || 1
+    columns.end = x + cell.getWidth()
+  }
+  return columns
+}
+
 export function registerFileLinks(
   xterm: Terminal,
   terminalId: string,
   folderId: string,
-  cwd: () => string
+  cwd: () => string,
+  /** False for a release that ends a drag or a double click, which select the text instead. */
+  isClick: (release: MouseEvent) => boolean
 ): IDisposable {
   // Keyed by cwd too: the same relative text names another file after a `cd`.
   const resolved = new Map<string, string | null>()
@@ -81,20 +100,25 @@ export function registerFileLinks(
 
   return xterm.registerLinkProvider({
     provideLinks(y, callback) {
-      const text = xterm.buffer.active.getLine(y - 1)?.translateToString(true) ?? ''
+      const line = xterm.buffer.active.getLine(y - 1)
+      const text = line?.translateToString(true) ?? ''
       const candidates = findPathCandidates(text)
-      if (candidates.length === 0) return callback(undefined)
+      if (!line || candidates.length === 0) return callback(undefined)
+      // Now: the line can hold other text by the time the host answers.
+      const columns = candidates.map((c) => textColumns(line, c.start, c.end))
       void resolve(candidates.map((c) => c.path)).then(() => {
-        const links = candidates.flatMap((c): ILink[] => {
+        const links = candidates.flatMap((c, i): ILink[] => {
           const path = resolved.get(key(c.path))
           if (!path) return []
           return [
             {
-              range: { start: { x: c.start + 1, y }, end: { x: c.end, y } },
+              range: { start: { x: columns[i]!.start + 1, y }, end: { x: columns[i]!.end, y } },
               text: text.slice(c.start, c.end),
               decorations: { pointerCursor: true, underline: true },
-              activate: () =>
+              activate: (release) => {
+                if (!isClick(release)) return
                 openEditorTab({ folderId: folderId, kind: 'file', path, staged: false, ...(c.line ? { line: c.line } : {}) })
+              }
             }
           ]
         })

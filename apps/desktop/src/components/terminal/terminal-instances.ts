@@ -1,6 +1,7 @@
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
+import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest, subscribeTerminalOutput } from '@/daemon-connection'
@@ -8,6 +9,7 @@ import { openHref, opensInAppTab } from '@/lib/link-routing'
 import { registerFileLinks } from '@/lib/terminal-file-links'
 import { CURSOR_WAKE } from '@/lib/terminal-sequences'
 import { getState, subscribeStore } from '@/session-store'
+import { keepSelectionFromMousePrograms, trackLinkClicks } from './terminal-selection'
 
 /**
  * How many hidden terminals keep their xterm. Showing one of these again is a DOM reattach; one
@@ -67,14 +69,20 @@ function create(options: Options, ephemeral: boolean): Entry {
   const element = document.createElement('div')
   element.style.width = '100%'
   element.style.height = '100%'
+  // The app's text spacing would count in the widths xterm measures for its glyphs but not in the
+  // rows it draws, so the text would run ahead of its cells, and of the selection, along each line.
+  element.style.letterSpacing = 'normal'
   // xterm measures its font when it opens, which needs the element in the document.
   host.appendChild(element)
   // Same route as every other link: system browser, Mod+click to an in-app tab, Shift+click always
   // the system browser.
-  const openLink = (event: MouseEvent, uri: string) => openHref(uri, { inApp: opensInAppTab(event), folderId })
+  const isLinkClick = trackLinkClicks(element)
+  const openLink = (event: MouseEvent, uri: string) => {
+    if (isLinkClick(event)) openHref(uri, { inApp: opensInAppTab(event), folderId })
+  }
   const xterm = new Terminal({
     ...options.xtermOptions,
-    // The search addon's match decorations use the proposed decoration API.
+    // The search addon's match decorations and the Unicode widths use proposed APIs.
     allowProposedApi: true,
     // Links a program marks itself (OSC 8, as CLIs print sign-in URLs). They win over the URLs the
     // web links addon finds in the same text, and xterm's own handler opens nothing in the app.
@@ -85,11 +93,15 @@ function create(options: Options, ephemeral: boolean): Entry {
   xterm.loadAddon(fit)
   xterm.loadAddon(search)
   xterm.loadAddon(new WebLinksAddon(openLink))
+  // Emoji take two cells, as they do in the shell's own console; xterm's default tables give one.
+  xterm.loadAddon(new Unicode11Addon())
+  xterm.unicode.activeVersion = '11'
   xterm.open(element)
   xterm.write(CURSOR_WAKE)
 
   const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
-  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '')
+  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', isLinkClick)
+  const mouseSelection = keepSelectionFromMousePrograms(xterm, element)
 
   // Live output that arrives before the replay is written waits, so the screen stays in order.
   // Output keeps flowing in while the terminal is parked, so it is current when shown again.
@@ -123,6 +135,7 @@ function create(options: Options, ephemeral: boolean): Entry {
       disposed = true
       unsubscribe()
       fileLinks.dispose()
+      mouseSelection.dispose()
       input.dispose()
       xterm.dispose()
       element.remove()
