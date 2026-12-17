@@ -62,7 +62,7 @@ export async function saveBundleImage(baseDir: string, id: string, image: Feedba
 export async function saveBundle(baseDir: string, id: string, payload: FeedbackPayload): Promise<FeedbackBundleRef & { summary: string }> {
   const dir = bundleDir(baseDir, id);
   await Promise.all([
-    writeFile(join(dir, "feedback.json"), `${JSON.stringify({ ...payload, screenshot: "screenshot.png" }, null, 2)}
+    writeFile(join(dir, "feedback.json"), `${JSON.stringify({ ...payload, screenshot: payload.overview ? "screenshot.png" : null }, null, 2)}
 `),
     writeFile(join(dir, "feedback.md"), buildFeedbackMarkdown(payload, dir)),
   ]);
@@ -127,7 +127,7 @@ export function buildFeedbackMarkdown(payload: FeedbackPayload, dir: string): st
     "## Screenshots",
     "",
     ...payload.views.map((view) => `- \`${viewShotName(view.n)}\`: the screen when mark${view.marks.length > 1 ? "s" : ""} ${view.marks.join(", ")} ${view.marks.length > 1 ? "were" : "was"} made, with ${view.marks.length > 1 ? "them" : "it"} drawn`),
-    `- \`screenshot.png\`: the screen at send time${overview.length ? `, with mark${overview.length > 1 ? "s" : ""} ${overview.join(", ")} (those still on it)` : ", no marks on it"}`,
+    ...(payload.overview ? [`- \`screenshot.png\`: the screen at send time${overview.length ? `, with mark${overview.length > 1 ? "s" : ""} ${overview.join(", ")} (those still on it)` : ", no marks on it"}`] : []),
     "- `element-<n>.png`: a crop around each pinned element as it was when pinned",
     "",
     "## Page at send time",
