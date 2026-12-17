@@ -13,7 +13,7 @@ pub async fn capture_webview(window: tauri::WebviewWindow) -> Result<tauri::ipc:
 
         // The page gives up sooner (model/capture-limits.ts); this ends the wait here too, as a
         // hidden or minimized web view may never answer.
-        const GIVE_UP_AFTER: Duration = Duration::from_secs(2);
+        const GIVE_UP_AFTER: Duration = Duration::from_secs(4);
 
         let (done, picture) = mpsc::channel();
         window
