@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-17
+* **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md), fixed on `fix/feedback-mode-freeze`: feedback mode froze the window at the first mark, as its screenshot copied every element's computed styles in one task. The Windows app's web view now pictures itself (new `capture_webview` command), a plain browser draws the visible page from its stylesheets in slices, both with a time limit after which a mark goes without its shot, and the page behind an open dialog is no longer restyled on every hit test. New section "How a shot is taken"; modern-screenshot is gone. Checked by tests, in heavy previews and in a real WebView2 window of a scratch app; not in the installed app.
+
 ## 2026-12-16
 * **Update**: [Agents use the computer through Cua Driver, on a window the person picks or the whole screen](specs/computer-use.md): decision 9, the person accepts that Zomfy's other chats are in the whole-screen picture.
 * **Update**: [One host id for the desktop and the phone](specs/shared-host-identity.md), change 2 done on `feat/host-directory`: the desktop's daemon keeps a host directory; a host's first report rekeys, once, the project catalog's locations and the Inbox's links still under its address (never onto an id another address shares); the desktop reads the catalog by address and writes it, and Inbox links, by id; the directory gives no address (an SSH host goes by its host name). As built, locations of a host not seen since the upgrade stay under their address in the catalog, read as before, rather than aside. Checked by tests and in a preview on pre-upgrade data.

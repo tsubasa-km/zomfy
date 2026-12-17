@@ -15,7 +15,8 @@ sources:
 [Feedback becomes GitHub issues](../specs/feedback-to-issues.md) moves the feedback overlay into the
 app as a developer tool behind a switch in Settings, off by default, with the rule that **none of
 the tool's code loads while the switch is off**. Its UI brings large libraries (react-grab,
-modern-screenshot, perfect-freehand) that the app must not carry at start-up.
+modern-screenshot, perfect-freehand) that the app must not carry at start-up. (modern-screenshot was
+dropped on 2026-12-17: [how a shot is taken](../specs/dev-feedback-overlay.md).)
 
 Loading code later needs a dynamic `import()`. `R1-no-dynamic-import` allows a new one only in a file
 whose `// arch-exception:` comment names an accepted decision

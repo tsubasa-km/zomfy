@@ -320,7 +320,9 @@ if (shotsDir) await mkdir(shotsDir, { recursive: true });
 const shot = async (name: string) => shotsDir && writeFile(join(shotsDir, name), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
 await shot("marks.png");
 const dev = (await evaluate("document.querySelectorAll('.zf-toolbar .zf-tool').length")) === 8;
-await moment(dev ? "send" : "open the issue composer", () => press(6), 4000);
+// With no chat to report to, Send copies the summary: not over what the person has on the clipboard.
+if (dev) await evaluate("void (navigator.clipboard.writeText = async () => {})");
+await moment(dev ? "send": "open the issue composer", () => press(6), 4000);
 await Bun.sleep(1000);
 await shot("after.png");
 // The pictures the marks got, as the issue composer shows them, the last mark's as the whole view.

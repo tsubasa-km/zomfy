@@ -77,8 +77,9 @@ async function copyElement(element: Element, around: Area, images: Promise<void>
   await pace()
   const box = element.getBoundingClientRect()
   let area = around
-  // An element without a size may still hold some that show (a zero-height wrapper, `display: contents`).
-  if (box.width > 0 && box.height > 0) {
+  // An element without a size may still hold some that show (a zero-height wrapper, `display: contents`),
+  // and one in a line of text cannot be given a size, so without its text the line would move.
+  if (box.width > 0 && box.height > 0 && style.display !== 'inline') {
     const inside = { left: Math.max(area.left, box.left), top: Math.max(area.top, box.top), right: Math.min(area.right, box.right), bottom: Math.min(area.bottom, box.bottom) }
     // What is see-through now may not be in the copy: an image is no device that hovers, and the app
     // shows hover-only buttons where there is none.
@@ -114,7 +115,9 @@ async function copyElement(element: Element, around: Area, images: Promise<void>
 }
 
 function keepBox(copy: HTMLElement, element: HTMLElement): void {
-  copy.style.cssText += `;box-sizing:border-box;flex:none;width:${element.offsetWidth}px;height:${element.offsetHeight}px;min-height:0;max-height:none;`
+  // Not offsetWidth and offsetHeight, which are rounded: over a long chat that adds up to lines.
+  const { boxSizing, width, height } = getComputedStyle(element)
+  copy.style.cssText += `;box-sizing:${boxSizing};flex:none;width:${width};height:${height};min-height:0;max-height:none;`
 }
 
 /** An image in place of an element whose content is not in its DOM; another page's stays empty. */
