@@ -44,7 +44,7 @@ import { getState, hostLabel, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getTranscript, placeOfThread, useThreadFolderBelow, type ThreadRecord } from '@/features/threads'
 import { useLasting } from '@/hooks/use-lasting'
-import { askMentionedBot } from './ask-mentioned-bot'
+import { askMaster } from './ask-master'
 import { t } from '@/i18n/i18n'
 
 // An open chat's composer: what the chat adds to the shared input (use-native-chat-composer) and
@@ -132,9 +132,9 @@ function Composer({ session, editorRef, glow = false }: ComposerProps) {
       return
     }
     if (offline || (!draft.trim() && draftImages.length === 0)) return
-    // `@handle …` at the start asks that bot in a new bot chat, linked back to this one.
+    // `@master …` at the start asks the Master in a new Master chat, linked back to this one.
     const fromSessionId = place.hostId === LOCAL_HOST ? session.id : undefined
-    if (!workflow && askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(session.id, asked), fromSessionId })) {
+    if (!workflow && askMaster(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(session.id, asked), fromSessionId })) {
       return
     }
     if (workflow && workflowHome.projectId) {

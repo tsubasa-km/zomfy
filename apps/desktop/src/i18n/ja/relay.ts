@@ -53,24 +53,24 @@ export const RELAY: Record<string, string> = {
     '個人の API キー（lin_api_…）、または代わりに OAuth アプリの LINEAR_CLIENT_ID と LINEAR_CLIENT_SECRET',
   'Make a webhook in Linear for Issues, Comments and Issue labels, and a personal API key or an OAuth app with Client credentials.':
     'Linear で Issues・Comments・Issue labels の Webhook を作り、個人の API キーか Client credentials を有効にした OAuth アプリを用意します。',
-  'Nothing to set in Cloudflare: each webhook trigger on a bot gets a URL of its own.':
-    'Cloudflare 側の設定は不要です。ボットの Webhook トリガーごとに専用の URL が作られます。',
+  'Nothing to set in Cloudflare: each webhook trigger of the Master gets a URL of its own.':
+    'Cloudflare 側の設定は不要です。マスターの Webhook トリガーごとに専用の URL が作られます。',
   'Enter the Worker URL, https://…': 'Worker の URL（https://…）を入力してください',
   'The relay answered {status}.': 'リレーが {status} を返しました。',
   'That URL is not a Zomfy Relay.': 'その URL は Zomfy Relay ではありません。',
 
-  // components/settings/BotsPane.tsx
-  'Bots answer in Zomfy without it; Discord, Slack, GitHub, Linear and webhooks reach them through it.':
-    'リレーがなくてもボットは Zomfy 内で応答します。Discord・Slack・GitHub・Linear・Webhook はリレー経由で届きます。',
+  // components/settings/MasterPane.tsx
+  'The Master answers in Zomfy without it; Discord, Slack, GitHub, Linear and webhooks reach it through it.':
+    'リレーがなくてもマスターは Zomfy 内で応答します。Discord・Slack・GitHub・Linear・Webhook はリレー経由で届きます。',
   'Sources: {sources}': 'ソース: {sources}',
   'No sources configured on the relay yet.': 'リレーにはまだソースが設定されていません。',
   'Relay settings': 'リレーの設定',
 
   // components/settings/settings-navigation.ts
-  'Your own Cloudflare Worker for the phone app and the bots’ sources: pairing, the features you use, and what each needs.':
-    'スマホアプリとボットのソースのための、あなた自身の Cloudflare Worker: ペアリング、使う機能、それぞれに必要なもの。',
-  'Each bot: its files, who can ask, pause and delete. The relay that carries their sources is in Zomfy Relay.':
-    '各ボットのファイル、依頼できる人、一時停止と削除。ソースを運ぶリレーは Zomfy Relay にあります。',
+  'Your own Cloudflare Worker for the phone app and the Master’s sources: pairing, the features you use, and what each needs.':
+    'スマホアプリとマスターのソースのための、あなた自身の Cloudflare Worker: ペアリング、使う機能、それぞれに必要なもの。',
+  'The Master: its name, agent, files, who can ask, schedules and pause. The relay that carries its sources is in Zomfy Relay.':
+    'マスターの名前、エージェント、ファイル、依頼できる人、スケジュールと一時停止。ソースを運ぶリレーは Zomfy Relay にあります。',
 
   // components/settings/DevicesPane.tsx
   'Turn on “Let phones connect”, or pair Zomfy Relay in Settings → Zomfy Relay, first.':

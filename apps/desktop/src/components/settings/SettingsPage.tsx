@@ -13,7 +13,7 @@ import { AppearancePane } from './AppearancePane'
 import { GeneralPane } from './GeneralPane'
 import { HostsPane } from './HostsPane'
 import { DevicesPane } from './DevicesPane'
-import { BotsPane } from './BotsPane'
+import { MasterPane } from './MasterPane'
 import { RelayPane } from './RelayPane'
 import { InputEditingPane } from './InputEditingPane'
 import { NotificationsPane } from './NotificationsPane'
@@ -59,8 +59,8 @@ function renderPane(id: string, query: string): ReactNode {
       return <VoicePane />
     case 'devices':
       return <DevicesPane />
-    case 'bots':
-      return <BotsPane />
+    case 'master':
+      return <MasterPane />
     case 'relay':
       return <RelayPane />
     default:

@@ -88,23 +88,23 @@ exports[`panes baseline 01 connect this computer: one pane: 01 connect 1`] = `
         "params": {},
       },
       {
+        "method": "_harness/master/get",
+        "params": {},
+      },
+      {
+        "method": "_harness/relay/status",
+        "params": {},
+      },
+      {
+        "method": "_harness/master/accessRequests",
+        "params": {},
+      },
+      {
         "method": "_harness/workflowRuns/interrupted",
         "params": {},
       },
       {
         "method": "_harness/projectCatalog/list",
-        "params": {},
-      },
-      {
-        "method": "_harness/bots/list",
-        "params": {},
-      },
-      {
-        "method": "_harness/bots/connectorStatus",
-        "params": {},
-      },
-      {
-        "method": "_harness/bots/accessRequests",
         "params": {},
       },
     ],

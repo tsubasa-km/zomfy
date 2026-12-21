@@ -1,5 +1,5 @@
 import { memo, type ReactNode } from 'react'
-import { BookOpen, BotMessageSquare, CalendarClock, Folders, Github, Gitlab, LayoutDashboard, List, Search, SquarePen, Workflow, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarClock, Crown, Folders, Github, Gitlab, LayoutDashboard, List, Search, SquarePen, Workflow, type LucideIcon } from 'lucide-react'
 import type { HostingProviderId } from '@zomfy/protocol'
 import { allProjects, getState, setDashboardOpen, useStore } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
@@ -11,8 +11,8 @@ import { setCommandPalette, setProjectsPageOpen, setSkillsPageOpen, useAppOverla
 import { getTasks, setTasks, useTasks } from '@/stores/tasks-store'
 import { openWorkflows, useWorkflowsPage } from '@/stores/workflows-store'
 import { openWorkflowsHere } from '@/lib/workflows-entry'
-import { setBotsPageOpen, useBots } from '@/stores/bots-store'
-import { botActivity } from '@/lib/bot-threads'
+import { setMasterPageOpen, useMaster } from '@/features/master'
+import { masterActivity } from '@/lib/master-threads'
 import { closePages } from '@/lib/app-pages'
 import { setSetting, useSetting, type SettingKey } from '@/stores/settings-store'
 import { useShortcutKeys } from '@/keybindings/keybinding-registry'
@@ -169,7 +169,7 @@ function TasksRow() {
 }
 
 /**
- * How many chats wait for the person's answer, beside the dashboard row, drawn as the Bots row
+ * How many chats wait for the person's answer, beside the dashboard row, drawn as the Master row
  * draws its own. Working and your-turn chats are already counted by the chat list's group headers
  * and the status bar; a third tally here only competed with the one count that needs the person.
  */
@@ -187,11 +187,11 @@ function DashboardCounts() {
   )
 }
 
-/** How many bots are waiting on the person, beside the Bots row. */
-function BotsWaiting() {
-  const bots = useBots((s) => s.bots)
-  const waiting = useThreads((threads) => (bots ?? []).filter((bot) => botActivity(bot, threads) === 'waiting').length)
-  const requests = useBots((s) => s.accessRequests.length + s.notices.length)
+/** What waits on the person from the Master (its chats, access requests, notices), beside the Master row. */
+function MasterWaiting() {
+  const master = useMaster((s) => s.master)
+  const waiting = useThreads((threads) => (master && masterActivity(master, threads) === 'waiting' ? 1 : 0))
+  const requests = useMaster((s) => s.accessRequests.length + s.notices.length)
   const count = waiting + requests
   if (count === 0) return null
   return (
@@ -207,8 +207,9 @@ export const SidebarNav = memo(function SidebarNav() {
   const showProjects = useSetting('showProjectsButton')
   const showAutomations = useSetting('showAutomationsButton')
   const showDashboard = useSetting('showAgentDashboardButton')
-  const showBots = useSetting('showBotsButton')
-  const botsOpen = useBots((s) => s.pageOpen)
+  const showMaster = useSetting('showMasterButton')
+  const masterOpen = useMaster((s) => s.pageOpen)
+  const hasMaster = useMaster((s) => s.master !== null)
   const showWorkflows = useSetting('showWorkflowsButton')
   const workflowsOpen = useWorkflowsPage() !== null
   const skillsOpen = useAppOverlays((s) => s.skills)
@@ -227,7 +228,7 @@ export const SidebarNav = memo(function SidebarNav() {
     automations: automationsOpen,
     skills: skillsOpen,
     projects: projectsOpen,
-    bots: botsOpen
+    master: masterOpen
   }
   return (
     <div className="flex flex-col gap-0.5 px-2 pt-2 pb-1" data-sidebar-navigation>
@@ -286,15 +287,15 @@ export const SidebarNav = memo(function SidebarNav() {
           hideSetting="showAutomationsButton"
         />
       ) : null}
-      {showBots ? (
+      {showMaster && hasMaster ? (
         <NavRow
-          icon={BotMessageSquare}
-          label={t('Bots')}
-          data="bots"
-          active={botsOpen}
-          onClick={() => setBotsPageOpen(!botsOpen)}
-          hideSetting="showBotsButton"
-          trailing={<BotsWaiting />}
+          icon={Crown}
+          label={t('Master')}
+          data="master"
+          active={masterOpen}
+          onClick={() => setMasterPageOpen(!masterOpen)}
+          hideSetting="showMasterButton"
+          trailing={<MasterWaiting />}
         />
       ) : null}
       {showDashboard ? (

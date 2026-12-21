@@ -1,21 +1,20 @@
 import type {
   Automation,
-  AutomationBotTarget,
+  AutomationMasterTarget,
   AutomationSourceTrigger,
-  AutomationSourceTriggerKind,
-  Bot
+  AutomationSourceTriggerKind
 } from '@zomfy/protocol'
 
-// A bot's schedules and event triggers (docs/specs/bots/daemon.md#schedules-and-triggers) as pure
-// functions, for the automation editor, Settings → Bots and their tests.
+// The Master's schedules and event triggers (docs/specs/master/daemon.md#schedules-and-triggers) as
+// pure functions, for the automation editor, Settings → Master and their tests.
 
-export type BotTriggerSource = 'discord' | 'slack' | 'github' | 'linear' | 'webhook'
+export type MasterTriggerSource = 'discord' | 'slack' | 'github' | 'linear' | 'webhook'
 
 /**
- * What each source can start a bot automation on: the relay contract's `TRIGGER_KINDS`
+ * What each source can start a Master automation on: the relay contract's `TRIGGER_KINDS`
  * (packages/relay-contract/src/bots/triggers.ts), copied since the desktop does not depend on it.
  */
-export const BOT_TRIGGER_KINDS: Record<BotTriggerSource, readonly string[]> = {
+export const MASTER_TRIGGER_KINDS: Record<MasterTriggerSource, readonly string[]> = {
   discord: ['message'],
   slack: ['mentioned', 'message', 'reaction'],
   github: [
@@ -44,9 +43,9 @@ export const BOT_TRIGGER_KINDS: Record<BotTriggerSource, readonly string[]> = {
   webhook: ['call']
 }
 
-export const BOT_TRIGGER_SOURCES: BotTriggerSource[] = ['discord', 'slack', 'github', 'linear', 'webhook']
+export const MASTER_TRIGGER_SOURCES: MasterTriggerSource[] = ['discord', 'slack', 'github', 'linear', 'webhook']
 
-const TRIGGER_KIND_OF: Record<BotTriggerSource, AutomationSourceTriggerKind> = {
+const TRIGGER_KIND_OF: Record<MasterTriggerSource, AutomationSourceTriggerKind> = {
   discord: 'discord-message',
   slack: 'slack-message',
   github: 'github-event',
@@ -54,29 +53,28 @@ const TRIGGER_KIND_OF: Record<BotTriggerSource, AutomationSourceTriggerKind> = {
   webhook: 'webhook'
 }
 
-export function triggerKindOf(source: BotTriggerSource): AutomationSourceTriggerKind {
+export function triggerKindOf(source: MasterTriggerSource): AutomationSourceTriggerKind {
   return TRIGGER_KIND_OF[source]
 }
 
-export function sourceOfTriggerKind(kind: string): BotTriggerSource | null {
-  return BOT_TRIGGER_SOURCES.find((s) => TRIGGER_KIND_OF[s] === kind) ?? null
+export function sourceOfTriggerKind(kind: string): MasterTriggerSource | null {
+  return MASTER_TRIGGER_SOURCES.find((s) => TRIGGER_KIND_OF[s] === kind) ?? null
 }
 
 export function isSourceTrigger(trigger: { kind: string }): trigger is AutomationSourceTrigger {
   return sourceOfTriggerKind(trigger.kind) !== null
 }
 
-/** The bot fields of the automation editor's draft. */
-export interface BotAutomationDraft {
-  botId: string
-  /** A schedule, or an event in one of the bot's sources. */
+/** The Master fields of the automation editor's draft. */
+export interface MasterAutomationDraft {
+  /** A schedule, or an event in one of the Master's sources. */
   mode: 'schedule' | 'trigger'
   runsIn: 'new' | 'chat'
   /** The chat `runsIn: 'chat'` continues. */
   chat: string
   resultsTo: 'chat' | 'thread' | 'none' | 'ref'
   resultsRef: string
-  source: BotTriggerSource
+  source: MasterTriggerSource
   kinds: string[]
   /** Refs, one per line. */
   places: string
@@ -88,12 +86,11 @@ export interface BotAutomationDraft {
   base: AutomationSourceTrigger | null
 }
 
-export function initialBotDraft(bot: Pick<Bot, 'id'>, mode: 'schedule' | 'trigger', existing: Pick<Automation, 'bot' | 'trigger'> | null): BotAutomationDraft {
-  const target = existing?.bot
+export function initialMasterDraft(mode: 'schedule' | 'trigger', existing: Pick<Automation, 'master' | 'trigger'> | null): MasterAutomationDraft {
+  const target = existing?.master
   const trigger = existing && isSourceTrigger(existing.trigger) ? existing.trigger : null
   const resultsTo = target?.resultsTo
   return {
-    botId: target?.botId ?? bot.id,
     mode: existing ? (trigger ? 'trigger' : 'schedule') : mode,
     runsIn: target?.runsIn ?? 'new',
     chat: target?.chat ?? '',
@@ -109,11 +106,10 @@ export function initialBotDraft(bot: Pick<Bot, 'id'>, mode: 'schedule' | 'trigge
   }
 }
 
-/** The `bot` target the draft saves. */
-export function botTargetOf(d: BotAutomationDraft): AutomationBotTarget {
-  const resultsTo: AutomationBotTarget['resultsTo'] = d.resultsTo === 'ref' ? { ref: d.resultsRef.trim() } : d.resultsTo
+/** The `master` target the draft saves. */
+export function masterTargetOf(d: MasterAutomationDraft): AutomationMasterTarget {
+  const resultsTo: AutomationMasterTarget['resultsTo'] = d.resultsTo === 'ref' ? { ref: d.resultsRef.trim() } : d.resultsTo
   return {
-    botId: d.botId,
     runsIn: d.runsIn,
     ...(d.runsIn === 'chat' && d.chat ? { chat: d.chat } : {}),
     resultsTo
@@ -128,11 +124,11 @@ function lines(text: string): string[] {
 }
 
 /** The source trigger the draft saves, keeping what the editor does not show from the saved one. */
-export function sourceTriggerOf(d: BotAutomationDraft): AutomationSourceTrigger {
+export function sourceTriggerOf(d: MasterAutomationDraft): AutomationSourceTrigger {
   const kind = triggerKindOf(d.source)
   // A changed source starts from nothing: another source's fields mean nothing here.
   const { from: _from, textContains: _text, webhook: oldHook, ...kept } = d.base && d.base.kind === kind ? d.base : { kind, kinds: [], places: [] }
-  const allowed = BOT_TRIGGER_KINDS[d.source]
+  const allowed = MASTER_TRIGGER_KINDS[d.source]
   const text = d.textContains.trim()
   const from = d.from.trim()
   if (d.source === 'webhook') {
@@ -156,17 +152,17 @@ export function sourceTriggerOf(d: BotAutomationDraft): AutomationSourceTrigger 
   }
 }
 
-/** What the bot part of the draft still needs before it can be saved, or null. */
-export function botDraftProblem(d: BotAutomationDraft): 'chat' | 'ref' | 'hook' | null {
+/** What the Master part of the draft still needs before it can be saved, or null. */
+export function masterDraftProblem(d: MasterAutomationDraft): 'chat' | 'ref' | 'hook' | null {
   if (d.runsIn === 'chat' && !d.chat) return 'chat'
   if (d.resultsTo === 'ref' && !d.resultsRef.trim()) return 'ref'
   if (d.mode === 'trigger' && d.source === 'webhook' && !d.hookId) return 'hook'
   return null
 }
 
-/** A bot's automations, newest first. */
-export function automationsForBot<A extends Pick<Automation, 'bot' | 'createdAt'>>(automations: readonly A[], botId: string): A[] {
-  return automations.filter((a) => a.bot?.botId === botId).sort((a, b) => b.createdAt - a.createdAt)
+/** The Master's automations, newest first. */
+export function masterAutomations<A extends Pick<Automation, 'master' | 'createdAt'>>(automations: readonly A[]): A[] {
+  return automations.filter((a) => a.master !== undefined).sort((a, b) => b.createdAt - a.createdAt)
 }
 
 /** The webhook URL and key `webhook.mint` answers, from the action's result as the daemon passes it on. */

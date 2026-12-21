@@ -1,19 +1,18 @@
 import { ArrowUpRight, MessageSquarePlus } from 'lucide-react'
 import { toast } from 'sonner'
-import type { BotChatFrom } from '@zomfy/protocol'
+import type { MasterChatFrom } from '@zomfy/protocol'
 import { useThreads, type ThreadRecord } from '@/features/threads'
-import { botFromLink } from '@/lib/bot-state'
+import { masterFromLink, useMaster } from '@/features/master'
 import { openExternalUrl } from '@/lib/link-routing'
 import { showThread } from '@/chat-actions'
-import { useBots } from '@/stores/bots-store'
-import { startBotChat } from '@/app/bot-chats'
-import { BotAvatar } from './BotAvatar'
+import { startMasterChat } from '@/app/master-chats'
+import { MasterAvatar } from './MasterAvatar'
 import { t } from '@/i18n/i18n'
 
-// The strip above a bot chat (docs/specs/bots/desktop.md): which bot it is and, for a chat asked
+// The strip above a Master chat (docs/specs/master/overview.md): the Master and, for a chat asked
 // from elsewhere, where from ("from Discord · asked by Alex"), with a link back.
 
-const SOURCE_LABELS: Record<BotChatFrom['source'], string> = {
+const SOURCE_LABELS: Record<MasterChatFrom['source'], string> = {
   zomfy: 'Zomfy',
   discord: 'Discord',
   slack: 'Slack',
@@ -22,14 +21,14 @@ const SOURCE_LABELS: Record<BotChatFrom['source'], string> = {
   webhook: 'Webhook'
 }
 
-function FromLine({ from }: { from: BotChatFrom }) {
+function FromLine({ from }: { from: MasterChatFrom }) {
   const origin = useThreads((threads) => (from.fromSessionId ? threads.find((x) => x.id === from.fromSessionId) : undefined))
   if (from.source === 'zomfy') {
     if (!from.fromSessionId) return null
     return (
       <button
         type="button"
-        data-bot-from-chat={from.fromSessionId}
+        data-master-from-chat={from.fromSessionId}
         onClick={() => showThread(from.fromSessionId!)}
         disabled={!origin}
         className="inline-flex min-w-0 items-center gap-0.5 truncate text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground"
@@ -39,14 +38,14 @@ function FromLine({ from }: { from: BotChatFrom }) {
       </button>
     )
   }
-  const link = botFromLink(from)
+  const link = masterFromLink(from)
   const label = [t('from {source}', { source: SOURCE_LABELS[from.source] }), from.asker ? t('asked by {name}', { name: from.asker }) : null]
     .filter(Boolean)
     .join(' · ')
   return link ? (
     <button
       type="button"
-      data-bot-from-link
+      data-master-from-link
       onClick={() => openExternalUrl(link)}
       className="inline-flex min-w-0 items-center gap-0.5 truncate text-muted-foreground hover:text-foreground"
     >
@@ -58,27 +57,26 @@ function FromLine({ from }: { from: BotChatFrom }) {
   )
 }
 
-export function BotChatHeader({ session }: { session: ThreadRecord }) {
-  const bot = useBots((s) => (session.botId ? s.bots?.find((b) => b.id === session.botId) : undefined))
-  if (session.origin !== 'bot' || session.parentId) return null
+export function MasterChatHeader({ session }: { session: ThreadRecord }) {
+  const master = useMaster((s) => s.master)
+  if (session.origin !== 'master' || session.parentId) return null
   return (
-    <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-6 pt-2 pb-4 text-[12px]" data-bot-chat-header={bot?.handle ?? ''}>
-      {bot ? <BotAvatar bot={bot} size={18} /> : null}
-      <span className="font-medium">{bot ? bot.name : t('A deleted bot')}</span>
-      {bot ? <span className="text-muted-foreground">@{bot.handle}</span> : null}
-      {session.botFrom ? (
+    <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-6 pt-2 pb-4 text-[12px]" data-master-chat-header>
+      {master ? <MasterAvatar master={master} size={18} /> : null}
+      <span className="font-medium">{master?.name ?? t('Master')}</span>
+      {session.masterFrom ? (
         <>
           <span className="text-muted-foreground/60">·</span>
-          <FromLine from={session.botFrom} />
+          <FromLine from={session.masterFrom} />
         </>
       ) : null}
-      {bot && !bot.paused ? (
+      {master && !master.paused ? (
         <button
           type="button"
-          data-bot-header-new-chat
-          title={t('A new chat with {name}', { name: bot.name })}
+          data-master-header-new-chat
+          title={t('A new chat with {name}', { name: master.name })}
           onClick={() =>
-            void startBotChat(bot.id).catch((e: unknown) =>
+            void startMasterChat().catch((e: unknown) =>
               toast.error(t('The chat did not open'), { description: e instanceof Error ? e.message : String(e) })
             )
           }

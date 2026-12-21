@@ -21,7 +21,7 @@ import { NativeChatPermissionModePicker } from './NativeChatPermissionModePicker
 import { NativeChatSessionOptionChoices, sessionOptionLabels } from './NativeChatSessionOptionPicker'
 import { useNativeChatComposer } from './use-native-chat-composer'
 import { useProjectThreadStart } from './use-project-thread-start'
-import { askMentionedBot, isBotMention } from './ask-mentioned-bot'
+import { askMaster, isMasterMention } from './ask-master'
 import { t } from '@/i18n/i18n'
 
 // The "New thread" tab's composer: the same box and input as an open chat's (NativeChatComposer),
@@ -130,8 +130,8 @@ export function NewThreadComposer({
 
   async function submit(again = false) {
     if (busy || !canSend) return
-    // `@handle …` at the start asks that bot in a new bot chat, as an open chat's composer does.
-    if (askMentionedBot(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(newThreadDraftId(tabId), asked) })) return
+    // `@master …` at the start asks the Master in a new Master chat, as an open chat's composer does.
+    if (askMaster(draft, { clear: () => composer.clear(), restore: (asked) => appendToDraft(newThreadDraftId(tabId), asked) })) return
     if (!canStart) return
     const started = await onStart(
       draft.trim(),
@@ -273,7 +273,7 @@ export function NewThreadComposer({
           <NativeChatComposerAction
             kind="send"
             label={t('Start thread ({key})', { key: SEND_LABEL[sendKey] })}
-            disabled={!canSend || (!canStart && !isBotMention(draft))}
+            disabled={!canSend || (!canStart && !isMasterMention(draft))}
             hint={projectStart.checking ? t('Checking the starting model, effort and Fast mode…') : undefined}
             newThread={{ label: t('Send and open a new thread'), hint: t('Send and open a new thread ({key})', { key: SEND_NEW_THREAD_LABEL }) }}
             onClick={submit}

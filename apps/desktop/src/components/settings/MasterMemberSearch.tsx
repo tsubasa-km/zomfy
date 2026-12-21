@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { Plus, Search } from 'lucide-react'
-import type { BotSource } from '@zomfy/protocol'
-import { botAction } from '@/stores/bots-store'
-import { foundMembers } from '@/lib/bot-automation'
+import type { MasterSource } from '@zomfy/protocol'
+import { relayAction } from '@/features/master'
+import { foundMembers } from '@/lib/master-automation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { t } from '@/i18n/i18n'
 
 /** Finds people in a source through the relay (`find`), to add one as a member asker. */
-export function MemberSearch({ source, onAdd }: { source: BotSource; onAdd: (member: { id: string; name: string }) => void }) {
+export function MemberSearch({ source, onAdd }: { source: MasterSource; onAdd: (member: { id: string; name: string }) => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [found, setFound] = useState<{ id: string; name: string; handle?: string }[] | null>(null)
@@ -18,7 +18,7 @@ export function MemberSearch({ source, onAdd }: { source: BotSource; onAdd: (mem
     if (!q || busy) return
     setBusy(true)
     setError(null)
-    botAction('find', { source, text: q })
+    relayAction('find', { source, text: q })
       .then((result) => setFound(foundMembers(result)))
       .catch((e: unknown) => {
         setFound(null)
@@ -27,7 +27,7 @@ export function MemberSearch({ source, onAdd }: { source: BotSource; onAdd: (mem
       .finally(() => setBusy(false))
   }
   return (
-    <div className="space-y-1" data-bot-member-search={source}>
+    <div className="space-y-1" data-master-member-search={source}>
       <form
         className="flex gap-2"
         onSubmit={(e) => {

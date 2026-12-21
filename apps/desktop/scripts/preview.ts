@@ -86,8 +86,9 @@ if (seeded) {
 const env = {
   ...process.env,
   ZOMFY_HOME: home,
-  // Bot homes (the master bot's included) stay in the preview's state, not the person's ~/zomfy/bots.
-  ZOMFY_BOTS_DIR: join(home, "bots"),
+  // The Master's home stays in the preview's state, not the person's ~/zomfy/master. Old bot homes
+  // planted under <home>/bots count as Zomfy's own there, since that is the Master dir's sibling.
+  ZOMFY_MASTER_DIR: join(home, "master"),
   ZOMFY_ALLOWED_ORIGINS: `http://localhost:${ports.vite}`,
   // The feedback tool's Send: the dev server tells the window which chat asked, and the preview's
   // daemon delivers it to the person's daemon (docs/specs/dev-feedback-overlay.md).
@@ -133,7 +134,7 @@ if (flags.includes("--twin")) {
   await cp(join(home, "host.json"), join(twinHome, "host.json"));
   const twin = spawn("bun", ["src/main.ts", `--port=${ports.daemon + 50}`, "--print-connection"], {
     cwd: daemonDir,
-    env: { ...env, ZOMFY_HOME: twinHome, ZOMFY_BOTS_DIR: join(twinHome, "bots") },
+    env: { ...env, ZOMFY_HOME: twinHome, ZOMFY_MASTER_DIR: join(twinHome, "master") },
     stdio: ["ignore", "pipe", "inherit"],
     windowsHide: true,
     detached: process.platform !== "win32",

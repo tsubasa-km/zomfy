@@ -5,7 +5,16 @@
 // in subscription order, so a publish has the same effect, at the same moment, as the call it replaced.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import { HARNESS_NOTIFICATIONS, MANAGER_METHODS, TURN_RECOVERY_NOTIFICATIONS, type HarnessState, type ManagerCallParams, type SessionInfo } from '@zomfy/protocol'
+import {
+  HARNESS_NOTIFICATIONS,
+  MANAGER_METHODS,
+  MASTER_NOTIFICATIONS,
+  TURN_RECOVERY_NOTIFICATIONS,
+  type HarnessState,
+  type ManagerCallParams,
+  type MasterNotifications,
+  type SessionInfo
+} from '@zomfy/protocol'
 
 export interface DaemonEvents {
   /** A host's thread list: broadcast when it changes, and answered when the window connects. */
@@ -33,6 +42,14 @@ export interface DaemonEvents {
   [TURN_RECOVERY_NOTIFICATIONS.autoResumed]: { sessionId: string }
   /** A manager agent on a host called a tool this window runs; answerManagerCall(requestId, …) replies. */
   [MANAGER_METHODS.managerCall]: { hostId: string; requestId: string; params: ManagerCallParams }
+  /** This computer's Master changed (null: its daemon keeps none). Only the local host's are published. */
+  [MASTER_NOTIFICATIONS.masterChanged]: MasterNotifications[typeof MASTER_NOTIFICATIONS.masterChanged]
+  /** This computer's link to Zomfy Relay changed. */
+  [MASTER_NOTIFICATIONS.relayStatusChanged]: MasterNotifications[typeof MASTER_NOTIFICATIONS.relayStatusChanged]
+  /** The Master's pending access requests, after one arrives or is answered. */
+  [MASTER_NOTIFICATIONS.accessRequestsChanged]: MasterNotifications[typeof MASTER_NOTIFICATIONS.accessRequestsChanged]
+  /** The Master's notices for the person, after one arrives or is dismissed. */
+  [MASTER_NOTIFICATIONS.noticesChanged]: MasterNotifications[typeof MASTER_NOTIFICATIONS.noticesChanged]
 }
 
 export type DaemonEvent = keyof DaemonEvents

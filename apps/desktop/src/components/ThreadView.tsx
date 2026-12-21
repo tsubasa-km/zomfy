@@ -58,7 +58,7 @@ import { NativeChatTranscriptRows, type TranscriptRowsHandle } from '@/component
 import { createTranscriptBuilder } from '@/components/native-chat/native-chat-transcript-model'
 import { useNativeChatFind } from '@/components/native-chat/use-native-chat-find'
 import '@/components/native-chat/native-chat-appearance.css'
-import { BotChatHeader } from '@/components/bots/BotChatHeader'
+import { MasterChatHeader } from '@/components/master/MasterChatHeader'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 import { noteChatSeen } from '@/chat-seen'
@@ -228,9 +228,9 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
                 session.role === 'manager' ? (
                   <ManagerEmptyState />
                 ) : (
-                  // The bot's header sits above the empty state, which fills what is left.
+                  // The Master's header sits above the empty state, which fills what is left.
                   <div className="flex h-full flex-col">
-                    <BotChatHeader session={session} />
+                    <MasterChatHeader session={session} />
                     <div className="min-h-0 flex-1">
                       <NativeChatEmptyState session={session} />
                     </div>
@@ -238,7 +238,7 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
                 )
               ) : (
                 <div className={TRANSCRIPT_OUTER_CLASS}>
-                  <BotChatHeader session={session} />
+                  <MasterChatHeader session={session} />
                   <div ref={columnRef} data-native-chat-transcript-column className={TRANSCRIPT_COLUMN_CLASS}>
                     {!loaded && items.length === 0 ? <TranscriptLoading /> : null}
                     <NextStepsGlowContext.Provider value={glow?.at === 'next-steps' ? glow.row : null}>

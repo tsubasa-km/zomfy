@@ -17,10 +17,10 @@ import { sessionAgent } from '@/lib/chat-agents'
 import { inboxEntries, questionsOf, type Approval, type InboxEntry } from './inbox-entries'
 import { questionsToAnswer } from '@/components/native-chat/agent-questions'
 import type { TodoItem, TodoLink } from '@zomfy/protocol'
-import { useBots } from '@/stores/bots-store'
-import { BotAvatar } from '@/components/bots/BotAvatar'
-import { AccessRequestRow } from '@/components/bots/AccessRequestRow'
-import { BotNoticeRow } from '@/components/bots/BotNoticeRow'
+import { useMaster } from '@/features/master'
+import { MasterAvatar } from '@/components/master/MasterAvatar'
+import { AccessRequestRow } from '@/components/master/AccessRequestRow'
+import { MasterNoticeRow } from '@/components/master/MasterNoticeRow'
 import { t } from '@/i18n/i18n'
 import { frontTab } from '@/lib/front-tab'
 
@@ -47,9 +47,9 @@ function InboxSurface() {
   const unread = useStore((s) => s.unread)
   const hosts = useStore((s) => s.hosts)
   const todos = useInbox((s) => s.todos)
-  const accessRequests = useBots((s) => s.accessRequests)
-  const notices = useBots((s) => s.notices)
-  const bots = useBots((s) => s.bots)
+  const accessRequests = useMaster((s) => s.accessRequests)
+  const notices = useMaster((s) => s.notices)
+  const master = useMaster((s) => s.master)
   const entries = useMemo(() => inboxEntries(sessions, unread, getTranscript), [sessions, unread])
   const managerShortcut = useShortcutLabel('manager.open')
   const waiting = entries.filter((e) => e.kind !== 'finished')
@@ -102,15 +102,15 @@ function InboxSurface() {
           {waiting.map((entry) => (
             <EntryRow key={entryKey(entry)} entry={entry} where={where(entry.session)} offline={offline(entry.session)} />
           ))}
-          {/* A bot's access requests wait for its owner here and in Settings → Bots. */}
+          {/* The Master's access requests wait for the person here and in Settings → Master. */}
           {accessRequests.map((request) => (
             <div key={request.id} className="rounded-md border border-agent-question/40 bg-agent-question/[0.06] px-2 py-0.5" data-inbox-entry="access-request">
-              <AccessRequestRow request={request} bot={bots?.find((b) => b.id === request.botId)} />
+              <AccessRequestRow request={request} master={master} />
             </div>
           ))}
           {notices.map((notice) => (
-            <div key={notice.id} className="rounded-md border border-agent-question/40 bg-agent-question/[0.06] px-2 py-0.5" data-inbox-entry="bot-notice">
-              <BotNoticeRow notice={notice} bot={bots?.find((b) => b.id === notice.botId)} />
+            <div key={notice.id} className="rounded-md border border-agent-question/40 bg-agent-question/[0.06] px-2 py-0.5" data-inbox-entry="master-notice">
+              <MasterNoticeRow notice={notice} master={master} />
             </div>
           ))}
         </InboxSection>
@@ -172,8 +172,8 @@ function InboxSection({
 
 function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string; offline: boolean }) {
   const { session } = entry
-  // A bot chat's entry wears the bot's avatar, as Orca's Needs you does.
-  const bot = useBots((s) => (session.origin === 'bot' && session.botId ? s.bots?.find((b) => b.id === session.botId) : undefined))
+  // A Master chat's entry wears the Master's avatar, as Orca's Needs you does.
+  const master = useMaster((s) => (session.origin === 'master' ? s.master : null))
   const lastReply = useTranscriptWith(session.id, (items) => (entry.kind === 'finished' ? items.findLast((i) => i.kind === 'agent') : undefined))
   return (
     <div
@@ -193,8 +193,8 @@ function EntryRow({ entry, where, offline }: { entry: InboxEntry; where: string;
         }}
         className="flex w-full items-center gap-1.5 text-left focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
-        {bot ? <BotAvatar bot={bot} size={14} /> : <TuiAgentIcon agent={sessionAgent(session)} size={12} />}
-        <span className="min-w-0 truncate text-[12px] font-medium">{bot ? `${bot.name} · ${session.title}` : session.title}</span>
+        {master ? <MasterAvatar master={master} size={14} /> : <TuiAgentIcon agent={sessionAgent(session)} size={12} />}
+        <span className="min-w-0 truncate text-[12px] font-medium">{master ? `${master.name} · ${session.title}` : session.title}</span>
         {offline ? (
           <span className="ml-auto shrink-0 text-[10px] text-muted-foreground" title={t('Its host is out of contact; it may still be running')}>
             {t('unverifiable')}

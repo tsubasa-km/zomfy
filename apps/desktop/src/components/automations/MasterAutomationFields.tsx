@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useThreads } from '@/features/threads'
 import { shallowEqual } from '@/stores/external-store'
-import { botAction } from '@/stores/bots-store'
-import { botChats } from '@/lib/bot-threads'
-import { BOT_TRIGGER_KINDS, BOT_TRIGGER_SOURCES, mintedHook, type BotAutomationDraft, type BotTriggerSource } from '@/lib/bot-automation'
-import { CopyField } from '@/components/bots/CopyField'
+import { relayAction, useMaster } from '@/features/master'
+import { masterChats } from '@/lib/master-threads'
+import { MASTER_TRIGGER_KINDS, MASTER_TRIGGER_SOURCES, mintedHook, type MasterAutomationDraft, type MasterTriggerSource } from '@/lib/master-automation'
+import { CopyField } from '@/components/master/CopyField'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -13,10 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { t } from '@/i18n/i18n'
 
-// The bot part of the automation editor (docs/specs/bots/daemon.md#schedules-and-triggers): where
+// The Master part of the automation editor (docs/specs/master/daemon.md#schedules-and-triggers): where
 // the run happens and where its result goes, and for a trigger the source event that starts it.
 
-const SOURCE_LABEL: Record<BotTriggerSource, string> = {
+const SOURCE_LABEL: Record<MasterTriggerSource, string> = {
   discord: 'Discord',
   slack: 'Slack',
   github: 'GitHub',
@@ -24,7 +24,7 @@ const SOURCE_LABEL: Record<BotTriggerSource, string> = {
   webhook: t('Webhook')
 }
 
-const PLACES_HINT: Record<BotTriggerSource, string> = {
+const PLACES_HINT: Record<MasterTriggerSource, string> = {
   discord: 'discord:<guild>:<channel>',
   slack: 'slack:<team>:<channel>',
   github: 'github:<installation>:<owner/repo>',
@@ -32,20 +32,20 @@ const PLACES_HINT: Record<BotTriggerSource, string> = {
   webhook: ''
 }
 
-export function BotAutomationFields({
+export function MasterAutomationFields({
   draft,
   isNew,
   onChange
 }: {
-  draft: BotAutomationDraft
+  draft: MasterAutomationDraft
   isNew: boolean
-  onChange: (change: Partial<BotAutomationDraft>) => void
+  onChange: (change: Partial<MasterAutomationDraft>) => void
 }) {
-  const chats = useThreads((threads) => botChats(threads, draft.botId), shallowEqual)
+  const chats = useThreads((threads) => masterChats(threads), shallowEqual)
   // 'thread' is the chat's own thread in a source, so it needs a chat to continue.
   const offerThread = draft.runsIn === 'chat' || draft.resultsTo === 'thread'
   return (
-    <div className="grid gap-4" data-bot-automation-fields>
+    <div className="grid gap-4" data-master-automation-fields>
       {draft.mode === 'trigger' ? <TriggerFields draft={draft} isNew={isNew} onChange={onChange} /> : null}
       <div className="grid grid-cols-2 gap-3">
         <Field label={t('Runs in')}>
@@ -122,11 +122,11 @@ function TriggerFields({
   isNew,
   onChange
 }: {
-  draft: BotAutomationDraft
+  draft: MasterAutomationDraft
   isNew: boolean
-  onChange: (change: Partial<BotAutomationDraft>) => void
+  onChange: (change: Partial<MasterAutomationDraft>) => void
 }) {
-  const kinds = BOT_TRIGGER_KINDS[draft.source]
+  const kinds = MASTER_TRIGGER_KINDS[draft.source]
   const toggle = (kind: string, on: boolean) =>
     onChange({ kinds: on ? [...draft.kinds.filter((k) => k !== kind), kind] : draft.kinds.filter((k) => k !== kind) })
   return (
@@ -136,7 +136,7 @@ function TriggerFields({
           value={draft.source}
           disabled={!isNew}
           onValueChange={(value) => {
-            const source = BOT_TRIGGER_SOURCES.find((s) => s === value)
+            const source = MASTER_TRIGGER_SOURCES.find((s) => s === value)
             if (source && source !== draft.source) onChange({ source, kinds: [], places: '' })
           }}
         >
@@ -144,7 +144,7 @@ function TriggerFields({
             <SelectValue />
           </SelectTrigger>
           <SelectContent position="popper">
-            {BOT_TRIGGER_SOURCES.map((s) => (
+            {MASTER_TRIGGER_SOURCES.map((s) => (
               <SelectItem key={s} value={s}>
                 {SOURCE_LABEL[s]}
               </SelectItem>
@@ -193,17 +193,19 @@ function WebhookFields({
   isNew,
   onChange
 }: {
-  draft: BotAutomationDraft
+  draft: MasterAutomationDraft
   isNew: boolean
-  onChange: (change: Partial<BotAutomationDraft>) => void
+  onChange: (change: Partial<MasterAutomationDraft>) => void
 }) {
   const [minted, setMinted] = useState<{ url: string; key: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const masterId = useMaster((s) => s.master?.id ?? '')
   const mint = () => {
     setBusy(true)
     setError(null)
-    botAction('webhook.mint', { botId: draft.botId })
+    // The relay's contract keeps its own names: the Master is its one bot, known by the Master's id.
+    relayAction('webhook.mint', { botId: masterId })
       .then((result) => {
         const hook = mintedHook(result)
         if (!hook) throw new Error(t('The relay answered without a webhook URL.'))
