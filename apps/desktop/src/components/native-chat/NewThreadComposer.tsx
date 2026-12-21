@@ -8,7 +8,7 @@ import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostAddress } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { newThreadDraftId, setNewThreadAgent, setNewThreadAgentModel, setNewThreadCodexFast, setNewThreadOptions, startingAgent, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgentModel, setNewThreadCodexFast, setNewThreadOptions, startingAgent, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
 import { setStartTab, useStartTab } from '@/stores/start-tab-store'
 import { DEFAULT_MODEL } from './session-option-labels'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
@@ -31,8 +31,8 @@ import { t } from '@/i18n/i18n'
 // Code, Codex, OpenCode and Antigravity, whose host model lists Settings already probed, so
 // their drafts offer models like Claude's does.
 // For Codex the Fast chip chooses the starting tier (docs/specs/codex-fast-mode.md); with project
-// defaults, their Fast mode field does instead. What is picked here is remembered for the next
-// new thread (stores/new-thread-store.ts).
+// defaults, their Fast mode field does instead. The model, effort, mode and Fast picked here are
+// remembered for the next new thread (stores/new-thread-store.ts); the agent lasts for this tab only.
 
 const NO_PROMPTS: readonly string[] = []
 
@@ -65,15 +65,12 @@ export function NewThreadComposer({
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const remembered = useNewThreadStart()
   const { agents, kind } = useChatAgents(hostId)
-  // The agent the tab was opened for, else the pick here or the Settings default; one picked on
-  // another host may not run on this one.
+  // The agent picked for this tab (here, or by the agent's own "+" entry), else the Settings default; a
+  // pick lasts for this tab only and may not run on the host it starts on now.
   const tabAgent = useStartTab(tabId)?.agent
   const wanted = isChatAgentId(tabAgent) ? tabAgent : remembered.agent
   const agent = startingAgent(wanted, (id) => kind !== 'ready' || agents.find((a) => a.id === id)?.status === 'ready')
-  const pickAgent = (picked: ChatAgentId) => {
-    if (tabAgent) setStartTab(tabId, { agent: undefined })
-    setNewThreadAgent(picked)
-  }
+  const pickAgent = (picked: ChatAgentId) => setStartTab(tabId, { agent: picked })
   const projectStart = useProjectThreadStart(hostId, projectId, threadDefaults, agent, remembered.options.permissionMode)
   const claude = agent === 'claude'
   // Codex offers every mode before its thread starts; other agents show theirs once it has (codex-and-acp-parity.md).
