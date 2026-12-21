@@ -4,24 +4,22 @@ import remarkGfm from 'remark-gfm'
 import rehypeSanitize from 'rehype-sanitize'
 import { Check, Copy } from 'lucide-react'
 import { HARNESS_METHODS } from '@zomfy/protocol'
+import { isTauri } from '@tauri-apps/api/core'
 import { harnessRequest } from '@/daemon-connection'
-import { openEditorTab } from '@/session-store'
+import { LOCAL_HOST } from '@/daemon/hosts'
+import { findFolder, openEditorTab } from '@/session-store'
+import { readDroppedImage } from '@/lib/chat-file-drop'
 import { NativeChatHighlightedCode } from '@/components/native-chat/NativeChatHighlightedCode'
 import { imageMimeType } from './editor-file-kind'
+import {
+  markdownImageSource,
+  markdownSanitizeSchema,
+  markdownUrlTransform,
+  rehypeLocalImagePaths,
+  resolveMarkdownTarget
+} from './markdown-targets'
 import { t } from '@/i18n/i18n'
 import './markdown-preview.css'
-
-/** Resolves a link or image path in a markdown file to a workspace-relative path, or null for URLs. */
-export function resolveMarkdownTarget(markdownPath: string, target: string): string | null {
-  if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//') || target.startsWith('#')) return null
-  const clean = decodeURIComponent(target.split(/[?#]/)[0])
-  const base = clean.startsWith('/') ? [] : markdownPath.split('/').slice(0, -1)
-  for (const part of clean.split('/')) {
-    if (part === '..') base.pop()
-    else if (part && part !== '.') base.push(part)
-  }
-  return base.join('/')
-}
 
 /** GitHub-style heading anchors so `#section` links resolve. */
 function headingSlug(children: React.ReactNode): string {
@@ -71,20 +69,43 @@ function CodeBlock({ language, code }: { language?: string; code: string }): Rea
   )
 }
 
+/** The image's bytes as a data URL: the workspace's through its host, any other through this computer. */
+async function localImageData(folderId: string, path: string, inFolder: boolean, mime: string): Promise<string> {
+  if (inFolder) {
+    const file = await harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId, path })
+    return `data:${mime};base64,${file.base64}`
+  }
+  if (!isTauri() || (findFolder(folderId)?.hostId ?? LOCAL_HOST) !== LOCAL_HOST) throw new Error(`${path} is outside the workspace`)
+  const image = await readDroppedImage(path)
+  return `data:${image.mimeType};base64,${image.data}`
+}
+
 /** Local images go through the daemon; the app's CSP only allows data: images. */
-function LocalImage({ folderId: folderId, path, alt, title }: { folderId: string; path: string; alt?: string; title?: string }) {
+function LocalImage({
+  folderId,
+  path,
+  inFolder,
+  alt,
+  title
+}: {
+  folderId: string
+  path: string
+  inFolder: boolean
+  alt?: string
+  title?: string
+}) {
   const [src, setSrc] = useState<string | null>(null)
   const mime = imageMimeType(path)
   useEffect(() => {
     if (!mime) return
     let cancelled = false
-    void harnessRequest(HARNESS_METHODS.fsReadBinary, { folderId, path })
-      .then((file) => !cancelled && setSrc(`data:${mime};base64,${file.base64}`))
+    void localImageData(folderId, path, inFolder, mime)
+      .then((data) => !cancelled && setSrc(data))
       .catch(() => undefined)
     return () => {
       cancelled = true
     }
-  }, [folderId, path, mime])
+  }, [folderId, path, inFolder, mime])
   return src ? <img src={src} alt={alt} title={title} /> : <span className="text-muted-foreground">{alt || path}</span>
 }
 
@@ -139,11 +160,12 @@ export function MarkdownPreview({
       </a>
     ),
     img: ({ src, alt, title }) => {
-      const target = typeof src === 'string' ? resolveMarkdownTarget(filePath, src) : null
-      return target !== null ? (
-        <LocalImage folderId={folderId} path={target} alt={alt} title={title} />
+      if (typeof src !== 'string' || !src) return <span className="text-muted-foreground">{alt}</span>
+      const source = markdownImageSource(filePath, src, findFolder(folderId)?.path ?? null)
+      return source.kind === 'web' ? (
+        <img src={source.src} alt={alt} title={title} />
       ) : (
-        <img src={typeof src === 'string' ? src : undefined} alt={alt} title={title} />
+        <LocalImage folderId={folderId} path={source.path} inFolder={source.kind === 'folder'} alt={alt} title={title} />
       )
     }
   }
@@ -158,7 +180,12 @@ export function MarkdownPreview({
       data-link-workspace-id={folderId}
     >
       <div className="markdown-preview markdown-body mx-auto max-w-[900px] text-sm text-foreground">
-        <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]} components={components}>
+        <Markdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeLocalImagePaths, [rehypeSanitize, markdownSanitizeSchema]]}
+          urlTransform={markdownUrlTransform}
+          components={components}
+        >
           {content}
         </Markdown>
       </div>
