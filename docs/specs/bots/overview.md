@@ -2,7 +2,8 @@
 type: Spec
 title: Zomfy Bots
 description: Named agents that live in a folder on the person's computer and can be asked from Zomfy, Discord, Slack, GitHub, Linear, webhooks and schedules, copied from Orca Bots.
-status: stable
+status: deprecated
+superseded_by: /specs/master/overview.md
 x-zomfy-implementation: in-progress
 tags: [bots]
 sources:
@@ -16,6 +17,8 @@ sources:
     resource: "decisions given by the person on 2026-11-22"
 generated: { by: "claude-code/opus-5.5", at: "2026-11-22T03:21:28Z" }
 ---
+
+> Superseded by [one Master](/specs/master/overview.md): Zomfy's bots became one Master (change 3, 2026-12-21). Kept for the history of the design.
 
 # Problem
 

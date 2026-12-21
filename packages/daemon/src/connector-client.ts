@@ -17,7 +17,7 @@ import {
   type Rule,
   type Source
 } from '@zomfy/relay-contract'
-import type { ConnectorStatus } from '@zomfy/protocol'
+import type { RelayStatus } from '@zomfy/protocol'
 import type { ReceiptStore } from './connector-receipts'
 import type { Outbox } from './connector-outbox'
 import { backoffDelay, RelayLink, type RelayLinkOptions, type RelayLinkStatus } from './relay-link'
@@ -50,7 +50,7 @@ export interface ConnectorClientOptions {
   outbox?: Outbox
   /** Active conversations, sent as the first event after each `hello-ok`. */
   snapshot?: () => BotEvent
-  onStatus?: (status: ConnectorStatus) => void
+  onStatus?: (status: RelayStatus) => void
   log?: (message: string) => void
   now?: () => number
   fetch?: typeof fetch
@@ -79,7 +79,7 @@ export class ConnectorClient {
   private helloRev = 0
   private sources: string[] = []
   /** The rest of the relay's `/health` for the status view (docs/specs/relay-settings.md). */
-  private health: Pick<ConnectorStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> = {}
+  private health: Pick<RelayStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> = {}
   /** The next events batch's `seq`; 0 after each `hello-ok`. */
   private seq = 0
   private flushTimer: ReturnType<typeof setTimeout> | null = null
@@ -223,7 +223,7 @@ export class ConnectorClient {
     return this.helloRev
   }
 
-  status(): ConnectorStatus {
+  status(): RelayStatus {
     return this.toStatus(this.link.status)
   }
 
@@ -246,7 +246,7 @@ export class ConnectorClient {
     return (this.options.now ?? Date.now)()
   }
 
-  private toStatus(link: RelayLinkStatus): ConnectorStatus {
+  private toStatus(link: RelayLinkStatus): RelayStatus {
     return {
       state: link.state === 'stopped' ? 'offline' : link.state,
       relayUrl: this.options.config.relayUrl,
@@ -400,9 +400,9 @@ async function defaultHandle(): Promise<DeliveryResult> {
 }
 
 /** The features part of a relay's `/health`, kept only where it has the expected shape. */
-export function relayHealthFields(body: Record<string, unknown>): Pick<ConnectorStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> {
+export function relayHealthFields(body: Record<string, unknown>): Pick<RelayStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> {
   const strings = (value: unknown) => (Array.isArray(value) ? value.filter((s): s is string => typeof s === 'string') : null)
-  const fields: Pick<ConnectorStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> = {}
+  const fields: Pick<RelayStatus, 'features' | 'missing' | 'featuresFrom' | 'relayVersion'> = {}
   const features = strings(body.features)
   if (features) fields.features = features
   if (body.missing && typeof body.missing === 'object' && !Array.isArray(body.missing)) {

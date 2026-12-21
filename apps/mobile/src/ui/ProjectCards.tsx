@@ -1,7 +1,7 @@
 // The Projects tab's cards (src/lib/project-cards.ts), for every host or one: a header with the
 // project's mark and name (the host's name too when there are several hosts) that folds the card,
 // showing its most pressing mark while folded; rows with their state mark, a worktree suffix and the
-// helpers under them; a long press opens the thread's sheet. Bots and the Archived shelf come after.
+// helpers under them; a long press opens the thread's sheet. The Master and the Archived shelf come after.
 
 import { useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -11,7 +11,7 @@ import { projectLabel } from '../lib/host-tree'
 import { phaseValue } from '../lib/turn-phase'
 import { resumeValue } from '../lib/usage-limit'
 import { app } from './app-model'
-import { BotAvatar, Button, Empty, PhaseDot, styles as shared } from './components'
+import { Button, Empty, MasterAvatar, PhaseDot, styles as shared } from './components'
 import { ScreenMark } from './ComputerUse'
 import { useAllConnectionStates, useNow, useObservable } from './hooks'
 import { HostStatus } from './HostStatus'
@@ -146,9 +146,9 @@ export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
   const scrolled = useRef(false)
   const offline = shownHosts.filter((h) => states.get(h.hostId)?.status !== 'connected')
-  const bots = shownHosts.flatMap((h) => {
+  const masters = shownHosts.flatMap((h) => {
     const state = states.get(h.hostId)
-    return state?.scopes.includes('bots:read') && state.bots && state.bots.length > 0 ? [{ host: h, bots: state.bots }] : []
+    return state?.scopes.includes('master:read') && state.master ? [{ host: h, master: state.master }] : []
   })
 
   return (
@@ -179,20 +179,18 @@ export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; 
             }}
           />
         ))}
-        {bots.map(({ host, bots: list }) => (
+        {masters.map(({ host, master }) => (
           <Pressable
             key={host.hostId}
             accessibilityRole="button"
-            testID="host-bots"
+            testID="host-master"
             style={({ pressed }) => [shared.card, shared.row, pressed && { opacity: 0.6 }]}
-            onPress={() => router.push({ pathname: '/bots/[hostId]', params: { hostId: host.hostId } })}
+            onPress={() => router.push({ pathname: '/master/[hostId]', params: { hostId: host.hostId } })}
           >
-            <View style={[shared.row, { gap: 2 }]}>
-              {list.slice(0, 3).map((bot) => (
-                <BotAvatar key={bot.id} bot={bot} size={24} />
-              ))}
-            </View>
-            <Text style={[shared.text, { flex: 1, fontWeight: '600' }]}>{t('Bots')}</Text>
+            <MasterAvatar master={master} size={24} />
+            <Text style={[shared.text, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>
+              {master.name}
+            </Text>
             {several ? <Text style={local.host}>{host.hostName}</Text> : null}
             <Text style={shared.muted}>›</Text>
           </Pressable>

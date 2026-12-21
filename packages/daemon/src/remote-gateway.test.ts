@@ -36,7 +36,7 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
   await writeFile(path, JSON.stringify({ version: 1, listener: { enabled: true, port: 0 }, devices: options.devices ?? [] }));
   const store = new DeviceStore(path, join(dir, "box-key.json"), options.now);
   const clients: acp.AgentContext[] = [];
-  const botChats: { id: string; text?: string }[] = [];
+  const masterChats: { text?: string }[] = [];
   const agent = acp
     .agent({ name: "test" })
     .onConnect((c) => void clients.push(c.client))
@@ -45,10 +45,10 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
     .onRequest("_harness/terminals/list", (raw: unknown) => raw, () => [])
     .onRequest("_harness/settings/get", (raw: unknown) => raw, () => ({}))
     .onRequest("_harness/projectIcon/get", (raw: unknown) => raw, () => ({ icon: null }))
-    .onRequest("_harness/bots/chatCreate", (raw: unknown) => raw as { id: string; text?: string }, (ctx: { params: { id: string; text?: string } }) => {
+    .onRequest("_harness/master/chatCreate", (raw: unknown) => raw as { text?: string }, (ctx: { params: { text?: string } }) => {
       const p = ctx.params;
-      botChats.push({ id: p.id, ...(p.text !== undefined ? { text: p.text } : {}) });
-      return { sessionId: `bot-chat-${botChats.length}` };
+      masterChats.push(p.text !== undefined ? { text: p.text } : {});
+      return { sessionId: `master-chat-${masterChats.length}` };
     });
   const snapshots: RemoteDevicesSnapshot[] = [];
   const gateway = new RemoteGateway({
@@ -63,7 +63,7 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
   await gateway.load();
   cleanups.push(() => gateway.stop(), () => rm(dir, { recursive: true, force: true, maxRetries: 5 }));
   const base = `http://127.0.0.1:${gateway.port}`;
-  return { store, gateway, base, clients, snapshots, botChats };
+  return { store, gateway, base, clients, snapshots, masterChats };
 }
 
 async function deviceKeys() {
@@ -173,27 +173,27 @@ test("a paired device connects, calls what its scopes allow and is refused the r
   expect(s.snapshots.at(-1)?.devices[0]?.connected).toBe(true);
 });
 
-test("the allowlist lets chats:operate start a bot chat and bots:read only list bots", () => {
-  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/bots/chatCreate", ["chats:operate"])).toBe(true);
-  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/bots/chatCreate", ["chats:read", "bots:read"])).toBe(false);
-  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/bots/list", ["bots:read"])).toBe(true);
-  // Managing bots stays on the desktop.
-  for (const method of ["_harness/bots/create", "_harness/bots/update", "_harness/bots/pause", "_harness/bots/delete"]) {
-    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:read", "chats:operate", "bots:read"])).toBe(false);
+test("the allowlist lets chats:operate start a Master chat and master:read only read the Master", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/chatCreate", ["chats:operate"])).toBe(true);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/chatCreate", ["chats:read", "master:read"])).toBe(false);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/get", ["master:read"])).toBe(true);
+  // Settings → Master stays on the desktop.
+  for (const method of ["_harness/master/update", "_harness/master/pause", "_harness/master/askers", "_harness/relay/pair"]) {
+    expect(scopeAllows(REMOTE_METHOD_SCOPES, method, ["chats:read", "chats:operate", "master:read"])).toBe(false);
   }
 });
 
-test("a phone with chats:operate starts a bot chat; one without it is refused", async () => {
+test("a phone with chats:operate starts a Master chat; one without it is refused", async () => {
   const s = await setup();
-  const phone = await paired(s, ["chats:read", "chats:operate", "bots:read"]);
-  const created = await phone.call("_harness/bots/chatCreate", { id: "bot-1", text: "hello" });
-  expect(created.result).toEqual({ sessionId: "bot-chat-1" });
-  expect(s.botChats).toEqual([{ id: "bot-1", text: "hello" }]);
+  const phone = await paired(s, ["chats:read", "chats:operate", "master:read"]);
+  const created = await phone.call("_harness/master/chatCreate", { text: "hello" });
+  expect(created.result).toEqual({ sessionId: "master-chat-1" });
+  expect(s.masterChats).toEqual([{ text: "hello" }]);
 
-  const reader = await paired(s, ["chats:read", "bots:read"]);
-  const refused = await reader.call("_harness/bots/chatCreate", { id: "bot-1", text: "hi" });
+  const reader = await paired(s, ["chats:read", "master:read"]);
+  const refused = await reader.call("_harness/master/chatCreate", { text: "hi" });
   expect((refused.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
-  expect(s.botChats).toHaveLength(1);
+  expect(s.masterChats).toHaveLength(1);
 });
 
 test("the open chat's model, effort and Fast mode: setOptions and setAgentOption need chats:operate", () => {
@@ -233,7 +233,7 @@ test("the Inbox: chats:read reads the To do list and hears it change, chats:oper
 });
 
 test("New host id stays on the desktop: no scope lets a phone renew the host's id", () => {
-  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/host/renewId", ["chats:read", "chats:operate", "folders:operate", "terminals:operate", "bots:read"])).toBe(false);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/host/renewId", ["chats:read", "chats:operate", "folders:operate", "terminals:operate", "master:read"])).toBe(false);
 });
 
 test("a new thread: chats:read reads the catalog, chats:operate creates it, folders:operate makes its worktree", () => {

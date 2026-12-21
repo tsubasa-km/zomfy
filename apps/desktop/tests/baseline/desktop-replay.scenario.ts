@@ -4,7 +4,7 @@ import { startFakeDaemon } from './fake-daemon'
 import { normalise, readHook } from './normalise'
 import {
   AUTOMATION_NOTIFICATIONS,
-  BOT_NOTIFICATIONS,
+  MASTER_NOTIFICATIONS,
   CHAT_AGENT_NOTIFICATIONS,
   CHAT_META,
   HARNESS_METHODS,
@@ -53,6 +53,7 @@ process.env.VITE_HARNESS_DAEMON = daemon.info
 ;(await import('../../src/app/host-events')).startHostEvents()
 ;(await import('../../src/manager/manager-calls')).startManagerCalls()
 ;(await import('../../src/app/chat-usage-events')).startChatUsageEvents()
+;(await import('../../src/features/master')).startMasterEvents()
 const dc = await import('../../src/daemon-connection')
 const actions = await import('../../src/app/thread-actions')
 const ss = await import('../../src/session-store')
@@ -71,7 +72,7 @@ const { getInbox } = await import('../../src/stores/inbox-store')
 const { getProjectCatalog } = await import('../../src/stores/project-catalog-store')
 const { getHostSettings } = await import('../../src/stores/host-settings-store')
 const { useAutomationState, setAutomationsPageOpen } = await import('../../src/stores/automation-store')
-const { getBots, setBotsPageOpen } = await import('../../src/stores/bots-store')
+const { getMaster, setMasterPageOpen } = await import('../../src/features/master')
 const { useDevicesSnapshot } = await import('../../src/stores/devices-store')
 const { useChatAgents } = await import('../../src/lib/chat-agents')
 const { getSidebarState, setBoardOpen } = await import('../../src/stores/sidebar-store')
@@ -221,7 +222,7 @@ function otherStores() {
     projectCatalog: getProjectCatalog(),
     hostSettings: getHostSettings('local'),
     automations: readHook(() => useAutomationState((a) => a)),
-    bots: getBots(),
+    master: getMaster(),
     devices: readHook(() => useDevicesSnapshot()),
     chatAgents: readHook(() => useChatAgents('local'))
   }
@@ -259,7 +260,7 @@ function selectors() {
       automations: readHook(() => useAutomationState((a) => a.pageOpen)),
       skills: getAppOverlays().skills,
       projects: getAppOverlays().projects,
-      bots: getBots().pageOpen,
+      master: getMaster().pageOpen,
       workflows: getWorkflowsPage() !== null
     }
   }
@@ -509,15 +510,15 @@ describe('desktop store replay', () => {
     pin('11d interrupted')
   })
 
-  test('12 host facts: settings, automations, agents, todos, catalog, devices and bots', async () => {
+  test('12 host facts: settings, automations, agents, todos, catalog, devices and the Master', async () => {
     daemon.notify(SETTINGS_NOTIFICATIONS.settingsChanged, { commitMessages: 'claude', titleModel: null })
     daemon.notify(AUTOMATION_NOTIFICATIONS.automationsChanged, { automations: [{ id: 'au1', name: 'Nightly', enabled: true }], runs: [] })
     daemon.notify(CHAT_AGENT_NOTIFICATIONS.chatAgentsChanged, [{ id: 'claude', label: 'Claude', status: 'ready' }])
     daemon.notify(TODO_NOTIFICATIONS.todosChanged, [{ id: 'todo1', text: 'Read the review', done: true, createdAt: T0 }])
     daemon.notify(PROJECT_CATALOG_NOTIFICATIONS.projectCatalogChanged, [{ id: 'cp1', name: 'app', locations: [{ hostId: 'local', projectId: 'p1' }] }])
     daemon.notify(REMOTE_DEVICE_NOTIFICATIONS.devicesChanged, { devices: [{ id: 'phone1', name: 'Phone' }], pairing: null })
-    daemon.notify(BOT_NOTIFICATIONS.botsChanged, [{ id: 'bot1', name: 'Helper' }])
-    daemon.notify(BOT_NOTIFICATIONS.noticesChanged, [{ id: 'n1', text: 'Connected' }])
+    daemon.notify(MASTER_NOTIFICATIONS.masterChanged, { master: { id: 'm1', name: 'Helper' } })
+    daemon.notify(MASTER_NOTIFICATIONS.noticesChanged, [{ id: 'n1', text: 'Connected' }])
     await settle()
     pin('12 host facts')
   })
@@ -538,7 +539,7 @@ describe('desktop store replay', () => {
     setAutomationsPageOpen(true)
     setSkillsPageOpen(true)
     setProjectsPageOpen(true)
-    setBotsPageOpen(true)
+    setMasterPageOpen(true)
     openWorkflows({ hostId: 'local', projectId: 'p1' } as never)
     pin('14a every page flag set')
     const open = selectors().pages

@@ -612,7 +612,7 @@ export class ProjectRegistry {
   }
 
   /** The workspace whose folder is `path`; a folder no workspace has is added as a project first, or, with
-   * `asProject` false, as a place of no project (a bot's home, docs/specs/master/overview.md). */
+   * `asProject` false, as a place of no project (a former bot's home or the Master's, docs/specs/master/overview.md). */
   async folderAtPath(path: string, asProject = true): Promise<Folder> {
     const absolute = await realpath(resolve(path)).catch(() => {
       throw new Error(`No folder at ${path}`)

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Bot, ExternalLink, RefreshCw, Terminal } from 'lucide-react'
-import type { ConnectorStatus } from '@zomfy/protocol'
-import { pairConnector, unpairConnector, useBots } from '@/stores/bots-store'
+import type { RelayStatus } from '@zomfy/protocol'
+import { pairRelay, unpairRelay, useMaster } from '@/features/master'
 import { setSetting, useSetting } from '@/stores/settings-store'
 import { openExternalUrl } from '@/lib/link-routing'
 import {
@@ -16,7 +16,7 @@ import {
   type RelayFeatureState,
   type RelayHealth
 } from '@/lib/relay-features'
-import { CopyField } from '@/components/bots/CopyField'
+import { CopyField } from '@/components/master/CopyField'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
@@ -30,7 +30,7 @@ import { t } from '@/i18n/i18n'
 
 const CARD = 'space-y-2 rounded-lg border border-border/60 bg-background/40 px-4 py-3'
 
-export function relayStateLabel(state: ConnectorStatus['state']): string {
+export function relayStateLabel(state: RelayStatus['state']): string {
   switch (state) {
     case 'online':
       return t('Connected')
@@ -45,7 +45,7 @@ export function relayStateLabel(state: ConnectorStatus['state']): string {
   }
 }
 
-export function RelayStateDot({ state }: { state: ConnectorStatus['state'] }) {
+export function RelayStateDot({ state }: { state: RelayStatus['state'] }) {
   return (
     <span
       className={cn(
@@ -82,7 +82,7 @@ function StatusSection({
   onHealth,
   info
 }: {
-  status: ConnectorStatus | null
+  status: RelayStatus | null
   health: RelayHealth | null
   onHealth: (health: RelayHealth | null) => void
   info: RelayFeatureInfo[]
@@ -149,7 +149,7 @@ function StatusSection({
               <RefreshCw />
               {checking ? t('Checking…') : t('Check now')}
             </Button>
-            <Button variant="outline" size="sm" data-relay-unpair onClick={() => run(unpairConnector(), setError)}>
+            <Button variant="outline" size="sm" data-relay-unpair onClick={() => run(unpairRelay(), setError)}>
               {t('Unpair')}
             </Button>
           </div>
@@ -162,7 +162,7 @@ function StatusSection({
             if (!url.trim() || !code.trim() || busy) return
             setBusy(true)
             run(
-              pairConnector(url, code).finally(() => setBusy(false)),
+              pairRelay(url, code).finally(() => setBusy(false)),
               setError
             )
           }}
@@ -318,7 +318,7 @@ function SetupSection({ relayUrl }: { relayUrl: string | null }) {
 }
 
 export function RelayPane() {
-  const status = useBots((s) => s.connector)
+  const status = useMaster((s) => s.relay)
   const [checked, setChecked] = useState<{ url: string; health: RelayHealth } | null>(null)
   const info = useMemo(() => relayFeatureInfo(), [])
   const paired = status !== null && status.state !== 'unpaired'

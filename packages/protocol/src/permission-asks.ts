@@ -1,6 +1,6 @@
 // A permission ask (an approval, an AskUserQuestion) goes to every connected client at once —
 // windows, paired phones, and later a bot's source — and the first answer wins. The others hear
-// that it was answered and close their card. Shared by the phone app and Zomfy Bots.
+// that it was answered and close their card. Shared by the phone app and the Master.
 
 /** `_meta` keys on a `session/request_permission` request. */
 export const PERMISSION_ASK_META = {

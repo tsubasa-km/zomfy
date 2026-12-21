@@ -67,6 +67,7 @@ g.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === 'start_wsl_dae
 
 ;(await import('../../src/app/thread-events')).startThreadEvents()
 ;(await import('../../src/app/host-events')).startHostEvents()
+;(await import('../../src/features/master')).startMasterEvents()
 const dc = await import('../../src/daemon-connection')
 const ss = await import('../../src/session-store')
 const front = await import('../../src/lib/front-tab')

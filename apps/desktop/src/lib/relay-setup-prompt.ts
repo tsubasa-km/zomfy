@@ -68,7 +68,7 @@ export const RELAY_PROMPT_EN: RelayPromptText = {
       'GitHub: `bun run deploy --github` in `apps/relay` makes the GitHub App and sets `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_WEBHOOK_SECRET` and `GITHUB_APP_SLUG`; I run it myself, since it opens the browser. Follow the README’s "GitHub" section.',
     linear:
       'Linear: `LINEAR_WEBHOOK_SECRET` from a webhook to `<Worker URL>/linear/webhook` (Issues, Comments, Issue labels), and either `LINEAR_ACCESS_TOKEN` (a personal API key) or `LINEAR_CLIENT_ID` and `LINEAR_CLIENT_SECRET` (an OAuth app with Client credentials). Follow the README’s "Linear" section.',
-    webhooks: 'Webhooks: nothing in Cloudflare; each webhook trigger on a bot gets its own URL in Zomfy.'
+    webhooks: 'Webhooks: nothing in Cloudflare; each webhook trigger of the Master gets its own URL in Zomfy.'
   },
   featureName: { phone: 'Phone app', discord: 'Discord', slack: 'Slack', github: 'GitHub', linear: 'Linear', webhooks: 'Webhooks' },
   health:

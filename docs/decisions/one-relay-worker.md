@@ -30,7 +30,7 @@ cloud part to their own Cloudflare account, and there is no account system.[^per
 
 - **One Worker, `apps/relay` ("Zomfy Relay"), MIT, deployed per person** with the Deploy to
   Cloudflare button or `bun run deploy`. It serves the bot source routes, the phone routes and the
-  daemons' link. Its design is in [connector](../specs/bots/connector.md) and
+  daemons' link. Its design is in [connector](../specs/master/connector.md) and
   [phone relay](../specs/mobile/relay.md).
 - **One Durable Object class, `Hub`, one instance per deployment, SQLite storage.** One person's
   traffic is tiny, so a single object gives strict ordering and transactions without D1, KV or
@@ -41,7 +41,7 @@ cloud part to their own Cloudflare account, and there is no account system.[^per
   (typed, plaintext to the Worker, because sources send plaintext) and `phone` (opaque end-to-end
   encrypted frames the Hub only splices).
 - **One contract package, `packages/relay-contract`**, imported by the Worker and the daemon
-  ([contract](../specs/bots/contract.md)).
+  ([contract](../specs/master/contract.md)).
 - The daemon treats bot input as lower trust than a window or a paired phone: it can only start
   and steer the bot's own chats, within the bot's permission mode.
 

@@ -24,7 +24,7 @@ const SCOPE_LABELS: Record<string, string> = {
   'chats:operate': 'Prompt, stop and approve',
   'terminals:operate': 'Terminals',
   'folders:operate': 'Folders',
-  'bots:read': 'Bots'
+  'master:read': 'Master'
 }
 
 function QrCodeView({ text }: { text: string }) {

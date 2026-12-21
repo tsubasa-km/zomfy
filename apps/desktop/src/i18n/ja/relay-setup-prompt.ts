@@ -31,7 +31,7 @@ export const RELAY_PROMPT_JA: RelayPromptText = {
       'GitHub: `apps/relay` の `bun run deploy --github` が GitHub App を作り、`GITHUB_APP_ID`・`GITHUB_APP_PRIVATE_KEY`・`GITHUB_WEBHOOK_SECRET`・`GITHUB_APP_SLUG` を設定します。ブラウザーが開くので私が実行します。README の「GitHub」の節に従ってください。',
     linear:
       'Linear: `<Worker URL>/linear/webhook` への Webhook（Issues、Comments、Issue labels）の `LINEAR_WEBHOOK_SECRET` と、`LINEAR_ACCESS_TOKEN`（個人の API キー）または `LINEAR_CLIENT_ID` と `LINEAR_CLIENT_SECRET`（Client credentials を有効にした OAuth アプリ）のどちらか。README の「Linear」の節に従ってください。',
-    webhooks: 'Webhook: Cloudflare 側での設定はありません。ボットの Webhook トリガーごとに Zomfy で URL が作られます。'
+    webhooks: 'Webhook: Cloudflare 側での設定はありません。マスターの Webhook トリガーごとに Zomfy で URL が作られます。'
   },
   featureName: { phone: 'スマホアプリ', discord: 'Discord', slack: 'Slack', github: 'GitHub', linear: 'Linear', webhooks: 'Webhook' },
   health:

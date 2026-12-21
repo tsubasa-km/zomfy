@@ -93,8 +93,8 @@ export class AcpAgentSessions {
       env: () => this.envFor(record),
       permissionMode: () => {
         const mode = this.sessions.get(record.id)?.options.permissionMode ?? 'default'
-        // A bot's chat is held to what it was given: a scheduled run read-only, or not at all.
-        return { mode, strict: mode === 'plan' && this.sessions.get(record.id)?.origin === 'bot' }
+        // A Master chat is held to what it was given: a scheduled run read-only, or not at all.
+        return { mode, strict: mode === 'plan' && this.sessions.get(record.id)?.origin === 'master' }
       },
       onPermissionMode: (permissionMode) => {
         const now = this.sessions.get(record.id)

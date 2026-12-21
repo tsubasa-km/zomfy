@@ -10,7 +10,7 @@ export const DEVICE_SCOPES = [
   'chats:operate',
   'terminals:operate',
   'folders:operate',
-  'bots:read'
+  'master:read'
 ] as const
 export type DeviceScope = (typeof DEVICE_SCOPES)[number]
 
@@ -172,10 +172,10 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/folders/create': 'folders:operate',
   '_harness/folders/summaries': 'folders:operate',
   '_harness/git/branches': 'folders:operate',
-  '_harness/bots/list': 'bots:read',
-  '_harness/bots/connectorStatus': 'bots:read',
-  // Starting a bot chat is creating a chat and sending its first prompt (docs/specs/mobile/bots.md).
-  '_harness/bots/chatCreate': 'chats:operate',
+  '_harness/master/get': 'master:read',
+  '_harness/relay/status': 'master:read',
+  // Starting a Master chat is creating a chat and sending its first prompt (docs/specs/mobile/master.md).
+  '_harness/master/chatCreate': 'chats:operate',
   // A project's mark on the phone's lists (docs/specs/mobile/catch-up-2026-12.md, change 1); only its
   // current icon, see REMOTE_METHOD_PARAMS.
   '_harness/projectIcon/get': 'chats:read',
@@ -233,7 +233,7 @@ export const REMOTE_NOTIFICATION_SCOPES: Readonly<Record<string, MethodScope>> =
   '_harness/chatAgents/changed': 'chats:read',
   '_harness/workflowRuns/changed': 'chats:read',
   '_harness/todos/changed': 'chats:read',
-  '_harness/bots/changed': 'bots:read'
+  '_harness/master/changed': 'master:read'
 }
 
 /** The scope a request from the daemon to a phone needs; others are answered with an error. */
@@ -358,7 +358,7 @@ export function decodePairingOffer(link: string): PairingOffer {
 // ── Push (docs/specs/mobile/push.md) ────────────────────────────────────────
 
 /** What a push can be about. Approvals and questions are always on; the rest each phone picks. */
-export const PUSH_KINDS = ['approval', 'question', 'finished', 'failed', 'usage-limit', 'bot'] as const
+export const PUSH_KINDS = ['approval', 'question', 'finished', 'failed', 'usage-limit', 'master'] as const
 export type PushKind = (typeof PUSH_KINDS)[number]
 export const ALWAYS_PUSHED: readonly PushKind[] = ['approval', 'question']
 

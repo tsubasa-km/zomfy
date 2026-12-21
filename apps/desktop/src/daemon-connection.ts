@@ -69,8 +69,7 @@ import { setChatAgents } from "./lib/chat-agents";
 import { applyAutomationSnapshot } from "./stores/automation-store";
 import { dispatchLspEvent } from "./lib/lsp/lsp-events";
 import { setDevicesSnapshot } from "./stores/devices-store";
-import { applyBotsNotification, startBots } from "./stores/bots-store";
-import { BOT_NOTIFICATIONS } from "@zomfy/protocol";
+import { MASTER_NOTIFICATIONS, type MasterNotifications } from "@zomfy/protocol";
 
 interface DaemonInfo {
   url: string;
@@ -238,31 +237,31 @@ async function openConnection(hostId: HostAddress): Promise<void> {
       },
     )
     .onNotification(
-      BOT_NOTIFICATIONS.botsChanged,
+      MASTER_NOTIFICATIONS.masterChanged,
       (raw: unknown) => raw,
       (ctx) => {
-        if (hostId === LOCAL_HOST) applyBotsNotification(BOT_NOTIFICATIONS.botsChanged, ctx.params);
+        if (hostId === LOCAL_HOST) publish(MASTER_NOTIFICATIONS.masterChanged, ctx.params as MasterNotifications[typeof MASTER_NOTIFICATIONS.masterChanged]);
       },
     )
     .onNotification(
-      BOT_NOTIFICATIONS.connectorStatusChanged,
+      MASTER_NOTIFICATIONS.relayStatusChanged,
       (raw: unknown) => raw,
       (ctx) => {
-        if (hostId === LOCAL_HOST) applyBotsNotification(BOT_NOTIFICATIONS.connectorStatusChanged, ctx.params);
+        if (hostId === LOCAL_HOST) publish(MASTER_NOTIFICATIONS.relayStatusChanged, ctx.params as MasterNotifications[typeof MASTER_NOTIFICATIONS.relayStatusChanged]);
       },
     )
     .onNotification(
-      BOT_NOTIFICATIONS.accessRequestsChanged,
+      MASTER_NOTIFICATIONS.accessRequestsChanged,
       (raw: unknown) => raw,
       (ctx) => {
-        if (hostId === LOCAL_HOST) applyBotsNotification(BOT_NOTIFICATIONS.accessRequestsChanged, ctx.params);
+        if (hostId === LOCAL_HOST) publish(MASTER_NOTIFICATIONS.accessRequestsChanged, ctx.params as MasterNotifications[typeof MASTER_NOTIFICATIONS.accessRequestsChanged]);
       },
     )
     .onNotification(
-      BOT_NOTIFICATIONS.noticesChanged,
+      MASTER_NOTIFICATIONS.noticesChanged,
       (raw: unknown) => raw,
       (ctx) => {
-        if (hostId === LOCAL_HOST) applyBotsNotification(BOT_NOTIFICATIONS.noticesChanged, ctx.params);
+        if (hostId === LOCAL_HOST) publish(MASTER_NOTIFICATIONS.noticesChanged, ctx.params as MasterNotifications[typeof MASTER_NOTIFICATIONS.noticesChanged]);
       },
     )
     .onNotification(
@@ -379,8 +378,6 @@ async function openConnection(hostId: HostAddress): Promise<void> {
     if (hostId === LOCAL_HOST) void opened.agent.request<TodoItem[]>(HARNESS_METHODS.todosList, {}).then(setTodos, () => undefined);
     // The project catalog lives on this computer's daemon too.
     if (hostId === LOCAL_HOST) void startProjectCatalog();
-    // Bots live on this computer's daemon.
-    if (hostId === LOCAL_HOST) void startBots();
     reconnectAttempts.delete(hostId);
   } catch (error) {
     opened.close();

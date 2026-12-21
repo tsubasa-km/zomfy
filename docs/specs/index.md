@@ -14,24 +14,25 @@
 
 # Master
 
-* [One Master instead of bots](master/overview.md) - agreed: Zomfy's bots become one Master per person, a secretary that never creates projects, hands work to helper threads in existing projects and reports what comes back, after the coordinator of Claude's redesigned Projects
-
-# Bots
-
-* [Zomfy Bots](bots/overview.md) - named agents in a folder on the person's computer, asked from Zomfy, Discord, Slack, GitHub, Linear, webhooks and schedules, copied from Orca Bots
-* [Bots connector (Zomfy Relay Worker)](bots/connector.md) - the Cloudflare Worker and Durable Object each person deploys to receive source events, check Who can ask, queue deliveries and post replies
-* [Running Zomfy Relay on your own machine](bots/self-host.md) - the same Relay Worker on local workerd with durable storage, behind a Cloudflare Tunnel or Tailscale Funnel, started with `bun run relay:local`
-* [Bots connector contract](bots/contract.md) - the versioned messages between the daemon and Zomfy Relay, in packages/relay-contract
-* [Bots in the daemon](bots/daemon.md) - bot records and homes, deliveries to chats and turns, replies, questions and approvals, schedules and triggers
-* [Bots in the desktop app](bots/desktop.md) - the Bots settings pane, the sidebar's bots, Needs you, and talking to a bot from Zomfy itself
+* [One Master instead of bots](master/overview.md) - in progress (changes 1-3 built): Zomfy's bots become one Master per person, a secretary that never creates projects, hands work to helper threads in existing projects and reports what comes back, after the coordinator of Claude's redesigned Projects
+* [The Master's connector (Zomfy Relay Worker)](master/connector.md) - the Cloudflare Worker and Durable Object each person deploys to receive source events, check Who can ask, queue deliveries and post replies
+* [Running Zomfy Relay on your own machine](master/self-host.md) - the same Relay Worker on local workerd with durable storage, behind a Cloudflare Tunnel or Tailscale Funnel, started with `bun run relay:local`
+* [The connector contract](master/contract.md) - the versioned messages between the daemon and Zomfy Relay, in packages/relay-contract; the Master is its one bot
+* [The Master in the daemon](master/daemon.md) - the Master's record and home, deliveries to chats and turns, replies, questions and approvals, schedules and triggers
+* [The Master in the desktop app](master/desktop.md) - Settings → Master, the sidebar's Master row and page, Needs you, and `@master` from any chat
 
 ## Sources
 
-* [Discord source](bots/sources/discord.md) - mention, DM or slash command in Discord, threads, buttons, through one Discord application per deployment
-* [Slack source](bots/sources/slack.md) - mention or DM in Slack, thread replies, Block Kit questions, approvals, Stop and status edits, one Slack app per deployment
-* [GitHub source](bots/sources/github.md) - mentions on issues and PRs through the person's own GitHub App, replies, review notes, PR events and triggers
-* [Linear source](bots/sources/linear.md) - mention or bot label on a Linear issue, replies with an asked-by line, Linear triggers
-* [Webhook source](bots/sources/webhooks.md) - a keyed URL per hook that starts a bot run, with signatures, filters, redaction, caps and retention
+* [Discord source](master/sources/discord.md) - mention, DM or slash command in Discord, threads, buttons, through one Discord application per deployment
+* [Slack source](master/sources/slack.md) - mention or DM in Slack, thread replies, Block Kit questions, approvals, Stop and status edits, one Slack app per deployment
+* [GitHub source](master/sources/github.md) - mentions on issues and PRs through the person's own GitHub App, replies, review notes, PR events and triggers
+* [Linear source](master/sources/linear.md) - mention or label on a Linear issue, replies with an asked-by line, Linear triggers
+* [Webhook source](master/sources/webhooks.md) - a keyed URL per hook that starts a Master run, with signatures, filters, redaction, caps and retention
+
+# Bots
+
+* [Zomfy Bots](bots/overview.md) - deprecated, superseded by one Master: named agents in a folder on the person's computer, asked from Zomfy, Discord, Slack, GitHub, Linear, webhooks and schedules, copied from Orca Bots
+* [The master bot](bots/master-bot.md) - deprecated, superseded by one Master
 
 # Phone
 
