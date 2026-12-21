@@ -6,7 +6,7 @@ import type {
   TerminalInfo,
   Folder
 } from '@zomfy/protocol'
-import { WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
+import { FLOATING_TABS, WINDOW_ID, WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { openWorkflows } from '@/stores/workflows-store'
 import { forgetHostSnapshot, hostSnapshot, saveHostSnapshot } from '@/lib/host-snapshots'
 import { hostedProjects, hostedFolders } from '@/lib/host-lists'
@@ -303,26 +303,33 @@ export function allProjects(hosts: StoreState['hosts'] = state.hosts): HostedPro
   return hostedProjects(hosts)
 }
 
-/** Every workspace; only this computer's floating panel is used, so other hosts' are left out. */
+/** Every host's folders, their floating folders included. */
 export function allFolders(s: Pick<StoreState, 'hosts'> = state): HostedFolder[] {
-  return hostedFolders(s.hosts, LOCAL_HOST)
+  return hostedFolders(s.hosts)
 }
 
 export function findFolder(folderId: string): HostedFolder | null {
   return allFolders().find((w) => w.id === folderId) ?? null
 }
 
+/** This computer's floating folder: where the panel's New thread, its agent button and the Manager start. */
 export function floatingFolderId(s: StoreState = state): string | null {
   return s.hosts[LOCAL_HOST]?.harness?.floatingFolderId ?? null
 }
 
-export function isFloating(folderId: string): boolean {
-  return floatingFolderId() === folderId
+/** Whether a folder is a floating folder, of any host: its tabs are the floating panel's. */
+export function isFloating(folderId: string | null, s: Pick<StoreState, 'hosts'> = state): boolean {
+  return folderId !== null && Object.values(s.hosts).some((h) => h.harness?.floatingFolderId === folderId)
+}
+
+/** Every host's floating folder, as one string, so a selector redraws only when one changes. */
+export function floatingFolderIdsKey(s: Pick<StoreState, 'hosts'> = state): string {
+  return Object.values(s.hosts).flatMap((h) => h.harness?.floatingFolderId ?? []).join(' ')
 }
 
 /** Whether a workspace's tabs are among the main window's, rather than the floating panel's. */
 export function inWindowTabs(folderId: string, s: StoreState = state): boolean {
-  return WINDOW_ROLE === 'main' && folderId !== floatingFolderId(s)
+  return WINDOW_ROLE === 'main' && !isFloating(folderId, s)
 }
 
 
@@ -331,6 +338,8 @@ function withTabFocus(s: StoreState, folderId: string | null, tabId: string): St
   const frontTabByKey = { ...s.frontTabByKey }
   if (folderId) frontTabByKey[folderId] = tabId
   if (WINDOW_ID) frontTabByKey[WINDOW_ID] = tabId
+  // The floating panel holds every host's floating tabs, and keeps its own front tab among them.
+  if (isFloating(folderId, s)) frontTabByKey[FLOATING_TABS] = tabId
   // Among the main window's tabs, also the window's own front tab; the window keeps no front workspace (plan leaf A4).
   if (WINDOW_ROLE === 'main' && (!folderId || inWindowTabs(folderId, s))) frontTabByKey[WINDOW_TABS] = tabId
   return { ...s, frontTabByKey }
@@ -461,6 +470,7 @@ export function selectTab(folderId: string | null, tabId: string): void {
   const own = WINDOW_ID ?? WINDOW_TABS
   if (
     next.frontTabByKey[own] === state.frontTabByKey[own] &&
+    next.frontTabByKey[FLOATING_TABS] === state.frontTabByKey[FLOATING_TABS] &&
     (!folderId || state.frontTabByKey[folderId] === tabId)
   ) {
     return

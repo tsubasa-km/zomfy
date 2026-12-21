@@ -16,7 +16,7 @@ import { log } from './log.ts'
 import { HARNESS_HOME } from './harness-home.ts'
 import { CHAT_ATTACHMENT_DIR } from './chat-attachment-files.ts'
 import { stoppedToolCallUpdates } from './stopped-tool-calls.ts'
-import { projectOfFolder, withFolderIds, withProjectIds, type FolderProjects } from './thread-project.ts'
+import { projectOfFolder, withFloatingFolder, withFolderIds, withProjectIds, type FolderProjects } from './thread-project.ts'
 
 const SESSIONS_DIR = join(HARNESS_HOME, 'sessions')
 const INDEX_PATH = join(SESSIONS_DIR, 'index.json')
@@ -147,6 +147,19 @@ export class SessionRegistry {
     } catch {
       // First run.
     }
+  }
+
+  /**
+   * Threads saved in a floating folder by another name move to this host's, once, the old index kept:
+   * `floating` before each host named its own after its id, `floating-<old id>` after New host id.
+   */
+  async adoptFloatingFolder(floatingFolderId: string): Promise<void> {
+    const { records, migrated } = withFloatingFolder([...this.records.values()], floatingFolderId)
+    if (migrated === 0) return
+    await copyFile(INDEX_PATH, `${INDEX_PATH}.before-floating-${Date.now()}`, constants.COPYFILE_EXCL).catch(() => undefined)
+    for (const record of records) this.records.set(record.id, record)
+    log(`sessions: ${migrated} floating thread(s) moved to ${floatingFolderId}`)
+    this.changed()
   }
 
   onChange(listener: (sessions: SessionInfo[]) => void): () => void {

@@ -538,8 +538,13 @@ describe("SplitCoordinator, the person's say", () => {
     const splits = new Tracked(deps());
     await splits.call("c1", parts);
     try {
-      await until(async () => (await splits.manage("c1", { action: "status" })).result.includes("Greeting: finished"));
-      const status = (await splits.manage("c1", { action: "status" })).result;
+      // Worktrees are added one at a time, so Greeting can finish before Farewell has its worktree
+      // and starts working: wait for both, not for Greeting alone. Farewell then works until released.
+      let status = "";
+      await until(async () => {
+        status = (await splits.manage("c1", { action: "status" })).result;
+        return status.includes("Greeting: finished") && status.includes("Farewell: working");
+      });
       expect(status).toContain("- Greeting: finished, waiting to be merged");
       expect(status).toContain("- Farewell: working");
     } finally {

@@ -37,6 +37,7 @@ const folders = new ProjectRegistry();
 await folders.load();
 const sessions = new SessionRegistry(folderProjects(folders));
 await sessions.load();
+await sessions.adoptFloatingFolder(folders.floatingFolderId);
 void pruneChatAttachments().catch((error) => log(`attachment cleanup failed: ${error}`));
 // The person's environment as the daemon starts, so a variable removed later is told from one the launcher set.
 liveEnvironment().prime();

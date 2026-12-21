@@ -1,10 +1,10 @@
-import { inWindowTabs } from '@/session-store'
-import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
+import { floatingFolderId, getState, inWindowTabs, isFloating, type StoreState } from '@/session-store'
+import { FLOATING_TABS, WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
 
 // Which tab layout a workspace's tabs live in (plan leaves W3a and W4, docs/refactor/plan/project-panes.md):
 // this window's. The main window keeps one layout (WINDOW_TABS) for the tabs of every folder shown there; a
-// pane window keeps its own, under its id; the floating panel keeps its folder's. The tab layout store's
-// actions take this key; a layout key passed in comes back.
+// pane window keeps its own, under its id; the floating panel keeps one (FLOATING_TABS) for every host's
+// floating folder. The tab layout store's actions take this key; a layout key passed in comes back.
 
 /** The key of this window's own layout: the main window's, or a pane window's id. */
 export const THIS_WINDOW: string = WINDOW_ID ?? WINDOW_TABS
@@ -16,8 +16,7 @@ export const isPaneWindowKey = (key: string): boolean => key.startsWith('pane-')
 export const holdsProjectPanes = (key: string): boolean => key === WINDOW_TABS || isPaneWindowKey(key)
 
 /**
- * Whether a layout splits: a window's project panes do; the floating panel, the one layout keyed by its folder,
- * is one pane that does not split (docs/specs/project-panes.md, "The floating panel"; plan leaf W6).
+ * Whether a layout splits: a window's project panes do; the floating panel is one pane that does not split (docs/specs/project-panes.md, "The floating panel"; plan leaf W6).
  */
 export const layoutSplits = (key: string): boolean => holdsProjectPanes(key)
 
@@ -30,9 +29,30 @@ export const tabsOpenInNewWindow = (keyOrFolder: string): boolean => holdsProjec
 
 /**
  * The layout key a tab layout's caller names, given a layout key (it comes back) or a folder (the layout its
- * tabs live in: this window's, or the floating panel's for its folder).
+ * tabs live in: this window's, or the floating panel's for any host's floating folder).
  */
 export function layoutKeyOf(keyOrFolder: string): string {
   if (WINDOW_ID) return WINDOW_ID
+  if (keyOrFolder === FLOATING_TABS || isFloating(keyOrFolder)) return FLOATING_TABS
   return keyOrFolder === WINDOW_TABS || inWindowTabs(keyOrFolder) ? WINDOW_TABS : keyOrFolder
+}
+
+/**
+ * Whether the layout `key` takes in the tabs of `folderId`: a pane window's, any folder's (its layout says
+ * which); the main window's, those not in the floating panel; the floating panel's, every host's floating
+ * folder's; a pop-out window's (the old way), its own folder's.
+ */
+export function layoutTakesFolder(key: string, folderId: string, s: StoreState = getState()): boolean {
+  if (isPaneWindowKey(key)) return true
+  if (key === WINDOW_TABS) return inWindowTabs(folderId, s)
+  if (key === FLOATING_TABS) return isFloating(folderId, s)
+  return folderId === key
+}
+
+/**
+ * The folder a one-folder layout's tools act on (its `+`, its pages, its drawer) when no tab says otherwise:
+ * the floating panel's is this computer's floating folder; a pop-out window's (the old way) is its own.
+ */
+export function ownFolderOf(key: string): string | null {
+  return key === FLOATING_TABS ? floatingFolderId() : key
 }

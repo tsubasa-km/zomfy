@@ -40,6 +40,22 @@ export function withFolderIds<T extends object>(records: readonly T[]): { record
 }
 
 /**
+ * Saved records of a floating folder by another name, `floating` from before each host named its own
+ * after its id, or `floating-<old id>` after New host id, moved to this host's `floatingFolderId`
+ * (docs/specs/floating-panel-without-project.md). `migrated` counts the records moved.
+ */
+export function withFloatingFolder<T extends Pick<SessionInfo, 'folderId'>>(records: readonly T[], floatingFolderId: string): { records: T[]; migrated: number } {
+  let migrated = 0
+  const out = records.map((record) => {
+    const id = record.folderId
+    if (id === null || id === floatingFolderId || (id !== 'floating' && !id.startsWith('floating-'))) return record
+    migrated++
+    return { ...record, folderId: floatingFolderId }
+  })
+  return { records: out, migrated }
+}
+
+/**
  * Saved records from before threads stated their project, given their folder's. Never matched by path:
  * the home folder can be a project's path, and the floating threads that run there are No project.
  * Records that already state one are kept as they are. `migrated` counts the records given one.

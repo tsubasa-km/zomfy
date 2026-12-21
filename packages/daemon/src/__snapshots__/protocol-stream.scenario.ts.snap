@@ -18,12 +18,12 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
     },
     {
       "result": {
-        "floatingFolderId": "floating",
+        "floatingFolderId": "<id:3>",
         "folders": [
           {
             "branch": null,
             "createdAt": 0,
-            "id": "floating",
+            "id": "<id:3>",
             "isPrimary": false,
             "name": "Floating workspace",
             "path": "<home>/user",
@@ -32,7 +32,7 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
           {
             "branch": null,
             "createdAt": "<time>",
-            "id": "<id:3>",
+            "id": "<id:4>",
             "isPrimary": false,
             "name": "zomfy",
             "path": "<home>/user/zomfy/bots/zomfy",
@@ -41,7 +41,7 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
           {
             "branch": "main",
             "createdAt": "<time>",
-            "id": "<id:4>",
+            "id": "<id:5>",
             "isPrimary": true,
             "name": "project",
             "path": "<home>/project",
@@ -50,7 +50,7 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
           {
             "branch": "side",
             "createdAt": "<time>",
-            "id": "<id:5>",
+            "id": "<id:6>",
             "isPrimary": false,
             "name": "side",
             "path": "<home>/workspaces/project/side",

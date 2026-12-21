@@ -122,12 +122,34 @@ export function cleanCatalog(raw: unknown): CatalogProject[] {
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === 'ENOENT'
 
+/** The files the store keeps: the daemon's disk, or memory in a test of the store's own logic. */
+export interface CatalogFiles {
+  /** The file's text, or null when there is none. */
+  read(path: string): Promise<string | null>
+  /** Replaces the file whole (written aside, then renamed over it), so a crash never leaves half of it. */
+  write(path: string, text: string): Promise<void>
+  moveAside(path: string, to: string): Promise<void>
+}
+
+export const diskFiles: CatalogFiles = {
+  read: (path) => readFile(path, 'utf8').catch((error) => (missing(error) ? null : Promise.reject(error))),
+  async write(path, text) {
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(`${path}.tmp`, text)
+    await rename(`${path}.tmp`, path)
+  },
+  moveAside: (path, to) => rename(path, to)
+}
+
 export class ProjectCatalogStore {
   private catalog: Promise<CatalogProject[]> | null = null
   /** Changes run one at a time, so two hosts syncing at once both land. */
   private queue: Promise<unknown> = Promise.resolve()
 
-  constructor(private readonly home: string = HARNESS_HOME) {}
+  constructor(
+    private readonly home: string = HARNESS_HOME,
+    private readonly files: CatalogFiles = diskFiles
+  ) {}
 
   private get file() {
     return join(this.home, 'project-catalog.json')
@@ -147,13 +169,10 @@ export class ProjectCatalogStore {
    * read only this one time. A file that cannot be read as a catalog is kept aside, not overwritten.
    */
   private async load(): Promise<CatalogProject[]> {
-    let text: string
-    try {
-      text = await readFile(this.file, 'utf8')
-    } catch (error) {
-      if (!missing(error)) throw error
-      const links = await readFile(join(this.home, 'project-links.json'), 'utf8').then(
-        (t) => fromLinks(JSON.parse(t)),
+    const text = await this.files.read(this.file)
+    if (text === null) {
+      const links = await this.files.read(join(this.home, 'project-links.json')).then(
+        (t) => (t === null ? [] : fromLinks(JSON.parse(t))),
         () => []
       )
       await this.write(links)
@@ -164,7 +183,7 @@ export class ProjectCatalogStore {
     } catch (error) {
       const aside = `${this.file}.unreadable-${Date.now()}`
       log(`project catalog: ${this.file} could not be read (${String(error)}); kept as ${aside}`)
-      await rename(this.file, aside).catch(() => undefined)
+      await this.files.moveAside(this.file, aside).catch(() => undefined)
       await this.write([])
       return []
     }
@@ -206,10 +225,7 @@ export class ProjectCatalogStore {
     return run
   }
 
-  private async write(list: CatalogProject[]): Promise<void> {
-    await mkdir(dirname(this.file), { recursive: true })
-    const temp = `${this.file}.tmp`
-    await writeFile(temp, JSON.stringify(list, null, 2))
-    await rename(temp, this.file)
+  private write(list: CatalogProject[]): Promise<void> {
+    return this.files.write(this.file, JSON.stringify(list, null, 2))
   }
 }

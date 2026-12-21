@@ -10,7 +10,8 @@ import { defaultShellFirst, type PickNode } from '@/lib/new-tab-pick'
 import { HostIcon, ShellIcon } from '@/components/terminal/ShellIcon'
 import { newTerminalTab } from './tab-model'
 import { requestNewTerminal } from './NewTabDialogs'
-import { useCommandItems, useSshItems, type NewTabItem } from './new-tab-items'
+import { useCommandItems, useFloatingHosts, useSshItems, type NewTabItem } from './new-tab-items'
+import { LOCAL_HOST } from '@/daemon/hosts'
 import { t } from '@/i18n/i18n'
 
 // The "+" quick pick's tree nodes and its Terminal branch (NewTabMenu.tsx,
@@ -30,15 +31,19 @@ const failedTerminal = (error: unknown) =>
  * first (a branch per host when there are several, the pane's host first), then the quick commands,
  * the SSH logins, `SSH connections…` and `Other folder…`. A shell opens in the pane's workspace when
  * it is on that host, else in the host's default folder. `defaultShell` is the pane's host's default.
+ * In the floating panel each shell opens in its host's floating folder, this computer first, and there is
+ * no `Other folder…` (docs/specs/floating-panel-without-project.md).
  */
 export function useTerminalBranch(folderId: string | null): { branch: Node[]; defaultShell: Node | null } {
   const hosts = useStore((s) => s.hosts)
   const folders = useStore((s) => allFolders(s))
-  const paneHost = folders.find((w) => w.id === folderId)?.hostId ?? null
+  const floatingHosts = useFloatingHosts(folderId)
+  const floating = floatingHosts.length > 0
+  const paneHost = floating ? LOCAL_HOST : (folders.find((w) => w.id === folderId)?.hostId ?? null)
   const connected = useMemo(() => {
-    const list = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected')
+    const list = sortedHosts(hosts).filter((h) => h.connection.kind === 'connected' && (!floating || floatingHosts.some((f) => f.id === h.id)))
     return paneHost ? [...list.filter((h) => h.id === paneHost), ...list.filter((h) => h.id !== paneHost)] : list
-  }, [hosts, paneHost])
+  }, [hosts, paneHost, floating, floatingHosts])
   const settings = useAllHostSettings(connected.map((h) => h.id))
   const commands = useCommandItems(folderId)
   const ssh = useSshItems(folderId)
@@ -47,7 +52,11 @@ export function useTerminalBranch(folderId: string | null): { branch: Node[]; de
     let defaultShell: Node | null = null
     const hostNodes: Node[] = []
     for (const host of connected) {
-      const folder = host.id === paneHost && folderId ? folderId : defaultTerminalFolder(folders, host.id, folderId)
+      const folder = floating
+        ? (floatingHosts.find((f) => f.id === host.id)?.folder ?? null)
+        : host.id === paneHost && folderId
+          ? folderId
+          : defaultTerminalFolder(folders, host.id, folderId)
       if (!folder || host.shells.length === 0) continue
       const theDefault: boolean = !defaultShell && (host.id === paneHost || !paneHost)
       const shells: Node[] = defaultShellFirst(host.shells, settings[host.id]?.defaultShellId).map((shell, at): Node => {
@@ -85,17 +94,20 @@ export function useTerminalBranch(folderId: string | null): { branch: Node[]; de
         })
       )
     }
-    rest.push(
-      leaf({
-        pin: 'terminal-dialog',
-        id: 'terminal-dialog',
-        scope: 'terminal',
-        keywords: 'new terminal other folder host shell dialog',
-        icon: <FolderOpen className="size-4" />,
-        label: t('Other folder…'),
-        run: () => requestNewTerminal(folderId)
-      })
-    )
+    // A terminal in another folder is that folder's, and belongs in the main window.
+    if (!floating) {
+      rest.push(
+        leaf({
+          pin: 'terminal-dialog',
+          id: 'terminal-dialog',
+          scope: 'terminal',
+          keywords: 'new terminal other folder host shell dialog',
+          icon: <FolderOpen className="size-4" />,
+          label: t('Other folder…'),
+          run: () => requestNewTerminal(folderId)
+        })
+      )
+    }
     return { branch: [...hostNodes, ...rest], defaultShell }
-  }, [connected, settings, folders, paneHost, folderId, commands, ssh])
+  }, [connected, settings, folders, paneHost, folderId, commands, ssh, floating, floatingHosts])
 }

@@ -4,7 +4,7 @@ import type { SessionInfo } from '@zomfy/protocol'
 
 // Closing a pane window closes its tabs (docs/specs/open-in-new-window.md, "Moving between windows"): each as if
 // the person closed it in its pane, an unsaved file asking first, and nothing moves to the main window.
-mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'pane', WINDOW_ID: 'pane-x', WINDOW_TABS: 'window' }))
+mock.module('@/lib/window-role', () => ({ WINDOW_ROLE: 'pane', WINDOW_ID: 'pane-x', WINDOW_TABS: 'window', FLOATING_TABS: 'floating' }))
 // What the tab model's imports touch at load beyond browser-globals: no DOM is drawn.
 const g = globalThis as Record<string, unknown>
 const node = (): Record<string, unknown> => ({

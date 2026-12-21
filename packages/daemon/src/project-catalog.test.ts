@@ -1,11 +1,40 @@
 import { describe, expect, test } from 'bun:test'
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { cleanCatalog, detachLocation, fromLinks, placeLocation, ProjectCatalogStore, rekeyHost, renameProject, syncHost } from './project-catalog.ts'
+import {
+  cleanCatalog,
+  detachLocation,
+  diskFiles,
+  fromLinks,
+  placeLocation,
+  ProjectCatalogStore,
+  rekeyHost,
+  renameProject,
+  syncHost,
+  type CatalogFiles
+} from './project-catalog.ts'
 
 const wsl = (projectId: string) => ({ hostId: 'wsl:Ubuntu', projectId })
 const local = (projectId: string) => ({ hostId: 'local', projectId })
+
+const home = join('home', 'zomfy')
+const linksFile = join(home, 'project-links.json')
+const catalogFile = join(home, 'project-catalog.json')
+
+/** Files in memory, by path; `saved` is what they hold. */
+function memoryFiles(initial: Record<string, string>): CatalogFiles & { saved: Record<string, string> } {
+  const saved = { ...initial }
+  return {
+    saved,
+    read: async (path) => saved[path] ?? null,
+    write: async (path, text) => void (saved[path] = text),
+    moveAside: async (path, to) => {
+      saved[to] = saved[path]!
+      delete saved[path]
+    }
+  }
+}
 
 describe('project catalog', () => {
   test('a host project the catalog lacks joins alone, under its location key', () => {
@@ -101,50 +130,60 @@ describe('project catalog', () => {
     ])
   })
 
+  // The store's own logic runs against files in memory: on Windows, replacing a file just written can
+  // wait seconds on whatever watches new files (docs/research/test-suite-audit.md), which says nothing
+  // about the store. The disk itself is checked once, below.
   test('the store starts from project-links.json and writes its own file', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'catalog-'))
-    try {
-      await writeFile(join(home, 'project-links.json'), JSON.stringify([{ id: 'l1', members: [local('a'), wsl('w')] }]))
-      const store = new ProjectCatalogStore(home)
-      const [first, second] = await Promise.all([store.sync('local', ['a', 'b']), store.sync('wsl:Ubuntu', ['w', 'v'])])
-      expect(first.changed).toBe(true)
-      expect(second.catalog).toEqual([
-        { id: 'l1', locations: [local('a'), wsl('w')] },
-        { id: 'local:b', locations: [local('b')] },
-        { id: 'wsl:Ubuntu:v', locations: [wsl('v')] }
-      ])
-      expect(JSON.parse(await readFile(join(home, 'project-catalog.json'), 'utf8'))).toEqual(second.catalog)
-      expect((await store.sync('local', ['a', 'b'])).changed).toBe(false)
-    } finally {
-      await rm(home, { recursive: true, force: true })
-    }
+    const files = memoryFiles({ [linksFile]: JSON.stringify([{ id: 'l1', members: [local('a'), wsl('w')] }]) })
+    const store = new ProjectCatalogStore(home, files)
+    const [first, second] = await Promise.all([store.sync('local', ['a', 'b']), store.sync('wsl:Ubuntu', ['w', 'v'])])
+    expect(first.changed).toBe(true)
+    expect(second.catalog).toEqual([
+      { id: 'l1', locations: [local('a'), wsl('w')] },
+      { id: 'local:b', locations: [local('b')] },
+      { id: 'wsl:Ubuntu:v', locations: [wsl('v')] }
+    ])
+    expect(JSON.parse(files.saved[catalogFile]!)).toEqual(second.catalog)
+    expect((await store.sync('local', ['a', 'b'])).changed).toBe(false)
   })
 
   test('the links are read once: a catalog file written from them stays the source', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'catalog-'))
-    try {
-      await writeFile(join(home, 'project-links.json'), JSON.stringify([{ id: 'l1', members: [local('a'), wsl('w')] }]))
-      expect(await new ProjectCatalogStore(home).list()).toEqual([{ id: 'l1', locations: [local('a'), wsl('w')] }])
-      expect(JSON.parse(await readFile(join(home, 'project-catalog.json'), 'utf8'))).toEqual([{ id: 'l1', locations: [local('a'), wsl('w')] }])
-      const store = new ProjectCatalogStore(home)
-      await store.detach(wsl('w'))
-      expect((await new ProjectCatalogStore(home).list()).length).toBe(2)
-    } finally {
-      await rm(home, { recursive: true, force: true })
-    }
+    const files = memoryFiles({ [linksFile]: JSON.stringify([{ id: 'l1', members: [local('a'), wsl('w')] }]) })
+    expect(await new ProjectCatalogStore(home, files).list()).toEqual([{ id: 'l1', locations: [local('a'), wsl('w')] }])
+    expect(JSON.parse(files.saved[catalogFile]!)).toEqual([{ id: 'l1', locations: [local('a'), wsl('w')] }])
+    await new ProjectCatalogStore(home, files).detach(wsl('w'))
+    expect((await new ProjectCatalogStore(home, files).list()).length).toBe(2)
   })
 
   test('an unreadable catalog file is kept aside, and the links are not read again', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'catalog-'))
-    try {
-      await writeFile(join(home, 'project-links.json'), JSON.stringify([{ id: 'l1', members: [local('a'), wsl('w')] }]))
-      await writeFile(join(home, 'project-catalog.json'), '{ not json')
-      expect(await new ProjectCatalogStore(home).list()).toEqual([])
-      const files = await readdir(home)
-      expect(files.some((f) => f.startsWith('project-catalog.json.unreadable-'))).toBe(true)
-      expect(JSON.parse(await readFile(join(home, 'project-catalog.json'), 'utf8'))).toEqual([])
-    } finally {
-      await rm(home, { recursive: true, force: true })
-    }
+    const files = memoryFiles({
+      [linksFile]: JSON.stringify([{ id: 'l1', members: [local('a'), wsl('w')] }]),
+      [catalogFile]: '{ not json'
+    })
+    expect(await new ProjectCatalogStore(home, files).list()).toEqual([])
+    const aside = Object.keys(files.saved).filter((f) => f.startsWith(`${catalogFile}.unreadable-`))
+    expect(aside.map((f) => files.saved[f])).toEqual(['{ not json'])
+    expect(JSON.parse(files.saved[catalogFile]!)).toEqual([])
   })
+})
+
+describe('project catalog on disk', () => {
+  // Real files, so this waits as long as the OS takes to replace one just written; under load that
+  // has been seconds (docs/research/test-suite-audit.md), past the 5 s a file of plain logic keeps.
+  test('a missing file reads as none; a write replaces it whole; a file moves aside', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'catalog-'))
+    try {
+      const file = join(dir, 'nested', 'project-catalog.json')
+      expect(await diskFiles.read(file)).toBeNull()
+      await diskFiles.write(file, '[1]')
+      await diskFiles.write(file, '[2]')
+      expect(await diskFiles.read(file)).toBe('[2]')
+      await diskFiles.moveAside(file, `${file}.aside`)
+      expect(await diskFiles.read(file)).toBeNull()
+      expect(await readFile(`${file}.aside`, 'utf8')).toBe('[2]')
+      expect(await readdir(join(dir, 'nested'))).toEqual(['project-catalog.json.aside'])
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  }, 30_000)
 })

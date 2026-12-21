@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { NewTabMenu } from './NewTabMenu'
 import { TabItem } from './TabItem'
+import { useTabHosts } from './tab-host-mark'
 import type { Tab } from './tab-model'
 import type { PaneValue } from './PaneContext'
 import { t } from '@/i18n/i18n'
@@ -136,6 +137,7 @@ export function TabStrip({
   const groupTabs = useRef(tabs)
   groupTabs.current = tabs
   const fade = cn(overflow.canScrollStart && 'terminal-tab-strip--fade-start', overflow.canScrollEnd && 'terminal-tab-strip--fade-end')
+  const hosts = useTabHosts(layoutKey, tabs)
 
   return (
     <div
@@ -167,6 +169,7 @@ export function TabStrip({
             hasSplit={hasSplit}
             groupFocused={isFocused}
             paneProject={pane.project}
+            host={hosts.get(tab.id)}
           />
         ))}
       </div>

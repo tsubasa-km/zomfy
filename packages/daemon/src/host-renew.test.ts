@@ -6,6 +6,7 @@ import { HARNESS_METHODS, HARNESS_NOTIFICATIONS, toBase64Url, type HarnessState,
 import { DeviceStore } from "./device-store.ts";
 import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
 import { HostIdentity, hostInfo } from "./host-id.ts";
+import { floatingFolderIdOf } from "./floating-folder.ts";
 import { RemoteGateway } from "./remote-gateway.ts";
 
 // New host id (docs/specs/shared-host-identity.md, decision 6), on temporary homes only.
@@ -23,16 +24,29 @@ async function host(home: string) {
   const gateway = new RemoteGateway({ store, hostId: () => identity.id, connect: () => ({ closed: Promise.resolve() }), onChange: () => undefined, interfaces: () => ({}) });
   const handlers = new Map<string, (params: unknown) => Promise<unknown>>();
   const heard: { method: string; params: unknown }[] = [];
-  const folders = { identity, snapshot: async () => ({ host: hostInfo(identity.id), projects: [], folders: [], floatingFolderId: "floating", projectGroups: [] }) as HarnessState };
+  const folders = {
+    identity,
+    get floatingFolderId() {
+      return floatingFolderIdOf(identity.id);
+    },
+    snapshot: async () => ({ host: hostInfo(identity.id), projects: [], folders: [], floatingFolderId: floatingFolderIdOf(identity.id), projectGroups: [] }) as HarnessState,
+  };
+  // The floating folder's threads and shells, as the session registry and terminal manager move them.
+  const moved: { threadsTo: string[]; terminals: [string, string][] } = { threadsTo: [], terminals: [] };
   registerRemoteDeviceHandlers(
     ((method: string, run: (params: unknown) => Promise<unknown>) => void handlers.set(method, run)) as never,
     gateway,
     false,
-    { folders, broadcast: (method, params) => void heard.push({ method, params }) },
+    {
+      folders,
+      sessions: { adoptFloatingFolder: async (id) => void moved.threadsTo.push(id) },
+      terminals: { moveFolder: (from, to) => void moved.terminals.push([from, to]) },
+      broadcast: (method, params) => void heard.push({ method, params }),
+    },
   );
   // Settings › Devices' list waits for the device store to load, as a window does.
   await handlers.get(HARNESS_METHODS.devicesList)!({});
-  return { identity, store, gateway, handlers, heard };
+  return { identity, store, gateway, handlers, heard, moved };
 }
 
 test("a copied home: the copy's New host id gives it its own id, forgets its phones and tells every window", async () => {
@@ -51,6 +65,10 @@ test("a copied home: the copy's New host id gives it its own id, forgets its pho
   expect(second.gateway.snapshot().hostId).toBe(info.id);
   expect(second.gateway.snapshot().devices).toEqual([]);
   expect(second.heard).toContainEqual({ method: HARNESS_NOTIFICATIONS.stateChanged, params: expect.objectContaining({ host: info }) });
+  // Its floating folder takes the new id at once, its threads and shells with it, so the two panels part.
+  expect(second.heard).toContainEqual({ method: HARNESS_NOTIFICATIONS.stateChanged, params: expect.objectContaining({ floatingFolderId: `floating-${info.id}` }) });
+  expect(second.moved).toEqual({ threadsTo: [`floating-${info.id}`], terminals: [["floating-gateway-id", `floating-${info.id}`]] });
+  expect(first.moved).toEqual({ threadsTo: [], terminals: [] });
 
   // The original keeps its id and its phone.
   expect(first.gateway.snapshot().hostId).toBe("gateway-id");

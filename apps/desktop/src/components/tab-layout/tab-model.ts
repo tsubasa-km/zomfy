@@ -9,14 +9,14 @@ import {
   allFolders,
   closeEditorTab,
   getState,
-  inWindowTabs,
+  floatingFolderIdsKey,
   openEditorTab,
   selectTab,
   useStore,
   type EditorTab,
   type StoreState } from '@/session-store'
 import { expectDrawerTerminal } from '@/app/terminals'
-import { holdsProjectPanes, isPaneWindowKey, layoutKeyOf, THIS_WINDOW } from '@/lib/layout-key'
+import { holdsProjectPanes, layoutKeyOf, layoutTakesFolder, THIS_WINDOW } from '@/lib/layout-key'
 import { useWindowHolds } from '@/lib/window-holds'
 import { isStartTab, removeStartTab, useStartTabs, type StartTab } from '@/stores/start-tab-store'
 import { getThreads, placeOfThread, useThreadsWith, type ThreadRecord } from '@/features/threads'
@@ -46,7 +46,6 @@ import {
   type ReopenSpec,
   type TabMeta
 } from '@/features/layout'
-import { WINDOW_TABS } from '@/lib/window-role'
 import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
 import { panelLabel } from '@/components/tab-layout/project-panels'
@@ -121,11 +120,10 @@ export function folderOfTab(tabId: string): string | null {
  * terminals and browsers kept in a workspace's pull-down drawer instead of the strip.
  */
 export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'): Tab[] {
-  // A pane window holds tabs of any folder (docs/specs/open-in-new-window.md): which ones, its layout says.
-  const paneWindow = isPaneWindowKey(layoutKey)
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
-  // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
-  const inScope = (id: string, s: StoreState) => (paneWindow ? true : layoutKey === WINDOW_TABS ? inWindowTabs(id, s) : id === layoutKey)
+  // chat streaming or a terminal retitling elsewhere does not redraw these tabs. A pane window holds tabs
+  // of any folder (docs/specs/open-in-new-window.md): which ones, its layout says.
+  const inScope = (id: string, s: StoreState) => layoutTakesFolder(layoutKey, id, s)
   const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.folderId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
@@ -137,7 +135,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   const meta = useTabLayout((s) => s.meta)
   const startTabs = useStartTabs()
   // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
-  const floating = useStore((s) => s.hosts.local?.harness?.floatingFolderId ?? null)
+  const floating = useStore((s) => floatingFolderIdsKey(s))
   // A string, not a list: the store hands out fresh workspace objects on every read.
   const known = useStore((s) => allFolders(s).map((w) => w.id).join(' '))
   const holds = useWindowHolds(layoutKey)
@@ -145,7 +143,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   const fresh = useMemo(() => {
     // A page or panel left behind by a deleted workspace is nobody's tab.
     const exists = new Set(known.split(' '))
-    const here = (id: string) => (paneWindow ? exists.has(id) : layoutKey === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === layoutKey)
+    const here = (id: string) => layoutTakesFolder(layoutKey, id) && (!holdsProjectPanes(layoutKey) || exists.has(id))
     const tabs: Tab[] = [
       ...sessions
         // A chat has a tab only while it is open; the sidebar lists the rest.
@@ -167,8 +165,8 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
     // The drawer keeps the order its tabs were put in; tabs with no place yet follow as they were made.
     if (where === 'drawer') return placed.sort((a, b) => compareDrawerTabs({ ...a, rank: meta[a.id]?.drawerRank }, { ...b, rank: meta[b.id]?.drawerRank }))
     return placed.sort((a, b) => a.createdAt - b.createdAt)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` changes what inWindowTabs answers
-  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, layoutKey, panes, open, meta, where, startTabs, floating, known, holds, paneWindow])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `floating` changes what layoutTakesFolder answers
+  }, [sessions, terminals, editorTabs, browserTabs, panelTabs, layoutKey, panes, open, meta, where, startTabs, floating, known, holds])
   const tabs = useMemo(() => keepUnchangedTabs(previous.current, fresh), [fresh])
   previous.current = tabs
   return tabs
