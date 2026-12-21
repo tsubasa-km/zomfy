@@ -2,7 +2,7 @@
 type: Spec
 title: One Master instead of bots
 description: Zomfy's bots become one Master per person, a secretary that never creates projects, hands work to helper threads in existing projects, and shows the person what comes back, modelled on the coordinator of Claude's redesigned Projects; with today's state, the proposal, the rename, a one-step migration, the order of changes and the open questions.
-status: draft
+status: stable
 x-zomfy-implementation: planned
 tags: [master, bots, daemon, desktop, mobile, relay]
 sources:
@@ -13,6 +13,8 @@ sources:
     title: Claude's Projects as of December 2026
   - id: code
     resource: "the code on development at v0.2.93 (c4c13cdd)"
+  - id: decisions
+    resource: "the person's answers of 2026-12-21: every open question as recommended"
 generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
 ---
 
@@ -32,7 +34,7 @@ spec turns both into one **Master**. The Master works like the coordinator of Cl
 Projects: one conversation that starts a thread for each piece of work, sees what threads report,
 and answers quick questions itself.[^claude-projects]
 
-This is a draft for the person to agree. No product code changes until it is `stable`.
+The person agreed this spec on 2026-12-21; the answers are under [Decisions](#decisions). The changes are built one at a time, each on the person's go-ahead.
 
 # Today
 
@@ -112,7 +114,7 @@ memory and the outside channels, the other the "do not do the work yourself" rul
 
 - **One Master per person.** It lives on the person's desktop computer, the host the app runs on.
   WSL and SSH daemons have no Master and seed none. It reaches their projects through the manager
-  tools, as the Manager chat does today ([question 1](#open-questions)).
+  tools, as the Manager chat does today ([decision 1](#decisions)).
 - **It is a secretary, not a worker.** It takes the person's requests, starts a **helper thread**
   for each piece of work (or passes the request to the helper already working in that area),
   answers quick questions itself, and reports what the helpers did. This is the redesigned
@@ -120,7 +122,7 @@ memory and the outside channels, the other the "do not do the work yourself" rul
 - **It never creates projects.** Its home is not a project, it has no tool that adds or moves one,
   and its helpers start only in workspaces of projects that already exist.
 - It replaces the bots, the master bot and, as a later step, the Manager chat
-  ([question 2](#open-questions)).
+  ([decision 2](#decisions)).
 
 ## What it may do and may not
 
@@ -136,10 +138,10 @@ memory and the outside channels, the other the "do not do the work yourself" rul
 
 | May not | Why |
 | --- | --- |
-| `add_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([question 6](#open-questions)) |
+| `add_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([decision 6](#decisions)) |
 | Edit project files, run shell commands, `terminal_send` | That is the helpers' work |
 | `answer_approval` | Approvals stay with the person, in the thread that asked, as in Claude's projects[^claude-projects] |
-| `send_prompt` to a thread the person started | Their threads are theirs; it asks the person, or starts a helper ([question 7](#open-questions)) |
+| `send_prompt` to a thread the person started | Their threads are theirs; it asks the person, or starts a helper ([decision 7](#decisions)) |
 | `claim_worktree`, `finish_worktree`, `split_work`, `manage_split`, `spawn_agents`, `save_workflow`, `copy_workflow` | Helpers and the person do these |
 
 - The daemon enforces the table. The Master's chats are served only the tools in the first table,
@@ -199,7 +201,7 @@ memory the Master keeps, which the person can read and edit.[^claude-projects]
 
 - **Desktop.** The sidebar's Bots row becomes the **Master** row, which opens the Master's newest
   conversation, its helper rows and **New chat**. A prompt starting with `@master` in any chat
-  starts a Master chat, as `@handle` does today ([question 8](#open-questions)). Settings → Bots
+  starts a Master chat, as `@handle` does today ([decision 8](#decisions)). Settings → Bots
   becomes Settings → Master: name, avatar, agent, model, the files above, Who can ask, schedules and
   triggers, Pause. The relay's pairing has its own page ([relay settings](../relay-settings.md)).
 - **Phone.** The Bots screen becomes the Master screen: the conversation, the helper rows and
@@ -211,7 +213,7 @@ memory the Master keeps, which the person can read and edit.[^claude-projects]
 - **With no window open.** The manager tools for threads on the Master's own host run in the
   daemon, so the Master can work from the phone or Discord while the app is closed. Calls to other
   hosts still need a window, and the Master says so when none is open
-  ([question 5](#open-questions), change 6).
+  ([decision 5](#decisions), change 6).
 
 ## Moving to one Master, in one step
 
@@ -233,7 +235,7 @@ When the new daemon starts on the desktop computer, it runs a one-time migration
 5. **Old homes.** A bot home Zomfy made under `~/zomfy/bots/` stops being a project: its workspace
    becomes a non-project place like the Master's home, and its files stay on disk. A home the
    person chose (an existing repository) stays the project it was. Only its `.zomfy-bot/` folder
-   and Zomfy's `bot.json` are removed ([question 4](#open-questions)).
+   and Zomfy's `bot.json` are removed ([decision 4](#decisions)).
 6. **Other hosts.** A WSL or SSH daemon removes its `bots.json` and its seeded master bot, turns its
    `~/zomfy/bots/` homes into non-project places in the same way, and turns its bot automations
    off with a notice in Needs you.
@@ -245,7 +247,7 @@ no Master until it is updated.
 ## The rename
 
 "Bot" becomes "Master" everywhere the person or an agent reads it. The relay's wire contract keeps
-its names ([question 3](#open-questions)).
+its names ([decision 3](#decisions)).
 
 | Area | Today | After |
 | --- | --- | --- |
@@ -267,7 +269,7 @@ app account) is not Zomfy's term and stays.
 
 Each change ships on its own, with its tests, and leaves Zomfy working.
 
-1. **This spec, agreed.** The person answers the questions and the status becomes `stable`.
+1. **This spec, agreed.** Done on 2026-12-21: every question answered as recommended.
 2. **Bots stop creating projects.** The registry gains non-project places. New bot homes and the
    seeded master's home use one, and existing `~/zomfy/bots/` homes are converted. Bot chats lose
    `add_project`, `relocate_project` and `move_chat`. WSL and SSH daemons stop seeding the master
@@ -285,7 +287,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
    Settings → Master, and the nightly memory tidy-up.
 6. **Helpers beside the conversation, and work with no window.** Helper rows in the desktop and
    phone. Manager calls for the Master's own host run in the daemon.
-7. **The Manager chat folds into the Master**, if the person agrees ([question 2](#open-questions)).
+7. **The Manager chat folds into the Master**, if the person agrees ([decision 2](#decisions)).
    Open Manager Agent opens the Master. `role: 'manager'` chats become Master chats in a one-time
    migration, and `MANAGER_SYSTEM_PROMPT` goes into the Master's rules.
 
@@ -295,7 +297,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
   Master across their projects.
 - A Master that does code work itself, or approves on the person's behalf.
 - Sharing the Master with other people. Who can ask stays as it is.
-- Renaming the relay's wire contract ([question 3](#open-questions)).
+- Renaming the relay's wire contract ([decision 3](#decisions)).
 
 # Acceptance
 
@@ -318,38 +320,43 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
   helper's approval shows in the Master's thread, and the Master's report names the helper's
   outcome with a chip.
 
-# Open questions
+# Decisions
 
-Each question has a recommendation, marked **Recommended**.
+Answered by the person on 2026-12-21: every question as recommended.[^decisions]
 
-1. **One per person, or one per host?** **Recommended:** one per person, on the desktop computer
+1. **One per person, or one per host?** **Decided:** one per person, on the desktop computer
    the app runs on. WSL and SSH hosts have none and are reached through the manager tools. If two
    desktop computers share one relay, the person picks in Settings → Master which one holds the
    Master, and the other shows it as away.
-2. **Does the Manager chat fold into the Master?** **Recommended:** yes, as change 7. The two do the
+2. **Does the Manager chat fold into the Master?** **Decided:** yes, as change 7. The two do the
    same job, and the person asked for one proxy. Until then the Manager chat stays as it is.
-3. **Rename the relay's wire contract (`bots[]`, `botId`)?** **Recommended:** no. It is a deployed,
+3. **Rename the relay's wire contract (`bots[]`, `botId`)?** **Decided:** no. It is a deployed,
    versioned protocol the person never sees. Renaming it means a contract version and a relay
    redeploy for no visible gain. With one entry, the relay needs no change at all.
-4. **What happens to old bot homes and their chats?** **Recommended:** as in the migration: homes
+4. **What happens to old bot homes and their chats?** **Decided:** as in the migration: homes
    Zomfy made become non-project places with their chats intact, a repository the person chose
    stays their project, and the other bots' SOUL and MEMORY become knowledge files.
-5. **Should the Master work with the app closed?** **Recommended:** yes for its own host's threads
+5. **Should the Master work with the app closed?** **Decided:** yes for its own host's threads
    (change 6), since a secretary reached from the phone or Discord should not need the window.
    Other hosts still need a window.
 6. **May the Master start a quick chat (a scratch folder) for a question with no project?**
-   **Recommended:** no. A quick chat may create a project with `move_chat`. The Master answers
+   **Decided:** no. A quick chat may create a project with `move_chat`. The Master answers
    questions that need no project itself.
-7. **May the Master prompt the person's own threads?** **Recommended:** no. It may read them and
+7. **May the Master prompt the person's own threads?** **Decided:** no. It may read them and
    start helpers, but it asks the person before writing into a thread they started.
-8. **How is the Master asked from another chat?** **Recommended:** keep the prefix as `@master …`,
+8. **How is the Master asked from another chat?** **Decided:** keep the prefix as `@master …`,
    since people already use `@handle`. The `@` file sigil only applies elsewhere in the prompt.
-9. **Rename `SOUL.md` to `INSTRUCTIONS.md`?** **Recommended:** yes, in the migration, to match
+9. **Rename `SOUL.md` to `INSTRUCTIONS.md`?** **Decided:** yes, in the migration, to match
    Claude's project instructions. Nothing else reads `SOUL.md`.
-10. **Should helpers start right away or be proposed first?** **Recommended:** right away by default,
+10. **Should helpers start right away or be proposed first?** **Decided:** right away by default,
     with the person able to write "propose helpers and wait for my go-ahead" in `INSTRUCTIONS.md`,
     as Claude's coordinator is steered.[^claude-projects]
+
+# Open questions
+
+None for the person.
 
 [^person]: The person's request of 2026-12-21
 [^claude-projects]: Claude's Projects as of December 2026, research note
 [^code]: The code on development at v0.2.93
+[^decisions]: The person's answers of 2026-12-21
