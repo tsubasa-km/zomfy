@@ -103,8 +103,9 @@ export class SessionMover {
   }
 
   private async folder(folderId: string): Promise<Folder> {
-    const found = (await this.deps.folders.snapshot()).folders.find((w) => w.id === folderId);
-    if (!found || found.id === "floating") throw new Error(`Unknown workspace ${folderId}`);
+    const state = await this.deps.folders.snapshot();
+    const found = state.folders.find((w) => w.id === folderId);
+    if (!found || found.id === state.floatingFolderId) throw new Error(`Unknown workspace ${folderId}`);
     return found;
   }
 

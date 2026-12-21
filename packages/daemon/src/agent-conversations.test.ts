@@ -218,7 +218,7 @@ function host(
     },
     pendingTurns: new Map(),
     folders: {
-      snapshot: async () => ({ folders }),
+      snapshot: async () => ({ folders, floatingFolderId: 'floating' }),
       folderAtPath: async (path: string) => {
         const existing = folders.find((w) => w.id !== 'floating' && w.path.toLowerCase() === path.toLowerCase())
         if (existing) return existing

@@ -9,7 +9,6 @@ import { folderBelow, folderUnder, owningFolder, sameFolder } from './folder-pat
 import type { HandlerContext } from './handlers/handler-context.ts'
 import { log } from './log.ts'
 import type { SessionRecord } from './session-registry.ts'
-import { FLOATING_FOLDER_ID } from './project-registry'
 
 // Conversations the person had in an agent's own CLI, listed and imported as threads. Each agent's
 // record is read where that agent keeps it, and only read: Claude Code's through its SDK, Codex's
@@ -125,7 +124,8 @@ function merged(...lists: AgentConversation[][]): AgentConversation[] {
 export async function pastConversations(deps: Deps, p: Params<'_harness/sessions/history'>): Promise<PastConversation[]> {
   const agents = (p.agents ?? ['claude']).filter(isChatAgentId)
   const cwd = p.folderId ? deps.folderRoot(p.folderId) : null
-  const folders = (await deps.folders.snapshot()).folders.filter((w) => w.id !== FLOATING_FOLDER_ID)
+  const state = await deps.folders.snapshot()
+  const folders = state.folders.filter((w) => w.id !== state.floatingFolderId)
   const sessions = deps.sessions.all()
   const isFolder = folderCheck()
   const lists = await Promise.all(
@@ -192,7 +192,8 @@ async function importNow(deps: Deps, p: Params<'_harness/sessions/resume'>): Pro
   const updates = await source.updates(conversation)
   const recorded = conversation.cwd
   const present = recorded ? await folderCheck()(recorded) : false
-  const known = (await folders.snapshot()).folders.filter((w) => w.id !== FLOATING_FOLDER_ID)
+  const state = await folders.snapshot()
+  const known = state.folders.filter((w) => w.id !== state.floatingFolderId)
   let target: { id: string; path: string }
   /** Where the thread runs: the recorded folder whenever it lies in the thread's workspace. */
   let cwd: string

@@ -30,7 +30,13 @@ import { claimRepo, createLayout, hasRepos, normalizeRepoPath, OWN, removeLayout
 const STATE_PATH = join(HARNESS_HOME, 'state.json')
 const FLOATING_FALLBACK = join(HARNESS_HOME, 'floating-workspace')
 const SCRATCH_ROOT = join(HARNESS_HOME, 'scratch')
-export const FLOATING_FOLDER_ID = 'floating'
+/**
+ * A host's floating folder, named after the host so it stays unique across hosts
+ * (docs/specs/floating-panel-without-project.md).
+ */
+export function floatingFolderIdOf(hostId: string): string {
+  return `floating-${hostId}`
+}
 /** Where a project with repositories keeps its threads' folders: short, as each repository nests a level deeper (docs/specs/multi-repo-projects.md). */
 export const LAYOUT_WORKTREE_ROOT = join(HARNESS_HOME, 'worktrees')
 
@@ -51,11 +57,19 @@ export class ProjectRegistry {
   private readonly listeners = new Set<(state: HarnessState) => void>()
   private readonly worktreeListeners = new Set<(folder: Folder, project: Project) => Promise<void>>()
 
+  /**
+   * This host's floating folder, named once as the daemon starts: after New host id it keeps its name
+   * until the next start, which moves its threads to the new one (SessionRegistry.adoptFloatingFolder).
+   */
+  readonly floatingFolderId: string
+
   /** `statePath` is for tests, which must never write the person's own state; the host's id lives beside it. */
   constructor(
     private readonly statePath = STATE_PATH,
     readonly identity = new HostIdentity(dirname(statePath))
-  ) {}
+  ) {
+    this.floatingFolderId = floatingFolderIdOf(identity.id)
+  }
 
   async load(): Promise<void> {
     try {
@@ -93,7 +107,7 @@ export class ProjectRegistry {
       host: hostInfo(this.identity.id),
       projects: this.state.projects,
       folders: [await this.floatingFolder(), ...this.state.folders],
-      floatingFolderId: FLOATING_FOLDER_ID,
+      floatingFolderId: this.floatingFolderId,
       projectGroups: this.state.projectGroups
     }
   }
@@ -138,7 +152,7 @@ export class ProjectRegistry {
   }
 
   folderPath(folderId: string): string | null {
-    if (folderId === FLOATING_FOLDER_ID) return this.state.floatingCwd || homedir()
+    if (folderId === this.floatingFolderId) return this.state.floatingCwd || homedir()
     return this.state.folders.find((w) => w.id === folderId)?.path ?? null
   }
 
@@ -635,7 +649,7 @@ export class ProjectRegistry {
     const usable = await stat(configured).then((s) => s.isDirectory(), () => false)
     if (!usable) await mkdir(FLOATING_FALLBACK, { recursive: true })
     return {
-      id: FLOATING_FOLDER_ID,
+      id: this.floatingFolderId,
       projectId: null,
       name: 'Floating workspace',
       path: usable ? configured : FLOATING_FALLBACK,
