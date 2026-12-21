@@ -7,11 +7,14 @@ describe('terminal defaults', () => {
     expect(DEFAULT_SETTINGS.terminalShortcutPolicy).toBe('terminal-first')
   })
 
-  test('a window that saved the old values keeps them: no move rewrites a pick', () => {
-    const saved = { settingsRevision: 0, terminalRightClick: 'menu', terminalShortcutPolicy: 'orca-first' }
-    const moved = migrateSettings(saved)
-    expect(moved.terminalRightClick).toBe('menu')
-    expect(moved.terminalShortcutPolicy).toBe('orca-first')
+  test('a window that saved the old defaults moves to the new ones, once', () => {
+    const moved = migrateSettings({ settingsRevision: 5, terminalRightClick: 'menu', terminalShortcutPolicy: 'orca-first' })
+    expect(moved.terminalRightClick).toBe('copy-paste')
+    expect(moved.terminalShortcutPolicy).toBe('terminal-first')
+    // Picked again after the move, they stay.
+    const later = migrateSettings({ ...moved, terminalRightClick: 'menu', terminalShortcutPolicy: 'orca-first' })
+    expect(later.terminalRightClick).toBe('menu')
+    expect(later.terminalShortcutPolicy).toBe('orca-first')
   })
 
   test('a window that never saved them reads the new defaults', () => {

@@ -122,7 +122,7 @@ export interface AppSettings {
 }
 
 /** Bumped with each move of a saved default; a window saved before it gets the move once. */
-export const SETTINGS_REVISION = 5
+export const SETTINGS_REVISION = 6
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
@@ -137,8 +137,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   terminalThemeLight: 'Default Light',
   terminalScrollbackRows: 5_000,
   // The terminal keeps its own keys, and right-click copies or pastes as in Windows Terminal
-  // (Shift+right-click opens the menu). A window that saved settings before keeps what it saved:
-  // every key is saved, so an old default cannot be told from a pick.
+  // (Shift+right-click opens the menu). Revision 6 moves the old defaults to these.
   terminalShortcutPolicy: 'terminal-first',
   terminalRightClick: 'copy-paste',
   editorFontFamily: '',
@@ -218,7 +217,8 @@ export function isAllowedSettingValue(key: string, value: unknown): boolean {
  * the Terminal pin became the default terminal. Revision 3: the "After sending" choice left for Shift
  * on the send button (docs/specs/send-and-new-thread.md). Revision 4: the floating panel's two settings
  * renamed for the pane it is. Revision 5: the pins of the removed terminal agent leaves dropped
- * (docs/specs/agents-only-as-chats.md).
+ * (docs/specs/agents-only-as-chats.md). Revision 6: the terminal's old
+ * right-click and shortcut defaults move to the new ones.
  */
 export function migrateSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const revision = typeof saved.settingsRevision === 'number' ? saved.settingsRevision : 0
@@ -241,6 +241,12 @@ export function migrateSettings(saved: Record<string, unknown>): Record<string, 
   // Revision 5: no agent starts in a terminal any more; its leaves' pins point at nothing.
   if (revision < 5 && Array.isArray(moved.newTabPins)) {
     moved.newTabPins = dropTerminalAgentPins(moved.newTabPins.filter((p): p is string => typeof p === 'string'))
+  }
+  // Revision 6: new terminal defaults (decided by the person 2026-12-21). Every key is saved, so the
+  // old default cannot be told from a pick of it; the person asked for these on, so it moves.
+  if (revision < 6) {
+    if (moved.terminalRightClick === 'menu') moved.terminalRightClick = 'copy-paste'
+    if (moved.terminalShortcutPolicy === 'orca-first') moved.terminalShortcutPolicy = 'terminal-first'
   }
   return moved
 }
