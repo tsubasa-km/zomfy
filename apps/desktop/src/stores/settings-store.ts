@@ -136,8 +136,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   terminalThemeDark: 'Default Dark',
   terminalThemeLight: 'Default Light',
   terminalScrollbackRows: 5_000,
-  terminalShortcutPolicy: 'orca-first',
-  terminalRightClick: 'menu',
+  // The terminal keeps its own keys, and right-click copies or pastes as in Windows Terminal
+  // (Shift+right-click opens the menu). A window that saved settings before keeps what it saved:
+  // every key is saved, so an old default cannot be told from a pick.
+  terminalShortcutPolicy: 'terminal-first',
+  terminalRightClick: 'copy-paste',
   editorFontFamily: '',
   editorFontSize: 13,
   editorWordWrap: true,
