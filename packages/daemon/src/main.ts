@@ -43,6 +43,8 @@ liveEnvironment().prime();
 // Inline terminals of chats deleted while the host was down are dropped on restore.
 const agent = createHarnessAgent(folders, sessions, new TerminalManager((id) => sessions.get(id) !== undefined), {
   remoteGateway: !process.argv.includes("--stdio"),
+  // The desktop app starts its WSL and SSH daemons with this flag (docs/specs/master/overview.md).
+  remoteHost: process.argv.includes("--remote-host"),
 });
 
 if (process.argv.includes("--stdio")) {

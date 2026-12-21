@@ -26,6 +26,9 @@ does.[^person]
 - When the daemon starts, it registers the **master bot** once per host, then remembers that it
   did (`masterSeededAt` in `~/.zomfy/bots.json`). It is never registered again: a person who deletes
   it, or renames it, keeps what they chose.
+- Since change 2 of [One Master instead of bots](../master/overview.md), only the desktop
+  computer's own daemon registers it: a WSL or SSH daemon, started with `--remote-host`, does not. Its
+  home is a place of no project, never a project.
 - On a fresh install, and on an install that has bots already, it is added the same way. It is
   the **Default bot** only when no other bot is: an install whose person chose a default keeps it.
 - When another bot already has the handle `zomfy`, nothing is added and the seed is still

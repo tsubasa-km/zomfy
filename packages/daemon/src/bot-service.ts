@@ -32,10 +32,13 @@ import { BotDeliveries, linksPath, type BotChats } from './bot-deliveries'
 import { botsPath, BotStore, helloBot, type BotPatch } from './bot-store'
 import { defaultBotsRoot, homeLayout, SIDE_RULES, writeBotHome } from './bot-home'
 
+/** Bots never create projects (docs/specs/master/overview.md): a home is a place of no project. */
 export interface BotFolders {
   folderPath(folderId: string): string | null
-  /** The workspace whose folder is `path`, added as a project when it is not one yet. */
-  folderAtPath(path: string): Promise<{ id: string }>
+  /** The workspace whose folder is `path`; a folder no workspace has is added as a place of no project, never as a project. */
+  homeAtPath(path: string): Promise<{ id: string }>
+  /** Turns the project that is only this folder into a place of no project; false when the folder is in no project. */
+  leaveProject(folderId: string): Promise<boolean>
 }
 
 /** The chats layer, plus how a new chat starts: its first turn's hidden seed and, for a run, its permission mode. */
@@ -189,7 +192,7 @@ export class BotService {
       }
       mkdirSync(path, { recursive: true })
     }
-    const folder = input.homeFolderId ? { id: input.homeFolderId } : await this.options.folders.folderAtPath(path)
+    const folder = input.homeFolderId ? { id: input.homeFolderId } : await this.options.folders.homeAtPath(path)
     const bot = this.store.add(input, folder.id)
     try {
       writeBotHome(path, bot)
@@ -214,6 +217,26 @@ export class BotService {
     const bot = await this.create({ ...MASTER_BOT, isDefault: !this.store.list().some((b) => b.isDefault) })
     this.store.markMasterSeeded()
     return bot
+  }
+
+  /**
+   * Once per host, the homes Zomfy made under the bots root stop being projects; their chats stay
+   * (docs/specs/master/overview.md). A home the person chose keeps its project. Returns the homes changed.
+   */
+  async homesLeaveProjects(): Promise<string[]> {
+    if (this.store.homesLeftProjects()) return []
+    const changed: string[] = []
+    for (const bot of this.store.list()) {
+      const path = this.homePath(bot)
+      if (!path || !this.madeByZomfy(path)) continue
+      try {
+        if (await this.options.folders.leaveProject(bot.homeFolderId)) changed.push(path)
+      } catch (error) {
+        this.options.log?.(`bots: ${bot.name}'s home stays a project: ${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+    this.store.markHomesLeftProjects()
+    return changed
   }
 
   update(id: string, patch: BotPatch): Bot {
