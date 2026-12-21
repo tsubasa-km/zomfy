@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { copySelection, fitKeepingSelection, keepSelectionFromMousePrograms, trackLinkClicks } from '../src/components/terminal/terminal-selection'
+import { linkKeyOf, trackLinkClicks, trackLinkKey } from '../src/components/terminal/terminal-links'
+import { copySelection, fitKeepingSelection, keepSelectionFromMousePrograms } from '../src/components/terminal/terminal-selection'
 import { textColumns } from '../src/lib/terminal-file-links'
 
 // The rules behind selecting text in a terminal. How it looks on screen (glyphs on their cells, the highlight
@@ -19,26 +20,60 @@ function fakeElement() {
     target.dispatchEvent(event)
     return event
   }
-  return { element: element as unknown as HTMLElement, send: (type: string, props: object) => fire(element, type, props), release: () => fire(view, 'mouseup', {}) }
+  return { element: element as unknown as HTMLElement, send: (type: string, props: object) => fire(element, type, props), release: () => fire(view, 'mouseup', {}), inWindow: (type: string, props: object) => fire(view, type, props) }
 }
 
+// docs/specs/terminal-links.md
 describe('a link under the pointer', () => {
-  const release = (x: number, y: number, detail = 1) => ({ clientX: x, clientY: y, detail }) as MouseEvent
-
-  test('a press and release in one place is a click', () => {
+  const NONE = { ctrlKey: false, metaKey: false, shiftKey: false }
+  const CTRL = { ...NONE, ctrlKey: true }
+  const SHIFT = { ...NONE, shiftKey: true }
+  const BOTH = { ...CTRL, shiftKey: true }
+  /** Presses at 10,10 and releases at `x`; whether a web link and a path open. */
+  const click = (keys: typeof NONE, { x = 10, detail = 1, selected = false } = {}) => {
     const { element, send } = fakeElement()
-    const isClick = trackLinkClicks(element)
-    expect(isClick(release(10, 10))).toBe(false)
-    send('mousedown', { clientX: 10, clientY: 10 })
-    expect(isClick(release(12, 11))).toBe(true)
+    const opens = trackLinkClicks(element, () => selected)
+    send('mousedown', { clientX: 10, clientY: 10, ...keys })
+    const release = { clientX: x, clientY: 10, detail, ...keys } as MouseEvent
+    return { web: opens(release, 'web'), file: opens(release, 'file') }
+  }
+
+  test('opens with a key held, never on a plain click', () => {
+    expect(click(NONE)).toEqual({ web: false, file: false })
+    expect(click(CTRL, { x: 12 })).toEqual({ web: true, file: true })
+    expect(click(SHIFT)).toEqual({ web: true, file: false })
+    expect(click(BOTH)).toEqual({ web: true, file: true })
   })
 
-  test('a drag over the link and the second press of a double click are not', () => {
-    const { element, send } = fakeElement()
-    const isClick = trackLinkClicks(element)
-    send('mousedown', { clientX: 10, clientY: 10 })
-    expect(isClick(release(60, 10))).toBe(false)
-    expect(isClick(release(10, 10, 2))).toBe(false)
+  test('a drag over it and the second press of a double click open nothing, whatever the key', () => {
+    for (const keys of [CTRL, SHIFT]) {
+      expect(click(keys, { x: 60 })).toEqual({ web: false, file: false })
+      expect(click(keys, { detail: 2 })).toEqual({ web: false, file: false })
+    }
+  })
+
+  test('Shift+click with text selected moves the selection and opens nothing', () => {
+    expect(click(SHIFT, { selected: true })).toEqual({ web: false, file: false })
+    expect(click(CTRL, { selected: true })).toEqual({ web: true, file: true })
+  })
+
+  test('the held key is on the element, for the cursor', () => {
+    const { element, send, inWindow } = fakeElement()
+    const dataset = ((element as unknown as { dataset: Record<string, string> }).dataset = {} as Record<string, string>)
+    const tracked = trackLinkKey(element)
+    expect(dataset.linkKey).toBe('none')
+    inWindow('keydown', CTRL)
+    expect(dataset.linkKey).toBe('mod')
+    inWindow('keyup', NONE)
+    expect(dataset.linkKey).toBe('none')
+    send('mousemove', SHIFT)
+    expect(dataset.linkKey).toBe('shift')
+    inWindow('blur', {})
+    expect(dataset.linkKey).toBe('none')
+    tracked.dispose()
+    inWindow('keydown', CTRL)
+    expect(dataset.linkKey).toBe('none')
+    expect(linkKeyOf(BOTH)).toBe('mod')
   })
 })
 

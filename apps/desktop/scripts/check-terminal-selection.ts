@@ -11,6 +11,7 @@ if (!(slot >= 1 && slot <= 9) || !folderId) {
 }
 const CDP = `http://127.0.0.1:${9300 + slot}`;
 const APP = `http://localhost:${1430 + slot}/`;
+const CTRL = 2;
 const SHIFT = 8;
 const NL = "\r\n";
 const ESC = "\x1b";
@@ -116,7 +117,7 @@ check("Japanese", await selection(), "日本語");
 await dragCells([8.2, 1], [10.2, 1]);
 check("an emoji", await selection(), "😀");
 
-// Links: dragging over one selects, clicking it opens it.
+// Links (docs/specs/terminal-links.md): a plain click, a double click and a drag are about the text.
 await show("https://example.com/a/b/c end");
 const opened = async () => {
   await Bun.sleep(400);
@@ -129,7 +130,28 @@ await dragCells([8.2, 0], [19.2, 0]);
 check("a drag over a URL", [await selection(), await opened()], ["example.com", 0]);
 await Bun.sleep(600);
 await dragCells([8.5, 0], [8.5, 0]);
-check("a click on a URL", await opened(), 1);
+check("a click on a URL", await opened(), 0);
+await Bun.sleep(600);
+for (const clickCount of [1, 2]) for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, await point(8.5, 0), { button: "left", clickCount });
+check("a double click on a URL", [(await selection()).includes("example"), await opened()], [true, 0]);
+const cursor = async (modifiers: number) => {
+  await mouse("mouseMoved", await point(9 + modifiers / 10, 0), { modifiers });
+  return await evaluate("getComputedStyle(__xterm.element.querySelector('.xterm-screen')).cursor");
+};
+await evaluate("__xterm.clearSelection()");
+await mouse("mouseMoved", await point(9, 0));
+await Bun.sleep(400);
+check("the cursor over a URL: alone, with Ctrl, with Shift", [await cursor(0), await cursor(CTRL), await cursor(SHIFT)], ["text", "pointer", "pointer"]);
+await Bun.sleep(600);
+await dragCells([8.5, 0], [8.5, 0], SHIFT);
+check("Shift+click on a URL", await opened(), 1);
+const browserTabs = () => evaluate("document.querySelectorAll('[role=tab]').length") as Promise<number>;
+const tabs = await browserTabs();
+await Bun.sleep(600);
+await dragCells([8.5, 0], [8.5, 0], CTRL);
+check("Ctrl+click on a URL: a tab in the app, none in the browser", [await opened(), (await browserTabs()) - tabs], [0, 1]);
+for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "w", code: "KeyW", windowsVirtualKeyCode: 87, modifiers: CTRL });
+await Bun.sleep(500);
 
 // A program that takes every mouse event and sends its modes again.
 const MOUSE_ON = `${ESC}[?1000h${ESC}[?1002h${ESC}[?1003h${ESC}[?1006h`;
@@ -150,6 +172,7 @@ check("  the menu gives the keys back", await evaluate("document.activeElement.c
 
 // Resizes: the selection stays on its text. Drawn anew for each, as the shell repaints its own screen after one.
 for (const [name, width, height] of [["fewer rows", 1440, 700], ["fewer columns", 1100, 700]] as const) {
+  await Bun.sleep(1500); // the shell is done repainting after the resize before
   await show(digits.slice(0, cols - 4), "keep me", "other text");
   await dragCells([0.2, 1], [7.2, 1]);
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
