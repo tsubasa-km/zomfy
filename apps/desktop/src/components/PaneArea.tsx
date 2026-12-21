@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { allFolders, getState, useStore } from '@/session-store'
+import { allFolders, floatingFolderIdsKey, getState, useStore } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import {
   emptyLayout,
@@ -9,7 +9,7 @@ import {
   storeReconciledLayout,
   useTabLayout
 } from '@/features/layout'
-import { WINDOW_TABS } from '@/lib/window-role'
+import { FLOATING_TABS, WINDOW_TABS } from '@/lib/window-role'
 import { leafGroupIds, topRightGroupId } from '@/features/layout'
 import { SplitLayout } from '@/components/tab-layout/SplitLayout'
 import { TabGroupPane } from '@/components/tab-layout/TabGroupPane'
@@ -30,7 +30,7 @@ const EMPTY_TABS: Tab[] = []
 
 // A set of tabs, as Orca draws it: a split tree of tab groups (TabGroupSplitNodeTree), each with its
 // own tab strip (tab-bar/) and body. `layoutKey` names the layout: WINDOW_TABS the main window's, a pane
-// window's id that window's, which hold any folder's tabs, or the floating panel's folder its one pane's.
+// window's id that window's, which hold any folder's tabs, or FLOATING_TABS the floating panel's one pane.
 
 export function PaneArea({
   layoutKey,
@@ -64,7 +64,8 @@ export function PaneArea({
   // Gone tabs are pruned only once the owning host has listed its sessions and terminals: for the
   // window's tabs, every host it reconnects to, so a slow one does not lose its tabs' places.
   const hostListed = useStore((s) => {
-    if (holdsProjectPanes(layoutKey)) {
+    // The floating panel too holds the tabs of every host (their floating folders).
+    if (holdsProjectPanes(layoutKey) || layoutKey === FLOATING_TABS) {
       const hosts = Object.values(s.hosts)
       const settled = (id: string) => s.hosts[id] !== undefined && s.hosts[id]!.connection.kind !== 'connecting'
       return hosts.some((h) => h.connection.kind === 'connected') && hosts.every((h) => settled(h.id)) && s.rememberedHosts.every(settled)
@@ -83,7 +84,10 @@ export function PaneArea({
   }, [focusedId, focusTabId])
 
   useEffect(() => {
-    if (hostListed) reconcileTerminalPanes(holdsProjectPanes(layoutKey) ? null : layoutKey, getState().terminals)
+    if (hostListed) {
+      const folders = holdsProjectPanes(layoutKey) ? [null] : layoutKey === FLOATING_TABS ? floatingFolderIdsKey().split(' ').filter(Boolean) : [layoutKey]
+      for (const folder of folders) reconcileTerminalPanes(folder, getState().terminals)
+    }
     // Recomputed from the store, not the render's copy, so a move made since then is kept.
     storeReconciledLayout(layoutKeyOf(layoutKey), reconcileLayout(layoutFor(layoutKeyOf(layoutKey)), liveIds, focusTabId, hostListed))
     syncFrontTab(layoutKey)
@@ -119,7 +123,7 @@ export function PaneArea({
   const focusedTabs = tabsByGroup.get(layout.focusedGroupId) ?? EMPTY_TABS
   const focusedPane = usePane(layoutKey, layout.focusedGroupId, focusedTabs, focusedGroup?.activeTabId ?? null).pane
   const switcher = useTabKeyboard({ layoutKey, rootRef, tabs, layout })
-  const dialogsFor = holdsProjectPanes(layoutKey) ? (focusedPane.toolsFolder ?? WINDOW_TABS) : layoutKey
+  const dialogsFor = holdsProjectPanes(layoutKey) || layoutKey === FLOATING_TABS ? (focusedPane.toolsFolder ?? WINDOW_TABS) : layoutKey
   const trailingGroup = topRightGroupId(layout.root)
 
   return (

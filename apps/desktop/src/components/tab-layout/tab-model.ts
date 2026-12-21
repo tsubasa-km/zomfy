@@ -9,7 +9,9 @@ import {
   allFolders,
   closeEditorTab,
   getState,
+  floatingFolderIdsKey,
   inWindowTabs,
+  isFloating,
   openEditorTab,
   selectTab,
   useStore,
@@ -46,7 +48,7 @@ import {
   type ReopenSpec,
   type TabMeta
 } from '@/features/layout'
-import { WINDOW_TABS } from '@/lib/window-role'
+import { FLOATING_TABS, WINDOW_TABS } from '@/lib/window-role'
 import { forgetPanes, isSecondaryPane, useTerminalPaneState } from '@/stores/terminal-pane-store'
 import { addPanelTab, getPanelTabs, panelTabOf, removePanelTabs, usePanelTabs, type PanelTab } from '@/stores/panel-tab-store'
 import { panelLabel } from '@/components/tab-layout/project-panels'
@@ -125,7 +127,8 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   const paneWindow = isPaneWindowKey(layoutKey)
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs.
-  const inScope = (id: string, s: StoreState) => (paneWindow ? true : layoutKey === WINDOW_TABS ? inWindowTabs(id, s) : id === layoutKey)
+  const inScope = (id: string, s: StoreState) =>
+    paneWindow ? true : layoutKey === WINDOW_TABS ? inWindowTabs(id, s) : layoutKey === FLOATING_TABS ? isFloating(id, s) : id === layoutKey
   const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.folderId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
@@ -137,7 +140,7 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   const meta = useTabLayout((s) => s.meta)
   const startTabs = useStartTabs()
   // Which workspaces the window's tabs take in changes with the floating workspace and the pop-outs.
-  const floating = useStore((s) => s.hosts.local?.harness?.floatingFolderId ?? null)
+  const floating = useStore((s) => floatingFolderIdsKey(s))
   // A string, not a list: the store hands out fresh workspace objects on every read.
   const known = useStore((s) => allFolders(s).map((w) => w.id).join(' '))
   const holds = useWindowHolds(layoutKey)
@@ -145,7 +148,8 @@ export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'):
   const fresh = useMemo(() => {
     // A page or panel left behind by a deleted workspace is nobody's tab.
     const exists = new Set(known.split(' '))
-    const here = (id: string) => (paneWindow ? exists.has(id) : layoutKey === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : id === layoutKey)
+    const here = (id: string) =>
+      paneWindow ? exists.has(id) : layoutKey === WINDOW_TABS ? exists.has(id) && inWindowTabs(id) : layoutKey === FLOATING_TABS ? isFloating(id) : id === layoutKey
     const tabs: Tab[] = [
       ...sessions
         // A chat has a tab only while it is open; the sidebar lists the rest.

@@ -73,8 +73,8 @@ const HOST_LISTING_WAIT_MS = 20_000
  */
 async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, folderId: string | null): Promise<void> {
   // A workspace on a host still connecting has no root yet; its paths are not "outside" it.
-  if (folderId && folderHost(getState().hosts, folderId, LOCAL_HOST) === 'pending') {
-    await whenState((s) => folderHost(s.hosts, folderId, LOCAL_HOST) !== 'pending', HOST_LISTING_WAIT_MS)
+  if (folderId && folderHost(getState().hosts, folderId) === 'pending') {
+    await whenState((s) => folderHost(s.hosts, folderId) !== 'pending', HOST_LISTING_WAIT_MS)
   }
   const line = target.line ? { line: target.line } : {}
   const path = folderId ? folderRelativePath(target.path, folderPath(folderId)) : null

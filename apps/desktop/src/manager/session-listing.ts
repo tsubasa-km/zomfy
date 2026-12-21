@@ -32,7 +32,8 @@ export function listHosts(): unknown {
 export function listProjects(hostId?: string): unknown {
   const threads = getThreads()
   const folders = allFolders().filter((w) => !hostId || w.hostId === hostId)
-  const floating = floatingFolderId()
+  // The floating folder of the host asked about, else this computer's.
+  const floating = hostId ? (getState().hosts[hostId]?.harness?.floatingFolderId ?? null) : floatingFolderId()
   const describe = (w: (typeof folders)[number]) => {
     const sessions = threads.filter((s) => isThreadInFolder(s, w.id))
     return {

@@ -1,5 +1,5 @@
 import { CornerDownLeft, FolderGit2, PanelBottomClose, PanelRightClose, Terminal } from 'lucide-react'
-import { allFolders, floatingFolderId, setDashboardOpen, useStore } from '@/session-store'
+import { allFolders, isFloating, setDashboardOpen, useStore } from '@/session-store'
 import { selectFolder } from '@/app/thread-navigation'
 import { isThreadInFolder, useThreads, folderStatus, type ThreadRecord } from '@/features/threads'
 import { closeSettings, setCommandPalette, useAppOverlays } from '@/stores/app-overlay-store'
@@ -30,8 +30,7 @@ export function CommandPalette() {
   const sessions = useThreads((threads) => (open ? threads : NO_SESSIONS))
   const front = useFrontTab()
   const frontFolder = open ? front.folderId : null
-  const floating = useStore((s) => floatingFolderId(s))
-  const folders = allFolders({ hosts }).filter((w) => w.id !== floating)
+  const folders = allFolders({ hosts }).filter((w) => !isFloating(w.id, { hosts }))
   const commands = keybindingDefinitions().filter((d) => !d.hideInPalette && hasCommandHandler(d.id))
   const hostCount = Object.keys(hosts).length
 

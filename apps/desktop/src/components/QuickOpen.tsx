@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { FileIcon } from '@/components/FileIcon'
 import { HARNESS_METHODS } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
-import { findFolder, floatingFolderId, openEditorTab, setFloating, useStore } from '@/session-store'
+import { findFolder, isFloating, openEditorTab, setFloating, useStore } from '@/session-store'
 import { setQuickOpen, useAppOverlays, closeSettings } from '@/stores/app-overlay-store'
 import { CommandDialog, CommandEmpty, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { indexPaths, rankPaths, type IndexedPath } from '@/lib/quick-open-ranking'
@@ -59,7 +59,7 @@ export function QuickOpen() {
   const select = (path: string) => {
     if (!folderId) return
     openEditorTab({ folderId: folderId, kind: 'file', path, staged: false })
-    if (folderId === floatingFolderId()) setFloating({ open: true })
+    if (isFloating(folderId)) setFloating({ open: true })
     closeSettings()
     setQuickOpen(null)
   }

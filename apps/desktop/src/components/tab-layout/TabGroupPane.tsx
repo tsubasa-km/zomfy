@@ -2,6 +2,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useRef, 
 import { filePathDrag, type DraggedPaths } from '@/lib/file-path-drag'
 import { usePaneSidebarFolderId } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
+import { FLOATING_TABS } from '@/lib/window-role'
 import { getThread, ensureSessionLoaded, placeOfThread } from '@/features/threads'
 import { groupOfTab, layoutFor, paneSidebarKey } from '@/features/layout'
 import { QuickStart } from '@/components/QuickStart'
@@ -140,7 +141,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   // tab's: it holds that tab's terminals.
   const { pane, shown } = usePane(layoutKey, groupId, tabs, active?.id ?? null)
   const context = pane.toolsFolder
-  const home = !holdsProjectPanes(layoutKey) ? layoutKey : active ? tabFolderId(active) : null
+  const home = !holdsProjectPanes(layoutKey) && layoutKey !== FLOATING_TABS ? layoutKey : active ? tabFolderId(active) : null
   const drawer = Boolean(active && home && active.kind !== 'start')
   const drawerEdge = useDrawerEdge()
   // The pane's own right sidebar, on the pane's workspace.

@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { newWindowLayout, onePane } from '../src/features/layout/model/layout-groups'
 import { leafGroupIds } from '../src/features/layout/model/layout-tree'
-import { layoutSplits, tabsOpenInNewWindow } from '../src/lib/layout-key'
+import { layoutKeyOf, layoutSplits, ownFolderOf, tabsOpenInNewWindow } from '../src/lib/layout-key'
 import type { WindowLayout } from '../src/features/layout/model/tab-layout-store'
-import { upsertHost } from '../src/session-store'
+import { floatingFolderId, inWindowTabs, isFloating, upsertHost } from '../src/session-store'
+import { FLOATING_TABS } from '../src/lib/window-role'
 import { LOCAL_HOST } from '../src/daemon/hosts'
 import type { HarnessState } from '@zomfy/protocol'
 
@@ -23,6 +24,24 @@ describe('the floating panel', () => {
     expect(tabsOpenInNewWindow('window')).toBe(true)
     expect(tabsOpenInNewWindow('pane-x')).toBe(true)
     expect(tabsOpenInNewWindow('ws-floating')).toBe(false)
+  })
+
+  test('every host’s floating folder is the panel’s: its tabs live in the panel’s one layout, not the window’s', () => {
+    upsertHost(LOCAL_HOST, { harness: { folders: [], floatingFolderId: 'floating-local' } as unknown as HarnessState })
+    upsertHost('wsl:Ubuntu', { harness: { folders: [], floatingFolderId: 'floating-wsl' } as unknown as HarnessState })
+    expect(isFloating('floating-local')).toBe(true)
+    expect(isFloating('floating-wsl')).toBe(true)
+    expect(isFloating('ws-main')).toBe(false)
+    expect(inWindowTabs('floating-wsl')).toBe(false)
+    expect(inWindowTabs('ws-main')).toBe(true)
+    expect(layoutKeyOf('floating-local')).toBe(FLOATING_TABS)
+    expect(layoutKeyOf('floating-wsl')).toBe(FLOATING_TABS)
+    expect(layoutKeyOf('ws-main')).toBe('window')
+    expect(layoutSplits(FLOATING_TABS)).toBe(false)
+    expect(tabsOpenInNewWindow('floating-wsl')).toBe(false)
+    // New thread, the agent button and the panel's own tools stay on this computer's.
+    expect(floatingFolderId()).toBe('floating-local')
+    expect(ownFolderOf(FLOATING_TABS)).toBe('floating-local')
   })
 
   test('a layout saved while it could split becomes one pane: every tab in reading order, the focused pane kept', () => {

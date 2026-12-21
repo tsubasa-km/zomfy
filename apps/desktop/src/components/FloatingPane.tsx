@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { allFolders, floatingFolderId, getState, setFloating, useStore } from '@/session-store'
-import { isThreadInFolder, useThreadsWith } from '@/features/threads'
+import { allFolders, floatingFolderId, getState, isFloating, setFloating, useStore } from '@/session-store'
+import { placeOfThread, useThreadsWith } from '@/features/threads'
+import { FLOATING_TABS } from '@/lib/window-role'
 import { useCommandHandler } from '@/keybindings/keybinding-registry'
 import { PaneArea } from '@/components/PaneArea'
 import { useTabs } from '@/components/tab-layout/tab-model'
@@ -83,10 +84,10 @@ function FloatingPanePanel({ folderId: folderId, open, maximized }: { folderId: 
 
   // The panel is one project pane that does not split (docs/specs/project-panes.md, "The floating panel"): a
   // layout saved while it could split becomes one pane.
-  const panes = useTabLayout((s) => (s.layouts[folderId] ? leafGroupIds(s.layouts[folderId].root).length : 1))
+  const panes = useTabLayout((s) => (s.layouts[FLOATING_TABS] ? leafGroupIds(s.layouts[FLOATING_TABS].root).length : 1))
   useEffect(() => {
-    if (panes > 1) storeReconciledLayout(folderId, onePane(layoutFor(folderId)))
-  }, [panes, folderId])
+    if (panes > 1) storeReconciledLayout(FLOATING_TABS, onePane(layoutFor(FLOATING_TABS)))
+  }, [panes])
 
   return (
     // Above notification cards, below the z-50 dialog layer. The shadow sits on the outer shell and
@@ -136,7 +137,7 @@ function FloatingPanePanel({ folderId: folderId, open, maximized }: { folderId: 
     >
       <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg border border-black/14 bg-card dark:border-white/14">
         <PaneArea
-          layoutKey={folderId}
+          layoutKey={FLOATING_TABS}
           emptyHint={t('Floating panel in {path}. Use + to start an agent here.', { path })}
           sidebars={false}
           trailing={
@@ -157,8 +158,9 @@ function FloatingPanePanel({ folderId: folderId, open, maximized }: { folderId: 
 export function FloatingPane() {
   const floatingId = useStore((s) => floatingFolderId(s))
   const { open, maximized } = useStore((s) => s.floating)
-  const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && (x.status === 'needs-you' || s.unread[x.id] === true)))
-  const tabCount = useTabs(floatingId ?? '').length
+  // Every host's floating threads: the toggle carries their unread mark, as they are in no sidebar.
+  const unread = useThreadsWith((threads, s) => threads.some((x) => isFloating(placeOfThread(x).folderId, s) && (x.status === 'needs-you' || s.unread[x.id] === true)))
+  const tabCount = useTabs(FLOATING_TABS).length
   const trigger = useFloatingPaneTrigger()
   const available = trigger.enabled && floatingId !== null
 
