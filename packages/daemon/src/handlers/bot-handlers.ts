@@ -123,7 +123,15 @@ export function registerBotHandlers(ctx: HandlerContext): void {
   const { handle, folders, broadcast, sessions } = ctx;
   const service = new BotService({
     home: HARNESS_HOME,
-    folders: { folderPath: (id) => folders.folderPath(id), folderAtPath: (path) => folders.folderAtPath(path) },
+    folders: {
+      folderPath: (id) => folders.folderPath(id),
+      homeAtPath: (path) => folders.folderAtPath(path, false),
+      async leaveProject(id) {
+        if (!(await folders.snapshot()).folders.some((w) => w.id === id && w.projectId)) return false;
+        await folders.leaveProject(id);
+        return true;
+      },
+    },
     chats: botChats(ctx),
     broadcast,
     log,
@@ -178,11 +186,19 @@ export function registerBotHandlers(ctx: HandlerContext): void {
     const botId = sessions.get(sessionId)?.botId;
     return !!botId && service.store.get(botId)?.manager === true;
   };
-  // Every host starts with the master bot, once (docs/specs/bots/master-bot.md#seeding).
-  void service.seedMasterBot().then(
-    (bot) => bot && log(`bots: registered the master bot @${bot.handle}`),
-    (error: unknown) => log(`bots: could not register the master bot: ${error instanceof Error ? error.message : String(error)}`),
-  );
+  // Bot homes Zomfy made stop being projects, once; then the desktop computer, and only it, starts
+  // with the master bot, once (docs/specs/master/overview.md, docs/specs/bots/master-bot.md#seeding).
+  void service
+    .homesLeaveProjects()
+    .then(
+      (changed) => changed.length > 0 && log(`bots: ${changed.length} home(s) are no longer projects: ${changed.join(", ")}`),
+      (error: unknown) => log(`bots: bot homes could not leave their projects: ${error instanceof Error ? error.message : String(error)}`),
+    )
+    .then(() => (ctx.remoteHost ? null : service.seedMasterBot()))
+    .then(
+      (bot) => bot && log(`bots: registered the master bot @${bot.handle}`),
+      (error: unknown) => log(`bots: could not register the master bot: ${error instanceof Error ? error.message : String(error)}`),
+    );
   // Started with the daemon, not a window: a paired host answers while no window is open.
   try {
     service.start();

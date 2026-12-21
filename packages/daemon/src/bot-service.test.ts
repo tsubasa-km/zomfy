@@ -117,25 +117,29 @@ interface Setup {
   root: string
   broadcasts: Array<{ method: string; params: unknown }>
   folders: Map<string, string>
+  /** Workspaces in a project, as an install from before bots stopped creating projects has them. */
+  projectFolders: Set<string>
 }
 
-function makeService(options: { home?: string; root?: string; chats?: FakeChats; folders?: Map<string, string>; hub?: FakeHub; asks?: BotServiceOptions['asks'] } = {}): Setup {
+function makeService(options: { home?: string; root?: string; chats?: FakeChats; folders?: Map<string, string>; projectFolders?: Set<string>; hub?: FakeHub; asks?: BotServiceOptions['asks'] } = {}): Setup {
   const home = options.home ?? tempDir()
   const root = options.root ?? join(tempDir(), 'bots')
   const chats = options.chats ?? new FakeChats()
   const folders = options.folders ?? new Map<string, string>()
+  const projectFolders = options.projectFolders ?? new Set<string>()
   const broadcasts: Setup['broadcasts'] = []
   const service = new BotService({
     home,
     botsRoot: root,
     folders: {
       folderPath: (id) => folders.get(id) ?? null,
-      folderAtPath: async (path) => {
+      homeAtPath: async (path) => {
         for (const [id, p] of folders) if (p === path) return { id }
         const id = `w-${folders.size + 1}`
         folders.set(id, path)
         return { id }
-      }
+      },
+      leaveProject: async (id) => projectFolders.delete(id)
     },
     chats,
     broadcast: (method, params) => broadcasts.push({ method, params }),
@@ -144,7 +148,7 @@ function makeService(options: { home?: string; root?: string; chats?: FakeChats;
     ...(options.asks ? { asks: options.asks } : {})
   })
   cleanups.push(() => service.stop())
-  return { service, chats, home, root, broadcasts, folders: folders }
+  return { service, chats, home, root, broadcasts, folders: folders, projectFolders }
 }
 
 const reviewer: BotInput = { name: 'Reviewer', handle: 'reviewer', agent: 'claude', owner: { discord: 'u-owner' } }
@@ -318,6 +322,53 @@ describe('bot records and homes', () => {
     const inRepo = await s.service.create({ ...reviewer, homePath: repo })
     s.service.remove(inRepo.id, true)
     expect(existsSync(join(repo, 'SOUL.md'))).toBe(true)
+  })
+})
+
+describe('bots create no projects (docs/specs/master/overview.md)', () => {
+  test('homes Zomfy made leave their projects once; a repository the person chose stays one', async () => {
+    const s = makeService()
+    const made = await s.service.create(reviewer)
+    const repo = tempDir('zomfy-repo-')
+    const chosen = await s.service.create({ name: 'Writer', handle: 'writer', agent: 'claude', homePath: repo })
+    // As an install from before this change has them: every home is a project.
+    s.projectFolders.add(made.homeFolderId).add(chosen.homeFolderId)
+    expect(await s.service.homesLeaveProjects()).toEqual([join(s.root, 'reviewer')])
+    expect([...s.projectFolders]).toEqual([chosen.homeFolderId])
+    // The home keeps its workspace, so its chats stay where they are.
+    expect(s.service.store.require(made.id).homeFolderId).toBe(made.homeFolderId)
+    // Done once: a home the person makes a project again later stays one.
+    s.projectFolders.add(made.homeFolderId)
+    expect(await s.service.homesLeaveProjects()).toEqual([])
+    const again = makeService({ home: s.home, root: s.root, folders: s.folders, projectFolders: s.projectFolders })
+    expect(await again.service.homesLeaveProjects()).toEqual([])
+    expect(s.projectFolders.has(made.homeFolderId)).toBe(true)
+  })
+
+  test('a home that cannot leave its project is logged and stays, and the others still go', async () => {
+    const s = makeService()
+    const first = await s.service.create(reviewer)
+    const second = await s.service.create({ name: 'Writer', handle: 'writer', agent: 'claude' })
+    s.projectFolders.add(first.homeFolderId).add(second.homeFolderId)
+    const lines: string[] = []
+    const service = new BotService({
+      home: s.home,
+      botsRoot: s.root,
+      folders: {
+        folderPath: (id) => s.folders.get(id) ?? null,
+        homeAtPath: async () => ({ id: 'unused' }),
+        leaveProject: async (id) => {
+          if (id === first.homeFolderId) throw new Error('it has other workspaces in its project')
+          return s.projectFolders.delete(id)
+        }
+      },
+      chats: s.chats,
+      broadcast: () => undefined,
+      log: (line) => lines.push(line)
+    })
+    expect(await service.homesLeaveProjects()).toEqual([join(s.root, 'writer')])
+    expect(s.projectFolders.has(first.homeFolderId)).toBe(true)
+    expect(lines.join('\n')).toContain("Reviewer's home stays a project: it has other workspaces")
   })
 })
 

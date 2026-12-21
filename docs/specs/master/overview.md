@@ -3,7 +3,7 @@ type: Spec
 title: One Master instead of bots
 description: Zomfy's bots become one Master per person, a secretary that never creates projects, hands work to helper threads in existing projects, and shows the person what comes back, modelled on the coordinator of Claude's redesigned Projects; with today's state, the proposal, the rename, a one-step migration, the order of changes and the open questions.
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: in-progress
 tags: [master, bots, daemon, desktop, mobile, relay]
 sources:
   - id: person
@@ -274,6 +274,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
    seeded master's home use one, and existing `~/zomfy/bots/` homes are converted. Bot chats lose
    `add_project`, `relocate_project` and `move_chat`. WSL and SSH daemons stop seeding the master
    bot. This ships under today's names and fixes the person's first point at once.
+   **Built** on `fix/bots-no-projects` (see [Built so far](#built-so-far)).
 3. **One Master, renamed, with the migration.** The protocol commit comes first (`master.ts`,
    sessions, automations, scopes, tools), then the daemon (store, home, service, migration,
    `create_master_automation`), the desktop (page, settings, row, `@master`, strings) and the phone
@@ -319,6 +320,35 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
   `~/zomfy/bots` project, a request to the Master starts a helper in an existing project, the
   helper's approval shows in the Master's thread, and the Master's report names the helper's
   outcome with a chip.
+
+# Built so far
+
+Change 2, on `fix/bots-no-projects`:
+
+- **Homes as places.** `ProjectRegistry.folderAtPath(path, false)` adds a folder no workspace has as
+  a place of no project (`projectId: null`, not scratch). `BotService.create` takes its home through
+  `BotFolders.homeAtPath`, so a new bot, the seeded master included, adds no project. A folder that is
+  a workspace already (a repository the person chose and added) stays what it was.
+- **Old homes converted once.** `ProjectRegistry.leaveProject(folderId)` turns a project that is only
+  that folder into a place, keeping the workspace's id, so its chats stay where they are. A project
+  with other workspaces is refused. `BotService.homesLeaveProjects` runs it at start for every home
+  under the bots root, records `homesLeftProjectsAt` in `bots.json`, and never runs again. A home that
+  cannot leave its project is logged and kept.
+- **Tools.** `botToolRefusal` (`bot-tool-limits.ts`) refuses `add_project`, `relocate_project` and
+  `move_chat` to chats with `origin: 'bot'`. The harness MCP server leaves them out of the tool list,
+  and a call gets the reason. A bot's rules say it never creates or moves projects.
+- **The desktop computer only.** The desktop app starts its WSL and SSH daemons with `--remote-host`
+  (`wsl_daemon.rs`, `ssh_daemon.rs`), and such a daemon seeds no master bot. A master bot seeded there
+  before stays until change 3, its home a place like any other.
+- **Tests.** `project-registry-places.test.ts`, `bot-tool-limits.test.ts`, and "bots create no
+  projects" in `bot-service.test.ts`. The protocol-stream snapshot now shows the master's home as a
+  folder with no project and no `zomfy` project.
+- **Checked in a preview** whose state had the master's home as a project, from before this change:
+  the daemon logged the home leaving its project, the Projects page listed the five other projects
+  without `zomfy`, the Bots page still showed Zomfy, and its New chat opened in a "No project" pane.
+  Not checked: an agent turn in a bot chat, and a real WSL or SSH daemon started with
+  `--remote-host` (previews have neither). The Rust change is two string literals; `cargo check`
+  could not run here because the Tauri build script needs the built daemon binary.
 
 # Decisions
 

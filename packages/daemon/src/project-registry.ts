@@ -252,6 +252,17 @@ export class ProjectRegistry {
     await this.save()
   }
 
+  /** A project that is only this folder stops being one; the folder stays, with its chats, as a place of no project. */
+  async leaveProject(folderId: string): Promise<Folder> {
+    const folder = this.state.folders.find((w) => w.id === folderId)
+    if (!folder?.projectId) throw new Error(`Workspace ${folderId} is not in a project`)
+    if (this.state.folders.some((w) => w.projectId === folder.projectId && w !== folder)) throw new Error(`${folder.path} has other workspaces in its project`)
+    this.state.projects = this.state.projects.filter((p) => p.id !== folder.projectId)
+    Object.assign(folder, { projectId: null, isPrimary: false })
+    await this.save()
+    return folder
+  }
+
   async listBranches(projectId: string): Promise<BranchList> {
     const project = this.requireProject(projectId)
     if (project.kind !== 'git') return { current: null, branches: [], remoteBranches: [] }
@@ -597,14 +608,16 @@ export class ProjectRegistry {
     return true
   }
 
-  /** The workspace whose folder is `path`; a folder no workspace has is added as a project first. */
-  async folderAtPath(path: string): Promise<Folder> {
+  /** The workspace whose folder is `path`; a folder no workspace has is added as a project first, or, with
+   * `asProject` false, as a place of no project (a bot's home, docs/specs/master/overview.md). */
+  async folderAtPath(path: string, asProject = true): Promise<Folder> {
     const absolute = await realpath(resolve(path)).catch(() => {
       throw new Error(`No folder at ${path}`)
     })
     // The folder as named, or as it resolves (a junction, a symlink): a workspace may be kept under either.
     const existing = this.state.folders.find((w) => samePath(w.path, absolute) || samePath(w.path, path))
     if (existing) return existing
+    if (!asProject) return this.addFolder({ projectId: null, name: basename(absolute), path: absolute, branch: null })
     const project = await this.addProject(absolute)
     const primary = this.state.folders.find((w) => w.projectId === project.id && w.isPrimary)
     if (!primary) throw new Error(`${project.path} was added, but it has no workspace of its own`)

@@ -96,6 +96,7 @@ import { registerVoiceHandlers } from "./handlers/voice-handlers.ts";
 import { managerMcp, type ManagerRoute } from "./manager-mcp-server.ts";
 import { claudeChatServers } from "./chat-mcp-servers.ts";
 import { projectToolRefusal, projectToolsOffNote } from "./project-agent-tools.ts";
+import { botToolRefusal } from "./bot-tool-limits.ts";
 import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
 import { promptCacheTtlMs } from "./prompt-cache-ttl.ts";
@@ -121,7 +122,7 @@ export function createHarnessAgent(
   folders: ProjectRegistry,
   sessions: SessionRegistry,
   terminals: TerminalManager,
-  options: { remoteGateway?: boolean } = {},
+  options: { remoteGateway?: boolean; remoteHost?: boolean } = {},
 ): acp.AgentApp {
   const clients = new Set<acp.AgentContext>();
   /** Maps every client of a window's connection, onConnect's or a request's, to one (see connection-clients.ts). */
@@ -250,7 +251,7 @@ export function createHarnessAgent(
       return null;
     }
   };
-  managerMcp.setToolRefusal((sessionId, tool) => projectToolRefusal(projectOfSession(sessionId), tool));
+  managerMcp.setToolRefusal((sessionId, tool) => botToolRefusal(sessions.get(sessionId), tool) ?? projectToolRefusal(projectOfSession(sessionId), tool));
   const claims = new WorktreeClaims({
     projectFolders: () => folders.projectFolders(),
     chatsIn: (folderId) =>
@@ -1050,6 +1051,7 @@ ${MENTION_HINT}` }
     },
     followFolder: (sessionId, cwd) => mover.follow(sessionId, cwd),
     serveTool: (tool, route, offeredTo) => localTools.set(tool, { route, offeredTo }),
+    remoteHost: options.remoteHost === true,
     autoApprove,
     splitBusy: (sessionId) => splits.busy(sessionId),
     tellThread: (sessionId, note) => childReports.tell(sessionId, note),

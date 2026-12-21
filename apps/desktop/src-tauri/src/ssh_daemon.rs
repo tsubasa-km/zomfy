@@ -146,12 +146,14 @@ fn install_script() -> String {
 
 /// Port 0: a shared remote may have other users' daemons, so the kernel picks a free port and the
 /// daemon records it in daemon.json. A login shell gives it the user's PATH (claude in ~/.local/bin).
+/// `--remote-host`: it is not the desktop computer's own daemon, so it seeds no master bot
+/// (docs/specs/master/overview.md).
 const START_SCRIPT: &str = r#"L="$HOME/.zomfy"; t="$L/bin/zomfy-daemon"
 rm -f "$L/daemon.json"
 cd "$HOME"
 S="${SHELL:-/bin/sh}"
 if command -v setsid >/dev/null 2>&1; then D=setsid; else D=; fi
-$D nohup "$S" -lc "exec '$t' --port=0" > "$L/daemon.log" 2>&1 < /dev/null &
+$D nohup "$S" -lc "exec '$t' --port=0 --remote-host" > "$L/daemon.log" 2>&1 < /dev/null &
 i=0
 while [ $i -lt 120 ]; do
   if grep -q '"pid"' "$L/daemon.json" 2>/dev/null; then echo "@acp:info=$(cat "$L/daemon.json")"; exit 0; fi

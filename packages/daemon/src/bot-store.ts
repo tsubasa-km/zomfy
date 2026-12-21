@@ -19,6 +19,8 @@ interface Saved {
   notices: BotNotice[]
   /** When the master bot was registered (docs/specs/bots/master-bot.md); it is never registered again. */
   masterSeededAt?: number
+  /** When the homes Zomfy made stopped being projects (docs/specs/master/overview.md); done once. */
+  homesLeftProjectsAt?: number
 }
 
 /** Notices kept for the owner; the oldest go past this. */
@@ -168,6 +170,16 @@ export class BotStore {
     this.save()
   }
 
+  /** Whether the homes Zomfy made were turned from projects into places of no project once already. */
+  homesLeftProjects(): boolean {
+    return this.data.homesLeftProjectsAt !== undefined
+  }
+
+  markHomesLeftProjects(now = Date.now()): void {
+    this.data.homesLeftProjectsAt = now
+    this.save()
+  }
+
   accessRequests(): BotAccessRequest[] {
     return this.data.accessRequests.map(({ conversation: _conversation, ...request }) => request)
   }
@@ -235,7 +247,8 @@ function load(path: string): Saved {
       bots: saved.bots ?? [],
       accessRequests: saved.accessRequests ?? [],
       notices: saved.notices ?? [],
-      ...(typeof saved.masterSeededAt === 'number' ? { masterSeededAt: saved.masterSeededAt } : {})
+      ...(typeof saved.masterSeededAt === 'number' ? { masterSeededAt: saved.masterSeededAt } : {}),
+      ...(typeof saved.homesLeftProjectsAt === 'number' ? { homesLeftProjectsAt: saved.homesLeftProjectsAt } : {})
     }
   } catch {
     return { bots: [], accessRequests: [], notices: [] }

@@ -117,8 +117,9 @@ pub fn ensure(distro: &str) -> Result<String, String> {
         }
     }
     let _ = run(wsl().args(["-d", distro, "--exec", "sh", "-c", "rm -f \"$HOME/.zomfy/daemon.json\""]));
-    // A login shell gives the daemon the user's PATH (claude in ~/.local/bin, etc.).
-    let script = format!("exec \"{INSTALLED_BINARY}\" --port={WSL_DAEMON_PORT}");
+    // A login shell gives the daemon the user's PATH (claude in ~/.local/bin, etc.). `--remote-host`:
+    // it is not the desktop computer's own daemon, so it seeds no master bot (docs/specs/master/overview.md).
+    let script = format!("exec \"{INSTALLED_BINARY}\" --port={WSL_DAEMON_PORT} --remote-host");
     let mut command = Command::new("wsl.exe");
     command.args(["-d", distro, "--exec", "bash", "-lc", &script]);
     spawn_detached(command)?;
