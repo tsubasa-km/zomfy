@@ -30,7 +30,7 @@ import { TURN_RECOVERY_METHODS, type TurnRecoveryRequests } from './turn-recover
 import { VOICE_METHODS, type VoiceRequests } from './voice'
 import { FOLDER_METHODS, type FolderRequests } from './folders'
 import { CHAT_STATUS_METHODS, type ChatStatusRequests } from './chat-status'
-import { BOT_METHODS, type BotRequests } from './bots'
+import { MASTER_METHODS, type MasterRequests } from './master'
 import { REMOTE_DEVICE_METHODS, type RemoteDeviceRequests } from './remote-devices'
 import { SECRET_METHODS, type SecretRequests } from './secrets'
 import { FEEDBACK_METHODS, type FeedbackRequests } from './feedback'
@@ -72,7 +72,7 @@ export * from './workflow-experiments'
 export * from './workflow-suggestions'
 export * from './chat-status'
 export * from './next-steps'
-export * from './bots'
+export * from './master'
 export * from './permission-asks'
 export * from './remote-devices'
 export * from './phone-e2ee'
@@ -113,7 +113,7 @@ export const HARNESS_METHODS = {
   ...LSP_METHODS,
   ...SSH_CONNECTION_METHODS,
   ...CHAT_STATUS_METHODS,
-  ...BOT_METHODS,
+  ...MASTER_METHODS,
   ...REMOTE_DEVICE_METHODS,
   ...SECRET_METHODS,
   ...FEEDBACK_METHODS,
@@ -158,7 +158,7 @@ export interface HarnessRequests
     LspRequests,
     SshConnectionRequests,
     ChatStatusRequests,
-    BotRequests,
+    MasterRequests,
     RemoteDeviceRequests,
     SecretRequests,
     FeedbackRequests,

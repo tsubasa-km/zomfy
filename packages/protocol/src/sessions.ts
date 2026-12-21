@@ -96,14 +96,12 @@ export interface SessionInfo {
   /** When the person pinned it, which is also its place among the pinned; null or absent when not pinned. */
   pinnedAt?: number | null
   /**
-   * 'workflow' for a chat a workflow run made for one of its steps or helpers; 'bot' for a bot's chat
-   * and the workers it starts (docs/specs/bots/desktop.md). The sidebar leaves both out unless asked.
+   * 'workflow' for a chat a workflow run made for one of its steps or helpers; 'master' for a chat
+   * with the Master (docs/specs/master/overview.md). The sidebar leaves both out unless asked.
    */
-  origin?: 'workflow' | 'bot'
-  /** The bot a chat with `origin: 'bot'` belongs to. */
-  botId?: string
-  /** Where a bot chat was asked from; absent for chats opened in Zomfy with no link back. */
-  botFrom?: BotChatFrom
+  origin?: 'workflow' | 'master'
+  /** Where a Master chat was asked from; absent for chats opened in Zomfy with no link back. */
+  masterFrom?: MasterChatFrom
   /**
    * The effort Claude's default resolved to on the chat's last turn run with no effort picked, and
    * the chat's model option then (null: the default model). Absent until such a turn.
@@ -158,15 +156,15 @@ export type ChatConnectorPreset = 'cloudflare'
 /** The Cloudflare MCP server of Cloudflare's own agent plugin; it covers the whole Cloudflare API. */
 export const CLOUDFLARE_MCP_URL = 'https://mcp.cloudflare.com/mcp'
 
-/** Where a bot chat came from, for its header ("from Discord · asked by Alex"). */
-export interface BotChatFrom {
-  /** `zomfy` for a chat asked from another Zomfy chat (`@handle …`), else the relay source. */
+/** Where a Master chat came from, for its header ("from Discord · asked by Alex"). */
+export interface MasterChatFrom {
+  /** `zomfy` for a chat asked from another Zomfy chat (`@master …`), else the relay source. */
   source: 'zomfy' | 'discord' | 'slack' | 'github' | 'linear' | 'webhook'
   /** The source's id for the thread, DM or issue; absent for `zomfy`. */
   externalId?: string
   /** The asker's display name on the source. */
   asker?: string
-  /** The Zomfy chat a `@handle` prompt came from. */
+  /** The Zomfy chat a `@master` prompt came from. */
   fromSessionId?: string
 }
 
