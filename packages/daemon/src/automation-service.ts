@@ -237,6 +237,8 @@ export class AutomationService {
     scheduledFor: number,
     eventContext?: string
   ): AutomationRun {
+    // The Master's runs go to its home, wherever the automation was saved (a former bot's home, before the move).
+    if (automation.master && this.master?.masterId()) folderId = this.master.home()
     const cwd = folderId ? this.deps.folders.folderPath(folderId) : null
     if (!folderId || !cwd) {
       const run = this.newRun(automation, trigger, folderId, scheduledFor, 'skipped_unavailable', 'The workspace no longer exists')
