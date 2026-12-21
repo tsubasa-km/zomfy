@@ -103,6 +103,16 @@ export function setNewThreadCodexFast(on: boolean): void {
   store.update((s) => ({ ...s, codexFastMode: on }))
 }
 
+/**
+ * The agent a thread from a New thread tab starts with, from the one it should (`wanted`): an agent the
+ * host cannot run gives way to the Settings default, and that to Claude, which runs everywhere.
+ */
+export function startingAgent(wanted: ChatAgentId, runs: (agent: ChatAgentId) => boolean): ChatAgentId {
+  if (wanted === 'claude' || runs(wanted)) return wanted
+  const fallback = defaultChatAgent()
+  return fallback !== 'claude' && runs(fallback) ? fallback : 'claude'
+}
+
 export function setNewThreadAgent(agent: ChatAgentId): void {
   store.update((s) => ({ ...s, agent: { value: agent, over: defaultChatAgent() } }))
 }

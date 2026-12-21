@@ -5,7 +5,7 @@ import { HARNESS_METHODS, type ChatAgentId, type Workflow } from '@zomfy/protoco
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
 import { allProjects, allFolders, floatingFolderId, useStore } from '@/session-store'
-import { openStartTab } from '@/app/start-tabs'
+import { openNewChatTab } from '@/app/start-tabs'
 import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import type { PickScope } from '@/lib/new-tab-pick'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
@@ -17,7 +17,7 @@ import { runQuickCommandInNewTab } from '@/app/quick-command-run'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
 import { togglePin, unpin } from '@/lib/new-tab-pins'
 import { getSetting, setSetting, useSetting } from '@/stores/settings-store'
-import { newThreadStart, setNewThreadAgent } from '@/stores/new-thread-store'
+import { newThreadStart } from '@/stores/new-thread-store'
 import { createExternalStore } from '@/stores/external-store'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { shortcutLabel } from './tab-shortcuts'
@@ -97,9 +97,8 @@ export function startNewChat(folderId: string | null, agent?: ChatAgentId): void
     void createSession(folderId, agent ?? newThreadStart().agent).catch(failed(t('Could not start the thread')))
     return
   }
-  if (agent) setNewThreadAgent(agent)
   // The focused pane's New thread tab (the pane whose "+" asked for it), set to start in this folder.
-  openStartTab(folderId ? { folderId: folderId } : undefined)
+  openNewChatTab(folderId, agent)
 }
 
 /** The quick pick's first row: the New thread screen in the pane's place, with the agent last picked there. */

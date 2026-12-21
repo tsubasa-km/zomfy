@@ -80,6 +80,9 @@ front had nothing to do with storefront.
   connected host); the pins needing a workspace hide in that pane.
 - **New chat.** `New {agent} Thread` and `New thread` open the New thread tab in this pane (moving
   it here if another pane had it) prefilled with the pane's context as where it starts.
+  `New {agent} Thread` starts that agent in this tab only; `New thread` starts the agent last picked
+  in the New thread composer, else the Settings default. An agent the host cannot run gives way to
+  the Settings default, then Claude.
 - **Right sidebar.** The pane's sidebar shows its context's workspace (replacing that rule in
   [pane-sidebars](pane-sidebars.md)). With context none, the pane has no sidebar and no toggle.
 - **The drawer** stays the front tab's: it holds that tab's terminals.

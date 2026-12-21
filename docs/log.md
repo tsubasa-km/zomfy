@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-21
+* **Update**: [Panes as workspaces](specs/panes-as-workspaces.md), fixed on `fix/new-thread-default-agent` (the person saw Antigravity start although a default agent was set): an agent's own `+` entry (`Agent › Antigravity › New thread`, a `chat:<agent>` pin) set the New thread composer's remembered pick, so every later New thread started with that agent until the Settings default changed. It now starts the agent in that New thread tab only; an agent the host cannot run gives way to the Settings default before Claude. Checked by tests and on screen in a preview.
+
 ## 2026-12-17
 * **Creation**: [Links in a terminal open with a key held](specs/terminal-links.md), decided by the person and done on `feat/terminal-link-keys`: Ctrl+click opens, Shift+click opens a web link in the default browser, a plain click only selects.
 * **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md), fixed on `fix/feedback-mode-freeze`: feedback mode froze the window at the first mark, as its screenshot copied every element's computed styles in one task. The Windows app's web view now pictures itself (new `capture_webview` command), a plain browser draws the visible page from its stylesheets in slices, both with a time limit after which a mark goes without its shot, and the page behind an open dialog is no longer restyled on every hit test. New section "How a shot is taken"; modern-screenshot is gone. Checked by tests, in heavy previews and in a real WebView2 window of a scratch app; not in the installed app.

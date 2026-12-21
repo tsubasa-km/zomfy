@@ -8,7 +8,8 @@ import { THIS_WINDOW } from '@/lib/layout-key'
 import { readStored, writeStored } from '@/shared/persistence'
 import { layoutFor, placeTab, renameTab } from '@/features/layout'
 import { WINDOW_TABS } from '@/lib/window-role'
-import { isStartTab, newStartTabId, setStartTab, type StartTab } from '@/stores/start-tab-store'
+import type { ChatAgentId } from '@zomfy/protocol'
+import { getStartTabs, isStartTab, newStartTabId, setStartTab, type StartTab } from '@/stores/start-tab-store'
 import { openWorkflows } from '@/stores/workflows-store'
 import { paneToolsFolder } from './pane-projects'
 
@@ -36,25 +37,38 @@ export function openStartTab(at?: StartAt): string {
   return id
 }
 
-/** Where a New thread tab is asked to start: a folder (and its project), or a project. */
-export type StartAt = { folderId?: string | null; project?: ProjectRef | null }
+/**
+ * The focused pane's New thread tab for a new chat in `folderId` (the pane's "+"). An agent's own entry
+ * starts that agent in this tab only: the next New thread starts with the usual agent.
+ */
+export function openNewChatTab(folderId: string | null, agent?: ChatAgentId): string {
+  return openStartTab(agent ? { folderId, agent } : folderId ? { folderId } : undefined)
+}
+
+/**
+ * Where a New thread tab is asked to start: a folder (and its project), or a project; `agent` when it was
+ * opened for one agent, which then starts this tab's thread only.
+ */
+export type StartAt = { folderId?: string | null; project?: ProjectRef | null; agent?: ChatAgentId }
 
 /**
  * The New thread tab of the pane `paneId` of this window, made (not placed) when it has none; `at` sets where
- * it starts. Returns its id.
+ * it starts. Opened again without an agent, it starts with the usual one. Returns its id.
  */
 export function startTabOf(paneId: string, at?: StartAt): string {
   const pane = layoutFor(THIS_WINDOW).groups[paneId]
   const own = pane?.tabOrder.find(isStartTab)
   const id = own ?? newStartTabId()
   if (at || !own) setStartTab(id, startOf(pane ? paneId : null, pane?.project ?? null, at))
+  else if (getStartTabs()[id]?.agent) setStartTab(id, { agent: undefined })
   return id
 }
 
 function startOf(paneId: string | null, paneProject: ProjectRef | null, at?: StartAt): StartTab {
-  if (at?.folderId) return { folderId: at.folderId, project: projectOfFolder(at.folderId) }
-  if (at && at.project !== undefined) return { folderId: null, project: at.project }
-  return { folderId: paneId ? paneToolsFolder(paneId) : null, project: paneProject }
+  const agent = at?.agent
+  if (at?.folderId) return { folderId: at.folderId, project: projectOfFolder(at.folderId), agent }
+  if (at && at.project !== undefined) return { folderId: null, project: at.project, agent }
+  return { folderId: paneId ? paneToolsFolder(paneId) : null, project: paneProject, agent }
 }
 
 /**
