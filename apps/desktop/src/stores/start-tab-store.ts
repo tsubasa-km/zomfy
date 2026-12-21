@@ -1,3 +1,4 @@
+import type { ChatAgentId } from '@zomfy/protocol'
 import type { ProjectRef } from '@/features/projects'
 import { readStored, writeStored } from '@/shared/persistence'
 import { createExternalStore } from './external-store'
@@ -11,6 +12,11 @@ export interface StartTab {
   folderId: string | null
   /** The project it starts in; null for a quick thread. */
   project: ProjectRef | null
+  /**
+   * The agent this tab's thread starts with, when the tab was opened for one (an agent's entry in the
+   * "+" menu); absent: the New thread pick, else the Settings default (stores/new-thread-store).
+   */
+  agent?: ChatAgentId
 }
 
 const STORAGE_KEY = 'zomfy.start-tabs.v1'
@@ -40,9 +46,12 @@ export function useStartTab(id: string): StartTab | undefined {
   return store.use((s) => s[id])
 }
 
-/** Adds a New thread tab, or changes where one starts. */
+/** Adds a New thread tab, or changes where one starts; `agent: undefined` drops its agent. */
 export function setStartTab(id: string, change: Partial<StartTab>): void {
-  store.update((s) => ({ ...s, [id]: { ...(s[id] ?? { folderId: null, project: null }), ...change } }))
+  store.update((s) => {
+    const { agent, ...rest } = { ...(s[id] ?? { folderId: null, project: null }), ...change }
+    return { ...s, [id]: agent ? { ...rest, agent } : rest }
+  })
 }
 
 export function removeStartTab(id: string): void {
