@@ -73,9 +73,9 @@ describe('project cards', () => {
     expect(cards.at(-1)!.nodes).toEqual([])
   })
 
-  test('a bot chat shows only while it needs the person', () => {
-    const [card] = projectCards([host('h1', [chat('bot-quiet', { origin: 'bot' }), chat('bot-asks', { origin: 'bot', status: 'needs-you' })])], NOW)
-    expect(card!.nodes.map((n) => n.chat.id)).toEqual(['bot-asks'])
+  test('a Master chat shows only while it needs the person', () => {
+    const [card] = projectCards([host('h1', [chat('master-quiet', { origin: 'master' }), chat('master-asks', { origin: 'master', status: 'needs-you' })])], NOW)
+    expect(card!.nodes.map((n) => n.chat.id)).toEqual(['master-asks'])
   })
 
   test('the archived shelf holds every host’s archived threads, newest first', () => {
