@@ -120,7 +120,8 @@ function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[]
     const agentChildren: Node[] =
       hosts.length > 0
         ? hosts.map((host) => ({
-            id: `host:${host.id}`,
+            // Apart from the Terminal branch's `host:<id>` nodes, which the cascade would open instead.
+            id: `agent-host:${host.id}`,
             label: host.label,
             icon: <HostIcon hostId={host.id} platform={host.platform} />,
             children: providerBranches(chats.filter((item) => item.host?.id === host.id), `${host.id}:`)
