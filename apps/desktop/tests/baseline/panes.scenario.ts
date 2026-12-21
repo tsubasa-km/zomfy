@@ -403,12 +403,13 @@ describe('panes baseline', () => {
   })
 
   // A split that makes a new pane moves the focus to it (docs/specs/project-panes.md, "The model").
-  test('16 split right from the header: the new pane, empty, takes the focus, the row stays equal', async () => {
+  // It opens the project's threads no pane holds (docs/specs/project-opens-its-threads.md): s2, closed at 12b.
+  test('16 split right from the header: the new pane, with the threads no pane holds, takes the focus, the row stays equal', async () => {
     const from = layoutStore.layoutFor(WINDOW_TABS).focusedGroupId
     groupCommands.splitProjectRight(WINDOW_TABS, from)
     await pin('16 split right')
     expect(focusedPane().groupId).not.toBe(from)
-    expect(focusedPane().tabs).toEqual([])
+    expect(focusedPane().tabs).toEqual(['s2'])
   })
 
   test('17 a project dropped on the outer edge of a pane not focused: its new pane takes the focus, the row equal', async () => {
