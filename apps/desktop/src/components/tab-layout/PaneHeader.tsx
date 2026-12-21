@@ -5,6 +5,7 @@ import { sameProject, type ProjectRef } from '@/features/projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import { openProjectIn, splitProjectRight } from './tab-group-commands'
 import { holdsProjectPanes } from '@/lib/layout-key'
+import { FLOATING_TABS } from '@/lib/window-role'
 import { DragChip } from '@/components/PointerDragLayer'
 import { paneHeaderDrag } from './window-drop'
 import { canPaneOpenInNewWindow, openPaneInNewWindow } from '@/lib/pane-window'
@@ -59,7 +60,7 @@ function PaneProjectMenu({ pane }: { pane: PaneValue }) {
   }
   const row = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none'
   const mark = current ? <ProjectBadge name={current.name} project={current.ref} /> : pane.project === null ? <NoProjectMark /> : <span className="h-4 w-[18px] shrink-0" />
-  // The floating panel's pane stays on its folder's project: its mark and name show it, with no menu.
+  // A pop-out window's pane (the old way) stays on its folder's project: its mark and name show it, with no menu.
   if (!holdsProjectPanes(pane.layoutKey)) {
     return (
       <div data-pane-project={pane.project ? `${pane.project.hostId}:${pane.project.projectId}` : 'none'} className="flex min-w-[4.5rem] shrink-[0.2] items-center gap-2 px-1.5 py-1">
@@ -182,7 +183,8 @@ export function PaneHeader({
         hasSplit && isFocused ? 'bg-accent/40' : 'bg-card'
       )}
     >
-      <PaneProjectMenu pane={pane} />
+      {/* The floating panel has no project, so no project slot (docs/specs/floating-panel-without-project.md). */}
+      {pane.layoutKey !== FLOATING_TABS && <PaneProjectMenu pane={pane} />}
       {/* In a narrow pane the tools give way first (the commands' word, then the pins clip); the mark, the
           name (truncated) and the end stay. */}
       <div className="flex min-w-0 shrink items-stretch overflow-hidden @max-[26rem]/pane-header:[&_[data-quick-commands-label]]:hidden">
