@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-21
+* **Update**: [Adding a tab: the "+" quick pick and pins](specs/new-tab-menu-and-pins.md), asked by the person on `feat/tab-menu-open-thread`: a `Threads` branch after `New thread` lists the pane's project's threads, latest first and found by typing, archived ones left out; a pick opens the thread as a tab of this pane, or brings its open tab to the front.
+
 ## 2026-12-17
 * **Creation**: [Links in a terminal open with a key held](specs/terminal-links.md), decided by the person and done on `feat/terminal-link-keys`: Ctrl+click opens, Shift+click opens a web link in the default browser, a plain click only selects.
 * **Update**: [The dev feedback overlay](specs/dev-feedback-overlay.md), fixed on `fix/feedback-mode-freeze`: feedback mode froze the window at the first mark, as its screenshot copied every element's computed styles in one task. The Windows app's web view now pictures itself (new `capture_webview` command), a plain browser draws the visible page from its stylesheets in slices, both with a time limit after which a mark goes without its shot, and the page behind an open dialog is no longer restyled on every hit test. New section "How a shot is taken"; modern-screenshot is gone. Checked by tests, in heavy previews and in a real WebView2 window of a scratch app; not in the installed app.
