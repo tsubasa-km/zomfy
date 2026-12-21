@@ -3,6 +3,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { ShellIcon } from '@/components/terminal/ShellIcon'
 import { cn } from '@/lib/utils'
+import { isFloating, useStore } from '@/session-store'
 import { parsePin, parseShellPin } from '@/lib/new-tab-pins'
 import { focusGroup } from './tab-group-commands'
 import { usePinnedLeaves } from './NewTabMenu'
@@ -96,9 +97,13 @@ function PinnedButton({ layoutKey, groupId, pin, item }: { layoutKey: string; gr
 export function PinnedTabButtons({ pane }: Props) {
   const { layoutKey, toolsFolder: folderId, groupId } = pane
   const pinned = usePinnedLeaves(folderId)
+  // The floating panel leaves out a pin whose target is not there (one that needs a project, or a host that
+  // is not connected) instead of greying it: "this needs a project" is what the panel no longer has.
+  const floating = useStore((s) => isFloating(folderId, s))
+  const shown = floating ? pinned.filter(({ item }) => item !== null) : pinned
   return (
     <>
-      {pinned.map(({ pin, item }) => (
+      {shown.map(({ pin, item }) => (
         <PinnedButton key={pin} layoutKey={layoutKey} groupId={groupId} pin={pin} item={item} />
       ))}
     </>

@@ -12,6 +12,7 @@ import { gestureOf, keepTextUnselected, tabSelection } from '@/stores/list-selec
 import { TabContextMenu } from './TabContextMenu'
 import { TabKindIcon } from './TabKindIcon'
 import { TabProjectMark } from './tab-project-mark'
+import { TabHostMark, type TabHost } from './tab-host-mark'
 import type { ProjectRef } from '@/features/projects'
 import { DragChip } from '@/components/PointerDragLayer'
 import { TAB_DRAG_ACTIVATION_DISTANCE_PX, tabDrag, useInsertionMark } from './tab-drag'
@@ -49,7 +50,8 @@ export const TabItem = memo(function TabItem({
   groupFocused = true,
   inDrawer = false,
   onActivate,
-  paneProject
+  paneProject,
+  host
 }: {
   layoutKey: string
   groupId: string
@@ -68,6 +70,8 @@ export const TabItem = memo(function TabItem({
   onActivate?: () => void
   /** Its pane's project: a tab of another one shows that project's mark (docs/specs/project-panes.md). */
   paneProject?: ProjectRef | null
+  /** Its host, marked in the floating panel while it holds tabs of several hosts (tab-host-mark.tsx). */
+  host?: TabHost
 }) {
   // A tab acts in its own workspace, which among the window's tabs is not always its pane's.
   const folderId = tabFolderId(tab) ?? layoutKey
@@ -126,8 +130,7 @@ export const TabItem = memo(function TabItem({
         data-pinned={pinned ? 'true' : 'false'}
         data-tab-selected={selected || undefined}
         data-tab-preview={preview || undefined}
-        title={place ? `${title}
-${place}` : title}
+        title={[host?.label, title, place].filter(Boolean).join('\n')}
         onPointerDown={(e) => {
           if (renaming !== null) return
           tabDrag.begin(e, {
@@ -179,6 +182,7 @@ ${place}` : title}
           dropSide === 'after' && DROP_AFTER
         )}
       >
+        {host && <TabHostMark host={host} />}
         <span className="flex size-4 shrink-0 items-center justify-center">
           {!inDrawer && <TabProjectMark tab={tab} paneProject={paneProject} />}
           {dot ? <AgentStateDot state={dot} size="sm" title={dotLabel} /> : <TabKindIcon tab={tab} />}

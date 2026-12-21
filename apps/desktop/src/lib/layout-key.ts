@@ -1,4 +1,4 @@
-import { floatingFolderId, inWindowTabs, isFloating } from '@/session-store'
+import { floatingFolderId, getState, inWindowTabs, isFloating, type StoreState } from '@/session-store'
 import { FLOATING_TABS, WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
 
 // Which tab layout a workspace's tabs live in (plan leaves W3a and W4, docs/refactor/plan/project-panes.md):
@@ -35,6 +35,18 @@ export function layoutKeyOf(keyOrFolder: string): string {
   if (WINDOW_ID) return WINDOW_ID
   if (keyOrFolder === FLOATING_TABS || isFloating(keyOrFolder)) return FLOATING_TABS
   return keyOrFolder === WINDOW_TABS || inWindowTabs(keyOrFolder) ? WINDOW_TABS : keyOrFolder
+}
+
+/**
+ * Whether the layout `key` takes in the tabs of `folderId`: a pane window's, any folder's (its layout says
+ * which); the main window's, those not in the floating panel; the floating panel's, every host's floating
+ * folder's; a pop-out window's (the old way), its own folder's.
+ */
+export function layoutTakesFolder(key: string, folderId: string, s: StoreState = getState()): boolean {
+  if (isPaneWindowKey(key)) return true
+  if (key === WINDOW_TABS) return inWindowTabs(folderId, s)
+  if (key === FLOATING_TABS) return isFloating(folderId, s)
+  return folderId === key
 }
 
 /**

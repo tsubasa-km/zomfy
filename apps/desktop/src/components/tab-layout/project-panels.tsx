@@ -37,6 +37,9 @@ export const PANELS: ProjectPanel[] = [
   { id: 'panel:project', label: t('Project'), icon: FolderGit2 }
 ]
 
+/** The panels about a project, which the floating panel, having none, does not offer. */
+export const PROJECT_ONLY_PANELS: ReadonlySet<string> = new Set(['panel:workflows', 'panel:project'])
+
 /** The built-in panels, then the enabled plugins' ones. */
 export function useProjectPanels(): ProjectPanel[] {
   const plugins = useActivePluginPanels()
