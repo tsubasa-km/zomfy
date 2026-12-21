@@ -3,7 +3,7 @@ type: Spec
 title: "The floating panel has no project"
 description: "The floating panel stops being a project pane: no project mark or name in its header, no project-only pins, commands, panels or workflows, and nothing it opens lands in a project; it is a scratch place for threads and shells over any screen, on this computer or any connected host (WSL, SSH), each run in that host's floating folder, whose id becomes `floating-<hostId>` so hosts no longer collide."
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [desktop, daemon, protocol, floating-panel, panes, projects, hosts]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
 sources:
@@ -226,3 +226,29 @@ filed by the person on 2026-12-21.
 - Main-window panes look and act as before (No project panes included).
 - `bun run typecheck`, the desktop tests and `bun run arch:check` pass; a preview shows the panel's header
   in light and dark, wide and narrow.
+
+# As built
+
+On `feat/floating-without-project` (2026-12-21).
+
+- **Daemon**: the floating folder lives in `floating-folder.ts` (`floatingFolderIdOf`, `floatingFolder`);
+  `ProjectRegistry.floatingFolderId` reads the current host id each time. `New host id`
+  (`_harness/host/renewId`) renames the folder at once: its threads move with
+  `SessionRegistry.adoptFloatingFolder`, its shells with `TerminalManager.moveFolder`, so a twin daemon
+  never shares this computer's id, even before a restart.
+- **The one-time move**: at start the daemon moves thread records saved in `floating` (or in an older
+  host id's `floating-*`) into its floating folder, after a backup `index.json.before-floating-<time>`, and
+  logs it.
+- **The panel's layout key** is `floating` (`FLOATING_TABS`), the old folder id, so the saved layout and
+  front tab carry over with no move step. Every host's floating folder maps to it; the main window's panes,
+  sidebar and counts leave all of them out (`isFloating`).
+- **The header** shows no project slot (issue #72). Pins whose item does not exist in the panel (project
+  pins) are left out rather than greyed.
+- **`+`**: New thread starts on this computer; Agent and Terminal have a branch per connected host with a
+  floating folder, this computer first; no `Other folder…`, no Project or Workflows panel.
+- **Host marks**: `tab-host-mark.tsx`; only while the panel holds tabs of more than one host, and only on
+  tabs of another host; the tab's tooltip starts with the host's name.
+- **Checked**: tests (daemon, desktop, relay-contract, arch), and a seeded preview with a twin SSH host:
+  the header in dark and light, wide and narrow; a thread and a shell on each host landing in that host's
+  floating folder with the mark; `New host id` on the twin. Not checked: a WSL host, and a host
+  disconnecting while its tabs are open.

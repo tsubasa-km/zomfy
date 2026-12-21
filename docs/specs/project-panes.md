@@ -196,14 +196,11 @@ leaves the pane as it is.
 
 # The floating panel
 
-Proposed change (draft, 2026-12-21): the floating panel stops being a project pane and has no project at
-all ([the floating panel has no project](floating-panel-without-project.md)). Until it is agreed and built,
-this section holds.
+The floating panel has no project at all ([the floating panel has no project](floating-panel-without-project.md),
+done 2026-12-21). It is one pane: header row, tabs, `+`, pins; it does not split.
 
-The floating panel is one project pane: header row, tabs, `+`, pins; it does not split.
-
-- Its tabs are its own folder's (the floating folder), so its header shows that folder's project (No project
-  for a scratch folder) with no project menu, and its tools act on that folder.
+- Its tabs are every host's floating folder's; its header shows no project, and its tools act on the front
+  tab's floating folder (this computer's when none).
 - Its header row is also the panel's title bar: dragged by its empty space it moves the panel, and a
   double-click maximizes it.
 - Its edges take a dropped tab into the pane as its body does; there is no split zone and no `Move Tab to
