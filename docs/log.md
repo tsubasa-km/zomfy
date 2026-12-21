@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-21
+* **Update**: [Project panes](specs/project-panes.md), "The New thread tab", decided by the person: every New thread starts on the Settings default agent; an agent picked in its composer lasts for that tab only and is no longer remembered for the next one. The composer's model, effort, permission mode and Codex Fast picks stay remembered. [Panes as workspaces](specs/panes-as-workspaces.md) follows. Planned on `fix/new-thread-no-remembered-agent`.
 * **Update**: [Panes as workspaces](specs/panes-as-workspaces.md), fixed on `fix/new-thread-default-agent` (the person saw Antigravity start although a default agent was set): an agent's own `+` entry (`Agent › Antigravity › New thread`, a `chat:<agent>` pin) set the New thread composer's remembered pick, so every later New thread started with that agent until the Settings default changed. It now starts the agent in that New thread tab only; an agent the host cannot run gives way to the Settings default before Claude. Checked by tests and on screen in a preview.
 * **Update**: [Adding a tab: the "+" quick pick and pins](specs/new-tab-menu-and-pins.md), asked by the person on `feat/tab-menu-open-thread`: a `Threads` branch after `New thread` lists the pane's project's threads, latest first and found by typing, archived ones left out; a pick opens the thread as a tab of this pane, or brings its open tab to the front.
 

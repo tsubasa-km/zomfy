@@ -182,7 +182,13 @@ leaves the pane as it is.
   New thread tab to the front, making one when the pane has none. Started from a folder or a project
   (a sidebar project's `+`, a project card dropped on a pane), it starts there.
 - Each New thread tab keeps its own draft and where it starts, so two panes can each have one half
-  written. A pane window's panes have them too; the floating panel has none.
+  written.
+- **Its agent** (decided by the person 2026-12-21): every New thread starts on the Settings default agent
+  (Settings › Agents › Default agent). An agent picked in its composer, or by `New {agent} Thread`, lasts
+  for that tab only and is not remembered for the next New thread; opening `New thread` again without an
+  agent goes back to the default. An agent the host cannot run gives way to the default, then Claude. The
+  composer's other picks (model, effort, permission mode, Codex's Fast) are still remembered for the next
+  New thread, as their specs say. A pane window's panes have them too; the floating panel has none.
 - The one New thread tab older versions kept moves, once, into the pane that held it; its old entries
   are removed.
 
