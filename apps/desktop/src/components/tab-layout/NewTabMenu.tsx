@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bot, ChevronRight, FilePlus, PanelsTopLeft, Plus, SquareTerminal } from 'lucide-react'
 import { openUntitledEditor } from '@/app/editor-tabs'
 import { isImeOwnedKeyboardEvent } from '@/lib/ime-composition-keyboard-event'
@@ -14,6 +14,8 @@ import { Marked } from './MarkedText'
 import { PinButton } from './NewTabPinButton'
 import { leaf, useTerminalBranch, type Node } from './new-tab-terminal'
 import { useQueryRows, type Row } from './new-tab-query-rows'
+import { Submenu } from './new-tab-submenu'
+import { useThreadBranch } from './new-tab-threads'
 import {
   toggleNewTabPin,
   useBrowserItems,
@@ -26,8 +28,8 @@ import {
 } from './new-tab-items'
 import { t } from '@/i18n/i18n'
 
-// The tab strip's "+": a quick pick shaped as a tree (docs/specs/panes-as-workspaces.md). New thread
-// and the pins first, then Terminal, Agent (a branch per agent) and Panel; typing lists the
+// The tab strip's "+": a quick pick shaped as a tree (docs/specs/panes-as-workspaces.md). New thread,
+// the project's threads and the pins first, then Terminal, Agent (a branch per agent) and Panel; typing lists the
 // matching leaves with their path. Every item opens in the pane's workspace. Pins are as in
 // docs/specs/new-tab-menu-and-pins.md.
 
@@ -72,18 +74,19 @@ export function usePinnedLeaves(folderId: string | null): { pin: string; item: N
   }, [pins, branches])
 }
 
-/** The tree the pane's "+" offers: New thread, the pins, then Terminal, Agent and Panel. */
-function useTree(folderId: string | null, pins: string[]): Node[] {
-  const newThread = useNewThreadItem(folderId)
-  const branches = useBranches(folderId, true)
+/** The tree the pane's "+" offers: New thread, the project's threads, the pins, then Terminal, Agent and Panel. */
+function useTree(pane: PaneValue, pins: string[]): Node[] {
+  const newThread = useNewThreadItem(pane.toolsFolder)
+  const threads = useThreadBranch(pane)
+  const branches = useBranches(pane.toolsFolder, true)
   return useMemo(() => {
     const byPin = new Map(leavesOf(branches).flatMap((item) => (item.pin ? [[item.pin, item] as const] : [])))
     const pinned = pins.flatMap((pin) => {
       const item = byPin.get(pin)
       return item && !item.disabled ? [leaf(item, `pin:${pin}`)] : []
     })
-    return [leaf(newThread), ...pinned, ...branches]
-  }, [pins, newThread, branches])
+    return [leaf(newThread), ...threads, ...pinned, ...branches]
+  }, [pins, newThread, threads, branches])
 }
 
 /** Terminal, Agent and Panel, each with what it holds; a branch with nothing is left out. */
@@ -211,76 +214,26 @@ function keepOpenForSubmenu(event: KeyboardEvent): void {
   if (document.querySelector('[data-new-tab-pick][data-submenu-open]')) event.preventDefault()
 }
 
-/** Wide enough for the longest names; a submenu flips left when this does not fit on the right. */
-const SUBMENU_WIDTH = 248
 /** How long a submenu stays while the pointer crosses other rows on its way into it. */
 const MENU_AIM_MS = 260
-
-/**
- * A submenu beside its branch row (docs/specs/panes-as-workspaces.md): to the right, or to the left
- * near the screen's edge, kept inside the window vertically. Positioned within the quick pick.
- */
-function Submenu({
-  anchor,
-  root,
-  level,
-  children,
-  onEnter
-}: {
-  anchor: HTMLElement | null
-  root: HTMLElement | null
-  level: number
-  children: React.ReactNode
-  onEnter: () => void
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(null)
-  useLayoutEffect(() => {
-    if (!anchor || !root) return
-    const a = anchor.getBoundingClientRect()
-    const r = root.getBoundingClientRect()
-    const height = ref.current?.offsetHeight ?? 0
-    // Once a submenu opened to the left, the ones under it keep going left while they fit.
-    const fitsRight = a.right + 4 + SUBMENU_WIDTH <= window.innerWidth - 8
-    const fitsLeft = a.left - 4 - SUBMENU_WIDTH >= 8
-    const goingLeft = a.right <= r.left + 2
-    const leftSide = goingLeft ? fitsLeft || !fitsRight : !fitsRight
-    const left = (leftSide ? a.left - 4 - SUBMENU_WIDTH : a.right + 4) - r.left
-    const top = Math.max(8, Math.min(a.top - 5, window.innerHeight - 8 - height)) - r.top
-    setPlace((p) => (p && p.left === left && p.top === top ? p : { left, top }))
-  })
-  return (
-    <div
-      ref={ref}
-      role="menu"
-      data-new-tab-submenu={level}
-      className="absolute z-50 max-h-[60vh] overflow-y-auto rounded-[11px] border border-border/80 bg-popover p-1 text-popover-foreground shadow-[0_16px_36px_rgba(0,0,0,0.24)]"
-      style={{ width: SUBMENU_WIDTH, left: place?.left ?? 0, top: place?.top ?? 0, visibility: place ? 'visible' : 'hidden' }}
-      onMouseEnter={onEnter}
-    >
-      {children}
-    </div>
-  )
-}
 
 // ── The quick pick ───────────────────────────────────────────────────────
 
 function QuickPick({
-  layoutKey,
-  folderId: folderId,
+  pane,
   onClose,
   nodes,
   path = [],
   placeholder: fieldPlaceholder
 }: {
-  layoutKey: string
-  folderId: string | null
+  pane: PaneValue
   onClose: () => void
   /** A subtree to show instead of the whole tree (the Terminal pin's menu), and the path above it. */
   nodes?: Node[]
   path?: string[]
   placeholder?: string
 }) {
+  const { layoutKey, toolsFolder: folderId } = pane
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
   const [levels, setLevels] = useState<CascadeLevel[]>([{ branchId: null, highlight: 0 }])
@@ -290,7 +243,7 @@ function QuickPick({
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pins = useNewTabPins()
   const recent = recentItems.use((list) => list)
-  const fullTree = useTree(folderId, pins)
+  const fullTree = useTree(pane, pins)
   const tree = nodes ?? fullTree
   const typed = useQueryRows(layoutKey, folderId, query)
   const extra = nodes ? NO_EXTRA : typed
@@ -477,7 +430,7 @@ function QuickPick({
 }
 
 export function NewTabMenu({ pane }: { pane: PaneValue }) {
-  const { layoutKey, toolsFolder, groupId } = pane
+  const { layoutKey, groupId } = pane
   const [open, setOpen] = useState(false)
   return (
     <Popover
@@ -507,7 +460,7 @@ export function NewTabMenu({ pane }: { pane: PaneValue }) {
         onOpenAutoFocus={(e) => e.preventDefault()}
         onEscapeKeyDown={keepOpenForSubmenu}
       >
-        <QuickPick layoutKey={layoutKey} folderId={toolsFolder} onClose={() => setOpen(false)} />
+        <QuickPick pane={pane} onClose={() => setOpen(false)} />
       </PopoverContent>
     </Popover>
   )

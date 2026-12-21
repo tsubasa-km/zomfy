@@ -462,6 +462,8 @@ export const CHAT: Record<string, string> = {
   'Panel': 'パネル',
   'This panel is no longer available.': 'このパネルはもう使えません。',
   'New tab': '新しいタブ',
+  // components/tab-layout/new-tab-threads.tsx
+  'Threads': 'スレッド',
 
   // components/tab-layout/TabContextMenu.tsx
   None: 'なし',
