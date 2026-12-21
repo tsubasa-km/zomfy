@@ -4,7 +4,7 @@
 // this file in a process of its own with a temporary home.
 
 import { expect, test } from 'bun:test'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 const home = process.env.ZOMFY_HOME
@@ -72,5 +72,26 @@ test('a new thread states its folder’s project, and a moved one takes its new 
   expect(sessions.get(thread.id)?.projectId).toBe('project-b')
   sessions.update(thread.id, { cwd: '/work/other-moved' })
   expect(sessions.get(thread.id)?.projectId).toBe('project-b')
+  await sessions.flushed()
+})
+
+test('threads saved in the old floating folder move to this host’s once, the old index kept', async () => {
+  const sessions = new SessionRegistry(folders)
+  await sessions.load()
+  const index = await readFile(INDEX, 'utf8')
+  await sessions.adoptFloatingFolder('floating-host-a')
+  expect(sessions.get('floating')?.folderId).toBe('floating-host-a')
+  expect(sessions.get('floating')?.projectId).toBeNull()
+  expect(sessions.get('in-project')?.folderId).toBe('main')
+  await sessions.flushed()
+  const written = JSON.parse(await readFile(INDEX, 'utf8')) as { id: string; folderId: string | null }[]
+  expect(written.find((r) => r.id === 'floating')?.folderId).toBe('floating-host-a')
+  const backups = (await readdir(join(home, 'sessions'))).filter((name) => name.startsWith('index.json.before-floating-'))
+  expect(backups).toHaveLength(1)
+  expect(await readFile(join(home, 'sessions', backups[0]!), 'utf8')).toBe(index)
+  // A later start with the same id changes nothing; after New host id they move again.
+  await sessions.adoptFloatingFolder('floating-host-a')
+  await sessions.adoptFloatingFolder('floating-host-b')
+  expect(sessions.get('floating')?.folderId).toBe('floating-host-b')
   await sessions.flushed()
 })

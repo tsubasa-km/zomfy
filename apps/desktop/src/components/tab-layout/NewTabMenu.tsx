@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { createExternalStore } from '@/stores/external-store'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
+import { HostIcon } from '@/components/terminal/ShellIcon'
 import { focusGroup } from './tab-group-commands'
 import type { PaneValue } from './PaneContext'
 import { Marked } from './MarkedText'
@@ -89,6 +90,23 @@ function useTree(pane: PaneValue, pins: string[]): Node[] {
   }, [pins, newThread, threads, branches])
 }
 
+/** One branch per agent, holding its New thread; `prefix` keeps the ids of one host's branches apart. */
+function providerBranches(chats: readonly NewTabItem[], prefix: string): Node[] {
+  const providers = new Map<string, { label: string; children: Node[] }>()
+  for (const item of chats) {
+    if (!item.provider) continue
+    const found = providers.get(item.provider.id) ?? { label: item.provider.label, children: [] }
+    providers.set(item.provider.id, found)
+    found.children.push(leaf(item, item.id, item.treeLabel ?? item.label))
+  }
+  return [...providers].map(([id, provider]) => ({
+    id: `provider:${prefix}${id}`,
+    label: provider.label,
+    icon: <TuiAgentIcon agent={id as Parameters<typeof TuiAgentIcon>[0]['agent']} size={14} />,
+    children: provider.children
+  }))
+}
+
 /** Terminal, Agent and Panel, each with what it holds; a branch with nothing is left out. */
 function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[] {
   const chats = useChatItems(folderId)
@@ -97,20 +115,18 @@ function useBranches(folderId: string | null, refreshWorkflows: boolean): Node[]
   const browser = useBrowserItems(folderId)
   const panels = usePanelItems(folderId)
   return useMemo(() => {
-    // One branch per agent: its chat.
-    const providers = new Map<string, { label: string; children: Node[] }>()
-    const under = (provider: { id: string; label: string }) => {
-      const found = providers.get(provider.id) ?? { label: provider.label, children: [] }
-      providers.set(provider.id, found)
-      return found.children
-    }
-    for (const item of chats) if (item.provider) under(item.provider).push(leaf(item, item.id, item.treeLabel ?? item.label))
-    const agentChildren: Node[] = [...providers].map(([id, provider]) => ({
-      id: `provider:${id}`,
-      label: provider.label,
-      icon: <TuiAgentIcon agent={id as Parameters<typeof TuiAgentIcon>[0]['agent']} size={14} />,
-      children: provider.children
-    }))
+    // One branch per agent: its chat. In the floating panel with several hosts, one branch per host first.
+    const hosts = [...new Map(chats.flatMap((item) => (item.host ? [[item.host.id, item.host] as const] : []))).values()]
+    const agentChildren: Node[] =
+      hosts.length > 0
+        ? hosts.map((host) => ({
+            // Apart from the Terminal branch's `host:<id>` nodes, which the cascade would open instead.
+            id: `agent-host:${host.id}`,
+            label: host.label,
+            icon: <HostIcon hostId={host.id} platform={host.platform} />,
+            children: providerBranches(chats.filter((item) => item.host?.id === host.id), `${host.id}:`)
+          }))
+        : providerBranches(chats, '')
     agentChildren.push(...workflows.map((item) => leaf(item)))
     const panelChildren: Node[] = [...browser, ...panels].map((item) => leaf(item))
     const branch = (scope: PickScope, children: Node[]): Node[] => {

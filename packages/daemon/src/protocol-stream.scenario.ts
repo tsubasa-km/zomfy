@@ -35,7 +35,7 @@ mock.module('./chat-agent-launch-specs.ts', () => ({
 }))
 
 const { createHarnessAgent } = await import('./harness-agent.ts')
-const { ProjectRegistry, FLOATING_FOLDER_ID } = await import('./project-registry')
+const { ProjectRegistry } = await import('./project-registry')
 const { SessionRegistry } = await import('./session-registry.ts')
 const { folderProjects } = await import('./thread-project.ts')
 const { TerminalManager } = await import('./terminal-manager.ts')
@@ -245,7 +245,7 @@ beforeAll(async () => {
   const app = createHarnessAgent(folders, sessions, terminals)
   // The daemon seeds the master bot, and its home folder as a place of no project, in the background
   // at start (docs/specs/master/overview.md); wait for it so the folder list is the same every run.
-  const homeSeeded = async () => (await folders.snapshot()).folders.some((w) => w.projectId === null && w.id !== FLOATING_FOLDER_ID)
+  const homeSeeded = async () => (await folders.snapshot()).folders.some((w) => w.projectId === null && w.id !== folders.floatingFolderId)
   for (let i = 0; i < 500 && !(await homeSeeded()); i++) await Bun.sleep(10)
   if (!(await homeSeeded())) throw new Error('The master bot’s home never appeared')
   const project = await folders.addProject(await repo('project'))

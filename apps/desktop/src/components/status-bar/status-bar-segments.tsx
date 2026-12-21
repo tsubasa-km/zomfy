@@ -4,13 +4,14 @@ import {
   allProjects,
   findFolder,
   floatingFolderId,
+  isFloating,
   getState,
   setDashboardOpen,
   setFloating,
   useStore
 } from '@/session-store'
 import { setRightSidebar } from '@/app/right-sidebar'
-import { isThreadInFolder, useThreads, useThreadsWith } from '@/features/threads'
+import { placeOfThread, useThreads, useThreadsWith } from '@/features/threads'
 import { openSettings } from '@/stores/app-overlay-store'
 import { requestDrawer } from '@/stores/drawer-request-store'
 import { countProblems, useFolderProblems } from '@/lib/lsp/problems-store'
@@ -172,8 +173,9 @@ function ZoomSegment() {
 function FloatingPaneSegment() {
   const floatingId = useStore((s) => floatingFolderId(s))
   const open = useStore((s) => s.floating.open)
-  const waiting = useThreads((threads) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && x.status === 'needs-you'))
-  const unread = useThreadsWith((threads, s) => threads.some((x) => floatingId !== null && isThreadInFolder(x, floatingId) && s.unread[x.id] === true))
+  // Every host's floating threads.
+  const waiting = useThreadsWith((threads, s) => threads.some((x) => isFloating(placeOfThread(x).folderId, s) && x.status === 'needs-you'))
+  const unread = useThreadsWith((threads, s) => threads.some((x) => isFloating(placeOfThread(x).folderId, s) && s.unread[x.id] === true))
   const label = useShortcutLabel('floatingWorkspace.toggle')
   const { statusBar } = useFloatingPaneTrigger()
   // Orca shows this only when the toggle lives in the status bar; otherwise it is the floating button.

@@ -1137,7 +1137,7 @@ ${MENTION_HINT}` }
   }
 
   // Phones on the LAN, a tailnet or Zomfy Relay: ACP clients of this same agent, and their pushes.
-  startPhones({ app, handle, broadcast, asks, sessions, folders, listen: options.remoteGateway === true, log });
+  startPhones({ app, handle, broadcast, asks, sessions, folders, terminals, listen: options.remoteGateway === true, log });
   registerFeedbackHandlers({ handle, ownDaemonFile: DAEMON_INFO_PATH, log });
 
   return app;

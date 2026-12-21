@@ -1,6 +1,5 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, realpath, rm, writeFile, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { patchProjectSettings } from './project-settings-patch.ts'
 import type {
@@ -25,12 +24,11 @@ import { removeTree } from './safe-remove.ts'
 import { unlinkSkillLinks } from './bundled-skills.ts'
 import { sameFolder } from './folder-paths.ts'
 import { HostIdentity, hostInfo } from './host-id.ts'
+import { floatingFolder, floatingFolderIdOf, floatingPath } from './floating-folder.ts'
 import { claimRepo, createLayout, hasRepos, normalizeRepoPath, OWN, removeLayout, repoMain, startRepoOf, validateRepos } from './repo-layout.ts'
 
 const STATE_PATH = join(HARNESS_HOME, 'state.json')
-const FLOATING_FALLBACK = join(HARNESS_HOME, 'floating-workspace')
 const SCRATCH_ROOT = join(HARNESS_HOME, 'scratch')
-export const FLOATING_FOLDER_ID = 'floating'
 /** Where a project with repositories keeps its threads' folders: short, as each repository nests a level deeper (docs/specs/multi-repo-projects.md). */
 export const LAYOUT_WORKTREE_ROOT = join(HARNESS_HOME, 'worktrees')
 
@@ -56,6 +54,11 @@ export class ProjectRegistry {
     private readonly statePath = STATE_PATH,
     readonly identity = new HostIdentity(dirname(statePath))
   ) {}
+
+  /** This host's floating folder, named after its id: New host id renames it (remote-device-handlers.ts). */
+  get floatingFolderId(): string {
+    return floatingFolderIdOf(this.identity.id)
+  }
 
   async load(): Promise<void> {
     try {
@@ -92,8 +95,8 @@ export class ProjectRegistry {
     return {
       host: hostInfo(this.identity.id),
       projects: this.state.projects,
-      folders: [await this.floatingFolder(), ...this.state.folders],
-      floatingFolderId: FLOATING_FOLDER_ID,
+      folders: [await floatingFolder(this.floatingFolderId, this.state.floatingCwd), ...this.state.folders],
+      floatingFolderId: this.floatingFolderId,
       projectGroups: this.state.projectGroups
     }
   }
@@ -138,7 +141,7 @@ export class ProjectRegistry {
   }
 
   folderPath(folderId: string): string | null {
-    if (folderId === FLOATING_FOLDER_ID) return this.state.floatingCwd || homedir()
+    if (folderId === this.floatingFolderId) return floatingPath(this.state.floatingCwd)
     return this.state.folders.find((w) => w.id === folderId)?.path ?? null
   }
 
@@ -627,22 +630,7 @@ export class ProjectRegistry {
   async setFloatingCwd(path: string): Promise<Folder> {
     this.state.floatingCwd = path
     await this.save()
-    return this.floatingFolder()
-  }
-
-  private async floatingFolder(): Promise<Folder> {
-    const configured = this.state.floatingCwd || homedir()
-    const usable = await stat(configured).then((s) => s.isDirectory(), () => false)
-    if (!usable) await mkdir(FLOATING_FALLBACK, { recursive: true })
-    return {
-      id: FLOATING_FOLDER_ID,
-      projectId: null,
-      name: 'Floating workspace',
-      path: usable ? configured : FLOATING_FALLBACK,
-      branch: null,
-      isPrimary: false,
-      createdAt: 0
-    }
+    return floatingFolder(this.floatingFolderId, path)
   }
 
   private wouldCycle(folder: Folder, parentId: string): boolean {

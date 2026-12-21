@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import { ChevronRight, MessageSquare, MoreHorizontal, Plus } from 'lucide-react'
-import { floatingFolderId, useStore, type HostedProject, type HostedFolder } from '@/session-store'
+import { isFloating, useStore, type HostedProject, type HostedFolder } from '@/session-store'
 import { placeOfThread, projectOfThread, useThreads, type ThreadRecord } from '@/features/threads'
 import { listedProject } from '@/features/projects'
 import { openStartTab } from '@/app/start-tabs'
@@ -102,7 +102,6 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   const hosts = useStore((s) => s.hosts)
   const allSessions = useThreads((threads) => threads)
   const unread = useStore((s) => s.unread)
-  const floating = useStore((s) => floatingFolderId(s))
   // Only how many tab terminals each workspace has: a string, so a terminal's new title redraws nothing here.
   const terminalFolders = useStore((s) => s.terminals.flatMap((t) => (t.inline ? [] : [t.folderId])).join(' '))
   const query = useSidebarStore((s) => s.filters.query)
@@ -160,8 +159,8 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
     }
   }
 
-  // The floating panel's chats are that panel's, and a chat whose workspace this window has not heard of has no row to draw.
-  const known = allSessions.filter((s) => placeOfThread(s).folderId !== floating && folderById.has(placeOfThread(s).folderId))
+  // The floating panel's chats (every host's) are that panel's, and a chat whose workspace this window has not heard of has no row to draw.
+  const known = allSessions.filter((s) => !isFloating(placeOfThread(s).folderId, { hosts }) && folderById.has(placeOfThread(s).folderId))
   // A workflow run's step chats stay folded under the chat the run was started from. One with no
   // such chat to sit under is left out (the Workflows page has it), unless it waits for the person.
   const parents = new Set(known.map((s) => s.id))

@@ -7,11 +7,10 @@ import type * as acp from "@agentclientprotocol/sdk";
 import { REMOTE_DEVICE_NOTIFICATIONS, type SessionInfo } from "@zomfy/protocol";
 import type { AskEveryClient } from "./ask-every-client.ts";
 import { DeviceStore } from "./device-store.ts";
-import { registerRemoteDeviceHandlers } from "./handlers/remote-device-handlers.ts";
+import { registerRemoteDeviceHandlers, type HostRenewDeps } from "./handlers/remote-device-handlers.ts";
 import type { Handle } from "./handlers/handler-context.ts";
 import { envVar, HARNESS_HOME } from "./harness-home.ts";
 import { PhoneRelay } from "./phone-relay.ts";
-import type { ProjectRegistry } from "./project-registry.ts";
 import { PushNotifier } from "./push-notifier.ts";
 import { relayChannels } from "./relay-channels.ts";
 import { readRelayConfig } from "./relay-pairing.ts";
@@ -22,9 +21,11 @@ export interface PhonesDeps {
   handle: Handle;
   broadcast: (method: string, params: unknown) => void;
   asks: Pick<AskEveryClient, "observe">;
-  sessions: { get(id: string): SessionInfo | undefined; onChange(listener: (sessions: SessionInfo[]) => void): () => void };
+  sessions: { get(id: string): SessionInfo | undefined; onChange(listener: (sessions: SessionInfo[]) => void): () => void } & HostRenewDeps["sessions"];
   /** This host's state: its id (phones pair with it), and the state every client hears after New host id. */
-  folders: Pick<ProjectRegistry, "identity" | "snapshot">;
+  folders: HostRenewDeps["folders"];
+  /** The floating folder's shells, which follow it when New host id renames it. */
+  terminals: HostRenewDeps["terminals"];
   /** A WebSocket daemon opens the listener when Settings says so; a stdio one never does. */
   listen: boolean;
   log: (message: string) => void;
@@ -48,7 +49,7 @@ export function startPhones(deps: PhonesDeps): void {
   });
   relay = new PhoneRelay({ gateway, store, relayConfig: () => readRelayConfig(HARNESS_HOME), log: deps.log });
   relay.attach(relayChannels);
-  registerRemoteDeviceHandlers(deps.handle, gateway, deps.listen, { folders: deps.folders, broadcast: deps.broadcast });
+  registerRemoteDeviceHandlers(deps.handle, gateway, deps.listen, { folders: deps.folders, sessions: deps.sessions, terminals: deps.terminals, broadcast: deps.broadcast });
 
   const notifier = new PushNotifier({
     hostId,

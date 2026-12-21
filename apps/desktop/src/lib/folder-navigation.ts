@@ -1,4 +1,4 @@
-import { allFolders, floatingFolderId, getState, setDashboardOpen } from '@/session-store'
+import { allFolders, floatingFolderId, getState, isFloating, setDashboardOpen } from '@/session-store'
 import { selectSession, selectFolder } from '@/app/thread-navigation'
 import { getThreads } from '@/features/threads'
 import { closeSettings } from '@/stores/app-overlay-store'
@@ -16,9 +16,8 @@ export function visibleFolderIds(): string[] {
     if (id && !card.closest('[data-floating-workspace]')) seen.add(id)
   }
   if (seen.size > 0) return [...seen]
-  const floating = floatingFolderId()
   return allFolders()
-    .filter((w) => w.id !== floating)
+    .filter((w) => !isFloating(w.id))
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((w) => w.id)
 }

@@ -2,8 +2,8 @@
 type: Spec
 title: "The floating panel has no project"
 description: "The floating panel stops being a project pane: no project mark or name in its header, no project-only pins, commands, panels or workflows, and nothing it opens lands in a project; it is a scratch place for threads and shells over any screen, on this computer or any connected host (WSL, SSH), each run in that host's floating folder, whose id becomes `floating-<hostId>` so hosts no longer collide."
-status: draft
-x-zomfy-implementation: planned
+status: stable
+x-zomfy-implementation: done
 tags: [desktop, daemon, protocol, floating-panel, panes, projects, hosts]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
 sources:
@@ -196,26 +196,18 @@ Answered by the person on 2026-12-21:
 6. **Floating threads in the left sidebar**: still left out, every host's; the panel's toggle carries
    their unread mark (as recommended).
 
-# Open questions
+Raised by decision 2 and answered by the person on 2026-12-21, each as recommended:
 
-Raised by decision 2, with the person since 2026-12-21; this spec stays a draft until they are answered.
+7. **Which folder on another host**: its floating folder (its home unless set otherwise).
+8. **The floating folder's new id**: `floating-<hostId>`, the daemon's id from `host.json`.
+9. **`New thread` and the header's agent button**: always this computer; another host is picked from
+   `+` › Agent.
+10. **Host marks on tabs**: only while the panel holds tabs of more than one host.
+11. **A tab of a disconnected host**: as a main-window tab today, not dimmed.
+12. **The Manager**: stays on this computer only.
 
-7. **Which folder on another host**: its floating folder (its home unless set otherwise) or always its
-   home? *Recommendation*: its floating folder, as written: one rule for every host, and today it is the
-   home folder anyway.
-8. **The floating folder's new id**: `floating-<hostId>` (the daemon's id from `host.json`), or keep
-   `floating` and make the desktop find folders by host and id everywhere? *Recommendation*:
-   `floating-<hostId>`: one value changes in the protocol and one migration on the daemon, against a
-   change to every folder lookup in the desktop.
-9. **`New thread` and the header's agent button with several hosts**: always this computer, or the host
-   of the tab in front? *Recommendation*: always this computer; another host is picked from `+` › Agent,
-   so the button never changes meaning with the tab in front.
-10. **Host marks on tabs**: only while the panel holds tabs of more than one host, or always on tabs of
-    other hosts? *Recommendation*: only while it holds more than one, the rule the sidebar's rows follow.
-11. **A tab of a disconnected host**: as a main-window tab today (no mark on the tab itself), or dimmed?
-    *Recommendation*: as today; the same question for main-window tabs belongs to its own change.
-12. **The Manager on other hosts**: stays on this computer only? *Recommendation*: yes; nothing here asks
-    for more.
+The panel's `プロジェクトなし` header is also [issue #72](https://github.com/tsubasa-km/zomfy/issues/72),
+filed by the person on 2026-12-21.
 
 # Acceptance
 
@@ -234,3 +226,29 @@ Raised by decision 2, with the person since 2026-12-21; this spec stays a draft 
 - Main-window panes look and act as before (No project panes included).
 - `bun run typecheck`, the desktop tests and `bun run arch:check` pass; a preview shows the panel's header
   in light and dark, wide and narrow.
+
+# As built
+
+On `feat/floating-without-project` (2026-12-21).
+
+- **Daemon**: the floating folder lives in `floating-folder.ts` (`floatingFolderIdOf`, `floatingFolder`);
+  `ProjectRegistry.floatingFolderId` reads the current host id each time. `New host id`
+  (`_harness/host/renewId`) renames the folder at once: its threads move with
+  `SessionRegistry.adoptFloatingFolder`, its shells with `TerminalManager.moveFolder`, so a twin daemon
+  never shares this computer's id, even before a restart.
+- **The one-time move**: at start the daemon moves thread records saved in `floating` (or in an older
+  host id's `floating-*`) into its floating folder, after a backup `index.json.before-floating-<time>`, and
+  logs it.
+- **The panel's layout key** is `floating` (`FLOATING_TABS`), the old folder id, so the saved layout and
+  front tab carry over with no move step. Every host's floating folder maps to it; the main window's panes,
+  sidebar and counts leave all of them out (`isFloating`).
+- **The header** shows no project slot (issue #72). Pins whose item does not exist in the panel (project
+  pins) are left out rather than greyed.
+- **`+`**: New thread starts on this computer; Agent and Terminal have a branch per connected host with a
+  floating folder, this computer first; no `Other folder…`, no Project or Workflows panel.
+- **Host marks**: `tab-host-mark.tsx`; only while the panel holds tabs of more than one host, and only on
+  tabs of another host; the tab's tooltip starts with the host's name.
+- **Checked**: tests (daemon, desktop, relay-contract, arch), and a seeded preview with a twin SSH host:
+  the header in dark and light, wide and narrow; a thread and a shell on each host landing in that host's
+  floating folder with the mark; `New host id` on the twin. Not checked: a WSL host, and a host
+  disconnecting while its tabs are open.

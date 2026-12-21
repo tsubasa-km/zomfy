@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
-import { allFolders, useStore } from '@/session-store'
+import { allFolders, floatingFolderId, isFloating, useStore } from '@/session-store'
 import { holdsProjectPanes, layoutKeyOf } from '@/lib/layout-key'
 import { useTabLayout } from '@/features/layout'
-import { WINDOW_TABS } from '@/lib/window-role'
+import { FLOATING_TABS, WINDOW_TABS } from '@/lib/window-role'
 import { leafGroupIds } from '@/features/layout'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
 import type { ProjectRef } from '@/features/projects'
 import { toolsFolderFrom } from '@/app/pane-projects'
-import type { Tab } from './tab-model'
+import { tabFolderId, type Tab } from './tab-model'
 
 // What a split pane opens and what its tools act on (docs/specs/project-panes.md): the project stored
 // with the pane, and the tools' folder worked out from the pane's own tabs. Nothing here follows the tab in
@@ -32,8 +32,8 @@ export interface PaneValue {
 
 /**
  * The pane's value; it shows all its tabs. A pane of the main window or a pane window opens the project
- * stored with it; a pop-out window's (the old way) or the floating panel's pane opens that window's folder's
- * project, its tools on that folder (one folder each until plan leaves W5 and W6).
+ * stored with it; a pop-out window's (the old way) opens its folder's project, its tools on that folder; the
+ * floating panel opens none, its tools on the floating folder of its front tab's host.
  */
 export function usePane(layoutKey: string, groupId: string, tabs: Tab[], activeId: string | null): { pane: PaneValue; shown: Tab[] } {
   const scope = layoutKeyOf(layoutKey)
@@ -41,10 +41,18 @@ export function usePane(layoutKey: string, groupId: string, tabs: Tab[], activeI
   const stored = useTabLayout((s) => (inWindow ? s.layouts[scope]?.groups[groupId]?.project : undefined))
   const recent = useTabLayout((s) => s.layouts[scope]?.groups[groupId]?.recentTabIds)
   const catalog = useProjectCatalog()
-  const ownHost = useStore((s) => (inWindow ? null : (allFolders(s).find((w) => w.id === layoutKey)?.hostId ?? null)))
-  const ownProject = useStore((s) => (inWindow ? null : (allFolders(s).find((w) => w.id === layoutKey)?.projectId ?? null)))
+  // The floating panel has no project (docs/specs/floating-panel-without-project.md); a pop-out window's is its folder's.
+  const floatingPanel = scope === FLOATING_TABS
+  const ownHost = useStore((s) => (inWindow || floatingPanel ? null : (allFolders(s).find((w) => w.id === layoutKey)?.hostId ?? null)))
+  const ownProject = useStore((s) => (inWindow || floatingPanel ? null : (allFolders(s).find((w) => w.id === layoutKey)?.projectId ?? null)))
   const project: ProjectRef | null | undefined = inWindow ? stored : ownHost && ownProject ? { hostId: ownHost, projectId: ownProject } : null
   const toolsFolder = useStore((s) => {
+    // In the floating panel, the floating folder of the front tab's host, else this computer's.
+    if (floatingPanel) {
+      const front = tabs.find((tab) => tab.id === activeId)
+      const folder = front ? tabFolderId(front) : null
+      return folder && isFloating(folder, s) ? folder : floatingFolderId(s)
+    }
     if (!inWindow) return layoutKey
     if (stored === undefined) return null
     const threads = new Map(tabs.flatMap((tab) => (tab.kind === 'chat' ? [[tab.id, tab.session] as const] : [])))

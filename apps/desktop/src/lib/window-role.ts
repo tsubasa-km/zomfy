@@ -15,3 +15,10 @@ export const WINDOW_ID: string | null = WINDOW_ROLE === 'pane' ? params.get('id'
 
 /** The main window's layout key (its tab layout, its own front tab), where a pane window's is its id. */
 export const WINDOW_TABS = 'window'
+
+/**
+ * The floating panel's layout key (its tab layout, its own front tab): it holds the tabs of every host's
+ * floating folder (docs/specs/floating-panel-without-project.md). It is the key the panel kept as this
+ * computer's floating folder was named `floating`, so a saved panel layout carries over.
+ */
+export const FLOATING_TABS = 'floating'

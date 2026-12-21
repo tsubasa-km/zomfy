@@ -423,8 +423,8 @@ const UNLISTED_FOLDER_WAIT_MS = 20_000;
  * this computer, which answers "Unknown workspace".
  */
 async function hostOfUnlisted(folderId: string): Promise<HostAddress> {
-  await whenState((s) => folderHost(s.hosts, folderId, LOCAL_HOST) !== "pending", UNLISTED_FOLDER_WAIT_MS);
-  const host = folderHost(getState().hosts, folderId, LOCAL_HOST);
+  await whenState((s) => folderHost(s.hosts, folderId) !== "pending", UNLISTED_FOLDER_WAIT_MS);
+  const host = folderHost(getState().hosts, folderId);
   return host && host !== "pending" ? host : LOCAL_HOST;
 }
 
@@ -436,7 +436,7 @@ export async function harnessRequest<M extends HarnessMethod>(
   const folderId = (params as { folderId?: unknown } | null)?.folderId;
   const hostId =
     explicitHost ??
-    (typeof folderId === "string" && folderHost(getState().hosts, folderId, LOCAL_HOST) === "pending"
+    (typeof folderId === "string" && folderHost(getState().hosts, folderId) === "pending"
       ? await hostOfUnlisted(folderId)
       : hostOf(params));
   const conn = await requireConnection(hostId);

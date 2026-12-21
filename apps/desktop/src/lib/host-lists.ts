@@ -23,16 +23,11 @@ export function hostedProjects(hosts: Record<string, HostLike>): Hosted<Project>
   return list
 }
 
-/** The floating workspace of a host other than `localHost` is left out: only this computer's is used. */
-export function hostedFolders(hosts: Record<string, HostLike>, localHost: string): Hosted<Folder>[] {
+/** Every host's folders, its floating folder included: each host names its own (`floating-<host id>`). */
+export function hostedFolders(hosts: Record<string, HostLike>): Hosted<Folder>[] {
   let list = folderLists.get(hosts)
   if (!list) {
-    list = Object.values(hosts).flatMap(
-      (h) =>
-        h.harness?.folders
-          ?.filter((w) => h.id === localHost || w.id !== h.harness?.floatingFolderId)
-          .map((w) => ({ ...w, hostId: h.id })) ?? []
-    )
+    list = Object.values(hosts).flatMap((h) => h.harness?.folders?.map((w) => ({ ...w, hostId: h.id })) ?? [])
     folderLists.set(hosts, list)
   }
   return list
@@ -45,10 +40,9 @@ export function hostedFolders(hosts: Record<string, HostLike>, localHost: string
  */
 export function folderHost(
   hosts: Record<string, HostLike & { connection?: { kind: string } }>,
-  folderId: string,
-  localHost: string
+  folderId: string
 ): string | 'pending' | null {
-  const found = hostedFolders(hosts, localHost).find((w) => w.id === folderId)
+  const found = hostedFolders(hosts).find((w) => w.id === folderId)
   if (found) return found.hostId
   return Object.values(hosts).some((h) => !h.harness && h.connection?.kind !== 'offline') ? 'pending' : null
 }

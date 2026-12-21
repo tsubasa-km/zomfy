@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { folderProjects, projectOfFolder, withProjectIds } from './thread-project.ts'
-import { ProjectRegistry, FLOATING_FOLDER_ID } from './project-registry'
+import { folderProjects, projectOfFolder, withFloatingFolder, withProjectIds } from './thread-project.ts'
+import { ProjectRegistry } from './project-registry'
 
 const folders = { projectIdOf: (id: string) => ({ main: 'project-a', scratch: null })[id] ?? null }
 
@@ -24,6 +24,17 @@ test('saved records without a project get their folder’s; those that state one
   expect(withProjectIds(records, folders).migrated).toBe(0)
 })
 
+test('saved floating threads by another name move to this host’s floating folder; others are kept', () => {
+  type Saved = { id: string; folderId: string | null }
+  const current: Saved = { id: 'c', folderId: 'floating-host-b' }
+  const saved: Saved[] = [{ id: 'a', folderId: 'floating' }, { id: 'b', folderId: 'floating-host-a' }, current, { id: 'd', folderId: 'main' }, { id: 'e', folderId: null }]
+  const { records, migrated } = withFloatingFolder(saved, 'floating-host-b')
+  expect(records.map((r) => r.folderId)).toEqual(['floating-host-b', 'floating-host-b', 'floating-host-b', 'main', null])
+  expect(records[2] === current).toBe(true)
+  expect(migrated).toBe(2)
+  expect(withFloatingFolder(records, 'floating-host-b').migrated).toBe(0)
+})
+
 test('a folder’s project as the host stores it: none for the floating folder, a scratch folder or an unknown one', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'thread-project-'))
   try {
@@ -40,7 +51,9 @@ test('a folder’s project as the host stores it: none for the floating folder, 
     const folders = folderProjects(manager)
     expect(folders.projectIdOf('main')).toBe('project-a')
     expect(folders.projectIdOf('scratch')).toBeNull()
-    expect(folders.projectIdOf(FLOATING_FOLDER_ID)).toBeNull()
+    expect(manager.floatingFolderId).toBe(`floating-${manager.identity.id}`)
+    expect((await manager.snapshot()).floatingFolderId).toBe(manager.floatingFolderId)
+    expect(folders.projectIdOf(manager.floatingFolderId)).toBeNull()
     expect(folders.projectIdOf('gone')).toBeNull()
     expect(folders.projectIdOf('orphan')).toBeNull()
   } finally {
@@ -63,7 +76,7 @@ test('the session registry states each thread’s project, migrating saved ones 
     const [exit, out, err] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()])
     if (exit !== 0) console.error(out + err)
     expect(exit).toBe(0)
-    expect(err).toMatch(/\b3 pass\b/)
+    expect(err).toMatch(/\b4 pass\b/)
     expect(err).toMatch(/\b0 fail\b/)
   } finally {
     await rm(home, { recursive: true, force: true }).catch(() => undefined)

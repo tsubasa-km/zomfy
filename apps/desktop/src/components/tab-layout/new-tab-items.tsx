@@ -1,17 +1,18 @@
 import { useEffect, useMemo } from 'react'
 import { Globe, Server, SquarePen, Workflow as WorkflowIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { HARNESS_METHODS, type ChatAgentId, type Workflow } from '@zomfy/protocol'
+import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo, type Workflow } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { createSession } from '@/features/threads'
-import { allProjects, allFolders, floatingFolderId, useStore } from '@/session-store'
+import { allProjects, allFolders, floatingFolderId, isFloating, useStore } from '@/session-store'
+import { sortedHosts } from '@/components/settings/HostsPane'
 import { openNewChatTab } from '@/app/start-tabs'
 import { type HostAddress, LOCAL_HOST } from '@/daemon/hosts'
 import type { PickScope } from '@/lib/new-tab-pick'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
 import { QuickCommandIcon } from '@/components/terminal/QuickCommandsButton'
 import { PlaceMark, openRepoCommandsFile } from '@/components/terminal/QuickCommandPlaces'
-import { useChatAgents } from '@/lib/chat-agents'
+import { useChatAgents, useChatAgentsOfHosts } from '@/lib/chat-agents'
 import { REPO_QUICK_COMMANDS_PATH, commandsForProject, placeOf, repoCommandPin, useFolderQuickCommands, useQuickCommandBlock } from '@/lib/quick-commands'
 import { runQuickCommandInNewTab } from '@/app/quick-command-run'
 import { openSshConnection, useSshConnections } from '@/lib/ssh-connections'
@@ -22,7 +23,7 @@ import { createExternalStore } from '@/stores/external-store'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { shortcutLabel } from './tab-shortcuts'
 import { openBrowserTab, openPanelTab } from './tab-model'
-import { useProjectPanels } from './project-panels'
+import { PROJECT_ONLY_PANELS, useProjectPanels } from './project-panels'
 import { requestWorkflowRun } from './NewTabDialogs'
 import { t } from '@/i18n/i18n'
 
@@ -38,6 +39,8 @@ export interface NewTabItem {
   scope: PickScope
   /** The agent it starts, for its branch under Agent; its name there is `treeLabel`. */
   provider?: { id: string; label: string }
+  /** The host it starts on, for its branch under Agent: set in the floating panel while several hosts are connected. */
+  host?: FloatingHost
   /** Its name under its agent's branch, where the agent's name is the branch's (`New thread`). */
   treeLabel?: string
   /** English words the quick pick also finds it by, whatever the window's language. */
@@ -67,6 +70,42 @@ function useFolderHost(folderId: string | null): HostAddress {
   return useStore((s) => allFolders(s).find((w) => w.id === folderId)?.hostId ?? LOCAL_HOST)
 }
 
+/** A connected host the floating panel offers, with its floating folder. */
+export interface FloatingHost {
+  id: HostAddress
+  label: string
+  platform?: string
+  folder: string
+}
+
+/**
+ * In the floating panel (`folderId` a floating folder), every connected host with its floating folder, this
+ * computer first (docs/specs/floating-panel-without-project.md, "The `+` menu"); elsewhere none.
+ */
+export function useFloatingHosts(folderId: string | null): FloatingHost[] {
+  // A string, so the menu redraws only when a host comes, goes or changes.
+  const key = useStore((s) =>
+    isFloating(folderId, s)
+      ? sortedHosts(s.hosts)
+          .filter((h) => h.connection.kind === 'connected' && h.harness?.floatingFolderId)
+          .sort((a, b) => Number(b.id === LOCAL_HOST) - Number(a.id === LOCAL_HOST))
+          .map((h) => [h.id, h.label, h.harness?.host.platform ?? '', h.harness!.floatingFolderId].join('\t'))
+          .join('\n')
+      : ''
+  )
+  return useMemo(
+    () =>
+      key
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => {
+          const [id, label, platform, folder] = line.split('\t') as [string, string, string, string]
+          return { id, label, folder, ...(platform ? { platform } : {}) }
+        }),
+    [key]
+  )
+}
+
 function failed(what: string) {
   return (error: unknown) => toast.error(what, { description: error instanceof Error ? error.message : String(error) })
 }
@@ -93,7 +132,7 @@ export function unpinNewTabItem(id: string): void {
  * there at once, as it always did.
  */
 export function startNewChat(folderId: string | null, agent?: ChatAgentId): void {
-  if (folderId && folderId === floatingFolderId()) {
+  if (folderId && isFloating(folderId)) {
     void createSession(folderId, agent ?? newThreadStart().agent).catch(failed(t('Could not start the thread')))
     return
   }
@@ -101,8 +140,12 @@ export function startNewChat(folderId: string | null, agent?: ChatAgentId): void
   openNewChatTab(folderId, agent)
 }
 
-/** The quick pick's first row: the New thread screen in the pane's place, with the agent last picked there. */
+/**
+ * The quick pick's first row: the New thread screen in the pane's place, with the agent last picked there;
+ * in the floating panel, a thread in this computer's floating folder.
+ */
 export function useNewThreadItem(folderId: string | null): NewTabItem {
+  const place = useStore((s) => (isFloating(folderId, s) ? floatingFolderId(s) : folderId))
   return useMemo(() => ({
     pin: null,
     id: 'new-thread',
@@ -111,33 +154,54 @@ export function useNewThreadItem(folderId: string | null): NewTabItem {
     keywords: 'new thread chat',
     label: t('New thread'),
     icon: <SquarePen className="size-4" />,
-    run: () => startNewChat(folderId)
-  }), [folderId])
+    run: () => startNewChat(place)
+  }), [place])
 }
 
+/**
+ * Each agent's New thread. In the floating panel, every connected host's agents, each in that host's floating
+ * folder, marked with the host while there are several; only this computer's can be pinned (a pinned agent
+ * starts on this computer).
+ */
 export function useChatItems(folderId: string | null): NewTabItem[] {
   const { agents } = useChatAgents(useFolderHost(folderId))
+  const hosts = useFloatingHosts(folderId)
+  const byHost = useChatAgentsOfHosts(hosts.map((h) => h.id))
+  return useMemo(() => {
+    if (hosts.length === 0) return agentItems(agents, folderId, null)
+    if (hosts.length === 1) return agentItems(byHost.get(hosts[0]!.id)?.agents ?? [], hosts[0]!.folder, null)
+    return hosts.flatMap((host) => agentItems(byHost.get(host.id)?.agents ?? [], host.folder, host))
+  }, [agents, folderId, hosts, byHost])
+}
+
+function agentItems(agents: readonly ChatAgentInfo[], folderId: string | null, host: FloatingHost | null): NewTabItem[] {
   const others = agents.filter((a) => a.id !== 'claude' && a.status !== 'missing')
+  // Another host's rows cannot be pinned, and keep ids of their own.
+  const pinOf = (agent: string) => (host && host.id !== LOCAL_HOST ? null : `chat:${agent}`)
+  const idOf = (agent: string) => (host && host.id !== LOCAL_HOST ? `chat:${host.id}:${agent}` : `chat:${agent}`)
+  const keywords = (label: string) => `new ${label} thread chat${host ? ` ${host.label}` : ''}`
   return [
     {
-      pin: 'chat:claude',
-      id: 'chat:claude',
+      pin: pinOf('claude'),
+      id: idOf('claude'),
       scope: 'agent',
-      keywords: 'new claude thread chat',
+      keywords: keywords('claude'),
       label: t('New Claude Thread'),
       provider: { id: 'claude', label: 'Claude' },
+      ...(host ? { host } : {}),
       treeLabel: t('New thread'),
       short: t('{agent} chat', { agent: 'Claude' }),
       icon: <TuiAgentIcon agent="claude" size={14} />,
       run: () => startNewChat(folderId, 'claude')
     },
     ...others.map((agent) => ({
-      pin: `chat:${agent.id}`,
-      id: `chat:${agent.id}`,
+      pin: pinOf(agent.id),
+      id: idOf(agent.id),
       scope: 'agent' as const,
-      keywords: `new ${agent.label} thread chat`,
+      keywords: keywords(agent.label),
       label: t('New {agent} Thread', { agent: agent.label }),
       provider: { id: agent.id, label: agent.label },
+      ...(host ? { host } : {}),
       treeLabel: t('New thread'),
       short: t('{agent} chat', { agent: agent.label }),
       icon: <TuiAgentIcon agent={agent.id} size={14} />,
@@ -286,8 +350,10 @@ export function useBrowserItems(folderId: string | null): NewTabItem[] {
 
 export function usePanelItems(folderId: string | null): NewTabItem[] {
   const panels = useProjectPanels()
+  // The floating panel has no project: no Project or Workflows panel there.
+  const floating = useStore((s) => isFloating(folderId, s))
   if (!folderId) return []
-  return panels.map(({ id, label, icon: Icon }) => ({
+  return panels.filter(({ id }) => !floating || !PROJECT_ONLY_PANELS.has(id)).map(({ id, label, icon: Icon }) => ({
     pin: id,
     id,
     scope: 'panel' as const,

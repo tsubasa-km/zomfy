@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { HARNESS_METHODS, type ChatAgentId, type ChatAgentInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
 import { allFolders, getState } from '@/session-store'
@@ -18,8 +18,12 @@ const byHost = new Map<HostAddress, ChatAgentsState>()
 const inFlight = new Map<HostAddress, Promise<void>>()
 const listeners = new Set<() => void>()
 
+/** Bumped on every change, so a hook over several hosts sees one. */
+let version = 0
+
 function set(hostId: HostAddress, state: ChatAgentsState): void {
   byHost.set(hostId, state)
+  version++
   for (const listener of listeners) listener()
 }
 
@@ -55,6 +59,27 @@ export function useChatAgents(hostId: HostAddress): ChatAgentsState {
     if (!byHost.has(hostId) || byHost.get(hostId)?.kind === 'failed') void loadChatAgents(hostId)
   }, [hostId])
   return state
+}
+
+/** useChatAgents for several hosts at once (the floating panel's `+` offers each connected host's agents). */
+export function useChatAgentsOfHosts(hostIds: readonly HostAddress[]): ReadonlyMap<HostAddress, ChatAgentsState> {
+  const seen = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => version
+  )
+  const key = hostIds.join('\n')
+  useEffect(() => {
+    for (const hostId of key.split('\n').filter(Boolean)) if (!byHost.has(hostId) || byHost.get(hostId)?.kind === 'failed') void loadChatAgents(hostId)
+  }, [key])
+  return useMemo(
+    () => new Map(key.split('\n').filter(Boolean).map((hostId) => [hostId, byHost.get(hostId) ?? EMPTY])),
+    // `seen` changes with every host's agents.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [key, seen]
+  )
 }
 
 export function folderHostId(folderId: string): HostAddress {
