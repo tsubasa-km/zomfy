@@ -15,7 +15,7 @@ import type {
   FolderPatch
 } from '@zomfy/protocol'
 import { NOT_A_GIT_REPOSITORY } from '@zomfy/protocol'
-import { branchExists, currentBranch, git, gitUserName, isGitRepository, listWorktrees, localBranches } from './git-cli.ts'
+import { branchExists, currentBranch, defaultBaseRef, git, gitUserName, isGitRepository, listWorktrees, localBranches } from './git-cli.ts'
 import { branchPrefixFromUserName, firstFreeCandidate, sanitizeFolderName } from './worktree-naming.ts'
 import { log } from './log.ts'
 import { HARNESS_HOME, FOLDER_ROOT } from './harness-home.ts'
@@ -661,17 +661,6 @@ export class ProjectRegistry {
     const snapshot = await this.snapshot()
     for (const listener of this.listeners) listener(snapshot)
   }
-}
-
-/** Orca's order: origin/HEAD, then origin/main, origin/master, main, master, then HEAD. */
-export async function defaultBaseRef(path: string): Promise<string> {
-  const originHead = await git(path, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { quiet: true }).catch(() => '')
-  if (originHead) return originHead
-  for (const ref of ['origin/main', 'origin/master', 'main', 'master']) {
-    const ok = await git(path, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { quiet: true }).then(() => true, () => false)
-    if (ok) return ref
-  }
-  return 'HEAD'
 }
 
 /** One folder, however it was written down (case, slashes, a long-path prefix, a trailing separator). */

@@ -97,3 +97,14 @@ export async function branchExists(path: string, branch: string): Promise<boolea
     return false
   }
 }
+
+/** Orca's order: origin/HEAD, then origin/main, origin/master, main, master, then HEAD. */
+export async function defaultBaseRef(path: string): Promise<string> {
+  const originHead = await git(path, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { quiet: true }).catch(() => '')
+  if (originHead) return originHead
+  for (const ref of ['origin/main', 'origin/master', 'main', 'master']) {
+    const ok = await git(path, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { quiet: true }).then(() => true, () => false)
+    if (ok) return ref
+  }
+  return 'HEAD'
+}
