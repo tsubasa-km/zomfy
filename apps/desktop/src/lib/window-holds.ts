@@ -35,6 +35,18 @@ export function windowHolds(
   }
 }
 
+/**
+ * Whether a pane of any window (the main one or a pane window) holds `tabId`, the pane `except` of the layout
+ * `except.key` left out (a pane about to give its tabs up).
+ */
+export function heldInAnyWindow(layouts: Readonly<Record<string, WindowLayout>>, tabId: string, except?: { key: string; groupId: string }): boolean {
+  return Object.entries(layouts).some(
+    ([key, layout]) =>
+      (key === WINDOW_TABS || isPaneWindowKey(key)) &&
+      Object.values(layout.groups).some((group) => !(except && key === except.key && group.id === except.groupId) && group.tabOrder.includes(tabId))
+  )
+}
+
 /** windowHolds for the window `key`, kept while the layouts, the focus and the floating panel's folder do. */
 export function useWindowHolds(key: string): (tab: { id: string; folderId?: string | null }) => boolean {
   const layouts = useTabLayout((s) => s.layouts)

@@ -87,11 +87,6 @@ describe('what a pane window opens with (docs/specs/open-in-new-window.md)', () 
     expect(paneWindowSeed({ folderId: 'w-main', sessionId: 's1' }, projectOf)).toEqual({ project: ref('p1'), tabIds: ['s1'], activeTabId: 's1' })
   })
 
-  test('a project card: the tabs its project remembers, its last front tab in front', () => {
-    const remembered = { tabOrder: ['a', 'b'], activeTabId: 'a' }
-    expect(paneWindowSeed({ folderId: 'w-main', sessionId: 'new' }, projectOf, undefined, remembered)).toEqual({ project: ref('p1'), tabIds: ['a', 'b'], activeTabId: 'a' })
-  })
-
   test('a project with neither remembered tabs nor a thread: an empty pane of it', () => {
     expect(paneWindowSeed({ folderId: 'w-empty' }, projectOf)).toEqual({ project: ref('p2'), tabIds: [], activeTabId: null })
   })

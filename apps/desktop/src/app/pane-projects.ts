@@ -5,9 +5,11 @@
 // remembered tabs.
 
 import { allFolders, floatingFolderId, getState, inWindowTabs } from '@/session-store'
-import { getThread, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
+import { getThread, getThreads, placeOfThread, projectOfThread, type ThreadRecord } from '@/features/threads'
 import { sameProject, type ProjectRef } from '@/features/projects'
-import { migrateLayouts, rememberProjectTabs, takeRememberedTabs } from '@/features/layout'
+import { getTabLayoutState, migrateLayouts, rememberProjectTabs, removeTabsFromLayout, showChat, takeRememberedTabs } from '@/features/layout'
+import { withProjectThreads } from '@/lib/project-threads-to-open'
+import { heldInAnyWindow } from '@/lib/window-holds'
 import { getProjectCatalog } from '@/stores/project-catalog-store'
 import { WINDOW_ID } from '@/lib/window-role'
 import { THIS_WINDOW } from '@/lib/layout-key'
@@ -56,7 +58,7 @@ export function openProjectPane(project: ProjectRef | null, tabId?: string): voi
   const own = leafGroupIds(layout.root)
     .map((id) => layout.groups[id])
     .find((g) => g !== undefined && g.project !== undefined && same(g.project, project))
-  if (!own) return switchPaneProject(layout.focusedGroupId, project)
+  if (!own) return switchPaneProject(layout.focusedGroupId, project, tabId)
   if (layout.focusedGroupId !== own.id) storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: own.id })
 }
 
@@ -67,18 +69,32 @@ export function openThreadPane(threadId: string): void {
 }
 
 /**
+ * The tabs a pane opening `project` takes (docs/specs/project-opens-its-threads.md): the project's remembered
+ * set, then its threads that no pane of any window holds (the pane `groupId` gives its tabs up, so its own
+ * count as free), `opener` (the thread that opened the project) or else the most recent thread in front.
+ */
+function projectTabs(project: ProjectRef | null, groupId: string | null, opener?: string): { tabOrder: string[]; activeTabId: string | null } {
+  const back = takeRememberedTabs(project, same) ?? { tabOrder: [], activeTabId: null }
+  const layouts = getTabLayoutState().layouts
+  const except = groupId === null ? undefined : { key: THIS_WINDOW, groupId }
+  const opened = withProjectThreads(back, project, getThreads(), same, { opener, elsewhere: (id) => heldInAnyWindow(layouts, id, except) })
+  for (const id of opened.tabOrder) if (getThread(id)) showChat(id)
+  return opened
+}
+
+/**
  * The pane opens `project` (docs/specs/project-panes.md, "The model"): the pane is its project's workplace,
  * so all its tabs, whatever project they are from, go into the old project's memory, and the new project's
- * remembered set comes in.
+ * remembered set and threads come in (docs/specs/project-opens-its-threads.md), `opener` in front when a
+ * thread opened it. An empty pane of the project opens it again.
  */
-export function switchPaneProject(groupId: string, project: ProjectRef | null): void {
+export function switchPaneProject(groupId: string, project: ProjectRef | null, opener?: string): void {
   const layout = layoutFor(THIS_WINDOW)
   const group = layout.groups[groupId]
-  if (!group || (group.project !== undefined && same(group.project, project))) return
+  if (!group || (group.project !== undefined && same(group.project, project) && group.tabOrder.length > 0)) return
   rememberProjectTabs({ project: group.project ?? null, tabOrder: group.tabOrder, activeTabId: group.activeTabId }, same)
-  const back = takeRememberedTabs(project, same)
-  const activeTabId = back?.activeTabId ?? null
-  const swapped = { ...group, tabOrder: back?.tabOrder ?? [], recentTabIds: activeTabId === null ? [] : [activeTabId], activeTabId, project }
+  const { tabOrder, activeTabId } = projectTabs(project, groupId, opener)
+  const swapped = { ...group, tabOrder, recentTabIds: activeTabId === null ? [] : [activeTabId], activeTabId, project }
   storeReconciledLayout(THIS_WINDOW, { ...layout, focusedGroupId: groupId, groups: { ...layout.groups, [groupId]: swapped } })
 }
 
@@ -91,10 +107,26 @@ export function splitPaneRight(groupId: string): void {
   if (group) openProjectBeside(groupId, group.project ?? null, 'right', 'auto')
 }
 
-/** A new pane of `project` on `side` of the pane `groupId`, bringing back the tabs the project remembers. */
-function openProjectBeside(groupId: string, project: ProjectRef | null, side: SplitSide, mode: SplitMode): void {
-  const back = takeRememberedTabs(project, same)
-  insertPane(THIS_WINDOW, groupId, side, mode, { project, tabIds: back?.tabOrder ?? [], activeTabId: back?.activeTabId ?? null })
+/**
+ * A new pane of `project` on `side` of the pane `groupId`, bringing back the tabs the project remembers and
+ * its threads (`opener` in front when a thread opened it; a tab moves there from the pane that held it).
+ */
+function openProjectBeside(groupId: string, project: ProjectRef | null, side: SplitSide, mode: SplitMode, opener?: string): void {
+  const { tabOrder, activeTabId } = projectTabs(project, null, opener)
+  insertPane(THIS_WINDOW, groupId, side, mode, { project, tabIds: tabOrder, activeTabId })
+}
+
+/**
+ * A thread dragged from the sidebar that opens its project (docs/specs/project-opens-its-threads.md): onto a
+ * pane's edge (`split`) a new pane of the thread's project opens there; onto an empty pane, that pane opens
+ * it. Either way the thread is in front, the project's other threads tabs beside it.
+ */
+export function dropThreadOnPane(groupId: string, threadId: string, split: { side: SplitSide; mode: SplitMode } | null): void {
+  const thread = getThread(threadId)
+  if (!thread) return
+  if (split) return openProjectBeside(groupId, projectOfThread(thread), split.side, split.mode, threadId)
+  if (groupOfTab(layoutFor(THIS_WINDOW), threadId)) removeTabsFromLayout(THIS_WINDOW, [threadId])
+  switchPaneProject(groupId, projectOfThread(thread), threadId)
 }
 
 /**

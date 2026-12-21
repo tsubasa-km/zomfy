@@ -54,13 +54,14 @@ describe("a pane's project changes", () => {
 
   test('opening from the sidebar a project no pane has swaps the focused pane; one a pane has only takes the focus', () => {
     rememberProjectTabs({ project: p2, tabOrder: ['m1'], activeTabId: 'm1' }, same)
+    // The thread that opened the project joins its remembered set, in front (docs/specs/project-opens-its-threads.md).
     openProjectPane(p2, 'new')
-    expect(panes().map((g) => [g.project, g.tabOrder])).toEqual([[p2, ['m1']]])
+    expect(panes().map((g) => [g.project, g.tabOrder, g.activeTabId])).toEqual([[p2, ['m1', 'new'], 'new']])
     expect(getProjectMemory()).toEqual([{ project: p1, tabOrder: ['a', 'of-docs', 'start:1'], activeTabId: 'start:1' }])
     const docs = panes()[0]!.id
     dropProjectOnPane(docs, p1, { side: 'left', mode: 'half' })
-    openProjectPane(p2, 'new')
+    openProjectPane(p2, 'other')
     expect(layoutFor(WINDOW_TABS).focusedGroupId).toBe(docs)
-    expect(panes().map((g) => g.tabOrder)).toEqual([['a', 'of-docs', 'start:1'], ['m1']])
+    expect(panes().map((g) => g.tabOrder)).toEqual([['a', 'of-docs', 'start:1'], ['m1', 'new']])
   })
 })

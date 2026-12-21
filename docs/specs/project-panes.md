@@ -164,7 +164,9 @@ forward with the tab in front.
 - Each project keeps the **whole tab set** of the last pane that left it: every tab, whatever project it is
   from, and the New thread tab, in order, and the one in front.
 - Opening the project in a pane (a switch, a new pane, a new window) brings that set back, the tab last in
-  front in front. A remembered tab is in no pane until then, or until the person opens that tab itself, which
+  front in front. Since 2026-12-21 the project's threads open as tabs too, after that set, the most
+  recent or the thread that opened the project in front
+  ([opening a project opens its threads](project-opens-its-threads.md)). A remembered tab is in no pane until then, or until the person opens that tab itself, which
   takes it out of the memory.
 - The same project may be open in two panes, each with its own tabs. When both leave it, the one that left
   last comes first in the set, then the other's tabs: no tab is lost.
@@ -193,6 +195,10 @@ leaves the pane as it is.
   are removed.
 
 # The floating panel
+
+Proposed change (draft, 2026-12-21): the floating panel stops being a project pane and has no project at
+all ([the floating panel has no project](floating-panel-without-project.md)). Until it is agreed and built,
+this section holds.
 
 The floating panel is one project pane: header row, tabs, `+`, pins; it does not split.
 
