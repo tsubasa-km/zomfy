@@ -23,6 +23,7 @@ follows the spec, and the spec's `status` says how far it has got.
 * [Worktree skills and worktree storage](research/worktree-skills-and-storage.md) - how Orca ships and updates its worktree skills and keeps worktrees off the disk, and what Zomfy has of either
 * [Refactoring Zomfy as a whole](research/refactoring-approach.md) - where the structure has drifted (measured), how engineers plan such a refactor, what agents do poorly at it, and the phased process Zomfy follows
 * [Test suite audit: time, flakiness and overlap](research/test-suite-audit.md) - per-file test times, why tests timed out on busy machines (bun's preload timeout reaches one file only; wall-clock waits), the fast/full split, and deletion candidates
+* [Claude's Projects as of December 2026](research/claude-projects.md) - what Anthropic's pages say about project knowledge, instructions, per-project memory and the coordinator that starts threads and reports back, as the model for the Master
 
 # Refactor
 

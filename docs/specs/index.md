@@ -12,6 +12,10 @@
 * [Right-click a path in a chat for the file menu's path actions](path-link-menu.md) - a clickable path in a chat opens the file tree's Copy Path, Copy Relative Path, Open with Default App and Reveal items on right-click, only those that work on the path's host
 * [Links in a terminal open with a key held](terminal-links.md) - in a terminal a plain click selects text; Ctrl+click opens a path or a web link in the app, Shift+click a web link in the default browser, and the hand cursor shows only while a key is held
 
+# Master
+
+* [One Master instead of bots](master/overview.md) - draft: Zomfy's bots become one Master per person, a secretary that never creates projects, hands work to helper threads in existing projects and reports what comes back, after the coordinator of Claude's redesigned Projects
+
 # Bots
 
 * [Zomfy Bots](bots/overview.md) - named agents in a folder on the person's computer, asked from Zomfy, Discord, Slack, GitHub, Linear, webhooks and schedules, copied from Orca Bots

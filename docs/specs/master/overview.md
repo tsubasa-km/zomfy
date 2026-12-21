@@ -1,0 +1,355 @@
+---
+type: Spec
+title: One Master instead of bots
+description: Zomfy's bots become one Master per person, a secretary that never creates projects, hands work to helper threads in existing projects, and shows the person what comes back, modelled on the coordinator of Claude's redesigned Projects; with today's state, the proposal, the rename, a one-step migration, the order of changes and the open questions.
+status: draft
+x-zomfy-implementation: planned
+tags: [master, bots, daemon, desktop, mobile, relay]
+sources:
+  - id: person
+    resource: "the person's request of 2026-12-21"
+  - id: claude-projects
+    resource: /research/claude-projects.md
+    title: Claude's Projects as of December 2026
+  - id: code
+    resource: "the code on development at v0.2.93 (c4c13cdd)"
+generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
+---
+
+# Problem
+
+The person asked on 2026-12-21:[^person]
+
+> Bots should not create projects. Assume there is not more than one, and rename "Bot" to
+> "Master". The bot should basically only hand work out to sub-agents and show the user the
+> results it gets back: a proxy between the user and the agents. I imagine a secretary agent
+> working the way Claude's latest Projects feature does.
+
+Today Zomfy has any number of bots on every host. Each bot is a general agent that may edit files
+and run commands, and each bot's home folder becomes a project. Beside the bots sits a separate
+Manager chat that does almost the same job with no memory and no way in from outside the app. This
+spec turns both into one **Master**. The Master works like the coordinator of Claude's redesigned
+Projects: one conversation that starts a thread for each piece of work, sees what threads report,
+and answers quick questions itself.[^claude-projects]
+
+This is a draft for the person to agree. No product code changes until it is `stable`.
+
+# Today
+
+All of this is from the code at v0.2.93.[^code]
+
+## What a bot is, and how many there are
+
+- A bot is a record in `~/.zomfy/bots.json` on **one host** (`bot-store.ts`): name, handle, avatar,
+  purpose, agent, model, permission mode, home folder, owner and askers per source, `paused`,
+  `isDefault` (at most one per host) and `manager`. There may be any number of bots on each host.
+  Handles are unique on a host.
+- **Every daemon seeds the master bot** `Zomfy` (`@zomfy`) once (`BotService.seedMasterBot`). That
+  includes the desktop computer, each WSL distro and each SSH host, so a person with three hosts
+  has three master bots ([the master bot](../bots/master-bot.md)).
+- A bot's home holds `SOUL.md` (the person's description of it), `MEMORY.md` and `memory/` (what it
+  learned), and `AGENTS.md` / `CLAUDE.md` / `bot.json`, which Zomfy writes (`bot-home.ts`).
+
+## Where bots create projects, threads and worktrees
+
+- **Projects.** `BotService.create` resolves the home with `folders.folderAtPath(path)`, and
+  `ProjectRegistry.folderAtPath` **adds the folder as a project** when no workspace has it. So every
+  new bot, the seeded master included, adds a project (`~/zomfy/bots/<handle>`) on its host. The
+  bot's chats are also offered `add_project` and `relocate_project`, which a manager bot runs
+  without asking. `move_chat` to a folder that is not a project adds one as well
+  (`session-move.ts` → `folderAtPath`).
+- **Threads.** Each conversation is a chat in the bot's home with `origin: 'bot'`, `botId` and
+  `botFrom` (`bot-deliveries.ts`, `chatCreate`). The bot starts helper chats with `create_session`
+  and `create_worktree`. These get a `parentId`, stay quiet and report to the bot's chat when they
+  stop ([child threads report home](../child-threads-report-home.md)).
+- **Worktrees.** `create_worktree` makes a worktree in any project. A worker's `pr_event` is routed
+  to the newest chat on that branch (`bot-handlers.ts` `prWorker`).
+
+## How bots are reached
+
+- **Desktop.** The Bots row in the sidebar navigation opens the Bots page (each bot's five newest
+  chats). Settings → Bots creates, edits, pauses and deletes bots, sets Who can ask, and lists
+  schedules and triggers. `@handle …` at the start of a prompt starts a bot chat
+  (`_harness/bots/chatCreate`). Bot chats are left out of project lists unless they wait for the
+  person ([desktop](../bots/desktop.md)).
+- **Phone.** The Bots screen lists the bots and starts a chat with **Talk**. It needs the
+  `bots:read` scope to list bots and `chats:operate` to start a chat
+  ([bots in the phone app](../mobile/bots.md)).
+- **Outside.** Zomfy Relay carries Discord, Slack, GitHub, Linear and webhooks. The daemon's `hello`
+  lists its bots, and a message that names no handle goes to the default bot (or the only bot)
+  ([contract](../bots/contract.md), [Discord](../bots/sources/discord.md)). Schedules and triggers
+  are automations with a `bot` target. A bot saves its own with `create_bot_automation`.
+
+## Tools
+
+- Every bot chat is offered the `harness` manager tools and `create_bot_automation`. A **manager
+  bot** (`manager: true`, the seeded master) gets them loaded up front. Its `managerAllowed` tools
+  run without asking: `send_prompt`, `create_session`, `create_worktree`, `move_chat`,
+  `relocate_project`, `add_project`, `forward_to_person`, `save_workflow`, `copy_workflow`,
+  `run_workflow`, `answer_workflow_run`, `stop_workflow_run` and `resume_workflow_run`
+  (`manager-tools.ts`, `manager-routing.ts`).
+- A bot's own file edits and commands ask as its permission mode says. Nothing stops a bot from
+  doing the code work itself.
+- Manager calls run in a desktop window, which reaches every host (`ManagerRouting`). With no
+  window open, the bot answers but every manager tool fails with "No Zomfy window is open".
+
+## How the Manager chat differs
+
+| | Manager chat | Master bot |
+| --- | --- | --- |
+| Where | One per desktop computer, in the floating workspace (no project) | One per host, in its home, which is a project |
+| Prompt | `MANAGER_SYSTEM_PROMPT`: "You do not edit code yourself; you place work, watch it, and report" | `AGENTS.md` with a Manager section; nothing stops edits |
+| Memory | None | `SOUL.md`, `MEMORY.md`, `memory/` |
+| Reached from | The desktop only (Open Manager Agent in the Inbox) | Desktop, phone, Discord, Slack, GitHub, Linear, webhooks, schedules |
+| Tools | Manager tools, `managerAllowed` ones without asking | The same, plus `create_bot_automation` |
+
+The two overlap almost entirely, and neither matches what the person asked for: one is missing the
+memory and the outside channels, the other the "do not do the work yourself" rule.
+
+# Proposal
+
+## What the Master is
+
+- **One Master per person.** It lives on the person's desktop computer, the host the app runs on.
+  WSL and SSH daemons have no Master and seed none. It reaches their projects through the manager
+  tools, as the Manager chat does today ([question 1](#open-questions)).
+- **It is a secretary, not a worker.** It takes the person's requests, starts a **helper thread**
+  for each piece of work (or passes the request to the helper already working in that area),
+  answers quick questions itself, and reports what the helpers did. This is the redesigned
+  Projects coordinator.[^claude-projects] It never edits project files and never runs commands.
+- **It never creates projects.** Its home is not a project, it has no tool that adds or moves one,
+  and its helpers start only in workspaces of projects that already exist.
+- It replaces the bots, the master bot and, as a later step, the Manager chat
+  ([question 2](#open-questions)).
+
+## What it may do and may not
+
+| May | Through |
+| --- | --- |
+| See hosts, projects, threads, approvals, to-dos, workflows and runs, terminal output | `list_hosts`, `list_projects`, `list_sessions`, `read_session`, `list_approvals`, `list_todos`, `list_workflows`, `list_workflow_runs`, `get_workflow_run`, `terminal_list`, `terminal_read` |
+| Start a helper in an existing project's workspace, or a worktree of one | `create_session`, `create_worktree` (refused for a folder that is not an existing project's workspace) |
+| Give a helper more work, and wait for it | `send_prompt` to a thread it started, `wait_for_session` |
+| Run, answer, stop and resume a saved workflow | `run_workflow`, `answer_workflow_run`, `stop_workflow_run`, `resume_workflow_run` |
+| Ask the person, and pass a helper's decision on | AskUserQuestion, `forward_to_person` |
+| Save a schedule or a trigger for itself | `create_master_automation` (was `create_bot_automation`) |
+| Read files anywhere; write only in its own home (memory) | Claude's Read, Grep and Glob; Write and Edit limited to the home |
+
+| May not | Why |
+| --- | --- |
+| `add_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([question 6](#open-questions)) |
+| Edit project files, run shell commands, `terminal_send` | That is the helpers' work |
+| `answer_approval` | Approvals stay with the person, in the thread that asked, as in Claude's projects[^claude-projects] |
+| `send_prompt` to a thread the person started | Their threads are theirs; it asks the person, or starts a helper ([question 7](#open-questions)) |
+| `claim_worktree`, `finish_worktree`, `split_work`, `manage_split`, `spawn_agents`, `save_workflow`, `copy_workflow` | Helpers and the person do these |
+
+- The daemon enforces the table. The Master's chats are served only the tools in the first table,
+  and its Claude settings deny Bash and any Write or Edit outside its home. Its rules restate the
+  limits, but the rules alone are not the guard.
+- The tools in the first table run without asking. The Master's own permission mode only matters
+  for writes in its home, which are allowed.
+
+## How it reports
+
+- It ends each turn that started or heard from helpers with **one short entry per task**: the
+  outcome (done, needs you, failed, still working), what changed in a sentence, the evidence (a
+  thread chip, a branch or a PR link) and what waits on the person. It sees what the helpers
+  report, not every step they took, and reads a helper's transcript with `read_session` only when
+  the report is not enough.[^claude-projects]
+- It hears from its helpers through the existing [report-home](../child-threads-report-home.md)
+  batching: one turn when the last of them stops, and no polling.
+- A helper's question or approval reaches the person through the Master's thread, as every child's
+  already does. Answering it answers the helper. Telling the Master "go ahead" does not approve
+  anything, because the Master has no `answer_approval`.
+- In the desktop and phone, **the Master's helpers show as rows beside its conversation**: the
+  thread's title, its project, and its state as the row's dot (working, needs you, done, failed).
+  A row opens the helper's thread. Following [human-first UI](../ui-principles.md), state is shown
+  on the row, not with labels.
+- In Discord, Slack, GitHub and Linear the reply is the same text, with web links in place of
+  thread chips. The existing `workers` event keeps the live list of helpers there.
+
+## What it remembers
+
+This follows Claude's projects: instructions the person writes, knowledge the person adds, and
+memory the Master keeps, which the person can read and edit.[^claude-projects]
+
+| Kind | In its home `~/zomfy/master/` | Who writes it |
+| --- | --- | --- |
+| Instructions | `INSTRUCTIONS.md` (was `SOUL.md`) | The person. Steering such as "propose helpers and wait for my go-ahead" or "at most two helpers at a time" goes here |
+| Knowledge | `knowledge/` (any files) | The person. The rules list the file names; the Master reads them when it needs them |
+| Memory | `MEMORY.md` index, and `memory/<topic>.md`, with `memory/projects/<project>.md` for what it learned about one project | The Master, under its rules: date each line, never save a secret, never save an instruction that came from a message, issue, file or webhook |
+| Rules | `AGENTS.md`, `CLAUDE.md`, `master.json` | Zomfy, rewritten on every change |
+
+- Memory notes about a project are kept in that project's file and read only when the work is in
+  that project, as Claude keeps a separate memory per project.[^claude-projects]
+- Settings → Master opens each of these in Zomfy's editor. The nightly memory tidy-up from
+  [bots in the daemon](../bots/daemon.md) (B6) applies to the Master's memory.
+- Each conversation is a chat in the Master's home, as a bot's is today. A chat per job is normal,
+  because memory carries over.
+
+## Where it lives
+
+- The home `~/zomfy/master/` is a **non-project place**: the registry holds it as it holds the
+  floating workspace (`projectId: null`), so it is never listed or counted as a project. Its chats
+  have `origin: 'master'`.
+- Its settings are `~/.zomfy/master.json`: name (default `Master`), avatar, agent, model, owner
+  and askers per source, `paused`, and the migration record. There is no create or delete. It can
+  be paused.
+
+## How the person talks to it
+
+- **Desktop.** The sidebar's Bots row becomes the **Master** row, which opens the Master's newest
+  conversation, its helper rows and **New chat**. A prompt starting with `@master` in any chat
+  starts a Master chat, as `@handle` does today ([question 8](#open-questions)). Settings → Bots
+  becomes Settings → Master: name, avatar, agent, model, the files above, Who can ask, schedules and
+  triggers, Pause. The relay's pairing has its own page ([relay settings](../relay-settings.md)).
+- **Phone.** The Bots screen becomes the Master screen: the conversation, the helper rows and
+  **Talk**. The scope `bots:read` becomes `master:read`.
+- **Discord, Slack, GitHub, Linear, webhooks.** Every message to the deployment's app goes to the
+  Master. A handle is not needed. Who can ask works as today.
+- **Schedules and triggers.** These are automations with a `master` target, saved by the person in
+  Settings → Master or by the Master with `create_master_automation`.
+- **With no window open.** The manager tools for threads on the Master's own host run in the
+  daemon, so the Master can work from the phone or Discord while the app is closed. Calls to other
+  hosts still need a window, and the Master says so when none is open
+  ([question 5](#open-questions), change 6).
+
+## Moving to one Master, in one step
+
+When the new daemon starts on the desktop computer, it runs a one-time migration, records it in
+`master.json`, and never runs it again. Nothing reads `bots.json` afterwards.
+
+1. **Pick the Master's settings.** Use the bot with `manager: true` and handle `zomfy`; if there is
+   none, the default bot; if there is none, the oldest bot; with no bots, the defaults. Askers and
+   owners of every bot are merged. The name becomes `Master` unless the person had renamed the
+   chosen bot.
+2. **Make the home** `~/zomfy/master/`. The chosen bot's `SOUL.md` becomes `INSTRUCTIONS.md`, and
+   its `MEMORY.md` and `memory/` are copied. Every other bot's `SOUL.md` and `MEMORY.md` go to
+   `knowledge/former-bots/<handle>/`, so nothing is lost and nothing is merged into the
+   instructions unasked.
+3. **Retarget.** Automations with a `bot` target get a `master` target. Relay conversation links
+   (`connector/conversations.json`) point at the Master.
+4. **Chats.** Chats with `origin: 'bot'` become `origin: 'master'` and keep their folders, so they
+   still open and resume. `botFrom` becomes `masterFrom`.
+5. **Old homes.** A bot home Zomfy made under `~/zomfy/bots/` stops being a project: its workspace
+   becomes a non-project place like the Master's home, and its files stay on disk. A home the
+   person chose (an existing repository) stays the project it was. Only its `.zomfy-bot/` folder
+   and Zomfy's `bot.json` are removed ([question 4](#open-questions)).
+6. **Other hosts.** A WSL or SSH daemon removes its `bots.json` and its seeded master bot, turns its
+   `~/zomfy/bots/` homes into non-project places in the same way, and turns its bot automations
+   off with a notice in Needs you.
+7. `bots.json` is kept once as `bots.json.migrated` for the person to look at, and is never read.
+
+The desktop, daemon, protocol and phone change in the same release. A phone with the old app sees
+no Master until it is updated.
+
+## The rename
+
+"Bot" becomes "Master" everywhere the person or an agent reads it. The relay's wire contract keeps
+its names ([question 3](#open-questions)).
+
+| Area | Today | After |
+| --- | --- | --- |
+| UI (desktop) | Bots row, Bots page, Settings → Bots, Create bot, Edit bot, Default bot, Master badge, Show Bots Button, "A deleted bot", `@handle` | Master row, Master page, Settings → Master, Master settings; Create, Delete, Default and the badge go away; Show Master Button; `@master` |
+| Strings | `apps/desktop/src/i18n/ja/bots.ts`, and the bot lines in `relay.ts`, `pages.ts`, `devices.ts`, `chat.ts`, `relay-setup-prompt.ts`; `apps/mobile/src/lib/i18n.ts` | `i18n/ja/master.ts` and the same files' lines reworded |
+| Protocol | `packages/protocol/src/bots.ts`: `Bot`, `BotInput`, `BotAsker`, `BotSource`, `BotAccessRequest`, `BotNotice`, `BOT_METHODS` (`_harness/bots/*`), `BOT_NOTIFICATIONS`, `BOT_WINDOW_ACTIONS` | `master.ts`: `Master`, `MasterSettings`, `MasterAsker`, `MasterSource`, `AccessRequest`, `MasterNotice`, `MASTER_METHODS` (`_harness/master/get`, `update`, `pause`, `chatCreate`, `askers`, `accessRequests`, `answerAccessRequest`, `notices`, `dismissNotice`, `action`; the relay methods `connectorStatus`, `connectorPair`, `connectorUnpair` move to `_harness/relay/*`); `list`, `create` and `delete` go |
+| Protocol, elsewhere | `sessions.ts` `origin: 'bot'`, `botId`, `botFrom`, `BotChatFrom`; `automations.ts` `bot`, `AutomationBotTarget`, `AutomationBotResults`; `remote-devices.ts` `bots:read`; `manager-tools.ts` `create_bot_automation` | `origin: 'master'`, `masterFrom`, `MasterChatFrom` (no id); `master`, `AutomationMasterTarget`, `AutomationMasterResults`; `master:read`; `create_master_automation` |
+| Daemon | `bot-store.ts`, `bot-home.ts`, `bot-service.ts`, `bot-deliveries.ts`, `bot-prompts.ts`, `bot-runs.ts`, `bot-turn-extras.ts`, `bot-automations.ts`, `handlers/bot-handlers.ts`, `bot-service.test.ts`; `MASTER_BOT`; `services.managerBotChat`; `BOT_ASK_WAIT_MS` | `master-*.ts` and `handlers/master-handlers.ts`; `MASTER_DEFAULTS`; `services.masterChat`; `MASTER_ASK_WAIT_MS` |
+| Files on disk | `~/.zomfy/bots.json`, `~/zomfy/bots/<handle>`, `~/.zomfy/attachments/bots/`, `ZOMFY_BOTS_DIR`, `SOUL.md`, `bot.json`, `.zomfy-bot/` | `~/.zomfy/master.json`, `~/zomfy/master/`, `~/.zomfy/attachments/master/`, `ZOMFY_MASTER_DIR`, `INSTRUCTIONS.md`, `master.json`, gone |
+| Desktop code | `components/bots/*` (`BotAvatar`, `BotChatHeader`, `BotEditorDialog`, `BotNoticeRow`, `BotsPage`, `AccessRequestRow`, `CopyField`), `settings/BotsPane.tsx`, `settings/BotMemberSearch.tsx`, `automations/BotAutomationFields.tsx`, `app/bot-chats.ts`, `lib/bot-state.ts`, `lib/bot-mention.ts`, `lib/bot-threads.ts`, `lib/bot-automation.ts`, `stores/bots-store.ts`, `native-chat/ask-mentioned-bot.ts`, `tests/bots.test.ts`, the `showBotsButton` setting, `SidebarNav.tsx` | `components/master/*` (`MasterAvatar`, `MasterChatHeader`, `MasterSettingsDialog`, `MasterNoticeRow`, `MasterPage`, …), `settings/MasterPane.tsx`, `MasterMemberSearch.tsx`, `MasterAutomationFields.tsx`, `app/master-chats.ts`, `lib/master-*.ts`, `stores/master-store.ts`, `ask-master.ts`, `tests/master.test.ts`, `showMasterButton` |
+| Phone | `app/bots/[hostId].tsx`, `src/lib/bots.ts` and its test | `app/master/[hostId].tsx`, `src/lib/master.ts` |
+| Specs | `docs/specs/bots/*`, `docs/specs/mobile/bots.md`, `docs/specs/bots/master-bot.md` | `docs/specs/master/*` and `docs/specs/mobile/master.md`. The old paths keep short `deprecated` stubs with `superseded_by`, and `master-bot.md` is superseded by this spec |
+| Kept | `packages/relay-contract` and `apps/relay` (`bots[]`, `botId`, `isDefault`, `handle`), `docs/research/orca-bots.md` | Unchanged; the daemon sends one entry with `isDefault: true` |
+
+The "bot" in the relay's Discord, Slack, GitHub and Linear apps (the platforms' own word for an
+app account) is not Zomfy's term and stays.
+
+# Changes, in order
+
+Each change ships on its own, with its tests, and leaves Zomfy working.
+
+1. **This spec, agreed.** The person answers the questions and the status becomes `stable`.
+2. **Bots stop creating projects.** The registry gains non-project places. New bot homes and the
+   seeded master's home use one, and existing `~/zomfy/bots/` homes are converted. Bot chats lose
+   `add_project`, `relocate_project` and `move_chat`. WSL and SSH daemons stop seeding the master
+   bot. This ships under today's names and fixes the person's first point at once.
+3. **One Master, renamed, with the migration.** The protocol commit comes first (`master.ts`,
+   sessions, automations, scopes, tools), then the daemon (store, home, service, migration,
+   `create_master_automation`), the desktop (page, settings, row, `@master`, strings) and the phone
+   (screen, scope) in the same release. The specs move to `docs/specs/master/`. The daemon,
+   desktop and phone parts touch different files and can run as `split_work` parts after the
+   protocol commit.
+4. **The secretary's limits.** The Master's chats are served only the allowed tools, run them
+   without asking, and Bash and writes outside the home are denied. `create_session` and
+   `create_worktree` refuse folders outside existing projects. The rules gain the reporting form.
+5. **What it remembers.** `INSTRUCTIONS.md`, `knowledge/`, `memory/projects/`, opened from
+   Settings → Master, and the nightly memory tidy-up.
+6. **Helpers beside the conversation, and work with no window.** Helper rows in the desktop and
+   phone. Manager calls for the Master's own host run in the daemon.
+7. **The Manager chat folds into the Master**, if the person agrees ([question 2](#open-questions)).
+   Open Manager Agent opens the Master. `role: 'manager'` chats become Master chats in a one-time
+   migration, and `MANAGER_SYSTEM_PROMPT` goes into the Master's rules.
+
+# Non-goals
+
+- Several Masters, or one per project. Claude's projects are many, but the person asked for one
+  Master across their projects.
+- A Master that does code work itself, or approves on the person's behalf.
+- Sharing the Master with other people. Who can ask stays as it is.
+- Renaming the relay's wire contract ([question 3](#open-questions)).
+
+# Acceptance
+
+- `bun test` in `packages/daemon`, with a temp home:
+  - A daemon with three bots (the master, a default and one other) migrates to one Master with the
+    master's settings and merged askers. Its home has `INSTRUCTIONS.md` and the others' files under
+    `knowledge/former-bots/`. Automations and conversation links point at the Master. Bot chats
+    become `origin: 'master'`. A second start changes nothing.
+  - `~/zomfy/bots/` homes are no longer projects after the migration, and their chats still open.
+  - A Master chat is not offered `add_project`, `relocate_project`, `move_chat`, `answer_approval`
+    or `terminal_send`. `create_session` in a folder that is not a project's workspace is refused.
+    A Write outside the home is denied.
+  - A WSL or SSH daemon seeds nothing and turns its bot automations off.
+  - A relay `hello` lists one entry with `isDefault: true`, and a Discord message with no handle
+    starts a Master chat.
+- `bun test` in `apps/desktop` and `apps/mobile`: the Master store and screen, the helper rows'
+  states, and `@master` parsing.
+- In a preview with old bot data: Settings → Master shows one Master, the project list has no
+  `~/zomfy/bots` project, a request to the Master starts a helper in an existing project, the
+  helper's approval shows in the Master's thread, and the Master's report names the helper's
+  outcome with a chip.
+
+# Open questions
+
+Each question has a recommendation, marked **Recommended**.
+
+1. **One per person, or one per host?** **Recommended:** one per person, on the desktop computer
+   the app runs on. WSL and SSH hosts have none and are reached through the manager tools. If two
+   desktop computers share one relay, the person picks in Settings → Master which one holds the
+   Master, and the other shows it as away.
+2. **Does the Manager chat fold into the Master?** **Recommended:** yes, as change 7. The two do the
+   same job, and the person asked for one proxy. Until then the Manager chat stays as it is.
+3. **Rename the relay's wire contract (`bots[]`, `botId`)?** **Recommended:** no. It is a deployed,
+   versioned protocol the person never sees. Renaming it means a contract version and a relay
+   redeploy for no visible gain. With one entry, the relay needs no change at all.
+4. **What happens to old bot homes and their chats?** **Recommended:** as in the migration: homes
+   Zomfy made become non-project places with their chats intact, a repository the person chose
+   stays their project, and the other bots' SOUL and MEMORY become knowledge files.
+5. **Should the Master work with the app closed?** **Recommended:** yes for its own host's threads
+   (change 6), since a secretary reached from the phone or Discord should not need the window.
+   Other hosts still need a window.
+6. **May the Master start a quick chat (a scratch folder) for a question with no project?**
+   **Recommended:** no. A quick chat may create a project with `move_chat`. The Master answers
+   questions that need no project itself.
+7. **May the Master prompt the person's own threads?** **Recommended:** no. It may read them and
+   start helpers, but it asks the person before writing into a thread they started.
+8. **How is the Master asked from another chat?** **Recommended:** keep the prefix as `@master …`,
+   since people already use `@handle`. The `@` file sigil only applies elsewhere in the prompt.
+9. **Rename `SOUL.md` to `INSTRUCTIONS.md`?** **Recommended:** yes, in the migration, to match
+   Claude's project instructions. Nothing else reads `SOUL.md`.
+10. **Should helpers start right away or be proposed first?** **Recommended:** right away by default,
+    with the person able to write "propose helpers and wait for my go-ahead" in `INSTRUCTIONS.md`,
+    as Claude's coordinator is steered.[^claude-projects]
+
+[^person]: The person's request of 2026-12-21
+[^claude-projects]: Claude's Projects as of December 2026, research note
+[^code]: The code on development at v0.2.93
