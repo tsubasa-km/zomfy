@@ -3,6 +3,7 @@ use std::time::Duration;
 use tauri::window::Color;
 use tauri::Manager;
 
+mod app_exit;
 mod daemon_process;
 mod explorer_drop;
 mod local_daemon;
@@ -23,7 +24,10 @@ async fn ensure_local_daemon() -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
-#[tauri::command]
+// Commands that wait on a process or the disk run off the main thread (`async`): a main thread
+// busy with them cannot answer Windows asking to end the session, which then reports the app as
+// keeping it from restarting.
+#[tauri::command(async)]
 fn wsl_distros() -> Result<Vec<String>, String> {
     if cfg!(windows) {
         wsl_daemon::list_distros()
@@ -40,7 +44,7 @@ async fn start_wsl_daemon(distro: String) -> Result<String, String> {
 }
 
 /// Concrete `Host` aliases from ~/.ssh/config (read-only).
-#[tauri::command]
+#[tauri::command(async)]
 fn ssh_config_hosts() -> Vec<ssh_config::SshConfigHost> {
     ssh_config::load_user_hosts()
 }
@@ -97,7 +101,7 @@ async fn resolve_dropped_copy(
 
 /// The bytes of an image file dropped on a chat from the OS (the webview gets only its path).
 /// Only images, and not huge ones: the chat sends them to the model inline.
-#[tauri::command]
+#[tauri::command(async)]
 fn read_dropped_image(path: String) -> Result<tauri::ipc::Response, String> {
     const MAX_BYTES: u64 = 20 * 1024 * 1024;
     let extension = std::path::Path::new(&path)
@@ -115,7 +119,7 @@ fn read_dropped_image(path: String) -> Result<tauri::ipc::Response, String> {
     std::fs::read(&path).map(tauri::ipc::Response::new).map_err(|e| format!("{path}: {e}"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn open_folder_in(target: String, host: String, path: String, shell: Option<String>) -> Result<(), String> {
     open_in::open_in(&target, &host, &path, shell.as_deref())
 }
@@ -236,6 +240,7 @@ pub fn run() {
             #[cfg(windows)]
             if let Some(main) = app.get_webview_window("main") {
                 title_bar::install(&main)?;
+                app_exit::watch_session_end(&main)?;
             }
             let handle = app.handle().clone();
             std::thread::spawn(move || {
@@ -268,11 +273,10 @@ pub fn run() {
         .expect("error while building tauri application")
         .run(|_app, event| {
             // Daemons are detached so a crash or update cannot take terminals with it, but quitting
-            // the app is the user ending the work: stop them with it.
+            // the app is the user ending the work: stop them with it (app_exit.rs, also when
+            // Windows restarts).
             if let tauri::RunEvent::Exit = event {
-                local_daemon::shutdown();
-                wsl_daemon::shutdown();
-                ssh_daemon::shutdown();
+                app_exit::stop_daemons();
             }
         });
 }
