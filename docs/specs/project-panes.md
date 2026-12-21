@@ -164,7 +164,7 @@ forward with the tab in front.
 - Each project keeps the **whole tab set** of the last pane that left it: every tab, whatever project it is
   from, and the New thread tab, in order, and the one in front.
 - Opening the project in a pane (a switch, a new pane, a new window) brings that set back, the tab last in
-  front in front. Proposed change (draft, 2026-12-21): the project's threads open as tabs too, the most
+  front in front. Since 2026-12-21 the project's threads open as tabs too, after that set, the most
   recent or the thread that opened the project in front
   ([opening a project opens its threads](project-opens-its-threads.md)). A remembered tab is in no pane until then, or until the person opens that tab itself, which
   takes it out of the memory.

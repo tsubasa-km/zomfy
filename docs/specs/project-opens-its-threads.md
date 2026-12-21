@@ -3,7 +3,7 @@ type: Spec
 title: "Opening a project opens its threads as tabs, the most recent in front"
 description: "When a pane opens a project, the project's threads come up as tabs of that pane, the most recently active one in front; when the project is opened by a thread (a thread dragged from the sidebar to a pane's edge, or clicked with no pane of its project open), that thread is in front and the project's other threads are tabs beside it. Which threads count, a limit, their order, closed tabs, projects already open elsewhere and the cost of many tabs are settled here."
 status: stable
-x-zomfy-implementation: planned
+x-zomfy-implementation: done
 tags: [desktop, panes, tabs, projects, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
 sources:
@@ -66,6 +66,9 @@ The tab in front is:
 - otherwise **the project's most recently active thread** (latest turn started or ended, else made),
   even when the remembered set had another tab in front;
 - a project with no threads and nothing remembered still opens empty, as today.
+
+**No project** opens no threads but the one that opened it: its threads (quick threads) have no card of a
+project to follow, and the person asked about projects.
 
 The tabs are ordinary tabs: closing, moving, pinning and dragging work as for any tab. The pane's
 project, header, tools' folder and memory work as in [project panes](project-panes.md). The tabs added
@@ -168,3 +171,18 @@ Answered by the person on 2026-12-21, each as recommended; the spec above is wri
 - `bun run typecheck`, the desktop tests (which threads count, the limit, the order, the front tab, tabs
   held elsewhere) and `bun run arch:check` pass; a preview shows a project opening with several tabs and
   its first transcript only.
+
+# As built
+
+On `feat/project-opens-threads` (2026-12-21). The rule is `withProjectThreads` in
+`lib/project-threads-to-open.ts`; `app/pane-projects.ts` uses it when a pane switches project, a pane opens
+beside (`Split right`, a project card or a thread on an edge) and a thread is dropped on an empty pane
+(`dropThreadOnPane`, called from `openChatAt`); `lib/pane-window.ts` uses it for a thread row or project card
+released outside the window. Which window holds a tab is `heldInAnyWindow` (`lib/window-holds.ts`).
+
+Checked by `tests/project-opens-its-threads.test.ts` (the rule, and a scenario in the window's layout:
+switching, a closed tab coming back, an edge drop, an empty-pane drop, a click) and in a seeded preview: a
+storefront thread clicked opened storefront's five threads with it in front and only its transcript loaded;
+billing-api picked in the header menu opened its four threads, the most recent in front; a mobile-app thread
+dragged to the pane's right edge opened a mobile-app pane with both its threads, the dragged one in front.
+Not checked on screen: a real second window (the preview has none) and another host's threads.
