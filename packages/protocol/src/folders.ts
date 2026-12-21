@@ -200,6 +200,10 @@ export interface HarnessState {
   host: HostInfo
   projects: Project[]
   folders: Folder[]
+  /**
+   * The host's floating folder, `floating-<host id>`: unique across hosts, so a window holding several
+   * hosts tells their floating folders apart (docs/specs/floating-panel-without-project.md).
+   */
   floatingFolderId: string
   projectGroups: ProjectGroup[]
 }
