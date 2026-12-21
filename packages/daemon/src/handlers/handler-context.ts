@@ -114,4 +114,6 @@ export interface HandlerContext {
   followFolder(sessionId: string, cwd: string): Promise<boolean>;
   /** Serves a step-only harness tool here instead of routing it to a window, to the sessions it is offered to. */
   serveTool(tool: ManagerToolName, route: ManagerRoute, offeredTo: (sessionId: string) => boolean): void;
+  /** A WSL or SSH host the desktop app started (`--remote-host`), not the desktop computer itself: it seeds no master bot. */
+  remoteHost: boolean;
 }

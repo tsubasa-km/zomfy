@@ -80,6 +80,10 @@ front had nothing to do with storefront.
   connected host); the pins needing a workspace hide in that pane.
 - **New chat.** `New {agent} Thread` and `New thread` open the New thread tab in this pane (moving
   it here if another pane had it) prefilled with the pane's context as where it starts.
+  `New {agent} Thread` starts that agent in this tab only; `New thread` starts the Settings default
+  agent, and a pick in its composer lasts for that tab only (decided 2026-12-21,
+  [project panes](project-panes.md#the-new-thread-tab)). An agent the host cannot run gives way to
+  the Settings default, then Claude.
 - **Right sidebar.** The pane's sidebar shows its context's workspace (replacing that rule in
   [pane-sidebars](pane-sidebars.md)). With context none, the pane has no sidebar and no toggle.
 - **The drawer** stays the front tab's: it holds that tab's terminals.
@@ -132,7 +136,7 @@ With an empty field the list holds the top level only, as a desktop menu does:
 
 1. **`New thread`** (a pen-on-page icon, as the left sidebar's), highlighted, so `+` then `Enter`
    starts a thread. It opens the New thread screen in this pane with the pane's context as where
-   the thread starts, keeping the agent last picked there. It cannot be pinned.
+   the thread starts, with the Settings default agent. It cannot be pinned.
 2. The **pinned** items, in pin order.
 3. **Terminal**, **Agent** and **Panel**, each a row with a chevron at its end.
 

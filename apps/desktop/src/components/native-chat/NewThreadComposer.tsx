@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { agentPermissionModes, chatAgentLabel, type ChatModel, type ProjectThreadDefaults } from '@zomfy/protocol'
+import { agentPermissionModes, chatAgentLabel, isChatAgentId, type ChatAgentId, type ChatModel, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { AlertCircle, Zap } from 'lucide-react'
 import { appendToDraft, loadCatalog } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
@@ -8,7 +8,8 @@ import { allFolders, useStore } from '@/session-store'
 import type { ChatImage } from '@/features/threads'
 import type { HostAddress } from '@/daemon/hosts'
 import { useChatStore } from '@/stores/chat-store'
-import { newThreadDraftId, setNewThreadAgent, setNewThreadAgentModel, setNewThreadCodexFast, setNewThreadOptions, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { newThreadDraftId, setNewThreadAgentModel, setNewThreadCodexFast, setNewThreadOptions, startingAgent, useNewThreadStart, type NewThreadStart } from '@/stores/new-thread-store'
+import { setStartTab, useStartTab } from '@/stores/start-tab-store'
 import { DEFAULT_MODEL } from './session-option-labels'
 import { ThreadDefaultsFields } from '@/features/project-thread-defaults'
 import { Button } from '@/components/ui/button'
@@ -30,8 +31,8 @@ import { t } from '@/i18n/i18n'
 // Code, Codex, OpenCode and Antigravity, whose host model lists Settings already probed, so
 // their drafts offer models like Claude's does.
 // For Codex the Fast chip chooses the starting tier (docs/specs/codex-fast-mode.md); with project
-// defaults, their Fast mode field does instead. What is picked here is remembered for the next
-// new thread (stores/new-thread-store.ts).
+// defaults, their Fast mode field does instead. The model, effort, mode and Fast picked here are
+// remembered for the next new thread (stores/new-thread-store.ts); the agent lasts for this tab only.
 
 const NO_PROMPTS: readonly string[] = []
 
@@ -64,8 +65,12 @@ export function NewThreadComposer({
   const editorRef = useRef<MarkdownEditorHandle>(null)
   const remembered = useNewThreadStart()
   const { agents, kind } = useChatAgents(hostId)
-  // An agent picked on another host may not run on this one: Claude does everywhere.
-  const agent = remembered.agent !== 'claude' && kind === 'ready' && agents.find((a) => a.id === remembered.agent)?.status !== 'ready' ? 'claude' : remembered.agent
+  // The agent picked for this tab (here, or by the agent's own "+" entry), else the Settings default; a
+  // pick lasts for this tab only and may not run on the host it starts on now.
+  const tabAgent = useStartTab(tabId)?.agent
+  const wanted = isChatAgentId(tabAgent) ? tabAgent : remembered.agent
+  const agent = startingAgent(wanted, (id) => kind !== 'ready' || agents.find((a) => a.id === id)?.status === 'ready')
+  const pickAgent = (picked: ChatAgentId) => setStartTab(tabId, { agent: picked })
   const projectStart = useProjectThreadStart(hostId, projectId, threadDefaults, agent, remembered.options.permissionMode)
   const claude = agent === 'claude'
   // Codex offers every mode before its thread starts; other agents show theirs once it has (codex-and-acp-parity.md).
@@ -183,7 +188,7 @@ export function NewThreadComposer({
             model={projectStart.options ? projectStart.modelLabel : claude ? labels.model : draftModels.length ? draftLabels.model : null}
             detail={projectStart.options ? (projectStart.fastOn ? `${projectStart.effortLabel} · ${t('Fast')}` : projectStart.effortLabel) : claude ? labels.effort : null}
             spoken={projectStart.options ? `${t('Model {model}, Effort {effort}', { model: projectStart.modelLabel, effort: projectStart.effortLabel })}${projectStart.fastOn ? `, ${t('Fast mode on')}` : ''}` : claude ? labels.spoken : draftModels.length ? draftLabels.spoken : undefined}
-            onSelect={setNewThreadAgent}
+            onSelect={pickAgent}
           >
             {(close) =>
               projectStart.options ? (

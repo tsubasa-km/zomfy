@@ -15,6 +15,7 @@ import {
 import { setRightSidebar } from '@/app/right-sidebar'
 import { getThread, getThreads, isThreadInFolder, placeOfThread } from '@/features/threads'
 import {
+  activateInGroup,
   getTabLayoutState,
   groupOfTab,
   hideChats,
@@ -27,6 +28,7 @@ import {
   showChat
 } from '@/features/layout'
 import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
+import { layoutKeyOf } from '@/lib/layout-key'
 import { focusWindowHolding } from '@/lib/pane-window'
 import { openThreadPane } from './pane-projects'
 import { openStartTab } from './start-tabs'
@@ -124,6 +126,21 @@ export function selectSession(sessionId: string): void {
     focusThreadTab(placeOfThread(session).folderId, sessionId)
   }
   if (getState().dashboardOpen) setDashboardOpen(false)
+}
+
+/**
+ * A thread picked in a pane's "+" (docs/specs/new-tab-menu-and-pins.md, "Opening a thread of the project"):
+ * a tab it already has comes to the front where it is, in this window or another; else it opens as the
+ * last tab of the pane `paneId` of the layout `layoutKey`.
+ */
+export function openThreadInPane(layoutKey: string, paneId: string, sessionId: string): void {
+  if (!getThread(sessionId)) return
+  const scope = layoutKeyOf(layoutKey)
+  const held = groupOfTab(layoutFor(scope), sessionId)
+  if (!held && focusWindowHolding(sessionId)) return
+  if (!held) placeTab(scope, sessionId, paneId, Number.MAX_SAFE_INTEGER)
+  activateInGroup(scope, held?.id ?? paneId, sessionId)
+  selectSession(sessionId)
 }
 
 /** A tab of this window in front, as another window asked (lib/pane-window's SHOW_TAB_EVENT). */

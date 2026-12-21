@@ -15,7 +15,7 @@ import type {
   FolderPatch
 } from '@zomfy/protocol'
 import { NOT_A_GIT_REPOSITORY } from '@zomfy/protocol'
-import { branchExists, currentBranch, git, gitUserName, isGitRepository, listWorktrees, localBranches } from './git-cli.ts'
+import { branchExists, currentBranch, defaultBaseRef, git, gitUserName, isGitRepository, listWorktrees, localBranches } from './git-cli.ts'
 import { branchPrefixFromUserName, firstFreeCandidate, sanitizeFolderName } from './worktree-naming.ts'
 import { log } from './log.ts'
 import { HARNESS_HOME, FOLDER_ROOT } from './harness-home.ts'
@@ -250,6 +250,17 @@ export class ProjectRegistry {
     this.state.projects = this.state.projects.filter((p) => p.id !== projectId)
     this.state.folders = this.state.folders.filter((w) => w.projectId !== projectId)
     await this.save()
+  }
+
+  /** A project that is only this folder stops being one; the folder stays, with its chats, as a place of no project. */
+  async leaveProject(folderId: string): Promise<Folder> {
+    const folder = this.state.folders.find((w) => w.id === folderId)
+    if (!folder?.projectId) throw new Error(`Workspace ${folderId} is not in a project`)
+    if (this.state.folders.some((w) => w.projectId === folder.projectId && w !== folder)) throw new Error(`${folder.path} has other workspaces in its project`)
+    this.state.projects = this.state.projects.filter((p) => p.id !== folder.projectId)
+    Object.assign(folder, { projectId: null, isPrimary: false })
+    await this.save()
+    return folder
   }
 
   async listBranches(projectId: string): Promise<BranchList> {
@@ -597,14 +608,16 @@ export class ProjectRegistry {
     return true
   }
 
-  /** The workspace whose folder is `path`; a folder no workspace has is added as a project first. */
-  async folderAtPath(path: string): Promise<Folder> {
+  /** The workspace whose folder is `path`; a folder no workspace has is added as a project first, or, with
+   * `asProject` false, as a place of no project (a bot's home, docs/specs/master/overview.md). */
+  async folderAtPath(path: string, asProject = true): Promise<Folder> {
     const absolute = await realpath(resolve(path)).catch(() => {
       throw new Error(`No folder at ${path}`)
     })
     // The folder as named, or as it resolves (a junction, a symlink): a workspace may be kept under either.
     const existing = this.state.folders.find((w) => samePath(w.path, absolute) || samePath(w.path, path))
     if (existing) return existing
+    if (!asProject) return this.addFolder({ projectId: null, name: basename(absolute), path: absolute, branch: null })
     const project = await this.addProject(absolute)
     const primary = this.state.folders.find((w) => w.projectId === project.id && w.isPrimary)
     if (!primary) throw new Error(`${project.path} was added, but it has no workspace of its own`)
@@ -661,17 +674,6 @@ export class ProjectRegistry {
     const snapshot = await this.snapshot()
     for (const listener of this.listeners) listener(snapshot)
   }
-}
-
-/** Orca's order: origin/HEAD, then origin/main, origin/master, main, master, then HEAD. */
-export async function defaultBaseRef(path: string): Promise<string> {
-  const originHead = await git(path, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], { quiet: true }).catch(() => '')
-  if (originHead) return originHead
-  for (const ref of ['origin/main', 'origin/master', 'main', 'master']) {
-    const ok = await git(path, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { quiet: true }).then(() => true, () => false)
-    if (ok) return ref
-  }
-  return 'HEAD'
 }
 
 /** One folder, however it was written down (case, slashes, a long-path prefix, a trailing separator). */

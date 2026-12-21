@@ -68,6 +68,8 @@ export function rulesText(bot: Pick<Bot, 'name' | 'handle' | 'purpose' | 'manage
     '',
     'Code work happens in a new worktree, never in a checkout someone is using, and comes back as a branch or a pull request.',
     '',
+    'You never create or move projects. Start work only in projects that already exist; when work needs a new one, ask the person to add it in Zomfy.',
+    '',
     ...(bot.manager ? MANAGER_RULES : []),
     '## Replies',
     '',

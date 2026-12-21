@@ -43,6 +43,24 @@ a folder of that host, its tab came to the front, and the whole pane switched to
 - **No project pane**: `New thread` starts a quick thread; shells open in the host's default folder;
   project-only leaves (quick commands and workflows of a project, project panels) are greyed.
 
+## Opening a thread of the project
+
+Asked by the person on 2026-12-21: the `+` also opens a thread the project already has.
+
+- A **`Threads`** branch, second in the top level after `New thread` (before the pins), with a
+  speech-bubbles icon. Its submenu lists the pane's project's threads, **most recent first** (when a turn
+  last started or ended, else when the thread was made, as the sidebar orders them), each with its
+  agent's icon and its title.
+- Typing in the quick pick's field finds them like any leaf (`Threads › <title>`), so the list is
+  filtered by typing.
+- Listed: the project's threads on every host it is on. Left out: **archived threads** (the tab strip
+  hides them; the sidebar's Archived shelf opens them), side chats (they have no tab), and workflow-step
+  and bot chats (the sidebar leaves them out too).
+- Picking one: a thread already open in this window comes to the front where its tab is (as the field's
+  open-tab rows do), one another window holds comes to the front there; any other opens as a new tab at
+  the end of **this** pane, in front.
+- A thread cannot be pinned. A No project pane, or a project with no listed thread, has no `Threads` row.
+
 ## Pins
 
 - Any leaf can be pinned, at any depth, with the ids of
@@ -82,6 +100,9 @@ its folder lists the pane's project's folders first; the terminal opens as a tab
 - Pinned buttons show in the header row of every pane, none in the tab strip; a pinned shell opens in
   each pane's own project.
 - A No project pane: `New thread` starts a quick thread; a quick command pin is greyed.
+- A project pane: `+` → `Threads` lists the project's unarchived threads, latest first; typing a title's
+  words finds one; picking a thread not open opens it as a tab of this pane, picking an open one brings
+  its tab to the front.
 - `bun run typecheck` and the desktop tests pass; the leaf-to-folder rules and the pin helpers have unit
   tests; a preview shows the header pins in two panes.
 

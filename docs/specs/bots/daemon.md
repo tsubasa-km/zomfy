@@ -43,6 +43,9 @@ without a window being open.
   `SOUL.md`, `MEMORY.md`, `memory/`, `bot.json`, an `AGENTS.md`, and a `CLAUDE.md` holding
   `@AGENTS.md`. Zomfy rewrites `AGENTS.md`, `CLAUDE.md` and `bot.json`; `SOUL.md` and `MEMORY.md` are the
   person's and the bot's.[^orca-home]
+- A home is a place of no project: a bot never adds a project, and a bot's chats are not offered
+  `add_project`, `relocate_project` or `move_chat` ([One Master instead of bots](../master/overview.md),
+  change 2). Homes Zomfy made that were projects before leave their projects once, chats kept.
 - `SOUL.md` starts as Orca's: `# <name>` and "Describe <name> here: what it is for, how it talks,
   and what it must never do."; its first non-heading paragraph is the bot's description.
   `MEMORY.md` starts as `# Memory` and "One line per fact, newest first. Longer notes go in
