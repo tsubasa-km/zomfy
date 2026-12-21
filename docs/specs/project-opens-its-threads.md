@@ -2,7 +2,7 @@
 type: Spec
 title: "Opening a project opens its threads as tabs, the most recent in front"
 description: "When a pane opens a project, the project's threads come up as tabs of that pane, the most recently active one in front; when the project is opened by a thread (a thread dragged from the sidebar to a pane's edge, or clicked with no pane of its project open), that thread is in front and the project's other threads are tabs beside it. Which threads count, a limit, their order, closed tabs, projects already open elsewhere and the cost of many tabs are settled here."
-status: draft
+status: stable
 x-zomfy-implementation: planned
 tags: [desktop, panes, tabs, projects, sidebar]
 generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
@@ -61,7 +61,8 @@ When a pane **opens a project** (any of the ways above), it opens with:
 The tab in front is:
 
 - **the thread that opened the project**, when one did: a thread dragged from the sidebar onto a pane's
-  edge, or a thread clicked (sidebar, Inbox, search, notification) while no pane of its project is open;
+  edge or onto an **empty** pane (decision 4), or a thread clicked (sidebar, Inbox, search, notification)
+  while no pane of its project is open;
 - otherwise **the project's most recently active thread** (latest turn started or ended, else made),
   even when the remembered set had another tab in front;
 - a project with no threads and nothing remembered still opens empty, as today.
@@ -131,35 +132,24 @@ archived. While the project stays open in a pane, nothing comes back by itself.
 - No change to restoring a saved layout at start: the panes come back as they were.
 - No threads are added to a pane that keeps its project (a new thread made elsewhere, activity in an
   unopened thread): only opening a project adds them.
-- No change to a thread dragged onto a pane's tab row or middle: it is added as a tab there, the pane keeps
-  its project (see open question 4).
-- No sorting or grouping of tabs after they open; no setting for the limit (see open question 2).
+- No change to a thread dragged onto the tab row or middle of a pane that holds tabs: it is added as a tab
+  there, the pane keeps its project (decision 4).
+- No sorting or grouping of tabs after they open; no setting for the limit (decision 2).
 
-# Open questions
+# Decisions
 
-Each with a recommendation; the person's answers replace them.
+Answered by the person on 2026-12-21, each as recommended; the spec above is written to them.
 
-1. **Which tab is in front when the project remembered one?** The person's words say the most recent
-   thread. Today the remembered front tab comes back (it may be a terminal or a file).
-   *Recommendation*: the most recent thread, as written above; the remembered front tab is used only when
-   the project has no thread.
-2. **The limit: 10, a different number, or a setting?** A strip of 30 tabs is unreadable and the sidebar
-   already lists them all. *Recommendation*: 10, fixed; no setting until the person finds it wrong.
-3. **Threads beyond the limit, or old ones**: should threads with no activity for a long time be left out
-   even under the limit? *Recommendation*: no age rule; the limit and archiving are enough.
-4. **A thread dropped on the middle or tab row of a pane of another project**: should it switch that pane
-   to the thread's project (the same as clicking it with no pane of its project open)?
-   *Recommendation*: no, keep today's rule (it is added as a tab with its project's mark; the pane keeps
-   its project), except on an **empty** pane, which has nothing to lose: there it opens the thread's
-   project like an edge drop.
-5. **Closed tabs coming back** on the next opening. *Recommendation*: they come back (above). The
-   alternative, remembering closed threads and bringing one back only after new activity, adds state for
-   little gain.
-6. **Helpers and workflow steps that wait for the person** (the sidebar shows them anyway).
-   *Recommendation*: not opened; their parent's tab, which the sidebar marks, leads to them.
-7. **Opening a project in a new window** (a project card released outside the window, `Open in new
-   window`): the same rule as a pane, minus threads other windows hold. *Recommendation*: yes, the same
-   rule.
+1. **The tab in front when the project remembered one**: the most recent thread; the remembered front tab
+   is used only when the project has no thread.
+2. **The limit**: 10, fixed, no setting.
+3. **Old threads**: no age rule; the limit and archiving are enough.
+4. **A thread dropped on the middle or tab row of a pane**: added as a tab there, the pane keeps its
+   project, as today; on an **empty** pane it opens the thread's project there, like an edge drop.
+5. **Closed tabs** come back the next time the project opens.
+6. **Helpers and workflow steps that wait for the person** are not opened; their parent's tab leads to
+   them.
+7. **Opening a project in a new window** follows the same rule, minus threads other windows hold.
 
 # Acceptance
 
@@ -169,6 +159,7 @@ Each with a recommendation; the person's answers replace them.
 - The same project with 15 threads: 10 tabs open, the 10 the card lists first.
 - Thread C dragged from the sidebar onto a pane's right edge: a new pane of the project opens with C in
   front and A and B as tabs.
+- Thread C dragged onto an empty pane: that pane opens the project, C in front, A and B as tabs.
 - Thread C clicked in the sidebar with no pane of its project open: the focused pane switches to the
   project, C in front, A and B as tabs.
 - An archived thread, a helper, a workflow step and a bot chat of the project are not opened.

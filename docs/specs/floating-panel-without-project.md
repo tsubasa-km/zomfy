@@ -80,9 +80,9 @@ told apart by its place (it floats above the panes, with its shadow) and its win
   ([other hosts](#other-hosts)). `Other folder…` is not offered (a terminal in another folder is that
   folder's, and belongs in the main window).
 - **Quick commands**: the global ones; saving one from here saves a global command.
-- **Pins**: only pins that work here show (a shell of this computer, an agent, the browser, a folder
-  panel). Pins that need a project or another host are **left out**, not greyed: a greyed pin says "this
-  needs a project", which is the concept being removed.
+- **Pins**: only pins that work here show (a shell of a connected host, an agent, the browser, a folder
+  panel). Pins that need a project, or a host that is not connected, are **left out**, not greyed: a
+  greyed pin says "this needs a project", which is the concept being removed (decision 3).
 - **Panels**: those about a folder or a thread, on the floating folder as today (Explorer, Search, Source
   Control, Checks, Problems, Ports, Session, Side chat, plugin panels). **Project** and **Workflows** are
   not offered.
@@ -180,24 +180,25 @@ as today, and opens under that project in the main window.
 - [Project panes](project-panes.md) keep No project for main-window panes: a pane of the main window may
   still open No project. Only the floating panel stops being a project pane.
 
+# Decisions
+
+Answered by the person on 2026-12-21:
+
+1. **What the floating panel is for**: a scratch place for project-less threads and shells, as
+   recommended, on this computer and other hosts (decision 2).
+2. **Other hosts (WSL, SSH)**: offered, against the first draft's recommendation of this computer only.
+   Designed in [other hosts](#other-hosts).
+3. **Pins that need a project or another host that is not connected**: left out in the floating panel
+   only; main-window panes keep greying them (as recommended).
+4. **Choosing the floating folder**: out of scope; the home folder stays the default (as recommended).
+5. **`No project` in main-window panes**: stays; only the floating panel loses the project (as
+   recommended).
+6. **Floating threads in the left sidebar**: still left out, every host's; the panel's toggle carries
+   their unread mark (as recommended).
+
 # Open questions
 
-Each with a recommendation; the person's answers replace them.
-
-1. **What the floating panel is for.** *Recommendation*: this computer's scratch place for project-less
-   threads and shells, as written above.
-2. ~~Shells of other hosts (WSL, SSH)~~ **Decided by the person on 2026-12-21**: other hosts are offered
-   (the first draft recommended this computer only). Designed in [other hosts](#other-hosts).
-3. **Pins that need a project or another host**: greyed (today) or left out? *Recommendation*: left out
-   in the floating panel only; main-window panes keep greying them.
-4. **Choosing the floating folder** (`_harness/floating/cwd/set` exists, no UI uses it). *Recommendation*:
-   out of scope; the home folder stays the default.
-5. **Should `No project` also leave main-window panes** (a pane of the main window that opens no
-   project)? *Recommendation*: no; the person asked about the floating panel only.
-6. **Threads started in the floating panel in the left sidebar**: still left out? *Recommendation*: yes,
-   as today: they are the panel's, and its toggle carries their unread mark (now of every host's).
-
-New questions from the decision on other hosts:
+Raised by decision 2, with the person since 2026-12-21; this spec stays a draft until they are answered.
 
 7. **Which folder on another host**: its floating folder (its home unless set otherwise) or always its
    home? *Recommendation*: its floating folder, as written: one rule for every host, and today it is the
