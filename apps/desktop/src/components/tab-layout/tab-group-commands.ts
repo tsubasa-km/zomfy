@@ -11,8 +11,8 @@ import {
 } from '@/features/layout'
 import { type SplitMode, type SplitSide } from '@/features/layout'
 import { getState, openEditorTab } from '@/session-store'
-import { layoutKeyOf, layoutSplits } from '@/lib/layout-key'
-import { dropProjectOnPane, splitPaneRight, switchPaneProject } from '@/app/pane-projects'
+import { holdsProjectPanes, layoutKeyOf, layoutSplits } from '@/lib/layout-key'
+import { dropProjectOnPane, dropThreadOnPane, splitPaneRight, switchPaneProject } from '@/app/pane-projects'
 import type { ProjectRef } from '@/features/projects'
 import { closeTabs, syncFrontTab, type Tab } from './tab-model'
 import type { TabDropTarget } from './tab-drag'
@@ -73,8 +73,18 @@ export function openFilesAt(layoutKey: string, fileFolderId: string, paths: stri
   }, paths)
 }
 
-/** A thread dragged from the left sidebar onto a pane: its tab opens there as a file's does. */
+/**
+ * A thread dragged from the left sidebar onto a pane. Onto a window pane's edge or onto an empty window pane it
+ * opens its project there, the thread in front and the project's other threads beside it
+ * (docs/specs/project-opens-its-threads.md); elsewhere its tab opens there as a file's does.
+ */
 export function openChatAt(layoutKey: string, sessionId: string, target: TabDropTarget): void {
+  const scope = layoutKeyOf(layoutKey)
+  if (holdsProjectPanes(scope) && target.kind === 'split') return splitAndFocus(layoutKey, () => dropThreadOnPane(target.groupId, sessionId, target))
+  if (holdsProjectPanes(scope) && target.kind !== 'none' && layoutFor(scope).groups[target.groupId]?.tabOrder.length === 0) {
+    dropThreadOnPane(target.groupId, sessionId, null)
+    return syncFrontTab(layoutKey)
+  }
   placeTabsAt(layoutKey, target, (id) => {
     showChat(id)
     return id

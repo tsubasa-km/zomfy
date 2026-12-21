@@ -20,6 +20,8 @@ import { THIS_WINDOW, holdsProjectPanes, isPaneWindowKey } from '@/lib/layout-ke
 import { WINDOW_ROLE, WINDOW_TABS } from '@/lib/window-role'
 import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed, type PaneWindowSeed } from '@/lib/new-window-target'
 import type { DragPoint } from '@/lib/pointer-drag'
+import { withProjectThreads } from '@/lib/project-threads-to-open'
+import { heldInAnyWindow } from '@/lib/window-holds'
 
 // Pane windows (docs/specs/open-in-new-window.md; plan leaf W4): windows other than the main one with split
 // project panes, each keeping its layout in the tab layout store under its id (`pane-<uuid>`, also its window
@@ -139,13 +141,23 @@ export function openTabInPaneWindow(tab: { tabId: string; kind: string }, screen
   if (target) dropOrOpen({ kind: 'tab', tabId: tab.tabId }, paneWindowSeed(target, projectOfFolder, tab.tabId), screen)
 }
 
-/** A thread row or project card released outside the window (or its menu's item). */
+/**
+ * A thread row or project card released outside the window (or its menu's item): a window opening the
+ * project, with the tabs it remembers (a project card's) and its threads no window holds, the released
+ * thread, else the most recent, in front (docs/specs/project-opens-its-threads.md).
+ */
 export function openSidebarItemInPaneWindow(item: Parameters<typeof newWindowForSidebarItem>[0], screen?: DragPoint): void {
   const target = newWindowForSidebarItem(item, getThreads(), allFolders(getState()))
   if (!target) return
   if (target.sessionId && item.sessionId && focusWindowHolding(target.sessionId)) return
+  const project = projectOfFolder(target.folderId)
   const remembered = item.kind === 'project' && !item.sessionId ? takeRememberedTabs({ hostId: item.hostId, projectId: item.id }, same) : null
-  openPaneWindow(paneWindowSeed(target, projectOfFolder, undefined, remembered), screen)
+  const layouts = getTabLayoutState().layouts
+  const opened = withProjectThreads(remembered ?? { tabOrder: [], activeTabId: null }, project, getThreads(), same, {
+    opener: item.sessionId ? target.sessionId : undefined,
+    elsewhere: (id) => heldInAnyWindow(layouts, id)
+  })
+  openPaneWindow({ project, tabIds: opened.tabOrder, activeTabId: opened.activeTabId }, screen)
 }
 
 /** Main window, at start: the pane windows open when Zomfy last quit come back (docs/specs/open-in-new-window.md). */

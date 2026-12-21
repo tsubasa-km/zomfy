@@ -54,16 +54,10 @@ export interface PaneWindowSeed {
 /**
  * What the pane window opened for `target` holds (docs/specs/open-in-new-window.md, "Opening a window"): one
  * pane of the target folder's project (`projectOf`) with the dragged tab (`tabId`), else the target's chat,
- * in front; a project card brings back the tabs its project remembers (`remembered`) when it has some.
+ * in front. A sidebar item opens its project's tabs instead (lib/pane-window, openSidebarItemInPaneWindow).
  */
-export function paneWindowSeed(
-  target: NewWindowTarget,
-  projectOf: (folderId: string) => ProjectRef | null,
-  tabId?: string,
-  remembered?: { tabOrder: readonly string[]; activeTabId: string | null } | null
-): PaneWindowSeed {
+export function paneWindowSeed(target: NewWindowTarget, projectOf: (folderId: string) => ProjectRef | null, tabId?: string): PaneWindowSeed {
   const project = projectOf(target.folderId)
-  if (remembered && remembered.tabOrder.length > 0) return { project, tabIds: [...remembered.tabOrder], activeTabId: remembered.activeTabId }
   const front = tabId ?? target.sessionId
   return front ? { project, tabIds: [front], activeTabId: front } : { project, tabIds: [], activeTabId: null }
 }
