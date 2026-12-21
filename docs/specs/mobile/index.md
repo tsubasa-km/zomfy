@@ -5,5 +5,5 @@
 * [Phone relay](relay.md) - the phone routes on the shared Worker, splicing end-to-end encrypted frames to the host's link
 * [The Android app](app.md) - screens, Expo stack, connection and offline behaviour, APK build
 * [Push notifications on the phone](push.md) - when the daemon notifies a phone, sent through Expo's free push service by the relay
-* [Bots in the phone app](bots.md) - a Bots screen that lists the host's bots, starts a chat with one from a first message, and marks bot chats in the lists
+* [The Master in the phone app](master.md) - a Master screen for the host's one Master: Talk to start a chat from a first message, and its recent chats
 * [The phone app catches up with Zomfy, and gets easier to use](catch-up-2026-12.md) - An audit of what the Android app does against Zomfy's current specs, a usability review of it on screen, and the changes agreed in the order to build them, each shippable on its own, with what stays desktop-only.

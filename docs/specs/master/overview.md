@@ -73,13 +73,13 @@ All of this is from the code at v0.2.93.[^code]
   chats). Settings → Bots creates, edits, pauses and deletes bots, sets Who can ask, and lists
   schedules and triggers. `@handle …` at the start of a prompt starts a bot chat
   (`_harness/bots/chatCreate`). Bot chats are left out of project lists unless they wait for the
-  person ([desktop](../bots/desktop.md)).
+  person ([desktop](../master/desktop.md)).
 - **Phone.** The Bots screen lists the bots and starts a chat with **Talk**. It needs the
   `bots:read` scope to list bots and `chats:operate` to start a chat
-  ([bots in the phone app](../mobile/bots.md)).
+  ([the Master in the phone app](../mobile/master.md)).
 - **Outside.** Zomfy Relay carries Discord, Slack, GitHub, Linear and webhooks. The daemon's `hello`
   lists its bots, and a message that names no handle goes to the default bot (or the only bot)
-  ([contract](../bots/contract.md), [Discord](../bots/sources/discord.md)). Schedules and triggers
+  ([contract](../master/contract.md), [Discord](../master/sources/discord.md)). Schedules and triggers
   are automations with a `bot` target. A bot saves its own with `create_bot_automation`.
 
 ## Tools
@@ -184,7 +184,7 @@ memory the Master keeps, which the person can read and edit.[^claude-projects]
 - Memory notes about a project are kept in that project's file and read only when the work is in
   that project, as Claude keeps a separate memory per project.[^claude-projects]
 - Settings → Master opens each of these in Zomfy's editor. The nightly memory tidy-up from
-  [bots in the daemon](../bots/daemon.md) (B6) applies to the Master's memory.
+  [bots in the daemon](../master/daemon.md) (B6) applies to the Master's memory.
 - Each conversation is a chat in the Master's home, as a bot's is today. A chat per job is normal,
   because memory carries over.
 
@@ -281,6 +281,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
    (screen, scope) in the same release. The specs move to `docs/specs/master/`. The daemon,
    desktop and phone parts touch different files and can run as `split_work` parts after the
    protocol commit.
+   **Built** on `feat/master-one` (see [Built so far](#built-so-far)).
 4. **The secretary's limits.** The Master's chats are served only the allowed tools, run them
    without asking, and Bash and writes outside the home are denied. `create_session` and
    `create_worktree` refuse folders outside existing projects. The rules gain the reporting form.
@@ -349,6 +350,52 @@ Change 2, on `fix/bots-no-projects`:
   Not checked: an agent turn in a bot chat, and a real WSL or SSH daemon started with
   `--remote-host` (previews have neither). The Rust change is two string literals; `cargo check`
   could not run here because the Tauri build script needs the built daemon binary.
+
+Change 3, on `feat/master-one`:
+
+- **Protocol.** `packages/protocol/src/master.ts` replaces `bots.ts`: one `Master`, `MASTER_METHODS`
+  (`_harness/master/*`, and the relay's `_harness/relay/status`, `pair`, `unpair`),
+  `MASTER_NOTIFICATIONS`. Sessions carry `origin: 'master'` and `masterFrom`, automations a `master`
+  target with no id, phones the `master:read` scope and the `master` push kind, and the Manager
+  tools `create_master_automation`.
+- **Daemon.** `master-store.ts` keeps one record in `~/.zomfy/master.json`; `master-home.ts` writes
+  `AGENTS.md`, `CLAUDE.md` and `master.json` beside the person's `INSTRUCTIONS.md` and `MEMORY.md` in
+  `~/zomfy/master` (`ZOMFY_MASTER_DIR` in previews and tests); `master-service.ts` prepares the home
+  as a place of no project at start, on the desktop computer only. The relay's `hello` lists the
+  Master as its one bot, handle `master`, `isDefault: true`. A Master automation runs in the home,
+  whatever folder it was saved with.
+- **The migration** (`master-migration.ts`), run once at start before the folders load, when
+  `bots.json` is there:
+  - the master bot is kept (else the default bot, else the oldest), with its id, so the relay's
+    links and rules keep working; a seeded `Zomfy` becomes `Master`; Who can ask is merged across
+    the bots, the higher role winning;
+  - its `SOUL.md`, `MEMORY.md` and `memory/` move into the home as `INSTRUCTIONS.md`, `MEMORY.md` and
+    `memory/`; the others' go under `knowledge/former-bots/<handle>/`;
+  - old homes lose `bot.json` and `.zomfy-bot/`; a home Zomfy made gets an `AGENTS.md` pointing at
+    the Master, and one still a project leaves it at the next start (`homesToLeave`);
+  - `sessions/index.json`, `automations/automations.json`, `connector/conversations.json` and
+    `devices.json` are rewritten, each kept first as `*.before-master`; `bots.json` becomes
+    `bots.json.migrated`, so a second start does nothing;
+  - a WSL or SSH host keeps no Master: its bot automations are turned off and a to-do tells the
+    person.
+- **Desktop.** `features/master` (its `api/` the only caller of the Master and relay methods, its
+  `model/` the store, fed by the four notifications through the daemon event bus); the sidebar's
+  Master row with a crown, the Master page, Settings → Master, `@master` at the start of a prompt,
+  `showMasterButton`, and every string, file and translation key the table lists.
+- **Phone.** `app/master/[hostId].tsx` and `src/lib/master.ts`: the Master row in Projects, the
+  Master screen with Talk and up to ten recent chats ([the Master in the phone app](../mobile/master.md)).
+- **Tests.** `master-migration.test.ts` (three bots, Discord and Slack links, automations, a phone; a
+  second start; old homes still projects; a remote host), `master-service.test.ts`,
+  `master-tool-limits.test.ts`, `automation-master-home.test.ts`, the desktop's `master.test.ts` and
+  the phone's `master.test.ts`.
+- **Checked in a preview** whose state was a v0.2.95 install with three bots (a seeded Zomfy master,
+  a default Reviewer whose home was still a project, a Writer in a repository), access requests,
+  a notice, Discord and Slack chats, two automations and a phone: the daemon moved them at start;
+  the sidebar showed the Master row with two items waiting, and no `reviewer` project; the Master
+  page listed the Discord and Slack chats; Settings → Master showed the merged Who can ask, the
+  access request and both automations. The phone's web build, paired over the LAN route, listed the
+  Master in Projects and showed its screen with both chats. Not checked: an agent turn in a Master
+  chat, `@master` on screen (covered by tests), a relay or real source, and a WSL or SSH daemon.
 
 # Decisions
 

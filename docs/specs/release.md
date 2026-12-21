@@ -8,7 +8,7 @@ tags: [release, relay, mobile, daemon, protocol]
 sources:
   - { id: decision, resource: "../decisions/refactor-protocol.md", title: "Decision: the protocol, amended 2026-12-06 (one step, no compatibility)" }
   - { id: relay, resource: "relay-settings.md", title: "Spec: Zomfy Relay settings and deploying it" }
-  - { id: self-host, resource: "bots/self-host.md", title: "Spec: running the relay on your own machine" }
+  - { id: self-host, resource: "master/self-host.md", title: "Spec: running the relay on your own machine" }
   - { id: phone, resource: "mobile/app.md", title: "Spec: the phone app" }
 ---
 
@@ -27,7 +27,7 @@ working with the others.
 - **Relay.** After each release, the person's relay is updated to the same version:
   - on Cloudflare: `bun run deploy` in `apps/relay` ([relay settings](relay-settings.md));
   - run locally: restart `bun run relay:local` (or its service) on the released code
-    ([self-host](bots/self-host.md)).
+    ([self-host](master/self-host.md)).
 - **Phone app.** After each release, the phone app is rebuilt and installed from the released code
   ([phone app](mobile/app.md), "Build").
 - **Release notes** say, at the end of every release's notes: "Update the relay and the phone app to

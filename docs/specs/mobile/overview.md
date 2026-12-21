@@ -42,7 +42,7 @@ relay.[^mobile-app]
 3. My phone buzzes when an agent asks, needs approval, finishes or fails; tapping opens that chat.
 4. In a tunnel, I write a prompt; it is sent when the phone is back online.
 5. I revoke a lost phone from Zomfy and it can no longer connect.
-6. I talk to a [bot](../bots/overview.md) from the phone like any chat.
+6. I talk to the [Master](../master/overview.md) from the phone like any chat.
 
 # Scope
 

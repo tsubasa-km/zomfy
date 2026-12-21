@@ -32,7 +32,7 @@ expires or drops is what reviews of both researched apps punish most.[^mobile-ap
 ## Host registration (daemon ↔ relay, at first run)
 
 1. Deploy creates a random 128-bit **setup code** as the Worker secret `SETUP_CODE`
-   ([connector](../bots/connector.md#deploy)).
+   ([connector](../master/connector.md#deploy)).
 2. In Settings → Zomfy Relay (or Devices) the person pastes the Worker URL and setup code. The
    daemon generates an **Ed25519 host key** (private part in `~/.zomfy/relay/host-key`, mode 0600)
    and calls `POST /v1/hosts/register {setupCode, publicKey, name}`. The Hub stores the key, returns
@@ -63,9 +63,9 @@ expires or drops is what reviews of both researched apps punish most.[^mobile-ap
 
 ## Scopes
 
-`chats:read`, `chats:operate` (prompt, Stop, approvals, questions, and starting a bot chat with
-`_harness/bots/chatCreate` — [bots in the phone app](bots.md)), `terminals:operate`,
-`folders:operate`, `bots:read`. Every ACP and `_harness/*` method has one required scope in
+`chats:read`, `chats:operate` (prompt, Stop, approvals, questions, and starting a Master chat with
+`_harness/master/chatCreate` — [the Master in the phone app](master.md)), `terminals:operate`,
+`folders:operate`, `master:read`. Every ACP and `_harness/*` method has one required scope in
 `remote-devices.ts`; a method not in the table is refused for phones. A method whose params could
 reach further than its scope also has a params check there (`REMOTE_METHOD_PARAMS`): a phone reads a
 project's current icon with `_harness/projectIcon/get`, but not with a `choice`, which would read an
