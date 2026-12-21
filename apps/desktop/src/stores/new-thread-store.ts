@@ -1,12 +1,13 @@
-import { isChatAgentId, type ChatAgentId, type ChatEffort, type ChatPermissionMode, type SessionOptions, type ThreadModelOptions } from '@zomfy/protocol'
+import { type ChatAgentId, type ChatEffort, type ChatPermissionMode, type SessionOptions, type ThreadModelOptions } from '@zomfy/protocol'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
 import { getSetting, useSetting } from './settings-store'
 import { createExternalStore } from './external-store'
 
-// What the "New thread" tab's composer was last set to: the agent, and for Claude the permission
-// mode, model and effort (Command Code's model is remembered apart from Claude's, below). The
-// next new thread starts from them. Settings keep the defaults every other way of starting a
-// chat uses; a pick here stands until that default is changed there.
+// What the "New thread" tab's composer was last set to: for Claude the permission mode, model and
+// effort (other agents' models are remembered apart from Claude's, below), and Codex's Fast chip. The
+// next new thread starts from them. Its agent is not remembered: every New thread starts on the
+// Settings default, and a pick lasts for its tab only (docs/specs/project-panes.md, "The New thread
+// tab"). A permission mode picked here stands until the Settings default is changed there.
 
 /** A New thread tab's draft entry in the chat store (its text and images), beside the sessions' own. */
 export const newThreadDraftId = (tabId: string): string => `draft:${tabId}`
@@ -18,7 +19,6 @@ interface Remembered<T> {
 }
 
 interface NewThreadChoices {
-  agent: Remembered<string> | null
   permissionMode: Remembered<ChatPermissionMode> | null
   /** Claude's model and effort; null leaves each to Claude's own settings. */
   model: string | null
@@ -30,31 +30,51 @@ interface NewThreadChoices {
 }
 
 const STORAGE_KEY = 'zomfy.new-thread.v1'
-const EMPTY: NewThreadChoices = { agent: null, permissionMode: null, model: null, effort: null, agentModels: {}, codexFastMode: false }
+const EMPTY: NewThreadChoices = { permissionMode: null, model: null, effort: null, agentModels: {}, codexFastMode: false }
 
-function load(): NewThreadChoices {
+/**
+ * The saved choices, and whether the save holds fields that are gone (the agent remembered before
+ * 2026-12-21, Command Code's single model), which are then written back without them once.
+ */
+export function readChoices(raw: string | null): { choices: NewThreadChoices; stale: boolean } {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')
-    if (!saved || typeof saved !== 'object') return EMPTY
-    const merged: NewThreadChoices = { ...EMPTY, ...(saved as NewThreadChoices) }
+    const saved: unknown = JSON.parse(raw ?? '{}')
+    if (!saved || typeof saved !== 'object') return { choices: EMPTY, stale: false }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a JSON object; the fields that are gone are dropped here.
+    const { agent, commandCodeModel, ...kept } = saved as Partial<NewThreadChoices> & { agent?: unknown; commandCodeModel?: unknown }
+    const choices: NewThreadChoices = { ...EMPTY, ...kept }
     // The earlier single-agent field becomes Command Code's entry in the per-agent map.
-    const legacy = (saved as { commandCodeModel?: unknown }).commandCodeModel
-    if (typeof legacy === 'string' && !merged.agentModels?.['command-code']) {
-      merged.agentModels = { ...merged.agentModels, 'command-code': legacy }
+    if (typeof commandCodeModel === 'string' && !choices.agentModels?.['command-code']) {
+      choices.agentModels = { ...choices.agentModels, 'command-code': commandCodeModel }
     }
-    return merged
+    return { choices, stale: agent !== undefined || commandCodeModel !== undefined }
   } catch {
-    return EMPTY
+    return { choices: EMPTY, stale: false }
   }
 }
 
-const store = createExternalStore<NewThreadChoices>(load(), (state) => {
+function save(state: NewThreadChoices): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
     // Private mode or a full disk: the pick lasts for this window.
   }
-})
+}
+
+function load(): NewThreadChoices {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(STORAGE_KEY)
+  } catch {
+    // Storage can be unavailable; the choices then start empty.
+  }
+  const { choices, stale } = readChoices(raw)
+  // Once: a remembered agent no longer counts, so it leaves the save.
+  if (stale) save(choices)
+  return choices
+}
+
+const store = createExternalStore<NewThreadChoices>(load(), save)
 
 function picked<T>(pick: Remembered<T> | null, fallback: T): T {
   return pick && pick.over === fallback ? pick.value : fallback
@@ -74,9 +94,8 @@ export interface NewThreadStart {
 }
 
 function resolve(choices: NewThreadChoices): NewThreadStart {
-  const agent = picked(choices.agent, defaultChatAgent())
   return {
-    agent: isChatAgentId(agent) ? agent : 'claude',
+    agent: defaultChatAgent(),
     options: {
       permissionMode: picked(choices.permissionMode, getSetting('defaultPermissionMode')),
       model: choices.model,
@@ -111,10 +130,6 @@ export function startingAgent(wanted: ChatAgentId, runs: (agent: ChatAgentId) =>
   if (wanted === 'claude' || runs(wanted)) return wanted
   const fallback = defaultChatAgent()
   return fallback !== 'claude' && runs(fallback) ? fallback : 'claude'
-}
-
-export function setNewThreadAgent(agent: ChatAgentId): void {
-  store.update((s) => ({ ...s, agent: { value: agent, over: defaultChatAgent() } }))
 }
 
 /** The New thread tab's model pick for an agent with a draft model list, kept apart from Claude's. */
