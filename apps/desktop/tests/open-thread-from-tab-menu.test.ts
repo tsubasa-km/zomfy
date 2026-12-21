@@ -23,7 +23,7 @@ describe("the project's threads the + offers", () => {
     expect(list.map((t) => t.id)).toEqual(['running', 'active', 'old'])
   })
 
-  test("only the project's own, and none archived, beside, from a workflow or a bot, nor the Manager", () => {
+  test("only the project's own, and none archived, beside, from a workflow or the Master, nor the Manager", () => {
     const list = projectThreadsToOpen(
       [
         thread('mine'),
@@ -32,7 +32,7 @@ describe("the project's threads the + offers", () => {
         thread('archived', { archived: true }),
         thread('side', { sideOf: 'mine' }),
         thread('step', { origin: 'workflow' }),
-        thread('bot', { origin: 'bot' }),
+        thread('master', { origin: 'master' }),
         thread('manager', { role: 'manager' }),
         thread('helper', { parentId: 'mine' })
       ],

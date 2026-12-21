@@ -23,7 +23,7 @@ describe('which threads a project opens as tabs', () => {
     expect(withProjectThreads(none, p1, threads, byIds, free)).toEqual({ tabOrder: ['pin', 'new', 'mid', 'old'], activeTabId: 'new' })
   })
 
-  test('the top-level rows only: no archived, helper, side chat, workflow step, bot chat, Manager or other project', () => {
+  test('the top-level rows only: no archived, helper, side chat, workflow step, Master chat, Manager or other project', () => {
     const threads = [
       thread('mine'),
       thread('worktree', { folderId: 'w2' }),
@@ -32,7 +32,7 @@ describe('which threads a project opens as tabs', () => {
       thread('helper', { parentId: 'mine' }),
       thread('side', { sideOf: 'mine' }),
       thread('step', { origin: 'workflow', parentId: 'mine' }),
-      thread('bot', { origin: 'bot' }),
+      thread('master', { origin: 'master' }),
       thread('manager', { role: 'manager' })
     ]
     expect([...withProjectThreads(none, p1, threads, byIds, free).tabOrder].sort()).toEqual(['mine', 'worktree'])

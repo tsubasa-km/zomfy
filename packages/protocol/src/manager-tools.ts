@@ -524,14 +524,14 @@ export const MANAGER_TOOLS = [
     readOnly: true
   },
   {
-    name: 'create_bot_automation',
+    name: 'create_master_automation',
     description:
-      "Only in a Zomfy bot's chat: saves a schedule or an event trigger for this bot (\"every weekday at 9, summarise yesterday's merged PRs into #eng\"). It runs in the bot's home with its persona, on this computer, while Zomfy runs. Give `schedule` (an RRULE in the computer's local time, e.g. FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0) or `trigger` (an event in one of the bot's sources), never both. `resultsTo` is where the result is posted: 'thread' (this conversation's thread, the default when it came from a source), 'chat' (only the run's Zomfy chat), 'none', or a place's ref (discord:<guild>:<channel>, slack:<team>:<channel>, linear:<org>:<issue>). Say what you saved in your reply.",
+      "Only in a chat with the Master: saves a schedule or an event trigger for the Master (\"every weekday at 9, summarise yesterday's merged PRs into #eng\"). It runs in the Master's home with its instructions, on this computer, while Zomfy runs. Give `schedule` (an RRULE in the computer's local time, e.g. FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0) or `trigger` (an event in one of the Master's sources), never both. `resultsTo` is where the result is posted: 'thread' (this conversation's thread, the default when it came from a source), 'chat' (only the run's Zomfy chat), 'none', or a place's ref (discord:<guild>:<channel>, slack:<team>:<channel>, linear:<org>:<issue>). Say what you saved in your reply.",
     inputSchema: {
       type: 'object',
       properties: {
         name: str('A short name, shown in Zomfy.'),
-        prompt: str('What the bot does on each run, as a prompt to itself.'),
+        prompt: str('What the Master does on each run, as a prompt to itself.'),
         schedule: str('An RRULE, for a schedule.'),
         trigger: {
           type: 'object',

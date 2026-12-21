@@ -27,7 +27,7 @@ Away from the LAN or tailnet, the phone cannot reach a daemon that listens on 12
 The relay must connect them without seeing what they say, in the person's own Cloudflare account,
 in the same Worker as the bots connector ([decision](../../decisions/one-relay-worker.md)). The
 Worker can also run on the person's own machine behind a tunnel
-([self-hosting](../bots/self-host.md)); phones then use the tunnel's public URL.
+([self-hosting](../master/self-host.md)); phones then use the tunnel's public URL.
 
 # Behaviour
 

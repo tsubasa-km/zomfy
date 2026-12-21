@@ -41,7 +41,7 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
 
 | # | Rule (name in the output) | Checks | Baseline |
 |---|---|---|---|
-| R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **18** (desktop 16, daemon 1, protocol 1; was 23 before L16c) |
+| R1 | `R1-no-value-cycles` | import cycles through value imports (type-only and dynamic imports don't count), all packages | **17** (was 18 before the Master of 2026-12-21; 23 before L16c) |
 | R1 | `R1-no-dynamic-import` | a dynamic `import()` in any source file without a valid `arch-exception` | **23** (9 files: `main.tsx`, `dev/perf-hook.ts`, `TabGroupPane.tsx`, `FileIcon.tsx`, syntax highlighting ×3, `native-file-drop.ts`, `ui-zoom.ts`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)); one exception, `features/feedback/model/overlay-loader.ts` ([decision](../decisions/feedback-tool-on-demand.md)) |
 | R1 | `R1-no-injected-callbacks` | an exported function that stores a function-typed parameter in a module-level `let` (a callback slot filled at run time) without a valid `arch-exception` | **9** (`setTabScopeResolver`, `setTabSetResolver`, `onPoppedOutSelect`, `handleSessionPicks`, `setWorkflowsLeaveGuard`, `setProjectNameLookup`, `setWorkspaceEditApplier`, `onLspEvent`, `setLogFilter`); approved by the person ([decision](../decisions/refactor-rule-baselines.md)) |
 | — | `arch-exception-names-accepted-decision` (error) | an `// arch-exception:` comment naming a missing or not accepted decision | 0 |
@@ -53,9 +53,9 @@ moves there; where today's code has an equivalent, a rule for it is listed with 
  | the Codex app-server client (`codex-app-server-rpc.ts`, `-events.ts`; to-be `adapters/codex/` internals) used outside `codex-app-server*.ts` / `adapters/codex/` | 0 |
 | R4 | `R4-contexts-not-into-app-or-transport` | `daemon/src/contexts/*` importing `app/` or `transport/` | 0 (no `contexts/` yet) |
 | R4 | `R4-contexts-through-index` | a context importing another context other than through its `index.ts` | 0 (no `contexts/` yet) |
-| R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **8** (`session-store` and 7 stores; was 9 before L16) |
+| R5 | `R5-desktop-daemon-imports-no-store-or-feature` | `desktop/src/daemon/` — today `daemon-connection.ts` — importing a store, `features/` or `components/` | **7** (`session-store` and 6 stores; was 8 before the Master of 2026-12-21, 9 before L16) |
 | R6 | `R6-only-feature-api-requests` | importing the to-be `desktop/src/daemon/request.ts` outside `features/*/api/` | 0 (no `daemon/` yet) |
-| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **106** files |
+| R6 | `R6-harnessRequest-only-in-feature-api` (today) | files importing `harnessRequest` outside `features/*/api/` and the daemon layer | **104** files |
 | R4 | `R4-outside-contexts-through-index` | daemon code outside `contexts/` importing a context other than through its `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |
 | R7 | `R7-features-through-index` | a feature importing another feature other than through its `index.ts` | 0 (no `features/` yet) |
 | R7 | `R7-outside-features-through-index` | code in `apps/desktop/src` outside `features/` importing a feature other than through its top-level `index.ts` ([decision](../decisions/refactor-rule-baselines.md)) | 0 |

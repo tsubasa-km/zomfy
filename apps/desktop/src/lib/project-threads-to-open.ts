@@ -8,7 +8,7 @@ import { activityOf, chatTree } from '@/lib/chat-list'
 
 /**
  * `project`'s threads on any of its hosts (`same` says whether two refs are one project), latest first;
- * archived threads, side chats and workflow-step and bot chats are left out, as the sidebar leaves them.
+ * archived threads, side chats and workflow-step and Master chats are left out, as the sidebar leaves them.
  */
 export function projectThreadsToOpen(
   threads: readonly ThreadRecord[],

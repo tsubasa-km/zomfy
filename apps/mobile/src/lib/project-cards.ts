@@ -3,7 +3,7 @@
 // project (and one per host for chats in no project), newest activity first, projects with no
 // threads folded at the end. In a card, pinned threads first in the order they were pinned, then the
 // most recent; helpers fold under the thread that started them; a worktree's name is a suffix on its
-// rows; a bot chat shows only while it needs the person; workflow steps never show. Archived threads
+// rows; a Master chat shows only while it needs the person; workflow steps never show. Archived threads
 // sit on one shelf at the end.
 
 import { foldedTurnPhase, turnPhase, type Folder, type HarnessState, type Project, type SessionInfo, type TurnPhase } from '@zomfy/protocol'
@@ -72,8 +72,8 @@ export function threadNodes(host: CardsHost, archived: boolean, now: number): Th
       const phase = foldedTurnPhase(turnPhase(chat, now), children.map((c) => turnPhase(c, now)))
       return { hostId: host.hostId, chat, children, phase, suffix: suffix(chat) }
     })
-    // A bot chat is the bot's: it shows here only while it needs the person.
-    .filter((node) => node.chat.origin !== 'bot' || node.phase === 'needs-answer')
+    // A Master chat is the Master's: it shows here only while it needs the person.
+    .filter((node) => node.chat.origin !== 'master' || node.phase === 'needs-answer')
 }
 
 export function projectCards(hosts: readonly CardsHost[], now = Date.now()): ProjectCard[] {

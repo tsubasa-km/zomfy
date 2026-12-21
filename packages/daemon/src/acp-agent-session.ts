@@ -60,7 +60,7 @@ export interface AcpAgentSessionHooks {
   env?(): Promise<Record<string, string>>
   /**
    * The permission mode the chat is held to (codex-and-acp-parity.md). `strict`: a turn must not
-   * run when the agent has no such mode (a scheduled bot run held read-only).
+   * run when the agent has no such mode (a scheduled Master run held read-only).
    */
   permissionMode?(): { mode: ChatPermissionMode; strict: boolean }
   /** The agent changed its own mode (Codex leaving plan mode): the chat's stored mode follows. */

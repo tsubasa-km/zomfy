@@ -23,12 +23,12 @@ export interface AskEveryClientDeps {
   waitMsFor?: (request: acp.RequestPermissionRequest) => number | null;
 }
 
-/** Who settled an ask: a client (window, phone), an outside answerer (a bot's source), the wait, or the turn. */
+/** Who settled an ask: a client (window, phone), an outside answerer (a Master chat's source), the wait, or the turn. */
 export type AskSettledBy = "client" | "outside" | "expired" | "withdrawn";
 
 /**
- * Sees every ask and how it ends, and may answer it from outside the clients: a bot chat's source
- * (docs/specs/bots/daemon.md#questions-and-approvals). The first answer wins either way.
+ * Sees every ask and how it ends, and may answer it from outside the clients: a Master chat's source
+ * (docs/specs/master/daemon.md#questions-and-approvals). The first answer wins either way.
  */
 export interface AskObserver {
   asked(askId: string, request: acp.RequestPermissionRequest): void;

@@ -243,11 +243,11 @@ beforeAll(async () => {
   // The floating workspace is the (temporary) user home; it must exist to be used.
   await mkdir(homedir(), { recursive: true })
   const app = createHarnessAgent(folders, sessions, terminals)
-  // The daemon seeds the master bot, and its home folder as a place of no project, in the background
+  // The daemon makes the Master, and its home folder as a place of no project, in the background
   // at start (docs/specs/master/overview.md); wait for it so the folder list is the same every run.
   const homeSeeded = async () => (await folders.snapshot()).folders.some((w) => w.projectId === null && w.id !== folders.floatingFolderId)
   for (let i = 0; i < 500 && !(await homeSeeded()); i++) await Bun.sleep(10)
-  if (!(await homeSeeded())) throw new Error('The master bot’s home never appeared')
+  if (!(await homeSeeded())) throw new Error('The Master’s home never appeared')
   const project = await folders.addProject(await repo('project'))
   projectId = project.id
   const found = (await folders.snapshot()).folders.find((w) => w.projectId === project.id && w.isPrimary)

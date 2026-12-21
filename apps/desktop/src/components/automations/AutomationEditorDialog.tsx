@@ -4,7 +4,7 @@ import {
   HARNESS_METHODS,
   isChatAgentId,
   type AutomationSchedulePreset,
-  type Bot,
+  type Master,
   type ChatEffort,
   type ChatPermissionMode
 } from '@zomfy/protocol'
@@ -23,21 +23,21 @@ import { Textarea } from '@/components/ui/textarea'
 import { t } from '@/i18n/i18n'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { useBots } from '@/stores/bots-store'
+import { useMaster } from '@/features/master'
 import {
   ANY,
   automationInputOf,
   initialAutomationDraft,
   type AutomationDraft,
-  type BotPreset,
+  type MasterPreset,
   type DraftTriggerKind
 } from '@/lib/automation-draft'
-import { botDraftProblem, type BotAutomationDraft } from '@/lib/bot-automation'
-import { BotAutomationFields } from './BotAutomationFields'
+import { masterDraftProblem, type MasterAutomationDraft } from '@/lib/master-automation'
+import { MasterAutomationFields } from './MasterAutomationFields'
 
 // Fields follow Orca's AutomationEditorDialog (prompt, schedule picker, workspace, agent,
-// reuse session); event triggers are the harness's addition. With a bot (Settings → Bots), it makes
-// that bot's schedule or source trigger: the run is in the bot's home with its agent.
+// reuse session); event triggers are the harness's addition. With the Master (Settings → Master), it
+// makes the Master's schedule or source trigger: the run is in the Master's home with its agent.
 
 type TriggerKind = DraftTriggerKind
 const TRIGGER_LABEL: Record<TriggerKind, string> = {
@@ -67,54 +67,52 @@ export function AutomationEditorDialog({
   open,
   existing,
   defaultFolder: defaultFolder,
-  botPreset = null,
+  masterPreset = null,
   onOpenChange
 }: {
   open: boolean
   existing: HostedAutomation | null
   defaultFolder: { id: string; hostId: HostAddress } | null
-  /** A new automation for this bot: a schedule or a source trigger. */
-  botPreset?: { bot: Bot; mode: 'schedule' | 'trigger' } | null
+  /** A new automation for the Master: a schedule or a source trigger. */
+  masterPreset?: { master: Master; mode: 'schedule' | 'trigger' } | null
   onOpenChange: (open: boolean) => void
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl" data-automation-editor>
         {open ? (
-          <EditorBody existing={existing} defaultFolder={defaultFolder} botPreset={botPreset} onDone={() => onOpenChange(false)} />
+          <EditorBody existing={existing} defaultFolder={defaultFolder} masterPreset={masterPreset} onDone={() => onOpenChange(false)} />
         ) : null}
       </DialogContent>
     </Dialog>
   )
 }
 
-/** The bot an automation belongs to: the one it was opened for, or the saved automation's. */
-function useBotPreset(existing: HostedAutomation | null, botPreset: { bot: Bot; mode: 'schedule' | 'trigger' } | null): BotPreset | null {
-  const bots = useBots((s) => s.bots)
-  if (botPreset) return botPreset
-  const target = existing?.bot
-  if (!existing || !target) return null
-  const bot = bots?.find((b) => b.id === target.botId) ?? {
-    id: target.botId,
+/** The Master an automation belongs to: as it was opened for, or the saved automation's. */
+function useMasterPreset(existing: HostedAutomation | null, masterPreset: { master: Master; mode: 'schedule' | 'trigger' } | null): MasterPreset | null {
+  const current = useMaster((s) => s.master)
+  if (masterPreset) return masterPreset
+  if (!existing?.master) return null
+  const master = current ?? {
     agent: existing.agent,
     homeFolderId: existing.folderId ?? '',
     permissionMode: existing.permissionMode
   }
-  return { bot, mode: existing.trigger.kind === 'schedule' ? 'schedule' : 'trigger' }
+  return { master, mode: existing.trigger.kind === 'schedule' ? 'schedule' : 'trigger' }
 }
 
 function EditorBody({
   existing,
   defaultFolder: defaultFolder,
-  botPreset,
+  masterPreset,
   onDone
 }: {
   existing: HostedAutomation | null
   defaultFolder: { id: string; hostId: HostAddress } | null
-  botPreset: { bot: Bot; mode: 'schedule' | 'trigger' } | null
+  masterPreset: { master: Master; mode: 'schedule' | 'trigger' } | null
   onDone: () => void
 }) {
-  const preset = useBotPreset(existing, botPreset)
+  const preset = useMasterPreset(existing, masterPreset)
   const [initialDraft] = useState<AutomationDraft>(() => initialAutomationDraft(existing, defaultFolder, LOCAL_HOST, preset))
   const [draft, setDraft] = useState<AutomationDraft>(initialDraft)
   // An automation already saved is saved again only when something differs.
@@ -123,10 +121,10 @@ function EditorBody({
   const [error, setError] = useState<string | null>(null)
   const hosts = useStore((s) => s.hosts)
   const patch = (change: Partial<AutomationDraft>) => setDraft((d) => ({ ...d, ...change }))
-  const patchBot = (change: Partial<BotAutomationDraft>) => setDraft((d) => (d.bot ? { ...d, bot: { ...d.bot, ...change } } : d))
-  const bot = draft.bot
-  const showSchedule = bot ? bot.mode === 'schedule' : draft.triggerKind === 'schedule'
-  const botProblem = bot ? botDraftProblem(bot) : null
+  const patchMaster = (change: Partial<MasterAutomationDraft>) => setDraft((d) => (d.master ? { ...d, master: { ...d.master, ...change } } : d))
+  const master = draft.master
+  const showSchedule = master ? master.mode === 'schedule' : draft.triggerKind === 'schedule'
+  const masterProblem = master ? masterDraftProblem(master) : null
   const { agents } = useChatAgents(draft.hostId)
   const readyAgents = agents.filter((a) => a.id !== 'claude' && a.status === 'ready')
   const connectedHosts = Object.values(hosts).filter((h) => h.connection.kind === 'connected')
@@ -159,12 +157,12 @@ function EditorBody({
     <>
       <DialogHeader>
         <DialogTitle>
-          {bot
+          {master
             ? existing
-              ? bot.mode === 'schedule'
+              ? master.mode === 'schedule'
                 ? t('Edit schedule')
                 : t('Edit trigger')
-              : bot.mode === 'schedule'
+              : master.mode === 'schedule'
                 ? t('New schedule')
                 : t('New trigger')
             : existing
@@ -193,7 +191,7 @@ function EditorBody({
             onChange={(e) => patch({ prompt: e.target.value })}
           />
         </Field>
-        {connectedHosts.length > 1 && !existing && !bot ? (
+        {connectedHosts.length > 1 && !existing && !master ? (
           <Field label={t('Host')}>
             <Select
               value={draft.hostId}
@@ -212,8 +210,8 @@ function EditorBody({
             </Select>
           </Field>
         ) : null}
-        {bot ? (
-          <BotAutomationFields draft={bot} isNew={!existing} onChange={patchBot} />
+        {master ? (
+          <MasterAutomationFields draft={master} isNew={!existing} onChange={patchMaster} />
         ) : (
         <Field label={t('Trigger')}>
           <Select
@@ -300,7 +298,7 @@ function EditorBody({
             </Field>
           </div>
         ) : null}
-        {bot ? null : draft.triggerKind === 'workspace-created' ? (
+        {master ? null : draft.triggerKind === 'workspace-created' ? (
           <Field label={t('Project')} hint={t('The run uses the new worktree.')}>
             <Select value={draft.projectId} onValueChange={(projectId) => patch({ projectId })}>
               <SelectTrigger className="w-full">
@@ -337,7 +335,7 @@ function EditorBody({
           </Field>
         )}
         <div className="grid grid-cols-2 gap-3">
-          {bot ? null : (
+          {master ? null : (
           <Field label={t('Agent')}>
             <Select value={draft.agent} onValueChange={(value) => isChatAgentId(value) && patch({ agent: value })}>
               <SelectTrigger className="w-full">
@@ -405,7 +403,7 @@ function EditorBody({
             </SelectContent>
           </Select>
         </Field>
-        {bot ? null : (
+        {master ? null : (
           <ToggleRow
             label={t("Continue the previous run's thread")}
             checked={draft.reuseSession}
@@ -425,11 +423,11 @@ function EditorBody({
         ) : null}
         <ToggleRow label={t('Enabled')} checked={draft.enabled} onChange={(enabled) => patch({ enabled })} />
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
-        {botProblem ? (
-          <p className="text-xs text-muted-foreground" data-automation-problem={botProblem}>
-            {botProblem === 'chat'
+        {masterProblem ? (
+          <p className="text-xs text-muted-foreground" data-automation-problem={masterProblem}>
+            {masterProblem === 'chat'
               ? t('Pick the chat it continues.')
-              : botProblem === 'ref'
+              : masterProblem === 'ref'
                 ? t('Name the place results go to.')
                 : t('Create a webhook URL first.')}
           </p>
@@ -439,7 +437,7 @@ function EditorBody({
         <Button variant="outline" onClick={onDone}>
           {t('Cancel')}
         </Button>
-        <Button disabled={saving || !dirty || botProblem !== null} data-automation-save onClick={() => void save()}>
+        <Button disabled={saving || !dirty || masterProblem !== null} data-automation-save onClick={() => void save()}>
           {saving ? t('Saving…') : existing ? t('Save') : t('Create')}
         </Button>
       </DialogFooter>

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { router, usePathname } from 'expo-router'
-import type { Bot, RemoteRoute, SessionStatus, TurnPhase } from '@zomfy/protocol'
-import { botAvatar, botColour } from '../lib/bots'
+import type { Master, RemoteRoute, SessionStatus, TurnPhase } from '@zomfy/protocol'
+import { masterAvatar, masterColour } from '../lib/master'
 import type { ConnectionStatus } from '../lib/host-connection'
 import { nowBadge } from '../lib/now-list'
 import { useNowList } from './hooks'
@@ -219,13 +219,13 @@ export const styles = StyleSheet.create({
 
 const mark = StyleSheet.create({ base: { width: 12, height: 12, borderRadius: 6 } })
 
-/** A bot's round avatar: its picture, or one or two characters on its colour. */
-export function BotAvatar({ bot, size = 28 }: { bot: Pick<Bot, 'name' | 'handle' | 'avatar'>; size?: number }) {
-  const view = botAvatar(bot)
-  const round = { width: size, height: size, borderRadius: size / 2 }
+/** The Master's round avatar: its picture, or one or two characters on its colour; faded while paused. */
+export function MasterAvatar({ master, size = 28 }: { master: Pick<Master, 'id' | 'name' | 'avatar' | 'paused'>; size?: number }) {
+  const view = masterAvatar(master)
+  const round = { width: size, height: size, borderRadius: size / 2, opacity: master.paused ? 0.4 : 1 }
   if (view.kind === 'image') return <Image source={{ uri: view.uri }} style={round} accessibilityIgnoresInvertColors />
   return (
-    <View style={[round, { alignItems: 'center', justifyContent: 'center', backgroundColor: bot.avatar ? colors.surfaceRaised : botColour(bot.handle) }]}>
+    <View style={[round, { alignItems: 'center', justifyContent: 'center', backgroundColor: master.avatar ? colors.surfaceRaised : masterColour(master.id) }]}>
       <Text style={{ color: '#fff', fontSize: Math.round(size * 0.45), fontWeight: '700' }}>{view.text}</Text>
     </View>
   )

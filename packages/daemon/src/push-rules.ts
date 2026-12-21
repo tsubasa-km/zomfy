@@ -10,7 +10,7 @@ export interface PushEvent {
   kind: PushKind;
   /** The chat the push opens. */
   sessionId: string;
-  /** The chat's (or its bot's) name. */
+  /** The chat's name. */
   title: string;
   /** A usage-limit pause: when the chat resumes. */
   resumesAt?: number;
@@ -27,8 +27,8 @@ export function pushBody(event: Pick<PushEvent, "kind" | "resumesAt">): string {
       return "Finished";
     case "failed":
       return "Failed";
-    case "bot":
-      return "A bot needs you";
+    case "master":
+      return "The Master needs you";
     case "usage-limit": {
       if (event.resumesAt === undefined) return "Paused by a usage limit";
       const at = new Date(event.resumesAt);
@@ -38,7 +38,7 @@ export function pushBody(event: Pick<PushEvent, "kind" | "resumesAt">): string {
 }
 
 /** Approvals and questions are urgent (the high-importance channel); the rest is activity. */
-export const pushChannel = (kind: PushKind): "approvals" | "activity" => (kind === "approval" || kind === "question" || kind === "bot" ? "approvals" : "activity");
+export const pushChannel = (kind: PushKind): "approvals" | "activity" => (kind === "approval" || kind === "question" || kind === "master" ? "approvals" : "activity");
 
 const titleOf = (session: SessionInfo | undefined): string => session?.title?.trim() || "Zomfy";
 
@@ -49,7 +49,7 @@ const titleOf = (session: SessionInfo | undefined): string => session?.title?.tr
 export function askEvent(request: acp.RequestPermissionRequest, session: SessionInfo | undefined, parent: SessionInfo | undefined): PushEvent | null {
   if (session?.origin === "workflow") return null;
   const toolName = request.toolCall._meta?.[CHAT_META.toolName];
-  const kind: PushKind = session?.origin === "bot" ? "bot" : toolName === "AskUserQuestion" ? "question" : "approval";
+  const kind: PushKind = session?.origin === "master" ? "master" : toolName === "AskUserQuestion" ? "question" : "approval";
   return { kind, sessionId: request.sessionId, title: titleOf(parent ?? session) };
 }
 

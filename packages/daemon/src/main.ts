@@ -14,6 +14,8 @@ import { HARNESS_HOME, takeHomeMigrationLog } from "./harness-home.ts";
 import { retireLegacyHomeAtStart } from "./legacy-home-retire.ts";
 import { migrateFolderRecord } from "./folder-record-migration.ts";
 import { migrateClaudeCommand } from "./claude-command-migration.ts";
+import { migrateBotsToMaster } from "./master-migration.ts";
+import { defaultMasterDir } from "./master-home.ts";
 import { liveEnvironment } from "./user-environment.ts";
 
 const DEFAULT_PORT = 7801;
@@ -33,6 +35,10 @@ await retireLegacyHomeAtStart(log).catch((error) => log(`retiring the legacy hom
 await migrateFolderRecord(HARNESS_HOME, log).catch((error) => log(`carrying the folder record over failed: ${error}`));
 // Claude's command, once a host setting, is Claude's launch command (docs/specs/per-agent-settings.md).
 await migrateClaudeCommand(HARNESS_HOME, log).catch((error) => log(`moving Claude's command failed: ${error}`));
+// The bots become one Master, once (docs/specs/master/overview.md); a WSL or SSH host keeps none.
+await migrateBotsToMaster({ home: HARNESS_HOME, masterDir: defaultMasterDir(), remoteHost: process.argv.includes("--remote-host"), log }).catch(
+  (error) => log(`moving the bots to the Master failed: ${error}`),
+);
 const folders = new ProjectRegistry();
 await folders.load();
 const sessions = new SessionRegistry(folderProjects(folders));

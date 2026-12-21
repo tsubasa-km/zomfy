@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Bot, BotMessageSquare, Blocks, Cloud, Keyboard, KeyRound, Mic, Monitor, Palette, Server, Settings2, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, Bot, Blocks, Cloud, Crown, Keyboard, KeyRound, Mic, Monitor, Palette, Server, Settings2, SlidersHorizontal, Smartphone, SquareTerminal, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
@@ -224,7 +224,7 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
   {
     id: 'relay',
     title: t('Zomfy Relay'),
-    description: t('Your own Cloudflare Worker for the phone app and the bots’ sources: pairing, the features you use, and what each needs.'),
+    description: t('Your own Cloudflare Worker for the phone app and the Master’s sources: pairing, the features you use, and what each needs.'),
     icon: Cloud,
     group: 'remote',
     entries: [
@@ -234,14 +234,14 @@ export const SETTINGS_SECTIONS: readonly SettingsNavSection[] = [
     ]
   },
   {
-    id: 'bots',
-    title: t('Bots'),
-    description: t('Each bot: its files, who can ask, pause and delete. The relay that carries their sources is in Zomfy Relay.'),
-    icon: BotMessageSquare,
+    id: 'master',
+    title: t('Master'),
+    description: t('The Master: its name, agent, files, who can ask, schedules and pause. The relay that carries its sources is in Zomfy Relay.'),
+    icon: Crown,
     group: 'remote',
     entries: [
       { title: t('Relay'), keywords: ['relay', 'cloudflare', 'worker', 'pair'] },
-      { title: t('Create bot'), keywords: ['bot', 'soul', 'memory', 'who can ask', 'handle'] }
+      { title: t('Who can ask'), keywords: ['master', 'instructions', 'memory', 'who can ask', 'pause', 'schedule', 'trigger'] }
     ]
   },
   {

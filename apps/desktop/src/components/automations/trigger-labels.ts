@@ -1,7 +1,7 @@
 import { automationScheduleFields, type AutomationSourceTrigger, type AutomationTrigger } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
-// How an automation's trigger reads, on the Automations page and in a bot's settings.
+// How an automation's trigger reads, on the Automations page and in Settings → Master.
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
 

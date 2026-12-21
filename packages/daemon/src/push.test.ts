@@ -67,10 +67,10 @@ describe("push rules", () => {
     expect(sessionEvents(undefined, chat("new"))).toEqual([]);
   });
 
-  test("an ask is a question, an approval or a bot's; a helper's names the thread it works for", () => {
+  test("an ask is a question, an approval or the Master's; a helper's names the thread it works for", () => {
     expect(askEvent(ask("a", "AskUserQuestion"), chat("a"), undefined)?.kind).toBe("question");
     expect(askEvent(ask("a"), chat("a"), undefined)?.kind).toBe("approval");
-    expect(askEvent(ask("b"), chat("b", { origin: "bot" }), undefined)?.kind).toBe("bot");
+    expect(askEvent(ask("b"), chat("b", { origin: "master" }), undefined)?.kind).toBe("master");
     expect(askEvent(ask("h"), chat("h", { parentId: "lead" }), chat("lead", { title: "Lead" }))).toEqual({ kind: "approval", sessionId: "h", title: "Lead" });
     expect(askEvent(ask("w"), chat("w", { origin: "workflow" }), undefined)).toBeNull();
   });

@@ -31,7 +31,7 @@ export const DAEMON_COMPONENTS: { name: string; match: RegExp }[] = [
   { name: "Terminals & ports", match: /^src\/(terminal-|inline-terminal-store|listening-ports|quick-command-store)/ },
   { name: "LSP", match: /^src\/lsp-/ },
   { name: "Workflows & automations", match: /^src\/(workflow-|automation-|cron-next)/ },
-  { name: "Bots & connectors", match: /^src\/(bot-|connector-)/ },
+  { name: "Master & connectors", match: /^src\/(master-|connector-)/ },
   { name: "Remote, relay & phone", match: /^src\/(relay-|phone-relay|remote-gateway|device-store|ssh-connections)/ },
   { name: "Settings, skills, plugins, secrets", match: /^src\/(host-settings|bundled-skills|skill-discovery|plugin-|secret-service|todo-store|favicons)/ },
 ];

@@ -10,7 +10,7 @@ export function useChatListCounts(): { total: number; matched: number } {
   // Counted in the selector and handed out as a string, so a chat streaming does not redraw the sidebar.
   const counts = useThreadsWith((threads, s) => {
     const listed = threads.filter(
-      (x) => !x.sideOf && !x.parentId && x.origin !== 'workflow' && x.origin !== 'bot' && !isFloating(placeOfThread(x).folderId, s) && !x.archived
+      (x) => !x.sideOf && !x.parentId && x.origin !== 'workflow' && x.origin !== 'master' && !isFloating(placeOfThread(x).folderId, s) && !x.archived
     )
     const needle = query.trim().toLowerCase()
     if (!needle) return `${listed.length} ${listed.length}`

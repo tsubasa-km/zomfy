@@ -3,7 +3,7 @@ import { aboutChat, DEFAULT_PUSH_KINDS, OPTIONAL_PUSH_KINDS, parsePushKinds, reg
 
 describe('push on the phone', () => {
   test('approvals and questions are not the person’s to turn off; the rest start on', () => {
-    expect(OPTIONAL_PUSH_KINDS).toEqual(['finished', 'failed', 'usage-limit', 'bot'])
+    expect(OPTIONAL_PUSH_KINDS).toEqual(['finished', 'failed', 'usage-limit', 'master'])
     expect(parsePushKinds(null)).toEqual([...DEFAULT_PUSH_KINDS])
     expect(parsePushKinds('["failed","approval","loud"]')).toEqual(['failed'])
     expect(parsePushKinds('not json')).toEqual([...DEFAULT_PUSH_KINDS])

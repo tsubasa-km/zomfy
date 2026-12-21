@@ -67,7 +67,7 @@ In **Phone should**, "yes" means the phone gets it (the change number is in the 
 | [Projects across hosts](../projects-across-hosts.md) | One tree per host, reached through the Hosts screen | A project set up on two hosts shows twice, under two hosts | yes, 1 and 5 (one list across hosts) |
 | [Push](push.md) | Planned, not built (M3) | No notification when the app is closed | yes, 4 |
 | Inbox (`_harness/todos/*`) | None | `todos/*` not allowed *(allowlist)*. Add to Inbox is missing on Next steps. | yes, 12 |
-| [Bots](../bots/desktop.md) | Bots screen and Talk, per [bots in the phone app](bots.md) | Bot access requests and notices (`_harness/bots/accessRequests`, `notices`) are not allowed | later; not in this round |
+| [Bots](../master/desktop.md) | Bots screen and Talk, per [the Master in the phone app](master.md) | Bot access requests and notices (`_harness/bots/accessRequests`, `notices`) are not allowed | later; not in this round |
 
 ## The chat
 

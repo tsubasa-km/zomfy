@@ -62,7 +62,7 @@ const KIND_LABELS: Record<PushKind, string> = {
   finished: 'Finished',
   failed: 'Failed',
   'usage-limit': 'Usage limit',
-  bot: 'Bots'
+  master: 'Master'
 }
 
 const PUSH_DOT: Record<PushState['status'], string> = {

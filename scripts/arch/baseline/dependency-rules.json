@@ -2,7 +2,7 @@
   "R1-no-value-cycles": {
     "severity": "warn",
     "entries": [
-      "apps/desktop/src/components/bots/BotChatHeader.tsx -> apps/desktop/src/lib/link-routing.ts",
+      "apps/desktop/src/components/master/MasterChatHeader.tsx -> apps/desktop/src/lib/link-routing.ts",
       "apps/desktop/src/components/native-chat/NativeChatApprovalCard.tsx -> apps/desktop/src/components/native-chat/NativeChatMarkdown.tsx",
       "apps/desktop/src/components/native-chat/NativeChatComposer.tsx -> apps/desktop/src/lib/chat-after-send.ts",
       "apps/desktop/src/components/native-chat/NativeChatMarkdown.tsx -> apps/desktop/src/components/native-chat/NativeChatPathCode.tsx",
@@ -11,14 +11,13 @@
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/lib/chat-agents.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/lib/run-interruptions.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/automation-store.ts",
-      "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/bots-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/devices-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/host-settings-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/inbox-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/project-catalog-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/workflow-experiments-store.ts",
       "apps/desktop/src/lib/run-interruptions.ts -> apps/desktop/src/stores/workflow-runs-store.ts",
-      "packages/daemon/src/bot-deliveries.ts -> packages/daemon/src/bot-prompts.ts",
+      "packages/daemon/src/master-deliveries.ts -> packages/daemon/src/master-prompts.ts",
       "packages/protocol/src/ssh-connections.ts -> packages/protocol/src/terminals.ts"
     ]
   },
@@ -59,7 +58,6 @@
     "entries": [
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/session-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/automation-store.ts",
-      "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/bots-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/devices-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/host-settings-store.ts",
       "apps/desktop/src/daemon-connection.ts -> apps/desktop/src/stores/inbox-store.ts",
@@ -178,9 +176,9 @@
       "apps/desktop/src/components/right-sidebar/session-panel/ConnectorsSection.tsx",
       "apps/desktop/src/components/right-sidebar/source-control/use-branch-context.ts",
       "apps/desktop/src/components/right-sidebar/source-control/use-commit-flows.ts",
-      "apps/desktop/src/components/settings/BotsPane.tsx",
       "apps/desktop/src/components/settings/ChatAgentLaunchSettings.tsx",
       "apps/desktop/src/components/settings/LanguageServerSettings.tsx",
+      "apps/desktop/src/components/settings/MasterPane.tsx",
       "apps/desktop/src/components/settings/RelaySetupDialog.tsx",
       "apps/desktop/src/components/settings/SecretsPane.tsx",
       "apps/desktop/src/components/settings/WorktreeCleanupSettings.tsx",
@@ -229,7 +227,6 @@
       "apps/desktop/src/manager/manager-tool-runner.ts",
       "apps/desktop/src/plugins/plugin-registry.ts",
       "apps/desktop/src/stores/automation-store.ts",
-      "apps/desktop/src/stores/bots-store.ts",
       "apps/desktop/src/stores/chat-memo-store.ts",
       "apps/desktop/src/stores/claude-cli-store.ts",
       "apps/desktop/src/stores/composer-connectors-store.ts",

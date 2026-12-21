@@ -15,6 +15,7 @@ import { startChatUsageEvents } from "./app/chat-usage-events";
 import { watchProjectMemorySaves, watchTabLayoutSaves } from "@/features/layout";
 import { watchStartTabSaves } from "./stores/start-tab-store";
 import { FeedbackTool } from "@/features/feedback";
+import { startMasterEvents } from "@/features/master";
 
 // Every window's threads follow the daemon link's events (daemon/events.ts) before any host connects.
 startThreadEvents();
@@ -22,6 +23,7 @@ startHostEvents();
 startPinsHandover();
 startManagerCalls();
 startChatUsageEvents();
+startMasterEvents();
 watchTabLayoutSaves();
 watchProjectMemorySaves();
 watchStartTabSaves();

@@ -4,17 +4,17 @@
 
 import type * as acp from '@agentclientprotocol/sdk'
 import {
-  BOT_METHODS,
-  BOT_NOTIFICATIONS,
   HARNESS_METHODS,
   HARNESS_NOTIFICATIONS,
+  MASTER_METHODS,
+  MASTER_NOTIFICATIONS,
   PERMISSION_ASK_NOTIFICATIONS,
   TODO_NOTIFICATIONS,
   WORKFLOW_METHODS,
   WORKFLOW_NOTIFICATIONS,
-  type Bot,
   type DeviceScope,
   type HarnessState,
+  type Master,
   type PermissionAskResolved,
   type RemoteRoute,
   type SessionInfo,
@@ -63,8 +63,8 @@ export interface HostConnectionState {
   nextRetryAt: number | null
   harness: HarnessState | null
   sessions: SessionInfo[]
-  /** The host's bots, with `bots:read`; null without the scope or before they load. */
-  bots: Bot[] | null
+  /** The host's Master, with `master:read`; null without the scope, before it loads, or on a host that keeps none. */
+  master: Master | null
   /** The workflow runs this phone has loaded or heard of, by id (docs/specs/mobile/catch-up-2026-12.md, change 7). */
   runs: Readonly<Record<string, WorkflowRun>>
   /** The host's Inbox To do list (change 12); null before it loads or on a host that does not share it. */
@@ -126,7 +126,7 @@ export class HostConnection {
       nextRetryAt: null,
       harness: deps.cached?.harness ?? null,
       sessions: deps.cached?.sessions ?? [],
-      bots: null,
+      master: null,
       runs: {},
       todos: deps.cached?.todos ?? null,
       generation: 0
@@ -333,12 +333,12 @@ export class HostConnection {
           clientCapabilities: {},
           clientInfo: { name: 'zomfy-android', version: this.deps.clientVersion }
         })
-        const [harness, sessions, bots, todos] = await Promise.all([
+        const [harness, sessions, master, todos] = await Promise.all([
           peer.request<HarnessState>(HARNESS_METHODS.stateGet, {}),
           peer.request<SessionInfo[]>(HARNESS_METHODS.sessionsList, {}),
-          // A host without bots (or an older one) is not a failed connect.
-          socket.scopes.includes('bots:read')
-            ? peer.request<{ bots: Bot[] }>(BOT_METHODS.botsList, {}).then((r) => (Array.isArray(r?.bots) ? r.bots : []), () => null)
+          // A host without a Master (or one that cannot say) is not a failed connect.
+          socket.scopes.includes('master:read')
+            ? peer.request<{ master: Master | null }>(MASTER_METHODS.masterGet, {}).then((r) => r?.master ?? null, () => null)
             : Promise.resolve(null),
           // Nor is a host that does not share its To do list with phones yet.
           peer.request<TodoItem[]>(HARNESS_METHODS.todosList, {}).then((r) => (Array.isArray(r) ? r : null), () => null)
@@ -353,7 +353,7 @@ export class HostConnection {
           error: null,
           harness,
           sessions,
-          bots,
+          master,
           todos,
           generation: this.state.get().generation + 1
         })
@@ -415,9 +415,9 @@ export class HostConnection {
       case HARNESS_NOTIFICATIONS.stateChanged:
         if (params && typeof params === 'object') this.patch({ harness: params as HarnessState })
         break
-      case BOT_NOTIFICATIONS.botsChanged: {
-        const bots = (params as { bots?: unknown } | null)?.bots
-        if (Array.isArray(bots)) this.patch({ bots: bots as Bot[] })
+      case MASTER_NOTIFICATIONS.masterChanged: {
+        const master = (params as { master?: unknown } | null)?.master
+        if (master === null || (master && typeof master === 'object')) this.patch({ master: master as Master | null })
         break
       }
       case WORKFLOW_NOTIFICATIONS.workflowRunChanged: {

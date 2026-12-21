@@ -2,7 +2,8 @@
 type: Spec
 title: The master bot
 description: Zomfy comes with one bot, "Zomfy" (@zomfy), registered once per host as the Default bot, which manages chats, workspaces and worktrees across every project with the manager tools.
-status: stable
+status: deprecated
+superseded_by: /specs/master/overview.md
 x-zomfy-implementation: done
 tags: [bots, daemon, desktop]
 sources:
@@ -10,6 +11,8 @@ sources:
     resource: "decisions given by the person on 2026-11-25"
 generated: { by: "claude-code/opus-5.5", at: "2026-11-25T00:00:00Z" }
 ---
+
+> Superseded by [one Master](/specs/master/overview.md): the master bot became the Master (change 3, 2026-12-21). Kept for the history of the design.
 
 # Problem
 

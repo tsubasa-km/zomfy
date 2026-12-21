@@ -60,7 +60,7 @@ import { SessionMover } from "./session-move.ts";
 import type { TerminalManager } from "./terminal-manager.ts";
 import type { StepToolUse, HandlerContext } from "./handlers/handler-context.ts";
 import { registerAutomationHandlers } from "./handlers/automation-handlers.ts";
-import { registerBotHandlers } from "./handlers/bot-handlers.ts";
+import { registerMasterHandlers } from "./handlers/master-handlers.ts";
 import { registerChatAgentHandlers } from "./handlers/chat-agent-handlers.ts";
 import { registerSecretHandlers } from "./handlers/secret-handlers.ts";
 import { secrets } from "./secret-service.ts";
@@ -96,7 +96,7 @@ import { registerVoiceHandlers } from "./handlers/voice-handlers.ts";
 import { managerMcp, type ManagerRoute } from "./manager-mcp-server.ts";
 import { claudeChatServers } from "./chat-mcp-servers.ts";
 import { projectToolRefusal, projectToolsOffNote } from "./project-agent-tools.ts";
-import { botToolRefusal } from "./bot-tool-limits.ts";
+import { masterToolRefusal } from "./master-tool-limits.ts";
 import { ManagerRouting, autoAllowedManagerTools } from "./manager-routing.ts";
 import { log } from "./log.ts";
 import { promptCacheTtlMs } from "./prompt-cache-ttl.ts";
@@ -251,7 +251,7 @@ export function createHarnessAgent(
       return null;
     }
   };
-  managerMcp.setToolRefusal((sessionId, tool) => botToolRefusal(sessions.get(sessionId), tool) ?? projectToolRefusal(projectOfSession(sessionId), tool));
+  managerMcp.setToolRefusal((sessionId, tool) => masterToolRefusal(sessions.get(sessionId), tool) ?? projectToolRefusal(projectOfSession(sessionId), tool));
   const claims = new WorktreeClaims({
     projectFolders: () => folders.projectFolders(),
     chatsIn: (folderId) =>
@@ -532,21 +532,21 @@ ${MENTION_HINT}`;
     if (sessions.get(session.id)?.options.permissionMode === "bypassPermissions") return allowed;
     const mcp = request._meta?.[MCP_TOOL_APPROVAL_META] as McpToolApproval | undefined;
     if (!mcp || mcp.server !== MANAGER_MCP_SERVER_NAME) return null;
-    const managerBot = ctx.services.managerBotChat?.(session.id) === true;
-    const names = autoAllowedManagerTools(managerBot ? "manager" : session.role, MANAGER_MCP_SERVER_NAME);
+    const masterChat = ctx.services.masterChat?.(session.id) === true;
+    const names = autoAllowedManagerTools(masterChat ? "manager" : session.role, MANAGER_MCP_SERVER_NAME);
     return names.includes(`mcp__${MANAGER_MCP_SERVER_NAME}__${mcp.tool}`) ? allowed : null;
   }
 
   const ASK_WAIT_MS = 5 * 60_000;
-  const BOT_ASK_WAIT_MS = 24 * 60 * 60_000;
+  const MASTER_ASK_WAIT_MS = 24 * 60 * 60_000;
   const clientClosed = new Map<acp.AgentContext, Promise<void>>();
   const asks = new AskEveryClient({
     clients: () => clients,
     closed: (client) => clientClosed.get(client) ?? Promise.resolve(),
     broadcast,
     waitMs: ASK_WAIT_MS,
-    // A bot chat's ask waits as long as its turn may: its asker answers from the source (bots/daemon.md).
-    waitMsFor: (request) => (sessions.get(request.sessionId)?.origin === "bot" ? BOT_ASK_WAIT_MS : null),
+    // A Master chat's ask waits as long as its turn may: its asker answers from the source (master/daemon.md).
+    waitMsFor: (request) => (sessions.get(request.sessionId)?.origin === "master" ? MASTER_ASK_WAIT_MS : null),
   });
 
   const autoApproved = (request: acp.RequestPermissionRequest): acp.RequestPermissionResponse | null => {
@@ -628,9 +628,9 @@ ${MENTION_HINT}`;
     const autoTitle =
       isUntitledChat(session.title) && !resumed && !woken && origin?.kind !== "harness-note" ? promptTitle(text) : null;
     // Only a thread the person starts gets title work (thread-title-summaries.md), whatever its
-    // agent: not a bot's, a workflow's, a split helper's or a side chat's.
+    // agent: not the Master's, a workflow's, a split helper's or a side chat's.
     const personStarted = Boolean(
-      autoTitle && client && !origin && !session.parentId && !session.sideOf && !session.origin && !session.botId,
+      autoTitle && client && !origin && !session.parentId && !session.sideOf && !session.origin,
     );
     let claudeTranscript: string | undefined;
     sessions.update(session.id, {
@@ -754,7 +754,7 @@ ${MENTION_HINT}`;
     };
 
     const quickChat = folders.isScratch(session.folderId);
-    const managerBot = ctx.services.managerBotChat?.(session.id) === true;
+    const masterChat = ctx.services.masterChat?.(session.id) === true;
     const worktreePrompt = worktreeInstructions(session.id);
     const claudeLaunch = await chatAgentLaunch("claude");
     try {
@@ -786,9 +786,9 @@ ${MENTION_HINT}`;
         chrome: claudeChromeOn(claudeLaunch, projectOfSession(session.id)),
         askPermission,
         // A quick chat sees its harness tools up front, so it can move itself into a project; workflow steps too, for ask_requester.
-        mcpServers: claudeChatServers(session, session.role === "manager" || session.role === "lead" || quickChat || stepTurns.has(session.id) || managerBot),
-        // A manager bot's chat runs the Manager's own tools without asking, as the Manager chat does.
-        allowedTools: autoAllowedManagerTools(managerBot ? "manager" : session.role, MANAGER_MCP_SERVER_NAME),
+        mcpServers: claudeChatServers(session, session.role === "manager" || session.role === "lead" || quickChat || stepTurns.has(session.id) || masterChat),
+        // A Master chat runs the Manager's own tools without asking, as the Manager chat does.
+        allowedTools: autoAllowedManagerTools(masterChat ? "manager" : session.role, MANAGER_MCP_SERVER_NAME),
         ...(session.role === "manager"
           ? { appendSystemPrompt: `${MANAGER_SYSTEM_PROMPT}
 
@@ -1119,7 +1119,7 @@ ${MENTION_HINT}` }
     registerTodoHandlers,
     registerSideChatHandlers,
     registerAutomationHandlers,
-    registerBotHandlers,
+    registerMasterHandlers,
     registerSkillHandlers,
     registerPluginHandlers,
     registerVoiceHandlers,

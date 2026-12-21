@@ -1,4 +1,4 @@
-import type { ConnectorStatus } from '@zomfy/protocol'
+import type { RelayStatus } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 
 // The features of Zomfy Relay and what each needs (docs/specs/relay-settings.md). The relay serves
@@ -92,7 +92,7 @@ export function relayFeatureInfo(): RelayFeatureInfo[] {
       id: 'webhooks',
       label: t('Webhooks'),
       secrets: [],
-      steps: t('Nothing to set in Cloudflare: each webhook trigger on a bot gets a URL of its own.'),
+      steps: t('Nothing to set in Cloudflare: each webhook trigger of the Master gets a URL of its own.'),
       guide: `${RELAY_README_URL}#webhooks`,
       urls: () => []
     }
@@ -100,7 +100,7 @@ export function relayFeatureInfo(): RelayFeatureInfo[] {
 }
 
 /** What a relay's `/health` says of its features, read by the daemon (paired) or by Check (not yet). */
-export type RelayHealth = Pick<ConnectorStatus, 'sources' | 'features' | 'missing' | 'featuresFrom' | 'relayVersion'>
+export type RelayHealth = Pick<RelayStatus, 'sources' | 'features' | 'missing' | 'featuresFrom' | 'relayVersion'>
 
 export type RelayFeatureState = { kind: 'on' } | { kind: 'needs'; secrets: string[] } | { kind: 'off' } | { kind: 'unknown' }
 

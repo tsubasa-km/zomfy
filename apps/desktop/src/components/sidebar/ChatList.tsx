@@ -164,12 +164,12 @@ export function ChatList({ actions }: { actions: SidebarActions }) {
   // A workflow run's step chats stay folded under the chat the run was started from. One with no
   // such chat to sit under is left out (the Workflows page has it), unless it waits for the person.
   const parents = new Set(known.map((s) => s.id))
-  // Bots' chats live on the Bots page; one waiting for the person still shows here. Nothing about
+  // The Master's chats live on the Master page; one waiting for the person still shows here. Nothing about
   // either is set by the person (docs/specs/threads-under-projects.md, "What the list holds").
   const listed = known.filter(
     (s) =>
       (s.origin !== 'workflow' || (s.parentId !== undefined && parents.has(s.parentId)) || s.status === 'needs-you') &&
-      (s.origin !== 'bot' || s.status === 'needs-you')
+      (s.origin !== 'master' || s.status === 'needs-you')
   )
   const needle = query.trim().toLowerCase()
   const matches = (s: ThreadRecord) => {

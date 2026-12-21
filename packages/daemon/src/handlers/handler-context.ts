@@ -63,13 +63,13 @@ export interface HandlerContext {
   broadcast(method: string, params: unknown): void;
   /** Records an update in a session's transcript and sends it to every client. */
   emit(sessionId: string, update: acp.SessionUpdate): Promise<void>;
-  /** Every permission ask, sent to every client at once; observed and answered from a bot's source too. */
+  /** Every permission ask, sent to every client at once; observed and answered from a Master chat's source too. */
   asks: AskEveryClient;
-  /** Services one area makes and another uses (the bots run their schedules as automations). */
+  /** Services one area makes and another uses (the Master runs its schedules as automations). */
   services: {
     automations?: AutomationService;
-    /** Whether a chat belongs to a manager bot, which gets the Manager chat's tools (docs/specs/bots/master-bot.md). */
-    managerBotChat?: (sessionId: string) => boolean;
+    /** Whether a chat is a Master chat, which gets the Manager chat's tools (docs/specs/master/overview.md). */
+    masterChat?: (sessionId: string) => boolean;
     /** A workflow run on this host, for a chat's `@run:` mention (docs/specs/workflows-in-chat.md). */
     workflowRun?: (runId: string) => Promise<WorkflowRun | null>;
     /** Every workflow run kept on this host. */
@@ -114,6 +114,6 @@ export interface HandlerContext {
   followFolder(sessionId: string, cwd: string): Promise<boolean>;
   /** Serves a step-only harness tool here instead of routing it to a window, to the sessions it is offered to. */
   serveTool(tool: ManagerToolName, route: ManagerRoute, offeredTo: (sessionId: string) => boolean): void;
-  /** A WSL or SSH host the desktop app started (`--remote-host`), not the desktop computer itself: it seeds no master bot. */
+  /** A WSL or SSH host the desktop app started (`--remote-host`), not the desktop computer itself: it keeps no Master. */
   remoteHost: boolean;
 }
