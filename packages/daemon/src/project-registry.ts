@@ -49,18 +49,15 @@ export class ProjectRegistry {
   private readonly listeners = new Set<(state: HarnessState) => void>()
   private readonly worktreeListeners = new Set<(folder: Folder, project: Project) => Promise<void>>()
 
-  /**
-   * This host's floating folder, named once as the daemon starts: after New host id it keeps its name
-   * until the next start, which moves its threads to the new one (SessionRegistry.adoptFloatingFolder).
-   */
-  readonly floatingFolderId: string
-
   /** `statePath` is for tests, which must never write the person's own state; the host's id lives beside it. */
   constructor(
     private readonly statePath = STATE_PATH,
     readonly identity = new HostIdentity(dirname(statePath))
-  ) {
-    this.floatingFolderId = floatingFolderIdOf(identity.id)
+  ) {}
+
+  /** This host's floating folder, named after its id: New host id renames it (remote-device-handlers.ts). */
+  get floatingFolderId(): string {
+    return floatingFolderIdOf(this.identity.id)
   }
 
   async load(): Promise<void> {

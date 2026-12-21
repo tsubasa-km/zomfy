@@ -265,6 +265,14 @@ export class TerminalManager {
     this.changed()
   }
 
+  /** Terminals of a folder that was renamed (the floating folder after New host id) follow it. */
+  moveFolder(from: string, to: string): void {
+    const infos = [...[...this.terminals.values()].map((t) => t.info), ...[...this.ended.values()].map((t) => t.info)]
+    const moved = infos.filter((info) => info.folderId === from)
+    for (const info of moved) info.folderId = to
+    if (moved.length > 0) this.changed()
+  }
+
   /** Terminals of a workspace that no longer exists. */
   closeFolder(folderId: string): void {
     for (const t of this.list()) if (t.folderId === folderId) this.close(t.id)
