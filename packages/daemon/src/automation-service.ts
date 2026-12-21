@@ -17,14 +17,16 @@ import { RUNS_KEPT_PER_AUTOMATION, loadAutomations, saveAutomations } from './au
 import { DEFAULT_SESSION_OPTIONS, type SessionRegistry } from './session-registry.ts'
 import type { ProjectRegistry } from './project-registry'
 import { log } from './log.ts'
-import { automationRule, checkSourceTrigger, isSourceTrigger } from './bot-automations.ts'
+import { automationRule, checkSourceTrigger, isSourceTrigger } from './master-automations.ts'
 import type { Rule } from '@zomfy/relay-contract'
 
-/** Runs a bot's automations in its home (bot-service.ts); without one, bot automations cannot be saved. */
-export interface BotAutomationRunner {
-  /** The bot's home workspace; throws when the bot is unknown or cannot run unattended. */
-  home(botId: string): string
-  /** The run's chat: a new bot chat, or the one the automation continues. */
+/** Runs the Master's automations in its home (master-service.ts); without one, Master automations cannot be saved. */
+export interface MasterAutomationRunner {
+  /** The Master's id, which its rules name for the relay; null when this host has no Master. */
+  masterId(): string | null
+  /** The Master's home workspace; throws when this host has no Master. */
+  home(): string
+  /** The run's chat: a new Master chat, or the one the automation continues. */
   session(automation: Automation, title: string): string
   /** Runs the turn and sends its result where the automation says. */
   run(automation: Automation, run: AutomationRun, sessionId: string, text: string): Promise<acp.StopReason>
@@ -50,22 +52,24 @@ export class AutomationService {
   private knownFolders = new Set<string>()
   private lastStatus = new Map<string, SessionInfo['status']>()
   private timer: ReturnType<typeof setInterval> | null = null
-  private bots: BotAutomationRunner | null = null
+  private master: MasterAutomationRunner | null = null
   private readonly rulesListeners = new Set<() => void>()
   private loaded = false
   private lastRules = '[]'
 
   constructor(private readonly deps: AutomationServiceDeps) {}
 
-  /** Bots run their automations through this; set by the bot service. */
-  setBotRunner(runner: BotAutomationRunner): void {
-    this.bots = runner
+  /** The Master runs its automations through this; set by the Master service. */
+  setMasterRunner(runner: MasterAutomationRunner): void {
+    this.master = runner
   }
 
-  /** The rules of bots' event automations, for the relay's `hello`. */
-  botRules(): Rule[] {
+  /** The rules of the Master's event automations, for the relay's `hello`. */
+  masterRules(): Rule[] {
+    const masterId = this.master?.masterId()
+    if (!masterId) return []
     return this.automations.flatMap((a) => {
-      const rule = a.enabled ? automationRule(a) : null
+      const rule = a.enabled ? automationRule(a, masterId) : null
       return rule ? [rule] : []
     })
   }
@@ -76,14 +80,14 @@ export class AutomationService {
     return () => this.rulesListeners.delete(listener)
   }
 
-  /** A bot's event automation by its rule id (the automation's id). */
-  botAutomation(ruleId: string): Automation | undefined {
-    return this.automations.find((a) => a.id === ruleId && a.bot)
+  /** One of the Master's event automations by its rule id (the automation's id). */
+  masterAutomation(ruleId: string): Automation | undefined {
+    return this.automations.find((a) => a.id === ruleId && a.master)
   }
 
-  /** Runs a bot's event automation now, its event quoted as information; null when it is off or gone. */
-  fireBotTrigger(ruleId: string, eventContext: string): AutomationRun | null {
-    const automation = this.botAutomation(ruleId)
+  /** Runs one of the Master's event automations now, its event quoted as information; null when it is off or gone. */
+  fireMasterTrigger(ruleId: string, eventContext: string): AutomationRun | null {
+    const automation = this.masterAutomation(ruleId)
     if (!automation?.enabled || !isSourceTrigger(automation.trigger)) return null
     return this.dispatch(automation, 'event', automation.folderId, Date.now(), eventContext)
   }
@@ -242,7 +246,7 @@ export class AutomationService {
     const run = this.newRun(automation, trigger, folderId, scheduledFor, 'dispatched', null)
     let sessionId: string
     try {
-      sessionId = automation.bot && this.bots ? this.bots.session(automation, run.title) : this.sessionFor(automation, folderId, cwd, run.title)
+      sessionId = automation.master && this.master ? this.master.session(automation, run.title) : this.sessionFor(automation, folderId, cwd, run.title)
     } catch (error) {
       const failed = { ...run, status: 'dispatch_failed' as const, error: error instanceof Error ? error.message : String(error), completedAt: Date.now() }
       this.record(failed)
@@ -252,7 +256,7 @@ export class AutomationService {
     run.startedAt = Date.now()
     this.record(run)
     const text = eventContext ? `${eventContext}\n\n${automation.prompt}` : automation.prompt
-    const turn = automation.bot && this.bots ? this.bots.run(automation, run, sessionId, eventContext ?? '') : this.deps.runTurn(sessionId, text)
+    const turn = automation.master && this.master ? this.master.run(automation, run, sessionId, eventContext ?? '') : this.deps.runTurn(sessionId, text)
     turn.then(
       (stopReason) => this.finish(run.id, 'completed', stopReason === 'cancelled' ? 'Stopped before it finished' : null),
       (error: unknown) => this.finish(run.id, 'failed', error instanceof Error ? error.message : String(error))
@@ -331,15 +335,15 @@ export class AutomationService {
   }
 
   private validate(input: AutomationInput): AutomationInput {
-    if (input.bot) {
-      if (!this.bots) throw new Error('Bots are not running on this host')
-      // A bot's automation always runs in its home.
-      input = { ...input, folderId: this.bots.home(input.bot.botId) }
+    if (input.master) {
+      if (!this.master) throw new Error('The Master is not running on this host')
+      // The Master's automation always runs in its home.
+      input = { ...input, folderId: this.master.home() }
       if (isSourceTrigger(input.trigger)) checkSourceTrigger(input.trigger)
-      const results = input.bot?.resultsTo
+      const results = input.master?.resultsTo
       if (typeof results === 'object' && !results?.ref?.trim()) throw new Error('Name the place the results go to')
     } else if (isSourceTrigger(input.trigger)) {
-      throw new Error('Source triggers are for a bot: create it from the bot')
+      throw new Error('Source triggers are for the Master: create it from Settings → Master')
     }
     const name = input.name.trim()
     const prompt = input.prompt.trim()
@@ -375,7 +379,7 @@ export class AutomationService {
     const snapshot = this.snapshot()
     this.deps.broadcast(AUTOMATION_NOTIFICATIONS.automationsChanged, snapshot)
     void saveAutomations({ automations: this.automations, runs: this.runs })
-    const rules = JSON.stringify(this.botRules())
+    const rules = JSON.stringify(this.masterRules())
     if (rules !== this.lastRules) {
       this.lastRules = rules
       for (const listener of this.rulesListeners) listener()

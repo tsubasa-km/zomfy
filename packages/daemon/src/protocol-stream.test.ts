@@ -17,7 +17,7 @@ test('the daemon’s protocol stream matches the baseline', async () => {
         ...process.env,
         ZOMFY_HOME: home,
         ZOMFY_SCENARIO: '1',
-        // The person's home (the floating workspace, the bots' folder) is not part of the stream.
+        // The person's home (the floating workspace, the Master's folder) is not part of the stream.
         HOME: join(home, 'user'),
         USERPROFILE: join(home, 'user'),
         CODEX_HOME: join(home, 'codex'),

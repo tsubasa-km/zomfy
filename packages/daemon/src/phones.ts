@@ -1,5 +1,5 @@
 // Paired phones, wired once per daemon: the device store, the remote gateway (LAN and tailnet,
-// docs/specs/mobile/pairing.md), the phone relay on the link the bots connector keeps
+// docs/specs/mobile/pairing.md), the phone relay on the link the Master's connector keeps
 // (docs/specs/mobile/relay.md), Settings → Devices, and the push notifier (docs/specs/mobile/push.md),
 // which hears every ask and every change of the chats.
 

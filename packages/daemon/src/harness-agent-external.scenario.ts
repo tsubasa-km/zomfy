@@ -371,24 +371,24 @@ test('pinning a helper Zomfy archived brings it back', async () => {
   expect((await request<SessionInfo>(HARNESS_METHODS.sessionSetPinned, { sessionId: id, pinned: false })).pinnedAt).toBeNull()
 })
 
-test('a scheduled Codex bot run starts read-only', async () => {
+test('a scheduled Codex Master run starts read-only', async () => {
   connection = 'acp'
-  // As bot-runs.ts opens a scheduled run's chat: origin bot, held to plan.
+  // As master-runs.ts opens a scheduled run's chat: origin master, held to plan.
   const record = sessions.create({
     folderId: first,
     cwd: folders.folderPath(first)!,
-    origin: 'bot',
+    origin: 'master',
     agent: 'codex',
     options: { model: null, effort: null, permissionMode: 'plan' }
   })
   expect((await say(record.id, 'state')).said).toBe('mode=read-only collaboration=plan')
 })
 
-test('a bot chat held read-only does not run on an agent with no such mode', async () => {
+test('a Master chat held read-only does not run on an agent with no such mode', async () => {
   const record = sessions.create({
     folderId: first,
     cwd: folders.folderPath(first)!,
-    origin: 'bot',
+    origin: 'master',
     agent: 'goose',
     options: { model: null, effort: null, permissionMode: 'plan' }
   })

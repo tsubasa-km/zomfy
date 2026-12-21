@@ -1,5 +1,5 @@
-// What a bot turn's reply carries besides its text (docs/specs/bots/daemon.md#turns-and-replies):
-// links to the pull requests the turn opened, review notes the bot wrote for a pull request, its
+// What a Master turn's reply carries besides its text (docs/specs/master/daemon.md#turns-and-replies):
+// links to the pull requests the turn opened, review notes the Master wrote for a pull request, its
 // live activity, and where in a source a conversation's thread is.
 
 import type * as acp from '@agentclientprotocol/sdk'
@@ -46,7 +46,7 @@ export interface ReviewNote {
   body: string
 }
 
-/** The fenced block a bot ends its reply with to leave review notes (the bot's AGENTS.md says how). */
+/** The fenced block the Master ends its reply with to leave review notes (its AGENTS.md says how). */
 const REVIEW_BLOCK = /```zomfy-review\s*\n([\s\S]*?)```\s*/
 
 /** Takes the review notes out of a reply: the text without the block, and the notes it held. */

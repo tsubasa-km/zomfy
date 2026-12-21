@@ -1,5 +1,5 @@
-// A bot chat's questions and approvals, mirrored to the conversation's source
-// (docs/specs/bots/daemon.md#questions-and-approvals). Every permission ask already goes to every
+// A Master chat's questions and approvals, mirrored to the conversation's source
+// (docs/specs/master/daemon.md#questions-and-approvals). Every permission ask already goes to every
 // window and phone at once (ask-every-client.ts); this observer also sends it to the source as a
 // `prompt` event, answers it from an `answer` delivery, and sends `prompt-cleared` however it ended,
 // so the first answer wins on every side.
@@ -10,7 +10,7 @@ import { limits, type BotEvent, type Conversation, type Delivery, type Prompt } 
 import type { AskObserver, AskSettledBy } from './ask-every-client'
 import type { DeliveryResult } from './connector-client'
 import { QUESTION_TOOL } from './ask-user-question'
-import { clipBytes } from './bot-deliveries'
+import { clipBytes } from './master-deliveries'
 
 interface Question {
   question: string
@@ -27,8 +27,8 @@ interface Pending {
   question: string | null
 }
 
-export interface BotPromptsDeps {
-  /** The conversation a session is linked to and the bot turn running there, or null. */
+export interface MasterPromptsDeps {
+  /** The conversation a session is linked to and the Master turn running there, or null. */
   linkFor(sessionId: string): { conversation: Conversation; turnId: string } | null
   emit(event: BotEvent): void
   /** Answers the ask from the source; false when it is no longer waiting. */
@@ -103,10 +103,10 @@ export function questionAnswer(prompt: Extract<Prompt, { kind: 'question' }>, op
   return prompt.options.find((o) => o.label.toLowerCase() === reply.toLowerCase())?.label ?? reply
 }
 
-export class BotPrompts implements AskObserver {
+export class MasterPrompts implements AskObserver {
   private readonly pending = new Map<string, Pending>()
 
-  constructor(private readonly deps: BotPromptsDeps) {}
+  constructor(private readonly deps: MasterPromptsDeps) {}
 
   asked(askId: string, request: acp.RequestPermissionRequest): void {
     const link = this.deps.linkFor(request.sessionId)

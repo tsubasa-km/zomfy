@@ -1,34 +1,35 @@
-// The deliveries a bot service runs beside chats (docs/specs/bots/daemon.md#deliveries): `trigger`
-// runs a bot's event automation, `webhook_notice` fetches the call and runs the hook's automation
-// with the body as information, `pr_event` wakes the worker chat on that branch, `webhook_alert`
-// becomes a notice for the owner. Also how a bot's automation run opens its chat and where its
-// result is posted.
+// The deliveries the Master service runs beside chats (docs/specs/master/daemon.md#deliveries): `trigger`
+// runs one of the Master's event automations, `webhook_notice` fetches the call and runs the hook's
+// automation with the body as information, `pr_event` wakes the worker chat on that branch,
+// `webhook_alert` becomes a notice for the person. Also how the Master's automation run opens its chat
+// and where its result is posted.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import type { Automation, AutomationRun, Bot, ChatPermissionMode } from '@zomfy/protocol'
+import type { Automation, AutomationRun, Master, ChatPermissionMode } from '@zomfy/protocol'
 import { limits, type Conversation, type Delivery, type TriggerEvent, type WebhookCall } from '@zomfy/relay-contract'
 import type { DeliveryResult } from './connector-client'
-import type { AutomationService, BotAutomationRunner } from './automation-service'
-import { botRunPrompt, inTurnRulePrompt, triggerEventText } from './bot-automations'
-import { clipBytes, type BotTurnResult } from './bot-deliveries'
-import { conversationRef } from './bot-turn-extras'
+import type { AutomationService, MasterAutomationRunner } from './automation-service'
+import { masterRunPrompt, inTurnRulePrompt, triggerEventText } from './master-automations'
+import { clipBytes, type MasterTurnResult } from './master-deliveries'
+import { conversationRef } from './master-turn-extras'
 
-export interface BotRunsDeps {
-  bot(id: string): Bot | undefined
+export interface MasterRunsDeps {
+  /** This host's Master; null when it keeps none. */
+  master(): Master | null
   automations(): AutomationService | null
-  /** A new chat in the bot's home for a run; `permissionMode` overrides the bot's. */
-  openChat(bot: Bot, init: { title: string; conversation?: Conversation; permissionMode?: ChatPermissionMode }): string
+  /** A new chat in the Master's home for a run; `permissionMode` overrides the Master's. */
+  openChat(master: Master, init: { title: string; conversation?: Conversation; permissionMode?: ChatPermissionMode }): string
   exists(sessionId: string): boolean
   busy(sessionId: string): boolean
   waitIdle(sessionId: string): Promise<void>
-  run(sessionId: string, text: string): Promise<BotTurnResult>
+  run(sessionId: string, text: string): Promise<MasterTurnResult>
   /** The conversation a chat is linked to. */
   conversationOf(sessionId: string): Conversation | null
   /** One relay action; rejects when the relay is not linked. */
   action(verb: 'post' | 'webhook.fetch' | 'webhook.done', ref: string | undefined, args: Record<string, unknown>, idempotencyKey?: string): Promise<unknown>
   /** The worker chat whose workspace is that branch at that commit, or null. */
   prWorker?(branch: string, headSha: string): Promise<string | null>
-  notice(notice: { botId: string; hookId: string | null; condition: 'refusal_burst' | 'cap_reached'; count: number | null }): void
+  notice(notice: { hookId: string | null; condition: 'refusal_burst' | 'cap_reached'; count: number | null }): void
   now?: () => number
   log?: (message: string) => void
 }
@@ -45,13 +46,13 @@ export function webhookCallText(call: WebhookCall): string {
   return lines.join('\n')
 }
 
-export class BotRuns implements BotAutomationRunner {
+export class MasterRuns implements MasterAutomationRunner {
   /** Where the next run of an automation posts 'thread' results: the event's conversation. */
   private readonly threads = new Map<string, Conversation>()
   /** Unfinished webhook runs by `<ruleId>:<subject>`: later calls fold into their chat. */
   private readonly openSubjects = new Map<string, string>()
 
-  constructor(private readonly deps: BotRunsDeps) {}
+  constructor(private readonly deps: MasterRunsDeps) {}
 
   private now() {
     return (this.deps.now ?? Date.now)()
@@ -59,29 +60,39 @@ export class BotRuns implements BotAutomationRunner {
 
   // The automation runner
 
-  home(botId: string): string {
-    const bot = this.deps.bot(botId)
-    if (!bot) throw new Error(`Unknown bot ${botId}`)
-    return bot.homeFolderId
+  masterId(): string | null {
+    return this.deps.master()?.id ?? null
+  }
+
+  home(): string {
+    const master = this.deps.master()
+    if (!master) throw new Error('This host has no Master')
+    return master.homeFolderId
+  }
+
+  /** The Master when `botId`, the relay's name for it, is its id. */
+  private ours(botId: string): Master | undefined {
+    const master = this.deps.master()
+    return master?.id === botId ? master : undefined
   }
 
   session(automation: Automation, title: string): string {
-    const target = automation.bot!
-    const bot = this.deps.bot(target.botId)
-    if (!bot) throw new Error('The bot of this automation is gone')
-    if (bot.paused) throw new Error(`${bot.name} is paused`)
+    const target = automation.master!
+    const master = this.deps.master()
+    if (!master) throw new Error('This host has no Master')
+    if (master.paused) throw new Error(`${master.name} is paused`)
     if (target.runsIn === 'chat' && target.chat && this.deps.exists(target.chat)) return target.chat
     const conversation = this.threads.get(automation.id)
     // A scheduled look-around has no asker: it runs read-only.
     const permissionMode = automation.trigger.kind === 'schedule' ? 'plan' : automation.permissionMode
-    return this.deps.openChat(bot, { title, ...(conversation ? { conversation } : {}), permissionMode })
+    return this.deps.openChat(master, { title, ...(conversation ? { conversation } : {}), permissionMode })
   }
 
   async run(automation: Automation, run: AutomationRun, sessionId: string, context: string): Promise<acp.StopReason> {
     const thread = this.threads.get(automation.id)
     this.threads.delete(automation.id)
     while (this.deps.busy(sessionId)) await this.deps.waitIdle(sessionId)
-    const result = await this.deps.run(sessionId, botRunPrompt(automation, run.runNumber, context || null))
+    const result = await this.deps.run(sessionId, masterRunPrompt(automation, run.runNumber, context || null))
     if (result.stopReason !== 'cancelled' && !result.failure && result.text.trim()) await this.post(automation, run, sessionId, result.text, thread)
     if (result.failure) throw new Error(('message' in result.failure && result.failure.message) || result.failure.category)
     return result.stopReason as acp.StopReason
@@ -89,7 +100,7 @@ export class BotRuns implements BotAutomationRunner {
 
   /** The run's answer, where the automation sends its results. */
   private async post(automation: Automation, run: AutomationRun, sessionId: string, text: string, thread: Conversation | undefined) {
-    const results = automation.bot!.resultsTo
+    const results = automation.master!.resultsTo
     let ref: string | null = null
     if (typeof results === 'object') ref = results.ref
     else if (results === 'thread') {
@@ -110,8 +121,8 @@ export class BotRuns implements BotAutomationRunner {
   rulePrompts(botId: string, ruleIds: string[]): string[] {
     const automations = this.deps.automations()
     return ruleIds.flatMap((id) => {
-      const automation = automations?.botAutomation(id)
-      return automation?.enabled && automation.bot?.botId === botId ? [inTurnRulePrompt(automation)] : []
+      const automation = automations?.masterAutomation(id)
+      return automation?.enabled && automation.master && this.ours(botId) ? [inTurnRulePrompt(automation)] : []
     })
   }
 
@@ -124,8 +135,8 @@ export class BotRuns implements BotAutomationRunner {
       case 'pr_event':
         return this.prEvent(delivery)
       case 'webhook_alert':
-        if (!this.deps.bot(delivery.botId)) return { outcome: 'unknown' }
-        this.deps.notice({ botId: delivery.botId, hookId: delivery.hookId, condition: delivery.condition, count: delivery.count ?? null })
+        if (!this.ours(delivery.botId)) return { outcome: 'unknown' }
+        this.deps.notice({ hookId: delivery.hookId, condition: delivery.condition, count: delivery.count ?? null })
         return { outcome: 'accepted' }
       default:
         return { outcome: 'unsupported' }
@@ -134,14 +145,15 @@ export class BotRuns implements BotAutomationRunner {
 
   private trigger(delivery: Extract<Delivery, { kind: 'trigger' }>): DeliveryResult {
     const automations = this.deps.automations()
-    const automation = automations?.botAutomation(delivery.ruleId)
-    if (!automations || !automation || automation.bot?.botId !== delivery.botId) return { outcome: 'unknown' }
-    if (!automation.enabled || this.deps.bot(delivery.botId)?.paused) return { outcome: 'refused' }
+    const automation = automations?.masterAutomation(delivery.ruleId)
+    const master = this.ours(delivery.botId)
+    if (!automations || !automation?.master || !master) return { outcome: 'unknown' }
+    if (!automation.enabled || master.paused) return { outcome: 'refused' }
     const event = delivery.event as Partial<TriggerEvent>
     const happened = typeof event.occurredAt === 'number' ? event.occurredAt : delivery.askedAt
     if (this.now() - happened > delivery.graceMs) return { outcome: 'expired' }
     if (event.conversation) this.threads.set(automation.id, event.conversation as Conversation)
-    const run = automations.fireBotTrigger(automation.id, triggerEventText(event))
+    const run = automations.fireMasterTrigger(automation.id, triggerEventText(event))
     this.threads.delete(automation.id)
     return run && run.status === 'dispatched' ? { outcome: 'accepted' } : { outcome: 'refused' }
   }
@@ -149,10 +161,11 @@ export class BotRuns implements BotAutomationRunner {
   private async webhookNotice(delivery: Extract<Delivery, { kind: 'webhook_notice' }>): Promise<DeliveryResult> {
     const automations = this.deps.automations()
     const automation = delivery.ruleId
-      ? automations?.botAutomation(delivery.ruleId)
-      : automations?.snapshot().automations.find((a) => a.bot?.botId === delivery.botId && a.trigger.kind === 'webhook' && a.trigger.webhook?.hookId === delivery.hookId)
-    if (!automations || !automation || automation.bot?.botId !== delivery.botId) return { outcome: 'unknown' }
-    if (!automation.enabled || this.deps.bot(delivery.botId)?.paused) return { outcome: 'refused' }
+      ? automations?.masterAutomation(delivery.ruleId)
+      : automations?.snapshot().automations.find((a) => a.master && a.trigger.kind === 'webhook' && a.trigger.webhook?.hookId === delivery.hookId)
+    const master = this.ours(delivery.botId)
+    if (!automations || !automation?.master || !master) return { outcome: 'unknown' }
+    if (!automation.enabled || master.paused) return { outcome: 'refused' }
     const call = (await this.deps.action('webhook.fetch', undefined, { callId: delivery.callId })) as WebhookCall | { call?: WebhookCall }
     const found = call && 'callId' in call ? call : (call as { call?: WebhookCall })?.call
     if (!found) return { outcome: 'expired' }
@@ -170,7 +183,7 @@ export class BotRuns implements BotAutomationRunner {
         .finally(done)
       return { outcome: 'accepted' }
     }
-    const run = automations.fireBotTrigger(automation.id, text)
+    const run = automations.fireMasterTrigger(automation.id, text)
     if (!run || run.status !== 'dispatched') return { outcome: 'refused' }
     if (subjectKey && run.sessionId) {
       this.openSubjects.set(subjectKey, run.sessionId)

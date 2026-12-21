@@ -5,7 +5,7 @@ import { log } from "../log.ts";
 
 export function registerAutomationHandlers({ handle, folders, sessions, runTurn, broadcast, services }: HandlerContext): void {
   const service = new AutomationService({ folders, sessions, runTurn, broadcast });
-  // The bots run their schedules and triggers through it (bot-handlers.ts).
+  // The Master runs its schedules and triggers through it (master-handlers.ts).
   services.automations = service;
   // Started with the daemon, not a window: runs go on while no client is connected.
   const started = service.start().catch((error) => log(`automations failed to start: ${String(error)}`));

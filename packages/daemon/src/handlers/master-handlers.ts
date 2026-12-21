@@ -1,11 +1,11 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import { BOT_METHODS, TURN_RECOVERY_META, type Bot, type TurnEndMeta } from "@zomfy/protocol";
+import { MASTER_METHODS, TURN_RECOVERY_META, type Master, type TurnEndMeta } from "@zomfy/protocol";
 import type { Failure } from "@zomfy/relay-contract";
 import type { HandlerContext } from "./handler-context.ts";
-import { BotService, type BotServiceChats } from "../bot-service.ts";
-import type { BotTurnResult } from "../bot-deliveries.ts";
-import { toolAutomationInput } from "../bot-automations.ts";
-import { conversationRef, turnPrLinks } from "../bot-turn-extras.ts";
+import { MasterService, type MasterServiceChats } from "../master-service.ts";
+import type { MasterTurnResult } from "../master-deliveries.ts";
+import { toolAutomationInput } from "../master-automations.ts";
+import { conversationRef, turnPrLinks } from "../master-turn-extras.ts";
 import { git } from "../git-cli.ts";
 import { DEFAULT_SESSION_OPTIONS } from "../session-registry.ts";
 import { HARNESS_HOME } from "../harness-home.ts";
@@ -35,7 +35,7 @@ export function turnFailure(updates: acp.SessionUpdate[]): Failure | undefined {
 }
 
 /** How the turn after transcript index `before` went. */
-async function turnResult(ctx: HandlerContext, sessionId: string, before: number, stopReason: string, thrown?: unknown): Promise<BotTurnResult> {
+async function turnResult(ctx: HandlerContext, sessionId: string, before: number, stopReason: string, thrown?: unknown): Promise<MasterTurnResult> {
   const updates = (await ctx.sessions.transcript(sessionId)).slice(before);
   const failure =
     stopReason === "cancelled"
@@ -63,23 +63,21 @@ async function atCommit(cwd: string, headSha: string): Promise<boolean> {
   }
 }
 
-/** Bot chats on the real session registry: turns run like an automation's, with no window needed. */
-function botChats(ctx: HandlerContext): BotServiceChats {
+/** Master chats on the real session registry: turns run like an automation's, with no window needed. */
+function masterChats(ctx: HandlerContext): MasterServiceChats {
   const { sessions, folders, pendingTurns, runTurn } = ctx;
   return {
-    create(bot: Bot, init) {
-      const cwd = folders.folderPath(bot.homeFolderId);
-      if (!cwd) throw new Error(`${bot.name}'s home workspace is gone`);
+    create(master: Master, init) {
+      const cwd = folders.folderPath(master.homeFolderId);
+      if (!cwd) throw new Error(`${master.name}'s home workspace is gone`);
       return sessions.create({
-        folderId: bot.homeFolderId,
+        folderId: master.homeFolderId,
         cwd,
         title: init.title,
-        origin: "bot",
-        botId: bot.id,
-        ...(init.from ? { botFrom: init.from } : {}),
-        ...(init.seed ? { seedContext: init.seed } : {}),
-        options: { ...DEFAULT_SESSION_OPTIONS, permissionMode: init.permissionMode ?? bot.permissionMode, model: bot.model },
-        ...(bot.agent !== "claude" ? { agent: bot.agent } : {}),
+        origin: "master",
+        ...(init.from ? { masterFrom: init.from } : {}),
+        options: { ...DEFAULT_SESSION_OPTIONS, permissionMode: init.permissionMode ?? master.permissionMode, model: master.model },
+        ...(master.agent !== "claude" ? { agent: master.agent } : {}),
       }).id;
     },
     exists: (sessionId) => sessions.get(sessionId) !== undefined,
@@ -87,7 +85,7 @@ function botChats(ctx: HandlerContext): BotServiceChats {
     async waitIdle(sessionId) {
       while (pendingTurns.has(sessionId)) await Bun.sleep(250);
     },
-    async run(sessionId, text): Promise<BotTurnResult> {
+    async run(sessionId, text): Promise<MasterTurnResult> {
       const before = (await sessions.transcript(sessionId)).length;
       let stopReason: string;
       let thrown: unknown;
@@ -107,11 +105,11 @@ function botChats(ctx: HandlerContext): BotServiceChats {
       for (const folder of state.folders.filter((w) => w.branch === branch)) {
         const cwd = folders.folderPath(folder.id);
         if (!cwd || !(await atCommit(cwd, headSha))) continue;
-        // The newest chat in that worktree, a bot's worker before any other.
+        // The newest chat in that worktree, a helper (or the Master's own chat) before any other.
         const chats = sessions
           .list()
           .filter((s) => s.folderId === folder.id && !s.sideOf)
-          .sort((a, b) => Number(!!b.botId || !!b.parentId) - Number(!!a.botId || !!a.parentId) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt));
+          .sort((a, b) => Number(b.origin === "master" || !!b.parentId) - Number(a.origin === "master" || !!a.parentId) || (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt));
         if (chats[0]) return chats[0].id;
       }
       return null;
@@ -119,9 +117,9 @@ function botChats(ctx: HandlerContext): BotServiceChats {
   };
 }
 
-export function registerBotHandlers(ctx: HandlerContext): void {
+export function registerMasterHandlers(ctx: HandlerContext): void {
   const { handle, folders, broadcast, sessions } = ctx;
-  const service = new BotService({
+  const service = new MasterService({
     home: HARNESS_HOME,
     folders: {
       folderPath: (id) => folders.folderPath(id),
@@ -132,23 +130,24 @@ export function registerBotHandlers(ctx: HandlerContext): void {
         return true;
       },
     },
-    chats: botChats(ctx),
+    remoteHost: ctx.remoteHost,
+    chats: masterChats(ctx),
     broadcast,
     log,
     asks: ctx.asks,
     channels: relayChannels,
   });
   if (ctx.services.automations) service.setAutomations(ctx.services.automations);
-  // A bot turn's activity, and the owner's words in a Slack-linked chat.
+  // A Master turn's activity, and the person's words in a Slack-linked chat.
   ctx.onSessionUpdate((sessionId, update) => {
-    if (sessions.get(sessionId)?.origin === "bot") service.sessionUpdate(sessionId, update);
+    if (sessions.get(sessionId)?.origin === "master") service.sessionUpdate(sessionId, update);
   });
-  // Turns a bot chat runs on its own, and the workers a linked chat started.
+  // Turns a Master chat runs on its own, and the workers a linked chat started.
   const lastStatus = new Map<string, string>();
   sessions.onChange((list) => {
     const children = new Map<string, { sessionId: string; title: string; status: string }[]>();
     for (const session of list) {
-      if (session.origin === "bot" && lastStatus.get(session.id) !== session.status) {
+      if (session.origin === "master" && lastStatus.get(session.id) !== session.status) {
         lastStatus.set(session.id, session.status);
         service.deliveries.status(session.id, session.status);
       }
@@ -161,17 +160,16 @@ export function registerBotHandlers(ctx: HandlerContext): void {
     }
     for (const [parentId, workers] of children) service.deliveries.workers(parentId, workers);
   });
-  // A bot saves its own schedules and triggers from its chats.
+  // The Master saves its own schedules and triggers from its chats.
   ctx.serveTool(
-    "create_bot_automation",
+    "create_master_automation",
     async (caller, _tool, args) => {
       const automations = ctx.services.automations;
-      const botId = sessions.get(caller)?.botId;
-      const bot = botId ? service.store.get(botId) : undefined;
-      if (!bot || !automations) return { result: "Only a Zomfy bot's chat can save a bot automation.", isError: true };
+      const master = sessions.get(caller)?.origin === "master" ? service.get() : null;
+      if (!master || !automations) return { result: "Only a chat with the Master can save a Master automation.", isError: true };
       try {
         const conversation = service.deliveries.conversationOf(caller);
-        const input = toolAutomationInput(bot, args, { sessionId: caller, threadRef: conversation ? conversationRef(conversation) : null });
+        const input = toolAutomationInput(master, args, { sessionId: caller, threadRef: conversation ? conversationRef(conversation) : null });
         const saved = automations.create(input);
         const when = saved.nextRunAt ? ` Next run: ${new Date(saved.nextRunAt).toString()}.` : "";
         return { result: `Saved "${saved.name}" (${saved.id}).${when}` };
@@ -179,55 +177,40 @@ export function registerBotHandlers(ctx: HandlerContext): void {
         return { result: (error as Error).message, isError: true };
       }
     },
-    (sessionId) => sessions.get(sessionId)?.origin === "bot",
+    (sessionId) => sessions.get(sessionId)?.origin === "master",
   );
-  // A manager bot's chats get the Manager chat's tools, loaded up front and run without asking.
-  ctx.services.managerBotChat = (sessionId) => {
-    const botId = sessions.get(sessionId)?.botId;
-    return !!botId && service.store.get(botId)?.manager === true;
-  };
-  // Bot homes Zomfy made stop being projects, once; then the desktop computer, and only it, starts
-  // with the master bot, once (docs/specs/master/overview.md, docs/specs/bots/master-bot.md#seeding).
-  void service
-    .homesLeaveProjects()
-    .then(
-      (changed) => changed.length > 0 && log(`bots: ${changed.length} home(s) are no longer projects: ${changed.join(", ")}`),
-      (error: unknown) => log(`bots: bot homes could not leave their projects: ${error instanceof Error ? error.message : String(error)}`),
-    )
-    .then(() => (ctx.remoteHost ? null : service.seedMasterBot()))
-    .then(
-      (bot) => bot && log(`bots: registered the master bot @${bot.handle}`),
-      (error: unknown) => log(`bots: could not register the master bot: ${error instanceof Error ? error.message : String(error)}`),
-    );
+  // The Master's chats get the Manager chat's tools, loaded up front and run without asking.
+  ctx.services.masterChat = (sessionId) => sessions.get(sessionId)?.origin === "master";
+  // Former bot homes stop being projects; then the desktop computer, and only it, has its Master's home
+  // registered and written (docs/specs/master/overview.md).
+  void service.prepare().then(
+    (master) => master && log(`master: home ready at ${folders.folderPath(master.homeFolderId) ?? master.homeFolderId}`),
+    (error: unknown) => log(`master: could not prepare the Master: ${error instanceof Error ? error.message : String(error)}`),
+  );
   // Started with the daemon, not a window: a paired host answers while no window is open.
   try {
     service.start();
   } catch (error) {
-    log(`bots: the connector failed to start: ${String(error)}`);
+    log(`master: the connector failed to start: ${String(error)}`);
   }
 
-  handle(BOT_METHODS.botsList, async () => ({ bots: service.list() }));
-  handle(BOT_METHODS.botCreate, async (p) => service.create(p.input));
-  handle(BOT_METHODS.botUpdate, async (p) => service.update(p.id, p.patch));
-  handle(BOT_METHODS.botDelete, async (p) => {
-    service.remove(p.id, p.deleteHome === true);
-    return {};
-  });
-  handle(BOT_METHODS.botPause, async (p) => service.pause(p.id, p.paused));
-  handle(BOT_METHODS.botAskers, async (p) => service.setAskers(p.id, p.source, p.askers));
-  handle(BOT_METHODS.botsAccessRequests, async () => ({ requests: service.accessRequests() }));
-  handle(BOT_METHODS.botsAnswerAccessRequest, async (p) => {
+  handle(MASTER_METHODS.masterGet, async () => ({ master: service.get() }));
+  handle(MASTER_METHODS.masterUpdate, async (p) => service.update(p.patch));
+  handle(MASTER_METHODS.masterPause, async (p) => service.pause(p.paused));
+  handle(MASTER_METHODS.masterAskers, async (p) => service.setAskers(p.source, p.askers));
+  handle(MASTER_METHODS.masterAccessRequests, async () => ({ requests: service.accessRequests() }));
+  handle(MASTER_METHODS.masterAnswerAccessRequest, async (p) => {
     service.answerAccessRequest(p.id, p.allow);
     return {};
   });
-  handle(BOT_METHODS.botsConnectorStatus, async () => service.connectorStatus());
-  handle(BOT_METHODS.botsConnectorPair, async (p) => service.connectorPair(p));
-  handle(BOT_METHODS.botsConnectorUnpair, async () => service.connectorUnpair());
-  handle(BOT_METHODS.botChatCreate, async (p) => service.chatCreate(p.id, p.text, p.fromSessionId));
-  handle(BOT_METHODS.botsNotices, async () => ({ notices: service.notices() }));
-  handle(BOT_METHODS.botsDismissNotice, async (p) => {
+  handle(MASTER_METHODS.relayStatus, async () => service.relayStatus());
+  handle(MASTER_METHODS.relayPair, async (p) => service.relayPair(p));
+  handle(MASTER_METHODS.relayUnpair, async () => service.relayUnpair());
+  handle(MASTER_METHODS.masterChatCreate, async (p) => service.chatCreate(p.text, p.fromSessionId));
+  handle(MASTER_METHODS.masterNotices, async () => ({ notices: service.notices() }));
+  handle(MASTER_METHODS.masterDismissNotice, async (p) => {
     service.dismissNotice(p.id);
     return {};
   });
-  handle(BOT_METHODS.botsAction, async (p) => ({ result: await service.windowAction(p.verb, p.ref, p.args ?? {}) }));
+  handle(MASTER_METHODS.masterAction, async (p) => ({ result: await service.windowAction(p.verb, p.ref, p.args ?? {}) }));
 }

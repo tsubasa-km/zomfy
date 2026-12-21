@@ -1,9 +1,9 @@
-// A bot's schedules and event triggers are Zomfy automations with a `bot` target
-// (docs/specs/bots/daemon.md#schedules-and-triggers). Schedules run on this host as automations
+// The Master's schedules and event triggers are Zomfy automations with a `master` target
+// (docs/specs/master/daemon.md#schedules-and-triggers). Schedules run on this host as automations
 // do; an event trigger is a `rule` the daemon announces in `hello`, the Hub matches it against the
 // source's events, and its `trigger` delivery runs the automation here.
 
-import type { Automation, AutomationInput, AutomationSourceTrigger, AutomationSourceTriggerKind, Bot } from '@zomfy/protocol'
+import type { Automation, AutomationInput, AutomationSourceTrigger, AutomationSourceTriggerKind, Master } from '@zomfy/protocol'
 import { limits, parseRef, ruleSchema, TRIGGER_KINDS, type Rule, type Source, type TriggerEvent } from '@zomfy/relay-contract'
 
 export const TRIGGER_SOURCE: Record<AutomationSourceTriggerKind, Source> = {
@@ -18,17 +18,17 @@ export function isSourceTrigger(trigger: Automation['trigger']): trigger is Auto
   return trigger.kind in TRIGGER_SOURCE
 }
 
-/** The rule `hello` announces for a bot's event automation; null for any other automation. */
-export function automationRule(automation: Pick<Automation, 'id' | 'trigger' | 'bot' | 'missedRunGraceMinutes'>): Rule | null {
+/** The rule `hello` announces for one of the Master's event automations (`masterId`: the relay's `botId`); null for any other automation. */
+export function automationRule(automation: Pick<Automation, 'id' | 'trigger' | 'master' | 'missedRunGraceMinutes'>, masterId: string): Rule | null {
   const trigger = automation.trigger
-  if (!automation.bot || !isSourceTrigger(trigger)) return null
+  if (!automation.master || !isSourceTrigger(trigger)) return null
   const source = TRIGGER_SOURCE[trigger.kind]
   const known: readonly string[] = TRIGGER_KINDS[source]
   const kinds = trigger.kinds.length ? trigger.kinds : [...known]
   const text = (value: string | undefined) => (value?.trim() ? value.trim() : undefined)
   const rule: Rule = {
     id: automation.id,
-    botId: automation.bot.botId,
+    botId: masterId,
     source,
     kinds,
     places: trigger.places.map((p) => p.trim()).filter(Boolean),
@@ -47,13 +47,13 @@ export function automationRule(automation: Pick<Automation, 'id' | 'trigger' | '
   return rule
 }
 
-/** Throws why a bot's source trigger cannot be a rule the relay takes. */
+/** Throws why one of the Master's source triggers cannot be a rule the relay takes. */
 export function checkSourceTrigger(trigger: AutomationSourceTrigger): void {
   const source = TRIGGER_SOURCE[trigger.kind]
   const known: readonly string[] = TRIGGER_KINDS[source]
   for (const kind of trigger.kinds) if (!known.includes(kind)) throw new Error(`${source} has no event "${kind}"; it has ${known.join(', ')}`)
   if (source === 'webhook' && !trigger.webhook?.hookId) throw new Error('A webhook trigger needs its hook: create the webhook URL first')
-  const parsed = ruleSchema.safeParse(automationRule({ id: 'check', trigger, bot: { botId: 'check', runsIn: 'new', resultsTo: 'chat' }, missedRunGraceMinutes: 30 }))
+  const parsed = ruleSchema.safeParse(automationRule({ id: 'check', trigger, master: { runsIn: 'new', resultsTo: 'chat' }, missedRunGraceMinutes: 30 }, 'check'))
   if (!parsed.success) throw new Error(`The trigger is not valid: ${parsed.error.issues[0]?.path.join('.') || ''} ${parsed.error.issues[0]?.message ?? ''}`.trim())
 }
 
@@ -71,22 +71,22 @@ export function triggerEventText(event: Partial<TriggerEvent> & { source?: strin
   return lines.join('\n')
 }
 
-/** The prompt of one bot automation run: what it is, the event or call as information, then the automation's own prompt. */
-export function botRunPrompt(automation: Pick<Automation, 'name' | 'prompt'>, runNumber: number, context: string | null): string {
+/** The prompt of one Master automation run: what it is, the event or call as information, then the automation's own prompt. */
+export function masterRunPrompt(automation: Pick<Automation, 'name' | 'prompt'>, runNumber: number, context: string | null): string {
   return [`[Run ${runNumber} of your automation "${automation.name}"]`, ...(context ? ['', context] : []), '', automation.prompt].join('\n')
 }
 
-/** A rule's automation run inside the turn of a message that also asked the bot (`triggerInTurn`). */
+/** A rule's automation run inside the turn of a message that also asked the Master (`triggerInTurn`). */
 export function inTurnRulePrompt(automation: Pick<Automation, 'name' | 'prompt'>): string {
   return `[This message also matched your trigger "${automation.name}". Do this too:]\n${automation.prompt}`
 }
 
 /**
- * The automation a bot saves with `create_bot_automation` from one of its chats: always its own
- * bot's, in its home. 'thread' results of a run in a new chat go to the asking conversation's thread.
+ * The automation the Master saves with `create_master_automation` from one of its chats: always its
+ * own, in its home. 'thread' results of a run in a new chat go to the asking conversation's thread.
  */
 export function toolAutomationInput(
-  bot: Pick<Bot, 'id' | 'agent' | 'permissionMode'>,
+  master: Pick<Master, 'agent' | 'permissionMode'>,
   args: Record<string, unknown>,
   caller: { sessionId: string; threadRef: string | null }
 ): AutomationInput {
@@ -114,7 +114,7 @@ export function toolAutomationInput(
   }
   const runsIn = args.runsIn === 'chat' ? 'chat' : 'new'
   const wanted = str(args.resultsTo) ?? (caller.threadRef ? 'thread' : 'chat')
-  let resultsTo: NonNullable<AutomationInput['bot']>['resultsTo']
+  let resultsTo: NonNullable<AutomationInput['master']>['resultsTo']
   if (wanted === 'chat' || wanted === 'none') resultsTo = wanted
   else if (wanted === 'thread') {
     if (runsIn === 'chat') resultsTo = 'thread'
@@ -127,13 +127,13 @@ export function toolAutomationInput(
   return {
     name,
     prompt,
-    agent: bot.agent,
+    agent: master.agent,
     effort: null,
-    permissionMode: bot.permissionMode,
+    permissionMode: master.permissionMode,
     trigger,
     folderId: null,
     reuseSession: false,
     enabled: true,
-    bot: { botId: bot.id, runsIn, ...(runsIn === 'chat' ? { chat: caller.sessionId } : {}), resultsTo }
+    master: { runsIn, ...(runsIn === 'chat' ? { chat: caller.sessionId } : {}), resultsTo }
   }
 }

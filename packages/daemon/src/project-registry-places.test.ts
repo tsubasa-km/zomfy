@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProjectRegistry } from "./project-registry";
 
-// A bot's home is a place of no project (docs/specs/master/overview.md): a folder the registry holds
+// The Master's home and a former bot's home are places of no project (docs/specs/master/overview.md): a folder the registry holds
 // with `projectId: null`, and a home that was a project before stops being one with its workspace kept.
 
 const roots: string[] = [];

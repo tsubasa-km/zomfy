@@ -2,7 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test'
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { ConnectorStatus } from '@zomfy/protocol'
+import type { RelayStatus } from '@zomfy/protocol'
 import { deliveryFixtures, fixtureBot } from '@zomfy/relay-contract/src/fixtures'
 import type { Delivery, HelloBot } from '@zomfy/relay-contract'
 import { ConnectorClient, type DeliveryResult } from './connector-client'
@@ -41,7 +41,7 @@ interface Setup {
   home: string
   client: ConnectorClient
   handled: string[]
-  statuses: ConnectorStatus[]
+  statuses: RelayStatus[]
   receipts: ReceiptStore
 }
 
@@ -59,7 +59,7 @@ async function setup(
   const config = readRelayConfig(home) ?? (await pairWithRelay(home, { relayUrl: hub.url, setupCode: hub.setupCode, hostName: 'Desk' }))
   const receipts = new ReceiptStore(receiptsPath(home))
   const handled: string[] = []
-  const statuses: ConnectorStatus[] = []
+  const statuses: RelayStatus[] = []
   const client = new ConnectorClient({
     config,
     key: loadOrCreateHostKey(home),

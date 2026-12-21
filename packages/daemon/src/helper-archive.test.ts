@@ -76,7 +76,7 @@ test('never: busy, pinned, written in or brought back by the person, or not a he
   expect(due({ personWrote: undefined })).toBe(false)
   expect(due({ keptOpen: true })).toBe(false)
   expect(due({ parentId: undefined })).toBe(false)
-  expect(due({ parentId: undefined, origin: 'bot' })).toBe(false)
+  expect(due({ parentId: undefined, origin: 'master' })).toBe(false)
   expect(due({ sideOf: 'lead' })).toBe(false)
   expect(due({ role: 'manager' })).toBe(false)
   // And the same holds for a run's thread.

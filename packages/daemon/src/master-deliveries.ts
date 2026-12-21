@@ -1,16 +1,16 @@
 import { mentionsToPlainText } from '@zomfy/protocol'
-// Connector deliveries → Zomfy chats and turns (docs/specs/bots/daemon.md#deliveries): a `start`
-// opens a chat in the bot's home and links the source's conversation to it; a `send` runs another
+// Connector deliveries → Zomfy chats and turns (docs/specs/master/daemon.md#deliveries): a `start`
+// opens a chat in the Master's home and links the source's conversation to it; a `send` runs another
 // turn there, queued behind a running one and batched with other queued sends; a `cancel` stops the
 // turn. Each turn ends with one `reply` event, keyed `<sessionId>:<turnId>` so it posts once.
 // While a turn runs its activity goes out throttled, its questions and approvals go to the source
-// (bot-prompts.ts), and a turn the chat runs on its own (resumed after a usage limit, or the
+// (master-prompts.ts), and a turn the chat runs on its own (resumed after a usage limit, or the
 // owner typing in a Slack-linked chat in Zomfy) replies in the source too.
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type * as acp from '@agentclientprotocol/sdk'
-import { PROMPT_ORIGIN_META, TURN_RECOVERY_META, type Bot, type BotChatFrom, type BotSource } from '@zomfy/protocol'
+import { PROMPT_ORIGIN_META, TURN_RECOVERY_META, type Master, type MasterChatFrom, type MasterSource } from '@zomfy/protocol'
 import {
   conversationKey,
   limits,
@@ -21,11 +21,11 @@ import {
   type ReplyOutcome
 } from '@zomfy/relay-contract'
 import type { DeliveryResult } from './connector-client'
-import { BotPrompts } from './bot-prompts'
-import { conversationRef, takeReviewNotes, TurnActivity, type ReviewNote } from './bot-turn-extras'
+import { MasterPrompts } from './master-prompts'
+import { conversationRef, takeReviewNotes, TurnActivity, type ReviewNote } from './master-turn-extras'
 
-/** How one bot turn went, as the chat layer saw it. */
-export interface BotTurnResult {
+/** How one Master turn went, as the chat layer saw it. */
+export interface MasterTurnResult {
   /** The ACP stop reason; `cancelled` for a Stop. */
   stopReason: string
   /** The turn's last assistant message. */
@@ -37,30 +37,31 @@ export interface BotTurnResult {
 }
 
 /** What the deliveries need from Zomfy's chats; the daemon wires the real ones, tests a fake. */
-export interface BotChats {
-  /** A new chat in the bot's home, with `origin: 'bot'`; returns its session id. */
-  create(bot: Bot, init: { title: string; from: BotChatFrom }): string
+export interface MasterChats {
+  /** A new chat in the Master's home, with `origin: 'master'`; returns its session id. */
+  create(master: Master, init: { title: string; from: MasterChatFrom }): string
   exists(sessionId: string): boolean
   /** A turn runs in the chat (one of ours or the person's in a window). */
   busy(sessionId: string): boolean
   /** Resolves once no turn runs in the chat. */
   waitIdle(sessionId: string): Promise<void>
-  run(sessionId: string, text: string): Promise<BotTurnResult>
+  run(sessionId: string, text: string): Promise<MasterTurnResult>
   /** Stops the running turn, as the Stop button in a window does. */
   stop(sessionId: string): void
   /** Where the chat's transcript ends now, to read a turn the chat runs on its own afterwards. */
   mark?(sessionId: string): Promise<number>
   /** How the turn after `mark` went, once it ended. */
-  resultSince?(sessionId: string, mark: number): Promise<BotTurnResult>
+  resultSince?(sessionId: string, mark: number): Promise<MasterTurnResult>
 }
 
-export interface BotDeliveriesDeps {
-  bot(id: string): Bot | undefined
-  chats: BotChats
+export interface MasterDeliveriesDeps {
+  /** The Master when `botId`, the relay's name for it, is its id. */
+  master(botId: string): Master | undefined
+  chats: MasterChats
   /** Durably queues an event for the relay. */
   emit(event: BotEvent): void
-  /** An access request for the owner (Settings › Bots, Needs you). */
-  accessRequest(request: { botId: string; source: BotSource; requester: { id: string; name: string }; message: string | null; conversation?: Conversation }): void
+  /** An access request for the person (Settings › Master, Needs you). */
+  accessRequest(request: { source: MasterSource; requester: { id: string; name: string }; message: string | null; conversation?: Conversation }): void
   /** `<home>/connector/conversations.json`. */
   linksPath: string
   now?: () => number
@@ -69,7 +70,7 @@ export interface BotDeliveriesDeps {
   answerAsk?(askId: string, response: acp.RequestPermissionResponse): boolean
   /** One action in a source (a mirrored post); rejects when the relay is not linked. */
   action?(verb: 'post', ref: string, args: Record<string, unknown>, idempotencyKey: string): Promise<unknown>
-  /** The prompts of the bot's trigger rules a message also matched, to run inside its turn. */
+  /** The prompts of the Master's trigger rules a message also matched, to run inside its turn. */
   rulePrompts?(botId: string, ruleIds: string[]): string[]
   /** Saves a source's attachment on this computer; its path, or null when it cannot. */
   download?(delivery: StartDelivery, attachment: StartDelivery['attachments'][number]): Promise<string | null>
@@ -81,6 +82,7 @@ type StartDelivery = Extract<Delivery, { kind: 'start' }>
 
 interface Link {
   conversation: Conversation
+  /** The relay's id of the Master (the relay contract's name). */
   botId: string
   sessionId: string
   lastActiveAt: number
@@ -96,7 +98,7 @@ interface Queued {
   extra?: Promise<string[]>
 }
 
-/** A turn the chat runs on its own, while no bot turn does. */
+/** A turn the chat runs on its own, while no Master turn does. */
 interface OwnTurn {
   turnId: string
   mark: Promise<number>
@@ -137,8 +139,8 @@ export function clipBytes(text: string, max: number): string {
   return cut + marker
 }
 
-/** A bot turn's prompt: who asked, from where and when, the context as information, then the text. */
-export function botPrompt(delivery: Extract<Delivery, { kind: 'start' | 'send' }>, now: number): string {
+/** A Master turn's prompt: who asked, from where and when, the context as information, then the text. */
+export function masterPrompt(delivery: Extract<Delivery, { kind: 'start' | 'send' }>, now: number): string {
   const { asker } = delivery
   const where = SOURCE_LABEL[delivery.conversation.source] ?? delivery.conversation.source
   const lines = [`[Asked by ${asker.name || asker.id} (${asker.role}) on ${where}, ${ago(now - delivery.askedAt)}]`]
@@ -162,7 +164,7 @@ export function botPrompt(delivery: Extract<Delivery, { kind: 'start' | 'send' }
   return lines.join('\n')
 }
 
-export class BotDeliveries {
+export class MasterDeliveries {
   private links = new Map<string, Link>()
   private readonly queues = new Map<string, Queued[]>()
   private readonly running = new Set<string>()
@@ -170,10 +172,10 @@ export class BotDeliveries {
   private readonly activity = new Map<string, { state: TurnActivity; sentAt: number; timer: ReturnType<typeof setTimeout> | null }>()
   private readonly ownTurns = new Map<string, OwnTurn>()
   private readonly workerLists = new Map<string, string>()
-  readonly prompts: BotPrompts
+  readonly prompts: MasterPrompts
 
-  constructor(private readonly deps: BotDeliveriesDeps) {
-    this.prompts = new BotPrompts({
+  constructor(private readonly deps: MasterDeliveriesDeps) {
+    this.prompts = new MasterPrompts({
       linkFor: (sessionId) => {
         const link = this.linkOf(sessionId)
         const turnId = link ? this.runningTurn(link) : undefined
@@ -200,7 +202,7 @@ export class BotDeliveries {
   snapshot(): BotEvent {
     const since = this.now() - limits.snapshotWindowMs
     const conversations = [...this.links.values()]
-      .filter((l) => l.lastActiveAt >= since && this.deps.bot(l.botId))
+      .filter((l) => l.lastActiveAt >= since && this.deps.master(l.botId))
       .sort((a, b) => b.lastActiveAt - a.lastActiveAt)
       .slice(0, limits.maxSnapshotConversations)
       .map((l) => ({ conversation: l.conversation, sessionId: l.sessionId, botId: l.botId, lastActiveAt: l.lastActiveAt }))
@@ -227,7 +229,7 @@ export class BotDeliveries {
     return undefined
   }
 
-  /** The turn the source sees running in this conversation: a bot turn, or one the chat runs on its own. */
+  /** The turn the source sees running in this conversation: a Master turn, or one the chat runs on its own. */
   private runningTurn(link: Link): string | undefined {
     return link.turnId ?? this.ownTurns.get(conversationKey(link.conversation))?.turnId
   }
@@ -288,9 +290,9 @@ export class BotDeliveries {
   }
 
   /**
-   * A chat's status changed. A turn it runs on its own while no bot turn does — the one resumed
+   * A chat's status changed. A turn it runs on its own while no Master turn does — the one resumed
    * after a usage limit, or the owner typing in a Slack-linked chat in Zomfy — is announced and
-   * replied in the source like a bot turn.
+   * replied in the source like a Master turn.
    */
   status(sessionId: string, status: string): void {
     const link = this.linkOf(sessionId)
@@ -322,7 +324,7 @@ export class BotDeliveries {
           link.lastActiveAt = this.now()
           this.save()
         })
-        .catch((error) => this.deps.log?.(`bot chat ${sessionId}: ${String(error)}`))
+        .catch((error) => this.deps.log?.(`master chat ${sessionId}: ${String(error)}`))
         .finally(() => this.turns.delete(`own:${key}`))
       this.turns.set(`own:${key}`, turn)
     }
@@ -336,7 +338,7 @@ export class BotDeliveries {
     if (!text || !ref || link.conversation.source !== 'slack' || !this.deps.action) return
     this.deps
       .action('post', ref, { text: text.slice(0, 4000), mirror: true }, `mirror:${link.sessionId}:${own.turnId}`)
-      .catch((error) => this.deps.log?.(`bot chat ${link.sessionId}: the owner's message was not mirrored: ${String(error)}`))
+      .catch((error) => this.deps.log?.(`master chat ${link.sessionId}: the owner's message was not mirrored: ${String(error)}`))
   }
 
   async handle(delivery: Delivery): Promise<DeliveryResult> {
@@ -349,11 +351,9 @@ export class BotDeliveries {
       case 'answer':
         return this.prompts.answer(delivery)
       case 'access_request': {
-        const bot = this.deps.bot(delivery.botId)
-        if (!bot) return { outcome: 'unknown' }
+        if (!this.deps.master(delivery.botId)) return { outcome: 'unknown' }
         if (delivery.requester.source === 'webhook') return { outcome: 'unsupported' }
         this.deps.accessRequest({
-          botId: bot.id,
           source: delivery.requester.source,
           requester: { id: delivery.requester.id, name: delivery.requester.name },
           message: delivery.message ?? null,
@@ -362,15 +362,15 @@ export class BotDeliveries {
         return { outcome: 'accepted' }
       }
       default:
-        // Triggers, webhooks, PR events and alerts are run by the bot service.
+        // Triggers, webhooks, PR events and alerts are run by the Master service.
         return this.deps.other ? this.deps.other(delivery) : { outcome: 'unsupported' }
     }
   }
 
   private ask(delivery: Extract<Delivery, { kind: 'start' | 'send' }>): DeliveryResult {
-    const bot = this.deps.bot(delivery.botId)
-    if (!bot) return { outcome: 'unknown' }
-    if (bot.paused) return { outcome: 'refused' }
+    const master = this.deps.master(delivery.botId)
+    if (!master) return { outcome: 'unknown' }
+    if (master.paused) return { outcome: 'refused' }
     // The Hub checks Who can ask before a delivery exists; a stale roster there never runs work here.
     if (delivery.asker.role === 'other') return { outcome: 'refused' }
     const key = conversationKey(delivery.conversation)
@@ -389,24 +389,24 @@ export class BotDeliveries {
       if (delivery.kind === 'send') return { outcome: 'unknown' }
       let sessionId: string
       try {
-        sessionId = this.deps.chats.create(bot, {
-          title: delivery.text.replace(/\s+/g, ' ').trim().slice(0, 40) || `${bot.name} chat`,
+        sessionId = this.deps.chats.create(master, {
+          title: delivery.text.replace(/\s+/g, ' ').trim().slice(0, 40) || `${master.name} chat`,
           from: { source: delivery.conversation.source, externalId: delivery.conversation.externalId, asker: delivery.asker.name || delivery.asker.id }
         })
       } catch (error) {
-        this.deps.log?.(`bot ${bot.handle}: no chat for ${key}: ${String(error)}`)
+        this.deps.log?.(`master: no chat for ${key}: ${String(error)}`)
         return { outcome: 'refused', failure: { category: 'folder_missing' } }
       }
-      link = { conversation: delivery.conversation, botId: bot.id, sessionId, lastActiveAt: this.now() }
+      link = { conversation: delivery.conversation, botId: master.id, sessionId, lastActiveAt: this.now() }
       this.links.set(key, link)
-      this.deps.emit({ kind: 'linked', conversation: link.conversation, sessionId, botId: bot.id })
+      this.deps.emit({ kind: 'linked', conversation: link.conversation, sessionId, botId: master.id })
     }
     link.lastActiveAt = this.now()
     this.save()
     const queue = this.queues.get(key) ?? []
-    // Rules of this bot the same message matched run inside this turn (`triggerInTurn`).
-    const rules = delivery.ruleIds?.length ? (this.deps.rulePrompts?.(bot.id, delivery.ruleIds) ?? []) : []
-    queue.push({ text: [botPrompt(delivery, this.now()), ...rules].join('\n\n'), ...this.downloads(delivery) })
+    // The Master's rules the same message matched run inside this turn (`triggerInTurn`).
+    const rules = delivery.ruleIds?.length ? (this.deps.rulePrompts?.(master.id, delivery.ruleIds) ?? []) : []
+    queue.push({ text: [masterPrompt(delivery, this.now()), ...rules].join('\n\n'), ...this.downloads(delivery) })
     this.queues.set(key, queue)
     this.pump(key)
     return { outcome: 'accepted' }
@@ -441,7 +441,7 @@ export class BotDeliveries {
     const turn = this.runQueued(key, link)
       .catch((error) => {
         // Never retried in a loop: what was queued is dropped, and the chat stays as it is.
-        this.deps.log?.(`bot conversation ${key}: ${String(error)}`)
+        this.deps.log?.(`master conversation ${key}: ${String(error)}`)
         this.queues.delete(key)
       })
       .finally(() => {
@@ -478,7 +478,7 @@ export class BotDeliveries {
       // The turn that resumes it after the reset replies again (turn-auto-resume.ts runs it).
       if (turn.failure?.category === 'usage_limit') link.awaitingResume = true
     } catch (error) {
-      this.deps.log?.(`bot turn in ${link.sessionId} failed: ${String(error)}`)
+      this.deps.log?.(`master turn in ${link.sessionId} failed: ${String(error)}`)
       result = { outcome: 'failed', text: '', failure: { category: 'agent_error', message: String((error as Error)?.message ?? error).slice(0, 1000) } }
     }
     this.endActivity(key)
@@ -489,7 +489,7 @@ export class BotDeliveries {
     this.save()
   }
 
-  private outcomeOf(turn: BotTurnResult): Replied {
+  private outcomeOf(turn: MasterTurnResult): Replied {
     const { text, notes } = takeReviewNotes(turn.text)
     return {
       outcome: turn.stopReason === 'cancelled' ? 'cancelled' : turn.failure ? 'failed' : text.trim() ? 'answered' : 'no_answer',

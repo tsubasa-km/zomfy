@@ -34,8 +34,8 @@ exports[`connect: the lists a window asks for when it connects 1`] = `
             "createdAt": "<time>",
             "id": "<id:4>",
             "isPrimary": false,
-            "name": "zomfy",
-            "path": "<home>/user/zomfy/bots/zomfy",
+            "name": "master",
+            "path": "<home>/user/zomfy/master",
             "projectId": null,
           },
           {
