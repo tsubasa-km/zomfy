@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,6 +14,8 @@ import {
 import { useQueryForTests } from "./claude-query.ts";
 import { BackgroundTaskMarks } from "./background-task-marks.ts";
 import { HeldWakeUps } from "./held-wake-ups.ts";
+
+setDefaultTimeout(30_000);
 
 /** A Claude process the test drives: it reads the prompt stream and yields what the test emits. */
 class FakeClaude {
@@ -94,7 +96,8 @@ const said = (text: string) =>
   sdk({ type: "stream_event", parent_tool_use_id: null, event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } } });
 const suggestion = (text: string) => sdk({ type: "prompt_suggestion", suggestion: text });
 
-const until = async (condition: () => boolean, ms = 2000): Promise<void> => {
+// The limit only names a hang: a starved CI runner can take seconds to send a turn's first prompt.
+const until = async (condition: () => boolean, ms = 20_000): Promise<void> => {
   const start = Date.now();
   while (!condition()) {
     if (Date.now() - start > ms) throw new Error("timed out");
