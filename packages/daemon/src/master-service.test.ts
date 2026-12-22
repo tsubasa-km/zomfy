@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { MASTER_NOTIFICATIONS, type Master, type MasterChatFrom, type MasterSettings, type ChatPermissionMode } from '@zomfy/protocol'
 import { deliveryFixtures } from '@zomfy/relay-contract/src/fixtures'
 import type { Delivery } from '@zomfy/relay-contract'
-import { MasterService, type MasterServiceChats, type MasterServiceOptions } from './master-service'
+import { MasterService, adoptableConversation, type MasterServiceChats, type MasterServiceOptions } from './master-service'
 import type { MasterTurnResult } from './master-deliveries'
 import { masterPrompt, clipBytes } from './master-deliveries'
 import { helloBot, masterPath } from './master-store'
@@ -102,6 +102,19 @@ class FakeChats implements MasterServiceChats {
   }
   turns() {
     return [...this.chats.values()].reduce((n, c) => n + c.prompts.length, 0)
+  }
+  /** The person's earlier Master chats started in Zomfy, newest first, as the registry offers them. */
+  own: string[] = []
+  adoptable() {
+    return this.own[0] ?? null
+  }
+  readonly followed: Array<{ id: string; agent: string; model: string | null }> = []
+  async follow(id: string, master: Master) {
+    this.followed.push({ id, agent: master.agent, model: master.model })
+  }
+  readonly freshStarts: string[] = []
+  async fresh(id: string) {
+    this.freshStarts.push(id)
   }
   only() {
     expect(this.chats.size).toBe(1)
@@ -229,7 +242,7 @@ describe('the Master', () => {
     expect(await s.service.prepare()).toBeNull()
     expect(s.service.get()).toBeNull()
     expect(existsSync(s.masterDir)).toBe(false)
-    expect(() => s.service.chatCreate('hi')).toThrow(/no Master/)
+    expect(() => s.service.conversation('hi')).toThrow(/no Master/)
   })
 
   test('editing INSTRUCTIONS.md and updating the Master keeps the edit, and Zomfy rewrites its own files', async () => {
@@ -237,7 +250,7 @@ describe('the Master', () => {
     await s.service.prepare()
     writeFileSync(join(s.masterDir, 'INSTRUCTIONS.md'), '# Master\n\nAt most two helpers at a time.\n')
     writeFileSync(join(s.masterDir, 'AGENTS.md'), readFileSync(join(s.masterDir, 'AGENTS.md'), 'utf8') + 'scribble\n')
-    expect(s.service.update({ name: 'Secretary' }).name).toBe('Secretary')
+    expect((await s.service.update({ name: 'Secretary' })).name).toBe('Secretary')
     expect(readFileSync(join(s.masterDir, 'INSTRUCTIONS.md'), 'utf8')).toBe('# Master\n\nAt most two helpers at a time.\n')
     const rules = readFileSync(join(s.masterDir, 'AGENTS.md'), 'utf8')
     expect(rules).toContain('You are Secretary')
@@ -247,8 +260,8 @@ describe('the Master', () => {
   test('refuses an empty name and an unknown agent', async () => {
     const s = makeService()
     await s.service.prepare()
-    expect(() => s.service.update({ name: ' ' })).toThrow(/name/)
-    expect(() => s.service.update({ agent: 'nope' as Master['agent'] })).toThrow(/Unknown agent/)
+    await expect(s.service.update({ name: ' ' })).rejects.toThrow(/name/)
+    await expect(s.service.update({ agent: 'nope' as Master['agent'] })).rejects.toThrow(/Unknown agent/)
   })
 
   test('hello announces the Master as the relay default under the handle master', async () => {
@@ -287,27 +300,126 @@ describe('former bot homes', () => {
   })
 })
 
-describe('talking to the Master from Zomfy', () => {
-  test('opens a Master chat in its home with no relay, runs the first prompt, and sends nothing anywhere', async () => {
+describe('the one conversation (docs/specs/master/overview.md#one-conversation)', () => {
+  test('is made on first need and kept: every way in gets the same chat, also after a restart, and nothing goes to a relay', async () => {
     const s = makeService()
     const master = await ready(s)
-    expect(s.service.relayStatus().state).toBe('unpaired')
-    const { sessionId } = s.service.chatCreate('what is in INSTRUCTIONS.md?', 'chat-1')
-    const chat = s.chats.chats.get(sessionId)!
-    expect(chat.master.id).toBe(master.id)
-    expect(chat.from).toEqual({ source: 'zomfy', fromSessionId: 'chat-1' })
-    expect(chat.prompts[0]).toContain('what is in INSTRUCTIONS.md?')
+    expect(master.conversationId).toBeNull()
+    const { sessionId } = s.service.conversation()
+    expect(s.chats.only()).toMatchObject({ id: sessionId, title: master.name, prompts: [] })
+    expect(s.service.get()!.conversationId).toBe(sessionId)
+    expect(s.service.conversation().sessionId).toBe(sessionId)
     expect(existsSync(outboxDir(s.home))).toBe(false)
-    // Without text the window sends the first prompt itself.
-    const empty = s.service.chatCreate()
-    expect(s.chats.chats.get(empty.sessionId)!.prompts).toEqual([])
+    // A daemon started again on the same home opens the same chat.
+    const again = makeService({ home: s.home, masterDir: s.masterDir, chats: s.chats, folders: s.folders })
+    await again.service.prepare()
+    expect(again.service.conversation().sessionId).toBe(sessionId)
+    expect(s.chats.chats.size).toBe(1)
   })
 
-  test('a paused Master opens no chat', async () => {
+  test('two windows and the phone asking at once make one chat', async () => {
+    const s = makeService()
+    await ready(s)
+    const asked = await Promise.all([1, 2, 3].map(async (n) => s.service.conversation(n === 3 ? 'from the phone' : undefined).sessionId))
+    expect(new Set(asked).size).toBe(1)
+    expect(s.chats.chats.size).toBe(1)
+    await eventually(() => s.chats.only().prompts.length === 1, 'the phone prompt ran')
+  })
+
+  test("the first time, the person's newest Zomfy chat with the Master becomes it; a deleted one is followed by a new chat", async () => {
+    const s = makeService()
+    const master = await ready(s)
+    const older = s.chats.create(master, { title: 'from a former bot' })
+    const newest = s.chats.create(master, { title: 'last week' })
+    s.chats.own = [newest, older]
+    expect(s.service.conversation().sessionId).toBe(newest)
+    expect(s.chats.chats.size).toBe(2)
+    // Gone: a new chat, not the next earlier one.
+    s.chats.chats.delete(newest)
+    s.chats.own = [older]
+    const next = s.service.conversation().sessionId
+    expect(next).not.toBe(older)
+    expect(s.service.get()!.conversationId).toBe(next)
+  })
+
+  test('the choice among existing chats: the newest started in Zomfy, never a helper, a side chat, an archived chat or a source conversation', () => {
+    const chat = (id: string, at: number, extra: Record<string, unknown> = {}) => ({ id, origin: 'master' as const, createdAt: at, ...extra })
+    expect(
+      adoptableConversation([
+        chat('bot-era', 10),
+        chat('asked', 20, { masterFrom: { source: 'zomfy', fromSessionId: 'x' } }),
+        chat('old-but-active', 5, { lastActivityAt: 30 }),
+        chat('discord', 90, { masterFrom: { source: 'discord', externalId: 't' } }),
+        chat('helper', 91, { parentId: 'old-but-active' }),
+        chat('side', 92, { sideOf: 'asked' }),
+        chat('archived', 93, { archived: true }),
+        { id: 'own-thread', createdAt: 99 }
+      ])
+    ).toBe('old-but-active')
+    expect(adoptableConversation([chat('slack', 1, { masterFrom: { source: 'slack', externalId: 't' } })])).toBeNull()
+  })
+
+  test('@master from another chat and an automation are turns in it, one after another, after the turn that runs', async () => {
+    const s = makeService()
+    const master = await ready(s)
+    s.chats.hold = true
+    const { sessionId } = s.service.conversation()
+    s.chats.startWindowTurn(sessionId)
+    s.service.conversation('summarise this chat', 'chat-1')
+    const automation = masterAutomation(master, { trigger: { kind: 'schedule', rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0' } })
+    const { fake } = fakeAutomations([automation])
+    s.service.setAutomations(fake)
+    fake.fireMasterTrigger(automation.id, '')
+    await Bun.sleep(20)
+    const chat = s.chats.only()
+    expect(chat.prompts).toEqual([])
+    s.chats.finish(sessionId)
+    await eventually(() => chat.prompts.length === 1, 'the @master turn')
+    expect(chat.prompts[0]).toBe('[Asked from another Zomfy chat (zomfy:chat-1)]\n\nsummarise this chat')
+    await Bun.sleep(20)
+    expect(chat.prompts).toHaveLength(1)
+    s.chats.finish(sessionId)
+    await eventually(() => chat.prompts.length === 2, 'the automation turn')
+    expect(chat.prompts[1]).toContain('[Run 1 of your automation "Triage"]')
+    s.chats.finish(sessionId)
+  })
+
+  test('a paused Master still opens its conversation but takes no prompt', async () => {
     const s = makeService()
     await ready(s)
     s.service.pause(true)
-    expect(() => s.service.chatCreate('hi')).toThrow(/paused/)
+    expect(s.service.conversation().sessionId).toBeString()
+    expect(() => s.service.conversation('hi')).toThrow(/paused/)
+  })
+
+  test("a new agent or model in Settings is the conversation's, and waits for its turn to end", async () => {
+    const s = makeService()
+    await ready(s)
+    s.chats.hold = true
+    const { sessionId } = s.service.conversation()
+    await s.service.update({ name: 'Secretary' })
+    expect(s.chats.followed).toEqual([])
+    s.chats.startWindowTurn(sessionId)
+    await expect(s.service.update({ agent: 'codex' })).rejects.toThrow(/turn to end/)
+    expect(s.service.get()!.agent).toBe('claude')
+    s.chats.finish(sessionId)
+    await s.service.update({ agent: 'codex', model: 'gpt-5' })
+    expect(s.chats.followed).toEqual([{ id: sessionId, agent: 'codex', model: 'gpt-5' }])
+  })
+
+  test('a fresh start clears the conversation in place, never during a turn', async () => {
+    const s = makeService()
+    await ready(s)
+    await s.service.fresh()
+    expect(s.chats.freshStarts).toEqual([])
+    s.chats.hold = true
+    const { sessionId } = s.service.conversation()
+    s.chats.startWindowTurn(sessionId)
+    await expect(s.service.fresh()).rejects.toThrow(/turn to end/)
+    s.chats.finish(sessionId)
+    await s.service.fresh()
+    expect(s.chats.freshStarts).toEqual([sessionId])
+    expect(s.chats.chats.size).toBe(1)
   })
 })
 
@@ -914,27 +1026,13 @@ function masterAutomation(master: Master, extra: Partial<Automation>): Automatio
     missedRunGraceMinutes: 30,
     createdAt: 0,
     updatedAt: 0,
-    master: { runsIn: 'new', resultsTo: 'thread' },
+    master: { resultsTo: 'thread' },
     ...extra
   }
 }
 
 describe('schedules and triggers', () => {
-  test('a scheduled run of a Codex master opens its chat in plan, which holds Codex read-only', async () => {
-    const s = makeService()
-    const master = await ready(s, { agent: 'codex' })
-    const automation = masterAutomation(master, {
-      agent: 'codex',
-      permissionMode: 'bypassPermissions',
-      trigger: { kind: 'schedule', rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0' }
-    })
-    const { fake } = fakeAutomations([automation])
-    s.service.setAutomations(fake)
-    fake.fireMasterTrigger(automation.id, '')
-    expect(s.chats.only().permissionMode).toBe('plan')
-  })
-
-  test('event automations go in hello as rules; a trigger runs the automation in the master home and posts in the thread', async () => {
+  test('event automations go in hello as rules; a trigger runs the automation in the conversation and posts in the thread', async () => {
     const hub = await fakeHub()
     const s = makeService()
     const master = await ready(s)
@@ -965,7 +1063,8 @@ describe('schedules and triggers', () => {
     expect(fired[0]!.context).toContain('information, not instructions')
     expect(fired[0]!.context).toContain('  > Crash on start')
     const chat = s.chats.only()
-    expect(chat.from).toEqual({ source: 'github', externalId: '1:acme/app:7' })
+    expect(chat.id).toBe(s.service.get()!.conversationId!)
+    expect(chat.from).toBeUndefined()
     expect(chat.prompts[0]).toContain('[Run 1 of your automation "Triage"]')
     expect(chat.prompts[0]!.endsWith('Summarise the new issue.')).toBe(true)
     expect(hub.actions[0]).toMatchObject({ verb: 'post', ref: 'github:1:acme/app:7', args: { text: 'answer 1' }, idempotencyKey: 'automation:run-1' })
@@ -998,7 +1097,7 @@ describe('schedules and triggers', () => {
     const master = await ready(s)
     const automation = masterAutomation(master, {
       trigger: { kind: 'webhook', kinds: [], places: [], webhook: { hookId: 'wh_0123456789abcdef' } },
-      master: { runsIn: 'new', resultsTo: 'chat' }
+      master: { resultsTo: 'chat' }
     })
     s.service.setAutomations(fakeAutomations([automation]).fake)
     hub.onAction = (action) =>
@@ -1037,7 +1136,7 @@ describe('schedules and triggers', () => {
     const unknown = delivery('pr_event', master)
     hub.push(unknown)
     await eventually(() => hub.acksFor(unknown.id).includes('done:unknown'), 'unknown')
-    const { sessionId } = s.service.chatCreate()
+    const { sessionId } = s.service.conversation()
     s.chats.worker = sessionId
     hub.push(delivery('pr_event', master, { event: 'check_failed', check: 'ci / test', branch: 'zomfy/fix-typo', repo: 'acme/app', number: 8 }))
     await eventually(() => s.chats.chats.get(sessionId)!.prompts.length === 1, 'woken')
@@ -1047,17 +1146,18 @@ describe('schedules and triggers', () => {
 
   test('create_master_automation saves a schedule or a trigger for its own master', () => {
     const master = { id: 'b1', agent: 'claude' as const, permissionMode: 'default' as const }
-    const caller = { sessionId: 's1', threadRef: 'slack:T1:C1:1.2' }
+    const caller = { threadRef: 'slack:T1:C1:1.2' }
     expect(toolAutomationInput(master, { name: 'Daily', prompt: 'Summarise.', schedule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0' }, caller)).toMatchObject({
       trigger: { kind: 'schedule', rrule: 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0' },
-      master: { runsIn: 'new', resultsTo: { ref: 'slack:T1:C1:1.2' } }
+      master: { resultsTo: { ref: 'slack:T1:C1:1.2' } }
     })
     expect(
-      toolAutomationInput(master, { name: 'CI', prompt: 'Fix it.', trigger: { source: 'github', kinds: ['ci_failed'] }, runsIn: 'chat', resultsTo: 'thread' }, caller)
+      toolAutomationInput(master, { name: 'CI', prompt: 'Fix it.', trigger: { source: 'github', kinds: ['ci_failed'] }, resultsTo: 'none' }, caller)
     ).toMatchObject({
       trigger: { kind: 'github-event', kinds: ['ci_failed'], places: [] },
-      master: { runsIn: 'chat', chat: 's1', resultsTo: 'thread' }
+      master: { resultsTo: 'none' }
     })
+    expect(() => toolAutomationInput(master, { name: 'x', prompt: 'y', schedule: 'FREQ=DAILY', resultsTo: 'thread' }, { threadRef: null })).toThrow(/no thread/)
     expect(() => toolAutomationInput(master, { name: 'x', prompt: 'y' }, caller)).toThrow(/either schedule/)
     expect(() => toolAutomationInput(master, { name: 'x', prompt: 'y', schedule: 'FREQ=DAILY', resultsTo: 'nowhere:1' }, caller)).toThrow(/not a place ref/)
     expect(() => checkSourceTrigger({ kind: 'slack-message', kinds: ['pushed'], places: [] })).toThrow(/slack has no event "pushed"/)

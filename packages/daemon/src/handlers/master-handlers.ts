@@ -2,7 +2,7 @@ import type * as acp from "@agentclientprotocol/sdk";
 import { MASTER_METHODS, TURN_RECOVERY_META, type Master, type TurnEndMeta } from "@zomfy/protocol";
 import type { Failure } from "@zomfy/relay-contract";
 import type { HandlerContext } from "./handler-context.ts";
-import { MasterService, type MasterServiceChats } from "../master-service.ts";
+import { MasterService, adoptableConversation, type MasterServiceChats } from "../master-service.ts";
 import type { MasterTurnResult } from "../master-deliveries.ts";
 import { toolAutomationInput } from "../master-automations.ts";
 import { conversationRef, turnPrLinks } from "../master-turn-extras.ts";
@@ -12,6 +12,15 @@ import { HARNESS_HOME } from "../harness-home.ts";
 import { log } from "../log.ts";
 import { relayChannels } from "../relay-channels.ts";
 import { turnReply } from "../turn-transcript.ts";
+import { liveClaudeQueries } from "../live-claude-queries.ts";
+import { changeChatAgent } from "./chat-agent-change.ts";
+
+/** Where a fresh start was: the agent has nothing above it in mind (docs/specs/master/overview.md#one-conversation). */
+export const FRESH_START_NOTICE: acp.SessionUpdate = {
+  sessionUpdate: "notice",
+  severity: "info",
+  title: "Fresh start: the Master does not have the messages above in mind. Its rules and memory files carry on.",
+};
 
 /** The turn's last assistant message: what it said after its last tool call, else all it said. Its next steps are not posted. */
 export function lastAgentMessage(updates: acp.SessionUpdate[]): string {
@@ -98,6 +107,29 @@ function masterChats(ctx: HandlerContext): MasterServiceChats {
       return turnResult(ctx, sessionId, before, stopReason, thrown);
     },
     stop: (sessionId) => pendingTurns.get(sessionId)?.abort(),
+    adoptable: () => adoptableConversation(sessions.list()),
+    async follow(sessionId, master) {
+      const session = sessions.get(sessionId);
+      if (!session) return;
+      if (session.agent !== master.agent) await changeChatAgent(ctx, sessionId, master.agent);
+      if (session.options.model !== master.model) {
+        await liveClaudeQueries.get(sessionId)?.setModel(master.model ?? undefined);
+        sessions.update(sessionId, { options: { ...session.options, model: master.model } });
+      }
+    },
+    async fresh(sessionId) {
+      ctx.acpAgents.release(sessionId);
+      ctx.autoResume.disable(sessionId);
+      sessions.update(sessionId, {
+        claudeSessionId: null,
+        agentSessionIds: {},
+        codexThreadConnection: undefined,
+        handoffContext: null,
+        seedContext: null,
+        promptSuggestion: null,
+      });
+      await ctx.emit(sessionId, FRESH_START_NOTICE);
+    },
     mark: async (sessionId) => (await sessions.transcript(sessionId)).length,
     resultSince: (sessionId, at) => turnResult(ctx, sessionId, at, "end_turn"),
     async prWorker(branch, headSha) {
@@ -169,7 +201,7 @@ export function registerMasterHandlers(ctx: HandlerContext): void {
       if (!master || !automations) return { result: "Only a chat with the Master can save a Master automation.", isError: true };
       try {
         const conversation = service.deliveries.conversationOf(caller);
-        const input = toolAutomationInput(master, args, { sessionId: caller, threadRef: conversation ? conversationRef(conversation) : null });
+        const input = toolAutomationInput(master, args, { threadRef: conversation ? conversationRef(conversation) : null });
         const saved = automations.create(input);
         const when = saved.nextRunAt ? ` Next run: ${new Date(saved.nextRunAt).toString()}.` : "";
         return { result: `Saved "${saved.name}" (${saved.id}).${when}` };
@@ -195,7 +227,7 @@ export function registerMasterHandlers(ctx: HandlerContext): void {
   }
 
   handle(MASTER_METHODS.masterGet, async () => ({ master: service.get() }));
-  handle(MASTER_METHODS.masterUpdate, async (p) => service.update(p.patch));
+  handle(MASTER_METHODS.masterUpdate, (p) => service.update(p.patch));
   handle(MASTER_METHODS.masterPause, async (p) => service.pause(p.paused));
   handle(MASTER_METHODS.masterAskers, async (p) => service.setAskers(p.source, p.askers));
   handle(MASTER_METHODS.masterAccessRequests, async () => ({ requests: service.accessRequests() }));
@@ -206,7 +238,11 @@ export function registerMasterHandlers(ctx: HandlerContext): void {
   handle(MASTER_METHODS.relayStatus, async () => service.relayStatus());
   handle(MASTER_METHODS.relayPair, async (p) => service.relayPair(p));
   handle(MASTER_METHODS.relayUnpair, async () => service.relayUnpair());
-  handle(MASTER_METHODS.masterChatCreate, async (p) => service.chatCreate(p.text, p.fromSessionId));
+  handle(MASTER_METHODS.masterConversation, async (p) => service.conversation(p.text, p.fromSessionId));
+  handle(MASTER_METHODS.masterFresh, async () => {
+    await service.fresh();
+    return {};
+  });
   handle(MASTER_METHODS.masterNotices, async () => ({ notices: service.notices() }));
   handle(MASTER_METHODS.masterDismissNotice, async (p) => {
     service.dismissNotice(p.id);

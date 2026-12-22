@@ -29,7 +29,7 @@ test("a Master automation saved in a former bot's home runs in the Master's home
         enabled: true,
         trigger: { kind: 'schedule', rrule: 'FREQ=DAILY' },
         folderId: 'w-former-bot',
-        master: { runsIn: 'new', resultsTo: 'thread' },
+        master: { resultsTo: 'thread' },
         nextRunAt: null,
         lastRunAt: null,
         createdAt: 1,

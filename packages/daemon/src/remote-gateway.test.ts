@@ -45,7 +45,7 @@ async function setup(options: { now?: () => number; devices?: unknown[] } = {}) 
     .onRequest("_harness/terminals/list", (raw: unknown) => raw, () => [])
     .onRequest("_harness/settings/get", (raw: unknown) => raw, () => ({}))
     .onRequest("_harness/projectIcon/get", (raw: unknown) => raw, () => ({ icon: null }))
-    .onRequest("_harness/master/chatCreate", (raw: unknown) => raw as { text?: string }, (ctx: { params: { text?: string } }) => {
+    .onRequest("_harness/master/conversation", (raw: unknown) => raw as { text?: string }, (ctx: { params: { text?: string } }) => {
       const p = ctx.params;
       masterChats.push(p.text !== undefined ? { text: p.text } : {});
       return { sessionId: `master-chat-${masterChats.length}` };
@@ -173,9 +173,9 @@ test("a paired device connects, calls what its scopes allow and is refused the r
   expect(s.snapshots.at(-1)?.devices[0]?.connected).toBe(true);
 });
 
-test("the allowlist lets chats:operate start a Master chat and master:read only read the Master", () => {
-  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/chatCreate", ["chats:operate"])).toBe(true);
-  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/chatCreate", ["chats:read", "master:read"])).toBe(false);
+test("the allowlist lets chats:operate open the Master conversation and master:read only read the Master", () => {
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/conversation", ["chats:operate"])).toBe(true);
+  expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/conversation", ["chats:read", "master:read"])).toBe(false);
   expect(scopeAllows(REMOTE_METHOD_SCOPES, "_harness/master/get", ["master:read"])).toBe(true);
   // Settings → Master stays on the desktop.
   for (const method of ["_harness/master/update", "_harness/master/pause", "_harness/master/askers", "_harness/relay/pair"]) {
@@ -183,15 +183,15 @@ test("the allowlist lets chats:operate start a Master chat and master:read only 
   }
 });
 
-test("a phone with chats:operate starts a Master chat; one without it is refused", async () => {
+test("a phone with chats:operate opens the Master conversation; one without it is refused", async () => {
   const s = await setup();
   const phone = await paired(s, ["chats:read", "chats:operate", "master:read"]);
-  const created = await phone.call("_harness/master/chatCreate", { text: "hello" });
+  const created = await phone.call("_harness/master/conversation", { text: "hello" });
   expect(created.result).toEqual({ sessionId: "master-chat-1" });
   expect(s.masterChats).toEqual([{ text: "hello" }]);
 
   const reader = await paired(s, ["chats:read", "master:read"]);
-  const refused = await reader.call("_harness/master/chatCreate", { text: "hi" });
+  const refused = await reader.call("_harness/master/conversation", { text: "hi" });
   expect((refused.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
   expect(s.masterChats).toHaveLength(1);
 });

@@ -23,14 +23,15 @@ export const MASTER_DEFAULTS = {
   permissionMode: 'default',
   owner: {},
   askers: {},
-  paused: false
+  paused: false,
+  conversationId: null
 } as const satisfies Omit<Master, 'id' | 'homeFolderId' | 'createdAt'>
 
 /** An access request as kept: with the conversation its source made, to tell the requester the answer. */
 export type StoredAccessRequest = AccessRequest & { conversation?: Conversation }
 
 /** The Master's fields as the migration from bots carries them, before its home is a folder of this host. */
-export type MasterSeed = Omit<Master, 'homeFolderId'>
+export type MasterSeed = Omit<Master, 'homeFolderId' | 'conversationId'>
 
 export interface SavedMaster {
   master: Master | null
@@ -120,7 +121,8 @@ export class MasterStore {
       askers: patch.askers ? normalizeAskers(patch.askers) : current.askers,
       id: current.id,
       homeFolderId: current.homeFolderId,
-      createdAt: current.createdAt
+      createdAt: current.createdAt,
+      conversationId: current.conversationId
     }
     validateMasterFields(next)
     this.data.master = next
@@ -138,6 +140,14 @@ export class MasterStore {
 
   setAskers(source: MasterSource, askers: MasterAsker[]): Master {
     return this.update({ askers: { ...this.require().askers, [source]: askers } })
+  }
+
+  /** The person's one conversation with the Master (docs/specs/master/overview.md#one-conversation). */
+  setConversation(sessionId: string): Master {
+    const next = { ...this.require(), conversationId: sessionId }
+    this.data.master = next
+    this.save()
+    return next
   }
 
   /** The former bot homes still to leave their projects. */
@@ -213,7 +223,8 @@ function load(path: string): SavedMaster {
   try {
     const saved = JSON.parse(readFileSync(path, 'utf8')) as Partial<SavedMaster>
     return {
-      master: saved.master ?? null,
+      // A record from before the one conversation has none yet.
+      master: saved.master ? { ...saved.master, conversationId: saved.master.conversationId ?? null } : null,
       ...(saved.seed ? { seed: saved.seed } : {}),
       ...(saved.homesToLeave?.length ? { homesToLeave: saved.homesToLeave } : {}),
       accessRequests: saved.accessRequests ?? [],
