@@ -14,8 +14,6 @@ import { ImportDialog } from '@/components/import/ImportDialog'
 import { AgentDashboard } from '@/components/AgentDashboard'
 import { SettingsPage } from '@/components/settings/SettingsPage'
 import { AutomationsPage } from '@/components/automations/AutomationsPage'
-import { MasterPage } from '@/components/master/MasterPage'
-import { useMaster } from '@/features/master'
 import { useAutomationState } from '@/stores/automation-store'
 import { closePagesBesideSidebar, useOnePageAtATime } from '@/lib/app-pages'
 import { SkillsPage } from '@/components/skills/SkillsPage'
@@ -99,7 +97,6 @@ export default function App() {
   const automationsOpen = useAutomationState((s) => s.pageOpen)
   const skillsOpen = useAppOverlays((s) => s.skills)
   const projectsOpen = useAppOverlays((s) => s.projects)
-  const masterOpen = useMaster((s) => s.pageOpen)
   usePluginBootstrap()
   const boardOpen = useSidebarStore((s) => s.boardOpen)
   const tasksOpen = useTasks((s) => s.open)
@@ -112,8 +109,7 @@ export default function App() {
     tasks: tasksOpen,
     automations: automationsOpen,
     skills: skillsOpen,
-    projects: projectsOpen,
-    master: masterOpen
+    projects: projectsOpen
   })
 
   useEffect(() => {
@@ -139,7 +135,7 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <LeavePagesForFrontChat open={automationsOpen || projectsOpen || masterOpen || skillsOpen} />
+      <LeavePagesForFrontChat open={automationsOpen || projectsOpen || skillsOpen} />
       <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
         {OWN_TITLE_BAR && <TitleBar />}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -174,11 +170,6 @@ export default function App() {
             {projectsOpen && (
               <div className="absolute inset-0 z-20 flex">
                 <ProjectsPage />
-              </div>
-            )}
-            {masterOpen && (
-              <div className="absolute inset-0 z-20 flex">
-                <MasterPage />
               </div>
             )}
             {skillsOpen && (

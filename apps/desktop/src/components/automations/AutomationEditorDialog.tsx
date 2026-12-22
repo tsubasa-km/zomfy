@@ -334,7 +334,7 @@ function EditorBody({
             </Select>
           </Field>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className={master ? 'hidden' : 'grid grid-cols-2 gap-3'}>
           {master ? null : (
           <Field label={t('Agent')}>
             <Select value={draft.agent} onValueChange={(value) => isChatAgentId(value) && patch({ agent: value })}>
@@ -356,7 +356,8 @@ function EditorBody({
             </Select>
           </Field>
           )}
-          {draft.agent === 'claude' ? (
+          {/* A Master run is a turn in its one conversation, on the conversation's own settings. */}
+          {!master && draft.agent === 'claude' ? (
             <Field label={t('Effort')}>
               <Select
                 value={draft.effort}
@@ -380,29 +381,31 @@ function EditorBody({
             </Field>
           ) : null}
         </div>
-        <Field
-          label={t('Permissions')}
-          hint={t('Asks go to an open window; with none open they are denied, so unattended runs need a mode that does not ask.')}
-        >
-          <Select
-            value={draft.permissionMode}
-            onValueChange={(value) => {
-              const mode = PERMISSION_MODES.find((m) => m === value)
-              if (mode) patch({ permissionMode: mode })
-            }}
+        {master ? null : (
+          <Field
+            label={t('Permissions')}
+            hint={t('Asks go to an open window; with none open they are denied, so unattended runs need a mode that does not ask.')}
           >
-            <SelectTrigger className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {PERMISSION_MODES.map((m) => (
-                <SelectItem key={m} value={m}>
-                  {PERMISSION_LABEL[m]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+            <Select
+              value={draft.permissionMode}
+              onValueChange={(value) => {
+                const mode = PERMISSION_MODES.find((m) => m === value)
+                if (mode) patch({ permissionMode: mode })
+              }}
+            >
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent position="popper">
+                {PERMISSION_MODES.map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {PERMISSION_LABEL[m]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        )}
         {master ? null : (
           <ToggleRow
             label={t("Continue the previous run's thread")}
@@ -425,11 +428,7 @@ function EditorBody({
         {error ? <p className="text-xs text-destructive">{error}</p> : null}
         {masterProblem ? (
           <p className="text-xs text-muted-foreground" data-automation-problem={masterProblem}>
-            {masterProblem === 'chat'
-              ? t('Pick the chat it continues.')
-              : masterProblem === 'ref'
-                ? t('Name the place results go to.')
-                : t('Create a webhook URL first.')}
+            {masterProblem === 'ref' ? t('Name the place results go to.') : t('Create a webhook URL first.')}
           </p>
         ) : null}
       </div>

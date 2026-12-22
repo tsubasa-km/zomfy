@@ -72,7 +72,7 @@ const { getInbox } = await import('../../src/stores/inbox-store')
 const { getProjectCatalog } = await import('../../src/stores/project-catalog-store')
 const { getHostSettings } = await import('../../src/stores/host-settings-store')
 const { useAutomationState, setAutomationsPageOpen } = await import('../../src/stores/automation-store')
-const { getMaster, setMasterPageOpen } = await import('../../src/features/master')
+const { getMaster } = await import('../../src/features/master')
 const { useDevicesSnapshot } = await import('../../src/stores/devices-store')
 const { useChatAgents } = await import('../../src/lib/chat-agents')
 const { getSidebarState, setBoardOpen } = await import('../../src/stores/sidebar-store')
@@ -260,7 +260,6 @@ function selectors() {
       automations: readHook(() => useAutomationState((a) => a.pageOpen)),
       skills: getAppOverlays().skills,
       projects: getAppOverlays().projects,
-      master: getMaster().pageOpen,
       workflows: getWorkflowsPage() !== null
     }
   }
@@ -539,7 +538,6 @@ describe('desktop store replay', () => {
     setAutomationsPageOpen(true)
     setSkillsPageOpen(true)
     setProjectsPageOpen(true)
-    setMasterPageOpen(true)
     openWorkflows({ hostId: 'local', projectId: 'p1' } as never)
     pin('14a every page flag set')
     const open = selectors().pages

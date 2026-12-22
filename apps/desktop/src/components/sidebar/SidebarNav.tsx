@@ -11,7 +11,9 @@ import { setCommandPalette, setProjectsPageOpen, setSkillsPageOpen, useAppOverla
 import { getTasks, setTasks, useTasks } from '@/stores/tasks-store'
 import { openWorkflows, useWorkflowsPage } from '@/stores/workflows-store'
 import { openWorkflowsHere } from '@/lib/workflows-entry'
-import { setMasterPageOpen, useMaster } from '@/features/master'
+import { toast } from 'sonner'
+import { useMaster } from '@/features/master'
+import { openMaster } from '@/app/master-chats'
 import { masterActivity } from '@/lib/master-threads'
 import { closePages } from '@/lib/app-pages'
 import { setSetting, useSetting, type SettingKey } from '@/stores/settings-store'
@@ -208,8 +210,9 @@ export const SidebarNav = memo(function SidebarNav() {
   const showAutomations = useSetting('showAutomationsButton')
   const showDashboard = useSetting('showAgentDashboardButton')
   const showMaster = useSetting('showMasterButton')
-  const masterOpen = useMaster((s) => s.pageOpen)
   const hasMaster = useMaster((s) => s.master !== null)
+  const conversationId = useMaster((s) => s.master?.conversationId ?? null)
+  const frontTabId = useFrontTabId()
   const showWorkflows = useSetting('showWorkflowsButton')
   const workflowsOpen = useWorkflowsPage() !== null
   const skillsOpen = useAppOverlays((s) => s.skills)
@@ -217,7 +220,7 @@ export const SidebarNav = memo(function SidebarNav() {
   const automationsOpen = useAutomationState((s) => s.pageOpen)
   const dashboardOpen = useStore((s) => s.dashboardOpen)
   const showNewChat = useSetting('showNewChatButton')
-  const quickStartShown = isStartTab(useFrontTabId()) && !dashboardOpen
+  const quickStartShown = isStartTab(frontTabId) && !dashboardOpen
   const boardOpen = useSidebarStore((s) => s.boardOpen)
   const tasksOpen = useTasks((s) => s.open)
   const pages = {
@@ -227,9 +230,10 @@ export const SidebarNav = memo(function SidebarNav() {
     tasks: tasksOpen,
     automations: automationsOpen,
     skills: skillsOpen,
-    projects: projectsOpen,
-    master: masterOpen
+    projects: projectsOpen
   }
+  // The Master row is the conversation: selected while it is the chat in front and no page covers it.
+  const masterShown = conversationId !== null && frontTabId === conversationId && !Object.values(pages).some(Boolean)
   return (
     <div className="flex flex-col gap-0.5 px-2 pt-2 pb-1" data-sidebar-navigation>
       <SearchRow />
@@ -292,8 +296,13 @@ export const SidebarNav = memo(function SidebarNav() {
           icon={Crown}
           label={t('Master')}
           data="master"
-          active={masterOpen}
-          onClick={() => setMasterPageOpen(!masterOpen)}
+          active={masterShown}
+          onClick={() => {
+            if (!closePages(pages)) return
+            void openMaster().catch((e: unknown) =>
+              toast.error(t('The chat did not open'), { description: e instanceof Error ? e.message : String(e) })
+            )
+          }}
           hideSetting="showMasterButton"
           trailing={<MasterWaiting />}
         />

@@ -13,9 +13,11 @@ export const MASTER: Record<string, string> = {
   'a chat that is gone': '削除されたスレッド',
   'from {source}': '{source} から',
   'asked by {name}': '{name} さんの依頼',
-  'A new chat with {name}': '{name} と新しいチャット',
   'The chat did not open': 'チャットを開けませんでした',
-  'New chat': '新しいチャット',
+  Earlier: '以前のチャット',
+  'Fresh start': 'コンテキストをリセット',
+  'The fresh start did not happen': 'コンテキストをリセットできませんでした',
+  'Back to {name}': '{name} に戻る',
 
   // components/master/MasterSettingsDialog.tsx
   'Master settings': 'マスターの設定',
@@ -23,10 +25,7 @@ export const MASTER: Record<string, string> = {
   'Empty: the agent’s default.': '空欄ならエージェントの既定',
   'Permission mode': '権限モード',
 
-  // components/master/MasterPage.tsx
-  '{n} min ago': '{n} 分前',
-  '{n} h ago': '{n} 時間前',
-  'Close Master': 'マスターを閉じる',
+  // components/settings/MasterPane.tsx (no Master)
   'This computer has no Master.': 'このコンピューターにはマスターがいません。',
 
   // components/settings/MasterPane.tsx
@@ -87,21 +86,15 @@ export const MASTER: Record<string, string> = {
   'Edit trigger': 'トリガーを編集',
   'New schedule': '新しいスケジュール',
   'New trigger': '新しいトリガー',
-  'Pick the chat it continues.': '続けるチャットを選んでください。',
   'Name the place results go to.': '結果の送り先を指定してください。',
   'Create a webhook URL first.': '先に Webhook URL を作成してください。',
 
   // components/automations/MasterAutomationFields.tsx
-  'Runs in': '実行先',
-  'A new chat each run': '毎回新しいチャット',
-  'One chat, continued': '1 つのチャットを継続',
   'Results go to': '結果の送り先',
-  'Its chat': 'そのチャット',
+  'The conversation': 'マスターとの会話',
   'The thread it runs for': '実行のきっかけになったスレッド',
   Nowhere: 'どこにも送らない',
   'A place': '指定の場所',
-  Chat: 'チャット',
-  'Pick a chat': 'チャットを選択',
   Place: '場所',
   'A Discord or Slack channel, or a Linear issue, as a ref.': 'Discord・Slack のチャンネル、または Linear の課題を ref で指定します。',
   Events: 'イベント',

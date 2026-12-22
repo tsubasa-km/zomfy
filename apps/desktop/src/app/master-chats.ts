@@ -1,14 +1,14 @@
-// Opening the Master's chats and home files (plan step L14b): these read the thread list and focus a thread, so they live
-// in this coordinator rather than in master-store, which may not read another store (rule R8). The
-// request that makes a chat stays in master-store (createMasterChat).
+// Opening the Master's conversation and home files (plan step L14b): these read the thread list and focus a thread, so
+// they live in this coordinator rather than in master-store, which may not read another store (rule R8). The
+// request for the conversation stays in master-store (masterConversation).
 
 import type { Master } from '@zomfy/protocol'
 import { openEditorTab } from '@/session-store'
 import { selectSession, selectFolder } from '@/app/thread-navigation'
-import { getThread, getThreads, subscribeThreads, ensureSessionLoaded } from '@/features/threads'
-import { masterChats } from '@/lib/master-threads'
-import { createMasterChat } from '@/features/master'
+import { getThread, subscribeThreads, ensureSessionLoaded } from '@/features/threads'
+import { masterConversation } from '@/features/master'
 import { closeSettings } from '@/stores/app-overlay-store'
+import { requestComposerFocus } from '@/chat-actions'
 
 /** Brings a chat the daemon just made to the front once this window has heard of it. */
 export function showChatWhenKnown(sessionId: string, timeoutMs = 10_000): Promise<boolean> {
@@ -36,22 +36,16 @@ export function showChatWhenKnown(sessionId: string, timeoutMs = 10_000): Promis
   })
 }
 
-/** A new chat with the Master in its home, in front; with `text`, the daemon runs it as the first turn. */
-export async function startMasterChat(text?: string, fromSessionId?: string): Promise<string> {
-  const sessionId = await createMasterChat(text, fromSessionId)
+/**
+ * Opens the person's one conversation with the Master (docs/specs/master/overview.md#one-conversation),
+ * which the daemon makes the first time; with `text`, the daemon queues it as a turn there.
+ */
+export async function openMaster(text?: string, fromSessionId?: string): Promise<string> {
+  const sessionId = await masterConversation(text, fromSessionId)
+  // The composer is ready to type in as the conversation shows.
+  requestComposerFocus(sessionId)
   await showChatWhenKnown(sessionId)
   return sessionId
-}
-
-/** Opens the Master's newest chat, or a new one when it has none. */
-export async function openMaster(): Promise<void> {
-  const newest = masterChats(getThreads())[0]
-  if (newest) {
-    selectSession(newest.id)
-    void ensureSessionLoaded(newest.id)
-    return
-  }
-  await startMasterChat()
 }
 
 /** Opens a file of the Master's home in an editor tab there, leaving Settings. */
