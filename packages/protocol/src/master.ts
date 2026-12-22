@@ -31,6 +31,11 @@ export interface Master {
   askers: Partial<Record<MasterSource, MasterAsker[]>>
   paused: boolean
   createdAt: number
+  /**
+   * The person's one conversation with the Master (docs/specs/master/overview.md#one-conversation);
+   * null until it is first needed.
+   */
+  conversationId: string | null
 }
 
 /** What Settings → Master may change. */
@@ -106,8 +111,10 @@ export const MASTER_METHODS = {
   masterUpdate: '_harness/master/update',
   masterPause: '_harness/master/pause',
   masterAskers: '_harness/master/askers',
-  /** A new chat with the Master in its home: its page's New chat, or a `@master …` prompt. */
-  masterChatCreate: '_harness/master/chatCreate',
+  /** The person's one conversation with the Master, made when there is none; with `text`, a turn in it. */
+  masterConversation: '_harness/master/conversation',
+  /** Clears the conversation's agent context in place; its transcript stays. */
+  masterFresh: '_harness/master/fresh',
   masterAccessRequests: '_harness/master/accessRequests',
   masterAnswerAccessRequest: '_harness/master/answerAccessRequest',
   /** Notices for the person (Needs you), and dismissing one. */
@@ -144,11 +151,14 @@ export interface MasterRequests {
   [MASTER_METHODS.masterPause]: { params: { paused: boolean }; result: Master }
   [MASTER_METHODS.masterAskers]: { params: { source: MasterSource; askers: MasterAsker[] }; result: Master }
   /**
-   * Opens a chat with `origin: 'master'` in the Master's home. With `text`, the daemon runs it as the
-   * chat's first turn (its approvals go to any open window); without, the window sends the first
-   * prompt itself. `fromSessionId` is the chat a `@master …` prompt was typed in.
+   * The conversation's session id: the Master's `conversationId`, else the person's newest Zomfy chat
+   * with the Master, adopted, else a new chat, made once however many ask at once. With `text`, the
+   * daemon runs it as a turn there after any running one. `fromSessionId` is the chat a `@master …`
+   * prompt was typed in.
    */
-  [MASTER_METHODS.masterChatCreate]: { params: { text?: string; fromSessionId?: string }; result: { sessionId: string } }
+  [MASTER_METHODS.masterConversation]: { params: { text?: string; fromSessionId?: string }; result: { sessionId: string } }
+  /** Refused while a turn runs in the conversation. */
+  [MASTER_METHODS.masterFresh]: { params: Record<string, never>; result: Record<string, never> }
   [MASTER_METHODS.masterAccessRequests]: { params: Record<string, never>; result: { requests: AccessRequest[] } }
   [MASTER_METHODS.masterAnswerAccessRequest]: { params: { id: string; allow: boolean }; result: Record<string, never> }
   [MASTER_METHODS.masterNotices]: { params: Record<string, never>; result: { notices: MasterNotice[] } }

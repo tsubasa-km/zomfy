@@ -54,13 +54,11 @@ export type AutomationSourceTriggerKind = AutomationSourceTrigger['kind']
 export type AutomationMasterResults = 'chat' | 'thread' | 'none' | { ref: string }
 
 /**
- * Orca's `AutomationBotTarget`: the run is the Master's, in its home and with its instructions.
- * `runsIn: 'chat'` continues `chat` (a session id) instead of opening a new chat; `resultsTo` takes a
- * Discord or Slack channel's or a Linear issue's ref.
+ * Orca's `AutomationBotTarget`: the run is the Master's, a turn in its one conversation
+ * (docs/specs/master/overview.md#one-conversation); `resultsTo` takes a Discord or Slack channel's or
+ * a Linear issue's ref.
  */
 export interface AutomationMasterTarget {
-  runsIn: 'new' | 'chat'
-  chat?: string
   resultsTo: AutomationMasterResults
 }
 
