@@ -19,7 +19,7 @@ import { changeChatAgent } from "./chat-agent-change.ts";
 export const FRESH_START_NOTICE: acp.SessionUpdate = {
   sessionUpdate: "notice",
   severity: "info",
-  title: "Fresh start: the Master does not have the messages above in mind. Its rules and memory files carry on.",
+  title: "Fresh start",
 };
 
 /** The turn's last assistant message: what it said after its last tool call, else all it said. Its next steps are not posted. */
