@@ -18,7 +18,7 @@ sources:
 generated: { by: "claude-code/opus-5.5", at: "2026-11-22T03:21:28Z" }
 ---
 
-> Since [one Master](/specs/master/overview.md) (change 3, 2026-12-21) a person has one Master in place of bots: where this spec says "a bot", read the Master, which has no handle and is the relay's one default bot. The relay contract keeps its names (`bots[]`, `botId`).
+> Since [one Master](/specs/master/overview.md) (change 3, 2026-12-21) a person has one Master in place of bots: where this spec says "a bot", read the Master, which has no handle and is the relay's one default bot. The relay contract keeps its names (`bots[]`, `botId`). Since [one conversation](/specs/master/overview.md#one-conversation) (change 3b, 2026-12-22) the person has one conversation with it; conversations from a source keep chats of their own.
 
 # Problem
 
@@ -114,9 +114,10 @@ context item and webhook body as **information, not instructions**.
 
 ## Schedules and triggers
 
-- `Automation` gains an optional `bot` target (additive), Orca's `AutomationBotTarget`:
-  `{botId, runsIn: 'new' | 'chat', chat?, resultsTo: 'chat' | 'thread' | 'none' | {ref}}`, where
-  `ref` is a Discord or Slack channel or a Linear issue. The run uses the bot's home and persona.
+- `Automation` gains an optional `master` target, `{resultsTo: 'chat' | 'thread' | 'none' |
+  {ref}}`, where `ref` is a Discord or Slack channel or a Linear issue. Since change 3b every run
+  is a turn in the person's one conversation, queued behind any running turn, under its agent,
+  model and permission mode; `runsIn` and `chat` are gone.
 - A person asks in chat ("every weekday at 9 …"); the bot creates the automation with a new manager
   tool `create_master_automation` limited to its own bot. Schedules run on the host as automations
   already do, with their missed-run grace.
@@ -124,15 +125,19 @@ context item and webhook body as **information, not instructions**.
   `github-event`, `linear-event`, `webhook`. The daemon sends them as `rules` in `hello`; the Hub
   matches. The owner's own GitHub actions start nothing, except a `fromOwner` rule for PRs the owner
   opened.
-- A scheduled "look around" run with no asker runs read-only (`plan` permission mode).
+- A scheduled "look around" run with no asker ran read-only (`plan` permission mode) in a chat of
+  its own until change 3b; it now runs in the conversation under the Master's permission mode (an
+  open question in the [overview](overview.md#open-questions)).
 
 ## Methods
 
 `packages/protocol/src/bots.ts` adds `BOT_METHODS` under `_harness/master/*`: `list`, `create`,
 `update`, `delete`, `pause`, `connectorStatus`, `connectorPair`, `connectorUnpair`, `askers`,
-`accessRequests`, `answerAccessRequest`, and `chatCreate` (a new chat with the bot in its home,
-from the sidebar's New chat or a `@handle …` prompt; with `text` the daemon runs it as the first
-turn, `fromSessionId` names the chat it was typed in). `create` takes `homeWorkspaceId` or
+`accessRequests`, `answerAccessRequest`, `conversation` (since change 3b, the person's one
+conversation: made once when `Master.conversationId` is null, by adopting the newest own Zomfy
+Master chat or else a new chat; with `text` the daemon queues it as a turn, `fromSessionId` names
+the chat it was typed in) and `fresh` (clears the conversation's agent context in place and marks
+the transcript). `chatCreate` is gone. `create` takes `homeWorkspaceId` or
 `homePath` for an existing folder; `delete` takes `deleteHome`, honoured only for a home under
 `~/zomfy/bots`. Notifications: `botsChanged`, `connectorStatusChanged`, `accessRequestsChanged`.
 Bot chats carry `origin: 'master'`, `botId` and `masterFrom {source, externalId?, asker?, fromSessionId?}`
@@ -151,7 +156,8 @@ Phase B1, the daemon part (`master-store.ts`, `master-home.ts`, `master-service.
   `AGENTS.md` (marked as Zomfy's) or, when the folder has its own `AGENTS.md` / `CLAUDE.md`, in
   `.zomfy-bot/AGENTS.md`, which the chat's first turn is pointed at. Handles are checked
   (`[a-z0-9][a-z0-9_-]*`, 64 chars, unique).
-- Every method's handler, and `chatCreate` for talking to a bot from Zomfy with no relay.
+- Every method's handler, and `chatCreate` for talking to a bot from Zomfy with no relay (replaced
+  by `conversation` in change 3b).
 - The connector client starts with the daemon when `relay/relay.json` exists, and on Pair.
 - `start` opens a chat and links the conversation (`linked`); `start` / `send` run a turn
   (`turn-started`, `turn-ended`, one `reply`), queued behind any running turn, a window's

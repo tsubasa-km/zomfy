@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-22
+* **Update**: [One conversation](specs/master/overview.md#one-conversation), change 3b built on `feat/master-one-chat` across protocol, daemon, desktop and phone; [the Master in the desktop app](specs/master/desktop.md), [in the daemon](specs/master/daemon.md), [in the phone app](specs/mobile/master.md) and [pairing](specs/mobile/pairing.md) follow it. Checked by tests (the double-create race, the choice among existing chats) and in a preview of the desktop and the phone's web build with several migrated chats; not with a real agent turn or a relay.
 * **Update**: [One Master instead of bots](specs/master/overview.md) gains [one conversation](specs/master/overview.md#one-conversation), the person's request of 2026-12-22 (change 3b): every way in opens the Master's one conversation, made once on first need or adopted from the person's newest Zomfy chat with it; earlier chats and source conversations stay readable under Earlier; automations, `@master` and helpers' reports go into it; Fresh start, and Settings' agent and model applied to it. Three questions for the person, built on the recommendations.
 
 ## 2026-12-21

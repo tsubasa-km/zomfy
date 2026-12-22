@@ -342,6 +342,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
    `_harness/master/fresh`, automations and `@master` into the conversation, Settings' agent and
    model applied to it; the desktop drops the Master page for the conversation with its header,
    and the phone's Master row opens the conversation.
+   **Built** on `feat/master-one-chat` (see [Built so far](#built-so-far)).
 4. **The secretary's limits.** The Master's chats are served only the allowed tools, run them
    without asking, and Bash and writes outside the home are denied. `create_session` and
    `create_worktree` refuse folders outside existing projects. The rules gain the reporting form.
@@ -456,6 +457,37 @@ Change 3, on `feat/master-one`:
   access request and both automations. The phone's web build, paired over the LAN route, listed the
   Master in Projects and showed its screen with both chats. Not checked: an agent turn in a Master
   chat, `@master` on screen (covered by tests), a relay or real source, and a WSL or SSH daemon.
+
+Change 3b, on `feat/master-one-chat`:
+
+- **Protocol.** `Master.conversationId`, `_harness/master/conversation` (phones under
+  `chats:operate`) and `_harness/master/fresh` in place of `chatCreate`; `AutomationMasterTarget`
+  keeps only `resultsTo`; `create_master_automation` loses `runsIn`.
+- **Daemon.** `MasterService.conversation` gets or makes the conversation in one synchronous step,
+  so callers at the same moment share one chat; the first time it adopts the newest own Zomfy
+  Master chat (`adoptableConversation`), later a deleted one is replaced by a new chat. One turn
+  queue per chat (`queueTurn`) carries `@master`, automations and their triggers into the
+  conversation behind a running turn. A Settings change of agent or model is applied to the
+  conversation (`changeChatAgent`, taken out of the session handlers) and refused while a turn
+  runs; `fresh` drops the agent's context and leaves a "Fresh start" notice in the transcript. The
+  rules say the person has one conversation and a source's conversation is a chat of its own.
+- **Desktop.** No Master page: every way in opens the conversation with the composer focused; its
+  header stays at the top with Earlier, Fresh start, Settings, access requests and notices
+  ([desktop](desktop.md#built-so-far)).
+- **Phone.** The Master row opens the conversation on the Chat screen; the Master screen is gone
+  ([the Master in the phone app](../mobile/master.md)).
+- **Tests.** `master-service.test.ts` "the one conversation": made once and kept across a restart;
+  two windows and a phone at once make one chat; the choice among existing chats; a deleted
+  conversation; `@master` and an automation queued behind a running turn; a paused Master; Settings
+  followed and refused while busy; a fresh start. The desktop's and the phone's `master.test.ts`.
+- **Checked in a preview** with migrated data of several Master chats (two from former bots, a
+  Discord and a Slack chat, an earlier Zomfy chat, a long transcript): the sidebar row and the
+  phone's web build both opened the adopted chat with the composer ready; Earlier listed the
+  others with their marks; a Discord chat showed Back to Master; Fresh start left its notice; a
+  model change in Settings reached the conversation; the header stayed in view while scrolled.
+  Not checked: `@master` and an automation with a real agent turn (covered by tests), the busy
+  refusals on screen, a relay or real source. An adopted chat stays in the folder it was made in
+  (a former bot's home), so its tab shows that folder.
 
 # Decisions
 
