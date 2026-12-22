@@ -1,10 +1,8 @@
-// The phone's side of the Master (docs/specs/master/overview.md): the host's one Master, its recent
-// conversations, how its avatar is shown, and starting a conversation with it from a first message.
+// The phone's side of the Master (docs/specs/master/overview.md): the host's one Master, how its
+// avatar is shown, and opening the person's one conversation with it.
 // No React Native imports, so it is tested with bun.
 
-import { MASTER_METHODS, type DeviceScope, type Master, type SessionInfo } from '@zomfy/protocol'
-
-export const RECENT_MASTER_CHATS = 10
+import { MASTER_METHODS, type DeviceScope, type Master } from '@zomfy/protocol'
 
 /** A picture for an `http(s):` or `data:image/` avatar; otherwise one or two characters. */
 export type MasterAvatarView = { kind: 'image'; uri: string } | { kind: 'text'; text: string }
@@ -24,26 +22,21 @@ export function masterColour(id: string): string {
   return PALETTE[hash % PALETTE.length]!
 }
 
-const recency = (s: SessionInfo): number => s.lastActivityAt ?? s.createdAt
-
-/** The Master's conversations, newest first, archived ones left out, at most `limit`. */
-export function recentMasterChats(sessions: readonly SessionInfo[], limit = RECENT_MASTER_CHATS): SessionInfo[] {
-  return sessions
-    .filter((s) => s.origin === 'master' && !s.archived)
-    .sort((a, b) => recency(b) - recency(a))
-    .slice(0, limit)
-}
-
-/** Whether this phone may start a conversation with the Master. */
-export const canTalk = (master: Pick<Master, 'paused'>, scopes: readonly DeviceScope[]): boolean =>
-  !master.paused && scopes.includes('chats:operate')
-
-export const NOTHING_TO_SEND = 'Nothing to send'
-
-/** Starts a Master chat with `text` as its first turn (the daemon runs it) and returns the chat's id. */
-export async function startMasterChat(connection: { request<T>(method: string, params?: unknown): Promise<T> }, text: string): Promise<string> {
-  const prompt = text.trim()
-  if (!prompt) throw new Error(NOTHING_TO_SEND)
-  const { sessionId } = await connection.request<{ sessionId: string }>(MASTER_METHODS.masterChatCreate, { text: prompt })
+/**
+ * The person's one conversation with the Master (docs/specs/master/overview.md#one-conversation): with
+ * chats:operate the host answers it, making it when there is none; without, the one the Master
+ * already has, or null.
+ */
+export async function masterConversation(
+  connection: { request<T>(method: string, params?: unknown): Promise<T> },
+  master: Pick<Master, 'conversationId'>,
+  scopes: readonly DeviceScope[]
+): Promise<string | null> {
+  if (!scopes.includes('chats:operate')) return master.conversationId
+  const { sessionId } = await connection.request<{ sessionId: string }>(MASTER_METHODS.masterConversation, {})
   return sessionId
 }
+
+/** Whether the Master row leads anywhere: the conversation exists, or this phone may make it. */
+export const canOpen = (master: Pick<Master, 'conversationId'>, scopes: readonly DeviceScope[]): boolean =>
+  master.conversationId !== null || scopes.includes('chats:operate')
