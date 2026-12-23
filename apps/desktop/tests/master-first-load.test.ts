@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, mock, spyOn, test } from 'bun:test'
-import type { AccessRequest, Master, MasterNotice, RelayStatus } from '@zomfy/protocol'
+import { MASTER_NOTIFICATIONS, type AccessRequest, type Master, type MasterNotice, type RelayStatus } from '@zomfy/protocol'
 
 // The window loads the Master when this computer's daemon connects: the Master row and the
 // conversation's header depend on it, so a part that fails must not hide the others.
@@ -7,11 +7,14 @@ import type { AccessRequest, Master, MasterNotice, RelayStatus } from '@zomfy/pr
 const master = { id: 'm1', name: 'Master', conversationId: 's1', homeFolderId: 'home' } as Master
 const request = { access: { id: 'r1' } as AccessRequest, notice: { id: 'n1' } as MasterNotice }
 const fails = new Set<string>()
+/** What the daemon answers for the Master, and what its relay answer waits for. */
+let kept: Master | null = master
+let relayAnswers: Promise<void> = Promise.resolve()
 const answer = <T>(part: string, value: T) => (fails.has(part) ? Promise.reject(new Error(`${part} failed`)) : Promise.resolve(value))
 
 mock.module('../src/features/master/api/master-requests', () => ({
-  requestMaster: () => answer('master', master),
-  requestRelayStatus: () => answer('relay', { state: 'unpaired' } as RelayStatus),
+  requestMaster: () => answer('master', kept),
+  requestRelayStatus: () => relayAnswers.then(() => answer('relay', { state: 'unpaired' } as RelayStatus)),
   requestAccessRequests: () => answer('access', [request.access]),
   requestNotices: () => answer('notices', [request.notice]),
   requestAnswerAccess: async () => undefined,
@@ -52,5 +55,18 @@ describe('the first load of the Master', () => {
     await connect()
     expect(getMaster().relay).toEqual({ state: 'unpaired' } as RelayStatus)
     warn.mockRestore()
+  })
+
+  // On the first start after the move from bots, the window may ask before the Master is made.
+  test('a Master made while the rest still loads is not taken away by the earlier answer', async () => {
+    kept = null
+    const relay = Promise.withResolvers<void>()
+    relayAnswers = relay.promise
+    await connect()
+    expect(getMaster().master).toBeNull()
+    publish(MASTER_NOTIFICATIONS.masterChanged, { master })
+    relay.resolve()
+    await Bun.sleep(10)
+    expect(getMaster().master).toEqual(master)
   })
 })
