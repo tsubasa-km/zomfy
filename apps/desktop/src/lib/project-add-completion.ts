@@ -63,13 +63,12 @@ export async function completeProjectAdd(hostId: HostAddress, add: () => Promise
   return project
 }
 
-/** Makes the project and brings up its New thread tab: what it is for is said there (docs/specs/projects-by-name.md). */
-export async function completeProjectCreate(hostId: HostAddress, params: { folder: string; displayName?: string }): Promise<Project> {
+/** Makes the project and brings up its New thread tab, whose id is returned: what the project is for is said there (docs/specs/projects-by-name.md). */
+export async function completeProjectCreate(hostId: HostAddress, params: { folder: string; displayName?: string }): Promise<string> {
   const project = await createProjectOnHost(hostId, params)
   await catchUp(hostId)
   showPanes()
-  openStartTab({ project: { hostId, projectId: project.id } })
-  return project
+  return openStartTab({ project: { hostId, projectId: project.id } })
 }
 
 /** Joins what `add` made on the setup's host to its project; the window stays where it is (docs/specs/projects-across-hosts.md). */

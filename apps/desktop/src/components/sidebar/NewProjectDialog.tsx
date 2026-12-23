@@ -5,6 +5,7 @@ import type { FolderInspection, HostingAccountRef, HostingRemoteInfo, ProjectCre
 import { findFolder, getState, useStore } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
 import { addProjectOnHost, cloneProjectOnHost, inspectHostFolder, projectDefaults, remoteOfUrl } from '@/features/add-project'
+import { requestComposerFocus } from '@/chat-actions'
 import { defaultHostId } from '@/lib/default-host'
 import { placeForNew } from '@/lib/front-tab'
 import { closeNewProjectDialog, useNewProjectRequest, type NewProjectRequest } from '@/lib/project-dialogs'
@@ -57,6 +58,17 @@ function actionLabel(action: NewProjectAction, busy: boolean): string {
     case 'clone':
       return busy ? t('Cloning…') : t('Clone')
   }
+}
+
+/** A long path gives up its beginning: the folder it ends in is what is being named. */
+function PathText({ path }: { path: string }) {
+  const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+  return (
+    <span className="flex min-w-0 font-mono">
+      <span className="min-w-0 truncate">{path.slice(0, cut)}</span>
+      <span className="max-w-[70%] shrink-0 truncate">{path.slice(cut)}</span>
+    </span>
+  )
 }
 
 function NewProject({ request }: { request: NewProjectRequest }) {
@@ -160,14 +172,17 @@ function NewProject({ request }: { request: NewProjectRequest }) {
       }
       const { name, folder } = takeUrl(fields)
       const displayName = displayNameToSend(name, projectFolderName(folder))
+      let startTab: string | null = null
       if (action === 'open' && target) await open(inspected, target, name)
-      else if (action === 'create') await completeProjectCreate(hostId, { folder: folder.trim(), ...(displayName ? { displayName } : {}) })
+      else if (action === 'create') startTab = await completeProjectCreate(hostId, { folder: folder.trim(), ...(displayName ? { displayName } : {}) })
       else if (url) {
         await completeProjectAdd(hostId, () =>
           cloneProjectOnHost(hostId, { url, name: projectFolderName(folder), ...(displayName ? { displayName } : {}), ...(remote && account ? { hostingAccount: account } : {}) })
         )
       }
       closeNewProjectDialog()
+      // Once the dialog has let go of the focus.
+      if (startTab) requestComposerFocus(startTab)
     } catch (e) {
       setError(message(e))
     } finally {
@@ -191,7 +206,7 @@ function NewProject({ request }: { request: NewProjectRequest }) {
             event.preventDefault()
             nameField.current?.focus()
           }}
-          // The composer of the New thread tab it opened keeps the focus.
+          // Not back to what opened it: the project's tab is in front.
           onCloseAutoFocus={(event) => event.preventDefault()}
           data-new-project-dialog={action}
         >
@@ -257,7 +272,7 @@ function NewProject({ request }: { request: NewProjectRequest }) {
 
             <div className="col-start-2 min-w-0 space-y-1.5">
               {url && (
-                <div className="flex min-w-0 items-center gap-1.5 text-xs" data-new-project-url>
+                <div className="flex min-h-6 min-w-0 items-center gap-1.5 text-xs" data-new-project-url>
                   <Globe className="size-3.5 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 truncate font-mono" title={url}>
                     {url}
@@ -275,16 +290,16 @@ function NewProject({ request }: { request: NewProjectRequest }) {
                 data-new-project-path
               >
                 <PathIcon className="size-3.5 shrink-0" />
-                <span className={cn('min-w-0', problem ? 'break-words' : 'truncate font-mono')}>{problem ?? shownPath}</span>
+                {problem ? <span className="min-w-0 break-words">{problem}</span> : <PathText path={shownPath} />}
               </p>
               {existing ? (
                 <p className="flex min-h-4 items-center gap-1.5 text-[11px] text-muted-foreground" data-new-project-existing>
                   <Folder className="size-3 shrink-0" />
                   <span className="min-w-0 truncate">{projectLabel({ ...existing, hostId })}</span>
                 </p>
-              ) : (
+              ) : action !== 'clone' ? (
                 <FolderStatusLine status={action === 'open' && target ? folderStatus(target, found) : null} hostLabel={hostLabel} />
-              )}
+              ) : null}
               {action === 'open' && !existing && (
                 <NestedRepoChips
                   found={found?.nestedRepos ?? []}
