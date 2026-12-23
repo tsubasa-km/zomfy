@@ -358,6 +358,9 @@ export interface ProjectCreationDefaults {
 /** Starts the error `projectAdd` throws for a folder outside git when `requireGit` is set. */
 export const NOT_A_GIT_REPOSITORY = 'Not a git repository'
 
+/** Starts the error `projectCreate` throws for a folder with files in it: those are added, never written to. */
+export const FOLDER_NOT_EMPTY = 'Folder is not empty'
+
 /** What the Add a project dialog shows under a typed or picked folder (docs/specs/add-project-dialog.md). */
 export interface FolderInspection {
   /** The folder as the daemon resolved it (`~` expanded). */
@@ -373,7 +376,7 @@ export interface FolderInspection {
   nestedRepos: string[]
 }
 
-/** Publishing a new repository to GitHub as it is created. */
+/** Publishing a project's repository to GitHub (docs/specs/projects-by-name.md). */
 export interface PublishRepoParams {
   account: HostingAccountRef
   /** The account's login when absent; an organisation otherwise. */
@@ -396,7 +399,8 @@ export const FOLDER_METHODS = {
   projectsReorder: '_harness/projects/reorder',
   projectHooks: '_harness/projects/hooks',
   projectClone: '_harness/projects/clone',
-  projectCreateRepo: '_harness/projects/create-repo',
+  projectCreate: '_harness/projects/create',
+  projectPublish: '_harness/projects/publish',
   projectCreationDefaults: '_harness/projects/creation-defaults',
   projectGroupCreate: '_harness/project-groups/create',
   projectGroupUpdate: '_harness/project-groups/update',
@@ -453,11 +457,14 @@ export interface FolderRequests {
     params: { url: string; parentPath?: string; name?: string; hostingAccount?: HostingAccountRef; displayName?: string }
     result: Project
   }
-  /** With `publish`, the new repository is also created on GitHub; a failed publish keeps the local project and sets `publishError`. */
-  [FOLDER_METHODS.projectCreateRepo]: {
-    params: { parentPath?: string; name: string; publish?: PublishRepoParams; displayName?: string }
-    result: Project & { publishError?: string }
-  }
+  /**
+   * Makes `folder` in the host's Projects folder and adds it as a project: a git repository with a first
+   * commit, or a plain folder on a host without git. An empty folder of that name is used; one with files
+   * fails with FOLDER_NOT_EMPTY.
+   */
+  [FOLDER_METHODS.projectCreate]: { params: { folder: string; displayName?: string }; result: Project }
+  /** Creates the repository on GitHub and pushes to it, for a git project with no remote; a failure changes nothing on the host. */
+  [FOLDER_METHODS.projectPublish]: { params: { projectId: string } & PublishRepoParams; result: Project }
   [FOLDER_METHODS.projectCreationDefaults]: { params: Record<string, never>; result: ProjectCreationDefaults }
   [FOLDER_METHODS.projectGroupCreate]: {
     params: { name: string; projectIds?: string[] }
