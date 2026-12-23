@@ -1,12 +1,15 @@
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { isAbsolute, join, resolve } from 'node:path'
-import type { ProjectCreationDefaults } from '@zomfy/protocol'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { FOLDER_NOT_EMPTY, type Project, type ProjectCreationDefaults } from '@zomfy/protocol'
+import { sameFolder } from './folder-paths.ts'
 import { git } from './git-cli.ts'
+import { ensureLocalIdentity } from './local-identity.ts'
 import { expandHome, projectsFolder } from './projects-folder.ts'
 import { sanitizeFolderName } from './worktree-naming.ts'
 import { log } from './log.ts'
+import type { ProjectRegistry } from './project-registry'
 
 // Orca's Add Project dialog: "Clone from URL" and "Create new" (AddRepoCloneStep, useCreateRepo,
 // repo-creation-handlers.ts).
@@ -63,30 +66,45 @@ export async function cloneRepository(url: string, parentPath: string, name?: st
   return target
 }
 
-const IDENTITY_MISSING =
-  'Git author identity is not configured. Run `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`, then try again.'
+/** Makes `folder` in the Projects folder `parent` and adds it as a project. */
+export async function createProject(folders: ProjectRegistry, parent: string, input: { folder: string; displayName?: string }): Promise<Project> {
+  if (!input.folder.trim()) throw new Error('Enter a folder name')
+  const target = join(expandHome(parent), sanitizeFolderName(input.folder))
+  // An empty folder may be a project already: it is opened, not made a repository under its chats.
+  if ((await folders.snapshot()).projects.some((p) => sameFolder(p.path, target))) throw new Error(`${target} is already a project`)
+  await createProjectFolder(target)
+  const project = await folders.addProject(target, { displayName: input.displayName })
+  // What an agent makes is in the project's folder at once; Project Settings turns worktrees on.
+  return folders.updateProject(project.id, { newThreadWorktrees: false })
+}
 
-export async function createRepository(parentPath: string, name: string): Promise<string> {
-  if (!name.trim()) throw new Error('Enter a name')
-  await requireGit()
-  const parent = await prepareParent(parentPath)
-  const target = join(parent, sanitizeFolderName(name))
-  // An empty folder made beforehand (in Explorer, say) is fine; files in one are never overwritten.
+/**
+ * Makes the folder of a new project: a git repository with a first commit,
+ * or a plain folder on a host without git. No remote and no git identity is needed (docs/specs/projects-by-name.md).
+ */
+async function createProjectFolder(target: string): Promise<void> {
+  await prepareParent(dirname(target))
+  // An empty folder made beforehand (in Explorer, say) is fine; one with files is never written to.
   let createdDir = false
   if (existsSync(target)) {
     const entries = await readdir(target).catch((error: unknown) => {
       throw new Error(`${target} exists and cannot be read: ${error instanceof Error ? error.message : String(error)}`)
     })
-    if (entries.length > 0) throw new Error(`${target} already exists and is not empty`)
+    if (entries.length > 0) throw new Error(`${FOLDER_NOT_EMPTY}: ${target}`)
   } else {
     await mkdir(target)
     createdDir = true
+  }
+  if ((await probeGitAvailable()) === false) {
+    log(`created folder ${target}; this host has no git`)
+    return
   }
   let step: 'init' | 'commit' = 'init'
   try {
     // `init -b` needs Git 2.28; the host's default branch name is used instead.
     await git(target, ['init'])
     step = 'commit'
+    await ensureLocalIdentity(target)
     // A first commit gives worktrees something to branch from.
     await git(target, ['commit', '--allow-empty', '-m', 'Initial commit'])
   } catch (error) {
@@ -94,11 +112,7 @@ export async function createRepository(parentPath: string, name: string): Promis
     if (createdDir) await rm(target, { recursive: true, force: true }).catch(() => undefined)
     else await rm(join(target, '.git'), { recursive: true, force: true }).catch(() => undefined)
     const message = error instanceof Error ? error.message : String(error)
-    if (step === 'commit' && /Please tell me who you are|user\.name|user\.email|empty ident/i.test(message)) {
-      throw new Error(IDENTITY_MISSING)
-    }
     throw new Error(`${step === 'init' ? 'Failed to initialize the git repository' : 'Failed to create the initial commit'}: ${message}`)
   }
   log(`created repository ${target}`)
-  return target
 }
