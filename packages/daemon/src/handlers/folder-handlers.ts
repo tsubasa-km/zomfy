@@ -2,7 +2,8 @@ import { HARNESS_METHODS, type FolderSummary } from "@zomfy/protocol";
 import { readOrcaProjects } from "../orca-import.ts";
 import { effectiveHook, layoutAwareHooks, layoutHookTargets, projectHookInfo, repoHook, writeHookRunner } from "../project-hooks.ts";
 import { worktreeBaseOf } from "../project-registry";
-import { cloneRepository, createRepository, expandHome, projectCreationDefaults } from "../repo-bootstrap.ts";
+import { cloneRepository, createRepository, projectCreationDefaults } from "../repo-bootstrap.ts";
+import { expandHome, projectsFolder } from "../projects-folder.ts";
 import { hostingAccounts } from "../hosting-account-service.ts";
 import { cloneAuth, giveAccount, inspectFolder, publishToGitHub } from "../project-accounts.ts";
 import { inspectFolderChanges, folderSummary } from "../folder-git-summary";
@@ -177,11 +178,11 @@ export function registerFolderHandlers(ctx: HandlerContext): void {
   });
   handle(HARNESS_METHODS.projectClone, async (p) => {
     const accounts = hostingAccounts();
-    const path = await cloneRepository(p.url, p.parentPath, p.name, await cloneAuth(accounts, p.url, p.hostingAccount));
+    const path = await cloneRepository(p.url, p.parentPath?.trim() || (await projectsFolder()), p.name, await cloneAuth(accounts, p.url, p.hostingAccount));
     return giveAccount(folders, accounts, await folders.addProject(path, { displayName: p.displayName }), p.hostingAccount);
   });
   handle(HARNESS_METHODS.projectCreateRepo, async (p) => {
-    const project = await folders.addProject(await createRepository(p.parentPath, p.name), { displayName: p.displayName });
+    const project = await folders.addProject(await createRepository(p.parentPath?.trim() || (await projectsFolder()), p.name), { displayName: p.displayName });
     if (!p.publish) return project;
     // The account first, so the push gh makes goes through its credential helper.
     const accounts = hostingAccounts();

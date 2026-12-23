@@ -615,6 +615,10 @@ export const PAGES: Record<string, string> = {
   'Click again to reset': 'もう一度クリックしてリセット',
   Reset: 'リセット',
 
+  // components/settings/ProjectsFolderSettings.tsx (docs/specs/projects-by-name.md)
+  'Projects folder': 'プロジェクトの保存先',
+  'Pick a folder on this host.': 'このホストのフォルダーを選んでください。',
+
   // components/settings/AgentsPane.tsx
   'Claude Code command · {host}': 'Claude Code のコマンド · {host}',
   'Host offline': 'ホストはオフラインです',

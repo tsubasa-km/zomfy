@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { useDebounced } from './use-debounced-answer'
 import { NestedRepoChips } from '@/components/sidebar/ProjectRepos'
 import { invoke, isTauri } from '@tauri-apps/api/core'
-import { open as openFolderPicker } from '@tauri-apps/plugin-dialog'
 import { FolderOpen, Globe, Loader2, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -12,7 +11,7 @@ import {
   type HostingRemoteInfo,
   type ProjectCreationDefaults
 } from '@zomfy/protocol'
-import { harnessRequest, hostForPath } from '@/daemon-connection'
+import { harnessRequest } from '@/daemon-connection'
 import { findFolder, getState, useStore } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
 import { defaultHostId } from '@/lib/default-host'
@@ -34,6 +33,7 @@ import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
+import { canPickOn, pickHostFolder } from '@/lib/host-folder-picker'
 import { placeForNew } from '@/lib/front-tab'
 
 // One "Add a project" dialog (docs/specs/add-project-dialog.md): the host as a row of pills shown
@@ -47,15 +47,6 @@ function initialHost(requested: HostAddress | undefined): HostAddress {
   if (requested) return requested
   const active = findFolder(placeForNew() ?? '')?.hostId
   return active && getState().hosts[active]?.connection.kind === 'connected' ? active : defaultHostId()
-}
-
-/** The native picker reaches this computer and its WSL distros only; other hosts take a typed path. */
-const canPickOn = (hostId: HostAddress) => isTauri() && (hostId === 'local' || hostId.startsWith('wsl:'))
-
-/** Opens the picker inside the distro's filesystem for a WSL host, at `near` when given. */
-function pickerStart(hostId: HostAddress, near: string): string | undefined {
-  if (!hostId.startsWith('wsl:') || !near.startsWith('/')) return undefined
-  return `\\\\wsl.localhost\\${hostId.slice(4)}${near.replaceAll('/', '\\')}`
 }
 
 function folderNameText(problem: FolderNameProblem): string {
@@ -107,6 +98,8 @@ export function AddRepoDialog() {
     if (!request) return
     setTab(request.setup ? (request.setup.kind === 'git' && request.setup.url ? 'clone' : 'open') : tabForStep(request.step))
     setHostId(initialHost(request.hostId))
+    // Asked again: the Projects folder may have been changed since.
+    setDefaults({})
     setCloneParents({})
     setCreateParents({})
     setPath('')
@@ -134,8 +127,8 @@ export function AddRepoDialog() {
   const pills = useMemo(() => hostPills(hosts, distros), [hosts, distros])
   const hostLabel = hosts[hostId]?.label ?? hostId
   const picker = canPickOn(hostId)
-  const cloneParent = cloneParents[hostId] ?? hostDefaults?.cloneParent ?? ''
-  const createParent = createParents[hostId] ?? hostDefaults?.createParent ?? ''
+  const cloneParent = cloneParents[hostId] ?? hostDefaults?.projectsFolder ?? ''
+  const createParent = createParents[hostId] ?? hostDefaults?.projectsFolder ?? ''
   const gitMissing = hostDefaults?.gitAvailable === false
 
   // What the typed folder is, and what the typed URL points at, asked on the chosen host.
@@ -186,14 +179,8 @@ export function AddRepoDialog() {
     }
   }
 
-  async function pickFolder(title: string, near: string): Promise<{ hostId: HostAddress; path: string } | null> {
-    const folder = await openFolderPicker({ directory: true, title, defaultPath: pickerStart(hostId, near) })
-    return typeof folder === 'string' ? hostForPath(folder) : null
-  }
-
   async function browse() {
-    const home = hostDefaults ? hostDefaults.cloneParent.replace(/[\\/][^\\/]+$/, '') : ''
-    const picked = await pickFolder(t('Add a project folder or git repository'), path.trim() || home)
+    const picked = await pickHostFolder(hostId, t('Add a project folder or git repository'), path.trim() || (hostDefaults?.projectsFolder ?? ''))
     if (!picked) return
     setHostId(picked.hostId)
     setPath(picked.path)
@@ -201,7 +188,7 @@ export function AddRepoDialog() {
   }
 
   async function pickParent(setParents: typeof setCloneParents, current: string) {
-    const picked = await pickFolder(t('Choose the parent folder'), current)
+    const picked = await pickHostFolder(hostId, t('Choose the parent folder'), current)
     if (!picked) return
     setHostId(picked.hostId)
     setParents((all) => ({ ...all, [picked.hostId]: picked.path }))

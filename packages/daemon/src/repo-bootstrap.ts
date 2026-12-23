@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { isAbsolute, join, resolve } from 'node:path'
 import type { ProjectCreationDefaults } from '@zomfy/protocol'
 import { git } from './git-cli.ts'
-import { CLONE_ROOT, PROJECTS_ROOT } from './harness-home.ts'
+import { expandHome, projectsFolder } from './projects-folder.ts'
 import { sanitizeFolderName } from './worktree-naming.ts'
 import { log } from './log.ts'
 
@@ -17,17 +17,9 @@ export function repoNameFromUrl(url: string): string {
   return sanitizeFolderName(last.replace(/\.git$/i, ''))
 }
 
-/** Typed host paths (SSH) often start with `~`; only the daemon knows its home. */
-export function expandHome(path: string): string {
-  const trimmed = path.trim()
-  if (trimmed === '~') return homedir()
-  if (/^~[\\/]/.test(trimmed)) return join(homedir(), trimmed.slice(2))
-  return trimmed
-}
-
-/** Creates a missing parent (the default one does not exist on a fresh host), like Orca. */
-async function prepareParent(parentPath: string | undefined, fallback: string): Promise<string> {
-  const parent = parentPath?.trim() ? expandHome(parentPath) : fallback
+/** Creates a missing parent (the default Projects folder does not exist on a fresh host), like Orca. */
+async function prepareParent(parentPath: string): Promise<string> {
+  const parent = expandHome(parentPath)
   if (!isAbsolute(parent)) throw new Error('The parent folder must be an absolute path')
   await mkdir(parent, { recursive: true }).catch((error: unknown) => {
     throw new Error(`Cannot create ${parent}: ${error instanceof Error ? error.message : String(error)}`)
@@ -47,7 +39,7 @@ export async function probeGitAvailable(): Promise<boolean | null> {
 }
 
 export async function projectCreationDefaults(): Promise<ProjectCreationDefaults> {
-  return { createParent: PROJECTS_ROOT, cloneParent: CLONE_ROOT, gitAvailable: await probeGitAvailable() }
+  return { projectsFolder: await projectsFolder(), gitAvailable: await probeGitAvailable() }
 }
 
 async function requireGit(): Promise<void> {
@@ -60,10 +52,10 @@ export interface CloneAuth {
   env: Record<string, string>
 }
 
-export async function cloneRepository(url: string, parentPath: string | undefined, name?: string, auth?: CloneAuth): Promise<string> {
+export async function cloneRepository(url: string, parentPath: string, name?: string, auth?: CloneAuth): Promise<string> {
   if (!url.trim()) throw new Error('Enter a repository URL')
   await requireGit()
-  const parent = await prepareParent(parentPath, CLONE_ROOT)
+  const parent = await prepareParent(parentPath)
   const target = join(parent, name?.trim() ? sanitizeFolderName(name) : repoNameFromUrl(url))
   if (existsSync(target)) throw new Error(`${target} already exists`)
   await git(parent, [...(auth?.configArgs ?? []), 'clone', '--', url.trim(), target], auth ? { env: auth.env } : {})
@@ -74,10 +66,10 @@ export async function cloneRepository(url: string, parentPath: string | undefine
 const IDENTITY_MISSING =
   'Git author identity is not configured. Run `git config --global user.name "Your Name"` and `git config --global user.email "you@example.com"`, then try again.'
 
-export async function createRepository(parentPath: string | undefined, name: string): Promise<string> {
+export async function createRepository(parentPath: string, name: string): Promise<string> {
   if (!name.trim()) throw new Error('Enter a name')
   await requireGit()
-  const parent = await prepareParent(parentPath, PROJECTS_ROOT)
+  const parent = await prepareParent(parentPath)
   const target = join(parent, sanitizeFolderName(name))
   // An empty folder made beforehand (in Explorer, say) is fine; files in one are never overwritten.
   let createdDir = false
