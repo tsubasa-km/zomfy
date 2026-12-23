@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Ellipsis } from 'lucide-react'
 import type { Terminal } from '@xterm/xterm'
-import type { FitAddon } from '@xterm/addon-fit'
 import type { SearchAddon } from '@xterm/addon-search'
 import { HARNESS_METHODS, type TerminalInfo } from '@zomfy/protocol'
 import { harnessRequest } from '@/daemon-connection'
@@ -13,7 +12,7 @@ import { registerTerminalDropTarget } from '@/lib/native-file-drop'
 import { filePathDrag } from '@/lib/file-path-drag'
 import { commandsForProject, newQuickCommand, useQuickCommandBlock, useQuickCommands } from '@/lib/quick-commands'
 import { runQuickCommandInTerminal } from '@/app/quick-command-run'
-import { allProjects, allFolders, getState, useStore } from '@/session-store'
+import { allProjects, allFolders, useStore } from '@/session-store'
 import { LOCAL_HOST } from '@/daemon/hosts'
 import { getSettings, useSetting, useSettings, type AppSettings } from '@/stores/settings-store'
 import { t } from '@/i18n/i18n'
@@ -22,25 +21,11 @@ import { TerminalSearch } from '@/components/terminal/TerminalSearch'
 import { TerminalProcessExitOverlay } from '@/components/terminal/TerminalProcessExitOverlay'
 import { SetTerminalTitleDialog } from '@/components/terminal/SetTerminalTitleDialog'
 import { requestQuickCommandEditor } from '@/components/terminal/QuickCommandDialog'
-import { hideTerminal, showTerminal, type LiveTerminal } from '@/components/terminal/terminal-instances'
-import { copySelection, fitKeepingSelection } from '@/components/terminal/terminal-selection'
+import { hideTerminal, showTerminal } from '@/components/terminal/terminal-instances'
+import { copySelection } from '@/components/terminal/terminal-selection'
+import { isRunning, sizeTerminalTo, type TerminalSizing } from '@/components/terminal/terminal-size'
 import '@xterm/xterm/css/xterm.css'
 import './terminal/terminal-links.css'
-
-/** Input and resizes stop once a terminal is closed or its shell exited; the daemon would refuse them. */
-function isRunning(terminalId: string): boolean {
-  return getState().terminals.some((t) => t.id === terminalId && t.exitCode === null)
-}
-
-/** Sends the xterm's size to the PTY when it differs from what the PTY last got. */
-function syncPtySize(live: LiveTerminal): void {
-  const { cols, rows } = live.xterm
-  if (!isRunning(live.terminalId) || (live.ptySize?.cols === cols && live.ptySize.rows === rows)) return
-  live.ptySize = { cols, rows }
-  void harnessRequest(HARNESS_METHODS.terminalResize, { terminalId: live.terminalId, cols, rows }).catch(() => {
-    live.ptySize = null
-  })
-}
 
 function writeClipboard(text: string): void {
   void navigator.clipboard.writeText(text)
@@ -74,8 +59,7 @@ function terminalOptionsKey(s: AppSettings): string {
 export function TerminalView({ terminal, embedded = false }: { terminal: TerminalInfo; embedded?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   const xtermRef = useRef<Terminal | null>(null)
-  const fitRef = useRef<FitAddon | null>(null)
-  const liveRef = useRef<LiveTerminal | null>(null)
+  const sizingRef = useRef<TerminalSizing | null>(null)
   const theme = useTerminalTheme()
   const optionsKey = useSettings(terminalOptionsKey)
   const cwdRef = useRef(terminal.cwd)
@@ -121,10 +105,8 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
       host: element,
       xtermOptions: { ...terminalOptions(getSettings()), theme: currentTerminalTheme() }
     })
-    const { xterm, fit, search } = live
+    const { xterm, search } = live
     xtermRef.current = xterm
-    liveRef.current = live
-    fitRef.current = fit
     setSearchAddon(search)
 
     live.handlers = {
@@ -152,28 +134,18 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
       }
     }
 
-    let resizeTimer: ReturnType<typeof setTimeout> | undefined
-    // Fires once on showing too, so a terminal hidden while its pane changed size fits it again.
-    const observer = new ResizeObserver(() => {
-      if (element.clientWidth === 0 || element.clientHeight === 0) return
-      fitKeepingSelection(xterm, fit)
-      clearTimeout(resizeTimer)
-      // The PTY resize is debounced; xterm itself reflows on every frame.
-      resizeTimer = setTimeout(() => syncPtySize(live), 80)
-    })
-    observer.observe(element)
+    const sizing = sizeTerminalTo(live, element)
+    sizingRef.current = sizing
     if (!embedded) xterm.focus()
 
     const unregisterDrop = registerTerminalDropTarget(terminal.id, (paths) => dropRef.current(paths))
 
     return () => {
-      clearTimeout(resizeTimer)
-      observer.disconnect()
+      sizing.stop()
       unregisterDrop()
       setSearchAddon(null)
       xtermRef.current = null
-      liveRef.current = null
-      fitRef.current = null
+      sizingRef.current = null
       hideTerminal(live)
     }
     // A restart bumps startedAt: the old screen goes and the new shell's output replays.
@@ -190,10 +162,7 @@ export function TerminalView({ terminal, embedded = false }: { terminal: Termina
     const xterm = xtermRef.current
     if (!xterm) return
     Object.assign(xterm.options, terminalOptions(getSettings()))
-    const element = host.current
-    if (!element || element.clientWidth === 0 || element.clientHeight === 0) return
-    if (fitRef.current) fitKeepingSelection(xterm, fitRef.current)
-    if (liveRef.current) syncPtySize(liveRef.current)
+    sizingRef.current?.apply()
   }, [optionsKey, terminal.id])
 
   const focus = () => xtermRef.current?.focus()

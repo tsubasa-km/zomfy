@@ -3,8 +3,9 @@ import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { WebLinksAddon } from '@xterm/addon-web-links'
-import { HARNESS_METHODS } from '@zomfy/protocol'
-import { harnessRequest, subscribeTerminalOutput } from '@/daemon-connection'
+import { drawTerminalReplay } from '@zomfy/protocol'
+import { subscribeTerminalOutput } from '@/daemon-connection'
+import { requestTerminalReplay } from '@/features/terminals'
 import { openHref, opensInAppTab } from '@/lib/link-routing'
 import { registerFileLinks } from '@/lib/terminal-file-links'
 import { CURSOR_WAKE } from '@/lib/terminal-sequences'
@@ -40,7 +41,12 @@ export type LiveTerminal = {
   readonly search: SearchAddon
   readonly element: HTMLDivElement
   handlers: LiveTerminalHandlers | null
-  /** The size last sent to the PTY, so showing a terminal again resizes it only when it changed. */
+  /** Whether the output from before it was shown is drawn; its size stays the output's own until then. */
+  ready: boolean
+  readonly replayed: Promise<void>
+  /** Whether its host draws it with the Windows console (ConPTY). */
+  conpty: boolean
+  /** The PTY's size as far as known, so showing a terminal again resizes it only when it changed. */
   ptySize: { cols: number; rows: number } | null
 }
 
@@ -101,28 +107,35 @@ function create(options: Options, ephemeral: boolean): Entry {
   xterm.open(element)
   xterm.write(CURSOR_WAKE)
 
-  const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ptySize: null }
-  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', (release) => opensLink(release, 'file'))
-  const mouseSelection = keepSelectionFromMousePrograms(xterm, element)
-
-  // Live output that arrives before the replay is written waits, so the screen stays in order.
+  // Live output that arrives before the replay is drawn waits, so the screen stays in order.
   // Output keeps flowing in while the terminal is parked, so it is current when shown again.
   let disposed = false
-  let replayed = false
   const queued: string[] = []
   const unsubscribe = subscribeTerminalOutput(terminalId, (data) => {
-    if (replayed) xterm.write(data)
+    if (live.ready) xterm.write(data)
     else queued.push(data)
   })
-  void harnessRequest(HARNESS_METHODS.terminalAttach, { terminalId })
-    .then(({ buffer }) => {
+  // The replay passes through the sizes its output was written at; only its result is shown.
+  element.style.opacity = '0'
+  const replayed = requestTerminalReplay(terminalId)
+    .then(async (replay) => {
       if (disposed) return
-      xterm.write(buffer)
-      for (const data of queued) xterm.write(data)
-      queued.length = 0
-      replayed = true
+      live.conpty = replay.conptyBuild !== null
+      const size = replay.parts.at(-1)
+      if (size) live.ptySize = { cols: size.cols, rows: size.rows }
+      await drawTerminalReplay(xterm, replay)
     })
     .catch(() => undefined)
+    .then(() => {
+      if (disposed) return
+      for (const data of queued) xterm.write(data)
+      queued.length = 0
+      live.ready = true
+      element.style.opacity = ''
+    })
+  const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ready: false, replayed, conpty: false, ptySize: null }
+  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', (release) => opensLink(release, 'file'))
+  const mouseSelection = keepSelectionFromMousePrograms(xterm, element)
 
   const input = xterm.onData((data) => live.handlers?.input(data))
   xterm.attachCustomKeyEventHandler((event) => live.handlers?.key(event) ?? true)

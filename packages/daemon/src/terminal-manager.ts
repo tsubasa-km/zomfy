@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
+import { release } from 'node:os'
 import { basename } from 'node:path'
-import { type CreateTerminalParams, type ShellOption, type TerminalInfo, type TerminalShellKind } from '@zomfy/protocol'
+import { type CreateTerminalParams, type ShellOption, type TerminalInfo, type TerminalReplay, type TerminalShellKind } from '@zomfy/protocol'
 import { log } from './log.ts'
 import { forgetInlineTerminal, loadInlineTerminals, saveInlineTerminal, type SavedInlineTerminal } from './inline-terminal-store.ts'
 import { OscScanner } from './terminal-osc.ts'
@@ -10,6 +11,8 @@ import { spawnEnvironment } from './user-environment.ts'
 
 /** Enough scrollback for a reloaded window to repaint a busy screen. */
 const REPLAY_LIMIT = 256 * 1024
+/** The build of Windows, whose console draws every terminal of this host; null elsewhere. */
+const CONPTY_BUILD = process.platform === 'win32' ? Number(release().split('.')[2]) : null
 /** Output is batched so a chatty program does not send one notification per read. */
 const FLUSH_MS = 8
 /** Title changes are coalesced; spinners in agent titles repaint many times a second. */
@@ -67,6 +70,7 @@ export class TerminalManager {
   private readonly shells = detectShells()
   private readonly changeListeners = new Set<(list: TerminalInfo[]) => void>()
   private readonly outputListeners = new Set<(terminalId: string, data: string) => void>()
+  private readonly resizeListeners = new Set<(terminalId: string, cols: number, rows: number) => void>()
   private titleTimer: ReturnType<typeof setTimeout> | null = null
   /** Inline terminals from before this host last stopped: their output only, no process. */
   private readonly ended = new Map<string, SavedInlineTerminal>()
@@ -85,6 +89,10 @@ export class TerminalManager {
 
   onOutput(listener: (terminalId: string, data: string) => void): void {
     this.outputListeners.add(listener)
+  }
+
+  onResize(listener: (terminalId: string, cols: number, rows: number) => void): void {
+    this.resizeListeners.add(listener)
   }
 
   listShells(): ShellOption[] {
@@ -178,11 +186,13 @@ export class TerminalManager {
     return live.info
   }
 
-  replay(terminalId: string): string {
-    const ended = this.ended.get(terminalId)
-    if (ended) return ended.replay
-    const live = this.require(terminalId)
-    return live.replay.text() + live.pending
+  /** What was sent to the windows so far; output still waiting for its flush reaches them after this. */
+  replay(terminalId: string): TerminalReplay {
+    return this.ended.get(terminalId)?.replay ?? this.replayOf(this.require(terminalId))
+  }
+
+  private replayOf(live: LiveTerminal): TerminalReplay {
+    return { parts: live.replay.parts(), conptyBuild: CONPTY_BUILD }
   }
 
   /** The person's keystrokes. Typing into a terminal an agent drives takes it back from the agent. */
@@ -199,11 +209,6 @@ export class TerminalManager {
   onPersonInput(listener: (terminalId: string) => void): () => void {
     this.personInputListeners.add(listener)
     return () => this.personInputListeners.delete(listener)
-  }
-
-  size(terminalId: string): { cols: number; rows: number } {
-    const live = this.require(terminalId)
-    return { cols: live.cols, rows: live.rows }
   }
 
   /** An agent typing (terminal_send): refused once the person took the terminal back. */
@@ -245,9 +250,17 @@ export class TerminalManager {
   resize(terminalId: string, cols: number, rows: number): void {
     if (this.ended.has(terminalId)) return
     const live = this.require(terminalId)
-    live.cols = Math.max(2, cols)
-    live.rows = Math.max(2, rows)
-    if (live.info.exitCode === null) live.pty.resize(live.cols, live.rows)
+    cols = Math.max(2, cols)
+    rows = Math.max(2, rows)
+    if (live.cols === cols && live.rows === rows) return
+    live.cols = cols
+    live.rows = rows
+    if (live.info.exitCode !== null) return
+    // What was printed until now was placed for the old size.
+    this.flush(live)
+    live.replay.resize(cols, rows)
+    for (const listener of this.resizeListeners) listener(terminalId, cols, rows)
+    live.pty.resize(cols, rows)
   }
 
   close(terminalId: string): void {
@@ -306,7 +319,7 @@ export class TerminalManager {
       spec,
       pty,
       proc,
-      replay: new ReplayBuffer(REPLAY_LIMIT),
+      replay: new ReplayBuffer(REPLAY_LIMIT, cols, rows),
       pending: '',
       flushTimer: null,
       osc: new OscScanner(),
@@ -430,7 +443,7 @@ export class TerminalManager {
         const live = this.terminals.get(terminalId)
         if (!live) return
         const saved = live.info.inline
-          ? saveInlineTerminal({ info: live.info, replay: live.replay.text() + live.pending })
+          ? saveInlineTerminal({ info: live.info, replay: this.replayOf(live) })
           : forgetInlineTerminal(terminalId)
         void saved.catch((error) => log(`inline terminal ${terminalId} not saved: ${error}`))
       }, INLINE_SAVE_MS)
