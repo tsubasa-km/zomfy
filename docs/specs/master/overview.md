@@ -138,7 +138,7 @@ memory and the outside channels, the other the "do not do the work yourself" rul
 
 | May not | Why |
 | --- | --- |
-| `add_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([decision 6](#decisions)) |
+| `add_project`, `create_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([decision 6](#decisions)) |
 | Edit project files, run shell commands, `terminal_send` | That is the helpers' work |
 | `answer_approval` | Approvals stay with the person, in the thread that asked, as in Claude's projects[^claude-projects] |
 | `send_prompt` to a thread the person started | Their threads are theirs; it asks the person, or starts a helper ([decision 7](#decisions)) |
@@ -309,7 +309,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
     `knowledge/former-bots/`. Automations and conversation links point at the Master. Bot chats
     become `origin: 'master'`. A second start changes nothing.
   - `~/zomfy/bots/` homes are no longer projects after the migration, and their chats still open.
-  - A Master chat is not offered `add_project`, `relocate_project`, `move_chat`, `answer_approval`
+  - A Master chat is not offered `add_project`, `create_project`, `relocate_project`, `move_chat`, `answer_approval`
     or `terminal_send`. `create_session` in a folder that is not a project's workspace is refused.
     A Write outside the home is denied.
   - A WSL or SSH daemon seeds nothing and turns its bot automations off.

@@ -109,14 +109,14 @@ Under the composer, where the thread starts reads as two chips side by side:
 
 ## The setup dialog
 
-The same dialog as Add a project ([add-project-dialog](add-project-dialog.md)), opened for one
-project on one host:
+A dialog of its own (`SetUpProjectDialog.tsx`), beside Add a project
+([add-project-dialog](add-project-dialog.md)), for one project on one host:
 
-- Title: "Set up {project} on {host}". No host row (the host is fixed), no New repository tab, no
+- Title: "Set up {project} on {host}". No host row (the host is fixed), no
   Import or "On another machine".
 - **Clone** (the first tab for a git project with a remote; Open folder comes first otherwise):
   the repository URL prefilled from the project's remote (`https://<host>/<owner>/<repo>.git`, from the main location's remote as the daemon reads
-  it), the folder name its repository's name, Clone into the host's default folder (`~/zomfy`),
+  it), the folder name its repository's name, Clone into the host's Projects folder,
   and the account prefilled with the project's own account when the host has it. No display name
   field: the project keeps its name.
 - **Open folder**: a folder already on the host (a clone made earlier, a copy of a folder project).
@@ -147,7 +147,6 @@ on several hosts keeps, per other host, its Project settings… and Detach from 
 - No catalog shared between computers; no moving a thread to another host once it runs.
 - No removing a project from one host from the card (Detach takes a location out of the project;
   Project settings of that host's copy removes it there).
-- The Add a project dialog itself is unchanged apart from the setup mode.
 
 # Acceptance
 

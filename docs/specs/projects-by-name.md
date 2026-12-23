@@ -3,7 +3,7 @@ type: Spec
 title: Start a project from a name
 description: A new project needs only a name and a folder name; it is created under the host's Projects folder with no folder picking, no remote and no GitHub account, and each host's Projects folder is set once in Settings.
 status: stable
-x-zomfy-implementation: in-progress
+x-zomfy-implementation: done
 tags: [projects, desktop, daemon, settings, hosting, agents]
 generated: { by: "claude-code/opus-5.6", at: "2026-12-23T00:00:00Z" }
 ---
@@ -69,7 +69,7 @@ The three tabs go. The host row stays as it is.
 | The name of an empty folder | **Create** | That folder becomes the project |
 | The name of a folder with files | **Open** | That folder is added as it is; nothing in it changes |
 | The name of a folder that is a project | **Open** | That project opens |
-| A repository URL in Name or Folder | **Clone** | Folder is filled with the repository's name, Name is emptied; the account field shows as today |
+| A repository URL in Name or Folder | **Clone** | The URL moves to a line of its own, the field it was in is emptied and Folder gets the repository's name (one typed beside it stays); the account field shows as today |
 | A path in Folder, or one picked with 📁 | **Open** | The folder is added, as Open folder does today, with its line saying what was found |
 
 - After Create, the project's New thread tab is in front with the project picked and the composer
@@ -145,6 +145,15 @@ The person's answers while this was drafted:
 2. A project needs no remote, and none is asked for.
 3. Folder names are typed by the person, not derived: a Japanese name must not become a folder name.
    Leaving Folder empty (with a dated name in its place) was considered and dropped; it is required.
+
+# As built (2026-12-23)
+
+- Setting a project up on another host is a dialog of its own (`SetUpProjectDialog.tsx`), not a mode of
+  this one.
+- A Name typed before a URL is entered in Folder is kept: it is the project's name, not the URL.
+- An agent's remote, or one just published, is noticed at once: "no remote" is no longer cached.
+- Not checked on a real WSL or SSH host, with the native folder picker, or against GitHub (a fake `gh`
+  answered in the tests and the preview).
 
 # Open questions
 

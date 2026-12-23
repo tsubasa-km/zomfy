@@ -140,7 +140,7 @@ or a read-only link or checkout it can claim with `claim_worktree`.
   repository…** picks a folder (Browse, or a typed path). Nested git repositories found under the
   project's folder (three levels, skipping `node_modules`, `.git` and worktrees) that are not
   listed yet show below as dashed rows with a plus.
-- **Add a project › Open folder**: when the folder holds nested git repositories, they show under
+- **Add a project**, opening a folder: when the folder holds nested git repositories, they show under
   the folder line as dashed chips; clicking one includes it (solid, checked). Included ones become
   the new project's repositories.
 
