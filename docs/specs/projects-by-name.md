@@ -2,8 +2,8 @@
 type: Spec
 title: Start a project from a name
 description: A new project needs only a name and a folder name; it is created under the host's Projects folder with no folder picking, no remote and no GitHub account, and each host's Projects folder is set once in Settings.
-status: draft
-x-zomfy-implementation: planned
+status: stable
+x-zomfy-implementation: in-progress
 tags: [projects, desktop, daemon, settings, hosting, agents]
 generated: { by: "claude-code/opus-5.6", at: "2026-12-23T00:00:00Z" }
 ---
