@@ -1,4 +1,5 @@
 import { Terminal } from '@xterm/headless'
+import { drawTerminalReplay, readyForResize, resizeAsConsole, terminalWritten, type TerminalReplay } from '@zomfy/protocol'
 
 // What a terminal shows, kept as text on the host for agents (terminal_read): a headless xterm per
 // terminal an agent has looked at, fed the same output the windows draw, so full-screen programs
@@ -8,8 +9,9 @@ const SCROLLBACK = 1000
 
 interface Screen {
   term: Terminal
-  cols: number
-  rows: number
+  conpty: boolean
+  /** Output and resizes happen one after another: output drawn at another size than its own loses lines. */
+  drawn: Promise<void>
 }
 
 export interface ScreenText {
@@ -30,12 +32,31 @@ export class TerminalScreens {
   private readonly screens = new Map<string, Screen>()
   private readonly lastOutput = new Map<string, number>()
 
-  constructor(private readonly source: { replay(terminalId: string): string; size(terminalId: string): { cols: number; rows: number } }) {}
+  constructor(private readonly source: { replay(terminalId: string): TerminalReplay }) {}
 
   /** Every output chunk, so a screen an agent reads later stays current. */
   feed(terminalId: string, data: string): void {
     this.lastOutput.set(terminalId, Date.now())
-    this.screens.get(terminalId)?.term.write(data)
+    this.draw(terminalId, ({ term }) => term.write(data))
+  }
+
+  /** The terminal has this size from now on. */
+  resize(terminalId: string, cols: number, rows: number): void {
+    this.draw(terminalId, async ({ term, conpty }) => {
+      await readyForResize(term, conpty)
+      resizeAsConsole(term, cols, rows, conpty)
+    })
+  }
+
+  private draw(terminalId: string, change: (screen: Screen) => void | Promise<void>): void {
+    const screen = this.screens.get(terminalId)
+    if (!screen) return
+    screen.drawn = screen.drawn.then(async () => {
+      // Forgotten meanwhile: its xterm is disposed and would never answer.
+      if (this.screens.get(terminalId) !== screen) return
+      await change(screen)
+      await terminalWritten(screen.term)
+    })
   }
 
   lastOutputAt(terminalId: string): number {
@@ -56,8 +77,7 @@ export class TerminalScreens {
 
   async read(terminalId: string, count: number): Promise<ScreenText> {
     const screen = this.screenOf(terminalId)
-    // Writes are parsed asynchronously; an empty write's callback runs after the ones before it.
-    await new Promise<void>((resolve) => screen.term.write('', resolve))
+    await screen.drawn
     const buffer = screen.term.buffer.active
     const all: string[] = []
     for (let i = 0; i < buffer.length; i++) all.push(buffer.getLine(i)?.translateToString(true) ?? '')
@@ -67,18 +87,12 @@ export class TerminalScreens {
   }
 
   private screenOf(terminalId: string): Screen {
-    const { cols, rows } = this.source.size(terminalId)
-    let screen = this.screens.get(terminalId)
-    if (!screen) {
-      const term = new Terminal({ cols, rows, scrollback: SCROLLBACK, allowProposedApi: true })
-      term.write(this.source.replay(terminalId))
-      screen = { term, cols, rows }
-      this.screens.set(terminalId, screen)
-    } else if (screen.cols !== cols || screen.rows !== rows) {
-      screen.term.resize(cols, rows)
-      screen.cols = cols
-      screen.rows = rows
-    }
+    const kept = this.screens.get(terminalId)
+    if (kept) return kept
+    const replay = this.source.replay(terminalId)
+    const term = new Terminal({ scrollback: SCROLLBACK, allowProposedApi: true })
+    const screen = { term, conpty: replay.conptyBuild !== null, drawn: drawTerminalReplay(term, replay) }
+    this.screens.set(terminalId, screen)
     return screen
   }
 }

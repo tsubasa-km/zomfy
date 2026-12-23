@@ -142,7 +142,7 @@ describe('redaction', () => {
     secretRedactor.set([{ name: 'TOKEN', value: KEY }])
     try {
       const info: TerminalInfo = { id: 't1', folderId: 'w1', title: 'pwsh', shell: 'pwsh', shellId: 'pwsh', cwd: '/', createdAt: 0, exitCode: null }
-      const screens = new TerminalScreens({ replay: () => `PS> echo $env:TOKEN\r\n${KEY}\r\nPS> `, size: () => ({ cols: 80, rows: 10 }) })
+      const screens = new TerminalScreens({ replay: () => ({ parts: [{ cols: 80, rows: 10, data: `PS> echo $env:TOKEN\r\n${KEY}\r\nPS> ` }], conptyBuild: null }) })
       const terminals = { list: () => [info], get: () => info, agentWrite: () => undefined, onPersonInput: () => () => true }
       const tools = createTerminalTools({ terminals, screens, chat: () => ({ folderId: 'w1', title: 'Chat' }) })
       const { result } = await tools.read('chat', { terminalId: 't1' })

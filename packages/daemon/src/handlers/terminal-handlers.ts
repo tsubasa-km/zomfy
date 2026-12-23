@@ -28,7 +28,7 @@ export function registerTerminalHandlers({ handle, terminals, folderRoot: folder
       cwd: folderRoot(p.folderId),
     }),
   );
-  handle(HARNESS_METHODS.terminalAttach, async (p) => ({ buffer: terminals.replay(p.terminalId) }));
+  handle(HARNESS_METHODS.terminalAttach, async (p) => terminals.replay(p.terminalId));
   handle(HARNESS_METHODS.terminalInput, async (p) => {
     terminals.write(p.terminalId, p.data);
     return {};

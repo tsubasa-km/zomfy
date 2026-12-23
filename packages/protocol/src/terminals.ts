@@ -1,3 +1,5 @@
+import type { TerminalReplay } from './terminal-replay'
+
 /** The command grammar a terminal's shell reads, for quoting typed or dropped text. */
 export type TerminalShellKind = 'posix' | 'powershell' | 'cmd'
 
@@ -151,7 +153,7 @@ export interface TerminalRequests {
   [TERMINAL_METHODS.terminalsList]: { params: Record<string, never>; result: TerminalInfo[] }
   [TERMINAL_METHODS.terminalCreate]: { params: CreateTerminalParams; result: TerminalInfo }
   /** Recent output, so a reloaded window repaints the screen before live output resumes. */
-  [TERMINAL_METHODS.terminalAttach]: { params: { terminalId: string }; result: { buffer: string } }
+  [TERMINAL_METHODS.terminalAttach]: { params: { terminalId: string }; result: TerminalReplay }
   [TERMINAL_METHODS.terminalInput]: { params: { terminalId: string; data: string }; result: Record<string, never> }
   [TERMINAL_METHODS.terminalResize]: {
     params: { terminalId: string; cols: number; rows: number }

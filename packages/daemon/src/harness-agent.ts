@@ -370,8 +370,9 @@ export function createHarnessAgent(
     broadcast(HARNESS_NOTIFICATIONS.terminalOutput, { terminalId, data }),
   );
   // Agents read and type into the workspace's terminals (terminal_* tools), as the person watches.
-  const screens = new TerminalScreens({ replay: (id) => terminals.replay(id), size: (id) => terminals.size(id) });
+  const screens = new TerminalScreens({ replay: (id) => terminals.replay(id) });
   terminals.onOutput((terminalId, data) => screens.feed(terminalId, data));
+  terminals.onResize((terminalId, cols, rows) => screens.resize(terminalId, cols, rows));
   terminals.onChange((list) => screens.retain(list.map((t) => t.id)));
   const terminalTools = createTerminalTools({
     terminals,

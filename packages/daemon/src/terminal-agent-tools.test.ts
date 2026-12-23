@@ -19,7 +19,7 @@ function setup(output: string, extra: Partial<TerminalInfo> = {}) {
   }
   const writes: string[] = []
   const personListeners = new Set<(id: string) => void>()
-  const screens = new TerminalScreens({ replay: () => output, size: () => ({ cols: 80, rows: 10 }) })
+  const screens = new TerminalScreens({ replay: () => ({ parts: [{ cols: 80, rows: 10, data: output }], conptyBuild: null }) })
   const terminals = {
     list: () => [info, { ...info, id: 't2', folderId: 'other' }],
     get: () => info,
