@@ -22,7 +22,8 @@ let root: string
 let parent: string
 let globalConfig: string
 let folders: ProjectRegistry
-const saved = { ...process.env }
+// Read one by one: a copy of process.env loses that Windows takes PATH and Path for the same name.
+const saved = { GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL, GIT_CONFIG_NOSYSTEM: process.env.GIT_CONFIG_NOSYSTEM, PATH: process.env.PATH }
 
 beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'project-create-')))
