@@ -9,7 +9,7 @@ import { HostingAccounts } from './hosting-account-service.ts'
 import type { HostingRunner } from './hosting-cli.ts'
 import { resolveHostingRemote } from './hosting-remote.ts'
 import { HostingTokenStore } from './hosting-token-store.ts'
-import { publishProject } from './project-accounts.ts'
+import { inspectFolder, publishProject } from './project-accounts.ts'
 import { ProjectRegistry } from './project-registry'
 import { createProject } from './repo-bootstrap.ts'
 
@@ -90,6 +90,19 @@ describe('a project created from a folder name', () => {
   test('needs a folder name', async () => {
     await expect(createProject(folders, parent, { folder: ' ' })).rejects.toThrow('Enter a folder name')
   })
+})
+
+test('an inspected folder says whether it is free, has files, or is a project', async () => {
+  const project = await createProject(folders, parent, { folder: 'app' })
+  await mkdir(join(parent, 'empty'))
+  await mkdir(join(parent, 'full'))
+  await writeFile(join(parent, 'full', 'notes.txt'), 'mine')
+  const { projects } = await folders.snapshot()
+  const look = (name: string) => inspectFolder(join(parent, name), projects)
+  expect(await look('nothing')).toMatchObject({ exists: false, empty: false, projectId: null })
+  expect(await look('empty')).toMatchObject({ exists: true, empty: true, projectId: null })
+  expect(await look('full')).toMatchObject({ exists: true, empty: false, projectId: null })
+  expect(await look('app')).toMatchObject({ exists: true, empty: false, projectId: project.id })
 })
 
 test('an added folder keeps giving new threads worktrees', async () => {

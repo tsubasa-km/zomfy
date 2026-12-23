@@ -67,7 +67,7 @@ export function registerFolderHandlers(ctx: HandlerContext): void {
     const project = await folders.addProject(expandHome(p.path), { requireGit: p.requireGit === true, displayName: p.displayName, repos: p.repos });
     return giveAccount(folders, hostingAccounts(), project, p.hostingAccount);
   });
-  handle(HARNESS_METHODS.projectInspectFolder, (p) => inspectFolder(expandHome(p.path)));
+  handle(HARNESS_METHODS.projectInspectFolder, async (p) => inspectFolder(expandHome(p.path), (await folders.snapshot()).projects));
   handle(HARNESS_METHODS.projectRemove, async (p) => {
     const state = await folders.snapshot();
     await folders.removeProject(p.projectId);

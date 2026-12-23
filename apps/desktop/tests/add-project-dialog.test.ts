@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { FolderInspection, HostingAccount } from '@zomfy/protocol'
-import { folderStatus, hostPills, publishAccounts, showHostRow, tabForStep } from '../src/lib/add-project-form.ts'
+import { folderStatus, hostPills, publishAccounts, showHostRow } from '../src/lib/add-project-form.ts'
 import { accountChoiceNeeded, accountFromValue, accountsForRemote, accountValue, activeLogin, guessProvider } from '../src/lib/hosting-account-choice.ts'
 import { displayNameToSend, folderNameProblem, joinHostPath, projectFolderName, repoFolderName } from '../src/lib/project-target-path.ts'
 import type { HostEntry } from '../src/session-store.ts'
@@ -9,14 +9,6 @@ import type { HostEntry } from '../src/session-store.ts'
 
 const host = (id: string, label: string, kind: 'connected' | 'connecting' | 'offline' = 'connected'): HostEntry =>
   ({ id, label, connection: { kind }, harness: null, shells: [] }) as unknown as HostEntry
-
-describe('the tab a request opens', () => {
-  test('start opens Open folder; clone and create their own tabs', () => {
-    expect(tabForStep('start')).toBe('open')
-    expect(tabForStep('clone')).toBe('clone')
-    expect(tabForStep('create')).toBe('create')
-  })
-})
 
 describe('the host row', () => {
   test('one host: no row at all', () => {
@@ -43,7 +35,7 @@ describe('the host row', () => {
 })
 
 describe('the line under Folder', () => {
-  const inspection = (over: Partial<FolderInspection>): FolderInspection => ({ path: '/p', exists: true, kind: 'git', remote: null, hasRemote: false, ...over })
+  const inspection = (over: Partial<FolderInspection>): FolderInspection => ({ path: '/p', exists: true, kind: 'git', remote: null, hasRemote: false, nestedRepos: [], empty: false, projectId: null, ...over })
 
   test('nothing typed, or a daemon that cannot tell, says nothing', () => {
     expect(folderStatus('', undefined)).toBeNull()
@@ -157,16 +149,11 @@ describe('the clone folder name', () => {
 
 describe('the display name sent', () => {
   test('nothing for an untouched field or the folder’s own name', () => {
-    expect(displayNameToSend('', '', 'repo')).toBeUndefined()
-    expect(displayNameToSend('  repo ', '', 'repo')).toBeUndefined()
+    expect(displayNameToSend('', 'repo')).toBeUndefined()
+    expect(displayNameToSend('  repo ', 'repo')).toBeUndefined()
   })
 
   test('what was typed, trimmed', () => {
-    expect(displayNameToSend(' Storefront ', '', 'repo')).toBe('Storefront')
-  })
-
-  test('New repository: the name as typed when its folder differs', () => {
-    expect(displayNameToSend('', 'My Project', projectFolderName('My Project'))).toBe('My Project')
-    expect(displayNameToSend('', 'my-project', projectFolderName('my-project'))).toBeUndefined()
+    expect(displayNameToSend(' Storefront ', 'repo')).toBe('Storefront')
   })
 })

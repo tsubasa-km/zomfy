@@ -1,1 +1,10 @@
-export { addProjectOnHost, createProjectOnHost, inspectHostFolder, loadHostState, projectDefaults, publishProject } from './api/add-project'
+export {
+  addProjectOnHost,
+  cloneProjectOnHost,
+  createProjectOnHost,
+  inspectHostFolder,
+  loadHostState,
+  projectDefaults,
+  publishProject,
+  remoteOfUrl
+} from './api/add-project'

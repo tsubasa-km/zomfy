@@ -1,7 +1,8 @@
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { findNestedRepos } from './repo-layout.ts'
 import { basename } from 'node:path'
 import type { FolderInspection, HostingAccountRef, Project, PublishRepoParams } from '@zomfy/protocol'
+import { sameFolder } from './folder-paths.ts'
 import { git, isGitRepository } from './git-cli.ts'
 import { credentialHelperKey, isHttpRemote, publishArgs, validAccount } from './hosting-accounts.ts'
 import type { HostingAccounts } from './hosting-account-service.ts'
@@ -15,11 +16,14 @@ import type { ProjectRegistry } from './project-registry'
 // docs/specs/project-hosting-accounts.md): what a folder is, cloning as an account, giving a new
 // project its account, and publishing a new repository to GitHub.
 
-export async function inspectFolder(path: string): Promise<FolderInspection> {
+/** What a folder is; `projects` are the host's, to say when it is one of them. */
+export async function inspectFolder(path: string, projects: readonly Project[]): Promise<FolderInspection> {
   const exists = await stat(path).then((s) => s.isDirectory(), () => false)
-  if (!exists) return { path, exists: false, kind: null, remote: null, hasRemote: false, nestedRepos: [] }
+  if (!exists) return { path, exists: false, kind: null, remote: null, hasRemote: false, nestedRepos: [], empty: false, projectId: null }
+  const empty = await readdir(path).then((entries) => entries.length === 0, () => false)
+  const projectId = projects.find((p) => sameFolder(p.path, path))?.id ?? null
   const nestedRepos = await findNestedRepos(path).catch(() => [] as string[])
-  if (!(await isGitRepository(path))) return { path, exists: true, kind: 'folder', remote: null, hasRemote: false, nestedRepos }
+  if (!(await isGitRepository(path))) return { path, exists: true, kind: 'folder', remote: null, hasRemote: false, nestedRepos, empty, projectId }
   // A folder just given a remote must not read as the remote-less one an earlier look cached.
   const { availability, remote } = await resolveHostingRemote(path, true)
   return {
@@ -28,7 +32,9 @@ export async function inspectFolder(path: string): Promise<FolderInspection> {
     kind: 'git',
     remote: remote ? { provider: remote.provider, host: remote.host, repo: remote.path } : null,
     hasRemote: availability.state !== 'no-remote' && availability.state !== 'not-git',
-    nestedRepos
+    nestedRepos,
+    empty,
+    projectId
   }
 }
 

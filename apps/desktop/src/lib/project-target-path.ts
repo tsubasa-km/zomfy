@@ -52,11 +52,8 @@ export function folderNameProblem(input: string): FolderNameProblem | null {
   return null
 }
 
-/**
- * The display name to send with a new project: what was typed, else the field's default; nothing
- * when that is just the folder's own name, so an untouched field leaves the project unnamed.
- */
-export function displayNameToSend(typed: string, fallback: string, folder: string): string | undefined {
-  const name = typed.trim() || fallback.trim()
+/** The display name to send with a new project: what was typed, or nothing when that is the folder's own name. */
+export function displayNameToSend(typed: string, folder: string): string | undefined {
+  const name = typed.trim()
   return name && name !== folder ? name : undefined
 }

@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
-// Orca's ProjectCombobox: every project, by host when there are several, and "Add project…" last.
+// Orca's ProjectCombobox: every project, by host when there are several, and "New project…" last.
 
 export function ProjectCombobox({
   value,
@@ -83,7 +83,7 @@ export function ProjectCombobox({
                 className="text-xs text-muted-foreground"
               >
                 <FolderPlus className="size-3.5" />
-                {t('Add project…')}
+                {t('New project…')}
               </CommandItem>
             </CommandGroup>
           </CommandList>

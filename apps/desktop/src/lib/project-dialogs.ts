@@ -8,72 +8,54 @@ import { placeForNew } from '@/lib/front-tab'
 // Orca's activeModal 'add-repo' / 'confirm-non-git-folder' and the new-workspace composer, openable
 // from anywhere (sidebar, onboarding, the empty view, Mod+N); ProjectDialogs mounts them once.
 
-export type AddProjectStep = 'start' | 'clone' | 'create'
-
-export interface AddProjectRequest {
+export interface NewProjectRequest {
   hostId?: HostAddress
-  step: AddProjectStep
-  /** Adds the folder to this project as a workspace on another host, instead of as a project of its own. */
-  linkTo?: { hostId: HostAddress; projectId: string; name: string }
-  /**
-   * Sets the `linkTo` project up on the request's host (docs/specs/projects-across-hosts.md): the
-   * host is fixed, only Clone (prefilled) and Open folder are offered, the window stays where it is,
-   * and `onAdded` hears the new location.
-   */
-  setup?: ProjectSetup
-  /** Reopening with the same options still resets the dialog. */
-  nonce: number
 }
 
+/**
+ * Sets `project` up on `hostId` for a thread (docs/specs/projects-across-hosts.md): cloned or opened
+ * there and joined to the project; the window stays where it is.
+ */
 export interface ProjectSetup {
+  hostId: HostAddress
+  project: { hostId: HostAddress; projectId: string; name: string }
   kind: 'git' | 'folder'
   /** The remote to clone, from the project's main location; empty when it has none. */
   url: string
   /** The project's own GitHub or GitLab account, offered first. */
   account?: HostingAccountRef
+  /** Hears the new location. */
   onAdded: (location: { hostId: HostAddress; projectId: string }) => void
 }
 
 export interface NonGitFolderRequest {
   hostId: HostAddress
   path: string
-  /** The display name the Add a project dialog was given. */
+  /** The name the New project dialog was given. */
   displayName?: string
 }
 
-const addProjectRequests = createExternalStore<AddProjectRequest | null>(null)
+const newProjectRequests = createExternalStore<NewProjectRequest | null>(null)
+const projectSetups = createExternalStore<ProjectSetup | null>(null)
 const nonGitFolderRequests = createExternalStore<NonGitFolderRequest | null>(null)
 const publishRequests = createExternalStore<HostedProject | null>(null)
-let nonce = 0
 
-export const useAddProjectRequest = () => addProjectRequests.use((r) => r)
+export const useNewProjectRequest = () => newProjectRequests.use((r) => r)
+export const useProjectSetup = () => projectSetups.use((r) => r)
 export const usePublishRequest = () => publishRequests.use((r) => r)
 export const useNonGitFolderRequest = () => nonGitFolderRequests.use((r) => r)
 
-export function openAddProjectDialog(
-  opts: { hostId?: HostAddress; step?: AddProjectStep; linkTo?: AddProjectRequest['linkTo']; setup?: ProjectSetup } = {}
-): void {
-  addProjectRequests.set({
-    ...(opts.hostId ? { hostId: opts.hostId } : {}),
-    ...(opts.linkTo ? { linkTo: opts.linkTo } : {}),
-    ...(opts.setup ? { setup: opts.setup } : {}),
-    step: opts.step ?? 'start',
-    nonce: ++nonce
-  })
+/** The New project dialog, on `hostId` when given, else on the host of the folder in front. */
+export function openNewProjectDialog(hostId?: HostAddress): void {
+  newProjectRequests.set(hostId ? { hostId } : {})
 }
 
-/** The project the open Add dialog files its folder under, if any (read when the add completes). */
-export function addTarget(): AddProjectRequest['linkTo'] | null {
-  return addProjectRequests.get()?.linkTo ?? null
+export function closeNewProjectDialog(): void {
+  newProjectRequests.set(null)
 }
 
-/** The setup the open Add dialog runs, if any (read when the add completes). */
-export function addSetup(): ProjectSetup | null {
-  return addProjectRequests.get()?.setup ?? null
-}
-
-export function closeAddProjectDialog(): void {
-  addProjectRequests.set(null)
+export function setUpProject(setup: ProjectSetup | null): void {
+  projectSetups.set(setup)
 }
 
 export function openPublishDialog(project: HostedProject | null): void {
@@ -86,7 +68,7 @@ export function confirmNonGitFolder(request: NonGitFolderRequest | null): void {
 
 /**
  * Orca's Mod+N composer: the given project, else the active workspace's, else the host's (or any)
- * first one. With no project at all it opens Add Project instead, as Orca's empty composer does.
+ * first one. With no project at all it opens New project instead, as Orca's empty composer does.
  */
 export function openNewFolderDialog(opts: { projectId?: string; hostId?: HostAddress } = {}): void {
   const projects = allProjects()
@@ -99,7 +81,7 @@ export function openNewFolderDialog(opts: { projectId?: string; hostId?: HostAdd
       : undefined) ??
     (opts.hostId ? onHost(opts.hostId)[0] : projects[0])
   if (!project) {
-    openAddProjectDialog(opts.hostId ? { hostId: opts.hostId } : {})
+    openNewProjectDialog(opts.hostId)
     return
   }
   openNewFolder({ project })

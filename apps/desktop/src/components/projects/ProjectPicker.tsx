@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check, ChevronsUpDown, Folder, FolderPlus, GitBranch, Plus } from 'lucide-react'
+import { Check, ChevronsUpDown, Folder, FolderPlus } from 'lucide-react'
 import { useStore, type HostedProject } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
-import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
+import { openNewProjectDialog } from '@/lib/project-dialogs'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
 import { sortedHosts } from '@/components/settings/HostsPane'
 import { shortHostNames } from '@/components/sidebar/project-entries'
@@ -16,7 +16,7 @@ import { defaultHostId } from '@/lib/default-host'
 import { t } from '@/i18n/i18n'
 
 // Where a thread starts, chosen and created in one place: every project on a connected host, then
-// adding a folder, cloning a repository or creating a project. A project is one row whatever hosts
+// New project… (docs/specs/projects-by-name.md). A project is one row whatever hosts
 // it lives on; the host is picked beside it (HostPicker, docs/specs/projects-across-hosts.md). A
 // project added from here is picked once it appears.
 
@@ -67,10 +67,10 @@ export function ProjectPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys])
 
-  const add = (step: AddProjectStep) => {
+  const add = () => {
     setOpen(false)
     waiting.current = new Set(all.map(projectKey))
-    openAddProjectDialog({ hostId, step })
+    openNewProjectDialog(hostId)
   }
 
   return (
@@ -147,17 +147,9 @@ export function ProjectPicker({
             ) : null}
             <CommandSeparator />
             <CommandGroup>
-              <CommandItem value="__add__ add a project folder" onSelect={() => add('start')} className="text-xs text-muted-foreground" data-project-option="add">
+              <CommandItem value="__add__ new project add folder clone repository create" onSelect={add} className="text-xs text-muted-foreground" data-project-option="add">
                 <FolderPlus className="size-3.5" />
-                {t('Add a project…')}
-              </CommandItem>
-              <CommandItem value="__clone__ clone a repository" onSelect={() => add('clone')} className="text-xs text-muted-foreground" data-project-option="clone">
-                <GitBranch className="size-3.5" />
-                {t('Clone a repository…')}
-              </CommandItem>
-              <CommandItem value="__create__ create a new project" onSelect={() => add('create')} className="text-xs text-muted-foreground" data-project-option="create">
-                <Plus className="size-3.5" />
-                {t('Create a new project…')}
+                {t('New project…')}
               </CommandItem>
             </CommandGroup>
           </CommandList>

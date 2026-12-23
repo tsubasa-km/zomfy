@@ -1,25 +1,17 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import { AlertTriangle, Folder, FolderGit2, GitBranch, Loader2, XCircle } from 'lucide-react'
+import { Folder } from 'lucide-react'
 import type { FolderStatus } from '@/lib/add-project-form'
+import { FolderStatusLine, fieldLabel, submitOnEnter } from '@/components/sidebar/project-form-parts'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
-// The three tabs of the Add a project dialog (docs/specs/add-project-dialog.md), as fields only:
-// AddRepoDialog holds the state and runs them.
+// The two tabs of the set-up dialog (docs/specs/projects-across-hosts.md), as fields only:
+// SetUpProjectDialog holds the state and runs them.
 
-export const fieldLabel = 'text-xs font-medium text-muted-foreground'
 const hint = 'text-[11px] text-muted-foreground'
-
-export function submitOnEnter(canSubmit: boolean, submit: () => void) {
-  return (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    if (canSubmit) submit()
-  }
-}
 
 function PathInput({
   id,
@@ -68,65 +60,6 @@ function PathInput({
   )
 }
 
-const STATUS_ICON = {
-  checking: Loader2,
-  'git-remote': FolderGit2,
-  'git-other-remote': GitBranch,
-  'git-no-remote': GitBranch,
-  folder: AlertTriangle,
-  missing: XCircle
-} as const
-
-function statusText(status: FolderStatus, hostLabel: string): string {
-  switch (status.kind) {
-    case 'checking':
-      return t('Checking…')
-    case 'git-remote':
-      return t('Git repository · {remote}', { remote: status.remote })
-    case 'git-other-remote':
-      return t('Git repository whose remote is not GitHub or GitLab')
-    case 'git-no-remote':
-      return t('Git repository with no remote')
-    case 'folder':
-      return t('Not a Git repository: it opens as a folder, without worktrees')
-    case 'missing':
-      return t('No folder at this path on {host}', { host: hostLabel })
-  }
-}
-
-/** The project's display name (Project Settings' Display name), set as it is added; empty is the placeholder's. */
-export function DisplayNameField({
-  value,
-  placeholder,
-  busy,
-  onChange,
-  onEnter
-}: {
-  value: string
-  placeholder: string
-  busy: boolean
-  onChange: (value: string) => void
-  onEnter: (event: KeyboardEvent<HTMLInputElement>) => void
-}) {
-  return (
-    <div className="min-w-0 space-y-1.5" data-add-repo-display-name>
-      <Label htmlFor="add-repo-display-name" className={fieldLabel}>
-        {t('Display name')}
-      </Label>
-      <Input
-        id="add-repo-display-name"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={onEnter}
-        placeholder={placeholder || t("The folder's name")}
-        disabled={busy}
-        spellCheck={false}
-        autoComplete="off"
-      />
-    </div>
-  )
-}
-
 export function OpenFolderPanel({
   path,
   status,
@@ -136,7 +69,6 @@ export function OpenFolderPanel({
   onPathChange,
   onPick,
   onSubmit,
-  displayName,
   account,
   nested
 }: {
@@ -150,11 +82,9 @@ export function OpenFolderPanel({
   onPathChange: (value: string) => void
   onPick?: () => void
   onSubmit: () => void
-  displayName: ReactNode
   /** The account field, when the folder's remote is GitHub or GitLab. */
   account: ReactNode
 }) {
-  const Icon = status ? STATUS_ICON[status.kind] : null
   return (
     <div className="space-y-4" data-add-repo-panel="open">
       <div className="space-y-1.5">
@@ -172,23 +102,9 @@ export function OpenFolderPanel({
           onEnter={submitOnEnter(canSubmit, onSubmit)}
           data="path"
         />
-        <p
-          className={cn(
-            'flex min-h-4 items-center gap-1.5 text-[11px]',
-            status?.tone === 'error' ? 'text-destructive' : status?.tone === 'warning' ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
-          )}
-          data-add-repo-status={status?.kind ?? 'none'}
-        >
-          {Icon && status ? (
-            <>
-              <Icon className={cn('size-3 shrink-0', status.kind === 'checking' && 'animate-spin')} />
-              <span className="min-w-0 truncate">{statusText(status, hostLabel)}</span>
-            </>
-          ) : null}
-        </p>
+        <FolderStatusLine status={status} hostLabel={hostLabel} />
         {nested}
       </div>
-      {displayName}
       {account}
     </div>
   )
@@ -258,7 +174,6 @@ export function ClonePanel({
   folderProblem,
   folderNote,
   targetProblem,
-  displayName,
   parent,
   target,
   busy,
@@ -281,7 +196,6 @@ export function ClonePanel({
   folderNote: string | null
   /** Why the target cannot be cloned into (it already exists). */
   targetProblem: string | null
-  displayName: ReactNode
   parent: string
   target: string
   busy: boolean
@@ -316,36 +230,33 @@ export function ClonePanel({
           data-add-repo-field="url"
         />
       </div>
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-        <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="add-repo-clone-name" className={fieldLabel}>
-            {t('Folder name')}
-          </Label>
-          <Input
-            id="add-repo-clone-name"
-            value={folderName}
-            onChange={(e) => onFolderNameChange(e.target.value)}
-            onKeyDown={enter}
-            placeholder={t('From the repository URL')}
-            className="font-mono text-xs placeholder:font-sans"
-            disabled={busy}
-            aria-invalid={folderProblem ? true : undefined}
-            spellCheck={false}
-            autoComplete="off"
-            data-add-repo-clone-name
-          />
-          {folderProblem || folderNote ? (
-            <p className={cn(hint, 'flex min-w-0 items-center gap-1', folderProblem && 'text-destructive')} data-add-repo-clone-name-hint>
-              {folderProblem ?? (
-                <>
-                  <Folder className="size-3 shrink-0" aria-label={t('Folder name')} />
-                  <span className="min-w-0 truncate font-mono">{folderNote}</span>
-                </>
-              )}
-            </p>
-          ) : null}
-        </div>
-        {displayName}
+      <div className="min-w-0 space-y-1.5">
+        <Label htmlFor="add-repo-clone-name" className={fieldLabel}>
+          {t('Folder name')}
+        </Label>
+        <Input
+          id="add-repo-clone-name"
+          value={folderName}
+          onChange={(e) => onFolderNameChange(e.target.value)}
+          onKeyDown={enter}
+          placeholder={t('From the repository URL')}
+          className="font-mono text-xs placeholder:font-sans"
+          disabled={busy}
+          aria-invalid={folderProblem ? true : undefined}
+          spellCheck={false}
+          autoComplete="off"
+          data-add-repo-clone-name
+        />
+        {folderProblem || folderNote ? (
+          <p className={cn(hint, 'flex min-w-0 items-center gap-1', folderProblem && 'text-destructive')} data-add-repo-clone-name-hint>
+            {folderProblem ?? (
+              <>
+                <Folder className="size-3 shrink-0" aria-label={t('Folder name')} />
+                <span className="min-w-0 truncate font-mono">{folderNote}</span>
+              </>
+            )}
+          </p>
+        ) : null}
       </div>
       {account}
       <LocationSummary
@@ -361,54 +272,6 @@ export function ClonePanel({
         problem={targetProblem}
       />
       {gitMissing && <p className="text-[11px] text-destructive">{t('Git is required to clone a repository.')}</p>}
-    </div>
-  )
-}
-
-export function CreatePanel({
-  name,
-  target,
-  busy,
-  canSubmit,
-  displayName,
-  onNameChange,
-  onSubmit
-}: {
-  name: string
-  target: string
-  busy: boolean
-  canSubmit: boolean
-  displayName: ReactNode
-  onNameChange: (value: string) => void
-  onSubmit: () => void
-}) {
-  return (
-    <div className="space-y-4" data-add-repo-panel="create">
-      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-        <div className="min-w-0 space-y-1.5">
-          <Label htmlFor="add-repo-name" className={fieldLabel}>
-            {t('Name')}
-          </Label>
-          <Input
-            id="add-repo-name"
-            value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            onKeyDown={submitOnEnter(canSubmit, onSubmit)}
-            placeholder="my-project"
-            className="font-mono text-sm"
-            disabled={busy}
-            autoFocus
-            spellCheck={false}
-            autoComplete="off"
-            data-add-repo-field="name"
-          />
-        </div>
-        {displayName}
-      </div>
-      <p className={cn(hint, 'flex min-w-0 items-center gap-1')}>
-        <Folder className="size-3 shrink-0" aria-label={t('Folder')} />
-        <span className="min-w-0 truncate font-mono">{target}</span>
-      </p>
     </div>
   )
 }
