@@ -51,20 +51,27 @@ export function startMasterEvents(): () => void {
   }
 }
 
-/** Loads the Master, the relay status, access requests and notices from this computer's daemon. */
+/**
+ * Loads the Master, the relay status, access requests and notices from this computer's daemon, each
+ * on its own: the Master row and the conversation's header must not wait on, or go with, the relay.
+ * A part that fails keeps what the window had and is logged; the daemon's handlers only read, so it
+ * fails with the link, and the link's next connect loads it again.
+ */
 async function loadMaster(): Promise<void> {
+  await Promise.all([
+    loadPart('the Master', requestMaster, (master) => ({ master })),
+    loadPart('the relay status', requestRelayStatus, (relay) => ({ relay })),
+    loadPart('access requests', requestAccessRequests, (accessRequests) => ({ accessRequests })),
+    loadPart('notices', requestNotices, (notices) => ({ notices }))
+  ])
+}
+
+async function loadPart<T>(what: string, load: () => Promise<T>, into: (value: T) => Partial<MasterState>): Promise<void> {
   try {
-    const [master, relay, accessRequests] = await Promise.all([requestMaster(), requestRelayStatus(), requestAccessRequests()])
-    store.update((s) => ({ ...s, master, relay, accessRequests }))
-  } catch {
-    // A daemon that could not be asked shows no Master.
-    return
-  }
-  try {
-    const notices = await requestNotices()
-    store.update((s) => ({ ...s, notices }))
-  } catch {
-    // Notices that could not be read show none.
+    const value = await load()
+    store.update((s) => ({ ...s, ...into(value) }))
+  } catch (error) {
+    console.warn(`Could not load ${what} from this computer's daemon`, error)
   }
 }
 

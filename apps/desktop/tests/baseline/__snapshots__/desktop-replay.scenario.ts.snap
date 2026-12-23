@@ -47,6 +47,10 @@ exports[`desktop store replay 01 connect: initial state, sessions, terminals and
       "params": {},
     },
     {
+      "method": "_harness/master/notices",
+      "params": {},
+    },
+    {
       "method": "_harness/workflowRuns/interrupted",
       "params": {},
     },
