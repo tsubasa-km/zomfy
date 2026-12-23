@@ -66,6 +66,23 @@ The lines after a line that reads stdin must stay commands, not become its input
 - **Typed lines, a POSIX shell without bracketed paste** (an old bash, `sh`): a line that reads stdin
   can take the lines after it, as with a paste there.
 
+## What the terminal keeps
+
+A run's output can be moved to a tab (`Open as tab`), attached to the message (`Attach output to
+message`) or shown again after the app restarts. None of these loses a line of it:
+
+- The daemon keeps the terminal's recent output with the size each stretch was printed at. A program
+  places text for its terminal's size, so the output is always drawn again at those sizes, one after
+  the other: in a window that shows the terminal, in an attachment and in what `terminal_read` gives an
+  agent.
+- On Windows the console (ConPTY) draws its whole screen again after every resize, from the line that was
+  on top, and scrolls out only what no longer fits. The window's terminal is resized by that same rule
+  (`resizeAsConsole` in `packages/protocol/src/terminal-replay.ts`), and only when the console is, so
+  the console never draws over lines that had scrolled off. This holds for every terminal, in a tab or a
+  split pane too. A line half scrolled off when the terminal grows stays broken there, as the
+  console knows only its rest.
+- An attachment is named after the command, without the characters a file name cannot hold.
+
 # What it does not do
 
 - It does not wrap, join or rewrite the lines, or add `set -e`; a failing line does not stop the
@@ -74,9 +91,12 @@ The lines after a line that reads stdin must stay commands, not become its input
 
 # Acceptance
 
+- A run whose output is longer than its terminal keeps every line when opened as a tab, attached, or
+  shown after a restart, and when the window changes size.
 - A two-line PowerShell block run from a chat shows its two lines at the prompt and their output,
   with no `. {` or `}` lines.
 - A two-line bash block runs as one paste in a shell that turned bracketed paste on; `read v`
   followed by `echo $v` waits for input and then echoes it.
 - Tests: `packages/daemon/src/terminal-paste.test.ts` (what is sent, with and without bracketed paste)
-  and `apps/desktop/tests/native-chat-command-run.test.ts` (which lines are sent).
+  `apps/desktop/tests/native-chat-command-run.test.ts` (which lines are sent) and
+  `packages/daemon/src/terminal-replay.test.ts` (no line lost or doubled as a real console changes size).

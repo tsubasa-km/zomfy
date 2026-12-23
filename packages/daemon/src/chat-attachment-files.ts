@@ -39,9 +39,9 @@ export async function saveChatAttachment(p: SaveChatAttachmentParams): Promise<s
   const now = new Date()
   const pad = (n: number) => String(n).padStart(2, '0')
   const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-  // Spaces become `_` (spaces again on the chip); characters no file name may hold, or that
-  // Markdown reads as formatting, become `-`.
-  const slug = (p.title.trim() || p.kind).replace(/\s+/g, '_').replace(/[\\/:*?"<>|%~`[\]]/g, '-').slice(0, 60)
+  // Characters no file name may hold, or that Markdown reads as formatting, are left out: a command
+  // keeps its words. Spaces become `_` (spaces again on the chip).
+  const slug = p.title.replace(/[\\/:*?"<>|%~`[\]_]+/g, ' ').trim().replace(/\s+/g, '_').slice(0, 60) || p.kind
   const path = join(dir, `${stamp}-${slug}.txt`)
   await writeFile(path, p.text.endsWith('\n') ? p.text : `${p.text}\n`, 'utf8')
   return path

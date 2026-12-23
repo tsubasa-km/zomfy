@@ -90,7 +90,7 @@ import { TodoStore } from "./todo-store.ts";
 import { registerSkillHandlers } from "./handlers/skill-handlers.ts";
 import { registerSshConnectionHandlers } from "./handlers/ssh-connection-handlers.ts";
 import { createTerminalTools } from "./terminal-agent-tools.ts";
-import { TerminalScreens } from "./terminal-screen.ts";
+import { followTerminals } from "./terminal-screen.ts";
 import { registerPluginHandlers } from "./handlers/plugin-handlers.ts";
 import { registerVoiceHandlers } from "./handlers/voice-handlers.ts";
 import { managerMcp, type ManagerRoute } from "./manager-mcp-server.ts";
@@ -370,9 +370,7 @@ export function createHarnessAgent(
     broadcast(HARNESS_NOTIFICATIONS.terminalOutput, { terminalId, data }),
   );
   // Agents read and type into the workspace's terminals (terminal_* tools), as the person watches.
-  const screens = new TerminalScreens({ replay: (id) => terminals.replay(id), size: (id) => terminals.size(id) });
-  terminals.onOutput((terminalId, data) => screens.feed(terminalId, data));
-  terminals.onChange((list) => screens.retain(list.map((t) => t.id)));
+  const screens = followTerminals(terminals);
   const terminalTools = createTerminalTools({
     terminals,
     screens,
