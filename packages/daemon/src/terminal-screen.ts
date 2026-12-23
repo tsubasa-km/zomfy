@@ -1,5 +1,6 @@
 import { Terminal } from '@xterm/headless'
 import { drawTerminalReplay, readyForResize, resizeAsConsole, terminalWritten, type TerminalReplay } from '@zomfy/protocol'
+import type { TerminalManager } from './terminal-manager.ts'
 
 // What a terminal shows, kept as text on the host for agents (terminal_read): a headless xterm per
 // terminal an agent has looked at, fed the same output the windows draw, so full-screen programs
@@ -95,6 +96,15 @@ export class TerminalScreens {
     this.screens.set(terminalId, screen)
     return screen
   }
+}
+
+/** The screens of a host's terminals, kept current with their output, sizes and closing. */
+export function followTerminals(terminals: TerminalManager): TerminalScreens {
+  const screens = new TerminalScreens(terminals)
+  terminals.onOutput((terminalId, data) => screens.feed(terminalId, data))
+  terminals.onResize((terminalId, cols, rows) => screens.resize(terminalId, cols, rows))
+  terminals.onChange((list) => screens.retain(list.map((t) => t.id)))
+  return screens
 }
 
 function lastNonBlank(lines: string[]): number {
