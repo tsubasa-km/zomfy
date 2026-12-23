@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { SshHostPicker } from '@/components/ssh/SshHostPicker'
 import { HostIdConflict } from '@/features/host-identity'
 import { duplicateHosts } from '@/daemon/host-ids'
+import { ProjectsFolderRow } from './ProjectsFolderSettings'
 import { DefaultShellRow } from './TerminalPane'
 import { WorktreeCleanupRows } from './WorktreeCleanupSettings'
 import { SettingsRow, SettingsSubsectionHeader } from './settings-form-controls'
@@ -97,6 +98,7 @@ function HostCard({ host, sameIdAs }: { host: HostEntry; /** Another connected h
             </span>
           }
         />
+        {host.connection.kind === 'connected' ? <ProjectsFolderRow hostId={host.id} /> : null}
         {host.connection.kind === 'connected' ? <DefaultShellRow hostId={host.id} /> : null}
         {host.connection.kind === 'connected' ? <WorktreeCleanupRows hostId={host.id} /> : null}
       </div>

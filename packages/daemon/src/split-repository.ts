@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { currentBranch, git, GitError } from "./git-cli.ts";
 import { sameFolder } from "./folder-paths.ts";
+import { ensureLocalIdentity } from "./local-identity.ts";
 
 // split_work in a folder that is not a git repository yet (docs/specs/split-work.md): what keeps
 // Zomfy from making it one, what making it one leaves out (for the approval card), and making it
@@ -144,16 +145,7 @@ export async function makeRepository(path: string, limit = LEFT_OUT_BYTES): Prom
   const wroteIgnore = (await readFile(ignore, "utf8")).startsWith(IGNORE_HEADER);
   const committed = await git(path, ["rev-parse", "--verify", "-q", "HEAD"], { quiet: true }).then(() => true, () => false);
   const leftOut = committed ? await leftOutForSize(path) : await leaveOutLarge(path, limit);
-  let localIdentity = false;
-  for (const [key, value] of [
-    ["user.name", "Zomfy"],
-    ["user.email", "zomfy@localhost"],
-  ] as const) {
-    const set = await git(path, ["config", "--get", key], { quiet: true }).then((v) => v.trim().length > 0, () => false);
-    if (set) continue;
-    await git(path, ["config", "--local", key, value]);
-    localIdentity = true;
-  }
+  const localIdentity = await ensureLocalIdentity(path);
   if (!committed) {
     await git(path, ["add", "-A"], { timeoutMs: 600_000 });
     await git(path, ["commit", "--allow-empty", "-m", "First commit, made by Zomfy to split work"], { timeoutMs: 600_000 });

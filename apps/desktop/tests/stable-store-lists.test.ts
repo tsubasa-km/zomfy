@@ -58,6 +58,13 @@ describe('keepUnchangedTabs', () => {
     expect(next[1]!.kind === 'terminal' && next[1]!.terminal).toBe(b2)
   })
 
+  test('a New thread tab that starts in another project is a changed tab', () => {
+    const start = (projectId: string): Tab => ({ kind: 'start', id: 'start:1', createdAt: 0, start: { folderId: null, project: { hostId: 'local', projectId } } })
+    const previous = [start('p')]
+    expect(keepUnchangedTabs(previous, [{ ...previous[0]! }])).toBe(previous)
+    expect(keepUnchangedTabs(previous, [start('q')])).not.toBe(previous)
+  })
+
   test('follows a new order and a closed tab', () => {
     const previous = [tab(a), tab(b)]
     const reordered = keepUnchangedTabs(previous, [tab(b), tab(a)])

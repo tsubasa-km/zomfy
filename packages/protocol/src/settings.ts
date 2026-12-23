@@ -13,6 +13,12 @@ export interface HostSettings {
   summarizeThreadTitles?: boolean
   /** Who writes the summary titles; absent picks Claude Haiku when `claude` is found, else Codex. */
   threadTitleSummarizer?: ThreadTitleSummarizer
+  /**
+   * Parent of everything Zomfy creates or clones on this host, absolute; absent is `~/zomfy/projects`
+   * (docs/specs/projects-by-name.md). An update may give `~`, which the host expands, and '' goes back
+   * to the default; a path the host cannot use fails the update with the reason.
+   */
+  projectsFolder?: string
 }
 
 /** The one-shot CLI that writes every summary title on a host (thread-title-summaries.md). */

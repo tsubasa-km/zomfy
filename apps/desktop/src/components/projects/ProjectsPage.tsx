@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { toast } from 'sonner'
 import { HARNESS_METHODS } from '@zomfy/protocol'
-import { FolderGit2, FolderOpen, FolderPlus, Folders, GitBranch, Plus, Search, SquarePen, Trash2, X } from 'lucide-react'
+import { FolderGit2, FolderOpen, FolderPlus, Folders, Search, SquarePen, Trash2, X } from 'lucide-react'
 import { harnessRequest } from '@/daemon-connection'
 import { allFolders, useStore, type HostedProject } from '@/session-store'
 import { openStartTab } from '@/app/start-tabs'
@@ -9,7 +9,7 @@ import type { HostAddress } from '@/daemon/hosts'
 import { selectFolder } from '@/app/thread-navigation'
 import { setProjectsPageOpen } from '@/stores/app-overlay-store'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
+import { openNewProjectDialog } from '@/lib/project-dialogs'
 import { listedProjects } from '@/lib/catalog-projects'
 import { defaultHostId } from '@/lib/default-host'
 import { openFolderIn } from '@/components/sidebar/FolderMenu'
@@ -103,7 +103,6 @@ export function ProjectsPage() {
       if (failed > 0) toast.error(t('Could not remove {n} of the projects', { n: failed }))
     })
   }
-  const add = (step: AddProjectStep, hostId: HostAddress = defaultHostId()) => openAddProjectDialog({ hostId, step })
   const primaryOf = (p: HostedProject) => folders.find((w) => w.hostId === p.hostId && w.projectId === p.id && w.isPrimary)
   const open = (p: HostedProject) => {
     const primary = primaryOf(p)
@@ -127,17 +126,9 @@ export function ProjectsPage() {
             <h1 className="truncate text-sm font-semibold">{t('Projects')}</h1>
             <p className="text-xs text-muted-foreground">{t('{n} projects', { n: projects.length })}</p>
           </div>
-          <Button type="button" size="sm" onClick={() => add('start')} data-projects-add>
+          <Button type="button" size="sm" onClick={() => openNewProjectDialog(defaultHostId())} data-projects-add>
             <FolderPlus className="size-3.5" />
-            {t('Add a project…')}
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => add('clone')} data-projects-clone>
-            <GitBranch className="size-3.5" />
-            {t('Clone a repository…')}
-          </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => add('create')} data-projects-create>
-            <Plus className="size-3.5" />
-            {t('Create a new project…')}
+            {t('New project…')}
           </Button>
         </div>
         <div className={`${COLUMN} pb-3`}>
@@ -150,7 +141,7 @@ export function ProjectsPage() {
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
         <div className={`${COLUMN} py-5`}>
           {shown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{query ? t('No projects match') : t('No projects yet. Add a folder, clone a repository or create one.')}</p>
+            <p className="text-sm text-muted-foreground">{query ? t('No projects match') : t('No projects yet')}</p>
           ) : (
             <div className="rounded-lg border border-border/60">
               {/* The selection's bar: all or none, and what to do with the chosen projects. */}

@@ -4,7 +4,7 @@ import type { Tab } from './tab-model'
 function tabContent(tab: Tab): unknown {
   switch (tab.kind) {
     case 'start':
-      return null
+      return tab.start
     case 'chat':
       return tab.session
     case 'terminal':

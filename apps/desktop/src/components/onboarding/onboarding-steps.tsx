@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { isPermissionGranted, requestPermission, sendNotification } from '@tauri-apps/plugin-notification'
-import { Bell, Check, Download, FolderPlus, Globe, Monitor, Moon, Plus, Server, Settings2, Sun } from 'lucide-react'
+import { Bell, Check, Download, FolderPlus, Monitor, Moon, Server, Settings2, Sun } from 'lucide-react'
 import { CHAT_AGENT_IDS, chatAgentLabel, type ChatAgentId } from '@zomfy/protocol'
 import { connectHost } from '@/daemon-connection'
 import { useStore } from '@/session-store'
@@ -9,7 +9,6 @@ import { LOCAL_HOST } from '@/daemon/hosts'
 import { useChatAgents } from '@/lib/chat-agents'
 import { setSetting, useSetting, type ThemePreference } from '@/stores/settings-store'
 import { TuiAgentIcon } from '@/components/terminal/TuiAgentIcon'
-import type { AddProjectStep } from '@/lib/project-dialogs'
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Switch } from '@/components/ui/switch'
@@ -281,14 +280,12 @@ export function ProjectStep({
   onAddProject,
   onImportOrca
 }: {
-  onAddProject: (step: AddProjectStep) => void
+  onAddProject: () => void
   onImportOrca: () => void
 }) {
-  // Orca's onboarding hands off to the same Add Project dialog as the sidebar.
+  // Orca's onboarding hands off to the same New project dialog as the sidebar.
   const cards = [
-    { key: 'folder', icon: FolderPlus, title: t('Add a project'), body: t('A git repository or any folder, on this computer, WSL or an SSH host.'), onClick: () => onAddProject('start') },
-    { key: 'clone', icon: Globe, title: t('Clone from URL'), body: t('Clone a remote Git repository.'), onClick: () => onAddProject('clone') },
-    { key: 'create', icon: Plus, title: t('Create new project'), body: t('Start from an empty folder with a new Git repository.'), onClick: () => onAddProject('create') },
+    { key: 'folder', icon: FolderPlus, title: t('New project…'), body: t('A new one, a folder you have or a repository URL, on this computer, WSL or an SSH host.'), onClick: onAddProject },
     { key: 'orca', icon: Download, title: t('Import from Orca'), body: t("Bring over Orca's projects, on the host each lives on."), onClick: onImportOrca }
   ]
   return (

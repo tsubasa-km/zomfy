@@ -28,7 +28,7 @@ import { ProjectPicker, projectKey } from '@/components/projects/ProjectPicker'
 import { HostPicker } from '@/components/projects/HostPicker'
 import { listedProjects, type ListedProject } from '@/lib/catalog-projects'
 import { useProjectCatalog } from '@/stores/project-catalog-store'
-import { openAddProjectDialog } from '@/lib/project-dialogs'
+import { setUpProject } from '@/lib/project-dialogs'
 import { cloneUrlOf, pickHost } from '@/lib/thread-host'
 import {
   DropdownMenu,
@@ -61,16 +61,13 @@ async function setUpOn(project: ListedProject, hostId: HostAddress, onAdded: (ke
     const inspection = await harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: main.path }, main.hostId).catch(() => null)
     url = cloneUrlOf(inspection?.remote)
   }
-  openAddProjectDialog({
+  setUpProject({
     hostId,
-    step: main.kind === 'git' ? 'clone' : 'start',
-    linkTo: { hostId: main.hostId, projectId: main.id, name: projectLabel(main) },
-    setup: {
-      kind: main.kind,
-      url,
-      ...(main.hostingAccount ? { account: main.hostingAccount } : {}),
-      onAdded: (location) => onAdded(projectKey({ hostId: location.hostId, id: location.projectId }))
-    }
+    project: { hostId: main.hostId, projectId: main.id, name: projectLabel(main) },
+    kind: main.kind,
+    url,
+    ...(main.hostingAccount ? { account: main.hostingAccount } : {}),
+    onAdded: (location) => onAdded(projectKey({ hostId: location.hostId, id: location.projectId }))
   })
 }
 

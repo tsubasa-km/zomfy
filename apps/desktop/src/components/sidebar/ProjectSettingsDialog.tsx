@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { isTauri } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-dialog'
-import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type HostingRemoteInfo, type ProjectHookInfo, type ProjectIconChoice, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
+import { HARNESS_METHODS, type BranchList, type HostingAccountRef, type ProjectHookInfo, type ProjectIconChoice, type ProjectRepo, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { harnessRequest, hostForPath } from '@/daemon-connection'
 import { getState, useStore, type HostedProject } from '@/session-store'
 import { projectLabel } from '@/components/sidebar/folder-visibility'
@@ -11,7 +11,8 @@ import { BranchCombobox } from '@/components/sidebar/BranchCombobox'
 import { BundledSkillsSettings } from '@/components/sidebar/BundledSkillsSettings'
 import { ProjectHookField } from '@/components/sidebar/ProjectHookField'
 import { ProjectIconField } from '@/components/sidebar/ProjectIconField'
-import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
+import { useProjectInspection } from '@/components/sidebar/use-project-inspection'
+import { ProjectAccountField } from '@/components/sidebar/ProjectAccountField'
 import { ProjectReposField } from '@/components/sidebar/ProjectRepos'
 import { ProjectAgentFields, ProjectThreadDefaultsEditor, projectAgentForm, projectAgentPatch, type ProjectAgentForm } from '@/components/sidebar/ProjectAgentSettings'
 import { Button } from '@/components/ui/button'
@@ -45,10 +46,8 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
   const [account, setAccount] = useState<HostingAccountRef | null>(null)
   const [repos, setRepos] = useState<ProjectRepo[]>([])
   const [startRepo, setStartRepo] = useState('.')
-  /** Nested git repositories under the project's folder (docs/specs/multi-repo-projects.md). */
-  const [foundRepos, setFoundRepos] = useState<string[]>([])
-  /** undefined while asking the daemon; null without a GitHub or GitLab remote. */
-  const [remote, setRemote] = useState<HostingRemoteInfo | null | undefined>(undefined)
+  /** Its nested repositories (docs/specs/multi-repo-projects.md) and remote; a host that could not be asked shows no account field. */
+  const { inspection, reload: inspectAgain } = useProjectInspection(project)
   const primaryId = useStore((s) => (project ? s.hosts[project.hostId]?.harness?.folders.find((w) => w.projectId === project.id && w.isPrimary)?.id : undefined))
   const [error, setError] = useState<string | null>(null)
 
@@ -77,17 +76,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
     setAccount(saved.account)
     setRepos(saved.repos)
     setStartRepo(saved.startRepo)
-    setFoundRepos([])
-    setRemote(undefined)
-    if (project) {
-      void harnessRequest(HARNESS_METHODS.projectInspectFolder, { path: project.path }, project.hostId).then(
-        (inspection) => setFoundRepos(inspection.nestedRepos),
-        () => undefined
-      )
-    }
     if (project?.kind === 'git') {
-      // docs/specs/project-hosting-accounts.md; a host that could not be asked shows no account field.
-      void harnessRequest(HARNESS_METHODS.hostingRemoteOf, { path: project.path }, project.hostId).then(setRemote, () => setRemote(undefined))
       void harnessRequest(HARNESS_METHODS.branchesList, { projectId: project.id }, project.hostId).then(setBranches, () => undefined)
       void harnessRequest(HARNESS_METHODS.projectHooks, { projectId: project.id }, project.hostId).then(setHooks, () => undefined)
     }
@@ -145,7 +134,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                   hooks: { setup, archive },
                   finishWith,
                   mergeTarget,
-                  ...(remote !== undefined ? { hostingAccount: account } : {}),
+                  ...(inspection ? { hostingAccount: account } : {}),
                   // Only the switch this dialog shows is the project's own; the rest follow the host.
                   cleanup: cleanupMode === 'host' ? { ...project.cleanup, deleteMerged: undefined } : { ...project.cleanup, deleteMerged: cleanupMode === 'on' }
                 }
@@ -211,7 +200,7 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
               ownKind={project?.kind ?? 'git'}
               repos={repos}
               startRepo={startRepo}
-              found={foundRepos}
+              found={inspection?.nestedRepos ?? []}
               onChange={(next, start) => {
                 setRepos(next)
                 setStartRepo(start)
@@ -250,21 +239,16 @@ export function ProjectSettingsDialog({ project, onClose }: { project: HostedPro
                   )}
                 </div>
               </div>
-              {project && remote !== undefined && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="project-account" className={fieldLabel}>
-                    {t('Account')}
-                  </Label>
-                  <HostingAccountField
-                    id="project-account"
-                    hostId={project.hostId}
-                    remote={remote}
-                    value={account}
-                    onChange={setAccount}
-                    folderId={primaryId}
-                    onLoginOpened={onClose}
-                  />
-                </div>
+              {project && inspection && (
+                <ProjectAccountField
+                  project={project}
+                  inspection={inspection}
+                  value={account}
+                  onChange={setAccount}
+                  onPublished={inspectAgain}
+                  folderId={primaryId}
+                  onLoginOpened={onClose}
+                />
               )}
               <div className="space-y-1.5">
                 <Label htmlFor="project-finish-with" className={fieldLabel}>

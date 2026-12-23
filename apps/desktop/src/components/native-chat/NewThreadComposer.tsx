@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { agentPermissionModes, chatAgentLabel, isChatAgentId, type ChatAgentId, type ChatModel, type ProjectThreadDefaults } from '@zomfy/protocol'
 import { AlertCircle, Zap } from 'lucide-react'
-import { appendToDraft, loadCatalog } from '@/chat-actions'
+import { appendToDraft, loadCatalog, onComposerFocusRequest } from '@/chat-actions'
 import { useChatAgents } from '@/lib/chat-agents'
 import type { MarkdownEditorHandle } from '@/components/markdown-editor/MarkdownEditor'
 import { allFolders, useStore } from '@/session-store'
@@ -157,6 +157,8 @@ export function NewThreadComposer({
   useEffect(() => {
     if (!busy) editorRef.current?.focus()
   }, [busy])
+  // And when asked to be: a project was just made for this tab, which may have been open already.
+  useEffect(() => onComposerFocusRequest(tabId, () => editorRef.current?.focus()), [tabId])
 
   return (
     <NativeChatComposerBox
