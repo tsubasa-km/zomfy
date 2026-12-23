@@ -1,8 +1,5 @@
 import { useState } from 'react'
-import { useThreads } from '@/features/threads'
-import { shallowEqual } from '@/stores/external-store'
 import { relayAction, useMaster } from '@/features/master'
-import { masterChats } from '@/lib/master-threads'
 import { MASTER_TRIGGER_KINDS, MASTER_TRIGGER_SOURCES, mintedHook, type MasterAutomationDraft, type MasterTriggerSource } from '@/lib/master-automation'
 import { CopyField } from '@/components/master/CopyField'
 import { Button } from '@/components/ui/button'
@@ -14,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { t } from '@/i18n/i18n'
 
 // The Master part of the automation editor (docs/specs/master/daemon.md#schedules-and-triggers): where
-// the run happens and where its result goes, and for a trigger the source event that starts it.
+// its result goes (every run is a turn in the Master's one conversation), and for a trigger the source
+// event that starts it.
 
 const SOURCE_LABEL: Record<MasterTriggerSource, string> = {
   discord: 'Discord',
@@ -41,32 +39,12 @@ export function MasterAutomationFields({
   isNew: boolean
   onChange: (change: Partial<MasterAutomationDraft>) => void
 }) {
-  const chats = useThreads((threads) => masterChats(threads), shallowEqual)
-  // 'thread' is the chat's own thread in a source, so it needs a chat to continue.
-  const offerThread = draft.runsIn === 'chat' || draft.resultsTo === 'thread'
+  // 'thread' is the source thread whose event started the run, so a source trigger has one.
+  const offerThread = (draft.mode === 'trigger' && draft.source !== 'webhook') || draft.resultsTo === 'thread'
   return (
     <div className="grid gap-4" data-master-automation-fields>
       {draft.mode === 'trigger' ? <TriggerFields draft={draft} isNew={isNew} onChange={onChange} /> : null}
       <div className="grid grid-cols-2 gap-3">
-        <Field label={t('Runs in')}>
-          <Select
-            value={draft.runsIn}
-            onValueChange={(value) => {
-              if (value === 'new') onChange({ runsIn: 'new', ...(draft.resultsTo === 'thread' ? { resultsTo: 'chat' } : {}) })
-              if (value === 'chat') onChange({ runsIn: 'chat', chat: draft.chat || chats[0]?.id || '' })
-            }}
-          >
-            <SelectTrigger className="w-full" data-automation-field="runs-in">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              <SelectItem value="new">{t('A new chat each run')}</SelectItem>
-              <SelectItem value="chat" disabled={chats.length === 0 && !draft.chat}>
-                {t('One chat, continued')}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </Field>
         <Field label={t('Results go to')}>
           <Select
             value={draft.resultsTo}
@@ -78,7 +56,7 @@ export function MasterAutomationFields({
               <SelectValue />
             </SelectTrigger>
             <SelectContent position="popper">
-              <SelectItem value="chat">{t('Its chat')}</SelectItem>
+              <SelectItem value="chat">{t('The conversation')}</SelectItem>
               {offerThread ? <SelectItem value="thread">{t('The thread it runs for')}</SelectItem> : null}
               <SelectItem value="none">{t('Nowhere')}</SelectItem>
               <SelectItem value="ref">{t('A place')}</SelectItem>
@@ -86,23 +64,6 @@ export function MasterAutomationFields({
           </Select>
         </Field>
       </div>
-      {draft.runsIn === 'chat' ? (
-        <Field label={t('Chat')}>
-          <Select value={draft.chat} onValueChange={(chat) => onChange({ chat })}>
-            <SelectTrigger className="w-full" data-automation-field="chat">
-              <SelectValue placeholder={t('Pick a chat')} />
-            </SelectTrigger>
-            <SelectContent position="popper">
-              {draft.chat && !chats.some((c) => c.id === draft.chat) ? <SelectItem value={draft.chat}>{draft.chat}</SelectItem> : null}
-              {chats.map((c) => (
-                <SelectItem key={c.id} value={c.id}>
-                  {c.title || c.id}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      ) : null}
       {draft.resultsTo === 'ref' ? (
         <Field label={t('Place')} hint={t('A Discord or Slack channel, or a Linear issue, as a ref.')}>
           <Input

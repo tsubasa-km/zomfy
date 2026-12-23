@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: The Master in the desktop app
-description: Settings → Master, the sidebar's Master row and page, Needs you, and talking to the Master from Zomfy itself with `@master`.
+description: Settings → Master, the sidebar's Master row that opens the one conversation, Needs you, and talking to the Master from Zomfy itself with `@master`.
 status: stable
 x-zomfy-implementation: in-progress
 tags: [master, desktop]
@@ -15,7 +15,7 @@ sources:
 generated: { by: "claude-code/opus-5.5", at: "2026-11-22T00:00:00Z" }
 ---
 
-> Since [one Master](/specs/master/overview.md) (change 3, 2026-12-21) a person has one Master in place of bots: where this spec says "a bot", read the Master, which has no handle and is the relay's one default bot. The relay contract keeps its names (`bots[]`, `botId`).
+> Since [one Master](/specs/master/overview.md) (change 3, 2026-12-21) a person has one Master in place of bots: where this spec says "a bot", read the Master, which has no handle and is the relay's one default bot. The relay contract keeps its names (`bots[]`, `botId`). Since [one conversation](/specs/master/overview.md#one-conversation) (change 3b, 2026-12-22) the person has one conversation with it, and opening Master shows it at once.
 
 # Problem
 
@@ -24,20 +24,24 @@ bots ask. The first test path is Zomfy itself, so talking to a bot must work wit
 
 # Behaviour
 
-## Talking to a bot from Zomfy
+## Talking to the Master from Zomfy
 
-- The left sidebar's navigation (`SidebarNav`) gets a **Bots** entry, like Orca. It opens the bot
-  list: one row per bot (avatar, name, a dot for running / waiting on you / paused). Clicking a bot
-  opens its newest chat; **New chat** opens
-  another, in the bot's home. Like Orca, a new chat per job is normal, because the bot remembers in
-  `MEMORY.md`.[^orca-docs]
-- A bot chat is an ordinary chat (composer, transcript, approvals, Stop) with a header showing the
-  bot and, for chats started elsewhere, where it came from ("from Discord · #eng · asked by
-  Alex") with a link that opens the thread in the browser.
-- The phone app starts a bot chat the same way, from its Bots screen
-  ([the Master in the phone app](../mobile/master.md)); the chat then shows in the windows like any other.
-- Typing `@<handle>` at the start of a prompt in any chat sends that prompt to the bot as a new bot
-  chat, with a link back to the chat it came from.
+- The left sidebar's navigation (`SidebarNav`) has a **Master** row. It opens the person's one
+  conversation with the Master straight away, with the composer focused: no page in between, no
+  list of chats, no New chat ([one conversation](overview.md#one-conversation)). Orca makes a new
+  chat per job;[^orca-docs] Zomfy keeps one conversation that goes on, with the Master's memory
+  files and Claude's compaction keeping it usable.
+- The conversation is an ordinary chat (composer, transcript, approvals, Stop) with a header that
+  stays at the top: the Master's avatar, name and activity dot; **Earlier** (the person's other
+  Master chats, with a mark for where each came from and its state); **Fresh start** (a two-click
+  confirm, off while a turn runs); Settings; and, in a tinted box, access requests and notices.
+- Any other Master chat (from Discord, Slack or an earlier chat) shows where it came from ("from
+  Discord · #eng · asked by Alex", with a link that opens the thread in the browser) and **Back to**
+  the conversation.
+- The phone opens the same conversation from its Master row
+  ([the Master in the phone app](../mobile/master.md)).
+- Typing `@master` at the start of a prompt in any chat sends that prompt into the conversation as
+  a turn, with a link back to the chat it came from, and opens the conversation.
 - Bot chats and the workers they start have `origin: 'master'`; the normal project lists leave them
   out (the Bots page lists them); one waiting for the person shows there anyway
   ([threads-under-projects](../threads-under-projects.md)).
@@ -52,10 +56,10 @@ The daemon side is built ([daemon](daemon.md#methods)); the app needs only these
   paused}`, `askers {id, source, askers}`, `delete {id, deleteHome?}`. Errors are readable messages
   (a bad or used handle).
 - **Open INSTRUCTIONS.md / MEMORY.md / home folder**: files in the workspace `bot.homeWorkspaceId`.
-- **New chat** and `@handle …`: `_harness/master/chatCreate {id, text?, fromSessionId?}` →
-  `{sessionId}`; without `text` the window sends the first prompt with `session/prompt` as in any
-  chat. Bot chats are sessions with `origin: 'master'`, `botId` and `masterFrom`; a bot's newest chat is
-  its session with the latest `lastActivityAt`.
+- **The conversation** and `@master …`: `_harness/master/conversation {text?, fromSessionId?}` →
+  `{sessionId}`, made once when there is none; with `text` the daemon queues it as a turn. Master
+  chats are sessions with `origin: 'master'` and `masterFrom`; the conversation is
+  `master.conversationId`. **Fresh start**: `_harness/master/fresh {}`.
 - **Relay**: `connectorStatus`, `connectorPair {relayUrl, setupCode | invite, hostName?}`,
   `connectorUnpair`, and `connectorStatusChanged` for the live state.
 - **Access requests**: `accessRequests`, `answerAccessRequest {id, allow}`, and
@@ -110,6 +114,17 @@ Since change 3 of [one Master](overview.md), the code is `features/master` (`api
 `automations/MasterAutomationFields.tsx`, `app/master-chats.ts`, `lib/master-*.ts` and
 `native-chat/ask-master.ts`, tested in `tests/master.test.ts`. The phases below are kept as they
 were built, under the bots' names.
+
+Change 3b, one conversation (on `feat/master-one-chat`): the Master page is gone; the sidebar row,
+`@master` and every other way in call `openMaster` (`app/master-chats.ts`), which gets the
+conversation from the daemon and opens it with the composer focused. `MasterChatHeader` carries
+Earlier (`earlierMasterChats` in `lib/master-threads.ts`), Fresh start, Settings, access requests
+and notices on the conversation, and Back to on other Master chats. The automation editor drops
+Runs in; for the Master it also hides Effort and Permissions (a run is a turn of the conversation,
+under its settings), and Results go to reads "The conversation". Checked in a preview with
+migrated data of several chats: the row opened the adopted chat, Earlier listed the others,
+Fresh start left its divider, a model change in Settings reached the conversation, and the header
+stayed in view while scrolled.
 
 Phase B1 (`apps/desktop`: `stores/master-store.ts`, `lib/bot-state.ts`, `lib/bot-mention.ts`,
 `components/bots/`, `components/settings/MasterPane.tsx`; tested in `tests/bots.test.ts`):

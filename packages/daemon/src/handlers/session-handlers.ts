@@ -1,16 +1,15 @@
 import type * as acp from "@agentclientprotocol/sdk";
-import { HARNESS_METHODS, NEW_CHAT_TITLE, chatAgentLabel, isChatAgentId, type ChatAgentId, type ThreadModelOptions } from "@zomfy/protocol";
+import { HARNESS_METHODS, chatAgentLabel, isChatAgentId, type ThreadModelOptions } from "@zomfy/protocol";
 import type { HandlerContext } from "./handler-context.ts";
 import { DEFAULT_SESSION_OPTIONS, publicInfo, type SessionRecord } from "../session-registry.ts";
 
-const PERMISSION_MODES = new Set<string>(["default", "acceptEdits", "plan", "auto", "bypassPermissions"]);
+import { PERMISSION_MODES, changeChatAgent } from "./chat-agent-change.ts";
 import { chatCatalog } from "../claude-catalog.ts";
 import { conversationBefore, conversationUpdates, forkConversation } from "../claude-history.ts";
 import { importConversation, pastConversations } from "../agent-conversations.ts";
 import { liveClaudeQueries } from "../live-claude-queries.ts";
-import { agentEras, agentSwitchNotice, answeredBefore, importHandoff, pendingHandoff, type AgentEra } from "../agent-handoff.ts";
-import { emptyAgentState } from "../acp-agent-session.ts";
-import { agentThreadOptions, canonicalAgentModelId, commandCodeModels, resolveChatAgent } from "../chat-agent-launch-specs.ts";
+import { agentEras, importHandoff, pendingHandoff, type AgentEra } from "../agent-handoff.ts";
+import { agentThreadOptions, canonicalAgentModelId, commandCodeModels } from "../chat-agent-launch-specs.ts";
 import { agentModelCatalog } from "../agent-model-catalog.ts";
 import { releaseFinishedTurn } from "../claude-turn.ts";
 import { CLAUDE_SIGN_IN_ARGS, resolveClaudeExecutable } from "../claude-executable.ts";
@@ -172,65 +171,7 @@ export function registerSessionHandlers(ctx: HandlerContext): void {
     return publicInfo(session);
   });
 
-  // The chat stays (transcript, title, place); the agent behind it is replaced. Nothing of the old
-  // agent's context moves over: the new one is handed the conversation as text (agent-handoff.ts).
-  handle(HARNESS_METHODS.sessionSetAgent, async (p) => {
-    const session = requireSession(p.sessionId);
-    if (!isChatAgentId(p.agent)) throw new Error(`Unknown agent ${String(p.agent)}`);
-    const to = p.agent;
-    if (to === session.agent) return publicInfo(session);
-    const refuseBusy = () => {
-      if (pendingTurns.has(session.id) || session.status === "working" || session.status === "needs-you") {
-        throw new Error("Stop the agent, or answer what it asks, before changing this chat's agent");
-      }
-    };
-    refuseBusy();
-    // The Manager and Lead chats are Claude with the harness's own instructions and tools.
-    if (session.role) throw new Error("This chat runs on Claude only");
-    // A workflow step's local-only data would reach the new agent with the conversation.
-    if (session.localOnly) throw new Error("This chat works with local-only data, so its agent cannot change");
-    const resolved = await resolveChatAgent(to);
-    if (resolved.status !== "ready") throw new Error(`${chatAgentLabel(to)} cannot run on this host: ${resolved.detail}`);
-    // Claude's finished turn may still wait on its prompt suggestion, which is for Claude's next turn.
-    await releaseFinishedTurn(session.id);
-    const transcript = await sessions.transcript(session.id);
-    // Nothing waits from here to the record's update: no turn starts on the agent being let go, and
-    // a second change asked for meanwhile sees this one done.
-    if (requireSession(session.id) !== session) throw new Error(`Unknown session ${session.id}`);
-    refuseBusy();
-    const from: ChatAgentId = session.agent;
-    if (to === from) return publicInfo(session);
-    const resumes = to === "claude" ? session.claudeSessionId !== null : !!session.agentSessionIds?.[to];
-    const answered = answeredBefore(transcript, from, to);
-    const notice = agentSwitchNotice(from, to, resumes && answered);
-    const handoffContext = pendingHandoff([...transcript, notice], { agent: to, cwd: session.cwd, resumes });
-    acpAgents.release(session.id);
-    // A resume scheduled for the old agent's usage limit is not the new agent's to run.
-    autoResume.disable(session.id);
-    sessions.update(session.id, {
-      agent: to,
-      // An external agent reports its own options once its session opens; Claude chats have none of these.
-      agentState: to === "claude" ? undefined : emptyAgentState(),
-      handoffContext,
-      promptSuggestion: null,
-      // A saved chat still named after its agent would now carry the wrong one.
-      ...(session.title === chatAgentLabel(from) ? { title: NEW_CHAT_TITLE } : {}),
-      // Claude keeps the options it had in this chat; where it never answered, it starts on the defaults.
-      ...(to === "claude" && !answered
-        ? {
-            options: {
-              ...DEFAULT_SESSION_OPTIONS,
-              ...(p.permissionMode && PERMISSION_MODES.has(p.permissionMode) ? { permissionMode: p.permissionMode } : {}),
-            },
-          }
-        : to !== "claude" && p.permissionMode && PERMISSION_MODES.has(p.permissionMode)
-          ? { options: { ...session.options, permissionMode: p.permissionMode } }
-          : {}),
-    });
-    await emit(session.id, notice);
-    acpAgents.for(session)?.ensureStarted().catch((error) => log(`starting ${to} failed: ${String(error)}`));
-    return publicInfo(session);
-  });
+  handle(HARNESS_METHODS.sessionSetAgent, async (p) => publicInfo(await changeChatAgent(ctx, p.sessionId, p.agent, p.permissionMode)));
 
   handle(HARNESS_METHODS.sessionCatalog, async (p) => chatCatalog(folderRoot(p.folderId), p.refresh));
 

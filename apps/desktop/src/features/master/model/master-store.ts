@@ -7,8 +7,9 @@ import {
   requestAnswerAccess,
   requestAskers,
   requestDismissNotice,
+  requestConversation,
+  requestFresh,
   requestMaster,
-  requestMasterChat,
   requestNotices,
   requestPause,
   requestRelayAction,
@@ -48,10 +49,6 @@ export function startMasterEvents(): () => void {
   return () => {
     for (const stop of stops) stop()
   }
-}
-
-export function setMasterPageOpen(open: boolean): void {
-  store.update((s) => ({ ...s, pageOpen: open }))
 }
 
 /** Loads the Master, the relay status, access requests and notices from this computer's daemon. */
@@ -118,9 +115,15 @@ export async function unpairRelay(): Promise<RelayStatus> {
 }
 
 /**
- * Asks the daemon for a new chat with the Master in its home, returning its id; with `text`, the
- * daemon runs it as the first turn. app/master-chats brings it to the front.
+ * Asks the daemon for the person's one conversation with the Master, returning its id: the daemon
+ * makes it, once, when there is none. With `text`, the daemon queues it as a turn there.
+ * app/master-chats brings it to the front.
  */
-export function createMasterChat(text?: string, fromSessionId?: string): Promise<string> {
-  return requestMasterChat(text, fromSessionId)
+export function masterConversation(text?: string, fromSessionId?: string): Promise<string> {
+  return requestConversation(text, fromSessionId)
+}
+
+/** Clears the conversation's agent context in place (Fresh start); refused while a turn runs. */
+export function freshMasterStart(): Promise<void> {
+  return requestFresh()
 }

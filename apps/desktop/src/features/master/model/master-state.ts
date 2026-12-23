@@ -8,11 +8,9 @@ export interface MasterState {
   accessRequests: AccessRequest[]
   /** Notices for the person (a webhook refusing calls, or at its cap), shown in Needs you. */
   notices: MasterNotice[]
-  /** The Master page the sidebar's Master row opens. */
-  pageOpen: boolean
 }
 
-export const INITIAL_MASTER_STATE: MasterState = { master: null, relay: null, accessRequests: [], notices: [], pageOpen: false }
+export const INITIAL_MASTER_STATE: MasterState = { master: null, relay: null, accessRequests: [], notices: [] }
 
 /** A Master notification applied to the state; unknown methods leave it as it was. */
 export function reduceMasterNotification(state: MasterState, method: string, params: unknown): MasterState {

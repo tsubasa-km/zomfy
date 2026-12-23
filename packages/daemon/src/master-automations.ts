@@ -53,7 +53,7 @@ export function checkSourceTrigger(trigger: AutomationSourceTrigger): void {
   const known: readonly string[] = TRIGGER_KINDS[source]
   for (const kind of trigger.kinds) if (!known.includes(kind)) throw new Error(`${source} has no event "${kind}"; it has ${known.join(', ')}`)
   if (source === 'webhook' && !trigger.webhook?.hookId) throw new Error('A webhook trigger needs its hook: create the webhook URL first')
-  const parsed = ruleSchema.safeParse(automationRule({ id: 'check', trigger, master: { runsIn: 'new', resultsTo: 'chat' }, missedRunGraceMinutes: 30 }, 'check'))
+  const parsed = ruleSchema.safeParse(automationRule({ id: 'check', trigger, master: { resultsTo: 'chat' }, missedRunGraceMinutes: 30 }, 'check'))
   if (!parsed.success) throw new Error(`The trigger is not valid: ${parsed.error.issues[0]?.path.join('.') || ''} ${parsed.error.issues[0]?.message ?? ''}`.trim())
 }
 
@@ -88,7 +88,7 @@ export function inTurnRulePrompt(automation: Pick<Automation, 'name' | 'prompt'>
 export function toolAutomationInput(
   master: Pick<Master, 'agent' | 'permissionMode'>,
   args: Record<string, unknown>,
-  caller: { sessionId: string; threadRef: string | null }
+  caller: { threadRef: string | null }
 ): AutomationInput {
   const str = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined)
   const name = str(args.name)
@@ -112,13 +112,11 @@ export function toolAutomationInput(
       ...(str(raw!.textContains) ? { textContains: str(raw!.textContains) } : {})
     }
   }
-  const runsIn = args.runsIn === 'chat' ? 'chat' : 'new'
   const wanted = str(args.resultsTo) ?? (caller.threadRef ? 'thread' : 'chat')
   let resultsTo: NonNullable<AutomationInput['master']>['resultsTo']
   if (wanted === 'chat' || wanted === 'none') resultsTo = wanted
   else if (wanted === 'thread') {
-    if (runsIn === 'chat') resultsTo = 'thread'
-    else if (caller.threadRef) resultsTo = { ref: caller.threadRef }
+    if (caller.threadRef) resultsTo = { ref: caller.threadRef }
     else throw new Error('This chat has no thread in a source; give resultsTo a place ref, or chat')
   } else {
     if (!parseRef(wanted)) throw new Error(`resultsTo is not a place ref: ${wanted}`)
@@ -134,6 +132,6 @@ export function toolAutomationInput(
     folderId: null,
     reuseSession: false,
     enabled: true,
-    master: { runsIn, ...(runsIn === 'chat' ? { chat: caller.sessionId } : {}), resultsTo }
+    master: { resultsTo }
   }
 }

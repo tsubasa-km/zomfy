@@ -18,6 +18,7 @@ import {
   type MasterSource,
   type RelayStatus,
   type RelayWindowAction,
+  type SessionInfo,
   RELAY_WINDOW_ACTIONS
 } from '@zomfy/protocol'
 import { parseRef, SOURCES, type Delivery } from '@zomfy/relay-contract'
@@ -29,7 +30,7 @@ import { ConnectorClient, type ConnectorClientOptions } from './connector-client
 import { Outbox, outboxDir } from './connector-outbox'
 import { ReceiptStore, receiptsPath } from './connector-receipts'
 import { loadOrCreateHostKey, pairWithRelay, readRelayConfig, unpairRelay } from './relay-pairing'
-import { MasterDeliveries, linksPath, type MasterChats } from './master-deliveries'
+import { MasterDeliveries, linksPath, type MasterChats, type MasterTurnResult } from './master-deliveries'
 import { masterPath, MasterStore, helloBot } from './master-store'
 import { defaultMasterDir, writeMasterHome } from './master-home'
 
@@ -42,9 +43,19 @@ export interface MasterFolders {
   leaveProject(folderId: string): Promise<boolean>
 }
 
-/** The chats layer, plus how a new chat starts: for a run, its permission mode. */
+/** The chats layer, plus what the one conversation needs (docs/specs/master/overview.md#one-conversation). */
 export interface MasterServiceChats extends Omit<MasterChats, 'create'> {
   create(master: Master, init: { title: string; from?: MasterChatFrom; permissionMode?: ChatPermissionMode }): string
+  /** The person's most recently active Master chat started in Zomfy, the first conversation's choice; null when none. */
+  adoptable(): string | null
+  /** Whether the chat is in the Master's home folder. */
+  inHome(sessionId: string, master: Master): boolean
+  /** Moves the chat, id and transcript kept, into the Master's home folder once no turn runs there. */
+  moveHome(sessionId: string, master: Master): Promise<void>
+  /** The conversation takes the Master's agent and model. */
+  follow(sessionId: string, master: Master): Promise<void>
+  /** Clears the chat's agent context in place and marks the transcript there. */
+  fresh(sessionId: string): Promise<void>
   /** The worker chat whose workspace is that branch at that commit (a `pr_event`), or null. */
   prWorker?(branch: string, headSha: string): Promise<string | null>
 }
@@ -72,6 +83,18 @@ export interface MasterServiceOptions {
   channels?: ConnectorClientOptions['channels']
 }
 
+/**
+ * The first conversation's choice among the Master's chats: the person's most recently active one
+ * started in Zomfy (no source, or `@master` from another chat), the former bots' included; never a
+ * helper, a side chat, an archived chat or a conversation from a source. Null when there is none.
+ */
+export function adoptableConversation(sessions: readonly Pick<SessionInfo, 'id' | 'origin' | 'masterFrom' | 'parentId' | 'sideOf' | 'archived' | 'createdAt' | 'lastActivityAt'>[]): string | null {
+  const own = sessions
+    .filter((s) => s.origin === 'master' && !s.parentId && !s.sideOf && !s.archived && (!s.masterFrom || s.masterFrom.source === 'zomfy'))
+    .sort((a, b) => (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
+  return own[0]?.id ?? null
+}
+
 const UNPAIRED: RelayStatus = {
   state: 'unpaired',
   relayUrl: null,
@@ -90,6 +113,10 @@ export class MasterService {
   private readonly masterDir: string
   private automations: AutomationService | null = null
   readonly runs: MasterRuns
+  /** The last turn queued in each chat this service runs turns in. */
+  private readonly turns = new Map<string, Promise<MasterTurnResult>>()
+  /** The conversation's move into the home, while it runs. */
+  private homing: { sessionId: string; done: Promise<void> } | null = null
 
   constructor(private readonly options: MasterServiceOptions) {
     this.masterDir = options.masterDir ?? defaultMasterDir()
@@ -122,16 +149,11 @@ export class MasterService {
     this.runs = new MasterRuns({
       master: () => this.store.get(),
       automations: () => this.automations,
-      openChat: (master, init) =>
-        this.openChat(master, {
-          title: init.title,
-          ...(init.conversation ? { from: { source: init.conversation.source, externalId: init.conversation.externalId } } : {}),
-          ...(init.permissionMode ? { permissionMode: init.permissionMode } : {})
-        }),
+      conversation: () => this.conversationId(this.store.require()),
       exists: (sessionId) => options.chats.exists(sessionId),
       busy: (sessionId) => options.chats.busy(sessionId),
       waitIdle: (sessionId) => options.chats.waitIdle(sessionId),
-      run: (sessionId, text) => options.chats.run(sessionId, text),
+      run: (sessionId, text) => this.queueTurn(sessionId, text),
       conversationOf: (sessionId) => this.deliveries.conversationOf(sessionId),
       action: (verb, ref, args, key) => this.relayAction(verb, ref, args, key),
       ...(options.chats.prWorker ? { prWorker: (branch: string, sha: string) => options.chats.prWorker!(branch, sha) } : {}),
@@ -188,10 +210,16 @@ export class MasterService {
     return master
   }
 
-  update(patch: MasterSettings): Master {
+  /** New settings; a new agent or model is the conversation's too, so it is refused while a turn runs there. */
+  async update(patch: MasterSettings): Promise<Master> {
+    const before = this.store.require()
+    const conversation = before.conversationId && this.options.chats.exists(before.conversationId) ? before.conversationId : null
+    const runsOn = (patch.agent !== undefined && patch.agent !== before.agent) || (patch.model !== undefined && patch.model !== before.model)
+    if (conversation && runsOn && this.options.chats.busy(conversation)) throw new Error(`Wait for ${before.name}'s turn to end before changing its agent or model`)
     const master = this.store.update(patch)
     const path = this.homePath(master)
     if (path) writeMasterHome(path, master)
+    if (conversation && runsOn) await this.options.chats.follow(conversation, master)
     return master
   }
 
@@ -271,20 +299,79 @@ export class MasterService {
     return path
   }
 
-  /** A chat with the Master from Zomfy itself: no relay needed. */
-  chatCreate(text?: string, fromSessionId?: string): { sessionId: string } {
+  /**
+   * The person's one conversation with the Master (docs/specs/master/overview.md#one-conversation); with
+   * `text`, a turn there after any running one. No relay needed.
+   */
+  conversation(text?: string, fromSessionId?: string): { sessionId: string } {
     const master = this.store.require()
-    if (master.paused) throw new Error(`${master.name} is paused`)
     const prompt = text?.trim()
-    const sessionId = this.openChat(master, {
-      title: prompt ? prompt.replace(/\s+/g, ' ').slice(0, 40) : `${master.name} chat`,
-      ...(fromSessionId ? { from: { source: 'zomfy', fromSessionId } } : {})
-    })
+    if (prompt && master.paused) throw new Error(`${master.name} is paused`)
+    const sessionId = this.conversationId(master)
     if (prompt) {
       const asked = fromSessionId ? `[Asked from another Zomfy chat (zomfy:${fromSessionId})]\n\n${prompt}` : prompt
-      void this.options.chats.run(sessionId, asked).catch((error) => this.options.log?.(`master chat ${sessionId}: ${String(error)}`))
+      void this.queueTurn(sessionId, asked).catch((error) => this.options.log?.(`master chat ${sessionId}: ${String(error)}`))
     }
     return { sessionId }
+  }
+
+  /** Clears the conversation's agent context in place; refused while a turn runs there. */
+  async fresh(): Promise<void> {
+    const sessionId = this.store.require().conversationId
+    if (!sessionId || !this.options.chats.exists(sessionId)) return
+    if (this.options.chats.busy(sessionId) || this.turns.has(sessionId) || this.homing?.sessionId === sessionId) throw new Error('Wait for the turn to end before a fresh start')
+    await this.options.chats.fresh(sessionId)
+  }
+
+  /**
+   * The conversation's id, made when there is none. Nothing here waits, so two windows, or a window
+   * and the phone, asking at once get the same chat. The first time, the person's newest Zomfy chat
+   * with the Master becomes it; a conversation that was deleted is followed by a new chat.
+   */
+  private conversationId(master: Master): string {
+    if (master.conversationId && this.options.chats.exists(master.conversationId)) {
+      this.toHome(master.conversationId, master)
+      return master.conversationId
+    }
+    const adopted = master.conversationId === null ? this.options.chats.adoptable() : null
+    const sessionId = adopted ?? this.openChat(master, { title: master.name })
+    this.store.setConversation(sessionId)
+    if (adopted) this.toHome(adopted, master)
+    return sessionId
+  }
+
+  /**
+   * An adopted chat (a former bot's, say) works in the Master's home from now on: its rules, memory
+   * and change 4's limits are there. One move at a time; turns queued meanwhile wait for it, and a
+   * move that fails (helpers still running in the chat's folder) is tried again at the next use.
+   */
+  private toHome(sessionId: string, master: Master): void {
+    if (this.homing || this.options.chats.inHome(sessionId, master)) return
+    const done = this.options.chats
+      .moveHome(sessionId, master)
+      .catch((error) => this.options.log?.(`master: the conversation stays where it is for now: ${error instanceof Error ? error.message : String(error)}`))
+      .finally(() => {
+        this.homing = null
+      })
+    this.homing = { sessionId, done }
+  }
+
+  /** A turn in a chat, after the turns queued there before it and whatever runs there now. */
+  private queueTurn(sessionId: string, text: string): Promise<MasterTurnResult> {
+    const before = this.turns.get(sessionId) ?? Promise.resolve(null)
+    const next = before
+      .catch(() => null)
+      .then(async () => {
+        if (this.homing?.sessionId === sessionId) await this.homing.done
+        while (this.options.chats.busy(sessionId)) await this.options.chats.waitIdle(sessionId)
+        return this.options.chats.run(sessionId, text)
+      })
+    this.turns.set(sessionId, next)
+    const clear = () => {
+      if (this.turns.get(sessionId) === next) this.turns.delete(sessionId)
+    }
+    next.then(clear, clear)
+    return next
   }
 
   // The relay

@@ -250,7 +250,7 @@ describe('the desktop computer', () => {
         },
         leaveProject: async (id) => projectFolders.delete(id)
       },
-      chats: { create: () => 's', exists: () => true, busy: () => false, waitIdle: async () => undefined, run: async () => ({ stopReason: 'end_turn', text: '' }), stop: () => undefined },
+      chats: { create: () => 's', exists: () => true, busy: () => false, waitIdle: async () => undefined, run: async () => ({ stopReason: 'end_turn', text: '' }), stop: () => undefined, adoptable: () => null, inHome: () => true, moveHome: async () => undefined, follow: async () => undefined, fresh: async () => undefined },
       broadcast: () => undefined
     })
     const master = (await service.prepare())!

@@ -526,7 +526,7 @@ export const MANAGER_TOOLS = [
   {
     name: 'create_master_automation',
     description:
-      "Only in a chat with the Master: saves a schedule or an event trigger for the Master (\"every weekday at 9, summarise yesterday's merged PRs into #eng\"). It runs in the Master's home with its instructions, on this computer, while Zomfy runs. Give `schedule` (an RRULE in the computer's local time, e.g. FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0) or `trigger` (an event in one of the Master's sources), never both. `resultsTo` is where the result is posted: 'thread' (this conversation's thread, the default when it came from a source), 'chat' (only the run's Zomfy chat), 'none', or a place's ref (discord:<guild>:<channel>, slack:<team>:<channel>, linear:<org>:<issue>). Say what you saved in your reply.",
+      "Only in a chat with the Master: saves a schedule or an event trigger for the Master (\"every weekday at 9, summarise yesterday's merged PRs into #eng\"). It runs as a turn in the Master's one conversation with the person, on this computer, while Zomfy runs. Give `schedule` (an RRULE in the computer's local time, e.g. FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;BYHOUR=9;BYMINUTE=0) or `trigger` (an event in one of the Master's sources), never both. `resultsTo` is where the result is posted: 'thread' (this conversation's thread, the default when it came from a source), 'chat' (only the conversation in Zomfy), 'none', or a place's ref (discord:<guild>:<channel>, slack:<team>:<channel>, linear:<org>:<issue>). Say what you saved in your reply.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -545,8 +545,7 @@ export const MANAGER_TOOLS = [
           },
           required: ['source']
         },
-        resultsTo: str("'thread', 'chat', 'none', or a ref."),
-        runsIn: { type: 'string', enum: ['new', 'chat'], description: "'new' opens a chat per run (default); 'chat' continues this chat." }
+        resultsTo: str("'thread', 'chat', 'none', or a ref.")
       },
       required: ['name', 'prompt']
     },

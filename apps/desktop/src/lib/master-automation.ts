@@ -69,9 +69,6 @@ export function isSourceTrigger(trigger: { kind: string }): trigger is Automatio
 export interface MasterAutomationDraft {
   /** A schedule, or an event in one of the Master's sources. */
   mode: 'schedule' | 'trigger'
-  runsIn: 'new' | 'chat'
-  /** The chat `runsIn: 'chat'` continues. */
-  chat: string
   resultsTo: 'chat' | 'thread' | 'none' | 'ref'
   resultsRef: string
   source: MasterTriggerSource
@@ -92,8 +89,6 @@ export function initialMasterDraft(mode: 'schedule' | 'trigger', existing: Pick<
   const resultsTo = target?.resultsTo
   return {
     mode: existing ? (trigger ? 'trigger' : 'schedule') : mode,
-    runsIn: target?.runsIn ?? 'new',
-    chat: target?.chat ?? '',
     resultsTo: resultsTo === undefined ? 'chat' : typeof resultsTo === 'object' ? 'ref' : resultsTo,
     resultsRef: typeof resultsTo === 'object' ? resultsTo.ref : '',
     source: (trigger && sourceOfTriggerKind(trigger.kind)) || 'discord',
@@ -109,11 +104,7 @@ export function initialMasterDraft(mode: 'schedule' | 'trigger', existing: Pick<
 /** The `master` target the draft saves. */
 export function masterTargetOf(d: MasterAutomationDraft): AutomationMasterTarget {
   const resultsTo: AutomationMasterTarget['resultsTo'] = d.resultsTo === 'ref' ? { ref: d.resultsRef.trim() } : d.resultsTo
-  return {
-    runsIn: d.runsIn,
-    ...(d.runsIn === 'chat' && d.chat ? { chat: d.chat } : {}),
-    resultsTo
-  }
+  return { resultsTo }
 }
 
 function lines(text: string): string[] {
@@ -153,8 +144,7 @@ export function sourceTriggerOf(d: MasterAutomationDraft): AutomationSourceTrigg
 }
 
 /** What the Master part of the draft still needs before it can be saved, or null. */
-export function masterDraftProblem(d: MasterAutomationDraft): 'chat' | 'ref' | 'hook' | null {
-  if (d.runsIn === 'chat' && !d.chat) return 'chat'
+export function masterDraftProblem(d: MasterAutomationDraft): 'ref' | 'hook' | null {
   if (d.resultsTo === 'ref' && !d.resultsRef.trim()) return 'ref'
   if (d.mode === 'trigger' && d.source === 'webhook' && !d.hookId) return 'hook'
   return null

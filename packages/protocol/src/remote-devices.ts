@@ -175,7 +175,7 @@ export const REMOTE_METHOD_SCOPES: Readonly<Record<string, MethodScope>> = {
   '_harness/master/get': 'master:read',
   '_harness/relay/status': 'master:read',
   // Starting a Master chat is creating a chat and sending its first prompt (docs/specs/mobile/master.md).
-  '_harness/master/chatCreate': 'chats:operate',
+  '_harness/master/conversation': 'chats:operate',
   // A project's mark on the phone's lists (docs/specs/mobile/catch-up-2026-12.md, change 1); only its
   // current icon, see REMOTE_METHOD_PARAMS.
   '_harness/projectIcon/get': 'chats:read',

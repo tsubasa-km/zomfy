@@ -64,8 +64,16 @@ export function requestRelayUnpair(): Promise<RelayStatus> {
   return harnessRequest(MASTER_METHODS.relayUnpair, {}, LOCAL_HOST)
 }
 
-/** A new chat with the Master in its home; with `text`, the daemon runs it as the first turn. */
-export async function requestMasterChat(text?: string, fromSessionId?: string): Promise<string> {
+/**
+ * The person's one conversation with the Master, which the daemon makes when there is none; with
+ * `text`, the daemon queues it as a turn there (docs/specs/master/overview.md#one-conversation).
+ */
+export async function requestConversation(text?: string, fromSessionId?: string): Promise<string> {
   const params = { ...(text ? { text } : {}), ...(fromSessionId ? { fromSessionId } : {}) }
-  return (await harnessRequest(MASTER_METHODS.masterChatCreate, params, LOCAL_HOST)).sessionId
+  return (await harnessRequest(MASTER_METHODS.masterConversation, params, LOCAL_HOST)).sessionId
+}
+
+/** Clears the conversation's agent context in place; refused while a turn runs. */
+export async function requestFresh(): Promise<void> {
+  await harnessRequest(MASTER_METHODS.masterFresh, {}, LOCAL_HOST)
 }

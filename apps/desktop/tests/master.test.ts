@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { MASTER_NOTIFICATIONS, type Master, type RelayStatus } from '@zomfy/protocol'
 import { masterFromLink, INITIAL_MASTER_STATE, reduceMasterNotification } from '../src/features/master/model/master-state'
-import { masterActivity, masterChats } from '@/lib/master-threads'
+import { earlierMasterChats, masterActivity } from '@/lib/master-threads'
 import { parseMasterMention } from '../src/lib/master-mention'
 import { automationInputOf, initialAutomationDraft } from '../src/lib/automation-draft'
 import { masterAutomations, foundMembers, initialMasterDraft, mintedHook } from '../src/lib/master-automation'
@@ -21,6 +21,7 @@ function master(extra: Partial<Master> = {}): Master {
     askers: {},
     paused: false,
     createdAt: 1,
+    conversationId: null,
     ...extra
   }
 }
@@ -57,7 +58,7 @@ describe('the master store', () => {
     expect(reduceMasterNotification(asked, 'other', {})).toBe(asked)
   })
 
-  test("the Master's chats are its own top-level chats, newest first, and its dot says what they need", () => {
+  test("Earlier lists the Master's other top-level chats, newest first, and its dot says what they need", () => {
     const sessions = [
       chat('old', { origin: 'master', createdAt: 1 }),
       chat('new', { origin: 'master', createdAt: 2 }),
@@ -65,11 +66,25 @@ describe('the master store', () => {
       chat('plain', { createdAt: 4 }),
       chat('step', { origin: 'workflow', createdAt: 5 })
     ]
-    expect(masterChats(sessions).map((s) => s.id)).toEqual(['new', 'old'])
+    expect(earlierMasterChats(sessions, null).map((s) => s.id)).toEqual(['new', 'old'])
     expect(masterActivity(master(), sessions)).toBe('running')
     expect(masterActivity(master(), [...sessions, chat('ask', { origin: 'master', status: 'needs-you' })])).toBe('waiting')
     expect(masterActivity(master({ paused: true }), [])).toBe('paused')
     expect(masterActivity(master(), [])).toBe('idle')
+  })
+
+  test('Earlier leaves out the one conversation, side chats and archived chats, and keeps the sources and former bots', () => {
+    const sessions = [
+      chat('conversation', { origin: 'master', createdAt: 1, lastActivityAt: 90 }),
+      chat('my-own', { origin: 'master', createdAt: 2, lastActivityAt: 20 }),
+      chat('from-bot', { origin: 'master', createdAt: 3, lastActivityAt: 10 }),
+      chat('discord', { origin: 'master', createdAt: 4, lastActivityAt: 50, masterFrom: { source: 'discord', externalId: 'g:c:m' } }),
+      chat('slack', { origin: 'master', createdAt: 5, lastActivityAt: 40, masterFrom: { source: 'slack' } }),
+      chat('aside', { origin: 'master', createdAt: 6, sideOf: 'conversation' }),
+      chat('put-away', { origin: 'master', createdAt: 7, archived: true }),
+      chat('elsewhere', { origin: 'master', hostId: 'wsl', createdAt: 8 })
+    ]
+    expect(earlierMasterChats(sessions, 'conversation').map((s) => s.id)).toEqual(['discord', 'slack', 'my-own', 'from-bot'])
   })
 })
 
@@ -135,9 +150,9 @@ describe("the Master's automations", () => {
 
   test('are the ones with a master target, newest first', () => {
     const list = [
-      automation('a', { master: { runsIn: 'new', resultsTo: 'chat' }, createdAt: 1 }),
+      automation('a', { master: { resultsTo: 'chat' }, createdAt: 1 }),
       automation('c'),
-      automation('d', { master: { runsIn: 'new', resultsTo: 'none' }, createdAt: 5 })
+      automation('d', { master: { resultsTo: 'none' }, createdAt: 5 })
     ]
     expect(masterAutomations(list).map((a) => a.id)).toEqual(['d', 'a'])
   })
@@ -151,7 +166,7 @@ describe("the Master's automations", () => {
       agent: 'claude',
       permissionMode: 'plan',
       trigger: { kind: 'schedule' },
-      master: { runsIn: 'new', resultsTo: 'chat' }
+      master: { resultsTo: 'chat' }
     })
   })
 
@@ -171,7 +186,7 @@ describe("the Master's automations", () => {
       }
     })
     expect(input.trigger).toEqual({ kind: 'github-event', kinds: ['ci_failed'], places: ['github:1:me/repo', 'github:1:me/other'], from: 'alex', textContains: 'flaky' })
-    expect(input.master).toEqual({ runsIn: 'new', resultsTo: { ref: 'discord:g:c' } })
+    expect(input.master).toEqual({ resultsTo: { ref: 'discord:g:c' } })
     expect(input.folderId).toBe('w-master')
   })
 
@@ -193,16 +208,16 @@ describe("the Master's automations", () => {
         textContains: 'ship'
       },
       folderId: 'w-master',
-      master: { runsIn: 'chat', chat: 's1', resultsTo: 'thread' }
+      master: { resultsTo: 'thread' }
     })
     const draft = initialAutomationDraft(saved, null, 'local', { master: planner, mode: 'schedule' })
-    expect(draft.master).toMatchObject({ mode: 'trigger', source: 'linear', runsIn: 'chat', chat: 's1', resultsTo: 'thread' })
+    expect(draft.master).toMatchObject({ mode: 'trigger', source: 'linear', resultsTo: 'thread' })
     const input = automationInputOf(draft)
     expect(input.trigger).toEqual(saved.trigger)
     expect(input.master).toEqual(saved.master!)
     const hook = automation('h', {
       trigger: { kind: 'webhook', kinds: [], places: [], webhook: { hookId: 'wh_2', pick: ['a.b'], textContains: 'x' } },
-      master: { runsIn: 'new', resultsTo: 'none' }
+      master: { resultsTo: 'none' }
     })
     expect(automationInputOf(initialAutomationDraft(hook, null, 'local', { master: planner, mode: 'trigger' })).trigger).toEqual(hook.trigger)
     expect(initialMasterDraft('trigger', null).resultsTo).toBe('chat')

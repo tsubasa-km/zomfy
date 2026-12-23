@@ -1,11 +1,11 @@
 // The deliveries the Master service runs beside chats (docs/specs/master/daemon.md#deliveries): `trigger`
 // runs one of the Master's event automations, `webhook_notice` fetches the call and runs the hook's
 // automation with the body as information, `pr_event` wakes the worker chat on that branch,
-// `webhook_alert` becomes a notice for the person. Also how the Master's automation run opens its chat
-// and where its result is posted.
+// `webhook_alert` becomes a notice for the person. Also where the Master's automation run goes (a turn
+// in its one conversation) and where its result is posted.
 
 import type * as acp from '@agentclientprotocol/sdk'
-import type { Automation, AutomationRun, Master, ChatPermissionMode } from '@zomfy/protocol'
+import type { Automation, AutomationRun, Master } from '@zomfy/protocol'
 import { limits, type Conversation, type Delivery, type TriggerEvent, type WebhookCall } from '@zomfy/relay-contract'
 import type { DeliveryResult } from './connector-client'
 import type { AutomationService, MasterAutomationRunner } from './automation-service'
@@ -17,11 +17,12 @@ export interface MasterRunsDeps {
   /** This host's Master; null when it keeps none. */
   master(): Master | null
   automations(): AutomationService | null
-  /** A new chat in the Master's home for a run; `permissionMode` overrides the Master's. */
-  openChat(master: Master, init: { title: string; conversation?: Conversation; permissionMode?: ChatPermissionMode }): string
+  /** The person's one conversation with the Master, made when there is none. */
+  conversation(): string
   exists(sessionId: string): boolean
   busy(sessionId: string): boolean
   waitIdle(sessionId: string): Promise<void>
+  /** A turn in the chat, after the one running or queued there. */
   run(sessionId: string, text: string): Promise<MasterTurnResult>
   /** The conversation a chat is linked to. */
   conversationOf(sessionId: string): Conversation | null
@@ -76,22 +77,17 @@ export class MasterRuns implements MasterAutomationRunner {
     return master?.id === botId ? master : undefined
   }
 
-  session(automation: Automation, title: string): string {
-    const target = automation.master!
+  /** Every run is a turn in the Master's one conversation (docs/specs/master/overview.md#one-conversation). */
+  session(_automation: Automation, _title: string): string {
     const master = this.deps.master()
     if (!master) throw new Error('This host has no Master')
     if (master.paused) throw new Error(`${master.name} is paused`)
-    if (target.runsIn === 'chat' && target.chat && this.deps.exists(target.chat)) return target.chat
-    const conversation = this.threads.get(automation.id)
-    // A scheduled look-around has no asker: it runs read-only.
-    const permissionMode = automation.trigger.kind === 'schedule' ? 'plan' : automation.permissionMode
-    return this.deps.openChat(master, { title, ...(conversation ? { conversation } : {}), permissionMode })
+    return this.deps.conversation()
   }
 
   async run(automation: Automation, run: AutomationRun, sessionId: string, context: string): Promise<acp.StopReason> {
     const thread = this.threads.get(automation.id)
     this.threads.delete(automation.id)
-    while (this.deps.busy(sessionId)) await this.deps.waitIdle(sessionId)
     const result = await this.deps.run(sessionId, masterRunPrompt(automation, run.runNumber, context || null))
     if (result.stopReason !== 'cancelled' && !result.failure && result.text.trim()) await this.post(automation, run, sessionId, result.text, thread)
     if (result.failure) throw new Error(('message' in result.failure && result.failure.message) || result.failure.category)

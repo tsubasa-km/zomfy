@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { encodePairingOffer, type DeviceScope, type HarnessState, type Master, type SessionInfo } from '@zomfy/protocol'
+import { encodePairingOffer, type DeviceScope, type HarnessState, type Master } from '@zomfy/protocol'
 import { AskStore } from './asks'
 import { HostConnection } from './host-connection'
 import { pairFromOffer } from './host-registry'
-import { canTalk, masterAvatar, masterColour, NOTHING_TO_SEND, recentMasterChats, startMasterChat } from './master'
+import { canOpen, masterAvatar, masterColour, masterConversation } from './master'
 import { readOffer } from './pairing'
 import { FakeGateway, FakeTimers, flush, testRandomBytes } from './testing'
 
@@ -19,20 +19,7 @@ const master = (patch: Partial<Master> = {}): Master => ({
   askers: {},
   paused: false,
   createdAt: 0,
-  ...patch
-})
-
-const chat = (id: string, patch: Partial<SessionInfo> = {}): SessionInfo => ({
-  id,
-  projectId: null,
-  agent: 'claude',
-  options: { model: null, permissionMode: 'default', effort: null },
-  folderId: 'w1',
-  cwd: '/repo',
-  title: id,
-  status: 'idle',
-  createdAt: 0,
-  turnStartedAt: null,
+  conversationId: null,
   ...patch
 })
 
@@ -46,37 +33,22 @@ describe('master', () => {
     expect(masterColour('m1')).toBe(masterColour('m1'))
   })
 
-  test('its conversations: Master chats only, newest first, archived left out, at most the limit', () => {
-    const sessions = [
-      chat('old', { origin: 'master', createdAt: 1 }),
-      chat('new', { origin: 'master', createdAt: 2, lastActivityAt: 50 }),
-      chat('mid', { origin: 'master', createdAt: 10 }),
-      chat('archived', { origin: 'master', createdAt: 99, archived: true }),
-      chat('plain', { createdAt: 100 }),
-      chat('step', { origin: 'workflow', createdAt: 100 })
-    ]
-    expect(recentMasterChats(sessions, 2).map((s) => s.id)).toEqual(['new', 'mid'])
-    expect(recentMasterChats(sessions).map((s) => s.id)).toEqual(['new', 'mid', 'old'])
-  })
-
-  test('talking needs chats:operate and a Master that is not paused', () => {
-    expect(canTalk(master(), ['chats:read', 'chats:operate'])).toBe(true)
-    expect(canTalk(master(), ['chats:read', 'master:read'])).toBe(false)
-    expect(canTalk(master({ paused: true }), ['chats:operate'])).toBe(false)
-  })
-
-  test('starting a chat sends the trimmed first message and returns the new chat', async () => {
+  test('the row opens the one conversation: asked of the host with chats:operate, else the one the Master has', async () => {
     const calls: { method: string; params: unknown }[] = []
     const connection = {
       request: async <T>(method: string, params?: unknown): Promise<T> => {
         calls.push({ method, params })
-        return { sessionId: 'new-chat' } as T
+        return { sessionId: 'conv' } as T
       }
     }
-    expect(await startMasterChat(connection, '  hello  ')).toBe('new-chat')
-    expect(calls).toEqual([{ method: '_harness/master/chatCreate', params: { text: 'hello' } }])
-    await expect(startMasterChat(connection, '   ')).rejects.toThrow(NOTHING_TO_SEND)
+    expect(await masterConversation(connection, master(), ['chats:read', 'chats:operate', 'master:read'])).toBe('conv')
+    expect(calls).toEqual([{ method: '_harness/master/conversation', params: {} }])
+    expect(await masterConversation(connection, master({ conversationId: 'known' }), ['chats:read', 'master:read'])).toBe('known')
+    expect(await masterConversation(connection, master(), ['chats:read', 'master:read'])).toBeNull()
     expect(calls).toHaveLength(1)
+    expect(canOpen(master(), ['chats:read', 'master:read'])).toBe(false)
+    expect(canOpen(master({ conversationId: 'known' }), ['chats:read', 'master:read'])).toBe(true)
+    expect(canOpen(master(), ['chats:operate'])).toBe(true)
   })
 })
 
