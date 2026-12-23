@@ -1,5 +1,5 @@
-import { HARNESS_METHODS, readyForResize, resizeAsConsole } from '@zomfy/protocol'
-import { harnessRequest } from '@/daemon-connection'
+import { readyForResize, resizeAsConsole } from '@zomfy/protocol'
+import { resizeTerminal } from '@/features/terminals'
 import { getState } from '@/session-store'
 import type { LiveTerminal } from './terminal-instances'
 import { fitKeepingSelection } from './terminal-selection'
@@ -36,7 +36,7 @@ function syncPtySize(live: LiveTerminal): void {
   const { cols, rows } = live.xterm
   if (!isRunning(live.terminalId) || (live.ptySize?.cols === cols && live.ptySize.rows === rows)) return
   live.ptySize = { cols, rows }
-  void harnessRequest(HARNESS_METHODS.terminalResize, { terminalId: live.terminalId, cols, rows }).catch(() => {
+  void resizeTerminal(live.terminalId, cols, rows).catch(() => {
     live.ptySize = null
   })
 }

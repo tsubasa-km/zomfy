@@ -1,10 +1,10 @@
 import { Terminal } from '@xterm/xterm'
-import { drawTerminalReplay, HARNESS_METHODS } from '@zomfy/protocol'
-import { harnessRequest } from '@/daemon-connection'
+import { drawTerminalReplay } from '@zomfy/protocol'
+import { requestTerminalReplay } from '@/features/terminals'
 
 /** The terminal's text as a screen shows it: escapes applied, wrapped rows joined, trailing blanks gone. */
 export async function terminalScreenText(terminalId: string): Promise<string> {
-  const replay = await harnessRequest(HARNESS_METHODS.terminalAttach, { terminalId })
+  const replay = await requestTerminalReplay(terminalId)
   // Never opened: xterm parses into its buffer without rendering anything.
   const xterm = new Terminal({ scrollback: 10_000, allowProposedApi: true })
   try {

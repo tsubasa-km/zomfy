@@ -3,8 +3,9 @@ import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { Unicode11Addon } from '@xterm/addon-unicode11'
 import { WebLinksAddon } from '@xterm/addon-web-links'
-import { drawTerminalReplay, HARNESS_METHODS } from '@zomfy/protocol'
-import { harnessRequest, subscribeTerminalOutput } from '@/daemon-connection'
+import { drawTerminalReplay } from '@zomfy/protocol'
+import { subscribeTerminalOutput } from '@/daemon-connection'
+import { requestTerminalReplay } from '@/features/terminals'
 import { openHref, opensInAppTab } from '@/lib/link-routing'
 import { registerFileLinks } from '@/lib/terminal-file-links'
 import { CURSOR_WAKE } from '@/lib/terminal-sequences'
@@ -116,7 +117,7 @@ function create(options: Options, ephemeral: boolean): Entry {
   })
   // The replay passes through the sizes its output was written at; only its result is shown.
   element.style.opacity = '0'
-  const replayed = harnessRequest(HARNESS_METHODS.terminalAttach, { terminalId })
+  const replayed = requestTerminalReplay(terminalId)
     .then(async (replay) => {
       if (disposed) return
       live.conpty = replay.conptyBuild !== null
