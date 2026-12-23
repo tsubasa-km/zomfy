@@ -43,6 +43,8 @@ interface FakeChat {
   from?: MasterChatFrom
   permissionMode?: ChatPermissionMode
   prompts: string[]
+  /** The workspace the chat works in. */
+  folder: string
 }
 
 /** Chats that answer at once, or hold each turn until the test lets it end. */
@@ -54,7 +56,7 @@ class FakeChats implements MasterServiceChats {
 
   create(master: Master, init: { title: string; from?: MasterChatFrom; permissionMode?: ChatPermissionMode }) {
     const id = `s-${this.chats.size + 1}`
-    this.chats.set(id, { id, master, ...init, prompts: [] })
+    this.chats.set(id, { id, master, ...init, prompts: [], folder: master.homeFolderId })
     return id
   }
   exists(id: string) {
@@ -111,6 +113,17 @@ class FakeChats implements MasterServiceChats {
   readonly followed: Array<{ id: string; agent: string; model: string | null }> = []
   async follow(id: string, master: Master) {
     this.followed.push({ id, agent: master.agent, model: master.model })
+  }
+  inHome(id: string, master: Master) {
+    return this.chats.get(id)?.folder === master.homeFolderId
+  }
+  readonly moves: string[] = []
+  /** Holds each move until it resolves; a move that rejects leaves the chat where it is. */
+  moveGate: Promise<void> | null = null
+  async moveHome(id: string, master: Master) {
+    this.moves.push(id)
+    await this.moveGate
+    this.chats.get(id)!.folder = master.homeFolderId
   }
   readonly freshStarts: string[] = []
   async fresh(id: string) {
@@ -340,6 +353,32 @@ describe('the one conversation (docs/specs/master/overview.md#one-conversation)'
     const next = s.service.conversation().sessionId
     expect(next).not.toBe(older)
     expect(s.service.get()!.conversationId).toBe(next)
+  })
+
+  test("an adopted chat moves into the Master's home, once, before a turn runs there; one that cannot move is tried again", async () => {
+    const s = makeService()
+    const master = await ready(s)
+    const old = s.chats.create(master, { title: 'from a former bot' })
+    s.chats.chats.get(old)!.folder = 'bot-home'
+    s.chats.own = [old]
+    let fail!: (error: Error) => void
+    s.chats.moveGate = new Promise((_, reject) => (fail = reject))
+    // Two windows and the phone at once: one chat, one move, and the phone's prompt waits for it.
+    const asked = [s.service.conversation().sessionId, s.service.conversation('from the phone').sessionId, s.service.conversation().sessionId]
+    expect(new Set(asked)).toEqual(new Set([old]))
+    expect(s.chats.moves).toEqual([old])
+    await Bun.sleep(20)
+    expect(s.chats.only().prompts).toEqual([])
+    // Helpers still running there: it stays for now, the prompt goes on, and the next use tries again.
+    fail(new Error('Its split-off parts are still running.'))
+    await eventually(() => s.chats.only().prompts.length === 1, 'the phone prompt ran')
+    expect(s.chats.only().folder).toBe('bot-home')
+    s.chats.moveGate = null
+    expect(s.service.conversation().sessionId).toBe(old)
+    await eventually(() => s.chats.only().folder === master.homeFolderId, 'moved home')
+    expect(s.chats.moves).toEqual([old, old])
+    s.service.conversation()
+    expect(s.chats.moves).toHaveLength(2)
   })
 
   test('the choice among existing chats: the newest started in Zomfy, never a helper, a side chat, an archived chat or a source conversation', () => {

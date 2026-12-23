@@ -13,6 +13,7 @@ import { log } from "../log.ts";
 import { relayChannels } from "../relay-channels.ts";
 import { turnReply } from "../turn-transcript.ts";
 import { liveClaudeQueries } from "../live-claude-queries.ts";
+import { releaseFinishedTurn } from "../claude-turn.ts";
 import { changeChatAgent } from "./chat-agent-change.ts";
 
 /** Where a fresh start was: the agent has nothing above it in mind (docs/specs/master/overview.md#one-conversation). */
@@ -73,7 +74,7 @@ async function atCommit(cwd: string, headSha: string): Promise<boolean> {
 }
 
 /** Master chats on the real session registry: turns run like an automation's, with no window needed. */
-function masterChats(ctx: HandlerContext): MasterServiceChats {
+export function masterChats(ctx: HandlerContext): MasterServiceChats {
   const { sessions, folders, pendingTurns, runTurn } = ctx;
   return {
     create(master: Master, init) {
@@ -117,7 +118,17 @@ function masterChats(ctx: HandlerContext): MasterServiceChats {
         sessions.update(sessionId, { options: { ...session.options, model: master.model } });
       }
     },
+    inHome: (sessionId, master) => sessions.get(sessionId)?.folderId === master.homeFolderId,
+    async moveHome(sessionId, master) {
+      // The same move as finish_worktree's: once no turn runs, the chat, its Claude conversation and its folder go home.
+      while (pendingTurns.has(sessionId)) await Bun.sleep(250);
+      await ctx.moveSession({ sessionId, folderId: master.homeFolderId });
+    },
     async fresh(sessionId) {
+      // Claude's process may outlive the finished turn (a prompt suggestion, background tasks, a
+      // wake-up): it would start a turn in the old context, or write its suggestion back after the clear.
+      await releaseFinishedTurn(sessionId);
+      if (pendingTurns.has(sessionId)) throw new Error("Wait for the turn to end before a fresh start");
       ctx.acpAgents.release(sessionId);
       ctx.autoResume.disable(sessionId);
       sessions.update(sessionId, {

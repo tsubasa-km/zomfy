@@ -48,6 +48,10 @@ export interface MasterServiceChats extends Omit<MasterChats, 'create'> {
   create(master: Master, init: { title: string; from?: MasterChatFrom; permissionMode?: ChatPermissionMode }): string
   /** The person's most recently active Master chat started in Zomfy, the first conversation's choice; null when none. */
   adoptable(): string | null
+  /** Whether the chat is in the Master's home folder. */
+  inHome(sessionId: string, master: Master): boolean
+  /** Moves the chat, id and transcript kept, into the Master's home folder once no turn runs there. */
+  moveHome(sessionId: string, master: Master): Promise<void>
   /** The conversation takes the Master's agent and model. */
   follow(sessionId: string, master: Master): Promise<void>
   /** Clears the chat's agent context in place and marks the transcript there. */
@@ -111,6 +115,8 @@ export class MasterService {
   readonly runs: MasterRuns
   /** The last turn queued in each chat this service runs turns in. */
   private readonly turns = new Map<string, Promise<MasterTurnResult>>()
+  /** The conversation's move into the home, while it runs. */
+  private homing: { sessionId: string; done: Promise<void> } | null = null
 
   constructor(private readonly options: MasterServiceOptions) {
     this.masterDir = options.masterDir ?? defaultMasterDir()
@@ -313,7 +319,7 @@ export class MasterService {
   async fresh(): Promise<void> {
     const sessionId = this.store.require().conversationId
     if (!sessionId || !this.options.chats.exists(sessionId)) return
-    if (this.options.chats.busy(sessionId) || this.turns.has(sessionId)) throw new Error('Wait for the turn to end before a fresh start')
+    if (this.options.chats.busy(sessionId) || this.turns.has(sessionId) || this.homing?.sessionId === sessionId) throw new Error('Wait for the turn to end before a fresh start')
     await this.options.chats.fresh(sessionId)
   }
 
@@ -323,11 +329,31 @@ export class MasterService {
    * with the Master becomes it; a conversation that was deleted is followed by a new chat.
    */
   private conversationId(master: Master): string {
-    if (master.conversationId && this.options.chats.exists(master.conversationId)) return master.conversationId
+    if (master.conversationId && this.options.chats.exists(master.conversationId)) {
+      this.toHome(master.conversationId, master)
+      return master.conversationId
+    }
     const adopted = master.conversationId === null ? this.options.chats.adoptable() : null
     const sessionId = adopted ?? this.openChat(master, { title: master.name })
     this.store.setConversation(sessionId)
+    if (adopted) this.toHome(adopted, master)
     return sessionId
+  }
+
+  /**
+   * An adopted chat (a former bot's, say) works in the Master's home from now on: its rules, memory
+   * and change 4's limits are there. One move at a time; turns queued meanwhile wait for it, and a
+   * move that fails (helpers still running in the chat's folder) is tried again at the next use.
+   */
+  private toHome(sessionId: string, master: Master): void {
+    if (this.homing || this.options.chats.inHome(sessionId, master)) return
+    const done = this.options.chats
+      .moveHome(sessionId, master)
+      .catch((error) => this.options.log?.(`master: the conversation stays where it is for now: ${error instanceof Error ? error.message : String(error)}`))
+      .finally(() => {
+        this.homing = null
+      })
+    this.homing = { sessionId, done }
   }
 
   /** A turn in a chat, after the turns queued there before it and whatever runs there now. */
@@ -336,6 +362,7 @@ export class MasterService {
     const next = before
       .catch(() => null)
       .then(async () => {
+        if (this.homing?.sessionId === sessionId) await this.homing.done
         while (this.options.chats.busy(sessionId)) await this.options.chats.waitIdle(sessionId)
         return this.options.chats.run(sessionId, text)
       })
