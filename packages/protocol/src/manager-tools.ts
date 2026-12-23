@@ -170,6 +170,22 @@ export const MANAGER_TOOLS = [
     managerAllowed: true
   },
   {
+    name: 'create_project',
+    description:
+      "Makes a new project on a host, as the person's New project dialog does: a folder in that host's Projects folder, as a git repository with a first commit (no remote, nothing published), whose new threads work in the folder itself. For something new that has no folder yet; a folder that already holds files is refused, use add_project for it. Returns the projectId, folderId and path: work there with create_session, or take this chat there with move_chat.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        folder: str("Name of the folder to make, not a path: short, in lower-case English letters, digits and hyphens, such as estimate-tool, whatever language the project's name is in."),
+        name: str("Name shown for the project, in the person's language; the folder's name when left out."),
+        hostId: str('Host to make it on (from list_hosts); this computer when left out.')
+      },
+      required: ['folder']
+    },
+    readOnly: false,
+    managerAllowed: true
+  },
+  {
     name: 'wait_for_session',
     description:
       'Waits until any of the sessions (or, with all, every one) stops working (finished, needs the person, failed) or the timeout passes, then reports each one\'s status and last reply. Only for acting on a result within this turn: a chat you prompted is reported to you anyway when it stops, in a turn Zomfy starts, so you can end your turn instead. A timeout or "unverifiable" is a checkpoint, not a failure: wait again or inspect.',
