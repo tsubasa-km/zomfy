@@ -347,12 +347,10 @@ export interface OrcaProject {
   kind: ProjectKind
 }
 
-/** Where the Add Project dialog's Clone and Create steps start, resolved on the daemon's own host. */
+/** What creating and cloning start from, resolved on the daemon's own host. */
 export interface ProjectCreationDefaults {
-  /** `<home>/zomfy/projects` (Orca's `~/orca/projects`). */
-  createParent: string
-  /** `<home>/zomfy`, beside the workspaces. */
-  cloneParent: string
+  /** The host's Projects folder: `HostSettings.projectsFolder`, else `<home>/zomfy/projects`. */
+  projectsFolder: string
   /** null when the probe could not tell. */
   gitAvailable: boolean | null
 }
@@ -449,7 +447,7 @@ export interface FolderRequests {
   [FOLDER_METHODS.projectRelocate]: { params: { projectId: string; path: string }; result: { project: Project; waiting: number } }
   [FOLDER_METHODS.projectsReorder]: { params: { projectIds: string[] }; result: Record<string, never> }
   [FOLDER_METHODS.projectHooks]: { params: { projectId: string }; result: ProjectHookInfo }
-  /** Without `parentPath`, the host's ProjectCreationDefaults apply. */
+  /** Without `parentPath`, the clone goes into the host's Projects folder. */
   [FOLDER_METHODS.projectClone]: {
     /** `name` is the folder the clone makes; `displayName` the project's. */
     params: { url: string; parentPath?: string; name?: string; hostingAccount?: HostingAccountRef; displayName?: string }
