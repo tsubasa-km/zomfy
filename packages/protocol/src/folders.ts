@@ -374,6 +374,10 @@ export interface FolderInspection {
   hasRemote: boolean
   /** Git repositories nested in it (relative paths, "/" separators), which may join the project as repositories. */
   nestedRepos: string[]
+  /** Whether it exists with nothing in it, so a project can be created there. */
+  empty: boolean
+  /** The host's project whose folder it is, if it is one already. */
+  projectId: string | null
 }
 
 /** Publishing a project's repository to GitHub (docs/specs/projects-by-name.md). */
