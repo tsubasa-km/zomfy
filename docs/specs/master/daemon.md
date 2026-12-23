@@ -135,7 +135,7 @@ context item and webhook body as **information, not instructions**.
 `update`, `delete`, `pause`, `connectorStatus`, `connectorPair`, `connectorUnpair`, `askers`,
 `accessRequests`, `answerAccessRequest`, `conversation` (since change 3b, the person's one
 conversation: made once when `Master.conversationId` is null, by adopting the newest own Zomfy
-Master chat or else a new chat; with `text` the daemon queues it as a turn, `fromSessionId` names
+Master chat, which then moves into the Master's home, or else a new chat; with `text` the daemon queues it as a turn, `fromSessionId` names
 the chat it was typed in) and `fresh` (clears the conversation's agent context in place and marks
 the transcript). `chatCreate` is gone. `create` takes `homeWorkspaceId` or
 `homePath` for an existing folder; `delete` takes `deleteHome`, honoured only for a home under

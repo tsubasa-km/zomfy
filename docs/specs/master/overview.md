@@ -240,12 +240,23 @@ Below, **Decided** is the person's; **Chosen** is this spec's own choice, open t
   they are, deleted and archived nothing: the conversation's header lists them under **Earlier**,
   newest first, each with its source's mark, and opening one shows it with a way back to the
   conversation. They are no longer listed anywhere as sessions. **Chosen.**
+- **An adopted chat moves home.** A chat adopted from elsewhere (a former bot's home) moves into
+  the Master's home folder with the move `finish_worktree` uses: same id and transcript, Claude's
+  conversation file carried over, another agent handed the conversation so far. The conversation
+  never ends, so its working folder must be where its rules, `MEMORY.md` and change 4's limits
+  are. Making the conversation stays one step; the move follows once no turn runs there, and
+  turns queued meanwhile wait for it. A move that is refused (helpers the chat split work to still
+  running in its folder) leaves it where it is for now, logged, and is tried again the next time
+  the conversation is asked for. **Asked by the reviewer on 2026-12-23.**
 - **Long conversations.** The agent's own compaction keeps the context within its window
   (Claude Code compacts on its own; `/compact` asks for it). What matters across compactions is
   what the Master writes to `MEMORY.md` and `memory/`, as its rules say. **Fresh start** in the
   conversation's header clears the agent's context in place: the transcript stays in the same chat,
   marked where the fresh start was, and the next turn starts from the rules and memory files
-  alone. It is refused while a turn runs. **Chosen.**
+  alone. It first lets go of a Claude process kept up after the last turn (a prompt suggestion,
+  background tasks, a wake-up), which would otherwise start a turn in the old context or write its
+  suggestion back. It is refused while a turn runs, checked again once that process is gone.
+  **Chosen.**
 - **Into the one conversation.** `@master …` from another chat, every Master automation (the
   automation's "Runs in" goes away) and the reports of helpers the conversation started all arrive
   in it, one turn at a time: a new one waits for the running one. Results still go where the
@@ -465,11 +476,13 @@ Change 3b, on `feat/master-one-chat`:
   keeps only `resultsTo`; `create_master_automation` loses `runsIn`.
 - **Daemon.** `MasterService.conversation` gets or makes the conversation in one synchronous step,
   so callers at the same moment share one chat; the first time it adopts the newest own Zomfy
-  Master chat (`adoptableConversation`), later a deleted one is replaced by a new chat. One turn
+  Master chat (`adoptableConversation`) and moves it home (`toHome`, through the chats layer's
+  `moveHome`, the session mover's `move`), later a deleted one is replaced by a new chat. One turn
   queue per chat (`queueTurn`) carries `@master`, automations and their triggers into the
   conversation behind a running turn. A Settings change of agent or model is applied to the
   conversation (`changeChatAgent`, taken out of the session handlers) and refused while a turn
-  runs; `fresh` drops the agent's context and leaves a "Fresh start" notice in the transcript. The
+  runs; `fresh` lets go of Claude's kept process (`releaseFinishedTurn`), checks for a turn again,
+  drops the agent's context and leaves a "Fresh start" notice in the transcript. The
   rules say the person has one conversation and a source's conversation is a chat of its own.
 - **Desktop.** No Master page: every way in opens the conversation with the composer focused; its
   header stays at the top with Earlier, Fresh start, Settings, access requests and notices
@@ -479,15 +492,21 @@ Change 3b, on `feat/master-one-chat`:
 - **Tests.** `master-service.test.ts` "the one conversation": made once and kept across a restart;
   two windows and a phone at once make one chat; the choice among existing chats; a deleted
   conversation; `@master` and an automation queued behind a running turn; a paused Master; Settings
-  followed and refused while busy; a fresh start. The desktop's and the phone's `master.test.ts`.
+  followed and refused while busy; a fresh start; an adopted chat moved home once, with a queued
+  turn waiting for it and a refused move tried again. `master-conversation-chats.test.ts`, on the
+  real chats layer: a fresh start lets go of a Claude process kept up for a background task (no
+  wake, no suggestion written back) and is refused when a turn starts meanwhile; the move home
+  waits for the running turn. The desktop's and the phone's `master.test.ts`.
 - **Checked in a preview** with migrated data of several Master chats (two from former bots, a
   Discord and a Slack chat, an earlier Zomfy chat, a long transcript): the sidebar row and the
   phone's web build both opened the adopted chat with the composer ready; Earlier listed the
   others with their marks; a Discord chat showed Back to Master; Fresh start left its notice; a
   model change in Settings reached the conversation; the header stayed in view while scrolled.
   Not checked: `@master` and an automation with a real agent turn (covered by tests), the busy
-  refusals on screen, a relay or real source. An adopted chat stays in the folder it was made in
-  (a former bot's home), so its tab shows that folder.
+  refusals on screen, a relay or real source. After the review, in the same preview, the
+  conversation adopted from the former bot's home moved into the Master's home at the daemon's
+  start ("Moved to master" in the transcript, the tab showing `master`), and the scheduled run
+  queued at that start ran there after the move.
 
 # Decisions
 
