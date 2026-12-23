@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-23
+* **Creation**: [Start a project from a name](specs/projects-by-name.md), draft and planned: a Projects folder per host, one dialog asking for a name and a required folder name, no remote needed, and a create_project tool for agents; with the person's three decisions.
+
 ## 2026-12-21
 * **Update**: [One Master instead of bots](specs/master/overview.md), change 3 built on `feat/master-one`: one Master in place of bots across protocol, daemon, desktop and phone, with the one-time migration (backups as `*.before-master`, `bots.json.migrated`); the bots' specs moved to `specs/master/` and `specs/mobile/master.md`, the old paths kept as deprecated stubs. Checked by tests and in a preview with a three-bot install and the phone's web build; not with an agent turn, a relay, WSL or SSH.
 * **Update**: [The floating panel has no project](specs/floating-panel-without-project.md), done on `feat/floating-without-project`: no project slot in its header (issue #72), no project pins or panels; `+` offers each connected host's agents and shells, this computer first; each host's floating folder is `floating-<hostId>`, saved threads moved once at start with a backup, and `New host id` renames it at once; tabs of other hosts carry a host mark while the panel holds several hosts. Checked by tests and in a preview with a twin SSH host; not with WSL.
