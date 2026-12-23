@@ -142,7 +142,7 @@ describe("phone relay", () => {
     expect((refused.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
     const prompt = await phone.request("session/prompt", { sessionId: "s1", prompt: [] });
     expect((prompt.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
-    const masterChat = await phone.request("_harness/master/chatCreate", { text: "hi" });
+    const masterChat = await phone.request("_harness/master/conversation", { text: "hi" });
     expect((masterChat.error as { code: number }).code).toBe(SCOPE_REFUSED_CODE);
   });
 

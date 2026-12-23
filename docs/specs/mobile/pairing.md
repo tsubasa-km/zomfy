@@ -63,8 +63,8 @@ expires or drops is what reviews of both researched apps punish most.[^mobile-ap
 
 ## Scopes
 
-`chats:read`, `chats:operate` (prompt, Stop, approvals, questions, and starting a Master chat with
-`_harness/master/chatCreate` — [the Master in the phone app](master.md)), `terminals:operate`,
+`chats:read`, `chats:operate` (prompt, Stop, approvals, questions, and opening the Master's one conversation
+with `_harness/master/conversation` — [the Master in the phone app](master.md)), `terminals:operate`,
 `folders:operate`, `master:read`. Every ACP and `_harness/*` method has one required scope in
 `remote-devices.ts`; a method not in the table is refused for phones. A method whose params could
 reach further than its scope also has a params check there (`REMOTE_METHOD_PARAMS`): a phone reads a

@@ -6,7 +6,7 @@ import { setOnboardingOpen, useAppOverlays } from '@/stores/app-overlay-store'
 import { getSetting, setSetting } from '@/stores/settings-store'
 import { registerKeybindingDefinitions } from '@/keybindings/keybinding-definitions'
 import { registerCommandHandler } from '@/keybindings/keybinding-registry'
-import { openAddProjectDialog, type AddProjectStep } from '@/lib/project-dialogs'
+import { openNewProjectDialog } from '@/lib/project-dialogs'
 import { openImport } from '@/stores/import-store'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -53,10 +53,10 @@ function OnboardingFlow() {
     else setIndex((i) => Math.min(i + 1, STEPS.length - 1))
   }, [last])
 
-  // The overlay sits above dialogs, so it closes before the Add Project dialog opens.
-  const addProject = (step: AddProjectStep) => {
+  // The overlay sits above dialogs, so it closes before the New project dialog opens.
+  const addProject = () => {
     finishOnboarding()
-    openAddProjectDialog({ step })
+    openNewProjectDialog()
   }
 
   useEffect(() => {

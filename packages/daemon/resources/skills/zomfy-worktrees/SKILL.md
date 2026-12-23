@@ -21,6 +21,7 @@ Zomfy manages:
 | --- | --- |
 | See the projects, worktrees and chats | `list_projects`, `list_sessions` |
 | Make a folder that already exists on a host a project | `add_project` (it creates nothing on disk) |
+| Start something new that has no folder yet | `create_project` (a new folder in the host's Projects folder) |
 | Start another agent on work that needs its own branch | `create_worktree` (a new worktree with an agent in it) |
 | Start another agent in an existing worktree | `create_session` |
 | Run two or more independent parts of your task at once | `split_work` (one worktree and helper per part, merged back into yours) |

@@ -1,6 +1,6 @@
-import { Command, FolderGit2, FolderPlus, GitBranch, Settings, Sparkles, SquarePen } from 'lucide-react'
+import { Command, FolderGit2, FolderPlus, Settings, Sparkles, SquarePen } from 'lucide-react'
 import { openStartTab } from '@/app/start-tabs'
-import { openAddProjectDialog, openNewFolderDialog } from '@/lib/project-dialogs'
+import { openNewFolderDialog, openNewProjectDialog } from '@/lib/project-dialogs'
 import { defaultHostId } from '@/lib/default-host'
 import { openSettings, setCommandPalette, setSkillsPageOpen } from '@/stores/app-overlay-store'
 import { SurfaceList, type Surface } from './SurfaceList'
@@ -13,14 +13,7 @@ export function WindowEmptyPane() {
   const surfaces: Surface[] = [
     { id: 'thread', key: 'N', label: t('New thread'), icon: <SquarePen className="size-4" />, open: () => openStartTab() },
     { id: 'workspace', key: 'W', label: t('New worktree…'), icon: <FolderGit2 className="size-4" />, open: () => openNewFolderDialog() },
-    { id: 'add-project', key: 'A', label: t('Add a project'), icon: <FolderPlus className="size-4" />, open: () => openAddProjectDialog({ hostId: defaultHostId() }) },
-    {
-      id: 'clone',
-      key: 'C',
-      label: t('Clone a repository'),
-      icon: <GitBranch className="size-4" />,
-      open: () => openAddProjectDialog({ hostId: defaultHostId(), step: 'clone' })
-    },
+    { id: 'add-project', key: 'A', label: t('New project…'), icon: <FolderPlus className="size-4" />, open: () => openNewProjectDialog(defaultHostId()) },
     { id: 'palette', key: 'K', label: t('Command Palette'), icon: <Command className="size-4" />, open: () => setCommandPalette(true) },
     { id: 'skills', key: 'S', label: t('Skills'), icon: <Sparkles className="size-4" />, open: () => setSkillsPageOpen(true) },
     { id: 'settings', key: ',', label: t('Settings'), icon: <Settings className="size-4" />, open: () => openSettings() }

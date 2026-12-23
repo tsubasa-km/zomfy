@@ -189,7 +189,6 @@ export const SHELL: Record<string, string> = {
   Host: 'ホスト',
   'Start thread ({key})': 'スレッドを開始（{key}）',
   'Add a project': 'プロジェクトを追加',
-  'Clone a repository': 'リポジトリをクローン',
 
   // components/SendToAgentMenu.tsx
   'Send notes to an agent': 'ノートをエージェントに送信',
@@ -300,7 +299,6 @@ export const SHELL: Record<string, string> = {
   'Search projects...': 'プロジェクトを検索...',
   'No projects match': '一致するプロジェクトはありません',
   folder: 'フォルダー',
-  'Add project…': 'プロジェクトを追加…',
 
   // components/sidebar/CleanupMergedDialog.tsx
   'Nothing to clean up.': '整理するものはありません。',
@@ -369,8 +367,6 @@ export const SHELL: Record<string, string> = {
   Projects: 'プロジェクト',
   'Folder board': 'フォルダー ボード',
   Add: '追加',
-  'Clone from URL…': 'URL からクローン…',
-  'Create new project…': '新しいプロジェクトを作成…',
   'Import from Orca…': 'Orca からインポート…',
   'New project group…': '新しいプロジェクト グループ…',
   'Connect WSL': 'WSL に接続',
@@ -415,9 +411,7 @@ export const SHELL: Record<string, string> = {
   'Browse folder': 'フォルダーを参照',
   'Existing Git repository or folder on this host': 'このホスト上の既存の Git リポジトリまたはフォルダー',
   'Local project, Git repo, or folder': 'ローカルのプロジェクト、Git リポジトリ、またはフォルダー',
-  'Clone from URL': 'URL からクローン',
   'Clone a remote Git repository': 'リモートの Git リポジトリをクローンします',
-  'Create new project': '新しいプロジェクトを作成',
   'Start from an empty folder': '空のフォルダーから始めます',
   'Set up {project} on {host}': '{host} に {project} をセットアップ',
   'Not set up on {host}': '{host} にはセットアップされていません',
@@ -458,8 +452,7 @@ export const SHELL: Record<string, string> = {
   Archive: 'アーカイブ',
   'Delete thread…': 'スレッドを削除…',
 
-  // components/sidebar/AddRepoDialog.tsx
-  'Add a project folder or git repository': 'プロジェクトのフォルダーまたは git リポジトリを追加',
+  // components/sidebar/SetUpProjectDialog.tsx
   'Failed to add project': 'プロジェクトを追加できませんでした',
   'Choose the parent folder': '親フォルダーを選択',
   Back: '戻る',
@@ -481,7 +474,6 @@ export const SHELL: Record<string, string> = {
   'Choose or enter a parent folder before creating.': '作成する前に親フォルダーを選択または入力してください。',
   Location: '場所',
   'Creating…': '作成中…',
-  'Create project': 'プロジェクトを作成',
   'Add folder on {host}': '{host} 上のフォルダーを追加',
   'Enter the path of an existing Git repository or folder on the host.': 'ホスト上の既存の Git リポジトリまたはフォルダーのパスを入力してください。',
   'Folder path on the host': 'ホスト上のフォルダーのパス',
@@ -753,8 +745,6 @@ export const SHELL: Record<string, string> = {
   'GitHub or GitLab': 'GitHub または GitLab',
   '{name} CLI is not installed': '{name} CLI がインストールされていません',
   'Not signed in to {name}': '{name} にサインインしていません',
-  'No remote': 'リモートなし',
-  'This repository has no remote.': 'このリポジトリにはリモートがありません。',
   'Checks unavailable': 'チェックを利用できません',
   'The remote is not a GitHub or GitLab repository.': 'リモートが GitHub または GitLab のリポジトリではありません。',
   'Checks require a Git branch and hosted review context': 'チェックには Git ブランチとホストされたレビューが必要です',
@@ -1407,11 +1397,8 @@ export const SHELL: Record<string, string> = {
   "Replace with Zomfy's version": 'Zomfy の版に置き換える',
   'Applies right away to every worktree of the project, new ones included.': 'このプロジェクトのすべてのワークツリー（新しく作るものも含む）にすぐ反映されます。',
   '{path} is outside the folder, so it cannot be opened here.': '{path} はフォルダーの外にあるため、ここでは開けません。',
-  // components/sidebar/AddRepoDialog.tsx, AddRepoPanels.tsx, AddRepoHostRow.tsx (docs/specs/add-project-dialog.md)
+  // components/sidebar/NewProjectDialog.tsx, SetUpProjectDialog.tsx, AddRepoHostRow.tsx (docs/specs/add-project-dialog.md)
   Account: 'アカウント',
-  'Created here, but not published to GitHub': 'ここには作成しましたが、GitHub には公開できませんでした',
-  'Create and publish': '作成して公開',
-  'New repository': '新しいリポジトリ',
   'Looking up the accounts for this host…': 'このホストのアカウントを確認しています…',
   '{host} is not connected. Pick a connected host, or connect it first.': '{host} は接続されていません。接続済みのホストを選ぶか、先に接続してください。',
   'On another machine…': '別のマシンに追加…',
@@ -1428,6 +1415,8 @@ export const SHELL: Record<string, string> = {
   'Clone into': 'クローン先',
   'Create in': '作成先',
   'Publish to GitHub': 'GitHub に公開',
+  Publish: '公開',
+  'Published to GitHub': 'GitHub に公開しました',
   Visibility: '公開範囲',
   Private: 'プライベート',
   Public: 'パブリック',
@@ -1459,10 +1448,11 @@ export const SHELL: Record<string, string> = {
   'Looking for things to import on {host}…': '{host} でインポートできるものを探しています…',
   'Nothing to import on {host}.': '{host} にはインポートできるものがありません。',
 
-  // components/sidebar/AddRepoPanels.tsx, AddRepoDialog.tsx (display name, clone folder name)
-  "The folder's name": 'フォルダー名',
+  // components/sidebar/NewProjectDialog.tsx, project-form-parts.tsx (the folder's name)
   'Folder name': 'フォルダー名',
   'From the repository URL': 'リポジトリの URL から',
+  'New project…': '新しいプロジェクト…',
+  'Pick a folder on {host}.': '{host} 上のフォルダーを選んでください。',
   '{path} already exists.': '{path} はすでに存在します。',
   'Enter a folder name.': 'フォルダー名を入力してください。',
   'A folder name cannot hold / or \\.': 'フォルダー名に / や \\ は使えません。',

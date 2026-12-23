@@ -15,6 +15,8 @@ sources:
     resource: "the code on development at v0.2.93 (c4c13cdd)"
   - id: decisions
     resource: "the person's answers of 2026-12-21: every open question as recommended"
+  - id: one-chat
+    resource: "the person's request of 2026-12-22: open Master straight into its one conversation"
 generated: { by: "claude-code/opus-5.5", at: "2026-12-21T00:00:00Z" }
 ---
 
@@ -138,7 +140,7 @@ memory and the outside channels, the other the "do not do the work yourself" rul
 
 | May not | Why |
 | --- | --- |
-| `add_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([decision 6](#decisions)) |
+| `add_project`, `create_project`, `relocate_project`, `move_chat`, quick chats | They create or move projects ([decision 6](#decisions)) |
 | Edit project files, run shell commands, `terminal_send` | That is the helpers' work |
 | `answer_approval` | Approvals stay with the person, in the thread that asked, as in Claude's projects[^claude-projects] |
 | `send_prompt` to a thread the person started | Their threads are theirs; it asks the person, or starts a helper ([decision 7](#decisions)) |
@@ -185,8 +187,9 @@ memory the Master keeps, which the person can read and edit.[^claude-projects]
   that project, as Claude keeps a separate memory per project.[^claude-projects]
 - Settings → Master opens each of these in Zomfy's editor. The nightly memory tidy-up from
   [bots in the daemon](../master/daemon.md) (B6) applies to the Master's memory.
-- Each conversation is a chat in the Master's home, as a bot's is today. A chat per job is normal,
-  because memory carries over.
+- The person has **one conversation** with the Master, a chat in its home that never ends
+  ([one conversation](#one-conversation)). Memory carries what matters across its compactions and
+  fresh starts.
 
 ## Where it lives
 
@@ -199,13 +202,13 @@ memory the Master keeps, which the person can read and edit.[^claude-projects]
 
 ## How the person talks to it
 
-- **Desktop.** The sidebar's Bots row becomes the **Master** row, which opens the Master's newest
-  conversation, its helper rows and **New chat**. A prompt starting with `@master` in any chat
-  starts a Master chat, as `@handle` does today ([decision 8](#decisions)). Settings → Bots
+- **Desktop.** The sidebar's Bots row becomes the **Master** row, which opens the Master's one
+  conversation with its composer ready ([one conversation](#one-conversation)). A prompt starting
+  with `@master` in any chat goes to that conversation ([decision 8](#decisions)). Settings → Bots
   becomes Settings → Master: name, avatar, agent, model, the files above, Who can ask, schedules and
   triggers, Pause. The relay's pairing has its own page ([relay settings](../relay-settings.md)).
-- **Phone.** The Bots screen becomes the Master screen: the conversation, the helper rows and
-  **Talk**. The scope `bots:read` becomes `master:read`.
+- **Phone.** The Master row opens the one conversation, as any chat opens. The scope `bots:read`
+  becomes `master:read`.
 - **Discord, Slack, GitHub, Linear, webhooks.** Every message to the deployment's app goes to the
   Master. A handle is not needed. Who can ask works as today.
 - **Schedules and triggers.** These are automations with a `master` target, saved by the person in
@@ -214,6 +217,69 @@ memory the Master keeps, which the person can read and edit.[^claude-projects]
   daemon, so the Master can work from the phone or Discord while the app is closed. Calls to other
   hosts still need a window, and the Master says so when none is open
   ([decision 5](#decisions), change 6).
+
+## One conversation
+
+The person asked on 2026-12-22: "When I open Master, it should be the chat right away. I will not
+have several sessions."[^one-chat] So the person has one conversation with the Master, and every
+way in opens it. This replaces the Master page and its list of chats and **New chat** (change 3).
+Below, **Decided** is the person's; **Chosen** is this spec's own choice, open to the person's word.
+
+- **Every way in opens it.** The sidebar's Master row, the phone's Master row, `@master` from
+  another chat, a notification about it: each shows the conversation with its composer ready, with
+  no page in between. **Decided.**
+- **Made on first need, once.** The Master's record holds `conversationId`. The daemon answers
+  `_harness/master/conversation` with it, and makes the conversation when there is none, in the
+  same step, with no await in between: two windows, or a window and the phone, asking at once get
+  the same chat. Automations and `@master` use the same call, so whichever comes first makes it.
+  **Chosen.**
+- **Existing chats.** The first time, before making a new chat, the daemon adopts the person's
+  most recently active Master chat that was started in Zomfy (no source, or `@master` from another
+  chat), the former bots' chats included, and not a helper, a side chat or an archived chat.
+  Chats from Discord, Slack, GitHub and Linear are never adopted. The other Master chats stay as
+  they are, deleted and archived nothing: the conversation's header lists them under **Earlier**,
+  newest first, each with its source's mark, and opening one shows it with a way back to the
+  conversation. They are no longer listed anywhere as sessions. **Chosen.**
+- **An adopted chat moves home.** A chat adopted from elsewhere (a former bot's home) moves into
+  the Master's home folder with the move `finish_worktree` uses: same id and transcript, Claude's
+  conversation file carried over, another agent handed the conversation so far. The conversation
+  never ends, so its working folder must be where its rules, `MEMORY.md` and change 4's limits
+  are. Making the conversation stays one step; the move follows once no turn runs there, and
+  turns queued meanwhile wait for it. A move that is refused (helpers the chat split work to still
+  running in its folder) leaves it where it is for now, logged, and is tried again the next time
+  the conversation is asked for. **Asked by the reviewer on 2026-12-23.**
+- **Long conversations.** The agent's own compaction keeps the context within its window
+  (Claude Code compacts on its own; `/compact` asks for it). What matters across compactions is
+  what the Master writes to `MEMORY.md` and `memory/`, as its rules say. **Fresh start** in the
+  conversation's header clears the agent's context in place: the transcript stays in the same chat,
+  marked where the fresh start was, and the next turn starts from the rules and memory files
+  alone. It first lets go of a Claude process kept up after the last turn (a prompt suggestion,
+  background tasks, a wake-up), which would otherwise start a turn in the old context or write its
+  suggestion back. It is refused while a turn runs, checked again once that process is gone.
+  **Chosen.**
+- **Into the one conversation.** `@master …` from another chat, every Master automation (the
+  automation's "Runs in" goes away) and the reports of helpers the conversation started all arrive
+  in it, one turn at a time: a new one waits for the running one. Results still go where the
+  automation says. A scheduled run no longer gets a read-only chat of its own; it runs in the
+  conversation under the Master's permission mode. **Chosen.**
+- **Discord, Slack, GitHub and Linear** keep a chat per conversation there, as today: its context
+  is that conversation's alone, so nothing the person told the Master in Zomfy reaches someone else
+  through a reply, and nothing someone else said there reaches the person's conversation. These
+  chats are not the person's sessions: they show under **Earlier** with their source's mark, and in
+  Needs you while they wait. The person's own messages there (as the owner, in a channel, a thread or
+  a DM) stay in that conversation's chat too, since its replies are posted where the person wrote,
+  which others may read. The owner typing in a Slack-linked chat in Zomfy is still mirrored to the
+  thread. **Decided** by the requester as the default; the code already separated them this way.
+- **Agent and model.** The conversation runs on the agent and model in Settings → Master. Changing
+  them there changes the conversation's: a new agent takes over the same chat with a selection of
+  the conversation as text, as a chat's own agent change does, and a new model applies from the
+  next turn. The change is refused while a turn runs. Chats from sources and new ones take the
+  settings when they start. **Chosen.**
+- **Beside the conversation.** The header above it shows the Master's avatar, name and activity
+  dot, its waiting access requests and notices as rows with their actions, **Earlier**, **Fresh
+  start** and Settings. Helper rows (change 6) go in the same header, under the conversation's
+  title. State is shown by colour and position, following [human-first UI](../ui-principles.md).
+  **Chosen.**
 
 ## Moving to one Master, in one step
 
@@ -282,6 +348,12 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
    desktop and phone parts touch different files and can run as `split_work` parts after the
    protocol commit.
    **Built** on `feat/master-one` (see [Built so far](#built-so-far)).
+3b. **One conversation** ([one conversation](#one-conversation)), asked by the person on
+   2026-12-22: `conversationId` and `_harness/master/conversation` in place of `chatCreate`,
+   `_harness/master/fresh`, automations and `@master` into the conversation, Settings' agent and
+   model applied to it; the desktop drops the Master page for the conversation with its header,
+   and the phone's Master row opens the conversation.
+   **Built** on `feat/master-one-chat` (see [Built so far](#built-so-far)).
 4. **The secretary's limits.** The Master's chats are served only the allowed tools, run them
    without asking, and Bash and writes outside the home are denied. `create_session` and
    `create_worktree` refuse folders outside existing projects. The rules gain the reporting form.
@@ -309,7 +381,7 @@ Each change ships on its own, with its tests, and leaves Zomfy working.
     `knowledge/former-bots/`. Automations and conversation links point at the Master. Bot chats
     become `origin: 'master'`. A second start changes nothing.
   - `~/zomfy/bots/` homes are no longer projects after the migration, and their chats still open.
-  - A Master chat is not offered `add_project`, `relocate_project`, `move_chat`, `answer_approval`
+  - A Master chat is not offered `add_project`, `create_project`, `relocate_project`, `move_chat`, `answer_approval`
     or `terminal_send`. `create_session` in a folder that is not a project's workspace is refused.
     A Write outside the home is denied.
   - A WSL or SSH daemon seeds nothing and turns its bot automations off.
@@ -397,6 +469,45 @@ Change 3, on `feat/master-one`:
   Master in Projects and showed its screen with both chats. Not checked: an agent turn in a Master
   chat, `@master` on screen (covered by tests), a relay or real source, and a WSL or SSH daemon.
 
+Change 3b, on `feat/master-one-chat`:
+
+- **Protocol.** `Master.conversationId`, `_harness/master/conversation` (phones under
+  `chats:operate`) and `_harness/master/fresh` in place of `chatCreate`; `AutomationMasterTarget`
+  keeps only `resultsTo`; `create_master_automation` loses `runsIn`.
+- **Daemon.** `MasterService.conversation` gets or makes the conversation in one synchronous step,
+  so callers at the same moment share one chat; the first time it adopts the newest own Zomfy
+  Master chat (`adoptableConversation`) and moves it home (`toHome`, through the chats layer's
+  `moveHome`, the session mover's `move`), later a deleted one is replaced by a new chat. One turn
+  queue per chat (`queueTurn`) carries `@master`, automations and their triggers into the
+  conversation behind a running turn. A Settings change of agent or model is applied to the
+  conversation (`changeChatAgent`, taken out of the session handlers) and refused while a turn
+  runs; `fresh` lets go of Claude's kept process (`releaseFinishedTurn`), checks for a turn again,
+  drops the agent's context and leaves a "Fresh start" notice in the transcript. The
+  rules say the person has one conversation and a source's conversation is a chat of its own.
+- **Desktop.** No Master page: every way in opens the conversation with the composer focused; its
+  header stays at the top with Earlier, Fresh start, Settings, access requests and notices
+  ([desktop](desktop.md#built-so-far)).
+- **Phone.** The Master row opens the conversation on the Chat screen; the Master screen is gone
+  ([the Master in the phone app](../mobile/master.md)).
+- **Tests.** `master-service.test.ts` "the one conversation": made once and kept across a restart;
+  two windows and a phone at once make one chat; the choice among existing chats; a deleted
+  conversation; `@master` and an automation queued behind a running turn; a paused Master; Settings
+  followed and refused while busy; a fresh start; an adopted chat moved home once, with a queued
+  turn waiting for it and a refused move tried again. `master-conversation-chats.test.ts`, on the
+  real chats layer: a fresh start lets go of a Claude process kept up for a background task (no
+  wake, no suggestion written back) and is refused when a turn starts meanwhile; the move home
+  waits for the running turn. The desktop's and the phone's `master.test.ts`.
+- **Checked in a preview** with migrated data of several Master chats (two from former bots, a
+  Discord and a Slack chat, an earlier Zomfy chat, a long transcript): the sidebar row and the
+  phone's web build both opened the adopted chat with the composer ready; Earlier listed the
+  others with their marks; a Discord chat showed Back to Master; Fresh start left its notice; a
+  model change in Settings reached the conversation; the header stayed in view while scrolled.
+  Not checked: `@master` and an automation with a real agent turn (covered by tests), the busy
+  refusals on screen, a relay or real source. After the review, in the same preview, the
+  conversation adopted from the former bot's home moved into the Master's home at the daemon's
+  start ("Moved to master" in the transcript, the tab showing `master`), and the scheduled run
+  queued at that start ran there after the move.
+
 # Decisions
 
 Answered by the person on 2026-12-21: every question as recommended.[^decisions]
@@ -431,9 +542,19 @@ Answered by the person on 2026-12-21: every question as recommended.[^decisions]
 
 # Open questions
 
-None for the person.
+For the person, each with this spec's recommendation, which is built meanwhile:
+
+1. **Fresh start, or none?** Recommended: keep **Fresh start** in the header, since compaction
+   alone keeps everything the person ever said in some form, and a clean slate is sometimes what
+   is wanted. The alternative is no way to start clean.
+2. **Scheduled runs in the conversation.** Recommended: yes, as asked, under the Master's own
+   permission mode; change 4 limits what the Master may do in any turn. The alternative keeps
+   scheduled runs in read-only chats of their own, which reads as more sessions.
+3. **Earlier chats on the phone.** Recommended: the phone shows only the conversation; earlier
+   chats are read on the desktop. The alternative adds an Earlier list to the phone.
 
 [^person]: The person's request of 2026-12-21
 [^claude-projects]: Claude's Projects as of December 2026, research note
 [^code]: The code on development at v0.2.93
 [^decisions]: The person's answers of 2026-12-21
+[^one-chat]: The person's request of 2026-12-22

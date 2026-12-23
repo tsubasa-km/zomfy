@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test, setDefaultTimeout } from "bun:test";
 import { tmpdir } from "node:os";
 import type * as acp from "@agentclientprotocol/sdk";
 import type { query, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { releaseFinishedTurn, runClaudeTurn } from "./claude-turn.ts";
 import { useQueryForTests } from "./claude-query.ts";
+
+setDefaultTimeout(30_000);
 
 /**
  * Claude processes the test drives. `exitDelayMs` is how long a killed one takes to end its message
@@ -95,7 +97,8 @@ const result = (text: string, promptId: string) =>
     modelUsage: {},
   });
 
-const until = async (condition: () => boolean, ms = 2000): Promise<void> => {
+// The limit only names a hang: a starved CI runner can take seconds to send a turn's first prompt.
+const until = async (condition: () => boolean, ms = 20_000): Promise<void> => {
   const start = Date.now();
   while (!condition()) {
     if (Date.now() - start > ms) throw new Error("timed out");

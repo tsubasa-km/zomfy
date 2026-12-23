@@ -2,14 +2,14 @@ export type { MasterState } from './model/master-state'
 export { masterFromLink } from './model/master-state'
 export {
   answerAccessRequest,
-  createMasterChat,
   dismissMasterNotice,
+  freshMasterStart,
   getMaster,
+  masterConversation,
   pairRelay,
   pauseMaster,
   relayAction,
   setMasterAskers,
-  setMasterPageOpen,
   startMasterEvents,
   unpairRelay,
   updateMaster,

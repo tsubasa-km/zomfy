@@ -7,6 +7,7 @@ import { OWN_TITLE_BAR, TitleBar } from '@/components/TitleBar'
 import { PointerDragLayer } from '@/components/PointerDragLayer'
 import { Toaster } from '@/components/ui/sonner'
 import { ChatLightbox } from '@/components/native-chat/ChatLightbox'
+import { ProjectDialogs } from '@/components/sidebar/ProjectDialogs'
 import { WorkflowStartConfirmDialog } from '@/components/workflows/WorkflowStartConfirm'
 import { UntitledDialogs } from '@/components/editor/untitled-save'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -88,6 +89,7 @@ function PaneWindowBody({ id }: { id: string }) {
       <ChatLightbox />
       <WorkflowStartConfirmDialog />
       <UntitledDialogs />
+      <ProjectDialogs />
     </TooltipProvider>
   )
 }

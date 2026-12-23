@@ -6,7 +6,10 @@
 import { useMemo, useRef, useState, type ComponentRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { router } from 'expo-router'
+import type { Master } from '@zomfy/protocol'
 import { archivedNodes, cardNamed, projectCards, type ProjectCard, type ThreadNode } from '../lib/project-cards'
+import { canOpen, masterConversation } from '../lib/master'
+import type { HostConnectionState } from '../lib/host-connection'
 import { projectLabel } from '../lib/host-tree'
 import { phaseValue } from '../lib/turn-phase'
 import { resumeValue } from '../lib/usage-limit'
@@ -21,6 +24,45 @@ import { colors, space } from './theme'
 import { ThreadSheet, type SheetTarget } from './ThreadSheet'
 
 const openChat = (hostId: string, sessionId: string) => router.push({ pathname: '/chat/[hostId]/[sessionId]', params: { hostId, sessionId } })
+
+/**
+ * The host's Master: a press opens the person's one conversation with it, made on the host when there
+ * is none (docs/specs/master/overview.md#one-conversation). The conversation's state shows as its dot;
+ * a paused Master is faded.
+ */
+function MasterRow({ hostId, hostName, master, state }: { hostId: string; hostName: string | null; master: Master; state: HostConnectionState }) {
+  const [opening, setOpening] = useState(false)
+  const conversation = master.conversationId ? state.sessions.find((s) => s.id === master.conversationId) : undefined
+  const enabled = canOpen(master, state.scopes) && state.status === 'connected'
+  const open = async () => {
+    const connection = app.connection(hostId)
+    if (!connection || opening) return
+    setOpening(true)
+    try {
+      const sessionId = await masterConversation(connection, master, state.scopes)
+      if (sessionId) openChat(hostId, sessionId)
+    } finally {
+      setOpening(false)
+    }
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !enabled, busy: opening }}
+      testID="host-master"
+      disabled={!enabled}
+      style={({ pressed }) => [shared.card, shared.row, (pressed || opening) && { opacity: 0.6 }, master.paused && { opacity: 0.45 }]}
+      onPress={() => void open()}
+    >
+      <MasterAvatar master={master} size={24} />
+      <Text style={[shared.text, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>
+        {master.name}
+      </Text>
+      {hostName ? <Text style={local.host}>{hostName}</Text> : null}
+      {conversation ? <PhaseDot info={conversation} /> : null}
+    </Pressable>
+  )
+}
 
 function ThreadRow({ node, onLongPress }: { node: ThreadNode; onLongPress: (target: SheetTarget) => void }) {
   // A wake-up's time, else when the daemon resumes the chat after its usage limit (change 11).
@@ -148,7 +190,7 @@ export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; 
   const offline = shownHosts.filter((h) => states.get(h.hostId)?.status !== 'connected')
   const masters = shownHosts.flatMap((h) => {
     const state = states.get(h.hostId)
-    return state?.scopes.includes('master:read') && state.master ? [{ host: h, master: state.master }] : []
+    return state?.scopes.includes('master:read') && state.master ? [{ host: h, master: state.master, state }] : []
   })
 
   return (
@@ -179,21 +221,8 @@ export function ProjectCards({ hostIds, focus }: { hostIds?: readonly string[]; 
             }}
           />
         ))}
-        {masters.map(({ host, master }) => (
-          <Pressable
-            key={host.hostId}
-            accessibilityRole="button"
-            testID="host-master"
-            style={({ pressed }) => [shared.card, shared.row, pressed && { opacity: 0.6 }]}
-            onPress={() => router.push({ pathname: '/master/[hostId]', params: { hostId: host.hostId } })}
-          >
-            <MasterAvatar master={master} size={24} />
-            <Text style={[shared.text, { flex: 1, fontWeight: '600' }]} numberOfLines={1}>
-              {master.name}
-            </Text>
-            {several ? <Text style={local.host}>{host.hostName}</Text> : null}
-            <Text style={shared.muted}>›</Text>
-          </Pressable>
+        {masters.map(({ host, master, state }) => (
+          <MasterRow key={host.hostId} hostId={host.hostId} hostName={several ? host.hostName : null} master={master} state={state} />
         ))}
         {archived.length > 0 ? (
           <View style={[shared.card, local.card]}>

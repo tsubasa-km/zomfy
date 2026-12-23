@@ -5,10 +5,17 @@ import { placeOfThread, type ThreadRecord } from '@/features/threads'
 // Which threads are the Master's, and what they say about it (docs/specs/master/overview.md). Apart
 // from master-state, which the master store uses: these read threads through the threads feature.
 
-/** The Master's conversations, newest first (the Master lives on this computer only). */
-export function masterChats(sessions: readonly ThreadRecord[]): ThreadRecord[] {
+/**
+ * The Master's chats other than its one conversation, newest first: the person's earlier chats and
+ * the conversations from its sources, not helpers, side chats or archived ones
+ * (docs/specs/master/overview.md#one-conversation). The Master lives on this computer only.
+ */
+export function earlierMasterChats(sessions: readonly ThreadRecord[], conversationId: string | null): ThreadRecord[] {
   return sessions
-    .filter((s) => placeOfThread(s).hostId === LOCAL_HOST && s.origin === 'master' && !s.parentId && !s.archived)
+    .filter(
+      (s) =>
+        placeOfThread(s).hostId === LOCAL_HOST && s.origin === 'master' && !s.parentId && !s.sideOf && !s.archived && s.id !== conversationId
+    )
     .sort((a, b) => (b.lastActivityAt ?? b.createdAt) - (a.lastActivityAt ?? a.createdAt))
 }
 

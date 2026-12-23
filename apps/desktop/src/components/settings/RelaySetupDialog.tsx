@@ -56,17 +56,18 @@ function useZomfyCheckouts(open: boolean): Checkout[] | null {
   return found
 }
 
-/** Clones Zomfy into the host's clone folder, or adds that folder when it is already there; returns its primary workspace. */
+/** Zomfy's own folder, whatever the Projects folder is: there `Zomfy` may be the person's own checkout, which this must not use. */
+const ZOMFY_FOLDER = '~/zomfy'
+
+/** Clones Zomfy into `~/zomfy/zomfy`, or adds that folder when it is already there; returns its primary workspace. */
 async function cloneZomfy(): Promise<string> {
   let project
   try {
-    project = await harnessRequest(HARNESS_METHODS.projectClone, { url: `${ZOMFY_REPO}.git`, name: 'zomfy' }, LOCAL_HOST)
+    project = await harnessRequest(HARNESS_METHODS.projectClone, { url: `${ZOMFY_REPO}.git`, parentPath: ZOMFY_FOLDER, name: 'zomfy' }, LOCAL_HOST)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     if (!message.includes('already exists')) throw error
-    const { cloneParent } = await harnessRequest(HARNESS_METHODS.projectCreationDefaults, {}, LOCAL_HOST)
-    const sep = cloneParent.includes('\\') ? '\\' : '/'
-    project = await harnessRequest(HARNESS_METHODS.projectAdd, { path: `${cloneParent.replace(/[\\/]+$/, '')}${sep}zomfy` }, LOCAL_HOST)
+    project = await harnessRequest(HARNESS_METHODS.projectAdd, { path: `${ZOMFY_FOLDER}/zomfy` }, LOCAL_HOST)
   }
   // The state broadcast may trail the reply; the primary workspace must be known to start a chat in it.
   const state = await harnessRequest(HARNESS_METHODS.stateGet, {}, LOCAL_HOST).catch(() => null)

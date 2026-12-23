@@ -28,6 +28,9 @@ SSH host `preview-twin` in Settings › Hosts.
 Not in a preview: WSL hosts and what only the Tauri shell does (native file dialogs, "Open in",
 the window frame). Never use `tauri dev` to check a change; it shares the real app's state.
 
+One thing in a preview does reach the real home: Zomfy Relay's setup clones into `~/zomfy/zomfy` whatever
+the Projects folder is, so leave that button alone.
+
 ## Driving it
 
 `scripts/cdp.ts` talks to a preview (or a debug build) over the DevTools protocol:

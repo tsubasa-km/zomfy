@@ -4,8 +4,8 @@
 
 import type { ManagerToolName } from '@zomfy/protocol'
 
-/** Tools that create or move a project: `add_project`, `relocate_project`, and `move_chat`, which adds a folder that is no project yet as one. */
-const PROJECT_TOOLS: readonly ManagerToolName[] = ['add_project', 'relocate_project', 'move_chat']
+/** Tools that create or move a project: `add_project`, `create_project`, `relocate_project`, and `move_chat`, which adds a folder that is no project yet as one. */
+const PROJECT_TOOLS: readonly ManagerToolName[] = ['add_project', 'create_project', 'relocate_project', 'move_chat']
 
 /** Why a chat may not use a tool because it is a Master chat; null when it may, or is no Master chat. */
 export function masterToolRefusal(session: { origin?: string } | undefined, tool: ManagerToolName): string | null {

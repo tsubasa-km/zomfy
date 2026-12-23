@@ -347,18 +347,19 @@ export interface OrcaProject {
   kind: ProjectKind
 }
 
-/** Where the Add Project dialog's Clone and Create steps start, resolved on the daemon's own host. */
+/** What creating and cloning start from, resolved on the daemon's own host. */
 export interface ProjectCreationDefaults {
-  /** `<home>/zomfy/projects` (Orca's `~/orca/projects`). */
-  createParent: string
-  /** `<home>/zomfy`, beside the workspaces. */
-  cloneParent: string
+  /** The host's Projects folder: `HostSettings.projectsFolder`, else `<home>/zomfy/projects`. */
+  projectsFolder: string
   /** null when the probe could not tell. */
   gitAvailable: boolean | null
 }
 
 /** Starts the error `projectAdd` throws for a folder outside git when `requireGit` is set. */
 export const NOT_A_GIT_REPOSITORY = 'Not a git repository'
+
+/** Starts the error `projectCreate` throws for a folder with files in it: those are added, never written to. */
+export const FOLDER_NOT_EMPTY = 'Folder is not empty'
 
 /** What the Add a project dialog shows under a typed or picked folder (docs/specs/add-project-dialog.md). */
 export interface FolderInspection {
@@ -373,9 +374,13 @@ export interface FolderInspection {
   hasRemote: boolean
   /** Git repositories nested in it (relative paths, "/" separators), which may join the project as repositories. */
   nestedRepos: string[]
+  /** Whether it exists with nothing in it, so a project can be created there. */
+  empty: boolean
+  /** The host's project whose folder it is, if it is one already. */
+  projectId: string | null
 }
 
-/** Publishing a new repository to GitHub as it is created. */
+/** Publishing a project's repository to GitHub (docs/specs/projects-by-name.md). */
 export interface PublishRepoParams {
   account: HostingAccountRef
   /** The account's login when absent; an organisation otherwise. */
@@ -398,7 +403,8 @@ export const FOLDER_METHODS = {
   projectsReorder: '_harness/projects/reorder',
   projectHooks: '_harness/projects/hooks',
   projectClone: '_harness/projects/clone',
-  projectCreateRepo: '_harness/projects/create-repo',
+  projectCreate: '_harness/projects/create',
+  projectPublish: '_harness/projects/publish',
   projectCreationDefaults: '_harness/projects/creation-defaults',
   projectGroupCreate: '_harness/project-groups/create',
   projectGroupUpdate: '_harness/project-groups/update',
@@ -449,17 +455,20 @@ export interface FolderRequests {
   [FOLDER_METHODS.projectRelocate]: { params: { projectId: string; path: string }; result: { project: Project; waiting: number } }
   [FOLDER_METHODS.projectsReorder]: { params: { projectIds: string[] }; result: Record<string, never> }
   [FOLDER_METHODS.projectHooks]: { params: { projectId: string }; result: ProjectHookInfo }
-  /** Without `parentPath`, the host's ProjectCreationDefaults apply. */
+  /** Without `parentPath`, the clone goes into the host's Projects folder. */
   [FOLDER_METHODS.projectClone]: {
     /** `name` is the folder the clone makes; `displayName` the project's. */
     params: { url: string; parentPath?: string; name?: string; hostingAccount?: HostingAccountRef; displayName?: string }
     result: Project
   }
-  /** With `publish`, the new repository is also created on GitHub; a failed publish keeps the local project and sets `publishError`. */
-  [FOLDER_METHODS.projectCreateRepo]: {
-    params: { parentPath?: string; name: string; publish?: PublishRepoParams; displayName?: string }
-    result: Project & { publishError?: string }
-  }
+  /**
+   * Makes `folder` in the host's Projects folder and adds it as a project: a git repository with a first
+   * commit, or a plain folder on a host without git. An empty folder of that name is used; one with files
+   * fails with FOLDER_NOT_EMPTY.
+   */
+  [FOLDER_METHODS.projectCreate]: { params: { folder: string; displayName?: string }; result: Project }
+  /** Creates the repository on GitHub and pushes to it, for a git project with no remote; a failure changes nothing on the host. */
+  [FOLDER_METHODS.projectPublish]: { params: { projectId: string } & PublishRepoParams; result: Project }
   [FOLDER_METHODS.projectCreationDefaults]: { params: Record<string, never>; result: ProjectCreationDefaults }
   [FOLDER_METHODS.projectGroupCreate]: {
     params: { name: string; projectIds?: string[] }

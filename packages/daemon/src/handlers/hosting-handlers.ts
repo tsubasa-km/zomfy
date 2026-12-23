@@ -17,7 +17,7 @@ import { hostingAccounts } from '../hosting-account-service.ts'
 import { HostingCliError, installHint, loginHint, runHostingCli, type HostingRunner } from '../hosting-cli.ts'
 import { pickBranchReview, rollUpChecks, type HostingContext, type HostingProvider } from '../hosting-provider.ts'
 import { parseRemoteUrl, providerForHost, resolveHostingRemote } from '../hosting-remote.ts'
-import { expandHome } from '../repo-bootstrap.ts'
+import { expandHome } from '../projects-folder.ts'
 import { homedir } from 'node:os'
 import type { HandlerContext } from './handler-context.ts'
 

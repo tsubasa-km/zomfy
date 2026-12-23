@@ -5,9 +5,9 @@ import { managerMcp } from "./manager-mcp-server.ts";
 // The Master never creates or moves projects (docs/specs/master/overview.md).
 
 describe("a Master chat and the project tools", () => {
-  test("a Master chat is refused add_project, relocate_project and move_chat, and nothing else", () => {
+  test("a Master chat is refused add_project, create_project, relocate_project and move_chat, and nothing else", () => {
     const master = { origin: "master" };
-    for (const tool of ["add_project", "relocate_project", "move_chat"] as const) expect(masterToolRefusal(master, tool)).toContain("does not create or move projects");
+    for (const tool of ["add_project", "create_project", "relocate_project", "move_chat"] as const) expect(masterToolRefusal(master, tool)).toContain("does not create or move projects");
     for (const tool of ["create_session", "create_worktree", "send_prompt", "list_projects"] as const) expect(masterToolRefusal(master, tool)).toBeNull();
   });
 
@@ -41,6 +41,8 @@ describe("a Master chat and the project tools", () => {
     try {
       expect(await names("s-own")).toContain("add_project");
       expect(await names("s-master")).not.toContain("add_project");
+      expect(await names("s-own")).toContain("create_project");
+      expect(await names("s-master")).not.toContain("create_project");
       expect(await names("s-master")).not.toContain("move_chat");
       expect(await names("s-master")).toContain("create_session");
 

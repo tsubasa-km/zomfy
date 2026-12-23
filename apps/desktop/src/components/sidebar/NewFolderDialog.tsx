@@ -30,7 +30,7 @@ import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { cn } from '@/lib/utils'
 import { defaultChatAgent } from '@/lib/default-chat-agent'
-import { openAddProjectDialog } from '@/lib/project-dialogs'
+import { openNewProjectDialog } from '@/lib/project-dialogs'
 import { suggestFolderName } from '@/lib/folder-name-suggestion'
 import { IS_MAC } from '@/keybindings/keybinding-chords'
 import { ProjectCombobox } from '@/components/sidebar/ProjectCombobox'
@@ -221,7 +221,7 @@ export function NewFolderDialog({ request, onClose }: { request: NewFolderReques
               onChange={changeProject}
               onAddProject={() => {
                 onClose()
-                openAddProjectDialog(project ? { hostId: project.hostId } : {})
+                openNewProjectDialog(project?.hostId)
               }}
             />
           </div>

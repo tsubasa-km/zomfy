@@ -3,6 +3,8 @@ import type { HostingAvailability, HostedReview } from '@zomfy/protocol'
 import { allProjects, allFolders, useStore } from '@/session-store'
 import { useGitStatus } from '@/hooks/use-git-status'
 import { loadChecks, loadReview, useReviewPolling, useFolderReview } from '@/stores/hosting-store'
+import { PublishButton } from '@/components/sidebar/PublishButton'
+import { openPublishDialog } from '@/lib/project-dialogs'
 import { SendToAgentMenu } from '@/components/SendToAgentMenu'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -46,8 +48,6 @@ function unavailableCopy(availability: HostingAvailability): { title: string; de
       return { title: t('{name} CLI is not installed', { name }), description: availability.message ?? '' }
     case 'unauthenticated':
       return { title: t('Not signed in to {name}', { name }), description: availability.message ?? '' }
-    case 'no-remote':
-      return { title: t('No remote'), description: availability.message ?? t('This repository has no remote.') }
     case 'unsupported-remote':
       return { title: t('Checks unavailable'), description: availability.message ?? t('The remote is not a GitHub or GitLab repository.') }
     default:
@@ -88,6 +88,8 @@ export function ChecksPanel({ folderId: folderId }: { folderId: string }) {
       </EmptyState>
     )
   }
+  // No remote is no problem to report: the way to get one is offered (docs/specs/projects-by-name.md).
+  if (availability?.state === 'no-remote') return <PublishPlace folderId={folderId} />
   if (availability && availability.state !== 'ready') {
     const copy = unavailableCopy(availability)
     return (
@@ -124,6 +126,18 @@ export function ChecksPanel({ folderId: folderId }: { folderId: string }) {
     )
   }
   return <ActiveReview folderId={folderId} review={review} />
+}
+
+function PublishPlace({ folderId }: { folderId: string }) {
+  const hosts = useStore((s) => s.hosts)
+  const folder = allFolders({ hosts }).find((w) => w.id === folderId)
+  const project = allProjects(hosts).find((p) => p.hostId === folder?.hostId && p.id === folder?.projectId)
+  if (!project) return null
+  return (
+    <div className="flex justify-center px-4 py-6" data-checks-publish>
+      <PublishButton onClick={() => openPublishDialog(project)} />
+    </div>
+  )
 }
 
 function ActiveReview({ folderId: folderId, review }: { folderId: string; review: HostedReview }) {

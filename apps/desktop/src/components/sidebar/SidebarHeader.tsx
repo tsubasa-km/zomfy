@@ -3,17 +3,15 @@ import { invoke, isTauri } from '@tauri-apps/api/core'
 import {
   Download,
   FolderPlus,
-  GitBranchPlus,
   Kanban,
   Plus,
   Server,
-  SquarePlus,
   TerminalSquare
 } from 'lucide-react'
 import { connectHost } from '@/daemon-connection'
 import { setDashboardOpen, useStore } from '@/session-store'
 import { setBoardOpen, useSidebarStore } from '@/stores/sidebar-store'
-import { openAddProjectDialog } from '@/lib/project-dialogs'
+import { openNewProjectDialog } from '@/lib/project-dialogs'
 import { openImport } from '@/stores/import-store'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
 import { Button } from '@/components/ui/button'
@@ -89,17 +87,9 @@ function AddMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuItem data-add="project" onSelect={() => openAddProjectDialog()}>
+        <DropdownMenuItem data-add="project" onSelect={() => openNewProjectDialog()}>
           <FolderPlus className="size-4" />
-          {t('Add project…')}
-        </DropdownMenuItem>
-        <DropdownMenuItem data-add="clone" onSelect={() => openAddProjectDialog({ step: 'clone' })}>
-          <GitBranchPlus className="size-4" />
-          {t('Clone from URL…')}
-        </DropdownMenuItem>
-        <DropdownMenuItem data-add="create-repo" onSelect={() => openAddProjectDialog({ step: 'create' })}>
-          <SquarePlus className="size-4" />
-          {t('Create new project…')}
+          {t('New project…')}
         </DropdownMenuItem>
         <DropdownMenuItem data-add="import" onSelect={() => openImport()}>
           <Download className="size-4" />

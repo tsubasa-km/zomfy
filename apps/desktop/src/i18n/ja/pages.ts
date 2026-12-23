@@ -615,6 +615,10 @@ export const PAGES: Record<string, string> = {
   'Click again to reset': 'もう一度クリックしてリセット',
   Reset: 'リセット',
 
+  // components/settings/ProjectsFolderSettings.tsx (docs/specs/projects-by-name.md)
+  'Projects folder': 'プロジェクトの保存先',
+  'Pick a folder on this host.': 'このホストのフォルダーを選んでください。',
+
   // components/settings/AgentsPane.tsx
   'Claude Code command · {host}': 'Claude Code のコマンド · {host}',
   'Host offline': 'ホストはオフラインです',
@@ -954,6 +958,9 @@ export const PAGES: Record<string, string> = {
   'Select Tab 1–9': 'タブ 1–9 を選択',
   'Search Settings': '設定を検索',
 
+  // components/projects/ProjectsPage.tsx
+  'No projects yet': 'プロジェクトはまだありません',
+
   // components/onboarding/OnboardingFlow.tsx
   'Run Setup Again': 'セットアップをやり直す',
   'Pick your default agent': '既定のエージェントを選ぶ',
@@ -1061,6 +1068,8 @@ export const PAGES: Record<string, string> = {
   'Could not add the skill': 'スキルを追加できませんでした',
 
   // components/onboarding/onboarding-steps.tsx
+  'A new one, a folder you have or a repository URL, on this computer, WSL or an SSH host.':
+    '新しく作るか、手元のフォルダーやリポジトリの URL から。このコンピューター、WSL、SSH ホストのどこでも。',
   'No chat agents found on this computer. Pick one to install later; Claude Code is the default.': 'このコンピューターにスレッドエージェントが見つかりません。後でインストールするものを選んでください。既定は Claude Code です。',
   "{agent} isn't ready on this computer yet ({detail}). It stays your default and starts once it is installed.": '{agent} はこのコンピューターでまだ使える状態ではありません（{detail}）。既定のまま残り、インストールされると使えるようになります。',
   "{agent} isn't ready on this computer yet. It stays your default and starts once it is installed.": '{agent} はこのコンピューターでまだ使える状態ではありません。既定のまま残り、インストールされると使えるようになります。',
@@ -1081,11 +1090,6 @@ export const PAGES: Record<string, string> = {
   'Sent — check your notification area.': '送信しました — 通知領域を確認してください。',
   'Notifications are blocked for this app in your system settings.': 'システム設定でこのアプリの通知がブロックされています。',
   'Add a project': 'プロジェクトを追加',
-  'A git repository or any folder, on this computer, WSL or an SSH host.': 'このコンピューター、WSL、SSH ホスト上の git リポジトリや任意のフォルダー。',
-  'Clone from URL': 'URL からクローン',
-  'Clone a remote Git repository.': 'リモートの Git リポジトリをクローンします。',
-  'Create new project': '新しいプロジェクトを作成',
-  'Start from an empty folder with a new Git repository.': '新しい Git リポジトリを作成した空のフォルダーから始めます。',
   'Import from Orca': 'Orca からインポート',
   "Bring over Orca's projects, on the host each lives on.": 'Orca のプロジェクトを、それぞれのホストのまま取り込みます。',
 
@@ -1318,11 +1322,7 @@ export const PAGES: Record<string, string> = {
   'Rows are not checked here in files over {size}. The table view still counts uneven rows and open quotes.':
     '{size} を超えるファイルでは、ここでの行のチェックを行いません。テーブル表示では、フィールド数の合わない行と閉じていない引用符を引き続き数えます。',
   Off: 'オフ',
-  'Add a project…': 'プロジェクトを追加…',
-  'Clone a repository…': 'リポジトリをクローン…',
-  'Create a new project…': '新しいプロジェクトを作成…',
   'Close projects': 'プロジェクトを閉じる',
-  'No projects yet. Add a folder, clone a repository or create one.': 'プロジェクトはまだありません。フォルダーを追加するか、リポジトリをクローンするか、新しく作成してください。',
   '{n} worktrees': 'ワークツリー {n} 件',
   'Show Projects Button': 'プロジェクトボタンを表示',
 

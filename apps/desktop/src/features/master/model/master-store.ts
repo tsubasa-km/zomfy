@@ -7,8 +7,9 @@ import {
   requestAnswerAccess,
   requestAskers,
   requestDismissNotice,
+  requestConversation,
+  requestFresh,
   requestMaster,
-  requestMasterChat,
   requestNotices,
   requestPause,
   requestRelayAction,
@@ -50,24 +51,27 @@ export function startMasterEvents(): () => void {
   }
 }
 
-export function setMasterPageOpen(open: boolean): void {
-  store.update((s) => ({ ...s, pageOpen: open }))
+/**
+ * Loads the Master, the relay status, access requests and notices from this computer's daemon, each
+ * on its own: the Master row and the conversation's header must not wait on, or go with, the relay.
+ * A part that fails keeps what the window had and is logged; the daemon's handlers only read, so it
+ * fails with the link, and the link's next connect loads it again.
+ */
+async function loadMaster(): Promise<void> {
+  await Promise.all([
+    loadPart('the Master', requestMaster, (master) => ({ master })),
+    loadPart('the relay status', requestRelayStatus, (relay) => ({ relay })),
+    loadPart('access requests', requestAccessRequests, (accessRequests) => ({ accessRequests })),
+    loadPart('notices', requestNotices, (notices) => ({ notices }))
+  ])
 }
 
-/** Loads the Master, the relay status, access requests and notices from this computer's daemon. */
-async function loadMaster(): Promise<void> {
+async function loadPart<T>(what: string, load: () => Promise<T>, into: (value: T) => Partial<MasterState>): Promise<void> {
   try {
-    const [master, relay, accessRequests] = await Promise.all([requestMaster(), requestRelayStatus(), requestAccessRequests()])
-    store.update((s) => ({ ...s, master, relay, accessRequests }))
-  } catch {
-    // A daemon that could not be asked shows no Master.
-    return
-  }
-  try {
-    const notices = await requestNotices()
-    store.update((s) => ({ ...s, notices }))
-  } catch {
-    // Notices that could not be read show none.
+    const value = await load()
+    store.update((s) => ({ ...s, ...into(value) }))
+  } catch (error) {
+    console.warn(`Could not load ${what} from this computer's daemon`, error)
   }
 }
 
@@ -118,9 +122,15 @@ export async function unpairRelay(): Promise<RelayStatus> {
 }
 
 /**
- * Asks the daemon for a new chat with the Master in its home, returning its id; with `text`, the
- * daemon runs it as the first turn. app/master-chats brings it to the front.
+ * Asks the daemon for the person's one conversation with the Master, returning its id: the daemon
+ * makes it, once, when there is none. With `text`, the daemon queues it as a turn there.
+ * app/master-chats brings it to the front.
  */
-export function createMasterChat(text?: string, fromSessionId?: string): Promise<string> {
-  return requestMasterChat(text, fromSessionId)
+export function masterConversation(text?: string, fromSessionId?: string): Promise<string> {
+  return requestConversation(text, fromSessionId)
+}
+
+/** Clears the conversation's agent context in place (Fresh start); refused while a turn runs. */
+export function freshMasterStart(): Promise<void> {
+  return requestFresh()
 }

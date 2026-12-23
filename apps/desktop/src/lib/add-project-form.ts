@@ -1,19 +1,12 @@
 import type { FolderInspection, HostingAccount } from '@zomfy/protocol'
-import type { AddProjectStep } from '@/lib/project-dialogs'
 import type { HostEntry } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
 import { shortHostNames } from '@/components/sidebar/project-entries'
 
-// The pure parts of the Add a project dialog (docs/specs/add-project-dialog.md).
+// The pure parts the New project and Set up dialogs share (docs/specs/add-project-dialog.md).
 
 /** session-store's LOCAL_HOST, kept here so this file stays free of the store. */
 const LOCAL_HOST: HostAddress = 'local'
-
-export type AddTab = 'open' | 'clone' | 'create'
-
-export function tabForStep(step: AddProjectStep): AddTab {
-  return step === 'clone' ? 'clone' : step === 'create' ? 'create' : 'open'
-}
 
 export interface HostPill {
   id: HostAddress
