@@ -7,6 +7,7 @@ import { FOLDER_NOT_EMPTY, type HostingAccountRef, type PublishRepoParams } from
 import { git } from './git-cli.ts'
 import { HostingAccounts } from './hosting-account-service.ts'
 import type { HostingRunner } from './hosting-cli.ts'
+import { resolveHostingRemote } from './hosting-remote.ts'
 import { HostingTokenStore } from './hosting-token-store.ts'
 import { publishProject } from './project-accounts.ts'
 import { ProjectRegistry } from './project-registry'
@@ -120,6 +121,13 @@ describe('publishing to GitHub', () => {
     expect(calls).toEqual([['repo', 'create', 'team/app', '--private', '--source', project.path, '--remote', 'origin', '--push']])
     expect(published.hostingAccount).toEqual(me)
     await expect(publishProject(folders, accounts(), published, publish, gh)).rejects.toThrow('already has a remote')
+  })
+
+  test('a remote added since the last look is found at once', async () => {
+    const project = await createProject(folders, parent, { folder: 'app' })
+    expect((await resolveHostingRemote(project.path)).availability.state).toBe('no-remote')
+    await git(project.path, ['remote', 'add', 'origin', 'https://github.com/me/app.git'])
+    expect((await resolveHostingRemote(project.path)).remote).toMatchObject({ provider: 'github', path: 'me/app' })
   })
 
   test('a refused one says why and leaves the project as it was', async () => {

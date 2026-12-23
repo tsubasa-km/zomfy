@@ -3,7 +3,6 @@ import { useDebounced } from './use-debounced-answer'
 import { NestedRepoChips } from '@/components/sidebar/ProjectRepos'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { FolderOpen, Globe, Loader2, Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   HARNESS_METHODS,
   type FolderInspection,
@@ -16,11 +15,11 @@ import { findFolder, getState, useStore } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
 import { defaultHostId } from '@/lib/default-host'
 import { closeAddProjectDialog, useAddProjectRequest } from '@/lib/project-dialogs'
+import { createProjectOnHost } from '@/features/add-project'
 import { openImport } from '@/stores/import-store'
 import { addFolderProject, addPickedProject, completeProjectAdd } from '@/lib/project-add-completion'
-import { folderStatus, hostPills, publishAccounts as githubAccounts, showHostRow, tabForStep, type AddTab } from '@/lib/add-project-form'
+import { folderStatus, hostPills, showHostRow, tabForStep, type AddTab } from '@/lib/add-project-form'
 import { guessProvider } from '@/lib/hosting-account-choice'
-import { useHostAccounts } from '@/lib/hosting-accounts'
 import { displayNameToSend, folderNameProblem, joinHostPath, projectFolderName, repoFolderName, type FolderNameProblem } from '@/lib/project-target-path'
 import { folderName as lastSegment } from '@/lib/thread-import'
 import { Button } from '@/components/ui/button'
@@ -28,7 +27,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AddRepoHostRow } from '@/components/sidebar/AddRepoHostRow'
-import { ClonePanel, CreatePanel, DisplayNameField, OpenFolderPanel, fieldLabel, submitOnEnter, type PublishDraft } from '@/components/sidebar/AddRepoPanels'
+import { ClonePanel, CreatePanel, DisplayNameField, OpenFolderPanel, fieldLabel, submitOnEnter } from '@/components/sidebar/AddRepoPanels'
 import { HostingAccountField } from '@/components/sidebar/HostingAccountField'
 import { SshConnectDialog } from '@/components/sidebar/SshConnectDialog'
 import { cn } from '@/lib/utils'
@@ -79,7 +78,6 @@ export function AddRepoDialog() {
   const [defaults, setDefaults] = useState<Record<HostAddress, HostDefaults>>({})
   // Typed or picked parents win over the host's defaults, per host.
   const [cloneParents, setCloneParents] = useState<Record<HostAddress, string>>({})
-  const [createParents, setCreateParents] = useState<Record<HostAddress, string>>({})
   const [path, setPath] = useState('')
   /** Nested repositories picked to join the project (docs/specs/multi-repo-projects.md). */
   const [pickedRepos, setPickedRepos] = useState<string[]>([])
@@ -89,7 +87,6 @@ export function AddRepoDialog() {
   const [cloneName, setCloneName] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState('')
   const [account, setAccount] = useState<HostingAccountRef | null>(null)
-  const [publish, setPublish] = useState<PublishDraft>({ on: false, account: null, owner: '', visibility: 'private' })
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [sshOpen, setSshOpen] = useState(false)
@@ -101,7 +98,6 @@ export function AddRepoDialog() {
     // Asked again: the Projects folder may have been changed since.
     setDefaults({})
     setCloneParents({})
-    setCreateParents({})
     setPath('')
     setPickedRepos([])
     setUrl(request.setup?.url ?? '')
@@ -109,7 +105,6 @@ export function AddRepoDialog() {
     setCloneName(null)
     setDisplayName('')
     setAccount(null)
-    setPublish({ on: false, account: null, owner: '', visibility: 'private' })
     setError(null)
     if (isTauri()) void invoke<string[]>('wsl_distros').then(setDistros, () => setDistros([]))
   }, [request])
@@ -128,7 +123,7 @@ export function AddRepoDialog() {
   const hostLabel = hosts[hostId]?.label ?? hostId
   const picker = canPickOn(hostId)
   const cloneParent = cloneParents[hostId] ?? hostDefaults?.projectsFolder ?? ''
-  const createParent = createParents[hostId] ?? hostDefaults?.projectsFolder ?? ''
+  const createParent = hostDefaults?.projectsFolder ?? ''
   const gitMissing = hostDefaults?.gitAvailable === false
 
   // What the typed folder is, and what the typed URL points at, asked on the chosen host.
@@ -155,8 +150,6 @@ export function AddRepoDialog() {
   const setupAccount = request?.setup?.account ?? null
   useEffect(() => setAccount(setupAccount), [remoteKey, hostId, setupAccount])
 
-  const { accounts } = useHostAccounts(hostId, open)
-  const publishable = githubAccounts(accounts)
 
   function close() {
     if (!busy) closeAddProjectDialog()
@@ -218,7 +211,7 @@ export function AddRepoDialog() {
   const status = folderStatus(path, tab === 'open' && path.trim() ? inspection : null)
   const canOpen = !!path.trim() && !busy && connected && inspection?.exists !== false
   const canClone = !!url.trim() && !!cloneFolder && !cloneTargetExists && !!cloneParent.trim() && !busy && connected && !gitMissing
-  const canCreate = !!name.trim() && !!createParent.trim() && !busy && connected && !gitMissing && hostDefaults !== undefined
+  const canCreate = !!name.trim() && !!createParent.trim() && !busy && connected && hostDefaults !== undefined
 
   // The display name each tab sends: what was typed, else the tab's default, unless that is the folder's own name.
   const openFolderName = lastSegment(inspection?.path ?? path.trim())
@@ -270,26 +263,8 @@ export function AddRepoDialog() {
         )
       )
     )
-  const publishAs = publish.on ? (publish.account ?? publishable[0] ?? null) : null
   const create = () =>
-    run(async () => {
-      let publishError: string | undefined
-      await completeProjectAdd(hostId, async () => {
-        const project = await harnessRequest(
-          HARNESS_METHODS.projectCreateRepo,
-          {
-            parentPath: createParent.trim(),
-            name: name.trim(),
-            ...(createDisplayName ? { displayName: createDisplayName } : {}),
-            ...(publishAs ? { publish: { account: publishAs, owner: publish.owner.trim() || undefined, visibility: publish.visibility } } : {})
-          },
-          hostId
-        )
-        publishError = project.publishError
-        return project
-      })
-      if (publishError) toast.warning(t('Created here, but not published to GitHub'), { description: publishError })
-    })
+    run(() => completeProjectAdd(hostId, () => createProjectOnHost(hostId, { folder: name.trim(), ...(createDisplayName ? { displayName: createDisplayName } : {}) })))
 
   const submit = tab === 'open' ? addFolder : tab === 'clone' ? clone : create
   const canSubmit = tab === 'open' ? canOpen : tab === 'clone' ? canClone : canCreate
@@ -305,9 +280,7 @@ export function AddRepoDialog() {
         : t('Add project')
       : tab === 'clone'
         ? t('Clone')
-        : publishAs
-          ? t('Create and publish')
-          : t('Create project')
+        : t('Create project')
 
   const folderName = projectFolderName(name.trim() || 'project-name')
   const createTarget = createParent.trim() ? joinHostPath(createParent, folderName) : ''
@@ -437,26 +410,14 @@ export function AddRepoDialog() {
             <TabsContent value="create">
               <CreatePanel
                 name={name}
-                folderName={folderName}
-                parent={createParent}
                 target={createTarget}
                 busy={busy}
                 canSubmit={canCreate}
-                gitMissing={gitMissing}
-                typedParent={!picker}
-                publishAccounts={publishable}
-                publish={publish}
                 displayName={displayNameField(name.trim(), canCreate, create)}
                 onNameChange={(v) => {
                   setName(v)
                   changed()
                 }}
-                onParentChange={(v) => {
-                  setCreateParents((all) => ({ ...all, [hostId]: v }))
-                  changed()
-                }}
-                onPickParent={picker ? () => void pickParent(setCreateParents, createParent) : undefined}
-                onPublishChange={setPublish}
                 onSubmit={() => void create()}
               />
             </TabsContent>

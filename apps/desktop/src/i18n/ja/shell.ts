@@ -1428,6 +1428,8 @@ export const SHELL: Record<string, string> = {
   'Clone into': 'クローン先',
   'Create in': '作成先',
   'Publish to GitHub': 'GitHub に公開',
+  Publish: '公開',
+  'Published to GitHub': 'GitHub に公開しました',
   Visibility: '公開範囲',
   Private: 'プライベート',
   Public: 'パブリック',

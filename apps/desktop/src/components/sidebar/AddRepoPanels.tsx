@@ -1,13 +1,9 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AlertTriangle, Folder, FolderGit2, GitBranch, Loader2, XCircle } from 'lucide-react'
-import type { HostingAccount, HostingAccountRef } from '@zomfy/protocol'
 import type { FolderStatus } from '@/lib/add-project-form'
-import { accountValue } from '@/lib/hosting-account-choice'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 
@@ -369,51 +365,23 @@ export function ClonePanel({
   )
 }
 
-export interface PublishDraft {
-  on: boolean
-  account: HostingAccountRef | null
-  owner: string
-  visibility: 'private' | 'public'
-}
-
 export function CreatePanel({
   name,
-  folderName,
-  parent,
   target,
   busy,
   canSubmit,
-  gitMissing,
-  typedParent,
-  publishAccounts,
-  publish,
   displayName,
   onNameChange,
-  onParentChange,
-  onPickParent,
-  onPublishChange,
   onSubmit
 }: {
   name: string
-  folderName: string
-  parent: string
   target: string
   busy: boolean
   canSubmit: boolean
-  gitMissing: boolean
-  typedParent: boolean
-  /** GitHub accounts on the host; publishing is offered only with one. */
-  publishAccounts: HostingAccount[]
-  publish: PublishDraft
   displayName: ReactNode
   onNameChange: (value: string) => void
-  onParentChange: (value: string) => void
-  onPickParent?: () => void
-  onPublishChange: (publish: PublishDraft) => void
   onSubmit: () => void
 }) {
-  const enter = submitOnEnter(canSubmit, onSubmit)
-  const account = publish.account ?? publishAccounts[0] ?? null
   return (
     <div className="space-y-4" data-add-repo-panel="create">
       <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
@@ -425,7 +393,7 @@ export function CreatePanel({
             id="add-repo-name"
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
-            onKeyDown={enter}
+            onKeyDown={submitOnEnter(canSubmit, onSubmit)}
             placeholder="my-project"
             className="font-mono text-sm"
             disabled={busy}
@@ -434,86 +402,13 @@ export function CreatePanel({
             autoComplete="off"
             data-add-repo-field="name"
           />
-          {name.trim() && folderName !== name.trim() ? (
-            <p className={cn(hint, 'flex min-w-0 items-center gap-1')}>
-              <Folder className="size-3 shrink-0" aria-label={t('Folder name')} />
-              <span className="min-w-0 truncate font-mono">{folderName}</span>
-            </p>
-          ) : null}
         </div>
         {displayName}
       </div>
-      <LocationSummary id="add-repo-create-parent" label={t('Create in')} target={target} parent={parent} busy={busy} startOpen={typedParent && !parent} onParentChange={onParentChange} onPick={onPickParent} onEnter={enter} />
-      {gitMissing && <p className="text-[11px] text-destructive">{t('Git is required to create a project.')}</p>}
-      {publishAccounts.length > 0 && account ? (
-        <div className="space-y-3 rounded-md border border-border/70 p-3" data-add-repo-publish={publish.on ? 'on' : 'off'}>
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <Label htmlFor="add-repo-publish" className="text-sm font-normal">
-                {t('Publish to GitHub')}
-              </Label>
-            </div>
-            <Switch id="add-repo-publish" checked={publish.on} disabled={busy} onCheckedChange={(on) => onPublishChange({ ...publish, on, account })} />
-          </div>
-          {publish.on && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="add-repo-publish-account" className={fieldLabel}>
-                  {t('Account')}
-                </Label>
-                <Select
-                  value={accountValue(account)}
-                  disabled={busy}
-                  onValueChange={(value) => {
-                    const next = publishAccounts.find((a) => accountValue(a) === value) ?? null
-                    onPublishChange({ ...publish, account: next })
-                  }}
-                >
-                  <SelectTrigger id="add-repo-publish-account" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {publishAccounts.map((a) => (
-                      <SelectItem key={accountValue(a)} value={accountValue(a)}>
-                        {a.host === 'github.com' ? a.login : `${a.login} · ${a.host}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="add-repo-publish-owner" className={fieldLabel}>
-                  {t('Owner')}
-                </Label>
-                <Input
-                  id="add-repo-publish-owner"
-                  value={publish.owner}
-                  onChange={(e) => onPublishChange({ ...publish, owner: e.target.value })}
-                  onKeyDown={enter}
-                  placeholder={account.login}
-                  disabled={busy}
-                  spellCheck={false}
-                  autoComplete="off"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="add-repo-publish-visibility" className={fieldLabel}>
-                  {t('Visibility')}
-                </Label>
-                <Select value={publish.visibility} disabled={busy} onValueChange={(v) => onPublishChange({ ...publish, visibility: v === 'public' ? 'public' : 'private' })}>
-                  <SelectTrigger id="add-repo-publish-visibility" className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="private">{t('Private')}</SelectItem>
-                    <SelectItem value="public">{t('Public')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          )}
-        </div>
-      ) : null}
+      <p className={cn(hint, 'flex min-w-0 items-center gap-1')}>
+        <Folder className="size-3 shrink-0" aria-label={t('Folder')} />
+        <span className="min-w-0 truncate font-mono">{target}</span>
+      </p>
     </div>
   )
 }

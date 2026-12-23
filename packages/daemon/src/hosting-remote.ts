@@ -57,11 +57,11 @@ export async function providerForHost(host: string, cwd: string): Promise<Hostin
 const remotes = new TtlCache<{ availability: HostingAvailability; remote: HostingRemote | null }>(5 * 60_000)
 
 /** Which provider hosts this checkout, from its `origin` (or first) remote. */
-export function resolveHostingRemote(
+export async function resolveHostingRemote(
   cwd: string,
   force = false
 ): Promise<{ availability: HostingAvailability; remote: HostingRemote | null }> {
-  return remotes.get(
+  const found = await remotes.get(
     cwd,
     async () => {
       const none = (state: HostingAvailability['state'], message?: string) => ({
@@ -94,4 +94,7 @@ export function resolveHostingRemote(
     },
     force
   )
+  // Not remembered: the project may be published, or an agent may add a remote, at any moment.
+  if (found.availability.state === 'no-remote') remotes.invalidate(cwd)
+  return found
 }

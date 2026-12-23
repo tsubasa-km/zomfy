@@ -1,5 +1,5 @@
 import type { HostingAccountRef } from '@zomfy/protocol'
-import { allProjects, findFolder } from '@/session-store'
+import { allProjects, findFolder, type HostedProject } from '@/session-store'
 import type { HostAddress } from '@/daemon/hosts'
 import { createExternalStore } from '@/stores/external-store'
 import { openNewFolder } from '@/stores/tasks-store'
@@ -43,9 +43,11 @@ export interface NonGitFolderRequest {
 
 const addProjectRequests = createExternalStore<AddProjectRequest | null>(null)
 const nonGitFolderRequests = createExternalStore<NonGitFolderRequest | null>(null)
+const publishRequests = createExternalStore<HostedProject | null>(null)
 let nonce = 0
 
 export const useAddProjectRequest = () => addProjectRequests.use((r) => r)
+export const usePublishRequest = () => publishRequests.use((r) => r)
 export const useNonGitFolderRequest = () => nonGitFolderRequests.use((r) => r)
 
 export function openAddProjectDialog(
@@ -72,6 +74,10 @@ export function addSetup(): ProjectSetup | null {
 
 export function closeAddProjectDialog(): void {
   addProjectRequests.set(null)
+}
+
+export function openPublishDialog(project: HostedProject | null): void {
+  publishRequests.set(project)
 }
 
 export function confirmNonGitFolder(request: NonGitFolderRequest | null): void {
