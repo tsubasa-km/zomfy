@@ -117,10 +117,10 @@ check("Japanese", await selection(), "日本語");
 await dragCells([8.2, 1], [10.2, 1]);
 check("an emoji", await selection(), "😀");
 
-// Links (docs/specs/terminal-links.md): a plain click, a double click and a drag are about the text.
+// Links (docs/specs/terminal-links.md): a click opens one, a double click and a drag are about the text.
 await show("https://example.com/a/b/c end");
 const opened = async () => {
-  await Bun.sleep(400);
+  await Bun.sleep(700); // a plain click waits for a second press before it opens
   const extra = (await pages()).filter((p) => !p.url.startsWith(APP));
   for (const p of extra) await fetch(`${CDP}/json/close/${p.id}`);
   if (extra.length) await send("Page.bringToFront");
@@ -130,10 +130,10 @@ await dragCells([8.2, 0], [19.2, 0]);
 check("a drag over a URL", [await selection(), await opened()], ["example.com", 0]);
 await Bun.sleep(600);
 await dragCells([8.5, 0], [8.5, 0]);
-check("a click on a URL", await opened(), 0);
+check("a click on a URL", await opened(), 1);
 await Bun.sleep(600);
 for (const clickCount of [1, 2]) for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, await point(8.5, 0), { button: "left", clickCount });
-check("a double click on a URL", [(await selection()).includes("example"), await opened()], [true, 0]);
+check("a double click on a URL", [await selection(), await opened()], ["https://example.com/a/b/c", 0]);
 const cursor = async (modifiers: number) => {
   await mouse("mouseMoved", await point(9 + modifiers / 10, 0), { modifiers });
   return await evaluate("getComputedStyle(__xterm.element.querySelector('.xterm-screen')).cursor");
@@ -141,7 +141,7 @@ const cursor = async (modifiers: number) => {
 await evaluate("__xterm.clearSelection()");
 await mouse("mouseMoved", await point(9, 0));
 await Bun.sleep(400);
-check("the cursor over a URL: alone, with Ctrl, with Shift", [await cursor(0), await cursor(CTRL), await cursor(SHIFT)], ["text", "pointer", "pointer"]);
+check("the cursor over a URL: alone, with Ctrl, with Shift", [await cursor(0), await cursor(CTRL), await cursor(SHIFT)], ["pointer", "pointer", "pointer"]);
 await Bun.sleep(600);
 await dragCells([8.5, 0], [8.5, 0], SHIFT);
 check("Shift+click on a URL", await opened(), 1);
@@ -162,13 +162,35 @@ check("Shift+drag in a program with the mouse", await selection(), "abcdefghij")
 await mouse("mouseMoved", await point(30, 8));
 await mouse("mouseMoved", await point(34, 9));
 check("  after moving away", await selection(), "abcdefghij");
-await mouse("mousePressed", await point(34, 9), { button: "right", buttons: 2, clickCount: 1 });
-await mouse("mouseReleased", await point(34, 9), { button: "right", clickCount: 1 });
+await mouse("mousePressed", await point(34, 9), { button: "right", buttons: 2, clickCount: 1, modifiers: SHIFT });
+await mouse("mouseReleased", await point(34, 9), { button: "right", clickCount: 1, modifiers: SHIFT });
 await Bun.sleep(300);
-check("  after a right-click", await selection(), "abcdefghij");
+check("  after a right-click for the menu", await selection(), "abcdefghij");
 for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
 await Bun.sleep(300);
 check("  the menu gives the keys back", await evaluate("document.activeElement.className"), "xterm-helper-textarea");
+
+// Without a key, a click on a link is the program's.
+await show("https://example.com/a/b/c end");
+await write(MOUSE_ON);
+await dragCells([8.5, 0], [8.5, 0]);
+check("a click on a URL in a program with the mouse, and its cursor", [await opened(), (await cursor(0)) === "pointer"], [0, false]);
+
+// A path opens in the editor.
+if (await evaluate(`__harness.harnessRequest('_harness/terminals/resolvePaths', { terminalId: ${JSON.stringify(id)}, paths: ['README.md'] }).then((r) => Boolean(r[0]))`)) {
+  await show("see README.md for more");
+  const before = await browserTabs();
+  await Bun.sleep(600);
+  for (const clickCount of [1, 2]) for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, await point(6.5, 0), { button: "left", clickCount });
+  await Bun.sleep(700);
+  check("a double click on a path", [await selection(), (await browserTabs()) - before], ["README.md", 0]);
+  await Bun.sleep(600);
+  await dragCells([6.5, 0], [6.5, 0]);
+  await Bun.sleep(700);
+  check("a click on a path: a tab in the app", (await browserTabs()) - before, 1);
+  for (const type of ["rawKeyDown", "keyUp"]) await send("Input.dispatchKeyEvent", { type, key: "w", code: "KeyW", windowsVirtualKeyCode: 87, modifiers: CTRL });
+  await Bun.sleep(500);
+}
 
 // Resizes: the selection stays on its text. Drawn anew for each, as the shell repaints its own screen after one.
 for (const [name, width, height] of [["fewer rows", 1440, 700], ["fewer columns", 1100, 700]] as const) {
