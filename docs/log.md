@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 * **Update**: [Links in a terminal open with a click](specs/terminal-links.md), asked by the person and done on `feat/terminal-link-click`: a plain click opens a link again, 300 ms after its release so that a double click can still select the whole link; a drag selects. In a program that takes the mouse a plain click stays the program's.
+* **Update**: [The Master in the desktop app](specs/master/desktop.md#the-master-page), asked by the person, done on `feat/master-page`: the Master's conversation is a page beside the sidebar, as Automations is, and no longer a tab; every Master chat opens there. [Every page a sidebar row opens](specs/sidebar-pages.md) gains `Ctrl+W`, and threads under a page count as not on screen. Checked by tests and in a preview; not from a real second window.
 
 ## 2026-12-23
 * **Update**: [A chat's shell code block runs in a terminal](specs/run-code-block-in-terminal.md), fixed on `fix/terminal-output-kept`: a run's output lost lines when opened as a tab or attached to the message, and any terminal on Windows lost scrolled-off lines when it grew. New section "What the terminal keeps": output is kept with the sizes it was printed at, and a terminal is resized as ConPTY resizes. Checked by tests with a real console and in a preview; not with WSL or SSH.

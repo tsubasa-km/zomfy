@@ -21,6 +21,7 @@ const store = createExternalStore<AutomationState>({ byHost: {}, pageOpen: false
 const loading = new Set<HostAddress>()
 
 export const useAutomationState = store.use
+export const getAutomationState = store.get
 
 export function applyAutomationSnapshot(hostId: HostAddress, snapshot: AutomationSnapshot): void {
   store.update((s) => ({ ...s, byHost: { ...s.byHost, [hostId]: snapshot } }))

@@ -93,13 +93,21 @@ export function focusWindowHolding(tabId: string): boolean {
   if (!isTauri()) return false
   const holder = otherWindowHolding(tabId)
   if (!holder) return false
-  const label = labelOf(holder)
+  showInWindow(labelOf(holder), tabId)
+  return true
+}
+
+function showInWindow(label: string, tabId: string): void {
   void Window.getByLabel(label).then(async (window) => {
     if (!window) return
     await emitTo(label, SHOW_TAB_EVENT, tabId)
     await window.setFocus()
   })
-  return true
+}
+
+/** Asks the main window to show a chat only it can (the Master's page), and brings it forward. */
+export function showInMainWindow(sessionId: string): void {
+  if (isTauri()) showInWindow(labelOf(WINDOW_TABS), sessionId)
 }
 
 /** The other Zomfy window (layout key) under `screen` (CSS pixels), with the point in its content's physical pixels. */

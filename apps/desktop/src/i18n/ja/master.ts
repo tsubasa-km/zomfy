@@ -19,6 +19,9 @@ export const MASTER: Record<string, string> = {
   'The fresh start did not happen': 'コンテキストをリセットできませんでした',
   'Back to {name}': '{name} に戻る',
 
+  // components/master/MasterPage.tsx
+  'Close {name}': '{name} を閉じる',
+
   // components/master/MasterSettingsDialog.tsx
   'Master settings': 'マスターの設定',
   Avatar: 'アバター',

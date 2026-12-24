@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: The Master in the desktop app
-description: Settings → Master, the sidebar's Master row that opens the one conversation, Needs you, and talking to the Master from Zomfy itself with `@master`.
+description: Settings → Master, the sidebar's Master row that opens the one conversation as a page beside the sidebar, Needs you, and talking to the Master from Zomfy itself with `@master`.
 status: stable
 x-zomfy-implementation: in-progress
 tags: [master, desktop]
@@ -27,14 +27,16 @@ bots ask. The first test path is Zomfy itself, so talking to a bot must work wit
 ## Talking to the Master from Zomfy
 
 - The left sidebar's navigation (`SidebarNav`) has a **Master** row. It opens the person's one
-  conversation with the Master straight away, with the composer focused: no page in between, no
-  list of chats, no New chat ([one conversation](overview.md#one-conversation)). Orca makes a new
-  chat per job;[^orca-docs] Zomfy keeps one conversation that goes on, with the Master's memory
-  files and Claude's compaction keeping it usable.
-- The conversation is an ordinary chat (composer, transcript, approvals, Stop) with a header that
-  stays at the top: the Master's avatar, name and activity dot; **Earlier** (the person's other
-  Master chats, with a mark for where each came from and its state); **Fresh start** (a two-click
-  confirm, off while a turn runs); Settings; and, in a tinted box, access requests and notices.
+  conversation with the Master straight away, with the composer focused: no list of chats, no New
+  chat ([one conversation](overview.md#one-conversation)). Orca makes a new chat per
+  job;[^orca-docs] Zomfy keeps one conversation that goes on, with the Master's memory files and
+  Claude's compaction keeping it usable.
+- The conversation is **a page beside the sidebar, never a tab** ([the page](#the-master-page)),
+  as Automations is.
+- The conversation is an ordinary chat (composer, transcript, approvals, Stop) under the page's
+  bar: the Master's avatar, name and activity dot; **Earlier** (the person's other Master chats,
+  with a mark for where each came from and its state); **Fresh start** (a two-click confirm, off
+  while a turn runs); Settings; and, in a tinted box under the bar, access requests and notices.
 - Any other Master chat (from Discord, Slack or an earlier chat) shows where it came from ("from
   Discord · #eng · asked by Alex", with a link that opens the thread in the browser) and **Back to**
   the conversation.
@@ -45,6 +47,32 @@ bots ask. The first test path is Zomfy itself, so talking to a bot must work wit
 - Bot chats and the workers they start have `origin: 'master'`; the normal project lists leave them
   out (the Bots page lists them); one waiting for the person shows there anyway
   ([threads-under-projects](../threads-under-projects.md)).
+
+## The Master page
+
+The person asked on 2026-12-24 for the Master not to open as a tab but to show as Automations does.
+
+- The page covers the main area with the sidebar beside it, under the rules of
+  [every sidebar page](../sidebar-pages.md): the Master row is highlighted while it is open and a
+  second click closes it, one page shows at a time, and the tabs stay as they were underneath.
+- Its bar is the other pages' bar: the close button first, then the Master, then its actions. Esc
+  closes the page, but not while text is being composed (an input method's own Esc) or while
+  something inside the page takes the key (the find bar, a menu). `Ctrl+W` closes a page that is
+  open, and never a tab hidden under it.
+- **Every Master chat shows on the page**, whatever opened it: the row, `@master`, Earlier, the
+  Inbox, a notification, a thread link, the agent dashboard, a thread row in the sidebar. The page
+  shows one at a time; an earlier or outside chat has Back to in the bar. Helpers the Master
+  started, side chats and forks are ordinary threads and open as tabs.
+- Asked for in another window (a pane window, the dashboard's own window), the page opens in the
+  main window, which comes forward.
+- Opening a thread or a file from the page (a helper's link, a path in a message) leaves the page
+  for it, also when its tab was already the one in front.
+- A Master chat that was a tab before this change is no tab any more: saved layouts drop it as
+  they drop any tab that is gone.
+- The chat under an open page is not being read: a turn that ends there leaves it unread, and its
+  notification is shown. The chat on the page is, so its own is held back while the window has
+  focus.
+- **Ask in side chat** is not offered in a Master chat: a side chat lives in a tab's sidebar.
 
 ## What the app calls
 
@@ -126,6 +154,15 @@ migrated data of several chats: the row opened the adopted chat, Earlier listed 
 Fresh start left its divider, a model change in Settings reached the conversation, and the header
 stayed in view while scrolled.
 
+The Master as a page (on `feat/master-page`): `components/master/MasterPage.tsx` with
+`MasterChatHeader.tsx` as its bar; `app/master-page.ts` says which chat it shows (`master` in
+`stores/app-overlay-store.ts`) and sends another window's request to the main one; `selectSession`
+in `app/thread-navigation.ts` sends every Master chat there; `useTabs` leaves them out. Tested in
+`tests/master-page.scenario.ts`; checked in a preview: the row, Esc, `Ctrl+W`, Automations and a
+thread taking over, Earlier and Back to, `@master`, a file link (its tab new, and already in front),
+a layout saved with the Master as a tab, unread under the page, the light theme and a narrow window.
+Not checked: a request from a real second window, and a real agent turn.
+
 Phase B1 (`apps/desktop`: `stores/master-store.ts`, `lib/bot-state.ts`, `lib/bot-mention.ts`,
 `components/bots/`, `components/settings/MasterPane.tsx`; tested in `tests/bots.test.ts`):
 
@@ -182,6 +219,11 @@ Not yet: the end-to-end check of a question answered in the inbox against a rela
 
 Answered by the person on 2026-11-22: the bot list is a **Bots** entry in the left sidebar's
 navigation, like Orca, not a section above the projects or a tab.
+
+Asked by the person on 2026-12-24: the Master opens as a page like Automations, not as a tab
+([the page](#the-master-page)). Chosen here, open to the person's word: earlier and outside Master
+chats show on the same page, and the page does not come back by itself after a restart, as
+Automations does not.
 
 # Open questions
 

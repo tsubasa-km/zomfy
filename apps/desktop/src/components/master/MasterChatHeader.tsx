@@ -18,10 +18,10 @@ import { MasterActivityDot, MasterAvatar } from './MasterAvatar'
 import { MasterNoticeRow } from './MasterNoticeRow'
 import { t } from '@/i18n/i18n'
 
-// The strip above a Master chat (docs/specs/master/overview.md#one-conversation). Above the person's
-// one conversation: the Master, its activity, Earlier (the other Master chats), Fresh start and
-// Settings, then its waiting access requests and notices. Above any other Master chat: where it came
-// from ("from Discord · asked by Alex", with a link back) and a way back to the conversation.
+// The bar of the Master's page (docs/specs/master/desktop.md#the-master-page). For the person's one
+// conversation: the Master, its activity, Earlier (the other Master chats), Fresh start and Settings,
+// with its waiting access requests and notices in a box below. For any other Master chat: where it
+// came from ("from Discord · asked by Alex", with a link back) and a way back to the conversation.
 
 const SOURCE_LABELS: Record<MasterChatFrom['source'], string> = {
   zomfy: 'Zomfy',
@@ -193,83 +193,79 @@ function FreshStart({ busy }: { busy: boolean }) {
   )
 }
 
-/** The Master's waiting access requests and notices, under the conversation's title row. */
-function Waiting({ master }: { master: Master }) {
+/** The Master's waiting access requests and notices, under the page's bar. */
+export function MasterWaitingBox({ master }: { master: Master }) {
   const requests = useMaster((s) => s.accessRequests)
   const notices = useMaster((s) => s.notices)
   if (requests.length === 0 && notices.length === 0) return null
   return (
-    <div className="mt-2 rounded-md border border-agent-question/40 bg-agent-question/5 px-2" data-master-header-waiting>
-      {requests.map((request) => (
-        <AccessRequestRow key={request.id} request={request} master={master} />
-      ))}
-      {notices.map((notice) => (
-        <MasterNoticeRow key={notice.id} notice={notice} master={master} />
-      ))}
+    <div className="mx-auto w-full max-w-3xl shrink-0 px-6 pt-2 text-[12px]">
+      <div
+        className="scrollbar-sleek max-h-[30vh] overflow-y-auto rounded-md border border-agent-question/40 bg-agent-question/5 px-2"
+        data-master-header-waiting
+      >
+        {requests.map((request) => (
+          <AccessRequestRow key={request.id} request={request} master={master} />
+        ))}
+        {notices.map((notice) => (
+          <MasterNoticeRow key={notice.id} notice={notice} master={master} />
+        ))}
+      </div>
     </div>
   )
 }
 
-function ConversationHeader({ master, session }: { master: Master; session: ThreadRecord }) {
-  const activity = useThreads((threads) => masterActivity(master, threads))
+function ConversationActions({ session }: { session: ThreadRecord }) {
   const busy = session.status === 'working' || session.status === 'needs-you'
   return (
-    <div className="sticky top-0 z-10 mx-auto w-full max-w-3xl bg-background/95 px-6 pt-2 pb-4 text-[12px] backdrop-blur-sm" data-master-chat-header="conversation">
-      <div className="flex items-center gap-2">
-        <MasterAvatar master={master} size={20} />
-        <span className="font-medium">{master.name}</span>
-        <MasterActivityDot activity={activity} />
-        <div className="ml-auto flex items-center gap-0.5">
-          <Earlier conversationId={session.id} />
-          <FreshStart busy={busy} />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            className="text-muted-foreground"
-            aria-label={t('Settings')}
-            title={t('Settings')}
-            onClick={() => openSettings('master')}
-            data-master-settings
-          >
-            <Settings2 />
-          </Button>
-        </div>
-      </div>
-      <Waiting master={master} />
+    <div className="ml-auto flex items-center gap-0.5">
+      <Earlier conversationId={session.id} />
+      <FreshStart busy={busy} />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-xs"
+        className="text-muted-foreground"
+        aria-label={t('Settings')}
+        title={t('Settings')}
+        onClick={() => openSettings('master')}
+        data-master-settings
+      >
+        <Settings2 />
+      </Button>
     </div>
   )
 }
 
-function OtherChatHeader({ master, session }: { master: Master | null; session: ThreadRecord }) {
+function BackToConversation({ master }: { master: Master }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl items-center gap-2 px-6 pt-2 pb-4 text-[12px]" data-master-chat-header="other">
-      {master ? <MasterAvatar master={master} size={18} /> : null}
-      <span className="font-medium">{master?.name ?? t('Master')}</span>
-      {session.masterFrom ? (
+    <button
+      type="button"
+      data-master-back
+      onClick={() => void openMaster().catch(failed(t('The chat did not open')))}
+      className="ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+    >
+      <CornerUpLeft className="size-3.5" />
+      {t('Back to {name}', { name: master.name })}
+    </button>
+  )
+}
+
+export function MasterChatBar({ master, session }: { master: Master | null; session: ThreadRecord }) {
+  const activity = useThreads((threads) => (master ? masterActivity(master, threads) : 'idle'))
+  const isConversation = master?.conversationId === session.id
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-2" data-master-chat-header={isConversation ? 'conversation' : 'other'}>
+      {master ? <MasterAvatar master={master} size={20} /> : null}
+      <h1 className="shrink-0 text-[13px] font-semibold">{master?.name ?? t('Master')}</h1>
+      {isConversation ? <MasterActivityDot activity={activity} /> : null}
+      {!isConversation && session.masterFrom ? (
         <>
           <span className="text-muted-foreground/60">·</span>
           <FromLine from={session.masterFrom} />
         </>
       ) : null}
-      {master ? (
-        <button
-          type="button"
-          data-master-back
-          onClick={() => void openMaster().catch(failed(t('The chat did not open')))}
-          className="ml-auto inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <CornerUpLeft className="size-3.5" />
-          {t('Back to {name}', { name: master.name })}
-        </button>
-      ) : null}
+      {isConversation ? <ConversationActions session={session} /> : master ? <BackToConversation master={master} /> : null}
     </div>
   )
-}
-
-export function MasterChatHeader({ session }: { session: ThreadRecord }) {
-  const master = useMaster((s) => s.master)
-  if (session.origin !== 'master' || session.parentId || session.sideOf) return null
-  if (master && master.conversationId === session.id) return <ConversationHeader master={master} session={session} />
-  return <OtherChatHeader master={master} session={session} />
 }

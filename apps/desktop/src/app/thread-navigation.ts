@@ -30,6 +30,9 @@ import {
 import { WINDOW_ID, WINDOW_TABS } from '@/lib/window-role'
 import { layoutKeyOf } from '@/lib/layout-key'
 import { focusWindowHolding } from '@/lib/pane-window'
+import { closePagesBesideSidebar } from '@/lib/app-pages'
+import { isMasterChat } from '@/lib/master-threads'
+import { showMasterChat } from './master-page'
 import { openThreadPane } from './pane-projects'
 import { openStartTab } from './start-tabs'
 
@@ -48,11 +51,13 @@ function folderOfKnownTab(tabId: string): string | null {
 /**
  * A chat's tab in front of its workspace's, shown first if it was hidden; in the main window and a pane
  * window, in a pane of its project (docs/specs/project-panes.md, "Opening a thread from the sidebar"). A tab
- * another window holds comes to the front there (docs/specs/open-in-new-window.md).
+ * another window holds comes to the front there (docs/specs/open-in-new-window.md). A page over the main
+ * window's tabs is left for it, also when the tab was already in front under the page.
  */
 function focusThreadTab(folderId: string, sessionId: string): void {
   if (focusWindowHolding(sessionId)) return
   if (WINDOW_ID !== null || inWindowTabs(folderId)) openThreadPane(sessionId)
+  if (inWindowTabs(folderId)) closePagesBesideSidebar()
   showChat(sessionId)
   focusTab(folderId, sessionId)
 }
@@ -72,7 +77,7 @@ export function selectFolder(folderId: string): void {
     return selectTab(folderId, tab)
   }
   // A chat of its own first; a workspace another chat made may hold only that chat's child.
-  const live = getThreads().filter((s) => isThreadInFolder(s, folderId) && !s.sideOf && !s.archived)
+  const live = getThreads().filter((s) => isThreadInFolder(s, folderId) && !s.sideOf && !s.archived && !isMasterChat(s))
   const chat = live.findLast((s) => !s.parentId) ?? live.findLast((s) => s.origin !== 'workflow')
   if (chat) {
     return focusThreadTab(folderId, chat.id)
@@ -88,7 +93,7 @@ export function selectFolder(folderId: string): void {
  */
 export function previewSession(sessionId: string): void {
   const session = getThread(sessionId)
-  if (handsOffSessionPicks() || !session || session.sideOf || !inWindowTabs(placeOfThread(session).folderId) || getTabLayoutState().open[sessionId]) {
+  if (handsOffSessionPicks() || !session || session.sideOf || isMasterChat(session) || !inWindowTabs(placeOfThread(session).folderId) || getTabLayoutState().open[sessionId]) {
     const preview = previewTabOf(WINDOW_TABS)
     selectSession(sessionId)
     // Coming back to the preview tab from the sidebar is still looking, not working in it.
@@ -111,11 +116,15 @@ export function previewSession(sessionId: string): void {
   if (getState().dashboardOpen) setDashboardOpen(false)
 }
 
-/** Focuses a session wherever it lives: its workspace in the main area, or the floating panel. Its tab stays. */
+/**
+ * Focuses a session wherever it lives: its workspace in the main area, the floating panel, or the Master's
+ * page, where every Master chat shows (docs/specs/master/desktop.md#the-master-page). Its tab stays.
+ */
 export function selectSession(sessionId: string): void {
   if (handOffSessionPick(sessionId)) return
-  keepTab(sessionId)
   const session = getThread(sessionId)
+  if (session && isMasterChat(session)) return showMasterChat(sessionId)
+  keepTab(sessionId)
   // A side chat has no tab; it shows in its workspace's drawer, beside the chat it was opened from.
   if (session?.sideOf) {
     const main = getThread(session.sideOf)
