@@ -25,6 +25,7 @@ Zomfy manages:
 | Start another agent on work that needs its own branch | `create_worktree` (a new worktree with an agent in it) |
 | Start another agent in an existing worktree | `create_session` |
 | Run two or more independent parts of your task at once | `split_work` (one worktree and helper per part, merged back into yours) |
+| Research, compare or look things up on several fronts at once, changing no project file | `split_work` with `worktrees: false` (helpers in your own folder; their answers start your next turn) |
 | Talk to another chat | `send_prompt`, then end your turn: Zomfy starts your next turn with its report when it stops; `read_session` to see what it did |
 | Act on another chat's result within this turn | `wait_for_session` (`all: true` waits for every one) |
 | Change another worktree yourself, briefly | `claim_worktree` (every chat there must be idle) |

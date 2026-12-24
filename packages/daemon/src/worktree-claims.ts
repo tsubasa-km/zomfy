@@ -28,8 +28,23 @@ export class WorktreeClaims {
     return all.filter((w) => w.project.id === own.project.id && w.folder.id !== folderId);
   }
 
-  /** Read-only guards for the session's turn, checked on every tool call so a claim applies at once. */
-  guards(sessionId: string, folderId: string | null): PathGuard[] {
+  /** Every folder of the project, for a helper that may not edit it (docs/specs/split-work.md, "Without worktrees"). */
+  private wholeProject(folderId: string | null): PathGuard[] {
+    const all = this.deps.projectFolders();
+    const project = all.find((w) => w.folder.id === folderId)?.project;
+    if (!project) return [];
+    const reason = "Zomfy: you are a helper that may not change this project's files, here or in its other worktrees. Describe the change in your result instead; the chat you work for makes it.";
+    return all
+      .filter((w) => w.project.id === project.id)
+      .flatMap(({ folder }) => spellings(folder.path).map((path) => ({ path, name: label(folder), allow: "read" as const, reason })));
+  }
+
+  /**
+   * Read-only guards for the session's turn, checked on every tool call so a claim applies at once.
+   * `readsOnly`: the chat may not edit the project at all, its own folder included.
+   */
+  guards(sessionId: string, folderId: string | null, readsOnly = false): PathGuard[] {
+    if (readsOnly) return this.wholeProject(folderId);
     const ownPath = this.deps.projectFolders().find((w) => w.folder.id === folderId)?.folder.path;
     const others = this.siblings(folderId)
       .filter((w) => this.claims.get(w.folder.id) !== sessionId)

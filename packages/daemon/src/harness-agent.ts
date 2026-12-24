@@ -35,7 +35,8 @@ import { finishWorktree } from "./worktree-finish.ts";
 import { hostingContext } from "./handlers/hosting-handlers.ts";
 import { layoutAwareHooks, layoutHookTargets, runRepoSetup } from "./project-hooks.ts";
 import { restoreFreedFolder } from "./worktree-cleanup.ts";
-import { HELPER_RESULT_SCHEMA, helperResult, reportIn, splitWorkHint } from "./split-work.ts";
+import { reportIn, splitWorkHint } from "./split-notes.ts";
+import { HELPER_RESULT_SCHEMA, helperResult } from "./split-work.ts";
 import { SplitStore } from "./split-store.ts";
 import { SplitCoordinator } from "./split-coordinator.ts";
 import { ChildReports } from "./child-reports.ts";
@@ -796,7 +797,7 @@ ${MENTION_HINT}` }
             : worktreePrompt
               ? { appendSystemPrompt: worktreePrompt }
               : {}),
-        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.folderId) }),
+        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.folderId, splits.isReader(session.id)) }),
         onTurnEnd: (turnEnd) => (outcome.end = turnEnd),
         onPromptSuggestion: (promptSuggestion) => sessions.update(session.id, { promptSuggestion }),
         attach: woken,
