@@ -82,8 +82,8 @@ export function registerFileLinks(
   terminalId: string,
   folderId: string,
   cwd: () => string,
-  /** Whether a release opens the path; a plain click, a drag and a double click are about the text. */
-  opens: (release: MouseEvent) => boolean
+  /** Calls `open` when the release was a click; a drag and a double click are about the text. */
+  click: (release: MouseEvent, open: () => void) => void
 ): IDisposable {
   // Keyed by cwd too: the same relative text names another file after a `cd`.
   const resolved = new Map<string, string | null>()
@@ -115,13 +115,11 @@ export function registerFileLinks(
               range: { start: { x: columns[i]!.start + 1, y }, end: { x: columns[i]!.end, y } },
               text: text.slice(c.start, c.end),
               decorations: { pointerCursor: true, underline: true },
-              // For the cursor: fewer keys open a path than a web link (terminal-links.css).
+              // For the cursor: Shift opens a web link but not a path (terminal-links.css).
               hover: () => void xterm.element?.toggleAttribute('data-file-link', true),
               leave: () => void xterm.element?.toggleAttribute('data-file-link', false),
-              activate: (release) => {
-                if (!opens(release)) return
-                openEditorTab({ folderId: folderId, kind: 'file', path, staged: false, ...(c.line ? { line: c.line } : {}) })
-              }
+              activate: (release) =>
+                click(release, () => openEditorTab({ folderId: folderId, kind: 'file', path, staged: false, ...(c.line ? { line: c.line } : {}) }))
             }
           ]
         })

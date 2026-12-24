@@ -1,5 +1,5 @@
-/* xterm shows the hand over every link; here only while the held key would open it (terminal-links.ts). */
-[data-link-key='none'] .xterm .xterm-cursor-pointer,
+/* xterm shows the hand over every link; here only where a click would open it (terminal-links.ts). */
+[data-link-key='none'] .xterm.enable-mouse-events .xterm-cursor-pointer,
 [data-link-key='shift'] .xterm[data-file-link] .xterm-cursor-pointer {
   cursor: inherit;
 }

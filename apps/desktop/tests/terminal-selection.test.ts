@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
-import { linkKeyOf, trackLinkClicks, trackLinkKey } from '../src/components/terminal/terminal-links'
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { DOUBLE_CLICK_MS, linkKeyOf, trackLinkClicks, trackLinkKey } from '../src/components/terminal/terminal-links'
 import { copySelection, fitKeepingSelection, keepSelectionFromMousePrograms } from '../src/components/terminal/terminal-selection'
 import { textColumns } from '../src/lib/terminal-file-links'
 
@@ -29,32 +29,75 @@ describe('a link under the pointer', () => {
   const CTRL = { ...NONE, ctrlKey: true }
   const SHIFT = { ...NONE, shiftKey: true }
   const BOTH = { ...CTRL, shiftKey: true }
-  /** Presses at 10,10 and releases at `x`; whether a web link and a path open. */
-  const click = (keys: typeof NONE, { x = 10, detail = 1, selected = false } = {}) => {
+  beforeEach(() => void jest.useFakeTimers())
+  afterEach(() => void jest.useRealTimers())
+
+  /** A terminal with a web link and a path; `opened` is what its clicks opened so far. */
+  const links = ({ selected = false, mouseTaken = false } = {}) => {
     const { element, send } = fakeElement()
-    const opens = trackLinkClicks(element, () => selected)
-    send('mousedown', { clientX: 10, clientY: 10, ...keys })
-    const release = { clientX: x, clientY: 10, detail, ...keys } as MouseEvent
-    return { web: opens(release, 'web'), file: opens(release, 'file') }
+    const clickLink = trackLinkClicks(element, { hasSelection: () => selected, mouseTaken: () => mouseTaken })
+    const opened: string[] = []
+    /** Presses at 10,10 and releases at `x`. */
+    const click = (kind: 'web' | 'file', keys: typeof NONE, { x = 10, detail = 1, button = 0 } = {}) => {
+      send('mousedown', { clientX: 10, clientY: 10, button, ...keys })
+      clickLink({ clientX: x, clientY: 10, detail, button, ...keys } as MouseEvent, kind, () => opened.push(kind))
+    }
+    return { click, opened, send }
+  }
+  type Click = Parameters<ReturnType<typeof links>['click']>[2]
+  /** Whether one click opens a web link and a path, once no second press can make it a double click. */
+  const click = (keys: typeof NONE, how: Click = {}, terminal: Parameters<typeof links>[0] = {}) => {
+    const { click: press, opened } = links(terminal)
+    for (const kind of ['web', 'file'] as const) {
+      press(kind, keys, how)
+      jest.advanceTimersByTime(DOUBLE_CLICK_MS)
+    }
+    return { web: opened.includes('web'), file: opened.includes('file') }
   }
 
-  test('opens with a key held, never on a plain click', () => {
-    expect(click(NONE)).toEqual({ web: false, file: false })
+  test('opens on a click, and with a key held', () => {
+    expect(click(NONE)).toEqual({ web: true, file: true })
     expect(click(CTRL, { x: 12 })).toEqual({ web: true, file: true })
     expect(click(SHIFT)).toEqual({ web: true, file: false })
     expect(click(BOTH)).toEqual({ web: true, file: true })
   })
 
-  test('a drag over it and the second press of a double click open nothing, whatever the key', () => {
-    for (const keys of [CTRL, SHIFT]) {
-      expect(click(keys, { x: 60 })).toEqual({ web: false, file: false })
-      expect(click(keys, { detail: 2 })).toEqual({ web: false, file: false })
-    }
+  test('a plain click waits for a second press, a click with a key held does not', () => {
+    const { click: press, opened } = links()
+    press('web', NONE)
+    jest.advanceTimersByTime(DOUBLE_CLICK_MS - 1)
+    expect(opened).toEqual([])
+    jest.advanceTimersByTime(1)
+    expect(opened).toEqual(['web'])
+    press('file', CTRL)
+    expect(opened).toEqual(['web', 'file'])
+  })
+
+  test('a double click opens nothing, and neither does a click with a drag right after it', () => {
+    const { click: press, opened } = links()
+    press('web', NONE)
+    jest.advanceTimersByTime(DOUBLE_CLICK_MS - 50)
+    press('web', NONE, { detail: 2 })
+    jest.advanceTimersByTime(1000)
+    press('web', NONE)
+    press('web', NONE, { x: 60 })
+    jest.advanceTimersByTime(1000)
+    expect(opened).toEqual([])
+  })
+
+  test('a drag over it, a double click and the other buttons open nothing, whatever the key', () => {
+    for (const keys of [NONE, CTRL, SHIFT])
+      for (const how of [{ x: 60 }, { detail: 2 }, { button: 1 }, { button: 2 }]) expect(click(keys, how)).toEqual({ web: false, file: false })
+  })
+
+  test('a plain click is the program\'s where one takes the mouse', () => {
+    expect(click(NONE, {}, { mouseTaken: true })).toEqual({ web: false, file: false })
+    expect(click(CTRL, {}, { mouseTaken: true })).toEqual({ web: true, file: true })
   })
 
   test('Shift+click with text selected moves the selection and opens nothing', () => {
-    expect(click(SHIFT, { selected: true })).toEqual({ web: false, file: false })
-    expect(click(CTRL, { selected: true })).toEqual({ web: true, file: true })
+    expect(click(SHIFT, {}, { selected: true })).toEqual({ web: false, file: false })
+    expect(click(CTRL, {}, { selected: true })).toEqual({ web: true, file: true })
   })
 
   test('the held key is on the element, for the cursor', () => {
