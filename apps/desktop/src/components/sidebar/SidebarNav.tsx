@@ -7,7 +7,7 @@ import { isStartTab } from '@/stores/start-tab-store'
 import { useThreads } from '@/features/threads'
 import { setBoardOpen, useSidebarStore } from '@/stores/sidebar-store'
 import { setAutomationsPageOpen, useAutomationState } from '@/stores/automation-store'
-import { setCommandPalette, setProjectsPageOpen, setSkillsPageOpen, useAppOverlays } from '@/stores/app-overlay-store'
+import { setCommandPalette, setMasterPage, setProjectsPageOpen, setSkillsPageOpen, useAppOverlays } from '@/stores/app-overlay-store'
 import { getTasks, setTasks, useTasks } from '@/stores/tasks-store'
 import { openWorkflows, useWorkflowsPage } from '@/stores/workflows-store'
 import { openWorkflowsHere } from '@/lib/workflows-entry'
@@ -211,13 +211,13 @@ export const SidebarNav = memo(function SidebarNav() {
   const showDashboard = useSetting('showAgentDashboardButton')
   const showMaster = useSetting('showMasterButton')
   const hasMaster = useMaster((s) => s.master !== null)
-  const conversationId = useMaster((s) => s.master?.conversationId ?? null)
   const frontTabId = useFrontTabId()
   const showWorkflows = useSetting('showWorkflowsButton')
   const workflowsOpen = useWorkflowsPage() !== null
   const skillsOpen = useAppOverlays((s) => s.skills)
   const projectsOpen = useAppOverlays((s) => s.projects)
   const automationsOpen = useAutomationState((s) => s.pageOpen)
+  const masterOpen = useAppOverlays((s) => s.master !== null)
   const dashboardOpen = useStore((s) => s.dashboardOpen)
   const showNewChat = useSetting('showNewChatButton')
   const quickStartShown = isStartTab(frontTabId) && !dashboardOpen
@@ -230,10 +230,9 @@ export const SidebarNav = memo(function SidebarNav() {
     tasks: tasksOpen,
     automations: automationsOpen,
     skills: skillsOpen,
-    projects: projectsOpen
+    projects: projectsOpen,
+    master: masterOpen
   }
-  // The Master row is the conversation: selected while it is the chat in front and no page covers it.
-  const masterShown = conversationId !== null && frontTabId === conversationId && !Object.values(pages).some(Boolean)
   return (
     <div className="flex flex-col gap-0.5 px-2 pt-2 pb-1" data-sidebar-navigation>
       <SearchRow />
@@ -296,9 +295,9 @@ export const SidebarNav = memo(function SidebarNav() {
           icon={Crown}
           label={t('Master')}
           data="master"
-          active={masterShown}
+          active={masterOpen}
           onClick={() => {
-            if (!closePages(pages)) return
+            if (masterOpen) return setMasterPage(null)
             void openMaster().catch((e: unknown) =>
               toast.error(t('The chat did not open'), { description: e instanceof Error ? e.message : String(e) })
             )

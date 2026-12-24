@@ -58,7 +58,8 @@ import { NativeChatTranscriptRows, type TranscriptRowsHandle } from '@/component
 import { createTranscriptBuilder } from '@/components/native-chat/native-chat-transcript-model'
 import { useNativeChatFind } from '@/components/native-chat/use-native-chat-find'
 import '@/components/native-chat/native-chat-appearance.css'
-import { MasterChatHeader } from '@/components/master/MasterChatHeader'
+import { isMasterChat } from '@/lib/master-threads'
+import { closePagesBesideSidebar } from '@/lib/app-pages'
 import { cn } from '@/lib/utils'
 import { t } from '@/i18n/i18n'
 import { noteChatSeen } from '@/chat-seen'
@@ -118,7 +119,10 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
       ...(forkReason ? { forkUnavailable: forkReason } : {}),
       cwd: place.path,
       workflows: { hostId: workflowHome.hostId, projectId: workflowHome.projectId, projectName: workflowHome.projectName },
-      onRevealFile: (path) => openEditorTab({ folderId: place.folderId, kind: 'file', path, staged: false }),
+      onRevealFile: (path) => {
+        closePagesBesideSidebar()
+        openEditorTab({ folderId: place.folderId, kind: 'file', path, staged: false })
+      },
       nextSteps: {
         agentName,
         agent: sessionAgent(session),
@@ -153,8 +157,8 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
   )
 
   useEffect(() => onComposerFocusRequest(session.id, () => composerRef.current?.focus()), [session.id])
-  // A side chat's own replies hand off to the main chat instead.
-  const askSide = session.sideOf ? undefined : (markdown: string) => void askInSideChat(session, markdown).catch(() => undefined)
+  // A side chat's own replies hand off to the main chat instead; the Master's page has no sidebar to hold one.
+  const askSide = session.sideOf || isMasterChat(session) ? undefined : (markdown: string) => void askInSideChat(session, markdown).catch(() => undefined)
 
   // Showing a session is reading it: it leaves the dashboard's Done lane. A chat kept mounted
   // behind another tab is not shown, so a turn that ends there leaves it unread.
@@ -228,17 +232,10 @@ export function ThreadView({ session, onSendToMain }: { session: ThreadRecord; o
                 session.role === 'manager' ? (
                   <ManagerEmptyState />
                 ) : (
-                  // The Master's header sits above the empty state, which fills what is left.
-                  <div className="flex h-full flex-col">
-                    <MasterChatHeader session={session} />
-                    <div className="min-h-0 flex-1">
-                      <NativeChatEmptyState session={session} />
-                    </div>
-                  </div>
+                  <NativeChatEmptyState session={session} />
                 )
               ) : (
                 <div className={TRANSCRIPT_OUTER_CLASS}>
-                  <MasterChatHeader session={session} />
                   <div ref={columnRef} data-native-chat-transcript-column className={TRANSCRIPT_COLUMN_CLASS}>
                     {!loaded && items.length === 0 ? <TranscriptLoading /> : null}
                     <NextStepsGlowContext.Provider value={glow?.at === 'next-steps' ? glow.row : null}>

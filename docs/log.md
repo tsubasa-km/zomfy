@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-24
+* **Update**: [The Master in the desktop app](specs/master/desktop.md#the-master-page), asked by the person, done on `feat/master-page`: the Master's conversation is a page beside the sidebar, as Automations is, and no longer a tab; every Master chat opens there. [Every page a sidebar row opens](specs/sidebar-pages.md) gains `Ctrl+W`, and threads under a page count as not on screen. Checked by tests and in a preview; not from a real second window.
+
 ## 2026-12-23
 * **Update**: [A chat's shell code block runs in a terminal](specs/run-code-block-in-terminal.md), fixed on `fix/terminal-output-kept`: a run's output lost lines when opened as a tab or attached to the message, and any terminal on Windows lost scrolled-off lines when it grew. New section "What the terminal keeps": output is kept with the sizes it was printed at, and a terminal is resized as ConPTY resizes. Checked by tests with a real console and in a preview; not with WSL or SSH.
 * **Update**: [Start a project from a name](specs/projects-by-name.md), done on `feat/named-projects`: a Projects folder per host in Settings › Hosts, projects created without a git identity, git or a remote, Publish to GitHub in Project Settings and the Checks panel, the New project dialog in place of three tabs ([rewritten spec](specs/add-project-dialog.md)), and the `create_project` tool, refused to the Master. Checked by tests and in a preview with a fake `gh`; not on a real WSL or SSH host, with the native folder picker, or against GitHub.

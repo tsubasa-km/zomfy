@@ -8,6 +8,8 @@ import { chatAgentLabel } from '@zomfy/protocol'
 import { t } from '@/i18n/i18n'
 import { parentThread, speaksToPerson } from './lib/child-threads'
 import { frontTab } from '@/lib/front-tab'
+import { pageOverTabs } from '@/lib/app-pages'
+import { shownMasterChat } from '@/app/master-page'
 
 // Like Orca's agent-hook-completion-notifications: a desktop notification when an agent finishes
 // or asks for approval, unless the user is already looking at that session.
@@ -16,9 +18,10 @@ function isOnScreen(session: ThreadRecord): boolean {
   if (!document.hasFocus()) return false
   const state = getState()
   if (state.dashboardOpen) return false
+  if (shownMasterChat() === session.id) return true
   const { folderId } = placeOfThread(session)
   if (state.frontTabByKey[folderId] !== session.id) return false
-  return isFloating(folderId) ? state.floating.open : frontTab().folderId === folderId
+  return isFloating(folderId) ? state.floating.open : !pageOverTabs() && frontTab().folderId === folderId
 }
 
 let permission: Promise<boolean> | null = null

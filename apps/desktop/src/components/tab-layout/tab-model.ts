@@ -1,3 +1,4 @@
+import { isMasterChat } from '@/lib/master-threads'
 import { settleUntitledBeforeClose } from '@/components/editor/untitled-save'
 import { forgetUntitledText } from '@/lib/untitled-files'
 import { useMemo, useRef } from 'react'
@@ -122,9 +123,10 @@ export function folderOfTab(tabId: string): string | null {
 export function useTabs(layoutKey: string, where: 'strip' | 'drawer' = 'strip'): Tab[] {
   // Only the chats and terminals this set of tabs can hold, kept while none of them changed: a
   // chat streaming or a terminal retitling elsewhere does not redraw these tabs. A pane window holds tabs
-  // of any folder (docs/specs/open-in-new-window.md): which ones, its layout says.
+  // of any folder (docs/specs/open-in-new-window.md): which ones, its layout says. The Master's chats are no
+  // tabs: its page shows them (docs/specs/master/desktop.md#the-master-page).
   const inScope = (id: string, s: StoreState) => layoutTakesFolder(layoutKey, id, s)
-  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && inScope(placeOfThread(x).folderId, s)))
+  const sessions = useStableList((s, threads) => threads.filter((x) => !x.sideOf && !isMasterChat(x) && inScope(placeOfThread(x).folderId, s)))
   const terminals = useStableList((s) => s.terminals.filter((t) => !t.inline && inScope(t.folderId, s)))
   const editorTabs = useStore((s) => s.editorTabs)
   const browserTabs = useBrowserTabs()

@@ -227,7 +227,9 @@ Below, **Decided** is the person's; **Chosen** is this spec's own choice, open t
 
 - **Every way in opens it.** The sidebar's Master row, the phone's Master row, `@master` from
   another chat, a notification about it: each shows the conversation with its composer ready, with
-  no page in between. **Decided.**
+  no list in between. **Decided.** On the desktop it shows as a page beside the sidebar, as
+  Automations does, never as a tab ([the Master page](desktop.md#the-master-page)). **Decided**
+  on 2026-12-24.
 - **Made on first need, once.** The Master's record holds `conversationId`. The daemon answers
   `_harness/master/conversation` with it, and makes the conversation when there is none, in the
   same step, with no await in between: two windows, or a window and the phone, asking at once get

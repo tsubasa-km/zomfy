@@ -5,7 +5,7 @@
 * [Running Zomfy Relay on your own machine](self-host.md) - the same Relay Worker on local workerd with durable storage, behind a Cloudflare Tunnel or Tailscale Funnel, started with `bun run relay:local`
 * [The connector contract](contract.md) - the versioned messages between the daemon and Zomfy Relay, in packages/relay-contract; the Master is its one bot
 * [The Master in the daemon](daemon.md) - the Master's record and home, deliveries to chats and turns, replies, questions and approvals, schedules and triggers
-* [The Master in the desktop app](desktop.md) - Settings → Master, the sidebar's Master row and page, Needs you, and `@master` from any chat
+* [The Master in the desktop app](desktop.md) - Settings → Master, the Master's conversation as a page beside the sidebar, Needs you, and `@master` from any chat
 
 # Sources
 

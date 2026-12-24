@@ -20,6 +20,7 @@ import {
   type LinkTarget
 } from './link-targets'
 import { placeForNew } from '@/lib/front-tab'
+import { closePagesBesideSidebar } from '@/lib/app-pages'
 
 // One route for every link the app shows, as Orca's http-link-routing: http(s) goes to the system
 // browser, Mod+click to an in-app browser tab, paths to the editor. The webview itself never
@@ -79,12 +80,14 @@ async function openFileLink(target: Extract<LinkTarget, { kind: 'file' }>, folde
   const line = target.line ? { line: target.line } : {}
   const path = folderId ? folderRelativePath(target.path, folderPath(folderId)) : null
   if (folderId && path !== null) {
+    closePagesBesideSidebar()
     openEditorTab({ folderId, kind: 'file', path, staged: false, ...line })
     return
   }
   const hostId = (folderId ? findFolder(folderId)?.hostId : null) ?? LOCAL_HOST
   const other = containingFolder(target.path, allFolders(getState()).filter((w) => w.hostId === hostId))
   if (other) {
+    closePagesBesideSidebar()
     openEditorTab({ folderId: other.folderId, kind: 'file', path: other.path, staged: false, ...line })
     return
   }

@@ -4,11 +4,11 @@
 
 import type { Master } from '@zomfy/protocol'
 import { openEditorTab } from '@/session-store'
-import { selectSession, selectFolder } from '@/app/thread-navigation'
+import { openProjectPane } from '@/app/pane-projects'
+import { selectSession } from '@/app/thread-navigation'
 import { getThread, subscribeThreads, ensureSessionLoaded } from '@/features/threads'
-import { masterConversation } from '@/features/master'
+import { getMaster, masterConversation } from '@/features/master'
 import { closeSettings } from '@/stores/app-overlay-store'
-import { requestComposerFocus } from '@/chat-actions'
 
 /** Brings a chat the daemon just made to the front once this window has heard of it. */
 export function showChatWhenKnown(sessionId: string, timeoutMs = 10_000): Promise<boolean> {
@@ -38,19 +38,24 @@ export function showChatWhenKnown(sessionId: string, timeoutMs = 10_000): Promis
 
 /**
  * Opens the person's one conversation with the Master (docs/specs/master/overview.md#one-conversation),
- * which the daemon makes the first time; with `text`, the daemon queues it as a turn there.
+ * on the Master's page; the daemon makes it the first time. With `text`, the daemon queues it as a turn
+ * there. A conversation this window knows shows at once, and the daemon is still asked, as it may have a
+ * move of it to finish.
  */
 export async function openMaster(text?: string, fromSessionId?: string): Promise<string> {
+  const known = text === undefined ? (getMaster().master?.conversationId ?? null) : null
+  const shown = known !== null && getThread(known) !== undefined
+  if (shown) selectSession(known)
   const sessionId = await masterConversation(text, fromSessionId)
-  // The composer is ready to type in as the conversation shows.
-  requestComposerFocus(sessionId)
-  await showChatWhenKnown(sessionId)
+  // Shown already, it is not shown again: the person may have closed the page meanwhile.
+  if (!shown || sessionId !== known) await showChatWhenKnown(sessionId)
   return sessionId
 }
 
 /** Opens a file of the Master's home in an editor tab there, leaving Settings. */
 export function openMasterHomeFile(master: Master, path: string): void {
   closeSettings()
-  selectFolder(master.homeFolderId)
+  // The home is in no project, so its files open in a pane of none.
+  openProjectPane(null)
   openEditorTab({ folderId: master.homeFolderId, kind: 'file', path, staged: false })
 }
