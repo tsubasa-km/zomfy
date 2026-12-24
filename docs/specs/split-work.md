@@ -232,6 +232,18 @@ Built on `feat/split-work-anywhere` (2026-12-11).
   panel, and Project Settings for a git and a folder project, the folder project's switch saved off.
   **Not checked:** a split run end to end by a live Claude chat, and other hosts (WSL, SSH).
 
+Without worktrees, built on `feat/ask-helpers` (2026-12-24).
+
+- **Where it lives.** `split-in-folder.ts` reads the request, writes the helpers' instructions and
+  the report; `SplitCoordinator` runs it beside the other splits, under the chat instead of the
+  folder. `WorktreeClaims.guards` refuses the edits, for the threads `splits.json` lists as `readers`.
+- `split-kept-parts.ts`, `split-notes.ts` and `manager-split-tools.ts` were taken out of the files
+  they had outgrown, unchanged.
+- **Checked:** tests with fake helpers in a folder that is not a repository, and in a preview with
+  live Claude chats in such a folder: two helpers started with no approval, tried an edit each, were
+  refused and said so, and the chat's next turn compared their answers; the folder was unchanged.
+  **Not checked:** other hosts (WSL, SSH), and a real restart while helpers run (tests only).
+
 [^split-work]: split-work.ts: one split, from plan to report
 [^split-coordinator]: split-coordinator.ts: who may split, holds, recovery, tidy
 [^person-2026-12-11]: The person's request and choices, 2026-12-11
