@@ -21,6 +21,8 @@ export interface RunningSplit {
   settingUp?: boolean
   /** Worktrees made so far, which keep the parts' work. */
   worktrees: { folderId: string; name: string; branch: string | null; path: string; finished?: boolean }[]
+  /** Helpers without worktrees, which work in the chat's own folder; absent for a split into worktrees. */
+  inFolder?: { sessionId: string; title: string; finished?: boolean }[]
 }
 
 /** A part's worktree the split kept (unfinished, conflicting, failed, stopped) for its chat to bring in. */
@@ -33,6 +35,8 @@ interface Saved {
   running: RunningSplit[]
   kept: KeptPart[]
   helpers: string[]
+  /** Helpers that may not edit the project (split_work without worktrees). */
+  readers?: string[]
 }
 
 export class SplitStore {
@@ -58,6 +62,7 @@ export class SplitStore {
         // One entry per worktree: a crash between recording it as kept and ending the split lists it twice.
         kept: kept.filter((k, i) => kept.findIndex((o) => o.folderId === k.folderId) === i),
         helpers: [...new Set([...(parsed.helpers ?? []), ...this.state.helpers])],
+        readers: [...new Set([...(parsed.readers ?? []), ...(this.state.readers ?? [])])],
       }
       await this.flush()
       return { interrupted, helpers: this.state.helpers }
@@ -90,6 +95,16 @@ export class SplitStore {
     await this.flush()
   }
 
+  /** A helper that may not edit the project, for as long as its chat exists. */
+  async addReader(sessionId: string): Promise<void> {
+    this.state.readers = [...new Set([...(this.state.readers ?? []), sessionId])]
+    await this.addHelper(sessionId)
+  }
+
+  isReader(sessionId: string): boolean {
+    return this.state.readers?.includes(sessionId) ?? false
+  }
+
   keptFor(sessionId: string): KeptPart[] {
     return this.state.kept.filter((k) => k.sessionId === sessionId)
   }
@@ -120,6 +135,7 @@ export class SplitStore {
     const before = JSON.stringify(this.state)
     this.state.helpers = this.state.helpers.filter((id) => id !== sessionId)
     this.state.kept = this.state.kept.filter((k) => k.sessionId !== sessionId)
+    if (this.state.readers) this.state.readers = this.state.readers.filter((id) => id !== sessionId)
     if (JSON.stringify(this.state) !== before) await this.flush()
   }
 
@@ -145,6 +161,17 @@ export function interruptedSplitNote(split: RunningSplit, abortedMerge: boolean)
   const unfinished = split.worktrees.filter((w) => w.finished !== true)
   if (split.settingUp) {
     return `Your split_work (${split.titles.join(', ')}) was cut short when Zomfy restarted, while Zomfy was making your folder a git repository; no part had started. Call split_work again when the person wants the split: it picks up the setup where it stopped.`
+  }
+  if (split.inFolder) {
+    const done = split.inFolder.filter((h) => h.finished)
+    const cut = split.titles.filter((title) => !done.some((h) => h.title === title))
+    return [
+      `Your split_work without worktrees (${split.titles.join(', ')}) was cut short when Zomfy restarted, and its report will not come.`,
+      done.length > 0 ? `Finished, their answers readable with read_session: ${done.map((h) => `${h.title} (sessionId ${h.sessionId})`).join('; ')}.` : '',
+      cut.length > 0 ? `Cut short: ${cut.join(', ')}. Call split_work again for these if they are still needed.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
   }
   return [
     `Your split_work (${split.titles.join(', ')}) was cut short when Zomfy restarted, and its report will not come.`,

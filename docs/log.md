@@ -1,6 +1,8 @@
 # Directory Update Log
 
 ## 2026-12-24
+* **Update**: [Split work](specs/split-work.md#without-worktrees), asked by the person, on `feat/ask-helpers`: `split_work` takes `worktrees: false`, for research and other work that leaves the project's files alone. Its helpers work in the chat's own folder, with no git, approval card or merge, and may not edit the project. The person wanted a choice on the tool that is there rather than one more tool.
+* **Creation**: [A click on a desktop notification opens the app](specs/notification-click.md), asked by the person and done on `feat/notification-click`: the window that has the notification's thread comes forward with it in front. Checked by tests; a real click only the installed app can show. On Windows a click later in the notification center is not reported.
 * **Update**: [Links in a terminal open with a click](specs/terminal-links.md), asked by the person and done on `feat/terminal-link-click`: a plain click opens a link again, 300 ms after its release so that a double click can still select the whole link; a drag selects. In a program that takes the mouse a plain click stays the program's.
 * **Update**: [The Master in the desktop app](specs/master/desktop.md#the-master-page), asked by the person, done on `feat/master-page`: the Master's conversation is a page beside the sidebar, as Automations is, and no longer a tab; every Master chat opens there. [Every page a sidebar row opens](specs/sidebar-pages.md) gains `Ctrl+W`, and threads under a page count as not on screen. Checked by tests and in a preview; not from a real second window.
 

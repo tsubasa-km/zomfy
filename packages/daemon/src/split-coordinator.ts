@@ -5,16 +5,16 @@ import { log } from "./log.ts";
 import { copyIgnoredFiles } from "./part-worktree-files.ts";
 import { hasRepos } from "./repo-layout.ts";
 import type { SessionRecord, SessionRegistry } from "./session-registry.ts";
+import { KeptParts } from "./split-kept-parts.ts";
+import { readFolderRequest, runInFolder } from "./split-in-folder.ts";
+import { reportIn, runningInFolderNote, runningSplitNote, splitDonePrompt, SPLIT_REPORT_HEADING } from "./split-notes.ts";
 import { prepareSplit, readyPlan, type PreparedSplit } from "./split-setup.ts";
 import { interruptedSplitNote, type SplitStore } from "./split-store.ts";
 import {
   Gate,
   HELPERS_AT_ONCE,
-  reportIn,
   runSplit,
-  runningSplitNote,
-  splitDonePrompt,
-  SPLIT_REPORT_HEADING,
+  type HelperReport,
   type SplitDeps,
   type SplitPlan,
 } from "./split-work.ts";
@@ -73,11 +73,13 @@ export interface SplitCoordinatorDeps {
 }
 
 interface Job {
+  /** Its place in the running splits: the folder it merges into, or its chat when it has no worktrees. */
+  key: string;
   caller: string;
   folderId: string;
   titles: string[];
   abort: AbortController;
-  /** The helper working in each part's worktree, by workspace id. */
+  /** The helper on each part, by its worktree's workspace id; by its title without worktrees. */
   helpers: Map<string, string>;
   created: Folder[];
   /** What every turn of the chat hears while the parts run. */
@@ -103,14 +105,18 @@ export interface ToolResult {
 const fail = (result: string): ToolResult => ({ result, isError: true });
 
 export class SplitCoordinator {
-  /** Splits running, by the folder (workspace) they merge into: one at a time per folder. */
+  /** Splits running, by their key: one at a time per folder merged into, and one per chat. */
   private readonly jobs = new Map<string, Job>();
   private readonly helpers = new Set<string>();
   /** Folders parts are being merged into, by workspace id: a turn there waits until it resolves. */
   private readonly holds = new Map<string, Promise<void>>();
   private readonly gate = new Gate(HELPERS_AT_ONCE);
 
-  constructor(private readonly deps: SplitCoordinatorDeps) {}
+  private readonly kept: KeptParts;
+
+  constructor(private readonly deps: SplitCoordinatorDeps) {
+    this.kept = new KeptParts(deps);
+  }
 
   /** Picks up what a previous daemon left: its helpers, and the splits a restart cut short. */
   async recover(): Promise<void> {
@@ -151,6 +157,11 @@ export class SplitCoordinator {
     return this.helpers.has(sessionId);
   }
 
+  /** A helper without a worktree: it may not edit the project, also when prompted later. */
+  isReader(sessionId: string): boolean {
+    return this.deps.store.isReader(sessionId);
+  }
+
   /** A worktree a split made for one of its parts (left out of the chat's list of sibling worktrees). */
   isPartWorktree(folderId: string): boolean {
     return this.deps.store.isKept(folderId) || [...this.jobs.values()].some((j) => j.created.some((w) => w.id === folderId));
@@ -182,7 +193,7 @@ export class SplitCoordinator {
 
   /** Kept parts the chat has still to bring in or tidy away. */
   keptParts(sessionId: string): number {
-    return this.deps.store.keptFor(sessionId).filter((k) => this.exists(k.folderId)).length;
+    return this.kept.count(sessionId);
   }
 
   /** What a turn in this folder must wait for first (parts being merged into it), if anything. */
@@ -248,7 +259,7 @@ export class SplitCoordinator {
   /** The manage_split tool: stop running parts, or tidy away kept ones. */
   async manage(caller: string, args: Record<string, unknown>): Promise<ToolResult> {
     if (!this.manageOffered(caller)) return fail("You have no parts split off, running or kept.");
-    if (args.action === "tidy") return { result: await this.tidy(caller) };
+    if (args.action === "tidy") return { result: await this.kept.tidy(caller) };
     if (args.action === "status") {
       const job = this.jobOf(caller);
       const kept = this.keptParts(caller);
@@ -259,7 +270,8 @@ export class SplitCoordinator {
     const running = [...this.jobs.values()].find((j) => j.caller === caller);
     if (!running) return { result: "None of your parts are running." };
     running.abort.abort();
-    return { result: `Stopping ${running.titles.join(", ")}. What they did so far stays in their worktrees; their report starts your next turn.` };
+    const left = running.key === caller ? "" : " What they did so far stays in their worktrees;";
+    return { result: `Stopping ${running.titles.join(", ")}.${left} ${left ? "their" : "Their"} report starts your next turn.` };
   }
 
   /** The split_work tool. */
@@ -267,7 +279,8 @@ export class SplitCoordinator {
     const session = this.deps.sessions.get(caller);
     if (!session?.folderId || !this.offered(caller)) return fail("split_work works only in the person's own chat in a project folder (a project with several repositories is not supported yet).");
     const folderId = session.folderId;
-    const running = this.jobs.get(folderId);
+    const running = this.jobs.get(folderId) ?? this.jobs.get(caller);
+    if (args.worktrees === false) return this.callInFolder(caller, session, folderId, args);
     if (this.deps.leaving(caller)) {
       return fail("This chat moves to another folder when this turn ends (a move or finish_worktree was asked for): split the work there, after the move.");
     }
@@ -279,8 +292,7 @@ export class SplitCoordinator {
     if (others.length > 0) return fail("Another chat is working in this folder; split the work once it is idle, so nothing changes under the parts.");
 
     // Taken before anything is awaited, so two calls at once cannot both start.
-    const job: Job = { caller, folderId, titles: [], abort: new AbortController(), helpers: new Map(), created: [], note: "", states: new Map(), ended: 0, done: Promise.resolve() };
-    this.jobs.set(folderId, job);
+    const job = this.startJob(folderId, caller, folderId);
     let prepared: PreparedSplit;
     try {
       prepared = await prepareSplit((id) => this.deps.folders.requireFolder(id), folderId, args);
@@ -298,15 +310,11 @@ export class SplitCoordinator {
     }
     job.titles = prepared.request.parts.map((p) => p.title);
     for (const title of job.titles) job.states.set(title, "waiting to start");
-    // Stopping the split stops its helpers' turns; their worktrees stay, with whatever they did.
-    job.abort.signal.addEventListener("abort", () => {
-      for (const id of job.helpers.values()) this.deps.pendingTurns.get(id)?.abort();
-    });
     const settingUp = prepared.plan ? {} : { settingUp: true };
     await this.deps.store.start({ sessionId: caller, parentPath: prepared.parent.path, titles: job.titles, startedAt: Date.now(), worktrees: [], ...settingUp });
     this.deps.notice(caller, `Working on ${job.titles.length} parts at once: ${job.titles.join(", ")}`);
     job.note = `[split_work] ${runningSplitNote(job.titles, prepared.request.parts.flatMap((p) => p.owns))}`;
-    job.done = this.run(job, session, prepared, args).catch((error) => log(`split_work for ${caller} failed: ${String(error)}`));
+    job.done = this.run(job, () => this.runParts(job, session, prepared, args)).catch((error) => log(`split_work for ${caller} failed: ${String(error)}`));
     const untracked = prepared.plan?.untracked ?? [];
     const left = untracked.length > 0 ? ` Note: new files you have not committed are not in the parts' worktrees: ${untracked.slice(0, 10).join(", ")}${untracked.length > 10 ? ", ..." : ""}.` : "";
     return {
@@ -314,44 +322,94 @@ export class SplitCoordinator {
     };
   }
 
-  private async run(job: Job, session: SessionRecord, prepared: PreparedSplit, args: Record<string, unknown>): Promise<void> {
+  /** split_work without worktrees: helpers that only read the project, in the chat's own folder. */
+  private async callInFolder(caller: string, session: SessionRecord, folderId: string, args: Record<string, unknown>): Promise<ToolResult> {
+    if (this.deps.leaving(caller)) return fail("This chat moves to another folder when this turn ends (a move or finish_worktree was asked for): start helpers there, after the move.");
+    const running = [...this.jobs.values()].find((j) => j.caller === caller);
+    if (running) return fail(`Parts you split off are still running (${running.titles.join(", ")}); wait for their report, or stop them with manage_split.`);
+    let request: ReturnType<typeof readFolderRequest>;
+    try {
+      request = readFolderRequest(args);
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : String(error));
+    }
+    const job = this.startJob(caller, caller, folderId);
+    job.titles = request.parts.map((p, i) => (request.parts.findIndex((o) => o.title === p.title) === i ? p.title : `${p.title} (${i + 1})`));
+    const parts = request.parts.map((p, i) => ({ ...p, title: job.titles[i]! }));
+    for (const title of job.titles) job.states.set(title, "waiting to start");
+    job.note = `[split_work] ${runningInFolderNote(job.titles)}`;
+    await this.deps.store.start({ sessionId: caller, parentPath: session.cwd, titles: job.titles, startedAt: Date.now(), worktrees: [], inFolder: [] });
+    this.deps.notice(caller, `Working on ${job.titles.length === 1 ? "one part" : `${job.titles.length} parts at once`}: ${job.titles.join(", ")}`);
+    // Nothing of the project can change, so a plan being made does not hold them back.
+    const permissionMode = session.options.permissionMode === "plan" ? "default" : session.options.permissionMode;
+    const runPart = (part: (typeof parts)[number], text: string) =>
+      this.runHelper(job, part.title, part.title, { folderId, cwd: session.cwd, options: { ...session.options, permissionMode } }, text, true).then((report) => {
+        job.states.set(part.title, report.finished ? "finished" : "not finished");
+        this.deps.notice(caller, `${part.title}: ${report.finished ? "done" : "not done"}`);
+        return report;
+      });
+    job.done = this.run(job, () => runInFolder({ goal: request.goal, parts }, runPart)).catch((error) => log(`split_work for ${caller} failed: ${String(error)}`));
+    return {
+      result: `Started ${job.titles.join(", ")} in your folder. They only read the project, so you may go on working or end your turn; their answers start your next turn once all have finished and you are idle.`,
+    };
+  }
+
+  private startJob(key: string, caller: string, folderId: string): Job {
+    const job: Job = { key, caller, folderId, titles: [], abort: new AbortController(), helpers: new Map(), created: [], note: "", states: new Map(), ended: 0, done: Promise.resolve() };
+    // Stopping the split stops its helpers' turns; their worktrees stay, with whatever they did.
+    job.abort.signal.addEventListener("abort", () => {
+      for (const id of job.helpers.values()) this.deps.pendingTurns.get(id)?.abort();
+    });
+    this.jobs.set(key, job);
+    return job;
+  }
+
+  private async runParts(job: Job, session: SessionRecord, prepared: PreparedSplit, args: Record<string, unknown>): Promise<string> {
+    const { plan, note } = await readyPlan(prepared, this.deps.folders, args);
+    if (note) await this.deps.store.update(job.caller, (s) => delete s.settingUp);
+    return [note, await runSplit(this.splitDeps(job, session, plan), plan)].filter(Boolean).join("\n\n");
+  }
+
+  /** Runs a split's work to its report, and hands that to the chat's next turn. */
+  private async run(job: Job, work: () => Promise<string>): Promise<void> {
+    const inFolder = job.key === job.caller;
     let report: string;
     try {
       try {
-        const { plan, note } = await readyPlan(prepared, this.deps.folders, args);
-        if (note) await this.deps.store.update(job.caller, (s) => delete s.settingUp);
-        report = [note, await runSplit(this.splitDeps(job, session, plan), plan)].filter(Boolean).join("\n\n");
+        report = await work();
       } catch (error) {
         const kept = job.created.map((w) => `${w.branch ?? w.name} (${w.path})`);
         report = `split_work failed: ${error instanceof Error ? error.message : String(error)}${kept.length > 0 ? `\nWorktrees it made: ${kept.join("; ")}.` : ""}`;
       }
       // Part worktrees still standing hold work the chat has to bring in (or tidy away); a chat that
       // is gone has no one to keep them for.
-      const standing = job.created.filter((w) => this.exists(w.id));
+      const standing = job.created.filter((w) => this.kept.exists(w.id));
       if (this.deps.sessions.get(job.caller)) {
         await this.deps.store.keep(standing.map((w) => ({ sessionId: job.caller, folderId: w.id })));
         // Saved with the chat before the split is marked over, so a restart in between cannot lose it:
         // whichever turn of the chat comes next reads it.
-        this.appendSeed(job.caller, splitDonePrompt(report));
+        this.appendSeed(job.caller, splitDonePrompt(report, inFolder));
         // On disk before the split is marked over, or a crash in between would lose it.
         await this.deps.sessions.flushed?.();
       }
       await this.deps.store.end(job.caller);
     } finally {
       // Only now may a turn that waited on the merge start: it reads the report, not "still running".
-      this.jobs.delete(job.folderId);
-      this.holds.delete(job.folderId);
+      this.jobs.delete(job.key);
+      // Only its own hold: another chat's parts may be merging into the folder.
+      if (job.release) this.holds.delete(job.folderId);
       job.release?.();
     }
-    await this.startReportTurn(job.caller, job.folderId);
+    await this.startReportTurn(job.caller, inFolder ? null : job.folderId);
   }
 
   /**
-   * Starts the turn that reads the report once the folder is idle. A turn the person starts first
+   * Starts the turn that reads the report once the folder (without one, the chat) is idle. A turn the person starts first
    * reads it instead, and then there is nothing left to start.
    */
   private async startReportTurn(caller: string, folderId: string | null): Promise<void> {
     if (folderId) await this.untilIdle(folderId);
+    else while (this.deps.pendingTurns.has(caller)) await Bun.sleep(this.deps.pollMs ?? 500);
     const seed = this.deps.sessions.get(caller)?.seedContext ?? "";
     const report = reportIn(seed);
     if (!report) return;
@@ -366,6 +424,59 @@ export class SplitCoordinator {
     if (stop === null || stop === "not-sent") this.appendSeed(caller, report);
   }
 
+  /** One helper's turn in a chat of its own, folded under the chat that split the work. */
+  private runHelper(
+    job: Job,
+    key: string,
+    title: string,
+    place: Pick<Parameters<SessionRegistry["create"]>[0], "folderId" | "cwd" | "options">,
+    text: string,
+    reader = false,
+  ): Promise<HelperReport> {
+    return this.gate.run(async () => {
+      if (job.abort.signal.aborted) return { text: "", finished: false, why: "the split was stopped" };
+      // Folded under the chat in the sidebar: the person talks to the chat that split the work.
+      const record = this.deps.sessions.create({ ...place, title, origin: "workflow", parentId: job.caller });
+      job.helpers.set(key, record.id);
+      this.helpers.add(record.id);
+      if (reader) {
+        job.states.set(title, "working");
+        await this.deps.store.addReader(record.id);
+        await this.deps.store.update(job.caller, (s) => s.inFolder?.push({ sessionId: record.id, title }));
+      } else await this.deps.store.addHelper(record.id);
+      if (this.deps.autoApprove.has(job.caller)) this.deps.autoApprove.add(record.id);
+      // A stop that lands before the turn has registered itself still reaches it.
+      const watch = setInterval(() => {
+        if (job.abort.signal.aborted) this.deps.pendingTurns.get(record.id)?.abort();
+      }, this.deps.pollMs ?? 500);
+      try {
+        const turn = await this.deps.runHelperTurn(record.id, text, { kind: "step-task", workflow: "Split work", step: title });
+        // Done only when the turn ended on its own and the helper said so: a stop, an error, a
+        // usage limit, running out of turns, or "I could not finish" all keep the part out.
+        const failed = this.deps.sessions.get(record.id)?.status === "error";
+        const ended = turn.stopReason === "end_turn" && !failed && !job.abort.signal.aborted;
+        const finished = ended && turn.done === true;
+        const why = finished
+          ? undefined
+          : !ended
+            ? (turn.why ?? (failed ? "its turn ended with an error" : `its turn ended: ${turn.stopReason}`))
+            : turn.done === false
+              ? "its helper said the part is not done"
+              : "its helper did not say whether the part is done";
+        if (reader) {
+          await this.deps.store.update(job.caller, (s) => {
+            const helper = s.inFolder?.find((h) => h.sessionId === record.id);
+            if (helper) helper.finished = finished;
+          });
+        }
+        return { text: turn.text, finished, ...(why ? { why } : {}) };
+      } finally {
+        clearInterval(watch);
+        this.deps.autoApprove.delete(record.id);
+      }
+    });
+  }
+
   private splitDeps(job: Job, session: SessionRecord, plan: SplitPlan): SplitDeps {
     return {
       requireFolder: (id) => this.deps.folders.requireFolder(id),
@@ -377,49 +488,17 @@ export class SplitCoordinator {
         return folder;
       },
       prepare: (project, folder) => this.deps.runSetupHook(project, folder.path),
+      // The person approved the split (split_work asks), so its helpers' edits, which stay in
+      // their own worktrees, need not be approved one by one; commands still ask as the chat's do.
       runHelper: (folder, part, text) =>
-        this.gate.run(async () => {
-          if (job.abort.signal.aborted) return { text: "", finished: false, why: "the split was stopped" };
-          const record = this.deps.sessions.create({
-            folderId: folder.id,
-            cwd: folder.path,
-            title: part.title,
-            // Folded under the chat in the sidebar: the person talks to the chat that split the work.
-            origin: "workflow",
-            parentId: job.caller,
-            // The person approved the split (split_work asks), so its helpers' edits, which stay in
-            // their own worktrees, need not be approved one by one; commands still ask as the chat's do.
-            options: { ...session.options, permissionMode: session.options.permissionMode === "default" ? "acceptEdits" : session.options.permissionMode },
-          });
-          job.helpers.set(folder.id, record.id);
-          this.helpers.add(record.id);
-          await this.deps.store.addHelper(record.id);
-          if (this.deps.autoApprove.has(job.caller)) this.deps.autoApprove.add(record.id);
-          // A stop that lands before the turn has registered itself still reaches it.
-          const watch = setInterval(() => {
-            if (job.abort.signal.aborted) this.deps.pendingTurns.get(record.id)?.abort();
-          }, this.deps.pollMs ?? 500);
-          try {
-            const turn = await this.deps.runHelperTurn(record.id, text, { kind: "step-task", workflow: "Split work", step: part.title });
-            // Done only when the turn ended on its own and the helper said so: a stop, an error, a
-            // usage limit, running out of turns, or "I could not finish" all keep the part out.
-            const failed = this.deps.sessions.get(record.id)?.status === "error";
-            const ended = turn.stopReason === "end_turn" && !failed && !job.abort.signal.aborted;
-            const finished = ended && turn.done === true;
-            const why = finished
-              ? undefined
-              : !ended
-                ? (turn.why ?? (failed ? "its turn ended with an error" : `its turn ended: ${turn.stopReason}`))
-                : turn.done === false
-                  ? "its helper said the part is not done"
-                  : "its helper did not say whether the part is done";
-            return { text: turn.text, finished, ...(why ? { why } : {}) };
-          } finally {
-            clearInterval(watch);
-            this.deps.autoApprove.delete(record.id);
-          }
-        }),
-      removeWorktree: (folder, project) => this.removePart(folder, project, plan.parent.path, job.helpers.get(folder.id)),
+        this.runHelper(
+          job,
+          folder.id,
+          part.title,
+          { folderId: folder.id, cwd: folder.path, options: { ...session.options, permissionMode: session.options.permissionMode === "default" ? "acceptEdits" : session.options.permissionMode } },
+          text,
+        ),
+      removeWorktree: (folder, project) => this.kept.remove(folder, project, plan.parent.path, job.helpers.get(folder.id)),
       stopped: () => job.abort.signal.aborted,
       // Every chat in the folder has ended its turn before anything is merged, and until the merges
       // are done a new turn there waits (the harness awaits hold() before starting one).
@@ -466,82 +545,8 @@ export class SplitCoordinator {
     };
   }
 
-  /** Removes a part's worktree, its branch (merged into the chat's, so checked from the chat's folder) and its helper. */
-  private async removePart(folder: Folder, project: Project, parentPath: string, helper: string | undefined): Promise<void> {
-    // A finished turn may still hold the folder open; on Windows the removal would fail.
-    if (this.chatsIn(folder.id).some((chat) => this.deps.pendingTurns.has(chat.id))) {
-      throw new Error(`a chat is working in ${folder.path}, so it was kept.`);
-    }
-    if (helper) await this.deps.releaseFinishedTurn(helper);
-    for (const chat of this.chatsIn(folder.id)) await this.deps.releaseFinishedTurn(chat.id);
-    // Checked before the archive hook tears anything down: git would refuse to remove it anyway.
-    if ((await git(folder.path, ["status", "--porcelain"])).trim()) throw new Error(`${folder.path} has uncommitted changes, so it was kept.`);
-    // A commit made there after the merge (the person asked its chat for more) is not in the chat's
-    // branch: the worktree stays rather than leaving that commit on a branch no one looks at.
-    if (folder.branch) {
-      const merged = await git(parentPath, ["merge-base", "--is-ancestor", folder.branch, "HEAD"], { quiet: true }).then(() => true, () => false);
-      if (!merged) throw new Error(`${folder.branch} has commits your branch does not have, so its worktree was kept.`);
-    }
-    this.deps.closeTerminals(folder.id);
-    await this.deps.runArchiveHook(project, folder.path);
-    await this.deps.folders.removeFolder({ folderId: folder.id });
-    await this.deps.sessions.removeFolder(folder.id);
-    if (folder.branch) {
-      // -d refuses a branch that is not merged into the chat's branch: nothing is ever lost this way.
-      await git(parentPath, ["branch", "-d", "--", folder.branch], { quiet: true }).catch((error) => log(`kept branch ${folder.branch}: ${String(error)}`));
-    }
-    await this.deps.store.unkeep(folder.id);
-    await this.deps.store.forgetWorktree(folder.id);
-  }
-
-  /** Removes the kept parts the chat has since brought into its branch; says what is left. */
-  private async tidy(caller: string): Promise<string> {
-    const session = this.deps.sessions.get(caller);
-    if (!session?.folderId) return "Nothing to tidy.";
-    const { folder: parent, project } = this.deps.folders.requireFolder(session.folderId);
-    const removed: string[] = [];
-    const left: string[] = [];
-    for (const part of this.deps.store.keptFor(caller)) {
-      if (!this.exists(part.folderId)) {
-        await this.deps.store.unkeep(part.folderId);
-        continue;
-      }
-      const { folder: folder } = this.deps.folders.requireFolder(part.folderId);
-      const helperBusy = this.chatsIn(folder.id).some((s) => this.deps.pendingTurns.has(s.id));
-      const merged =
-        !!folder.branch &&
-        (await git(parent.path, ["merge-base", "--is-ancestor", folder.branch, "HEAD"], { quiet: true }).then(
-          () => true,
-          () => false,
-        ));
-      const clean = !(await git(folder.path, ["status", "--porcelain"]).then((s) => s.trim().length > 0, () => true));
-      if (merged && clean && !helperBusy) {
-        await this.removePart(folder, project, parent.path, undefined);
-        removed.push(folder.branch ?? folder.name);
-      } else {
-        left.push(`${folder.branch ?? folder.name} (${folder.path}): ${!merged ? "not in your branch yet" : !clean ? "has uncommitted changes" : "its helper is working"}`);
-      }
-    }
-    if (removed.length === 0 && left.length === 0) return "No kept parts to tidy.";
-    return [
-      removed.length > 0 ? `Removed ${removed.join(", ")}: their work is in your branch.` : "",
-      left.length > 0 ? `Kept, because they hold work your branch does not have yet:\n${left.map((l) => `- ${l}`).join("\n")}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-  }
-
   private chatsIn(folderId: string): SessionRecord[] {
     return this.deps.sessions.all().filter((s) => s.folderId === folderId);
-  }
-
-  private exists(folderId: string): boolean {
-    try {
-      this.deps.folders.requireFolder(folderId);
-      return true;
-    } catch {
-      return false;
-    }
   }
 
   /** Resolves once no chat in the folder has a turn running. */

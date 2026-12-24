@@ -22,6 +22,7 @@ import { newWindowForSidebarItem, newWindowForTab, paneWindowSeed, type PaneWind
 import type { DragPoint } from '@/lib/pointer-drag'
 import { withProjectThreads } from '@/lib/project-threads-to-open'
 import { heldInAnyWindow } from '@/lib/window-holds'
+import { bringForward } from '@/lib/window-forward'
 
 // Pane windows (docs/specs/open-in-new-window.md; plan leaf W4): windows other than the main one with split
 // project panes, each keeping its layout in the tab layout store under its id (`pane-<uuid>`, also its window
@@ -101,7 +102,7 @@ function showInWindow(label: string, tabId: string): void {
   void Window.getByLabel(label).then(async (window) => {
     if (!window) return
     await emitTo(label, SHOW_TAB_EVENT, tabId)
-    await window.setFocus()
+    await bringForward(window)
   })
 }
 
