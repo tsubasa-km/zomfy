@@ -10,7 +10,7 @@
 * [Docking the tool drawer](drawer-edge-docking.md) - Drag the tool drawer's handle along an edge or dock it to any edge of the pane.
 * [The tool drawer's tabs are tabs](drawer-tabs.md) - the drawer's terminals and browsers use the tab strip's tab, drag between the drawer and panes, reorder in the drawer and drop into a composer as mentions.
 * [Right-click a path in a chat for the file menu's path actions](path-link-menu.md) - a clickable path in a chat opens the file tree's Copy Path, Copy Relative Path, Open with Default App and Reveal items on right-click, only those that work on the path's host
-* [Links in a terminal open with a key held](terminal-links.md) - in a terminal a plain click selects text; Ctrl+click opens a path or a web link in the app, Shift+click a web link in the default browser, and the hand cursor shows only while a key is held
+* [Links in a terminal open with a click](terminal-links.md) - in a terminal a click opens a web link in the default browser or a path in the editor, a double click selects the whole link and a drag selects text; Ctrl+click opens a web link in the app
 
 # Master
 
@@ -19,7 +19,7 @@
 * [Running Zomfy Relay on your own machine](master/self-host.md) - the same Relay Worker on local workerd with durable storage, behind a Cloudflare Tunnel or Tailscale Funnel, started with `bun run relay:local`
 * [The connector contract](master/contract.md) - the versioned messages between the daemon and Zomfy Relay, in packages/relay-contract; the Master is its one bot
 * [The Master in the daemon](master/daemon.md) - the Master's record and home, deliveries to chats and turns, replies, questions and approvals, schedules and triggers
-* [The Master in the desktop app](master/desktop.md) - Settings → Master, the sidebar's Master row and page, Needs you, and `@master` from any chat
+* [The Master in the desktop app](master/desktop.md) - Settings → Master, the Master's conversation as a page beside the sidebar, Needs you, and `@master` from any chat
 
 ## Sources
 
@@ -101,7 +101,7 @@
 * [The floating panel has no project](floating-panel-without-project.md) - done: the floating panel is a scratch place on this computer or any connected host; no project slot in its header, no project-only pins, panels or workflows; everything it starts runs in its host's floating folder (id `floating-<hostId>`) and stays in the panel
 * [Drag a project onto a split area to open it there](project-drag-to-panes.md) - a project card dragged to a pane's edge splits it and shows the project's latest thread (or New thread with the project picked); dropped on the centre, that pane switches to the project
 * [Drag a project or a thread into a chat to mention it](thread-and-project-mentions.md) - a project card or thread row dropped on a composer becomes an `@project:` or `@thread:` chip; the daemon hands the agent the project's folder on the chat's host, or the thread's id, last reply and read_session
-* [Every page a sidebar row opens stays beside the sidebar](sidebar-pages.md) - Projects, Skills, Workflows, Automations, Bots, Tasks and the Agent dashboard open in the main area with the sidebar shown and their row highlighted; only Settings takes the whole window
+* [Every page a sidebar row opens stays beside the sidebar](sidebar-pages.md) - Projects, Skills, Workflows, Automations, the Master, Tasks and the Agent dashboard open in the main area with the sidebar shown and their row highlighted; only Settings takes the whole window
 * [Shift turns a send into "send, then a new thread"](send-and-new-thread.md) - holding Shift turns the send button into the New thread mark; a click or Cmd/Ctrl+Shift+Enter sends and opens New thread; the "After sending" setting is gone
 * [Projects that hold several repositories](multi-repo-projects.md) - a project lists more repositories or folders at relative paths; a thread's worktree mirrors the layout with worktrees for what it changes and read-only links for the rest
 * [Every window has project panes; drag a tab, a thread, a project or a pane out to open it in a new one](open-in-new-window.md) - planned: a pop-out window is the same as the main window (split project panes, header rows, its own saved layout, Zomfy's title bar, tabs that move between windows); a tab, thread row, project card or pane header released outside opens a new window there

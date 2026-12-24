@@ -16,6 +16,7 @@ import { TabKindIcon } from './TabKindIcon'
 import { closeActivePane } from './pane-split-commands'
 import { paneToolsFolder } from '@/app/pane-projects'
 import { holdsProjectPanes, ownFolderOf } from '@/lib/layout-key'
+import { closePagesBesideSidebar, pageOverTabs } from '@/lib/app-pages'
 import { t } from '@/i18n/i18n'
 
 export const RENAME_TAB_EVENT = 'zomfy:rename-tab'
@@ -95,6 +96,11 @@ export function useTabKeyboard({
       }
       switch (action) {
         case 'tab.close': {
+          // A page over the tabs is what the person sees, so it is what closes (docs/specs/sidebar-pages.md).
+          if (layoutKey !== FLOATING_TABS && pageOverTabs()) {
+            closePagesBesideSidebar()
+            break
+          }
           // Several selected tabs close together, as the context menu's "Close Selected Tabs" does.
           const selection = tabSelection.get()
           if (group && selection.scope === group.id && selection.ids.length > 1) {

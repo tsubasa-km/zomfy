@@ -1,4 +1,5 @@
 import { allFolders, floatingFolderId, getState, isFloating, setDashboardOpen } from '@/session-store'
+import { shownMasterChat } from '@/app/master-page'
 import { selectSession, selectFolder } from '@/app/thread-navigation'
 import { getThreads } from '@/features/threads'
 import { closeSettings } from '@/stores/app-overlay-store'
@@ -53,7 +54,7 @@ export function jumpToAgentNeedingYou(): boolean {
   const waiting = threads.filter((s) => s.status === 'needs-you')
   if (waiting.length === 0) return false
   const front = frontTab()
-  const onScreen = front.folderId ? (front.tabId ?? undefined) : undefined
+  const onScreen = shownMasterChat() ?? (front.folderId ? (front.tabId ?? undefined) : undefined)
   const at = waiting.findIndex((s) => s.id === onScreen)
   selectSession(waiting[(at + 1) % waiting.length]!.id)
   closeSettings()

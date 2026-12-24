@@ -27,6 +27,7 @@ import { useWaitingGlow } from '@/components/native-chat/composer-waiting-glow'
 import '@/components/native-chat/composer-waiting-glow.css'
 import { t } from '@/i18n/i18n'
 import { useFrontTabId } from '@/lib/front-tab'
+import { isMasterChat } from '@/lib/master-threads'
 import { closeChatTabs, deleteChats, openChatId, renderedChats } from './session-row-actions'
 
 const SCOPE = 'sidebar'
@@ -48,7 +49,7 @@ export const SessionRow = memo(function SessionRow({
   session,
   showFolder: showFolder,
   place,
-  drag,
+  drag: dragged,
   showActive,
   fold,
   phase,
@@ -78,6 +79,8 @@ export const SessionRow = memo(function SessionRow({
   /** The thread needs the person (rowGlows): the row's border glows (docs/specs/threads-under-projects.md). */
   glow?: boolean
 }) {
+  // A Master chat opens on the Master's page, not in a pane or a window of its own.
+  const drag = isMasterChat(session) ? undefined : dragged
   const glowing = useWaitingGlow(Boolean(glow))
   const { folderId } = placeOfThread(session)
   // A thread's tab id is the thread's: in front, it is this row's.

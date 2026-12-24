@@ -81,12 +81,15 @@ function create(options: Options, ephemeral: boolean): Entry {
   element.style.letterSpacing = 'normal'
   // xterm measures its font when it opens, which needs the element in the document.
   host.appendChild(element)
-  // Same route as every other link, but never on a plain click: Mod+click to an in-app tab,
-  // Shift+click to the system browser (docs/specs/terminal-links.md).
-  const opensLink = trackLinkClicks(element, () => xterm.hasSelection())
+  // Same route as every other link: a click to the system browser, Mod+click to an in-app tab
+  // (docs/specs/terminal-links.md).
+  const clickLink = trackLinkClicks(element, {
+    hasSelection: () => xterm.hasSelection(),
+    mouseTaken: () => xterm.modes.mouseTrackingMode !== 'none'
+  })
   const linkKey = trackLinkKey(element)
   const openLink = (event: MouseEvent, uri: string) => {
-    if (opensLink(event, 'web')) openHref(uri, { inApp: opensInAppTab(event), folderId })
+    clickLink(event, 'web', () => openHref(uri, { inApp: opensInAppTab(event), folderId }))
   }
   const xterm = new Terminal({
     ...options.xtermOptions,
@@ -134,7 +137,7 @@ function create(options: Options, ephemeral: boolean): Entry {
       element.style.opacity = ''
     })
   const live: LiveTerminal = { terminalId, folderId: folderId, startedAt, xterm, fit, search, element, handlers: null, ready: false, replayed, conpty: false, ptySize: null }
-  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', (release) => opensLink(release, 'file'))
+  const fileLinks = registerFileLinks(xterm, terminalId, folderId, () => live.handlers?.cwd() ?? '', (release, open) => clickLink(release, 'file', open))
   const mouseSelection = keepSelectionFromMousePrograms(xterm, element)
 
   const input = xterm.onData((data) => live.handlers?.input(data))

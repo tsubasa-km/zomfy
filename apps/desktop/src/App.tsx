@@ -15,7 +15,8 @@ import { AgentDashboard } from '@/components/AgentDashboard'
 import { SettingsPage } from '@/components/settings/SettingsPage'
 import { AutomationsPage } from '@/components/automations/AutomationsPage'
 import { useAutomationState } from '@/stores/automation-store'
-import { closePagesBesideSidebar, useOnePageAtATime } from '@/lib/app-pages'
+import { closePagesBesideSidebar, useOnePageAtATime, usePageOverTabs } from '@/lib/app-pages'
+import { MasterPage } from '@/components/master/MasterPage'
 import { SkillsPage } from '@/components/skills/SkillsPage'
 import { ProjectsPage } from '@/components/projects/ProjectsPage'
 import { installSkillsCommands } from '@/components/skills/skills-commands'
@@ -79,7 +80,8 @@ startComputerUse()
  * the sidebar. Its own component: every chat switch changes what it watches, and the whole window
  * would render again with it.
  */
-function LeavePagesForFrontChat({ open }: { open: boolean }) {
+function LeavePagesForFrontChat() {
+  const open = usePageOverTabs()
   const { folderId, tabId } = useFrontTab()
   const front = folderId ? `${folderId}:${tabId ?? ''}` : ''
   const frontBefore = useRef(front)
@@ -97,6 +99,7 @@ export default function App() {
   const automationsOpen = useAutomationState((s) => s.pageOpen)
   const skillsOpen = useAppOverlays((s) => s.skills)
   const projectsOpen = useAppOverlays((s) => s.projects)
+  const masterChat = useAppOverlays((s) => s.master)
   usePluginBootstrap()
   const boardOpen = useSidebarStore((s) => s.boardOpen)
   const tasksOpen = useTasks((s) => s.open)
@@ -109,7 +112,8 @@ export default function App() {
     tasks: tasksOpen,
     automations: automationsOpen,
     skills: skillsOpen,
-    projects: projectsOpen
+    projects: projectsOpen,
+    master: masterChat !== null
   })
 
   useEffect(() => {
@@ -135,7 +139,7 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={300}>
-      <LeavePagesForFrontChat open={automationsOpen || projectsOpen || skillsOpen} />
+      <LeavePagesForFrontChat />
       <div className="flex h-full w-full flex-col overflow-hidden bg-background text-foreground">
         {OWN_TITLE_BAR && <TitleBar />}
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
@@ -175,6 +179,11 @@ export default function App() {
             {skillsOpen && (
               <div className="absolute inset-0 z-20 flex">
                 <SkillsPage />
+              </div>
+            )}
+            {masterChat !== null && (
+              <div className="absolute inset-0 z-20 flex">
+                <MasterPage chatId={masterChat} />
               </div>
             )}
           </div>

@@ -29,6 +29,7 @@ import './pane-split-commands'
 import { tabFolderId, type Tab } from './tab-model'
 import { keptChatIds, mountedTabs } from './keep-mounted-tabs'
 import { TabShownContext } from './tab-shown'
+import { usePageOverTabs } from '@/lib/app-pages'
 import { cn } from '@/lib/utils'
 
 // The editors bring Monaco (megabytes of script); loaded on the first file or diff tab, not at startup.
@@ -74,9 +75,10 @@ const TabBody = memo(function TabBody({ tab }: { tab: Tab }) {
  * it stays mounted under the tab in front with its contents skipped (`content-visibility: hidden`):
  * not drawn, not laid out, out of reach of focus, assistive tech and find, yet keeping what was laid
  * out and its scroll position, so coming to the front costs a few milliseconds. `visibility` and
- * `inert` would each restyle every node of a long transcript on the way back.
+ * `inert` would each restyle every node of a long transcript on the way back. `covered`: under a page beside
+ * the sidebar, where it is not being read either.
  */
-function TabBodyFrame({ tab, hidden }: { tab: Tab; hidden?: boolean }) {
+function TabBodyFrame({ tab, hidden, covered }: { tab: Tab; hidden?: boolean; covered: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   // Focus does not stay in a body that went out of sight: keys would go to a hidden composer.
   useLayoutEffect(() => {
@@ -93,7 +95,7 @@ function TabBodyFrame({ tab, hidden }: { tab: Tab; hidden?: boolean }) {
       // Nothing inherited changes on the way back (`pointer-events` would restyle every node below).
       className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col', hidden && '[z-index:-1] [content-visibility:hidden]')}
     >
-      <TabShownContext.Provider value={!hidden}>
+      <TabShownContext.Provider value={!hidden && !covered}>
         <ErrorBoundary fallback={(error, reset) => <ViewError error={error} onRetry={reset} />}>
           <TabBody tab={tab} />
         </ErrorBoundary>
@@ -135,6 +137,7 @@ export const TabGroupPane = memo(function TabGroupPane({
   const nextKept = keptChatIds(kept, active?.id ?? null, tabs)
   if (nextKept !== kept) setKept(nextKept)
   const bodies = mountedTabs(tabs, active?.id ?? null, nextKept)
+  const covered = usePageOverTabs() && layoutKey !== FLOATING_TABS
   const activeChatId = active?.kind === 'chat' ? active.id : undefined
   // The pane works in its front tab's workspace, else the last one it had
   // (docs/specs/panes-as-workspaces.md): its "+", pins and sidebar act on it. The drawer is the
@@ -283,7 +286,7 @@ export const TabGroupPane = memo(function TabGroupPane({
           {/* Their keys differ from the drawer's beside them: siblings sharing a key leave a closed
               tab's view on screen. The same key keeps a chat mounted as it comes to the front. */}
           {bodies.map((tab) => (
-            <TabBodyFrame key={`body:${tab.id}`} tab={tab} hidden={tab.id !== active?.id} />
+            <TabBodyFrame key={`body:${tab.id}`} tab={tab} hidden={tab.id !== active?.id} covered={covered} />
           ))}
           {active ? null : context ? (
             <EmptyPane folderId={context} groupId={groupId} hint={emptyHint} />

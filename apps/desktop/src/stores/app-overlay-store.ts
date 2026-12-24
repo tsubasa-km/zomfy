@@ -14,6 +14,8 @@ export interface AppOverlays {
   skills: boolean
   /** Every project on every host, which also replaces the app view. */
   projects: boolean
+  /** The Master chat its page shows (app/master-page); null while the page is closed. */
+  master: string | null
   /** Orca's first-run flow; reopened from Settings › General. */
   onboarding: boolean
   /** The guided tour over the live window. */
@@ -27,6 +29,7 @@ const store = createExternalStore<AppOverlays>({
   commandPaletteMode: 'all',
   skills: false,
   projects: false,
+  master: null,
   onboarding: false,
   tour: false
 })
@@ -78,6 +81,11 @@ export function setProjectsPageOpen(open: boolean): void {
   store.update((s) => ({ ...s, projects: open, settings: open ? { ...s.settings, open: false } : s.settings, commandPalette: false }))
 }
 
+/** Shows the Master chat `chatId` on the Master's page, or closes the page with null. */
+export function setMasterPage(chatId: string | null): void {
+  store.update((s) => ({ ...s, master: chatId, settings: chatId ? { ...s.settings, open: false } : s.settings, commandPalette: false }))
+}
+
 export function setOnboardingOpen(open: boolean): void {
   store.update((s) => ({ ...s, onboarding: open, settings: open ? { ...s.settings, open: false } : s.settings, commandPalette: false }))
 }
@@ -87,6 +95,6 @@ export function setTourOpen(open: boolean): void {
   store.update((s) => ({
     ...s,
     tour: open,
-    ...(open ? { settings: { ...s.settings, open: false }, skills: false, projects: false, commandPalette: false, quickOpen: { ...s.quickOpen, open: false } } : {})
+    ...(open ? { settings: { ...s.settings, open: false }, skills: false, projects: false, master: null, commandPalette: false, quickOpen: { ...s.quickOpen, open: false } } : {})
   }))
 }
