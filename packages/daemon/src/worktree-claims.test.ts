@@ -42,6 +42,15 @@ describe("WorktreeClaims", () => {
     expect(guardedUse(claims.guards("chat-n", "n"), "Edit", { file_path: "/repo/.worktrees/n/x.ts" }, "/repo/.worktrees/n")).toBeNull();
   });
 
+  test("a helper that only reads edits nothing of the project, but may write elsewhere", () => {
+    const guards = claimsWith().guards("helper", "a", true);
+    for (const path of ["/wt/a/x.ts", "/wt/b/x.ts", "/repo/x.ts"]) {
+      expect(guardedUse(guards, "Edit", { file_path: path }, "/wt/a")).toContain("may not change this project's files");
+      expect(guardedUse(guards, "Read", { file_path: path }, "/wt/a")).toBeNull();
+    }
+    expect(guardedUse(guards, "Write", { file_path: "/notes/x.md" }, "/wt/a")).toBeNull();
+  });
+
   test("the prompt lists the other worktrees", () => {
     expect(claimsWith().prompt("a")).toContain("/wt/b");
     expect(claimsWith().prompt(null)).toBeNull();

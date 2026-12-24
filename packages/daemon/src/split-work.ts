@@ -535,7 +535,7 @@ export const HELPER_RESULT_SCHEMA = {
   type: "object",
   properties: {
     done: { type: "boolean", description: "True only when the part is complete and you checked it." },
-    summary: { type: "string", description: "What you changed, how you checked it, and anything left open." },
+    summary: { type: "string", description: "What you changed or found, how you checked it, and anything left open." },
   },
   required: ["done", "summary"],
   additionalProperties: false,

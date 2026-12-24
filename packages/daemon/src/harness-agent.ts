@@ -797,7 +797,7 @@ ${MENTION_HINT}` }
             : worktreePrompt
               ? { appendSystemPrompt: worktreePrompt }
               : {}),
-        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.folderId) }),
+        ...(quickChat ? {} : { worktreeGuards: () => claims.guards(session.id, session.folderId, splits.isReader(session.id)) }),
         onTurnEnd: (turnEnd) => (outcome.end = turnEnd),
         onPromptSuggestion: (promptSuggestion) => sessions.update(session.id, { promptSuggestion }),
         attach: woken,
