@@ -10,6 +10,7 @@ import { parentThread, speaksToPerson } from './lib/child-threads'
 import { frontTab } from '@/lib/front-tab'
 import { pageOverTabs } from '@/lib/app-pages'
 import { shownMasterChat } from '@/app/master-page'
+import type { NotificationTarget } from '@/app/notification-click'
 
 // Like Orca's agent-hook-completion-notifications: a desktop notification when an agent finishes
 // or asks for approval, unless the user is already looking at that session.
@@ -54,7 +55,9 @@ export function installAgentNotifications(): void {
     const folder = allFolders().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('folder')
     const title = notificationTitle(session.agent, to === 'needs-you' ? 'needs-you' : to === 'error' ? 'error' : 'finished', folder)
     void ensurePermission().then((granted) => {
-      if (granted) sendNotification({ title, body: parent ? t('{thread} · from {helper}', { thread: parent.title, helper: session.title }) : session.title })
+      if (!granted) return
+      const extra: NotificationTarget = { threadId: (parent ?? session).id }
+      sendNotification({ title, extra, body: parent ? t('{thread} · from {helper}', { thread: parent.title, helper: session.title }) : session.title })
     })
   })
 }
@@ -65,6 +68,7 @@ export function notifyAutoResumed(sessionId: string): void {
   if (!session || !getSettings().notificationsEnabled) return
   const folder = allFolders().find((w) => w.id === placeOfThread(session).folderId)?.name ?? t('folder')
   void ensurePermission().then((granted) => {
-    if (granted) sendNotification({ title: t('Usage limit reset: resumed · {folder}', { folder }), body: session.title })
+    const extra: NotificationTarget = { threadId: sessionId }
+    if (granted) sendNotification({ title: t('Usage limit reset: resumed · {folder}', { folder }), body: session.title, extra })
   })
 }
