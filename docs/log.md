@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-24
+* **Creation**: [Helpers without a worktree, for work that does not edit the project](specs/ask-helpers.md), draft on `feat/ask-helpers`, asked by the person: an `ask_helpers` tool beside `split_work` for research and other work that leaves the project's files alone; two open questions with recommendations.
 * **Update**: [Links in a terminal open with a click](specs/terminal-links.md), asked by the person and done on `feat/terminal-link-click`: a plain click opens a link again, 300 ms after its release so that a double click can still select the whole link; a drag selects. In a program that takes the mouse a plain click stays the program's.
 * **Update**: [The Master in the desktop app](specs/master/desktop.md#the-master-page), asked by the person, done on `feat/master-page`: the Master's conversation is a page beside the sidebar, as Automations is, and no longer a tab; every Master chat opens there. [Every page a sidebar row opens](specs/sidebar-pages.md) gains `Ctrl+W`, and threads under a page count as not on screen. Checked by tests and in a preview; not from a real second window.
 
