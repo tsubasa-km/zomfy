@@ -40,6 +40,7 @@ import { WINDOW_TABS } from '@/lib/window-role'
 import { useTasks } from '@/stores/tasks-store'
 import { useSidebarStore } from '@/stores/sidebar-store'
 import { installAgentNotifications } from '@/agent-notifications'
+import { installNotificationClicks } from '@/app/notification-click'
 import { installAppCommands } from '@/keybindings/app-commands'
 import { InboxPanel } from '@/components/inbox/InboxPanel'
 import { installInbox } from '@/components/inbox/inbox-registrations'
@@ -61,6 +62,7 @@ import { startComputerUse } from '@/features/computer-use'
 installTheme()
 installUiZoom()
 installAgentNotifications()
+installNotificationClicks()
 installAppCommands()
 installInbox()
 installSkillsCommands()
