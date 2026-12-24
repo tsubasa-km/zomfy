@@ -1,7 +1,7 @@
 ---
 type: Spec
 title: Split work from any of the person's own chats
-description: "split_work runs a large task's parts at the same time, each by a helper in a worktree of its own, and merges them back in order; it is offered to every person's own Claude chat in a project folder, and a folder that is not a git repository becomes one when the person approves the split."
+description: "split_work runs a large task's parts at the same time, each by a helper in a worktree of its own, and merges them back in order; it is offered to every person's own Claude chat in a project folder, and a folder that is not a git repository becomes one when the person approves the split. With worktrees: false the helpers share the chat's folder and leave the project's files alone."
 status: stable
 x-zomfy-implementation: done
 tags: [split-work, helpers, worktrees, git, daemon, manager-tools]
@@ -10,6 +10,7 @@ sources:
   - { id: split-work, resource: "repository file packages/daemon/src/split-work.ts", title: "split-work.ts: one split, from plan to report" }
   - { id: split-coordinator, resource: "repository file packages/daemon/src/split-coordinator.ts", title: "split-coordinator.ts: who may split, holds, recovery, tidy" }
   - { id: person-2026-12-11, resource: "decisions given by the person on 2026-12-11", title: "The person's request and choices, 2026-12-11" }
+  - { id: person-2026-12-24, resource: "request given by the person on 2026-12-24", title: "The person's request, 2026-12-24" }
 ---
 
 # Problem
@@ -107,6 +108,39 @@ The parts branch from the main checkout's last commit and are merged back into t
 out there, so the result lands where the person runs the app. Everything else (refusals, approval,
 helpers, the held folder, merges, report, recovery) is as in a worktree.
 
+# Without worktrees
+
+The person also wants helpers for work that does not edit the repository, research above all, and
+asked for a choice between splitting into worktrees and not, rather than another
+tool[^person-2026-12-24]. `split_work` takes `worktrees`, on unless it is `false`.
+
+| | With worktrees | `worktrees: false` |
+| --- | --- | --- |
+| For | parts that change files | reading, comparing, looking things up, checking, work in outside services |
+| Where a helper works | a worktree and branch of its own | the chat's own folder, uncommitted changes included |
+| Git | needed: a folder without it becomes a repository, which the approval card says first | not needed |
+| Parts | 2 to 6, each with the files it owns | 1 to 6, no files |
+| The person is asked | once, on the approval card | not for the split; a helper's own commands ask as the chat's do |
+| The project's files | the parts' own are changed and merged | may not be edited |
+| While it runs | the chat leaves the parts' files alone | the chat works on as it likes |
+
+- **Edits to the project are refused** for such a helper: Edit, Write and NotebookEdit in the chat's
+  folder, the main checkout, every worktree of the project. The refusal tells it to put the change in
+  its report. The rule belongs to the thread, so it holds when the person writes to the helper later
+  and after a restart. Outside the project it may write files.
+- **Shell commands** cannot be judged by path, so the helper's instructions carry the rule: change
+  no file of the project, do not commit, switch branches, install packages or leave a server running.
+- **Permission mode:** the chat's own. In plan mode, where a split into worktrees is refused, this
+  one runs, its helpers in the default mode: finding things out is what a plan needs.
+- **The report** has each helper's answer in the order given and starts the chat's next turn, as
+  soon as the chat itself is idle.
+- **One split at a time** per chat, of either kind, and the limit of four helpers on a host counts
+  both. `manage_split` shows and stops these too.
+- **A restart** ends the helpers' turns. The chat's next turn names those that had finished, whose
+  answers `read_session` still gives, and those cut short.
+
+Not covered: projects of several repositories, and other agents than Claude, as for every split.
+
 # Out of scope
 
 - Other agents than Claude as the splitting chat.
@@ -201,3 +235,4 @@ Built on `feat/split-work-anywhere` (2026-12-11).
 [^split-work]: split-work.ts: one split, from plan to report
 [^split-coordinator]: split-coordinator.ts: who may split, holds, recovery, tidy
 [^person-2026-12-11]: The person's request and choices, 2026-12-11
+[^person-2026-12-24]: The person's request, 2026-12-24
